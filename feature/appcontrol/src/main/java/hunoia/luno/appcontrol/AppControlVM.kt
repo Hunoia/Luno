@@ -104,7 +104,13 @@ class AppControlVM : ViewModel() {
             failures = local.failures,
             busy = local.busy,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppControlUiState())
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        // 首帧就用进程缓存铺满：`stateIn` 的初值不能恒是「加载中」，否则有缓存也要先转一圈
+        // （这一帧还会被进场保护锁到滑入结束，变成每次进页都转 320ms）。
+        AppControlUiState(apps = lastApps.orEmpty(), loading = lastApps == null),
+    )
 
     init {
         // 退页再进先拿进程内的上一份列表铺满：loading 不闪、滑入途中也没有整表替换。

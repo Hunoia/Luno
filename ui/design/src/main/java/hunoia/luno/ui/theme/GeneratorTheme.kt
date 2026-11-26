@@ -33,8 +33,23 @@ fun AppTheme(
         LunoPaletteScheme.resolve(appearance.theme, customPalettes)
     }
     val colorScheme = if (palette != null) {
-        remember(palette.id, palette.colors, palette.rainbow, palette.rainbowHueOffset, darkTheme) {
-            LunoPaletteScheme.schemeFor(palette, darkTheme)
+        remember(
+            palette.id,
+            palette.colors,
+            palette.rainbow,
+            palette.rainbowHueOffset,
+            appearance.theme.seedIndex,
+            appearance.theme.variant,
+            appearance.theme.contrast,
+            darkTheme,
+        ) {
+            LunoPaletteScheme.schemeFor(
+                palette = palette,
+                dark = darkTheme,
+                variant = appearance.theme.variant,
+                contrast = appearance.theme.contrast,
+                seedIndex = appearance.theme.seedIndex,
+            )
         }
     } else if (darkTheme) {
         dynamicDarkColorScheme(context)

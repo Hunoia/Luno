@@ -12,6 +12,9 @@ class UiAppearanceSettingsTest {
         val decoded = json.decodeFromString<UiAppearanceSettings>("{}")
         assertEquals(ThemeMode.System, decoded.theme.mode)
         assertEquals(null, decoded.theme.paletteId)
+        assertEquals(0, decoded.theme.seedIndex)
+        assertEquals(ThemeVariant.TonalSpot, decoded.theme.variant)
+        assertEquals(ThemeContrast.Standard, decoded.theme.contrast)
     }
 
     @Test
@@ -26,5 +29,33 @@ class UiAppearanceSettingsTest {
             )
         val decoded = json.decodeFromString<UiAppearanceSettings>(json.encodeToString(source))
         assertEquals(source.theme, decoded.theme)
+    }
+
+    @Test
+    fun `theme seed style and contrast round-trip`() {
+        val source =
+            UiAppearanceSettings(
+                theme =
+                ThemePaletteSetting(
+                    mode = ThemeMode.Palette,
+                    paletteId = "custom_demo",
+                    seedIndex = 3,
+                    variant = ThemeVariant.Cmf,
+                    contrast = ThemeContrast.High,
+                ),
+            )
+        val decoded = json.decodeFromString<UiAppearanceSettings>(json.encodeToString(source))
+        assertEquals(source.theme, decoded.theme)
+    }
+
+    @Test
+    fun `old payload without new theme fields keeps defaults`() {
+        val payload = """{"theme":{"mode":"Palette","paletteId":"builtin_nord"}}"""
+        val decoded = json.decodeFromString<UiAppearanceSettings>(payload)
+        assertEquals(ThemeMode.Palette, decoded.theme.mode)
+        assertEquals("builtin_nord", decoded.theme.paletteId)
+        assertEquals(0, decoded.theme.seedIndex)
+        assertEquals(ThemeVariant.TonalSpot, decoded.theme.variant)
+        assertEquals(ThemeContrast.Standard, decoded.theme.contrast)
     }
 }

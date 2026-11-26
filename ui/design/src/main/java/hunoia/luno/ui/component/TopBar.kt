@@ -140,8 +140,10 @@ fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
     val connection = remember(state, collapseRangePx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                // 任何新滚动都接管：先停掉「回到顶部自动展开」的动画。
-                state.expandJob?.cancel()
+                // 只有「把内容往回卷（离开顶部）」才抢走展开动画。往顶部滑（`available.y > 0`）
+                // 不能打断它：惯性滑到顶时 `bindTopBarExpand` 刚拉起展开，下一帧就被这里取消，
+                // 表现就是「惯性滑到顶也不展开」。
+                if (available.y < 0f) state.expandJob?.cancel()
                 // 本连接不预消费：预消费意味着「内容还没滚就把顶栏推走」。
                 return Offset.Zero
             }
@@ -158,13 +160,17 @@ fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
                 when {
                     // 内容真的滚走（离开顶部）：跟手收拢。不可滚动页面 consumed=0，顶栏不动。
                     consumed.y < 0f -> {
+                        state.expandJob?.cancel()
                         val target = (state.fraction - consumed.y / collapseRangePx)
                             .coerceIn(0f, 1f)
                         if (target != state.fraction) state.fraction = target
                     }
 
                     // 到顶后的剩余下滑量：展开。（中部下滑会被内容吃光，available=0。）
-                    source == NestedScrollSource.Drag && available.y > 0f -> {
+                    // 自动展开正在跑时交给它，别和它抢同一个 fraction。
+                    source == NestedScrollSource.Drag &&
+                        available.y > 0f &&
+                        state.expandJob?.isActive != true -> {
                         val target = (state.fraction - available.y / collapseRangePx)
                             .coerceIn(0f, 1f)
                         if (target != state.fraction) state.fraction = target

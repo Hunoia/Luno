@@ -55,16 +55,69 @@ enum class ThemeMode {
 }
 
 /**
+ * M3 动态配色风格（materialkolor `Variant` 的配置侧镜像）。
+ * 枚举名进配置文件 / 备份，重命名需迁移。
+ */
+@Serializable
+@Keep
+enum class ThemeVariant {
+    /** 经典（Material You 默认）：温和的 tonal spot。 */
+    TonalSpot,
+
+    /** 鲜活：主调饱和度拉满。 */
+    Vibrant,
+
+    /** 表现：seed 色相不直接出现在主题里。 */
+    Expressive,
+
+    /** 中性：低饱和灰调。 */
+    Neutral,
+
+    /** 保真：seed 进 primaryContainer。 */
+    Fidelity,
+
+    /** 内容：tertiary = seed 旋转 60°。 */
+    Content,
+
+    /** 彩虹：三调全取 seed 色相。 */
+    Rainbow,
+
+    /** 果味：seed + 90° 双调。 */
+    FruitSalad,
+
+    /** 单色：无彩色。 */
+    Monochrome,
+
+    /** 双色（SPEC_2026）：主色 + 色板环上下 一色（首尾回绕）定 tertiary。 */
+    Cmf,
+}
+
+/** 主题对比度（`contrastLevel` 三档）。 */
+@Serializable
+@Keep
+enum class ThemeContrast(val level: Double) {
+    Standard(0.0),
+    Medium(0.5),
+    High(1.0),
+}
+
+/**
  * 主题色板选择。
  *
  * [paletteId] 指向 `BuiltinAlertPalettes` 或到达提示素材库里的用户自定义色板；
  * 找不到时回退 [ThemeMode.System]，不空主题、不崩。
+ *
+ * [seedIndex] 取色板第几色作 seed（越界由生成器 clamp）；[variant] 与 [contrast]
+ * 是全局一套，作用于当前选中色板。
  */
 @Serializable
 @Keep
 data class ThemePaletteSetting(
     val mode: ThemeMode = ThemeMode.System,
     val paletteId: String? = null,
+    val seedIndex: Int = 0,
+    val variant: ThemeVariant = ThemeVariant.TonalSpot,
+    val contrast: ThemeContrast = ThemeContrast.Standard,
 )
 
 /** 圆角形态：连续曲率（squircle）/ 标准圆弧（round rect）。 */

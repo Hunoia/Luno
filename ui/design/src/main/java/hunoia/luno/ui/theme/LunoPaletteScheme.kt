@@ -6,20 +6,31 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.InternalMaterialKolorApi
 import com.materialkolor.dynamiccolor.DynamicColor
-import com.materialkolor.dynamiccolor.DynamicScheme
 import com.materialkolor.dynamiccolor.MaterialDynamicColors
 import com.materialkolor.hct.Hct
+import com.materialkolor.scheme.SchemeCmf
+import com.materialkolor.scheme.SchemeContent
+import com.materialkolor.scheme.SchemeExpressive
+import com.materialkolor.scheme.SchemeFidelity
+import com.materialkolor.scheme.SchemeFruitSalad
+import com.materialkolor.scheme.SchemeMonochrome
+import com.materialkolor.scheme.SchemeNeutral
+import com.materialkolor.scheme.SchemeRainbow
 import com.materialkolor.scheme.SchemeTonalSpot
+import com.materialkolor.scheme.SchemeVibrant
 import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.BuiltinAlertPalettes
+import hunoia.luno.config.model.ThemeContrast
 import hunoia.luno.config.model.ThemePaletteSetting
+import hunoia.luno.config.model.ThemeVariant
 import hunoia.luno.config.model.rainbowRing
 
 /**
  * 色板 → M3 `ColorScheme`：单 seed 走 HCT / tonal palette，再铺满全部语义角色。
  *
- * 色板第 1 色作 seed；彩虹色板没有单 seed（主题选择器会禁用），兜底取彩虹环首色，
- * 保证任何数据都不空主题。结果只依赖 seed 与明暗，可缓存。
+ * 色板第 `seedIndex` 色作 seed（越界 clamp 回色板范围）；风格（[ThemeVariant]）与
+ * 对比度（[ThemeContrast]）由主题设置选择。彩虹色板没有单 seed（主题选择器会禁用），
+ * 兜底取彩虹环首色，保证任何数据都不空主题。结果只依赖输入与明暗，可缓存。
  */
 @OptIn(InternalMaterialKolorApi::class)
 object LunoPaletteScheme {
@@ -31,15 +42,74 @@ object LunoPaletteScheme {
         return rgb or 0xFF000000.toInt()
     }
 
-    fun schemeFor(palette: AlertPalette, dark: Boolean): ColorScheme = schemeForSeed(seedOf(palette), dark)
+    /** 色板内第 [index] 色的 ARGB；越界 clamp 回范围，空色表回退首色。 */
+    private fun seedAt(palette: AlertPalette, index: Int): Int {
+        val colors = palette.colors.ifEmpty { palette.rainbowRing() }
+        if (colors.isEmpty()) return seedOf(palette)
+        return colors[index.coerceIn(0, colors.lastIndex)] or 0xFF000000.toInt()
+    }
 
-    fun schemeForSeed(seedArgb: Int, dark: Boolean): ColorScheme {
-        val scheme = SchemeTonalSpot(
-            sourceColorHct = Hct.fromInt(seedArgb or 0xFF000000.toInt()),
-            isDark = dark,
-            contrastLevel = 0.0,
-            platform = DynamicScheme.Platform.PHONE,
-        )
+    /** 色板环上 [index] 的下一色（首尾回绕）；单色色板返回同色。 */
+    private fun nextSeedAt(palette: AlertPalette, index: Int): Int {
+        val colors = palette.colors.ifEmpty { palette.rainbowRing() }
+        if (colors.size < 2) return seedAt(palette, index)
+        val clamped = index.coerceIn(0, colors.lastIndex)
+        return colors[(clamped + 1) % colors.size] or 0xFF000000.toInt()
+    }
+
+    fun schemeFor(
+        palette: AlertPalette,
+        dark: Boolean,
+        variant: ThemeVariant = ThemeVariant.TonalSpot,
+        contrast: ThemeContrast = ThemeContrast.Standard,
+        seedIndex: Int = 0,
+    ): ColorScheme = schemeForSeed(
+        seedArgb = seedAt(palette, seedIndex),
+        dark = dark,
+        variant = variant,
+        contrast = contrast,
+        secondarySeedArgb = nextSeedAt(palette, seedIndex),
+    )
+
+    fun schemeForSeed(
+        seedArgb: Int,
+        dark: Boolean,
+        variant: ThemeVariant = ThemeVariant.TonalSpot,
+        contrast: ThemeContrast = ThemeContrast.Standard,
+        /** CMF 双源副色（色板环上下一色）；非 CMF 忽略。 */
+        secondarySeedArgb: Int? = null,
+    ): ColorScheme {
+        val source = Hct.fromInt(seedArgb or 0xFF000000.toInt())
+        val level = contrast.level
+        val scheme = when (variant) {
+            ThemeVariant.Cmf -> SchemeCmf(
+                sourceColorHctList = listOf(
+                    source,
+                    // 副源：色板下一色（首尾回绕）；单色色板退化成同色（SchemeCmf 自行处理）。
+                    Hct.fromInt(secondarySeedArgb ?: (seedArgb or 0xFF000000.toInt())),
+                ),
+                isDark = dark,
+                contrastLevel = level,
+            )
+
+            ThemeVariant.Vibrant -> SchemeVibrant(source, dark, level)
+
+            ThemeVariant.Expressive -> SchemeExpressive(source, dark, level)
+
+            ThemeVariant.Neutral -> SchemeNeutral(source, dark, level)
+
+            ThemeVariant.Fidelity -> SchemeFidelity(source, dark, level)
+
+            ThemeVariant.Content -> SchemeContent(source, dark, level)
+
+            ThemeVariant.Rainbow -> SchemeRainbow(source, dark, level)
+
+            ThemeVariant.FruitSalad -> SchemeFruitSalad(source, dark, level)
+
+            ThemeVariant.Monochrome -> SchemeMonochrome(source, dark, level)
+
+            ThemeVariant.TonalSpot -> SchemeTonalSpot(source, dark, level)
+        }
         val md = MaterialDynamicColors()
         fun c(color: DynamicColor): Color = Color(scheme.getArgb(color))
 

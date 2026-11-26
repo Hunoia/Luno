@@ -317,18 +317,25 @@ internal fun AlertCategoryFilter(
 
 /**
  * 调色板单选：点行弹底部 sheet，sheet 内单列卡片（第一张「跟随」，其余素材库全部调色板，
- * 每卡带色条预览，选中卡高亮描边）。预设级（组合调色板）/ 层级（颜色）共用。
+ * 每卡带色条预览，选中卡高亮描边）。预设级（组合调色板）/ 层级（颜色）共用；
+ * 外观页的主题色板选择也走这里（[includeRainbow] = false 过滤彩虹、[followLabel] 换语义）。
  */
 @Composable
-internal fun AlertPaletteRow(
+fun AlertPaletteRow(
     title: String,
     library: AlertLibrary,
     selectedId: String?,
     followLabel: String,
     shape: Shape,
     onSelect: (String?) -> Unit,
+    /** 是否列出彩虹色板（主题选择排除：彩虹没有单 seed）。 */
+    includeRainbow: Boolean = true,
 ) {
-    val palettes = library.paletteChoices()
+    val palettes = if (includeRainbow) {
+        library.paletteChoices()
+    } else {
+        library.paletteChoices().filterNot { it.rainbow }
+    }
     val index = palettes.indexOfFirst { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
     val currentName = if (index < 0) followLabel else palettes[index].name

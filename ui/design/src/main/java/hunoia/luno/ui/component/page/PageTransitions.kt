@@ -73,7 +73,8 @@ fun tabSwitchExit(direction: Float): ExitTransition = slideOutHorizontally(tween
  * 加载开关：进页时就在加载 → 继续显示加载态，滑入停下（[MotionPageSlideSettle]）后再按真实
  * 状态切换。进页时本来就有内容的页面不受影响（不会平白闪一下加载态）。
  *
- * 只在**首帧是加载中**时才延迟；之后的状态变化（刷新、搜索）一律立即生效。
+ * 只在**进页确实在加载**时才延迟：数据在首帧之前就位（有进程缓存）的页面一秒都不等；
+ * 进场之后的状态变化（刷新、搜索）一律立即生效。
  */
 @Composable
 fun entranceSettledLoading(loading: Boolean): Boolean {

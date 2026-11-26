@@ -16,6 +16,14 @@ val PalettePreviewHeight = 24.dp
 /** 调色板预览里相邻色点的间距。 */
 val PaletteDotSpacing = 4.dp
 
+/**
+ * 调色板色点的命中区（设置页「主色 seed」直选行）。
+ *
+ * 18dp 的可视色点套 36dp 命中区：这是 §1 第 6 条允许下调的情形（外部几何压死 —— 一行最多
+ * 6 色、相邻命中区不重叠、色块边界可辨），低于默认 48dp 但守住 `SubMinInteractiveSize`。
+ */
+val PaletteDotTouchSize = 36.dp
+
 /** 调色板编辑页的可视化色块边长与圆角条高度。同为固定尺寸色块语义，不随字体缩放。 */
 val PaletteSwatchSize = 48.dp
 val PaletteStripHeight = 32.dp

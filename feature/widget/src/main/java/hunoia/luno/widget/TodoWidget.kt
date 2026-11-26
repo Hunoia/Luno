@@ -61,7 +61,8 @@ private val TodoBottomPadding = WidgetInnerPadding - 2.dp
  * 点行文字打开该条编辑弹窗；「+」打开新增弹窗（都直达弹窗 Activity，不进应用页面）。
  * 完成即从部件消失（管理页仍可撤销）。
  *
- * 配色：主色/文字走 `GlanceTheme.colors`（Material You 动态主题，与面板 `MaterialTheme.colorScheme` 一致）。
+ * 配色：主色/文字走 `GlanceTheme.colors`（系统 Material You 动态主题）。桌面部件不跟应用内
+ * 主题色板：自选色板 / 风格只在 Compose 面板生效，部件始终取系统动态色。
  * 数据源 [TodoCenter.todoConfig]（MultiProcess DataStore），经 domain 门面订阅；
  * 写回走 [TodoCenter.toggleTodo]（应用内状态变更，不走 Dispatcher，architecture §7.5）。
  */

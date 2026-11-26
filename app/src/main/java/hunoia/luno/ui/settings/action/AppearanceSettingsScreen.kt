@@ -1,15 +1,38 @@
 package hunoia.luno.ui.settings.action
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
-import hunoia.luno.config.model.BuiltinAlertPalettes
+import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.MotionTuningSettings
@@ -17,16 +40,30 @@ import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ShapeMode
 import hunoia.luno.config.model.ShapeModeSetting
 import hunoia.luno.config.model.ShapeSetting
+import hunoia.luno.config.model.ThemeContrast
 import hunoia.luno.config.model.ThemeMode
 import hunoia.luno.config.model.ThemePaletteSetting
+import hunoia.luno.config.model.ThemeVariant
 import hunoia.luno.config.model.UiAppearancePresets
 import hunoia.luno.config.model.UiAppearanceSettings
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.floatball.settings.alert.AlertPaletteRow
 import hunoia.luno.ui.component.MotionTuningPreview
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.theme.CanvasStrokeWidth
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.LunoPaletteScheme
+import hunoia.luno.ui.theme.PaletteDotSize
+import hunoia.luno.ui.theme.PaletteDotSpacing
+import hunoia.luno.ui.theme.PaletteDotTouchSize
 import hunoia.luno.ui.theme.ShapeRole
+import hunoia.luno.ui.theme.SliderInnerPadding
+import hunoia.luno.ui.theme.SliderRowMinHeight
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.radiusOptions
 import hunoia.luno.ui.theme.toProfile
@@ -138,60 +175,181 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
 /**
  * 主题色：跟随系统动态取色，或选一套内置 / 自定义色板。
  *
- * 色板只存 id，定义仍在到达提示素材库；彩虹色板没有单一 seed，不进主题选择器。
- * 切换后整页即时换色，用户不需要额外预览按钮。
+ * 色板选择统一走到达提示的 [AlertPaletteRow] sheet（跟随系统 = 「跟随」卡语义）；
+ * 色板只存 id，定义仍在到达提示素材库。Palette 模式下可继续调：主色（取色板第几色
+ * 作 seed）、M3 风格与对比度，全部即时生效，不需要额外预览按钮。
+ * 彩虹色板没有单一 seed，不进主题选择器。
  */
 @Composable
 private fun ThemeSection(
     ui: UiAppearanceSettings,
     onChange: (UiAppearanceSettings) -> Unit,
 ) {
-    val customPalettes = UiAppearance.customPalettes
-    val palettes = remember(customPalettes) {
-        (BuiltinAlertPalettes.all + customPalettes).filterNot { it.rainbow }
-    }
-    val currentId = ui.theme.paletteId
-    val selectedIndex = palettes.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
-    val isPalette = ui.theme.mode == ThemeMode.Palette
+    val library = rememberUiThemeLibrary()
+    val theme = ui.theme
+    val isPalette = theme.mode == ThemeMode.Palette
     group(title = stringResource(R.string.appearance_group_theme)) {
-        dropdownRow(
-            title = stringResource(R.string.appearance_theme_source),
-            options = listOf(
-                stringResource(R.string.appearance_theme_system),
-                stringResource(R.string.appearance_theme_palette),
-            ),
-            selectedIndex = ui.theme.mode.ordinal,
-            onSelect = { index ->
-                val mode = ThemeMode.entries[index]
-                onChange(
-                    ui.copy(
-                        theme = ThemePaletteSetting(
-                            mode = mode,
-                            paletteId = if (mode == ThemeMode.Palette) {
-                                currentId ?: palettes.firstOrNull()?.id
+        item { shape ->
+            AlertPaletteRow(
+                title = stringResource(R.string.appearance_theme_source),
+                library = library,
+                selectedId = if (isPalette) theme.paletteId else null,
+                followLabel = stringResource(R.string.appearance_theme_system),
+                shape = shape,
+                includeRainbow = false,
+                onSelect = { paletteId ->
+                    onChange(
+                        ui.copy(
+                            theme = if (paletteId != null) {
+                                ThemePaletteSetting(
+                                    mode = ThemeMode.Palette,
+                                    paletteId = paletteId,
+                                    seedIndex = theme.seedIndex,
+                                    variant = theme.variant,
+                                    contrast = theme.contrast,
+                                )
                             } else {
-                                currentId
+                                ThemePaletteSetting(
+                                    mode = ThemeMode.System,
+                                    paletteId = null,
+                                    seedIndex = theme.seedIndex,
+                                    variant = theme.variant,
+                                    contrast = theme.contrast,
+                                )
                             },
                         ),
-                    ),
-                )
-            },
-        )
-        if (isPalette && palettes.isNotEmpty()) {
-            dropdownRow(
-                title = stringResource(R.string.appearance_theme_palette_label),
-                options = palettes.map { it.name },
-                selectedIndex = selectedIndex,
-                onSelect = { index ->
-                    onChange(
-                        ui.copy(theme = ui.theme.copy(paletteId = palettes[index].id)),
                     )
                 },
             )
-            row(
-                title = stringResource(R.string.appearance_theme_custom_hint),
+        }
+        if (isPalette) {
+            item { shape ->
+                ThemeSeedRow(
+                    theme = theme,
+                    shape = shape,
+                    onSeedChange = { seedIndex ->
+                        onChange(ui.copy(theme = theme.copy(seedIndex = seedIndex)))
+                    },
+                )
+            }
+            dropdownRow(
+                title = stringResource(R.string.appearance_theme_variant),
+                options = themeVariantLabels(),
+                selectedIndex = theme.variant.ordinal,
+                onSelect = { index ->
+                    onChange(
+                        ui.copy(theme = theme.copy(variant = ThemeVariant.entries[index])),
+                    )
+                },
+            )
+            dropdownRow(
+                title = stringResource(R.string.appearance_theme_contrast),
+                options = themeContrastLabels(),
+                selectedIndex = theme.contrast.ordinal,
+                onSelect = { index ->
+                    onChange(
+                        ui.copy(theme = theme.copy(contrast = ThemeContrast.entries[index])),
+                    )
+                },
             )
         }
+    }
+}
+
+/**
+ * 「到达提示素材库」在主题侧的只读投影：库结构（内置 + 自定义调色板）与外观页需要的
+ * 只是同一份选择 sheet。定义只有一处（到达提示素材库），这里只组装一份 [AlertLibrary]。
+ */
+@Composable
+private fun rememberUiThemeLibrary(): AlertLibrary {
+    val customPalettes = UiAppearance.customPalettes
+    return remember(customPalettes) { AlertLibrary(palettes = customPalettes) }
+}
+
+/**
+ * Palette 模式下的主色（seed）行：色板每个色一个色点，点哪个哪个就是 seed。
+ * 行高与内边距对齐滑杆行同款口径（`SliderRowMinHeight` + `SliderInnerPadding`），
+ * 色点尺寸 / 间距复用调色板预览 token。
+ */
+@Composable
+private fun ThemeSeedRow(
+    theme: ThemePaletteSetting,
+    shape: Shape,
+    onSeedChange: (Int) -> Unit,
+) {
+    val palette = LunoPaletteScheme.resolve(theme)
+    val colors = palette?.colors.orEmpty()
+    if (colors.isEmpty()) return
+    val current = theme.seedIndex.coerceIn(0, colors.lastIndex)
+    LunoGroupItem(shape = shape) {
+        // 标题与色点上下排：6 色 × 36dp 命中区 + 标题并排在大字体下会横向溢出，
+        // 竖排后色点恒有整行宽度（与滑杆行的「标题 + 控件」同一口径）。
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = SliderRowMinHeight)
+                .padding(horizontal = SliderInnerPadding, vertical = ListItemVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+        ) {
+            Text(
+                text = stringResource(R.string.appearance_theme_seed),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(PaletteDotSpacing),
+            ) {
+                colors.forEachIndexed { index, argb ->
+                    SeedDot(
+                        argb = argb,
+                        label = stringResource(R.string.appearance_theme_seed_color, index + 1),
+                        selected = index == current,
+                        onClick = { onSeedChange(index) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 主色色点：正圆语义，选中加主题描边（近白色块也能辨出边界）。 */
+@Composable
+private fun SeedDot(
+    argb: Int,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val color = Color(argb)
+    // 色点是固定尺寸图形（不随字体缩放）：36dp 命中区低于默认 48dp，按 §1 第 6 条判据
+    // 下调（外部几何压死——一行最多 6 色、相邻命中区不重叠、色块边界可辨）。
+    Box(
+        modifier = Modifier
+            .size(PaletteDotTouchSize)
+            .clip(CircleShape)
+            .pressClickable(onClick = onClick, role = Role.RadioButton)
+            .semantics {
+                contentDescription = label
+                this.selected = selected
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(PaletteDotSize)
+                .clip(CircleShape)
+                .background(color)
+                .border(
+                    width = if (selected) CanvasStrokeWidth else CanvasStrokeWidth / 2,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+                    shape = CircleShape,
+                ),
+        )
     }
 }
 
@@ -410,6 +568,29 @@ private fun shadowLabels(): List<String> = listOf(
     stringResource(R.string.appearance_shadow_none),
     stringResource(R.string.appearance_shadow_subtle),
     stringResource(R.string.appearance_shadow_strong),
+)
+
+/** M3 风格标签：顺序必须与 `ThemeVariant.entries` 一致（下拉按 ordinal 取）。 */
+@Composable
+private fun themeVariantLabels(): List<String> = listOf(
+    stringResource(R.string.appearance_theme_variant_tonal_spot),
+    stringResource(R.string.appearance_theme_variant_vibrant),
+    stringResource(R.string.appearance_theme_variant_expressive),
+    stringResource(R.string.appearance_theme_variant_neutral),
+    stringResource(R.string.appearance_theme_variant_fidelity),
+    stringResource(R.string.appearance_theme_variant_content),
+    stringResource(R.string.appearance_theme_variant_rainbow),
+    stringResource(R.string.appearance_theme_variant_fruit_salad),
+    stringResource(R.string.appearance_theme_variant_monochrome),
+    stringResource(R.string.appearance_theme_variant_cmf),
+)
+
+/** 对比度标签：顺序与 `ThemeContrast.entries` 一致。 */
+@Composable
+private fun themeContrastLabels(): List<String> = listOf(
+    stringResource(R.string.appearance_theme_contrast_standard),
+    stringResource(R.string.appearance_theme_contrast_medium),
+    stringResource(R.string.appearance_theme_contrast_high),
 )
 
 @Composable

@@ -103,6 +103,12 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
+ * 进程内上一份清单：退页再进先拿它铺满，缓存命中时连转圈都没有（[LoadingState] 一秒都不闪）。
+ * 只做「首次铺满」，进页仍会重查覆盖；授权变更时清掉。
+ */
+private var cachedApps: List<AppInfo>? = null
+
+/**
  * 最近应用黑名单（全屏版应用多选）：选择列表由调用方提供、结果经 [onSave] 落盘，
  * 通知胶囊黑名单等复用同一交互。选择只保存在本地草稿；点底栏「保存」才提交。
  * 直接返回（含系统返回键）不写配置，即取消。
@@ -122,7 +128,7 @@ fun RecentAppsBlocklistScreen(
     var selected by remember(current) {
         mutableStateOf(current.toSet())
     }
-    var apps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
+    var apps by remember { mutableStateOf(cachedApps.orEmpty()) }
     // 图标位图随屏幕存活：LazyColumn 条目滚出视口即销毁，进程级 AppIconCache 容量有限，
     // 全量应用列表滚动时头部条目被 LRU 挤出 → 回滚异步重载 → 图标消失-显示来回闪。
     // 按行惰性加载进这张屏幕级 map，行渲染同步命中，滚动回看不再闪。
@@ -146,7 +152,8 @@ fun RecentAppsBlocklistScreen(
     }
     // 系统返回先收搜索框，否则输入到一半直接退页。
     BackHandler(enabled = searchExpanded) { closeSearch() }
-    var loading by remember { mutableStateOf(false) }
+    // 首帧起就是「加载中」：数据没到之前不画空态（那会闪一下「没有应用」再换列表）。
+    var loading by remember { mutableStateOf(cachedApps == null) }
     // 滑入途中不把「加载中」换成整张列表（同上：一次组合十几行会把进场垫成一顿）。
     val showLoading = entranceSettledLoading(loading)
     var loaded by remember { mutableStateOf(false) }
@@ -157,18 +164,21 @@ fun RecentAppsBlocklistScreen(
         if (granted) {
             // 刚授权：清掉进程级缓存里的空表，再触发重读。
             QuickLaunchFacade.invalidateAppListCaches(AppContext.get())
+            cachedApps = null
             loaded = false
         }
     }
 
     suspend fun loadApps() {
-        loading = true
+        // 已有缓存铺满时不切回加载态：否则「先有列表 → 转圈 → 再出列表」闪一下。
+        if (apps.isEmpty()) loading = true
         apps = withContext(Dispatchers.IO) {
             QuickLaunchFacade.queryAppsIncludingDisabled(
                 AppContext.get(),
                 systemVisibility = systemVisibility,
             )
         }
+        cachedApps = apps
         loading = false
     }
 

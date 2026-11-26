@@ -5,7 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
- * 语义化颜色令牌：颜色本身来自 M3 `ColorScheme`（`AppTheme` 强制动态取色），
+ * 语义化颜色令牌：颜色本身来自 M3 `ColorScheme`（`AppTheme` 按外观设置生成 ——
+ * 跟随系统动态取色，或由色板主色 seed + M3 风格 + 对比度生成），
  * 这里只放跨组件复用的固定色值。
  */
 
