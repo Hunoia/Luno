@@ -54,7 +54,6 @@ import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -272,7 +271,7 @@ private fun TrendEditForm(
         },
     ) {
         column(bottomContentPadding = ContentBottom) {
-            group {
+            section {
                 inputRow(
                     label = stringResource(R.string.trend_edit_name),
                     value = name,
@@ -280,7 +279,7 @@ private fun TrendEditForm(
                     placeholder = stringResource(R.string.trend_edit_name_hint),
                 )
             }
-            group {
+            section {
                 inputRow(
                     label = stringResource(R.string.trend_edit_unit),
                     value = unit,
@@ -290,7 +289,7 @@ private fun TrendEditForm(
                     subtitleMaxLines = 2,
                 )
             }
-            group(title = stringResource(R.string.trend_edit_decimals)) {
+            section(title = stringResource(R.string.trend_edit_decimals)) {
                 item { shape ->
                     LunoGroupItem(shape = shape) {
                         Row(
@@ -311,7 +310,7 @@ private fun TrendEditForm(
                     }
                 }
             }
-            group(title = stringResource(R.string.trend_edit_values)) {
+            section(title = stringResource(R.string.trend_edit_values)) {
                 // 多值时才需要给槽位起名；第 1 个槽位也可以命名（旧版从第 2 个才开始，导致图例永远是「值 1」）。
                 val nameRows = if (valueNames.size > 1) valueNames.size else 0
                 item { shape ->
@@ -344,7 +343,7 @@ private fun TrendEditForm(
                     )
                 }
             }
-            group(title = stringResource(R.string.trend_edit_formula)) {
+            section(title = stringResource(R.string.trend_edit_formula)) {
                 val formulaIssue = if (formula.isNotBlank()) {
                     checkTrendFormula(formula.trim(), valueNames.size)
                 } else {
@@ -373,7 +372,7 @@ private fun TrendEditForm(
                     )
                 }
             }
-            group {
+            section {
                 row(
                     title = stringResource(R.string.trend_edit_color),
                     leading = {
@@ -387,7 +386,7 @@ private fun TrendEditForm(
                     onClick = { showColorPicker = true },
                 )
             }
-            group {
+            section {
                 inputRow(
                     label = stringResource(R.string.trend_edit_target),
                     value = targetText,
@@ -420,7 +419,7 @@ private fun TrendEditForm(
                     }
                 }
             }
-            group(title = stringResource(R.string.trend_edit_reminder)) {
+            section(title = stringResource(R.string.trend_edit_reminder)) {
                 switchRow(
                     title = stringResource(R.string.trend_edit_reminder_enable),
                     checked = reminderEnabled,

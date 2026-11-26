@@ -29,7 +29,6 @@ import hunoia.luno.facade.OcrModelState
 import hunoia.luno.facade.PpModelUiState
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.launch
@@ -98,7 +97,7 @@ fun ScreenPickSettingsScreen(
         onBack = onBack,
     ) {
         column {
-            group(title = stringResource(R.string.screen_pick_settings_image_group)) {
+            section(title = stringResource(R.string.screen_pick_settings_image_group)) {
                 switchRow(
                     title = stringResource(R.string.screen_pick_save_to_gallery),
                     subtitle = stringResource(R.string.screen_pick_save_to_gallery_hint),
@@ -110,14 +109,14 @@ fun ScreenPickSettingsScreen(
                     },
                 )
             }
-            group(title = stringResource(R.string.screen_pick_recognition_group)) {
+            section(title = stringResource(R.string.screen_pick_recognition_group)) {
                 row(
                     title = stringResource(hunoia.luno.link.R.string.recognition_title),
                     subtitle = stringResource(R.string.screen_pick_recognition_hint),
                     onClick = onNavToRecognition,
                 )
             }
-            group(
+            section(
                 title = stringResource(hunoia.luno.link.R.string.recognition_screen_pick_group),
                 subtitle = stringResource(hunoia.luno.link.R.string.recognition_screen_pick_hint),
             ) {
@@ -153,7 +152,7 @@ fun ScreenPickSettingsScreen(
                     },
                 )
             }
-            group(title = stringResource(R.string.screen_pick_diag_group)) {
+            section(title = stringResource(R.string.screen_pick_diag_group)) {
                 row(
                     title = stringResource(R.string.screen_pick_diag_run),
                     subtitle = stringResource(R.string.screen_pick_diag_hint),
@@ -168,7 +167,7 @@ fun ScreenPickSettingsScreen(
                     },
                 )
             }
-            group(title = stringResource(R.string.ocr_model_env_group)) {
+            section(title = stringResource(R.string.ocr_model_env_group)) {
                 row(
                     title = ocrModels.socModel.ifBlank { stringResource(R.string.ocr_model_soc) },
                     subtitle = stringResource(
@@ -180,7 +179,7 @@ fun ScreenPickSettingsScreen(
                     ),
                 )
             }
-            group(
+            section(
                 title = stringResource(R.string.ocr_model_pp_group),
                 badgeText = ppBadge(ocrModels.pp),
                 badgeError = ocrModels.pp.state is OcrModelState.Failed,

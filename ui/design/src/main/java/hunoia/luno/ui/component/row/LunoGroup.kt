@@ -178,6 +178,12 @@ fun selectedSegmentedCorners(
  *
  * [collapsible] 打开后组头整行可点，行尾箭头按 [MotionSubtle] 旋转，收起时内容不占高；
  * 默认关闭，未声明的页面行为不变。
+ *
+ * 分段圆角按**实际行数**算，所以折叠分区应当「条件注册行」，不要让隐藏行继续占计数。
+ *
+ * 不要在组内加 `Modifier.animateContentSize()`：惰性列表 item 里内容变高后不会重新测量，
+ * 表现为「数据到了 / 展开点了，卡片高度还是旧的」（实测）。展开 / 收起就是换行，
+ * 不做尺寸动画。
  */
 @Composable
 fun LunoGroup(
@@ -235,7 +241,10 @@ fun LunoGroup(
                     }
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(contentSpacing)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(contentSpacing),
+                ) {
                     content()
                 }
             }

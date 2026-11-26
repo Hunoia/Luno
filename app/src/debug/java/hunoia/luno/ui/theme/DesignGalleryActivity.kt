@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +34,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageList
+import hunoia.luno.ui.component.row.group
 
 /**
  * 组件画廊（**仅 debug 变体**）：新页面前先在这里对照一套行 / 组 / 按钮 / 状态 / 色板。
@@ -56,9 +60,10 @@ private fun DesignGalleryScreen() {
     var selected by remember { mutableIntStateOf(1) }
     var slider by remember { mutableFloatStateOf(0.4f) }
     var text by remember { mutableStateOf("Luno") }
+    var showMore by remember { mutableStateOf(false) }
     LunoPage(title = "组件画廊") {
         LunoPageList {
-            group(title = "行") {
+            section(title = "行") {
                 row(
                     title = "设置行",
                     subtitle = "一行说明",
@@ -91,7 +96,7 @@ private fun DesignGalleryScreen() {
                     placeholder = "输入内容",
                 )
             }
-            group(title = "状态") {
+            section(title = "状态") {
                 item {
                     EmptyState(message = "这里是一条空态说明", action = {
                         PressTextButton(onClick = {}) { Text("新建") }
@@ -115,6 +120,60 @@ private fun DesignGalleryScreen() {
             }
             block {
                 PaletteRow()
+            }
+            // 回归用例：分区体里的状态读取必须让页面重建（开关立刻变、展开立刻长）。
+            // 曾把行收集抽成有返回值的中间 Composable，读取被锁进子作用域 →
+            // 开关点了不响应、展开只动箭头不动内容。
+            section(title = "状态回写（回归）") {
+                switchRow(
+                    title = "开关行",
+                    subtitle = "点了必须立刻变",
+                    checked = checked,
+                    onCheckedChange = { checked = it },
+                )
+                row(
+                    title = "展开更多",
+                    subtitle = "箭头与内容必须同时变",
+                    onClick = { showMore = !showMore },
+                    trailing = {
+                        Icon(
+                            imageVector = if (showMore) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                        )
+                    },
+                )
+                if (showMore) {
+                    row(title = "展开后的第一行", onClick = {})
+                    switchRow(
+                        title = "展开后的开关",
+                        checked = checked,
+                        onCheckedChange = { checked = it },
+                    )
+                }
+            }
+            // 回归用例：block / item 里的 group 必须**当场渲染**（曾解析到页面作用域，整块静默消失），
+            // 且组体里的开关必须能重组（行收集不能抽成返回值子作用域）。
+            block {
+                group(title = "嵌套位置（block）") {
+                    row(title = "block 里的组", subtitle = "当场渲染", onClick = {})
+                    switchRow(
+                        title = "开关行",
+                        checked = checked,
+                        onCheckedChange = { checked = it },
+                    )
+                }
+            }
+            lazy {
+                item(key = "gallery_nested_item") {
+                    group(title = "嵌套位置（item）") {
+                        row(title = "item 里的组", subtitle = "当场渲染", onClick = {})
+                        switchRow(
+                            title = "开关行",
+                            checked = checked,
+                            onCheckedChange = { checked = it },
+                        )
+                    }
+                }
             }
         }
     }

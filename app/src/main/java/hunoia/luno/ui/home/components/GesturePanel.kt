@@ -1,5 +1,4 @@
 package hunoia.luno.ui.home
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,15 +8,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -30,6 +26,7 @@ import hunoia.luno.config.model.SubGesture
 import hunoia.luno.gesture.settings.global.globalZoneLabel
 import hunoia.luno.ui.component.buttonTextCompose
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.BadgeIconSize
@@ -64,7 +61,11 @@ fun GesturePanel(
     onGestureButtonRename: (GestureButton) -> Unit = {},
     onSubGestureRename: (SubGesture) -> Unit = {},
 ) {
-    group(title = stringResource(R.string.home_section_gesture)) {
+    group(
+        title = stringResource(R.string.home_section_gesture),
+        // 三分区按 expanded 条件注册行（形状按实际行数算），展开 / 收起的高度变化由组卡播
+        // MotionSubtle 尺寸动画：没有它，折叠切换是「一帧内换内容」，点了像没反应。
+    ) {
         SectionHeader(
             title = stringResource(id = hunoia.luno.core.data.R.string.gesture_button),
             expanded = expandedSection == GesturePanelSection.TouchButton,
@@ -194,21 +195,10 @@ private fun LunoGroupScope.SectionHeader(
     )
 }
 
-/** 折叠箭头：折叠 -90°、展开 0°（与全库折叠组的旋转区间一致）。 */
+/** 折叠箭头：全库统一实现（收起朝右、展开朝下）。 */
 @Composable
 private fun SectionArrow(expanded: Boolean) {
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 0f else -90f,
-        label = "GestureSectionArrowRotation",
-    )
-    Icon(
-        imageVector = Icons.Filled.ArrowDropDown,
-        contentDescription = null,
-        modifier = Modifier
-            .size(RowIconSize)
-            .graphicsLayer { rotationZ = rotation },
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    LunoExpandChevron(expanded = expanded)
 }
 
 @Composable

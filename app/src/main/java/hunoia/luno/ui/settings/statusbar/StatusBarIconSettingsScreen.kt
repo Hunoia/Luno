@@ -33,7 +33,6 @@ import hunoia.luno.domain.system.StatusBarIconHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -145,7 +144,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            group(
+            section(
                 title = stringResource(R.string.status_bar_icons_common_group),
                 subtitle = stringResource(R.string.status_bar_icons_scope_hint),
             ) {
@@ -159,7 +158,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            group(title = stringResource(R.string.status_bar_icons_more_group)) {
+            section(title = stringResource(R.string.status_bar_icons_more_group)) {
                 row(
                     icon = Icons.Default.Tune,
                     title = stringResource(R.string.status_bar_icons_more_entry),
@@ -186,7 +185,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            group(title = stringResource(R.string.status_bar_icons_actions_group)) {
+            section(title = stringResource(R.string.status_bar_icons_actions_group)) {
                 row(
                     icon = Icons.Default.Visibility,
                     title = stringResource(R.string.status_bar_icons_show_all),

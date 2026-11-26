@@ -70,7 +70,7 @@ fun TrendListContent(
                 )
             }
         } else {
-            group(title = stringResource(R.string.trend_list_group)) {
+            section(title = stringResource(R.string.trend_list_group)) {
                 config.metrics.forEach { metric ->
                     item { shape ->
                         TrendMetricRow(

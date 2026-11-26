@@ -46,7 +46,6 @@ import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.ui.component.page.LunoPageList
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.facade.LocalFacades
 import kotlin.math.roundToInt
@@ -140,7 +139,7 @@ fun ActionSettingsTab(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LunoPageList(state = rememberLazyListState()) {
-            group(
+            section(
                 key = "features",
                 title = stringResource(R.string.action_settings_feature_group),
             ) {
@@ -194,7 +193,7 @@ fun ActionSettingsTab(
                     onClick = onNavToRecognition,
                 )
             }
-            group(
+            section(
                 key = "effects",
                 title = stringResource(R.string.action_settings_effect_group),
             ) {
@@ -217,7 +216,7 @@ fun ActionSettingsTab(
                     onClick = onNavToButtonAlert,
                 )
             }
-            group(
+            section(
                 key = "actions",
                 title = stringResource(R.string.action_settings_action_group),
             ) {
@@ -265,7 +264,7 @@ fun ActionSettingsTab(
                     onClick = onNavToDynamicShortcuts,
                 )
             }
-            group(
+            section(
                 key = "system",
                 title = stringResource(R.string.action_settings_system_group),
             ) {

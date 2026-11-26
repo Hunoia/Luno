@@ -36,6 +36,7 @@ import hunoia.luno.ui.component.DirectionLabels
 import hunoia.luno.ui.component.RowIconBadge
 import hunoia.luno.ui.component.actionTextCompose
 import hunoia.luno.ui.component.directionLabel
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.groupItemClip
 import hunoia.luno.ui.component.row.groupItemSpacing
@@ -80,10 +81,6 @@ fun ExpandableGestureActionCard(
         bottomStart = bottomRadius,
         bottomEnd = bottomRadius,
     )
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        label = "GestureActionCardArrowRotation",
-    )
     val headerBottomRadius by animateDpAsState(
         targetValue = if (expanded) ConnectionRadius else bottomRadius,
         label = "GestureActionCardHeaderBottomRadius",
@@ -113,13 +110,7 @@ fun ExpandableGestureActionCard(
             onClick = { onExpandedChange(!expanded) },
             shape = headerShape,
             trailing = {
-                Icon(
-                    modifier = Modifier
-                        .size(RowIconSize)
-                        .graphicsLayer { rotationZ = rotation },
-                    imageVector = Icons.Default.ExpandMore,
-                    contentDescription = null,
-                )
+                LunoExpandChevron(expanded = expanded)
             },
         )
         AnimatedVisibility(

@@ -172,7 +172,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         },
     ) {
         column {
-            group(title = stringResource(R.string.auto_backup_switch)) {
+            section(title = stringResource(R.string.auto_backup_switch)) {
                 switchRow(
                     title = stringResource(R.string.auto_backup_switch),
                     subtitle = stringResource(R.string.auto_backup_switch_hint),
@@ -223,7 +223,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
-            group(title = stringResource(R.string.backup_manual_group)) {
+            section(title = stringResource(R.string.backup_manual_group)) {
                 row(
                     title = stringResource(R.string.backup_to_file),
                     subtitle = stringResource(R.string.backup_to_file_hint),

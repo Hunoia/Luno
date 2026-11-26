@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
@@ -27,7 +28,7 @@ import hunoia.luno.ui.theme.appHazeSource
  * 组会在超过 [MaxRowsPerLazyItem] 时自动分块，每块一张完整卡片（ui-guidelines §3.2 第 10 条）。
  */
 @Composable
-fun LunoPageList(
+inline fun LunoPageList(
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     contentSpacing: Dp = ListSpacing,
@@ -36,8 +37,11 @@ fun LunoPageList(
     content: @Composable LunoPageListScope.() -> Unit,
 ) {
     val env = LocalLunoPageEnv.current
+    // 本函数是 `inline`：页面 DSL 就内联在**页面内容的作用域**里，读到的状态变化会让整个页面
+    // 作用域重组，这里每次都是全新的一份声明，不需要快照状态 / 槽位去「增量更新」。
     val scope = LunoPageListScope()
     scope.content()
+    val blocks = scope.blocks.toList()
     val listModifier = modifier
         .fillMaxSize()
         .imePadding()
@@ -62,45 +66,78 @@ fun LunoPageList(
             bottom = (env?.bottomPadding ?: 0.dp) + bottomContentPadding,
         ),
     ) {
-        scope.blocks.forEach { it() }
+        // `blocks` 每次页面组合都是新实例：LazyColumn 的 item provider 以内容 lambda 为键
+        // （remember(state, content)），实例变化才会重建 provider —— 只写快照状态不行，
+        // provider 不观察它，页面会停在旧内容（实测）。
+        blocks.forEach { block -> block() }
     }
 }
 
 /**
  * 内容 DSL 的注册作用域。
  *
- * 构建器在 [LunoPageList] 的组合作用域里执行，条件行读到的状态由容器跟踪；
- * 行内容本身仍是 `@Composable`，所以行内状态变化只重组该行。
+ * 构建器在 [LunoPageList] 的**页面作用域**里就地执行（`inline`），条件行读到的状态
+ * 直接由页面作用域跟踪；行内容本身仍是 `@Composable`，行内状态变化只重组该行。
+ *
+ * 声明按**源顺序**追加进 [blocks]，每次页面组合都是一份全新的列表：没有「累加」状态，
+ * 也就不存在「页面 DSL 重跑一遍把内容发两份」的问题。
  */
-class LunoPageListScope internal constructor() {
+class LunoPageListScope @PublishedApi internal constructor() {
+    /** 页面块（按声明顺序）。每次组合重建，不跨组合复用。 */
+    @PublishedApi
     internal val blocks = mutableListOf<LazyListScope.() -> Unit>()
 
+    /**
+     * 任意自绘块：进页面列表的一个 item，不参与组计数。
+     */
     @Composable
-    fun group(
+    inline fun block(key: Any? = null, crossinline content: @Composable () -> Unit) {
+        blocks += { item(key = key) { content() } }
+    }
+
+    /** 兼容旧页面的单 item 写法；新页面优先用 [section] / [block]。 */
+    @Composable
+    inline fun item(key: Any? = null, crossinline content: @Composable () -> Unit) = block(key, content)
+
+    /** 逃生口：直接写 `LazyListScope`（sticky header / 特殊列表）。 */
+    @Composable
+    inline fun lazy(noinline content: LazyListScope.() -> Unit) {
+        blocks += content
+    }
+
+    /**
+     * 页面级声明：一张组卡（超过 [MaxRowsPerLazyItem] 行自动分块，每块一个 item）。
+     *
+     * 只允许写在 `list { }` 顶层。`lazy { }` 里写它编译不过；写进 `item { }` / `block { }`
+     * 会在**发射期**追加块，属于误用（可能让 provider 在测量期改声明）。
+     */
+    @Composable
+    inline fun section(
         title: String = "",
         subtitle: String = "",
         key: Any? = null,
         badgeText: String? = null,
         badgeError: Boolean = false,
-        titleTrailing: @Composable () -> Unit = {},
+        noinline titleTrailing: @Composable () -> Unit = {},
         collapsible: Boolean = false,
         expanded: Boolean = true,
-        onToggle: () -> Unit = {},
+        noinline onToggle: () -> Unit = {},
         contentSpacing: Dp = hunoia.luno.ui.theme.SegmentedGap,
         titleBottomSpacing: Dp = ListSpacing,
         content: @Composable LunoGroupScope.() -> Unit,
     ) {
+        // 就地收集：`section` 是 inline，分区体里的状态读取归属页面作用域，
+        // 状态一变整页重跑，这里就会用新值重新收一遍行。
         val groupScope = LunoGroupScope()
         groupScope.content()
         val rows = groupScope.rows
         if (rows.isEmpty()) return
-        rows.chunked(MaxRowsPerLazyItem).forEachIndexed { chunkIndex, chunk ->
-            val itemKey = key?.let { "$it#$chunkIndex" }
-            val first = chunkIndex == 0
-            val chunkTitleTrailing: @Composable () -> Unit =
-                if (first) titleTrailing else ({})
-            blocks += {
-                item(key = itemKey) {
+        blocks += {
+            rows.chunked(MaxRowsPerLazyItem).forEachIndexed { chunkIndex, chunk ->
+                val first = chunkIndex == 0
+                val chunkKey = key?.let { "$it#$chunkIndex" }
+                val chunkTitleTrailing: @Composable () -> Unit = if (first) titleTrailing else ({})
+                item(key = chunkKey) {
                     LunoGroupRows(
                         title = if (first) title else "",
                         subtitle = if (first) subtitle else "",
@@ -118,22 +155,9 @@ class LunoPageListScope internal constructor() {
             }
         }
     }
-
-    /** 任意自绘块：进页面列表的一个 item，不参与组计数。 */
-    fun block(key: Any? = null, content: @Composable () -> Unit) {
-        blocks += { item(key = key) { content() } }
-    }
-
-    /** 兼容旧页面的单 item 写法；新页面优先用 [group] / [block]。 */
-    fun item(key: Any? = null, content: @Composable () -> Unit) = block(key, content)
-
-    /** 逃生口：直接写 `LazyListScope`（sticky header / 特殊列表）。 */
-    fun lazy(content: LazyListScope.() -> Unit) {
-        blocks += content
-    }
 }
 
-/** 短页面用 Column 内容容器（无惰性窗口）；组不参与分块。 */
+/** 短页面用 Column 内容容器（无惰性窗口）：组 / 块**当场渲染**，不做任何登记。 */
 @Composable
 fun LunoPageColumn(
     modifier: Modifier = Modifier,
@@ -143,8 +167,7 @@ fun LunoPageColumn(
     content: @Composable LunoPageColumnScope.() -> Unit,
 ) {
     val env = LocalLunoPageEnv.current
-    val scope = LunoPageColumnScope()
-    scope.content()
+    val scope = remember { LunoPageColumnScope() }
     hunoia.luno.ui.component.LunoColumn(
         modifier = modifier
             .fillMaxSize()
@@ -164,54 +187,58 @@ fun LunoPageColumn(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(contentSpacing),
     ) {
-        scope.blocks.forEach { it() }
+        scope.content()
     }
 }
 
+/**
+ * 短页面内容作用域：**全部当场渲染**。
+ *
+ * Column 不是惰性列表，既没有 item provider 也没有分块需求，所以这里不做「收集 → 发射」，
+ * 从根上没有累积 / 重复登记问题。
+ */
 class LunoPageColumnScope internal constructor() {
-    internal val blocks = mutableListOf<@Composable () -> Unit>()
-
     @Composable
-    fun group(
+    fun block(content: @Composable () -> Unit) {
+        content()
+    }
+
+    /** 兼容旧页面的单块写法；新页面优先用 [section]。 */
+    @Composable
+    fun item(content: @Composable () -> Unit) = block(content)
+
+    /** 一张组卡，当场渲染。 */
+    @Composable
+    inline fun section(
         title: String = "",
         subtitle: String = "",
         badgeText: String? = null,
         badgeError: Boolean = false,
-        titleTrailing: @Composable () -> Unit = {},
+        noinline titleTrailing: @Composable () -> Unit = {},
         collapsible: Boolean = false,
         expanded: Boolean = true,
-        onToggle: () -> Unit = {},
+        noinline onToggle: () -> Unit = {},
         contentSpacing: Dp = hunoia.luno.ui.theme.SegmentedGap,
         titleBottomSpacing: Dp = ListSpacing,
         content: @Composable LunoGroupScope.() -> Unit,
     ) {
+        // 就地收集：块内状态读取要能让本函数重组并重渲染（不要抽成有返回值的子 Composable）。
         val groupScope = LunoGroupScope()
         groupScope.content()
-        val rows = groupScope.rows
-        if (rows.isEmpty()) return
-        blocks += {
-            LunoGroupRows(
-                title = title,
-                subtitle = subtitle,
-                badgeText = badgeText,
-                badgeError = badgeError,
-                titleTrailing = titleTrailing,
-                collapsible = collapsible,
-                expanded = expanded,
-                onToggle = onToggle,
-                contentSpacing = contentSpacing,
-                titleBottomSpacing = titleBottomSpacing,
-                rows = rows,
-            )
-        }
+        LunoGroupRows(
+            title = title,
+            subtitle = subtitle,
+            badgeText = badgeText,
+            badgeError = badgeError,
+            titleTrailing = titleTrailing,
+            collapsible = collapsible,
+            expanded = expanded,
+            onToggle = onToggle,
+            contentSpacing = contentSpacing,
+            titleBottomSpacing = titleBottomSpacing,
+            rows = groupScope.rows,
+        )
     }
-
-    fun block(content: @Composable () -> Unit) {
-        blocks += content
-    }
-
-    /** 兼容旧页面的单块写法；新页面优先用 [group]。 */
-    fun item(content: @Composable () -> Unit) = block(content)
 }
 
 /** 内容自己持有滚动与 `weight(1f)`：动作选择页、黑名单页。模板只给环境与整屏 Box。 */

@@ -22,4 +22,5 @@ data class LunoPageEnv(
     val hasBottomBar: Boolean = false,
 )
 
+@PublishedApi
 internal val LocalLunoPageEnv = compositionLocalOf<LunoPageEnv?> { null }

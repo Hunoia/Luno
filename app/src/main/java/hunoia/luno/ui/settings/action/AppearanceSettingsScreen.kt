@@ -67,7 +67,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         column {
-            group(title = stringResource(R.string.appearance_group_list)) {
+            section(title = stringResource(R.string.appearance_group_list)) {
                 dropdownRow(
                     title = stringResource(R.string.action_settings_list_style),
                     options = listOf(
@@ -82,7 +82,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
-            group(title = stringResource(R.string.action_settings_motion_group)) {
+            section(title = stringResource(R.string.action_settings_motion_group)) {
                 dropdownRow(
                     title = stringResource(R.string.motion_panel_speed),
                     options = motionSpeedOptions(),

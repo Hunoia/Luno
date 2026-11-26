@@ -175,7 +175,9 @@ fun AppControlScreen(
             }
         },
         bottomBar = { hazeState ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+            // 同剪贴板页：底栏高度会回传给内容当底部让位，容器只能撑满宽、贴着底，
+            // fillMaxSize 会被量成整屏高（内容底部多一整屏空白）。
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
                 AppControlToolbar(
                     hazeState = hazeState,
                     selectionMode = state.selectionMode,

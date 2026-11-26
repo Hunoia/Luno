@@ -17,6 +17,7 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SegmentedGap
 
 /** 组内一行的规格：位置与形状由 [LunoGroupRows] 统一注入，调用点不再传 `shape`。 */
+@PublishedApi
 internal class LunoRowSpec(
     val key: Any?,
     val content: @Composable (Shape) -> Unit,
@@ -28,7 +29,8 @@ internal class LunoRowSpec(
  * 构建器在容器组合作用域内执行，条件行（`if (state) row(...)`）会随同一批状态刷新；
  * 行内容仍是 `@Composable`，行内状态变化只重组该行。
  */
-class LunoGroupScope internal constructor() {
+class LunoGroupScope @PublishedApi internal constructor() {
+    @PublishedApi
     internal val rows = mutableListOf<LunoRowSpec>()
 
     private fun add(key: Any?, content: @Composable (Shape) -> Unit) {
@@ -240,28 +242,36 @@ class LunoGroupScope internal constructor() {
 }
 
 /**
- * 无接收者版本：给 `ThemeSection` / `SpacingSection` 这类独立 Composable 用。
+ * 渲染一张组卡（立即渲染）。
  *
- * 它自己渲染一张组卡；在 `ColumnScope` / 页面 DSL 作用域里优先解析到对应的成员 / 扩展。
+ * **`group` 只有一个语义：当场画一张组卡**，不区分「声明」与「渲染」——
+ * 所以它在 `list { }` / `column { }` 顶层、`block { }`、`item { }`、`Column { }`、
+ * 弹层里都成立，不会出现「只往已发射的块里追加、内容静默消失」。
+ *
+ * 页面级声明一张会参与惰性分块（每 12 行一个 item）的组，用页面作用域的 `section { }`。
  */
 @Composable
-fun group(
+inline fun group(
     title: String = "",
     modifier: Modifier = Modifier,
     subtitle: String = "",
     badgeText: String? = null,
     badgeError: Boolean = false,
-    titleTrailing: @Composable () -> Unit = {},
+    noinline titleTrailing: @Composable () -> Unit = {},
     collapsible: Boolean = false,
     expanded: Boolean = true,
-    onToggle: () -> Unit = {},
+    noinline onToggle: () -> Unit = {},
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
     content: @Composable LunoGroupScope.() -> Unit,
 ) {
+    // 行必须在本函数的组合作用域里收集：组体里的状态读取（开关的 checked、条件行的 if）
+    // 要能让本函数重组并重渲染。抽成有返回值的中间 Composable 会把读取锁进那个子作用域，
+    // 它算出的新行被丢弃，表现就是「开关点了没反应 / 展开只动箭头不动内容」。
+
     val scope = LunoGroupScope()
     scope.content()
-    if (scope.rows.isEmpty()) return
+
     LunoGroupRows(
         modifier = modifier,
         title = title,
@@ -279,29 +289,30 @@ fun group(
 }
 
 /**
- * 旧页面 / `block { Column { ... } }` 的过渡入口：在任意 `ColumnScope` 里也能用组 DSL。
+ * `ColumnScope` 里的同语义重载（`block { Column { … } }` 这类结构、自绘块内部用）。
  *
- * 新页面优先用 `LunoPageListScope.group` / `LunoPageColumnScope.group`；这个扩展只为了让
- * 存量页面在不重排外层容器的前提下先去掉 `LunoGroup + segmentedShape` 手写计数。
+ * 与顶层 [group] 完全等价：都当场渲染，不做任何页面级注册。
  */
 @Composable
-fun androidx.compose.foundation.layout.ColumnScope.group(
+inline fun androidx.compose.foundation.layout.ColumnScope.group(
     title: String = "",
     modifier: Modifier = Modifier,
     subtitle: String = "",
     badgeText: String? = null,
     badgeError: Boolean = false,
-    titleTrailing: @Composable () -> Unit = {},
+    noinline titleTrailing: @Composable () -> Unit = {},
     collapsible: Boolean = false,
     expanded: Boolean = true,
-    onToggle: () -> Unit = {},
+    noinline onToggle: () -> Unit = {},
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
     content: @Composable LunoGroupScope.() -> Unit,
 ) {
+    // 同顶层 group：就地收集，状态读取留在本作用域。
+
     val scope = LunoGroupScope()
     scope.content()
-    if (scope.rows.isEmpty()) return
+
     LunoGroupRows(
         modifier = modifier,
         title = title,
@@ -320,6 +331,7 @@ fun androidx.compose.foundation.layout.ColumnScope.group(
 
 /** 把组 DSL 收集到的行渲染成一张组卡；形状按组内下标自动计算。 */
 @Composable
+@PublishedApi
 internal fun LunoGroupRows(
     modifier: Modifier = Modifier,
     title: String,

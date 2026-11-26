@@ -141,7 +141,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         column {
-            group(title = stringResource(R.string.notification_display_mode_group)) {
+            section(title = stringResource(R.string.notification_display_mode_group)) {
                 dropdownRow(
                     title = stringResource(R.string.notification_display_mode_row),
                     subtitle = stringResource(R.string.notification_display_mode_hint),
@@ -195,7 +195,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            group(
+            section(
                 title = stringResource(R.string.toast_presentation_group),
                 subtitle = stringResource(R.string.toast_presentation_hint),
             ) {
@@ -215,7 +215,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 )
             }
             if (islandInUse) {
-                group(title = stringResource(R.string.notification_display_island_group)) {
+                section(title = stringResource(R.string.notification_display_island_group)) {
                     switchRow(
                         title = stringResource(R.string.notification_display_island_auto_expand),
                         subtitle = stringResource(R.string.notification_display_island_auto_expand_hint),
@@ -291,7 +291,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            group(title = stringResource(R.string.notification_display_progress_group)) {
+            section(title = stringResource(R.string.notification_display_progress_group)) {
                 dropdownRow(
                     title = stringResource(R.string.notification_display_progress_dismiss),
                     subtitle = stringResource(R.string.notification_display_progress_dismiss_hint),
@@ -309,7 +309,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
-            group(title = stringResource(R.string.notification_display_test_group)) {
+            section(title = stringResource(R.string.notification_display_test_group)) {
                 row(
                     title = stringResource(R.string.notification_display_test_send),
                     subtitle = stringResource(R.string.notification_display_test_send_hint),
@@ -340,7 +340,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             val needExactAlarm = !exactAlarmEnabled
             val needLiveUpdate = liveUpdateSupported && !liveUpdateEnabled
             if (needNotifPerm || needExactAlarm || needLiveUpdate) {
-                group(title = stringResource(R.string.notification_display_perm_group)) {
+                section(title = stringResource(R.string.notification_display_perm_group)) {
                     if (needNotifPerm) {
                         row(
                             title = stringResource(R.string.habit_reminder_perm_notification),

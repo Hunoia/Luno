@@ -159,7 +159,7 @@ fun AccessibilityManagerScreen(
             if (services.isEmpty()) {
                 EmptyState(message = stringResource(R.string.a11y_services_empty))
             } else {
-                group(title = stringResource(R.string.a11y_services_group, services.size)) {
+                section(title = stringResource(R.string.a11y_services_group, services.size)) {
                     services.forEach { entry ->
                         val icon = rememberPackageIconBitmap(entry.packageName, iconPx)
                         val stateDesc = stringResource(

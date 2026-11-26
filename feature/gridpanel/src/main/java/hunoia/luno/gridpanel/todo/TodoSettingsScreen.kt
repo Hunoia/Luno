@@ -19,7 +19,6 @@ import hunoia.luno.gridpanel.ui.SnoozeDurationDialog
 import hunoia.luno.gridpanel.ui.snoozeDurationLabel
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
@@ -123,14 +122,14 @@ fun TodoSettingsScreen(
         },
     ) {
         column(bottomContentPadding = ContentBottom) {
-            group(title = stringResource(R.string.todo_settings_group_notify)) {
+            section(title = stringResource(R.string.todo_settings_group_notify)) {
                 row(
                     title = stringResource(R.string.todo_reminder_setting),
                     subtitle = snoozeDurationLabel(config.reminderSnoozeMinutes),
                     onClick = { showSnooze = true },
                 )
             }
-            group(title = stringResource(R.string.todo_settings_group_done)) {
+            section(title = stringResource(R.string.todo_settings_group_done)) {
                 row(
                     title = stringResource(R.string.todo_done_retention),
                     subtitle = stringResource(R.string.todo_done_retention_value, config.doneRetentionDays),

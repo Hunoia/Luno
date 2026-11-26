@@ -233,7 +233,10 @@ fun ClipboardScreen(
             }
         },
         bottomBar = { hazeState ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            // 底栏高度会被骨架实测并回传给内容（作为列表底部让位）：这里只包一层
+            // 「撑满宽、贴底」的容器，不要 fillMaxSize —— 那会被量成整屏高，内容底部凭空多出
+            // 一整屏空白，能把内容整段划出屏幕。
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 ClipboardToolbar(
                     hazeState = hazeState,
                     selectionMode = state.selectionMode,

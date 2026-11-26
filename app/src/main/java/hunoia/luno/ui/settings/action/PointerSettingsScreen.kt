@@ -14,7 +14,6 @@ import hunoia.luno.R
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -43,7 +42,7 @@ fun PointerSettingsScreen(
         onBack = onBack,
     ) {
         column {
-            group(title = stringResource(R.string.pointer_group_start)) {
+            section(title = stringResource(R.string.pointer_group_start)) {
                 switchRow(
                     title = stringResource(R.string.pointer_follow_trigger),
                     subtitle = stringResource(R.string.pointer_follow_trigger_hint),
@@ -69,7 +68,7 @@ fun PointerSettingsScreen(
                     onClick = { onAdjustPosition(draft.followTrigger) },
                 )
             }
-            group(title = stringResource(R.string.pointer_group_motion)) {
+            section(title = stringResource(R.string.pointer_group_motion)) {
                 sliderRow(
                     value = draft.sensitivityX,
                     onValueChange = { draft = draft.copy(sensitivityX = it) },
@@ -95,7 +94,7 @@ fun PointerSettingsScreen(
                     valueRange = 0f..2f,
                 )
             }
-            group(title = stringResource(R.string.pointer_group_cursor)) {
+            section(title = stringResource(R.string.pointer_group_cursor)) {
                 // 光标大小是 Int：本地浮点过渡，松手取整提交。
                 var localCursorSize by remember(draft.cursorSizeDp) {
                     mutableStateOf(draft.cursorSizeDp.toFloat())

@@ -54,6 +54,7 @@ import hunoia.luno.config.model.TodoReminder
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.TodoReminderFormat
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
@@ -402,11 +403,6 @@ fun TodoSectionHeader(
     expanded: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(MotionSubtle),
-        label = "todoSectionChevron",
-    )
     val toggleLabel = if (onClick != null) {
         stringResource(if (expanded) R.string.todo_group_collapse else R.string.todo_group_expand)
     } else {
@@ -436,13 +432,10 @@ fun TodoSectionHeader(
         }
         if (onClick != null) {
             Spacer(Modifier.width(4.dp))
-            Icon(
-                imageVector = Icons.Default.KeyboardArrowDown,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(20.dp)
-                    .rotate(rotation),
+            LunoExpandChevron(
+                expanded = expanded,
                 tint = scheme.onSurfaceVariant,
+                size = 20.dp,
             )
         }
     }

@@ -42,6 +42,10 @@ import hunoia.luno.ui.theme.rememberAppHazeState
  *
  * [bottomBarInitialHeight] 只用于首帧兜底，避免底栏量到之前内容先按 0 留白再跳一下；
  * 实测值到达后直接覆盖，不做二次动画（IME 已逐帧，见 ui-guidelines §3.2 第 9 条）。
+ *
+ * **底栏高度契约**：[bottomBar] 槽的实测高度就是回传给内容的底部让位，所以它必须「内容多高就多高」——
+ * 用 `Box(Modifier.fillMaxWidth(), contentAlignment = …)` 包贴底工具条，**不要** `fillMaxSize`：
+ * 整屏高的容器会被量成整屏，内容底部凭空多出一整屏空白（能把内容整段划出屏幕）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -65,7 +69,7 @@ fun LunoPage(
     val hazeState = rememberAppHazeState()
     ClearFocusWhenImeHidden()
     // 顶栏高度（含它自己的状态栏让位）：先按「展开高 + 顶栏自己那套 windowInsets 顶 inset」兜底，
-    // 量到真实高度后回写；顶栏收拢时实时回传，内容顶部让位跟着收。
+    // 只在未收拢时回写实测值。**不跟收拢**——跟手收拢的高逐帧变，写进 env 会让整页内容每帧重组。
     val density = LocalDensity.current
     val statusBarInset = with(density) {
         TopAppBarDefaults.windowInsets.getTop(this).toDp()
@@ -119,7 +123,15 @@ fun LunoPage(
                 }
             }
         }
-        FloatingTopBar(onHeightChange = { topBarHeight.value = it }) {
+        FloatingTopBar(
+            onHeightChange = { height ->
+                // 只收「未收拢」时的实测高。顶栏跟手收拢时高度逐帧变（TopBar 读 collapsedFraction），
+                // 把它写回 env 会让整页内容每拖一帧重组一次：CompositionLocal 换值 → 页面 DSL 重跑
+                // → LazyColumn 的 item provider 失效 + contentPadding.top 变化 → 整表重排。
+                // 顶部让位只需要展开高（内容本来就是从顶栏底下穿过的），收拢区间不影响它。
+                if (scrollBehavior.collapsedFraction == 0f) topBarHeight.value = height
+            },
+        ) {
             TopBar(
                 title = title,
                 onBack = onBack,
@@ -146,7 +158,7 @@ fun LunoPage(
  */
 class LunoPageScope internal constructor() {
     @Composable
-    fun list(
+    inline fun list(
         modifier: Modifier = Modifier,
         state: LazyListState = rememberLazyListState(),
         contentSpacing: Dp = hunoia.luno.ui.theme.ListSpacing,

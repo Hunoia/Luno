@@ -96,6 +96,7 @@ import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.row.GroupItemCorners
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
@@ -936,11 +937,6 @@ private fun PickerGroupRow(
     shape: Shape,
     onToggle: () -> Unit,
 ) {
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(MotionSubtle),
-        label = "pickerGroupArrow",
-    )
     LunoSettingsRow(
         title = title,
         subtitle = subtitle,
@@ -957,13 +953,7 @@ private fun PickerGroupRow(
             },
         ),
         trailing = {
-            Icon(
-                modifier = Modifier
-                    .size(RowIconSize)
-                    .graphicsLayer { rotationZ = rotation },
-                imageVector = Icons.Default.ExpandMore,
-                contentDescription = null,
-            )
+            LunoExpandChevron(expanded = expanded)
         },
     )
 }

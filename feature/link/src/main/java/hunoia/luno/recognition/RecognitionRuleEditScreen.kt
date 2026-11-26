@@ -564,7 +564,7 @@ fun RecognitionRuleEditScreen(
                 }
             }
             if (output !is RecognitionOutput.Notify && display == RecognitionDisplay.Direct) {
-                group(
+                section(
                     title = stringResource(R.string.recognition_rule_direct_prompt),
                     subtitle = stringResource(R.string.recognition_rule_direct_prompt_hint),
                 ) {
@@ -608,7 +608,7 @@ fun RecognitionRuleEditScreen(
             }
             val linkMatch = match as? RecognitionMatch.Link
             if (linkMatch != null) {
-                group(title = stringResource(R.string.recognition_rule_target_group)) {
+                section(title = stringResource(R.string.recognition_rule_target_group)) {
                     val target = remember(linkMatch, browserPackage) {
                         Links.resolvedTargetOf(context, linkMatch, browserPackage)
                     }
@@ -669,7 +669,7 @@ fun RecognitionRuleEditScreen(
                         }
                     }
                 }
-                group(title = stringResource(R.string.recognition_rule_advanced_group)) {
+                section(title = stringResource(R.string.recognition_rule_advanced_group)) {
                     switchRow(
                         title = stringResource(R.string.recognition_rule_via_browser),
                         subtitle = stringResource(R.string.recognition_rule_via_browser_hint),

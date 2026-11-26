@@ -38,6 +38,7 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
@@ -323,18 +324,7 @@ fun AlertPresetEditorScreen(
                                         },
                                         shape = LargeShape,
                                         trailing = {
-                                            Icon(
-                                                imageVector = Icons.Default.ExpandMore,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.rotate(
-                                                    animateFloatAsState(
-                                                        targetValue = if (expanded) 180f else 0f,
-                                                        animationSpec = tween(MotionSubtle),
-                                                        label = "layerChevron",
-                                                    ).value,
-                                                ),
-                                            )
+                                            LunoExpandChevron(expanded = expanded)
                                         },
                                         onClick = {
                                             expandedLayerId = if (expanded) null else layer.id

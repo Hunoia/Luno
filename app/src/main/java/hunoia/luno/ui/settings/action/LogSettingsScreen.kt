@@ -100,7 +100,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
         onBack = onBack,
     ) {
         column {
-            group(title = stringResource(R.string.log_settings_group)) {
+            section(title = stringResource(R.string.log_settings_group)) {
                 switchRow(
                     title = stringResource(R.string.log_settings_recording),
                     subtitle = stringResource(R.string.log_settings_recording_hint),
@@ -145,7 +145,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            group(title = stringResource(R.string.incident_group)) {
+            section(title = stringResource(R.string.incident_group)) {
                 switchRow(
                     title = stringResource(R.string.incident_notification),
                     subtitle = stringResource(R.string.incident_notification_hint),
@@ -170,7 +170,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                     onClick = { showClearIncidentsConfirm = true },
                 )
             }
-            group(title = stringResource(R.string.log_settings_manage)) {
+            section(title = stringResource(R.string.log_settings_manage)) {
                 row(
                     title = stringResource(R.string.log_settings_total),
                     subtitle = stringResource(
@@ -196,7 +196,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                     onClick = { showClearConfirm = true },
                 )
             }
-            group {
+            section {
                 row(
                     title = stringResource(R.string.log_settings_preview),
                     subtitle = stringResource(R.string.log_settings_preview_hint, PREVIEW_LINES),

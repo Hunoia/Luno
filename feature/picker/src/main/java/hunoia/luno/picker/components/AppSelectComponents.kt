@@ -24,6 +24,7 @@ import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.picker.R
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.theme.BadgeIconSize
@@ -53,11 +54,6 @@ internal fun AppShortcutRow(
     modifier: Modifier = Modifier,
     shape: Shape = LargeShape,
 ) {
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(MotionSubtle),
-        label = "appShortcutArrow",
-    )
     LunoSelectableRow(
         selected = selected,
         onSelectedChange = onSelect,
@@ -73,11 +69,8 @@ internal fun AppShortcutRow(
                     onClick = onToggleExpanded,
                 ) {
                     // 箭头是独立控件：点行 = 选应用，点箭头 = 展开快捷方式，互不吃事件。
-                    Icon(
-                        modifier = Modifier
-                            .size(RowIconSize)
-                            .graphicsLayer { rotationZ = rotation },
-                        imageVector = Icons.Default.ExpandMore,
+                    LunoExpandChevron(
+                        expanded = expanded,
                         contentDescription = stringResource(
                             if (expanded) {
                                 hunoia.luno.design.R.string.group_collapse
@@ -85,7 +78,6 @@ internal fun AppShortcutRow(
                                 hunoia.luno.design.R.string.group_expand
                             },
                         ),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

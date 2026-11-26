@@ -29,7 +29,6 @@ import hunoia.luno.domain.system.PersistentNotificationHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +97,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
             if (state.settings.enabled && (!state.notificationAccessGranted || !state.shizukuReady)) {
                 val needNotifAccess = !state.notificationAccessGranted
                 val needShizuku = !state.shizukuReady
-                group {
+                section {
                     if (needNotifAccess) {
                         row(
                             title = stringResource(R.string.persistent_notification_access_off),
@@ -123,7 +122,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            group(title = stringResource(R.string.persistent_notification_master_group)) {
+            section(title = stringResource(R.string.persistent_notification_master_group)) {
                 switchRow(
                     title = stringResource(R.string.persistent_notification_master),
                     subtitle = stringResource(R.string.persistent_notification_master_hint),
@@ -137,7 +136,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
-            group(title = stringResource(R.string.persistent_notification_luno_group)) {
+            section(title = stringResource(R.string.persistent_notification_luno_group)) {
                 switchRow(
                     title = stringResource(R.string.persistent_notification_luno_hide),
                     subtitle = stringResource(R.string.persistent_notification_luno_hide_hint),
@@ -158,7 +157,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                 if (state.notifications.isEmpty()) {
                     EmptyState(message = stringResource(R.string.persistent_notification_empty))
                 } else {
-                    group(title = stringResource(R.string.persistent_notification_others_group)) {
+                    section(title = stringResource(R.string.persistent_notification_others_group)) {
                         val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
                         state.notifications.forEach { notification ->
                             val icon = rememberPackageIconBitmap(notification.packageName, iconPx)

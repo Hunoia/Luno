@@ -53,7 +53,6 @@ import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -298,7 +297,7 @@ fun HabitEditScreen(
         },
     ) {
         column(bottomContentPadding = ContentBottom) {
-            group {
+            section {
                 inputRow(
                     label = stringResource(R.string.habit_name),
                     value = shownName,
@@ -317,7 +316,7 @@ fun HabitEditScreen(
                     placeholder = stringResource(R.string.habit_name_hint),
                 )
             }
-            group {
+            section {
                 row(
                     title = stringResource(R.string.habit_color),
                     leading = {
@@ -334,7 +333,7 @@ fun HabitEditScreen(
                     },
                 )
             }
-            group(title = stringResource(R.string.habit_interval)) {
+            section(title = stringResource(R.string.habit_interval)) {
                 sliderRow(
                     value = shownInterval.toFloat(),
                     onValueChange = {
@@ -346,7 +345,7 @@ fun HabitEditScreen(
                     steps = 28,
                 )
             }
-            group(title = stringResource(R.string.habit_daily_target)) {
+            section(title = stringResource(R.string.habit_daily_target)) {
                 sliderRow(
                     value = shownTarget.toFloat(),
                     onValueChange = {
@@ -358,7 +357,7 @@ fun HabitEditScreen(
                     steps = HabitMaxDailyTarget - 2,
                 )
             }
-            group(title = stringResource(R.string.habit_reminder)) {
+            section(title = stringResource(R.string.habit_reminder)) {
                 switchRow(
                     title = stringResource(R.string.habit_reminder_enable),
                     checked = shownReminderEnabled,

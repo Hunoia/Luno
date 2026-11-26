@@ -10,7 +10,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.launch
 
 /**
@@ -37,7 +36,7 @@ fun RecentsGestureSettingsScreen(
         onBack = onBack,
     ) {
         column {
-            group(title = stringResource(R.string.recents_settings_motion_group)) {
+            section(title = stringResource(R.string.recents_settings_motion_group)) {
                 row(
                     icon = Icons.AutoMirrored.Filled.FormatListBulleted,
                     title = stringResource(R.string.recent_apps_blocklist),
@@ -66,7 +65,7 @@ fun RecentsGestureSettingsScreen(
                     valueRange = 48f..108f,
                 )
             }
-            group(title = stringResource(R.string.gesture_tools_volume_group)) {
+            section(title = stringResource(R.string.gesture_tools_volume_group)) {
                 sliderRow(
                     value = tools.volumeScrubStepThresholdDp.toFloat(),
                     onValueChange = { value ->
@@ -77,7 +76,7 @@ fun RecentsGestureSettingsScreen(
                     valueRange = 4f..64f,
                 )
             }
-            group(title = stringResource(R.string.gesture_tools_trigger_hide_group)) {
+            section(title = stringResource(R.string.gesture_tools_trigger_hide_group)) {
                 sliderRow(
                     value = tools.triggerButtonHideMs.toFloat(),
                     onValueChange = { value ->

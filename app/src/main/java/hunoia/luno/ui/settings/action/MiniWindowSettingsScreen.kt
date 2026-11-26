@@ -69,7 +69,7 @@ fun MiniWindowSettingsScreen(
                     )
                 }
             }
-            group {
+            section {
                 row(
                     icon = Icons.Default.Crop,
                     title = stringResource(R.string.mini_window_position_size),
@@ -91,7 +91,7 @@ fun MiniWindowSettingsScreen(
                     },
                 )
             }
-            group(title = stringResource(R.string.mini_window_mini_group)) {
+            section(title = stringResource(R.string.mini_window_mini_group)) {
                 dropdownRow(
                     title = stringResource(R.string.mini_window_mini_position),
                     subtitle = stringResource(R.string.mini_window_mini_position_hint),
