@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -74,6 +75,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.bindTopBarExpand
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
@@ -228,11 +230,7 @@ fun RecentAppsBlocklistScreen(
         raw { env ->
             val topPadding = env.topPadding
             val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = topPadding),
-            ) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 if (!permissionState.isGranted) {
                     Box(
                         modifier = Modifier.fillMaxSize(),
@@ -284,15 +282,25 @@ fun RecentAppsBlocklistScreen(
                         // 被模糊（AppControlScreen 同款），不再露出 Scaffold 背景层盖住列表。
                         // 让位取搜索态/常态的较大值、固定不变（不做二次动画，§3.2-9）；收起搜索
                         // 时列表底部不跳，键盘 inset 逐帧跟手即可。
+                        // 回到顶部时顶栏自动展开（与 LunoPageList 同一条规则）。
+                        env.bindTopBarExpand(listState)
                         LazyColumn(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .appHazeSource(hazeState),
+                                .appHazeSource(hazeState)
+                                // 顶栏跟手收拢：列表从顶栏底下穿过（与 LunoPageList 同款）。
+                                // 不能在 Column 上留 top padding —— 那样列表被裁在顶栏下沿，
+                                // 磨砂层底下没有内容，看起来就不是 Luno 顶栏。
+                                .then(
+                                    env.nestedScrollConnection
+                                        ?.let { Modifier.nestedScroll(it) }
+                                        ?: Modifier,
+                                ),
                             contentPadding = PaddingValues(
                                 start = PageGutter,
                                 end = PageGutter,
-                                top = CardInnerSpacing,
+                                top = topPadding + CardInnerSpacing,
                                 bottom = ToolbarReservedBottom + imeBottom,
                             ),
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
@@ -453,28 +461,28 @@ fun RecentAppsBlocklistScreen(
                                             }
                                         }
                                     }
-                                    // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
-                                    if (searchExpanded || imeVisible) {
-                                        Box(
+                                }
+                                // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
+                                if (searchExpanded || imeVisible) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .graphicsLayer { alpha = searchAlpha },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        LunoCapsuleSearch(
+                                            query = searchQuery,
+                                            onQueryChange = { searchQuery = it },
+                                            placeholder = stringResource(R.string.search_app_hint),
+                                            onCancel = { closeSearch() },
+                                            cancelContentDescription = stringResource(R.string.search_collapse),
+                                            hazeState = hazeState,
+                                            focusRequester = searchFocusRequester,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .graphicsLayer { alpha = searchAlpha },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            LunoCapsuleSearch(
-                                                query = searchQuery,
-                                                onQueryChange = { searchQuery = it },
-                                                placeholder = stringResource(R.string.search_app_hint),
-                                                onCancel = { closeSearch() },
-                                                cancelContentDescription = stringResource(R.string.search_collapse),
-                                                hazeState = hazeState,
-                                                focusRequester = searchFocusRequester,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .widthIn(max = DockMaxWidth)
-                                                    .height(DockCapsuleHeight),
-                                            )
-                                        }
+                                                .widthIn(max = DockMaxWidth)
+                                                .height(DockCapsuleHeight),
+                                        )
                                     }
                                 }
                             }

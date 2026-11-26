@@ -1,5 +1,7 @@
 package hunoia.luno.ui.component
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -19,9 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.lerp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TopBarBlurRadius
 import hunoia.luno.ui.theme.TopBarHazeAlpha
@@ -47,6 +52,8 @@ import hunoia.luno.ui.theme.hazeSurfaceColor
 import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.topBarMask
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * 悬浮顶栏宿主：把顶栏画在内容**之上**，并量出它（含自身状态栏让位）的完整高度
@@ -78,25 +85,48 @@ internal fun FloatingTopBar(
  *
  * 不用 M3 单行 `TopAppBar` 的滚动行为——单行没有收拢区间，`exitUntilCollapsedScrollBehavior`
  * 在它上面退化成「整根顶栏随内容上滑滚出」，这就是「顶栏全部隐藏」的根因。这里由
- * [rememberLunoTopBarScrollBehavior] 挂 `nestedScrollConnection`，内容上滑把 fraction 推大、
- * 下滑推小（跟手），顶栏高度与磨砂背景 alpha 都读它。
+ * [rememberLunoTopBarScrollBehavior] 挂 `nestedScrollConnection`，内容上滑把 fraction 推大
+ * （跟手）；下滑只在内容到顶后推小，顶栏高度与磨砂背景 alpha 都读它。
  */
 class LunoTopBarScrollBehavior(
     internal val state: LunoTopBarState,
     val nestedScrollConnection: NestedScrollConnection,
+    /** 内容回到顶部时把顶栏平滑展开（`LunoPageList` / `bindTopBarExpand` 调用）。 */
+    internal val expandFromTop: () -> Unit,
 ) {
     /** 0..1，收拢进度（实时读 state，滚动时组合读到此值会重组）。 */
     val collapsedFraction: Float get() = state.fraction
+
+    /**
+     * 进页 / 切 tab 时把收拢进度直接对齐内容位置（不播动画）：恢复的滚动位置在中部就
+     * 保持收拢，不要顶着「展开态 + 内容从标题底下穿过」。
+     */
+    internal fun syncToContent(atTop: Boolean) {
+        state.expandJob?.cancel()
+        val target = if (atTop) 0f else 1f
+        if (state.fraction != target) state.fraction = target
+    }
 }
 
 class LunoTopBarState {
     var fraction by mutableFloatStateOf(0f)
         internal set
+
+    /** 「回到顶部自动展开」的动画句柄：任何新滚动都先取消它，手势永远优先。 */
+    internal var expandJob: Job? = null
 }
 
 /**
- * 顶栏滚动行为：内容上滑收拢（fraction→1）、下滑展开（fraction→0），跟手、不消费滚动
- * （顶栏是装饰性 overlay，内容照常滚，不占滚动量）。收拢区间 = 展开高 − 收起高。
+ * 顶栏滚动行为：**跟着内容位置**收拢 / 展开，不消费滚动（顶栏是装饰性 overlay，
+ * 内容照常滚，不占滚动量）。收拢区间 = 展开高 − 收起高。
+ *
+ * 判据全部取自嵌套滚动的**实际消费量**，不看手势方向：
+ * - 内容滚走（`consumed.y < 0`）→ 跟手收拢。内容滚不动（一屏装得下 / 已到边界）时
+ *   `consumed` 为 0，顶栏不动 —— 不可滚动页面里怎么上滑都不会把顶栏收起。
+ * - 内容到顶后剩余的**下滑量**（`available.y > 0`）→ 才展开；中部下滑被内容吃掉，
+ *   顶栏保持收拢。回到顶部还会由调用方（`bindTopBarExpand`）平滑展开。
+ *
+ * 只看手势方向会犯两个错：中部下滑把顶栏弹开、不可滚动页面也能把顶栏滑走。
  */
 @Composable
 fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
@@ -106,21 +136,58 @@ fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
         (TopAppBarDefaults.MediumAppBarExpandedHeight - TopAppBarDefaults.MediumAppBarCollapsedHeight)
             .toPx()
     }
+    val scope = rememberCoroutineScope()
     val connection = remember(state, collapseRangePx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                // 只跟手指拖动；程序化滚动（SideEffect/scrollTo）不推顶栏。
-                if (source != NestedScrollSource.Drag) return Offset.Zero
-                val delta = available.y
-                if (delta == 0f) return Offset.Zero
-                val target = (state.fraction - delta / collapseRangePx).coerceIn(0f, 1f)
-                if (target != state.fraction) state.fraction = target
+                // 任何新滚动都接管：先停掉「回到顶部自动展开」的动画。
+                state.expandJob?.cancel()
+                // 本连接不预消费：预消费意味着「内容还没滚就把顶栏推走」。
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // 程序化滚动（SideEffect/scrollTo）不推顶栏；手势与惯性跟内容走。
+                if (source != NestedScrollSource.Drag && source != NestedScrollSource.Fling) {
+                    return Offset.Zero
+                }
+                when {
+                    // 内容真的滚走（离开顶部）：跟手收拢。不可滚动页面 consumed=0，顶栏不动。
+                    consumed.y < 0f -> {
+                        val target = (state.fraction - consumed.y / collapseRangePx)
+                            .coerceIn(0f, 1f)
+                        if (target != state.fraction) state.fraction = target
+                    }
+
+                    // 到顶后的剩余下滑量：展开。（中部下滑会被内容吃光，available=0。）
+                    source == NestedScrollSource.Drag && available.y > 0f -> {
+                        val target = (state.fraction - available.y / collapseRangePx)
+                            .coerceIn(0f, 1f)
+                        if (target != state.fraction) state.fraction = target
+                    }
+                }
                 return Offset.Zero
             }
         }
     }
-    return remember(state, connection) {
-        LunoTopBarScrollBehavior(state, connection)
+    val expandFromTop: () -> Unit = remember(state, scope) {
+        {
+            state.expandJob?.cancel()
+            state.expandJob = scope.launch {
+                animate(
+                    initialValue = state.fraction,
+                    targetValue = 0f,
+                    animationSpec = tween(MotionSubtle),
+                ) { value, _ -> state.fraction = value }
+            }
+        }
+    }
+    return remember(state, connection, expandFromTop) {
+        LunoTopBarScrollBehavior(state, connection, expandFromTop)
     }
 }
 
@@ -197,6 +264,9 @@ fun TopBar(
     // 图标胶囊底色：未收起 = 页面底色（顶栏透明时它坐在页面上），收起 = 抬升层色
     // （= 顶栏磨砂底，胶囊融进去），随收拢插值。
     val groupColor = lerp(pageSurfaceColor(), raisedSurfaceColor(), fraction)
+    // 标题随收拢淡出：收起后只留返回 / 动作胶囊。磨砂 0 档或弱模糊时，缩到 64dp 的标题
+    // 会和从顶栏底下穿过的列表文字叠在一起（实测很脏）；收起态本来也不靠标题认页。
+    val titleAlpha = (1f - fraction).coerceIn(0f, 1f)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -230,7 +300,8 @@ fun TopBar(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = TopBarTitlePadding),
+                    .padding(start = TopBarTitlePadding)
+                    .alpha(titleAlpha),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (titleContent != null) {

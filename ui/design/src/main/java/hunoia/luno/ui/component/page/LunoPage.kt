@@ -91,6 +91,7 @@ fun LunoPage(
             bottomPadding = effectiveBottomBarHeight,
             hazeState = hazeState,
             nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+            topBarBehavior = scrollBehavior,
             hasBottomBar = bottomBar != null,
         )
     }

@@ -1,6 +1,7 @@
 package hunoia.luno.ui.component.row
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -21,6 +22,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import hunoia.luno.config.model.ListStyle
@@ -181,9 +183,10 @@ fun selectedSegmentedCorners(
  *
  * 分段圆角按**实际行数**算，所以折叠分区应当「条件注册行」，不要让隐藏行继续占计数。
  *
- * 不要在组内加 `Modifier.animateContentSize()`：惰性列表 item 里内容变高后不会重新测量，
- * 表现为「数据到了 / 展开点了，卡片高度还是旧的」（实测）。展开 / 收起就是换行，
- * 不做尺寸动画。
+ * 组内行数会变（折叠分区展开 / 收起、数据到达）时传 [animateContent]：卡片高度按
+ * [MotionSubtle] 过渡，与触发动作卡这类 `AnimatedVisibility` 卡片的观感一致。
+ * 这是组卡自己的尺寸动画，**不要**在页面 / 行里手写 `animateContentSize()`——
+ * 那是「谁高谁矮」散落在调用点，且很容易包错层（裁掉新增行或让卡片停在旧高）。
  */
 @Composable
 fun LunoGroup(
@@ -199,8 +202,17 @@ fun LunoGroup(
     collapsible: Boolean = false,
     expanded: Boolean = true,
     onToggle: () -> Unit = {},
+    /** 行数变化时对整组高度做 [MotionSubtle] 过渡（折叠分区展开 / 收起）。 */
+    animateContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 组尺寸动画：外层 clip / 背景拿到的都是动画后的高度，内容在收缩途中被裁掉，
+    // 不会溢出到下一组上。
+    val contentMotion = if (animateContent) {
+        Modifier.animateContentSize(animationSpec = tween(MotionSubtle))
+    } else {
+        Modifier
+    }
     Column(modifier = modifier.fillMaxWidth()) {
         if (title.isNotEmpty()) {
             LunoSectionTitle(
@@ -235,14 +247,19 @@ fun LunoGroup(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(containerShape(ContainerRadius))
-                            .background(cardSurfaceColor()),
+                            .background(cardSurfaceColor())
+                            .then(contentMotion),
                     ) {
                         content()
                     }
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // 分段风格没有整组背景托底：收缩途中必须裁掉已经超出的行。
+                        .then(if (animateContent) Modifier.clipToBounds() else Modifier)
+                        .then(contentMotion),
                     verticalArrangement = Arrangement.spacedBy(contentSpacing),
                 ) {
                     content()

@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -404,7 +405,15 @@ fun ActionSelectContent(
 
                     Box(modifier = Modifier.fillMaxSize()) {
                         ActionPage(
-                            modifier = Modifier.fillMaxSize(),
+                            // 顶栏跟手收拢：nestedScroll 挂在列表祖先上（同 LunoPageList），
+                            // 内容从顶栏底下穿过、磨砂层才有东西可糊。
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .then(
+                                    env.nestedScrollConnection
+                                        ?.let { Modifier.nestedScroll(it) }
+                                        ?: Modifier,
+                                ),
                             // 行组件统一贴边，左右 gutter 由列表容器提供；
                             // 底部留白不平：悬浮底栏的高度由 ActionPage 实测后自己补。
                             contentPadding = PaddingValues(

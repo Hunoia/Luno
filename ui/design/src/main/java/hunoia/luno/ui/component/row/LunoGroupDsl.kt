@@ -263,6 +263,7 @@ inline fun group(
     noinline onToggle: () -> Unit = {},
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
+    animateContent: Boolean = false,
     content: @Composable LunoGroupScope.() -> Unit,
 ) {
     // 行必须在本函数的组合作用域里收集：组体里的状态读取（开关的 checked、条件行的 if）
@@ -284,6 +285,7 @@ inline fun group(
         onToggle = onToggle,
         contentSpacing = contentSpacing,
         titleBottomSpacing = titleBottomSpacing,
+        animateContent = animateContent,
         rows = scope.rows,
     )
 }
@@ -306,6 +308,7 @@ inline fun androidx.compose.foundation.layout.ColumnScope.group(
     noinline onToggle: () -> Unit = {},
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
+    animateContent: Boolean = false,
     content: @Composable LunoGroupScope.() -> Unit,
 ) {
     // 同顶层 group：就地收集，状态读取留在本作用域。
@@ -325,6 +328,7 @@ inline fun androidx.compose.foundation.layout.ColumnScope.group(
         onToggle = onToggle,
         contentSpacing = contentSpacing,
         titleBottomSpacing = titleBottomSpacing,
+        animateContent = animateContent,
         rows = scope.rows,
     )
 }
@@ -344,6 +348,7 @@ internal fun LunoGroupRows(
     onToggle: () -> Unit,
     contentSpacing: Dp,
     titleBottomSpacing: Dp,
+    animateContent: Boolean = false,
     rows: List<LunoRowSpec>,
 ) {
     if (rows.isEmpty()) return
@@ -359,6 +364,7 @@ internal fun LunoGroupRows(
         onToggle = onToggle,
         contentSpacing = contentSpacing,
         titleBottomSpacing = titleBottomSpacing,
+        animateContent = animateContent,
     ) {
         rows.forEachIndexed { index, row ->
             key(row.key ?: index) {

@@ -65,6 +65,7 @@ fun GesturePanel(
         title = stringResource(R.string.home_section_gesture),
         // 三分区按 expanded 条件注册行（形状按实际行数算），展开 / 收起的高度变化由组卡播
         // MotionSubtle 尺寸动画：没有它，折叠切换是「一帧内换内容」，点了像没反应。
+        animateContent = true,
     ) {
         SectionHeader(
             title = stringResource(id = hunoia.luno.core.data.R.string.gesture_button),

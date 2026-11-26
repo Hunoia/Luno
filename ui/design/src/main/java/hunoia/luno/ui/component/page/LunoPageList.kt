@@ -37,6 +37,8 @@ inline fun LunoPageList(
     content: @Composable LunoPageListScope.() -> Unit,
 ) {
     val env = LocalLunoPageEnv.current
+    // 内容回到顶部时顶栏自动展开（中部滚动保持收拢）。
+    env?.bindTopBarExpand(state)
     // 本函数是 `inline`：页面 DSL 就内联在**页面内容的作用域**里，读到的状态变化会让整个页面
     // 作用域重组，这里每次都是全新的一份声明，不需要快照状态 / 槽位去「增量更新」。
     val scope = LunoPageListScope()
@@ -124,6 +126,7 @@ class LunoPageListScope @PublishedApi internal constructor() {
         noinline onToggle: () -> Unit = {},
         contentSpacing: Dp = hunoia.luno.ui.theme.SegmentedGap,
         titleBottomSpacing: Dp = ListSpacing,
+        animateContent: Boolean = false,
         content: @Composable LunoGroupScope.() -> Unit,
     ) {
         // 就地收集：`section` 是 inline，分区体里的状态读取归属页面作用域，
@@ -149,6 +152,7 @@ class LunoPageListScope @PublishedApi internal constructor() {
                         onToggle = onToggle,
                         contentSpacing = contentSpacing,
                         titleBottomSpacing = titleBottomSpacing,
+                        animateContent = animateContent,
                         rows = chunk,
                     )
                 }
@@ -220,6 +224,7 @@ class LunoPageColumnScope internal constructor() {
         noinline onToggle: () -> Unit = {},
         contentSpacing: Dp = hunoia.luno.ui.theme.SegmentedGap,
         titleBottomSpacing: Dp = ListSpacing,
+        animateContent: Boolean = false,
         content: @Composable LunoGroupScope.() -> Unit,
     ) {
         // 就地收集：块内状态读取要能让本函数重组并重渲染（不要抽成有返回值的子 Composable）。
@@ -236,6 +241,7 @@ class LunoPageColumnScope internal constructor() {
             onToggle = onToggle,
             contentSpacing = contentSpacing,
             titleBottomSpacing = titleBottomSpacing,
+            animateContent = animateContent,
             rows = groupScope.rows,
         )
     }

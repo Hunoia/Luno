@@ -1,10 +1,16 @@
 package hunoia.luno.ui.component.page
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
+import hunoia.luno.ui.component.LunoTopBarScrollBehavior
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * 页面骨架向内容层提供的唯一环境。
@@ -18,9 +24,38 @@ data class LunoPageEnv(
     val bottomPadding: Dp = 0.dp,
     val hazeState: HazeState? = null,
     val nestedScrollConnection: NestedScrollConnection? = null,
+    /** 顶栏滚动行为本体：需要「回到顶部自动展开」的滚动容器用它，不只用连接。 */
+    val topBarBehavior: LunoTopBarScrollBehavior? = null,
     /** 有悬浮底栏时，内容底部留白由框架负责（底栏实测高 + 内容呼吸区）。 */
     val hasBottomBar: Boolean = false,
 )
+
+/**
+ * 把顶栏绑定到「内容位置」：进页 / 切 tab 先对齐一次，之后回到顶部才展开。
+ *
+ * [LunoPageList] 已内建；`raw { }` 自持滚动的页面把自己的 [LazyListState] 传进来即可。
+ * 收拢本身由 nestedScroll 的实际消费量驱动（中部滚动不弹开），这里只管两件事：
+ * - 首次（进页 / 切到该 tab）按恢复的滚动位置对齐：中部就收拢，不要顶着展开态；
+ * - 之后 `canScrollBackward` 变回 false（内容回顶）时平滑展开。
+ */
+@Composable
+fun LunoPageEnv.bindTopBarExpand(listState: LazyListState) {
+    val behavior = topBarBehavior ?: return
+    LaunchedEffect(behavior, listState) {
+        var synced = false
+        snapshotFlow { listState.canScrollBackward }
+            .distinctUntilChanged()
+            .collect { canScrollBack ->
+                if (!synced) {
+                    // 首次 = 进页 / 切到该 tab：先按恢复的滚动位置对齐一次。
+                    synced = true
+                    behavior.syncToContent(atTop = !canScrollBack)
+                } else if (!canScrollBack) {
+                    behavior.expandFromTop()
+                }
+            }
+    }
+}
 
 @PublishedApi
 internal val LocalLunoPageEnv = compositionLocalOf<LunoPageEnv?> { null }
