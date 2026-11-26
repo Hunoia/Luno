@@ -76,6 +76,7 @@ import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.bindTopBarExpand
+import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
@@ -146,6 +147,8 @@ fun RecentAppsBlocklistScreen(
     // 系统返回先收搜索框，否则输入到一半直接退页。
     BackHandler(enabled = searchExpanded) { closeSearch() }
     var loading by remember { mutableStateOf(false) }
+    // 滑入途中不把「加载中」换成整张列表（同上：一次组合十几行会把进场垫成一顿）。
+    val showLoading = entranceSettledLoading(loading)
     var loaded by remember { mutableStateOf(false) }
     // 页内内存开关：默认关、不记忆；两类（无界面组件 / 有界面无入口）各自独立，展开重查。
     var systemVisibility by remember { mutableStateOf(SystemAppsVisibility()) }
@@ -276,7 +279,7 @@ fun RecentAppsBlocklistScreen(
                         }
                         // 搜索态隐藏滑杆：键盘 + 全宽搜索框 + 滑杆三重重叠，输入过滤本就无需跳字母。
                         // （横向滑杆 metrics 由 IndexBar 内部按自身可用宽度自算。）
-                        val showIndex = !loading && sections.isNotEmpty() && !searchExpanded
+                        val showIndex = !showLoading && sections.isNotEmpty() && !searchExpanded
                         val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
                         // 列表全屏（不压缩）：内容底部让位给悬浮底栏 + 键盘。列表滚到玻璃胶囊后面
                         // 被模糊（AppControlScreen 同款），不再露出 Scaffold 背景层盖住列表。
@@ -305,7 +308,7 @@ fun RecentAppsBlocklistScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
-                            if (loading) {
+                            if (showLoading) {
                                 item { LoadingState(message = stringResource(R.string.loading)) }
                             } else if (filteredApps.isEmpty()) {
                                 item {

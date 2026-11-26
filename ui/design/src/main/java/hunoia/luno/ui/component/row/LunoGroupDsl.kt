@@ -1,5 +1,8 @@
 package hunoia.luno.ui.component.row
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -11,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import hunoia.luno.config.model.ListStyle
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.theme.ListSpacing
@@ -24,6 +28,19 @@ internal class LunoRowSpec(
 )
 
 /**
+ * 组内节点：一行，或一段可折叠的行（[LunoGroupScope.foldable]）。
+ *
+ * 折叠块必须由组自己渲染（包一层 [LunoExpandableContent]）：调用方按 `expanded` 条件
+ * 注册行的话，组卡只能缩整卡高度，折叠块下面的行会瞬时跳位，和可展开卡片的观感对不上。
+ */
+@PublishedApi
+internal sealed class LunoGroupNode {
+    class Row(val spec: LunoRowSpec) : LunoGroupNode()
+
+    class Fold(val expanded: Boolean, val rows: List<LunoRowSpec>) : LunoGroupNode()
+}
+
+/**
  * 组 DSL：声明式写行，组自己计数并算首 / 中 / 尾圆角。
  *
  * 构建器在容器组合作用域内执行，条件行（`if (state) row(...)`）会随同一批状态刷新；
@@ -31,10 +48,26 @@ internal class LunoRowSpec(
  */
 class LunoGroupScope @PublishedApi internal constructor() {
     @PublishedApi
-    internal val rows = mutableListOf<LunoRowSpec>()
+    internal val nodes = mutableListOf<LunoGroupNode>()
 
     private fun add(key: Any?, content: @Composable (Shape) -> Unit) {
-        rows += LunoRowSpec(key = key, content = content)
+        nodes += LunoGroupNode.Row(LunoRowSpec(key = key, content = content))
+    }
+
+    /**
+     * 一段可折叠的行（组内嵌套的折叠分区）。
+     *
+     * 与可展开动作卡同一个 [LunoExpandableContent]（`expandContentSpec` 弹簧、只动高度）：
+     * 收起时内容保留到动画播完、由组卡裁切，块下面的行不会瞬时跳位。
+     * 必须是 `inline`：`expanded` 与块内行的状态读取要归属调用方作用域，否则只重跑 lambda、
+     * 收上来的行对不上（ui-guidelines §3 行 DSL inline 规则）。
+     */
+    @Composable
+    inline fun foldable(expanded: Boolean, content: @Composable LunoGroupScope.() -> Unit) {
+        val inner = LunoGroupScope()
+        inner.content()
+        val rows = inner.nodes.filterIsInstance<LunoGroupNode.Row>().map { it.spec }
+        if (rows.isNotEmpty()) nodes += LunoGroupNode.Fold(expanded, rows)
     }
 
     /** 导航 / 设置行（等价于 [LunoSettingsRow]，shape 自动注入）。 */
@@ -263,7 +296,6 @@ inline fun group(
     noinline onToggle: () -> Unit = {},
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
-    animateContent: Boolean = false,
     content: @Composable LunoGroupScope.() -> Unit,
 ) {
     // 行必须在本函数的组合作用域里收集：组体里的状态读取（开关的 checked、条件行的 if）
@@ -285,8 +317,7 @@ inline fun group(
         onToggle = onToggle,
         contentSpacing = contentSpacing,
         titleBottomSpacing = titleBottomSpacing,
-        animateContent = animateContent,
-        rows = scope.rows,
+        nodes = scope.nodes,
     )
 }
 
@@ -308,7 +339,6 @@ inline fun androidx.compose.foundation.layout.ColumnScope.group(
     noinline onToggle: () -> Unit = {},
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
-    animateContent: Boolean = false,
     content: @Composable LunoGroupScope.() -> Unit,
 ) {
     // 同顶层 group：就地收集，状态读取留在本作用域。
@@ -328,12 +358,16 @@ inline fun androidx.compose.foundation.layout.ColumnScope.group(
         onToggle = onToggle,
         contentSpacing = contentSpacing,
         titleBottomSpacing = titleBottomSpacing,
-        animateContent = animateContent,
-        rows = scope.rows,
+        nodes = scope.nodes,
     )
 }
 
-/** 把组 DSL 收集到的行渲染成一张组卡；形状按组内下标自动计算。 */
+/**
+ * 把组 DSL 收集到的节点渲染成一张组卡；形状按**可见行**的下标自动计算。
+ *
+ * 折叠块收起时它的行仍然参与「展开态」的形状计算（[foldShapes]），块本身由
+ * [LunoExpandableContent] 在退出动画播完后移除；块之后的行按收起后的序列拿形状。
+ */
 @Composable
 @PublishedApi
 internal fun LunoGroupRows(
@@ -348,10 +382,35 @@ internal fun LunoGroupRows(
     onToggle: () -> Unit,
     contentSpacing: Dp,
     titleBottomSpacing: Dp,
-    animateContent: Boolean = false,
-    rows: List<LunoRowSpec>,
+    nodes: List<LunoGroupNode>,
 ) {
-    if (rows.isEmpty()) return
+    val visibleRows = buildList {
+        nodes.forEach { node ->
+            when (node) {
+                is LunoGroupNode.Row -> add(node.spec)
+                is LunoGroupNode.Fold -> if (node.expanded) addAll(node.rows)
+            }
+        }
+    }
+    if (visibleRows.isEmpty()) return
+    // 可见序列的形状（隐藏行拿不到）与「全展开」序列的兜底形状（折叠块退场途中用）。
+    val visibleShapes = visibleRows
+        .mapIndexed { index, spec -> spec to segmentedShape(index, visibleRows.size) }
+        .toMap()
+    val allRows = buildList {
+        nodes.forEach { node ->
+            when (node) {
+                is LunoGroupNode.Row -> add(node.spec)
+                is LunoGroupNode.Fold -> addAll(node.rows)
+            }
+        }
+    }
+    val fallbackShapes = allRows
+        .mapIndexed { index, spec -> spec to segmentedShape(index, allRows.size) }
+        .toMap()
+    val rowIndex = allRows.withIndex().associate { (index, spec) -> spec to index }
+    fun shapeOf(spec: LunoRowSpec): Shape = visibleShapes[spec] ?: fallbackShapes.getValue(spec)
+    val divided = LocalListStyle.current == ListStyle.CardDivided
     LunoGroup(
         modifier = modifier,
         title = title,
@@ -364,12 +423,61 @@ internal fun LunoGroupRows(
         onToggle = onToggle,
         contentSpacing = contentSpacing,
         titleBottomSpacing = titleBottomSpacing,
-        animateContent = animateContent,
     ) {
-        rows.forEachIndexed { index, row ->
-            key(row.key ?: index) {
-                row.content(segmentedShape(index, rows.size))
+        nodes.forEach { node ->
+            when (node) {
+                is LunoGroupNode.Row -> key(node.spec.key ?: rowIndex.getValue(node.spec)) {
+                    node.spec.content(shapeOf(node.spec))
+                }
+
+                is LunoGroupNode.Fold -> LunoExpandableContent(expanded = node.expanded) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = if (divided) {
+                            Arrangement.Top
+                        } else {
+                            Arrangement.spacedBy(contentSpacing)
+                        },
+                    ) {
+                        node.rows.forEach { spec ->
+                            key(spec.key ?: rowIndex.getValue(spec)) {
+                                spec.content(shapeOf(spec))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * 把节点按 [MaxRowsPerLazyItem] 分块（折叠块不拆开：整块并进下一块）。
+ *
+ * 每个 item 只放少量行，节点高度远低于设备合成上限；折叠块本身是一个子节点，
+ * 拆开会让同一块的形状与顺序错乱。
+ */
+@PublishedApi
+internal fun chunkGroupNodes(
+    nodes: List<LunoGroupNode>,
+    maxRows: Int,
+): List<List<LunoGroupNode>> {
+    val chunks = mutableListOf<List<LunoGroupNode>>()
+    val current = mutableListOf<LunoGroupNode>()
+    var rowsInCurrent = 0
+    nodes.forEach { node ->
+        val size = when (node) {
+            is LunoGroupNode.Row -> 1
+            is LunoGroupNode.Fold -> node.rows.size
+        }
+        if (rowsInCurrent > 0 && rowsInCurrent + size > maxRows) {
+            chunks += current.toList()
+            current.clear()
+            rowsInCurrent = 0
+        }
+        current += node
+        rowsInCurrent += size
+    }
+    if (current.isNotEmpty()) chunks += current.toList()
+    return chunks
 }

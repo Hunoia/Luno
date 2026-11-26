@@ -51,6 +51,15 @@ data class AppControlUiState(
 
 class AppControlVM : ViewModel() {
 
+    private companion object {
+        /**
+         * 进程内上一份加载结果：页面（以及它的 VM）随返回销毁，但清单本身没必要跟着重查。
+         * 只做「首次铺满」，进页仍会 refresh；本页的冻结 / 解冻 / 名单变更都走 refresh 覆盖它。
+         */
+        @Volatile
+        private var lastApps: List<ManagedApp>? = null
+    }
+
     private data class Loaded(
         val apps: List<ManagedApp> = emptyList(),
         val loading: Boolean = true,
@@ -98,11 +107,12 @@ class AppControlVM : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppControlUiState())
 
     init {
-        viewModelScope.launch {
-            // 进页清理已卸载包：只动配置，不依赖 Shizuku；失败不阻塞页面。
-            runCatching { PackageControl.pruneUninstalledFromOneKey() }
-            refresh()
-        }
+        // 退页再进先拿进程内的上一份列表铺满：loading 不闪、滑入途中也没有整表替换。
+        // 数据本身随后照常重查（走 AppQuery / DisabledAppQuery 的进程缓存），不是「读旧值就不查了」。
+        lastApps?.let { loaded.value = Loaded(apps = it, loading = false) }
+        // 清理已卸载包只动配置（配置流会自己回填 one-key 状态），没必要挡着首次加载。
+        viewModelScope.launch { runCatching { PackageControl.pruneUninstalledFromOneKey() } }
+        refresh()
     }
 
     fun refresh() {
@@ -111,6 +121,7 @@ class AppControlVM : ViewModel() {
             // 触发刷新时列表不切 LoadingState，LazyColumn 滚动位置才不会被钳回顶部（冻结后跳顶）。
             // 首屏仍显示 LoadingState：AppControlUiState 默认 loading = true，本次完成后才置 false。
             val result = withContext(Dispatchers.IO) { loadApps() }
+            lastApps = result
             loaded.update {
                 it.copy(
                     apps = result,

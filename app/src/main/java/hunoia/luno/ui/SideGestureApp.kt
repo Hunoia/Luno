@@ -5,11 +5,6 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -19,7 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDeepLink
@@ -76,6 +73,10 @@ import hunoia.luno.quickaccess.settings.SearchEngineSettingsScreen
 import hunoia.luno.quickaccess.settings.SearchSourceSettingsScreen
 import hunoia.luno.recognition.RecognitionRuleEditScreen
 import hunoia.luno.recognition.RecognitionSettingsScreen
+import hunoia.luno.ui.component.page.pagePopEnter
+import hunoia.luno.ui.component.page.pagePopExit
+import hunoia.luno.ui.component.page.pagePushEnter
+import hunoia.luno.ui.component.page.pagePushExit
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.sheet.LunoAppPicker
 import hunoia.luno.ui.home.HomeScreen
@@ -163,7 +164,6 @@ import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
 import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
 import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
 import hunoia.luno.ui.settings.statusbar.StatusBarIconSettingsScreen
-import hunoia.luno.ui.theme.MotionNavTransition
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.pageSurfaceColor
 import kotlinx.coroutines.launch
@@ -173,7 +173,8 @@ import kotlin.reflect.KType
 fun SideGestureApp(navController: NavHostController = rememberNavController()) {
     SideGestureTheme {
         val context = LocalContext.current
-        val durationMs = ANIMATION_DURATION_MS
+        // 二级页滑入方向：RTL 镜像（+1 恒为「从右侧进」的 LTR 语义）。
+        val pageDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
         val actionLibrarySettings by ActionLibrary.settings
             .collectAsStateWithLifecycle(initialValue = ActionLibrary.latestSettings())
         val actionSettings by TuneConfig.action
@@ -246,22 +247,12 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     modifier = Modifier.fillMaxSize(),
                     navController = navController,
                     startDestination = Home,
-                    enterTransition = {
-                        fadeIn(animationSpec = tween(durationMs)) +
-                            slideInHorizontally(animationSpec = tween(durationMs)) { it / 4 }
-                    },
-                    exitTransition = {
-                        fadeOut(animationSpec = tween(durationMs)) +
-                            slideOutHorizontally(animationSpec = tween(durationMs)) { -it / 4 }
-                    },
-                    popEnterTransition = {
-                        fadeIn(animationSpec = tween(durationMs)) +
-                            slideInHorizontally(animationSpec = tween(durationMs)) { -it / 4 }
-                    },
-                    popExitTransition = {
-                        fadeOut(animationSpec = tween(durationMs)) +
-                            slideOutHorizontally(animationSpec = tween(durationMs)) { it / 4 }
-                    },
+                    // 二级页：新页整页滑入、被盖住的列表页反向匀速后撤 15% 屏宽（§5.1）；
+                    // pop 严格反向。一级 tab 走 LunoTabPager 的整屏慢滑。
+                    enterTransition = { pagePushEnter(pageDirection) },
+                    exitTransition = { pagePushExit(pageDirection) },
+                    popEnterTransition = { pagePopEnter(pageDirection) },
+                    popExitTransition = { pagePopExit(pageDirection) },
                 ) {
                     myComposable<Home> {
                         HomeScreen(
@@ -905,5 +896,3 @@ private inline fun <reified T : Any> NavGraphBuilder.myComposable(
         }
     }
 }
-
-private const val ANIMATION_DURATION_MS = MotionNavTransition

@@ -61,12 +61,7 @@ fun GesturePanel(
     onGestureButtonRename: (GestureButton) -> Unit = {},
     onSubGestureRename: (SubGesture) -> Unit = {},
 ) {
-    group(
-        title = stringResource(R.string.home_section_gesture),
-        // 三分区按 expanded 条件注册行（形状按实际行数算），展开 / 收起的高度变化由组卡播
-        // MotionSubtle 尺寸动画：没有它，折叠切换是「一帧内换内容」，点了像没反应。
-        animateContent = true,
-    ) {
+    group(title = stringResource(R.string.home_section_gesture)) {
         SectionHeader(
             title = stringResource(id = hunoia.luno.core.data.R.string.gesture_button),
             expanded = expandedSection == GesturePanelSection.TouchButton,
@@ -76,7 +71,7 @@ fun GesturePanel(
             },
             onAdd = onAddGesture,
         )
-        if (expandedSection == GesturePanelSection.TouchButton) {
+        foldable(expanded = expandedSection == GesturePanelSection.TouchButton) {
             gestureButtons.forEach { button ->
                 val markColor = button.colorSpec.toMarkColor()
                 switchRow(
@@ -112,7 +107,7 @@ fun GesturePanel(
             },
             onAdd = onAddSub,
         )
-        if (expandedSection == GesturePanelSection.SubGesture) {
+        foldable(expanded = expandedSection == GesturePanelSection.SubGesture) {
             subGestures.forEach { gesture ->
                 switchRow(
                     key = gesture.id,
@@ -150,7 +145,7 @@ fun GesturePanel(
             },
             onAdd = onAddGlobalZone,
         )
-        if (expandedSection == GesturePanelSection.GlobalZone) {
+        foldable(expanded = expandedSection == GesturePanelSection.GlobalZone) {
             globalZones.forEachIndexed { index, zone ->
                 switchRow(
                     key = zone.id,

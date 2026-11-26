@@ -281,7 +281,6 @@ const val ImeBootstrapTimeoutMs = 600L
 
 /** 弹层遮罩不透明度（`scrim` role）：遮罩自己画 + 跟退场动画一起淡出，不用窗口 dim。 */
 const val DialogScrimAlpha = 0.22f
-const val MotionNavTransition = 400
 
 /** 指针光标跟随触点的平滑（属于跟手，不参与档位）。 */
 const val MotionPointerFollow = 45
@@ -325,6 +324,13 @@ val DistanceStrokeWidth = 4.dp
 // 语义动效 token（ui-guidelines.md §2.4）：页面禁止再写裸 tween(数字)。
 const val MotionPageEnter = 200
 const val MotionPageExit = 150
+
+/** 一级 tab 切换（整屏滑动）：慢慢滑过去，不要抢手。 */
+const val MotionTabSwitch = 340
+
+/** 页面进场期间的「内容切换保护」窗口：滑入的弹簧尾段（<1px）早已看不见，等它停下才允许换内容。 */
+const val MotionPageSlideSettle = 320
+
 const val MotionSwapIn = 160
 const val MotionSwapOut = 120
 const val MotionPress = 120

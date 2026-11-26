@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.ui.component.row.LunoGroupRows
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.MaxRowsPerLazyItem
+import hunoia.luno.ui.component.row.chunkGroupNodes
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
@@ -126,17 +127,17 @@ class LunoPageListScope @PublishedApi internal constructor() {
         noinline onToggle: () -> Unit = {},
         contentSpacing: Dp = hunoia.luno.ui.theme.SegmentedGap,
         titleBottomSpacing: Dp = ListSpacing,
-        animateContent: Boolean = false,
         content: @Composable LunoGroupScope.() -> Unit,
     ) {
         // 就地收集：`section` 是 inline，分区体里的状态读取归属页面作用域，
         // 状态一变整页重跑，这里就会用新值重新收一遍行。
         val groupScope = LunoGroupScope()
         groupScope.content()
-        val rows = groupScope.rows
-        if (rows.isEmpty()) return
+        val nodes = groupScope.nodes
+        if (nodes.isEmpty()) return
         blocks += {
-            rows.chunked(MaxRowsPerLazyItem).forEachIndexed { chunkIndex, chunk ->
+            // 折叠块不拆开：分块按「行数」计，整块并进下一块。
+            chunkGroupNodes(nodes, MaxRowsPerLazyItem).forEachIndexed { chunkIndex, chunk ->
                 val first = chunkIndex == 0
                 val chunkKey = key?.let { "$it#$chunkIndex" }
                 val chunkTitleTrailing: @Composable () -> Unit = if (first) titleTrailing else ({})
@@ -152,8 +153,7 @@ class LunoPageListScope @PublishedApi internal constructor() {
                         onToggle = onToggle,
                         contentSpacing = contentSpacing,
                         titleBottomSpacing = titleBottomSpacing,
-                        animateContent = animateContent,
-                        rows = chunk,
+                        nodes = chunk,
                     )
                 }
             }
@@ -224,7 +224,6 @@ class LunoPageColumnScope internal constructor() {
         noinline onToggle: () -> Unit = {},
         contentSpacing: Dp = hunoia.luno.ui.theme.SegmentedGap,
         titleBottomSpacing: Dp = ListSpacing,
-        animateContent: Boolean = false,
         content: @Composable LunoGroupScope.() -> Unit,
     ) {
         // 就地收集：块内状态读取要能让本函数重组并重渲染（不要抽成有返回值的子 Composable）。
@@ -241,8 +240,7 @@ class LunoPageColumnScope internal constructor() {
             onToggle = onToggle,
             contentSpacing = contentSpacing,
             titleBottomSpacing = titleBottomSpacing,
-            animateContent = animateContent,
-            rows = groupScope.rows,
+            nodes = groupScope.nodes,
         )
     }
 }

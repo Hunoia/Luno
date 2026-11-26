@@ -1,13 +1,19 @@
 package hunoia.luno.ui.theme
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.MotionTuningSettings
@@ -126,6 +132,33 @@ fun floatingSpec(family: MotionFamily = MotionFamily.Floating): MotionSpec = Loc
 
 /** 把 spec 转成 Compose 的 tween（时长已含应用档位，系统缩放由 Recomposer 自动乘）。 */
 fun <T> MotionSpec.tween(): TweenSpec<T> = tween(durationMillis, easing = easing)
+
+/**
+ * 二级页滑动的唯一弹簧（临界阻尼，约 300ms 收尾）。
+ *
+ * FlClash 的 push 弹簧（`plugins/prism_ui/lib/page_transition.dart`）是 0.3s 临界阻尼 +
+ * 9×距离/秒的初速；Compose 的 `slideIn/OutHorizontally` 不收初速度，所以这里是**零初速**：
+ * 慢起、中段最快、稳稳收住，比 FlClash 软一点。push / pop 两个方向共用这一份、
+ * 同帧起跑，两页的相对位移才不会被拆成两段（不同 spec 才会「一页先停一页还在走」）。
+ */
+fun pageSlideSpec(): SpringSpec<IntOffset> = spring(
+    dampingRatio = Spring.DampingRatioNoBouncy,
+    stiffness = 380f,
+    visibilityThreshold = IntOffset.VisibilityThreshold,
+)
+
+/**
+ * 展开 / 收起内容的唯一弹簧（高度过渡）。
+ *
+ * 组卡的折叠分区、可展开动作卡、可收起组头都走这一份：只动高度、不淡入淡出，
+ * 各调用点不要再自己写 `tween` / `AnimatedVisibility` 的默认 spring（默认值改了就会
+ * 「一处快一处慢」）。不参与应用档位（属于交互反馈，不是面板 / 浮层）。
+ */
+fun expandContentSpec(): SpringSpec<IntSize> = spring(
+    stiffness = Spring.StiffnessMediumLow,
+    dampingRatio = Spring.DampingRatioNoBouncy,
+    visibilityThreshold = IntSize.VisibilityThreshold,
+)
 
 /**
  * 到达提示层 → 动效家族的唯一映射（每类一个家族，只承载档位）。

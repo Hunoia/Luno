@@ -56,6 +56,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.selectedSegmentedShape
@@ -102,6 +103,8 @@ fun ActionLibraryEditScreen(
     }
     val draft = state.draft
     val definition = draft?.definition
+    // 滑入途中不把「加载中」换成整页表单：首屏组装成本不落在进场动画里。
+    val loading = entranceSettledLoading(draft == null || definition == null)
     val guardedBack: () -> Unit = {
         if (state.isDirty) showDiscardConfirm = true else onBack()
     }
@@ -268,7 +271,8 @@ fun ActionLibraryEditScreen(
                 when {
                     state.notFound -> EmptyState(stringResource(R.string.action_library_entry_not_found))
 
-                    draft == null || definition == null ->
+                    // 写全空判据而不是只看 `loading`：`else` 分支要靠它把 draft / definition 智能转成非空。
+                    draft == null || definition == null || loading ->
                         LoadingState(message = stringResource(R.string.action_library_loading))
 
                     else -> {

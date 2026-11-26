@@ -1,12 +1,5 @@
 package hunoia.luno.ui.component.row
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import hunoia.luno.config.model.ListStyle
@@ -32,7 +24,6 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ConnectionRadius
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.cardSurfaceColor
@@ -178,15 +169,13 @@ fun selectedSegmentedCorners(
  * 标题下第一项不是等高容器（如裸输入框）时，可传小一点的 [titleBottomSpacing]
  * 让视觉间距与其他组一致。
  *
- * [collapsible] 打开后组头整行可点，行尾箭头按 [MotionSubtle] 旋转，收起时内容不占高；
+ * [collapsible] 打开后组头整行可点，行尾箭头转动，收起时内容不占高；
  * 默认关闭，未声明的页面行为不变。
  *
- * 分段圆角按**实际行数**算，所以折叠分区应当「条件注册行」，不要让隐藏行继续占计数。
- *
- * 组内行数会变（折叠分区展开 / 收起、数据到达）时传 [animateContent]：卡片高度按
- * [MotionSubtle] 过渡，与触发动作卡这类 `AnimatedVisibility` 卡片的观感一致。
- * 这是组卡自己的尺寸动画，**不要**在页面 / 行里手写 `animateContentSize()`——
- * 那是「谁高谁矮」散落在调用点，且很容易包错层（裁掉新增行或让卡片停在旧高）。
+ * 组内的折叠分区用 `LunoGroupScope.foldable(expanded) { …行… }`：它和可展开动作卡
+ * 走同一个 [LunoExpandableContent]（`expandContentSpec` 弹簧、只动高度、不淡入淡出）。
+ * 不要再用「调用方按 `expanded` 条件注册行」——那样组卡只能缩整卡高度，折叠块下面的行
+ * 会在同一帧跳位，而且实现和卡片侧对不上（实测两处观感不一致）。
  */
 @Composable
 fun LunoGroup(
@@ -202,17 +191,8 @@ fun LunoGroup(
     collapsible: Boolean = false,
     expanded: Boolean = true,
     onToggle: () -> Unit = {},
-    /** 行数变化时对整组高度做 [MotionSubtle] 过渡（折叠分区展开 / 收起）。 */
-    animateContent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // 组尺寸动画：外层 clip / 背景拿到的都是动画后的高度，内容在收缩途中被裁掉，
-    // 不会溢出到下一组上。
-    val contentMotion = if (animateContent) {
-        Modifier.animateContentSize(animationSpec = tween(MotionSubtle))
-    } else {
-        Modifier
-    }
     Column(modifier = modifier.fillMaxWidth()) {
         if (title.isNotEmpty()) {
             LunoSectionTitle(
@@ -234,11 +214,8 @@ fun LunoGroup(
                 modifier = Modifier.padding(GroupSubtitlePadding),
             )
         }
-        AnimatedVisibility(
-            visible = !collapsible || expanded,
-            enter = fadeIn(tween(MotionSubtle)) + expandVertically(tween(MotionSubtle)),
-            exit = fadeOut(tween(MotionSubtle)) + shrinkVertically(tween(MotionSubtle)),
-        ) {
+        // 可收起组头与组内折叠分区（LunoGroupScope.foldable）共用同一个展开 / 收起原语。
+        LunoExpandableContent(expanded = !collapsible || expanded) {
             // 大卡分割线风格：整组一张大圆角卡片，行间由行组件顶部画分割线
             // （LocalInDividedCard 让行忽略自身 shape/底色，由卡片统一托底）。
             if (LocalListStyle.current == ListStyle.CardDivided) {
@@ -247,19 +224,14 @@ fun LunoGroup(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(containerShape(ContainerRadius))
-                            .background(cardSurfaceColor())
-                            .then(contentMotion),
+                            .background(cardSurfaceColor()),
                     ) {
                         content()
                     }
                 }
             } else {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        // 分段风格没有整组背景托底：收缩途中必须裁掉已经超出的行。
-                        .then(if (animateContent) Modifier.clipToBounds() else Modifier)
-                        .then(contentMotion),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(contentSpacing),
                 ) {
                     content()

@@ -1,11 +1,6 @@
 package hunoia.luno.gesture.settings.button
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -37,6 +32,7 @@ import hunoia.luno.ui.component.RowIconBadge
 import hunoia.luno.ui.component.actionTextCompose
 import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.row.LunoExpandChevron
+import hunoia.luno.ui.component.row.LunoExpandableContent
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.groupItemClip
 import hunoia.luno.ui.component.row.groupItemSpacing
@@ -113,11 +109,8 @@ fun ExpandableGestureActionCard(
                 LunoExpandChevron(expanded = expanded)
             },
         )
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
+        // 展开 / 收起与组卡折叠分区同一实现（spring + 裁切，不淡入淡出）。
+        LunoExpandableContent(expanded = expanded) {
             Column(
                 modifier = Modifier.fillMaxWidth().groupItemClip(contentShape),
                 verticalArrangement = Arrangement.spacedBy(spacing),
