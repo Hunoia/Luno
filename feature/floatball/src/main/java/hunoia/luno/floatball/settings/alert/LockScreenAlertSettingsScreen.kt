@@ -22,11 +22,7 @@ import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.SegmentedRows
-import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.launch
 
@@ -151,16 +147,16 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
         list {
             lazy {
                 item(key = "basic") {
-                    val rows = segmentedRows {
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.lock_alert_enabled),
-                                subtitle = stringResource(R.string.lock_alert_enabled_subtitle),
-                                checked = alert.enabled,
-                                shape = shape,
-                                onCheckedChange = { checked -> update { it.copy(enabled = checked) } },
-                            )
-                        }
+                    group(
+                        title = stringResource(R.string.lock_alert_basic_group),
+                        subtitle = stringResource(R.string.lock_alert_basic_hint),
+                    ) {
+                        switchRow(
+                            title = stringResource(R.string.lock_alert_enabled),
+                            subtitle = stringResource(R.string.lock_alert_enabled_subtitle),
+                            checked = alert.enabled,
+                            onCheckedChange = { checked -> update { it.copy(enabled = checked) } },
+                        )
                         item { shape ->
                             AlertKnobSlider(
                                 label = stringResource(R.string.lock_alert_intensity),
@@ -182,47 +178,31 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
                             )
                         }
                     }
-                    LunoGroup(
-                        title = stringResource(R.string.lock_alert_basic_group),
-                        subtitle = stringResource(R.string.lock_alert_basic_hint),
-                    ) {
-                        SegmentedRows(rows)
-                    }
                 }
                 item(key = "preset") {
-                    LunoGroup(
+                    group(
                         title = stringResource(R.string.lock_alert_preset_group),
                         subtitle = stringResource(R.string.lock_alert_preset_hint),
                     ) {
-                        SegmentedRows(
-                            segmentedRows {
-                                item { shape ->
-                                    LunoSettingsRow(
-                                        title = stringResource(R.string.lock_alert_preset),
-                                        subtitle = when {
-                                            selected != null -> selected.displayName()
+                        row(
+                            title = stringResource(R.string.lock_alert_preset),
+                            subtitle = when {
+                                selected != null -> selected.displayName()
 
-                                            alert.presetId == null ->
-                                                stringResource(R.string.lock_alert_preset_none)
+                                alert.presetId == null ->
+                                    stringResource(R.string.lock_alert_preset_none)
 
-                                            else -> stringResource(R.string.float_ball_alert_preset_missing)
-                                        },
-                                        icon = Icons.Default.PlayArrow,
-                                        shape = shape,
-                                        onClick = { showSheet = true },
-                                    )
-                                }
-                                item { shape ->
-                                    LunoSwitchRow(
-                                        title = stringResource(R.string.lock_alert_randomize),
-                                        subtitle = stringResource(R.string.lock_alert_randomize_hint),
-                                        checked = alert.randomize,
-                                        shape = shape,
-                                        onCheckedChange = { checked ->
-                                            update { it.copy(randomize = checked) }
-                                        },
-                                    )
-                                }
+                                else -> stringResource(R.string.float_ball_alert_preset_missing)
+                            },
+                            icon = Icons.Default.PlayArrow,
+                            onClick = { showSheet = true },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.lock_alert_randomize),
+                            subtitle = stringResource(R.string.lock_alert_randomize_hint),
+                            checked = alert.randomize,
+                            onCheckedChange = { checked ->
+                                update { it.copy(randomize = checked) }
                             },
                         )
                     }

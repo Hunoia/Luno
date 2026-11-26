@@ -59,7 +59,6 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.rememberDragReorderState
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
@@ -332,7 +331,7 @@ fun SearchEngineSettingsScreen(
                     "engines",
                     title = { stringResource(R.string.search_engine_group_title) },
                     emptyContent = {
-                        LunoGroup(title = stringResource(R.string.search_engine_group_title)) {
+                        group(title = stringResource(R.string.search_engine_group_title)) {
                             EmptyState(message = stringResource(R.string.search_engine_empty_hint))
                         }
                     },

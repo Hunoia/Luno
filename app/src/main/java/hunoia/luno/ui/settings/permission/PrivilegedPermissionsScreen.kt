@@ -31,10 +31,9 @@ import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SectionBadge
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
 import kotlinx.coroutines.launch
@@ -223,8 +222,8 @@ fun PrivilegedPermissionsScreen(
     ) {
         column {
             block {
-                LunoGroup {
-                    LunoSettingsRow(
+                group {
+                    row(
                         title = pluralStringResource(R.plurals.home_permission_pending, missingCount, missingCount),
                         // 副标题只在 Shizuku 不可用时给原因；可用时标题已说尽，不再附说明。
                         subtitle = when {
@@ -267,8 +266,8 @@ fun PrivilegedPermissionsScreen(
             }
             block {
                 grouped.fastForEach { groupStatuses ->
-                    LunoGroup(title = groupStatuses.first().permission.group.title()) {
-                        groupStatuses.forEachIndexed { index, status ->
+                    group(title = groupStatuses.first().permission.group.title()) {
+                        groupStatuses.forEach { status ->
                             val permission = status.permission
                             val granted = status.granted
                             val stateDesc = stringResource(
@@ -282,77 +281,79 @@ fun PrivilegedPermissionsScreen(
                                     installedAppsPermission.launchPermissionRequest()
                                 }
                             }
-                            LunoSettingsRow(
-                                modifier = Modifier.semantics { stateDescription = stateDesc },
-                                title = permission.title(),
-                                subtitle = permission.hint(),
-                                shape = segmentedShape(index, groupStatuses.size),
-                                onClick = when {
-                                    permission == PrivilegedPermission.GET_INSTALLED_APPS ->
-                                        requestInstalledApps
+                            item { shape ->
+                                LunoSettingsRow(
+                                    modifier = Modifier.semantics { stateDescription = stateDesc },
+                                    title = permission.title(),
+                                    subtitle = permission.hint(),
+                                    shape = shape,
+                                    onClick = when {
+                                        permission == PrivilegedPermission.GET_INSTALLED_APPS ->
+                                            requestInstalledApps
 
-                                    permission == PrivilegedPermission.ACCESSIBILITY ||
-                                        permission == PrivilegedPermission.WRITE_SECURE_SETTINGS ->
-                                        onNavToAccessibilityManager
+                                        permission == PrivilegedPermission.ACCESSIBILITY ||
+                                            permission == PrivilegedPermission.WRITE_SECURE_SETTINGS ->
+                                            onNavToAccessibilityManager
 
-                                    permission.hasSettingsPage -> {
-                                        { openSettings(permission) }
-                                    }
+                                        permission.hasSettingsPage -> {
+                                            { openSettings(permission) }
+                                        }
 
-                                    else -> null
-                                },
-                                trailing = when {
-                                    // 已授权：用徽标说明状态，不再靠副标题变色。
-                                    granted -> {
-                                        { SectionBadge(text = stringResource(R.string.perm_state_granted)) }
-                                    }
+                                        else -> null
+                                    },
+                                    trailing = when {
+                                        // 已授权：用徽标说明状态，不再靠副标题变色。
+                                        granted -> {
+                                            { SectionBadge(text = stringResource(R.string.perm_state_granted)) }
+                                        }
 
-                                    // 厂商权限：系统对话框才是正路，不给「去设置」这种多跳一次的死路。
-                                    permission == PrivilegedPermission.GET_INSTALLED_APPS -> {
-                                        {
-                                            PressTextButton(onClick = requestInstalledApps) {
-                                                Text(
-                                                    text = stringResource(
-                                                        if (installedAppsPermission.deniedForever) {
-                                                            R.string.perm_go_settings
-                                                        } else {
-                                                            R.string.perm_grant_one
-                                                        },
-                                                    ),
-                                                )
+                                        // 厂商权限：系统对话框才是正路，不给「去设置」这种多跳一次的死路。
+                                        permission == PrivilegedPermission.GET_INSTALLED_APPS -> {
+                                            {
+                                                PressTextButton(onClick = requestInstalledApps) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            if (installedAppsPermission.deniedForever) {
+                                                                R.string.perm_go_settings
+                                                            } else {
+                                                                R.string.perm_grant_one
+                                                            },
+                                                        ),
+                                                    )
+                                                }
                                             }
                                         }
-                                    }
 
-                                    // Shizuku 授不了（特殊 / 隐私敏感权限）：给看得见的「去设置」，不让人猜。
-                                    !permission.shizukuGrantable -> {
-                                        {
-                                            PressTextButton(onClick = { openSettings(permission) }) {
-                                                Text(text = stringResource(R.string.perm_go_settings))
+                                        // Shizuku 授不了（特殊 / 隐私敏感权限）：给看得见的「去设置」，不让人猜。
+                                        !permission.shizukuGrantable -> {
+                                            {
+                                                PressTextButton(onClick = { openSettings(permission) }) {
+                                                    Text(text = stringResource(R.string.perm_go_settings))
+                                                }
                                             }
                                         }
-                                    }
 
-                                    else -> {
-                                        {
-                                            PressTextButton(
-                                                onClick = { grantOne(permission) },
-                                                enabled = !bulkBusy && busy == null,
-                                            ) {
-                                                Text(
-                                                    text = stringResource(
-                                                        if (busy == permission) {
-                                                            R.string.privileged_granting
-                                                        } else {
-                                                            R.string.perm_grant_one
-                                                        },
-                                                    ),
-                                                )
+                                        else -> {
+                                            {
+                                                PressTextButton(
+                                                    onClick = { grantOne(permission) },
+                                                    enabled = !bulkBusy && busy == null,
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(
+                                                            if (busy == permission) {
+                                                                R.string.privileged_granting
+                                                            } else {
+                                                                R.string.perm_grant_one
+                                                            },
+                                                        ),
+                                                    )
+                                                }
                                             }
                                         }
-                                    }
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
                     }
                 }

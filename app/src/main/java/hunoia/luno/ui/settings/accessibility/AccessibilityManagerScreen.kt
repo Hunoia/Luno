@@ -33,10 +33,8 @@ import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
@@ -161,8 +159,8 @@ fun AccessibilityManagerScreen(
             if (services.isEmpty()) {
                 EmptyState(message = stringResource(R.string.a11y_services_empty))
             } else {
-                LunoGroup(title = stringResource(R.string.a11y_services_group, services.size)) {
-                    services.forEachIndexed { index, entry ->
+                group(title = stringResource(R.string.a11y_services_group, services.size)) {
+                    services.forEach { entry ->
                         val icon = rememberPackageIconBitmap(entry.packageName, iconPx)
                         val stateDesc = stringResource(
                             if (entry.enabled) R.string.a11y_state_on else R.string.a11y_state_off,
@@ -176,18 +174,22 @@ fun AccessibilityManagerScreen(
 
                             else -> stringResource(R.string.a11y_detail_no_description)
                         }
-                        LunoSwitchRow(
-                            modifier = Modifier.semantics { stateDescription = stateDesc },
-                            title = entry.label,
-                            subtitle = subtitle,
-                            iconBitmap = icon,
-                            checked = entry.enabled,
-                            // 没有 WRITE_SECURE_SETTINGS 时开关只能看不能动（页面顶部有授权入口）。
-                            enabled = hasWriteSecure && togglingId == null,
-                            onClick = { detail = entry },
-                            onCheckedChange = { target -> toggle(entry, target) },
-                            shape = segmentedShape(index, services.size),
-                        )
+                        // switchRow DSL 不暴露 modifier（语义描述是行本身的无障碍标注），
+                        // 走 item 逃生口拿到组算好的 shape。
+                        item { shape ->
+                            LunoSwitchRow(
+                                modifier = Modifier.semantics { stateDescription = stateDesc },
+                                title = entry.label,
+                                subtitle = subtitle,
+                                iconBitmap = icon,
+                                checked = entry.enabled,
+                                // 没有 WRITE_SECURE_SETTINGS 时开关只能看不能动（页面顶部有授权入口）。
+                                enabled = hasWriteSecure && togglingId == null,
+                                onClick = { detail = entry },
+                                onCheckedChange = { target -> toggle(entry, target) },
+                                shape = shape,
+                            )
+                        }
                     }
                 }
             }
@@ -216,16 +218,14 @@ private fun ServiceDetailSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            LunoGroup {
-                LunoSettingsRow(
+            group {
+                row(
                     title = stringResource(R.string.a11y_detail_package),
                     subtitle = entry.packageName,
-                    shape = segmentedShape(0, 2),
                 )
-                LunoSettingsRow(
+                row(
                     title = stringResource(R.string.a11y_detail_component),
                     subtitle = entry.id,
-                    shape = segmentedShape(1, 2),
                 )
             }
             Spacer(modifier = Modifier.size(ListSpacing))

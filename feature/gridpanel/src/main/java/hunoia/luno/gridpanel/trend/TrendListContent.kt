@@ -32,9 +32,7 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.toColor
 import java.time.Instant
@@ -72,13 +70,13 @@ fun TrendListContent(
                 )
             }
         } else {
-            item {
-                LunoGroup(title = stringResource(R.string.trend_list_group)) {
-                    config.metrics.forEachIndexed { index, metric ->
+            group(title = stringResource(R.string.trend_list_group)) {
+                config.metrics.forEach { metric ->
+                    item { shape ->
                         TrendMetricRow(
                             metric = metric,
                             entries = config.entriesOf(metric.id),
-                            shape = segmentedShape(index, config.metrics.size),
+                            shape = shape,
                             onClick = { onOpenMetric(metric.id) },
                         )
                     }

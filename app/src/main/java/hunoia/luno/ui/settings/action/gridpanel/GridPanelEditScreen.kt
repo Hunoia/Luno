@@ -26,15 +26,10 @@ import hunoia.luno.gridpanel.ui.PanelDockGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoInputRow
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.launch
 
 /**
@@ -153,18 +148,17 @@ fun GridPanelEditScreen(
         list(state = rememberLazyListState()) {
             lazy {
                 item {
-                    LunoGroup(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
-                        LunoInputRow(
+                    group(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
+                        inputRow(
                             label = stringResource(R.string.action_panel_name_hint),
                             value = current.name,
                             onValueChange = { name -> update { it.copy(name = name) } },
-                            shape = containerShape(ContainerRadius),
                         )
                     }
                 }
                 item {
-                    LunoGroup {
-                        LunoSettingsRow(
+                    group {
+                        row(
                             title = stringResource(R.string.grid_panel_icon),
                             subtitle = stringResource(R.string.grid_panel_icon_hint),
                             leading = {
@@ -175,20 +169,17 @@ fun GridPanelEditScreen(
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
-                            shape = segmentedShape(0, 1),
                             onClick = { showIconPicker = true },
                         )
                     }
                 }
                 item {
-                    LunoGroup {
+                    group {
                         val ownAppearance = current.appearance
-                        val appearanceRows = if (ownAppearance == null) 1 else 6
                         PanelAppearanceControls(
                             appearance = ownAppearance,
                             global = globalAppearance,
                             landscape = isLandscape(),
-                            shapeAt = { index -> segmentedShape(index, appearanceRows) },
                             onFollowGlobalChange = { follow ->
                                 update { panel ->
                                     panel.copy(

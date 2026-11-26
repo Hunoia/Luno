@@ -51,13 +51,8 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
-import hunoia.luno.ui.component.row.LunoDropdownRow
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.LunoInputRow
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -270,28 +265,26 @@ fun RecognitionRuleEditScreen(
     ) {
         column {
             block {
-                LunoGroup {
-                    LunoSwitchRow(
+                group {
+                    switchRow(
                         title = stringResource(R.string.recognition_rule_enabled),
                         checked = enabled,
                         onCheckedChange = { enabled = it },
-                        shape = segmentedShape(0, 2),
                     )
-                    LunoInputRow(
+                    inputRow(
                         label = stringResource(R.string.recognition_rule_name),
                         value = name,
                         onValueChange = { name = it },
                         placeholder = stringResource(R.string.recognition_rule_name_hint),
-                        shape = segmentedShape(1, 2),
                     )
                 }
             }
             block {
-                LunoGroup(
+                group(
                     title = stringResource(R.string.recognition_rule_input_group),
                     subtitle = stringResource(R.string.recognition_rule_input_hint),
                 ) {
-                    LunoGroupItem(shape = segmentedShape(0, 1)) {
+                    item { _ ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -343,11 +336,9 @@ fun RecognitionRuleEditScreen(
                 }
             }
             block {
-                LunoGroup(title = stringResource(R.string.recognition_rule_match_group)) {
+                group(title = stringResource(R.string.recognition_rule_match_group)) {
                     val isLink = match is RecognitionMatch.Link
-                    // 行数 = 类型下拉 + 分支行（链接分支 4 行，文本分支 1 行）。
-                    val rows = if (isLink) 5 else 2
-                    LunoDropdownRow(
+                    dropdownRow(
                         title = stringResource(R.string.recognition_rule_match_kind),
                         subtitle = stringResource(R.string.recognition_rule_match_kind_hint),
                         options = listOf(
@@ -362,24 +353,25 @@ fun RecognitionRuleEditScreen(
                                 else -> match
                             }
                         },
-                        shape = segmentedShape(0, rows),
                     )
                     when (val m = match) {
-                        is RecognitionMatch.Text -> LunoCardInput(
-                            value = m.pattern,
-                            onValueChange = { match = m.copy(pattern = it) },
-                            label = stringResource(R.string.recognition_rule_pattern),
-                            placeholder = stringResource(R.string.recognition_rule_pattern_hint),
-                            supportingText = if (regexError) {
-                                stringResource(R.string.recognition_rule_regex_invalid)
-                            } else {
-                                ""
-                            },
-                            isError = m.pattern.isBlank() || regexError,
-                            singleLine = false,
-                            minLines = 2,
-                            shape = segmentedShape(1, rows),
-                        )
+                        is RecognitionMatch.Text -> item { shape ->
+                            LunoCardInput(
+                                value = m.pattern,
+                                onValueChange = { match = m.copy(pattern = it) },
+                                label = stringResource(R.string.recognition_rule_pattern),
+                                placeholder = stringResource(R.string.recognition_rule_pattern_hint),
+                                supportingText = if (regexError) {
+                                    stringResource(R.string.recognition_rule_regex_invalid)
+                                } else {
+                                    ""
+                                },
+                                isError = m.pattern.isBlank() || regexError,
+                                singleLine = false,
+                                minLines = 2,
+                                shape = shape,
+                            )
+                        }
 
                         is RecognitionMatch.Link -> {
                             val matchOptions = listOf(
@@ -388,66 +380,62 @@ fun RecognitionRuleEditScreen(
                                 LinkMatchType.REGEX to stringResource(R.string.recognition_match_regex),
                                 LinkMatchType.EXACT to stringResource(R.string.recognition_match_exact),
                             )
-                            LunoDropdownRow(
+                            dropdownRow(
                                 title = stringResource(R.string.recognition_rule_match_type),
                                 subtitle = stringResource(R.string.recognition_rule_match_type_hint),
                                 options = matchOptions.map { it.second },
                                 selectedIndex = matchOptions.indexOfFirst { it.first == m.matchType }
                                     .coerceAtLeast(0),
                                 onSelect = { index -> match = m.copy(matchType = matchOptions[index].first) },
-                                shape = segmentedShape(1, rows),
                             )
-                            LunoCardInput(
-                                value = m.pattern,
-                                onValueChange = { match = m.copy(pattern = it) },
-                                label = stringResource(R.string.recognition_rule_pattern),
-                                placeholder = stringResource(R.string.recognition_rule_link_pattern_hint),
-                                supportingText = if (regexError) {
-                                    stringResource(R.string.recognition_rule_regex_invalid)
-                                } else {
-                                    ""
-                                },
-                                isError = regexError,
-                                singleLine = false,
-                                minLines = 2,
-                                shape = segmentedShape(2, rows),
-                            )
-                            LunoSwitchRow(
+                            item { shape ->
+                                LunoCardInput(
+                                    value = m.pattern,
+                                    onValueChange = { match = m.copy(pattern = it) },
+                                    label = stringResource(R.string.recognition_rule_pattern),
+                                    placeholder = stringResource(R.string.recognition_rule_link_pattern_hint),
+                                    supportingText = if (regexError) {
+                                        stringResource(R.string.recognition_rule_regex_invalid)
+                                    } else {
+                                        ""
+                                    },
+                                    isError = regexError,
+                                    singleLine = false,
+                                    minLines = 2,
+                                    shape = shape,
+                                )
+                            }
+                            switchRow(
                                 title = stringResource(R.string.recognition_rule_bare_domains),
                                 subtitle = stringResource(R.string.recognition_rule_bare_domains_hint),
                                 checked = m.allowBareDomains,
                                 onCheckedChange = { match = m.copy(allowBareDomains = it) },
-                                shape = segmentedShape(3, rows),
                             )
-                            LunoCardInput(
-                                value = m.effectiveExcludes.joinToString("\n"),
-                                onValueChange = { text ->
-                                    match = m.copy(
-                                        excludes = text.split('\n', ',', '，', ' ')
-                                            .map { it.trim() }
-                                            .filter { it.isNotEmpty() },
-                                    )
-                                },
-                                label = stringResource(R.string.recognition_rule_exclude),
-                                placeholder = stringResource(R.string.recognition_rule_exclude_hint),
-                                singleLine = false,
-                                minLines = 3,
-                                shape = segmentedShape(4, rows),
-                            )
+                            item { shape ->
+                                LunoCardInput(
+                                    value = m.effectiveExcludes.joinToString("\n"),
+                                    onValueChange = { text ->
+                                        match = m.copy(
+                                            excludes = text.split('\n', ',', '，', ' ')
+                                                .map { it.trim() }
+                                                .filter { it.isNotEmpty() },
+                                        )
+                                    },
+                                    label = stringResource(R.string.recognition_rule_exclude),
+                                    placeholder = stringResource(R.string.recognition_rule_exclude_hint),
+                                    singleLine = false,
+                                    minLines = 3,
+                                    shape = shape,
+                                )
+                            }
                         }
                     }
                 }
             }
             block {
-                LunoGroup(title = stringResource(R.string.recognition_rule_output_group)) {
+                group(title = stringResource(R.string.recognition_rule_output_group)) {
                     // 通知是「命中的事」发生在后台，没有「先显示再点」这一档：隐藏显示档那一行。
                     val showDisplay = output !is RecognitionOutput.Notify
-                    val extraRows = when (output) {
-                        is RecognitionOutput.Action -> 2
-                        is RecognitionOutput.Notify -> 2
-                        is RecognitionOutput.Builtin -> 1
-                    }
-                    val rows = extraRows + 1 + (if (showDisplay) 1 else 0)
                     val outputOptions = listOf(
                         R.string.recognition_output_copy,
                         R.string.recognition_output_copy_and_clear,
@@ -456,7 +444,7 @@ fun RecognitionRuleEditScreen(
                         R.string.recognition_output_action,
                         R.string.recognition_output_notify,
                     )
-                    LunoDropdownRow(
+                    dropdownRow(
                         title = stringResource(R.string.recognition_rule_output_kind),
                         options = outputOptions.map { stringResource(it) },
                         selectedIndex = when (val o = output) {
@@ -488,13 +476,14 @@ fun RecognitionRuleEditScreen(
                                     ?: RecognitionOutput.Notify()
                             }
                         },
-                        shape = segmentedShape(0, rows),
                     )
                     when (val o = output) {
-                        is RecognitionOutput.Builtin -> RecognitionHintRow(
-                            text = stringResource(o.kind.hintRes()),
-                            shape = segmentedShape(1, rows),
-                        )
+                        is RecognitionOutput.Builtin -> item { shape ->
+                            RecognitionHintRow(
+                                text = stringResource(o.kind.hintRes()),
+                                shape = shape,
+                            )
+                        }
 
                         is RecognitionOutput.Notify -> {
                             // 通知方式：跟随全局（null）或逐规则覆盖。默认跟随通用通知设置。
@@ -504,7 +493,7 @@ fun RecognitionRuleEditScreen(
                                 NotificationMode.LIVE,
                                 NotificationMode.ISLAND,
                             )
-                            LunoDropdownRow(
+                            dropdownRow(
                                 title = stringResource(R.string.recognition_notify_mode),
                                 subtitle = stringResource(R.string.recognition_notify_mode_hint),
                                 options = listOf(
@@ -519,12 +508,13 @@ fun RecognitionRuleEditScreen(
                                         o.spec.copy(mode = modeOptions.getOrNull(index)),
                                     )
                                 },
-                                shape = segmentedShape(1, rows),
                             )
-                            RecognitionHintRow(
-                                text = stringResource(R.string.recognition_notify_hint),
-                                shape = segmentedShape(2, rows),
-                            )
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(R.string.recognition_notify_hint),
+                                    shape = shape,
+                                )
+                            }
                         }
 
                         is RecognitionOutput.Action -> {
@@ -534,26 +524,27 @@ fun RecognitionRuleEditScreen(
                                 // 用动作库的显示名（含库引用 / 面板名解析），不露 typeId 给用户看。
                                 hunoia.luno.ui.component.actionText(o.action)
                             }
-                            LunoSettingsRow(
+                            row(
                                 title = stringResource(R.string.recognition_rule_action_pick),
                                 subtitle = actionLabel,
-                                shape = segmentedShape(1, rows),
                                 enabled = actionPicker != null,
                                 onClick = {
                                     val token = actionPicker?.invoke(context)
                                     if (token != null) pickedToken = token
                                 },
                             )
-                            RecognitionHintRow(
-                                text = stringResource(R.string.recognition_output_action_hint),
-                                shape = segmentedShape(2, rows),
-                            )
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(R.string.recognition_output_action_hint),
+                                    shape = shape,
+                                )
+                            }
                         }
                     }
                     // 呈现档：规则属性，不是输出属性。同一种输出两种呈现都可能有人要，
                     // 所以放在输出之后、单独一行，而不是塞进输出下拉里。
                     if (showDisplay) {
-                        LunoDropdownRow(
+                        dropdownRow(
                             title = stringResource(R.string.recognition_rule_display),
                             subtitle = stringResource(R.string.recognition_rule_display_hint),
                             options = listOf(
@@ -568,7 +559,6 @@ fun RecognitionRuleEditScreen(
                                     RecognitionDisplay.Capsule
                                 }
                             },
-                            shape = segmentedShape(extraRows + 1, rows),
                         )
                     }
                 }
@@ -618,7 +608,7 @@ fun RecognitionRuleEditScreen(
             }
             val linkMatch = match as? RecognitionMatch.Link
             if (linkMatch != null) {
-                LunoGroup(title = stringResource(R.string.recognition_rule_target_group)) {
+                group(title = stringResource(R.string.recognition_rule_target_group)) {
                     val target = remember(linkMatch, browserPackage) {
                         Links.resolvedTargetOf(context, linkMatch, browserPackage)
                     }
@@ -630,7 +620,7 @@ fun RecognitionRuleEditScreen(
                             browsers.map { it.label }
                         val selectedIndex = browsers
                             .indexOfFirst { it.packageName == linkMatch.targetPackage } + 1
-                        LunoDropdownRow(
+                        dropdownRow(
                             title = stringResource(R.string.recognition_rule_browser_target),
                             subtitle = if (linkMatch.targetPackage.isBlank()) {
                                 stringResource(R.string.recognition_rule_browser_auto)
@@ -646,10 +636,9 @@ fun RecognitionRuleEditScreen(
                                     targetPackage = if (index == 0) "" else browsers[index - 1].packageName,
                                 )
                             },
-                            shape = segmentedShape(0, 1),
                         )
                     } else {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.recognition_rule_target_app),
                             subtitle = when {
                                 linkMatch.targetPackage.isBlank() ->
@@ -665,49 +654,49 @@ fun RecognitionRuleEditScreen(
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
-                            shape = segmentedShape(0, 2),
                             onClick = { showAppPicker = true },
                         )
-                        LunoCardInput(
-                            value = linkMatch.targetActivity,
-                            onValueChange = { match = linkMatch.copy(targetActivity = it) },
-                            label = stringResource(R.string.recognition_rule_target_activity),
-                            placeholder = stringResource(R.string.recognition_rule_target_activity_hint),
-                            singleLine = false,
-                            minLines = 2,
-                            shape = segmentedShape(1, 2),
-                        )
+                        item { shape ->
+                            LunoCardInput(
+                                value = linkMatch.targetActivity,
+                                onValueChange = { match = linkMatch.copy(targetActivity = it) },
+                                label = stringResource(R.string.recognition_rule_target_activity),
+                                placeholder = stringResource(R.string.recognition_rule_target_activity_hint),
+                                singleLine = false,
+                                minLines = 2,
+                                shape = shape,
+                            )
+                        }
                     }
                 }
-                LunoGroup(title = stringResource(R.string.recognition_rule_advanced_group)) {
-                    LunoSwitchRow(
+                group(title = stringResource(R.string.recognition_rule_advanced_group)) {
+                    switchRow(
                         title = stringResource(R.string.recognition_rule_via_browser),
                         subtitle = stringResource(R.string.recognition_rule_via_browser_hint),
                         checked = linkMatch.viaBrowser,
                         onCheckedChange = { match = linkMatch.copy(viaBrowser = it) },
-                        shape = segmentedShape(0, 5),
                     )
-                    LunoCardInput(
-                        value = linkMatch.template,
-                        onValueChange = { match = linkMatch.copy(template = it) },
-                        label = stringResource(R.string.recognition_rule_template),
-                        placeholder = stringResource(R.string.recognition_rule_template_hint),
-                        singleLine = false,
-                        minLines = 2,
-                        shape = segmentedShape(1, 5),
-                    )
-                    LunoSwitchRow(
+                    item { shape ->
+                        LunoCardInput(
+                            value = linkMatch.template,
+                            onValueChange = { match = linkMatch.copy(template = it) },
+                            label = stringResource(R.string.recognition_rule_template),
+                            placeholder = stringResource(R.string.recognition_rule_template_hint),
+                            singleLine = false,
+                            minLines = 2,
+                            shape = shape,
+                        )
+                    }
+                    switchRow(
                         title = stringResource(R.string.recognition_rule_resolve),
                         subtitle = stringResource(R.string.recognition_rule_resolve_hint),
                         checked = linkMatch.resolveShortLink,
                         onCheckedChange = { match = linkMatch.copy(resolveShortLink = it) },
-                        shape = segmentedShape(2, 5),
                     )
-                    LunoSwitchRow(
+                    switchRow(
                         title = stringResource(R.string.recognition_rule_mini_window),
                         checked = linkMatch.miniWindow,
                         onCheckedChange = { match = linkMatch.copy(miniWindow = it) },
-                        shape = segmentedShape(3, 5),
                     )
                     val missOptions = listOf(
                         null to stringResource(R.string.recognition_rule_miss_global),
@@ -719,30 +708,30 @@ fun RecognitionRuleEditScreen(
                             R.string.recognition_rule_miss_picker_short,
                         ),
                     )
-                    LunoDropdownRow(
+                    dropdownRow(
                         title = stringResource(R.string.recognition_rule_miss),
                         subtitle = stringResource(R.string.recognition_rule_miss_hint),
                         options = missOptions.map { it.second },
                         selectedIndex = missOptions.indexOfFirst { it.first == linkMatch.missAction }
                             .coerceAtLeast(0),
                         onSelect = { index -> match = linkMatch.copy(missAction = missOptions[index].first) },
-                        shape = segmentedShape(4, 5),
                     )
                 }
             }
             block {
-                LunoGroup(
+                group(
                     subtitle = stringResource(R.string.recognition_rule_test_hint),
                 ) {
-                    val testRows = if (testText.isBlank()) 1 else 2
-                    LunoCardInput(
-                        value = testText,
-                        onValueChange = { testText = it },
-                        label = stringResource(R.string.recognition_rule_test),
-                        singleLine = false,
-                        minLines = 2,
-                        shape = segmentedShape(0, testRows),
-                    )
+                    item { shape ->
+                        LunoCardInput(
+                            value = testText,
+                            onValueChange = { testText = it },
+                            label = stringResource(R.string.recognition_rule_test),
+                            singleLine = false,
+                            minLines = 2,
+                            shape = shape,
+                        )
+                    }
                     val hit = remember(testText, draft) {
                         if (testText.isBlank() || !draft.isValid) {
                             null
@@ -755,19 +744,21 @@ fun RecognitionRuleEditScreen(
                         }
                     }
                     if (testText.isNotBlank()) {
-                        RecognitionHintRow(
-                            text = if (hit == null) {
-                                stringResource(R.string.recognition_rule_test_miss)
-                            } else {
-                                stringResource(
-                                    R.string.recognition_rule_test_hit,
-                                    hit.ruleName.ifBlank { draft.match.pattern },
-                                    hit.value,
-                                )
-                            },
-                            shape = segmentedShape(1, testRows),
-                            highlight = hit != null,
-                        )
+                        item { shape ->
+                            RecognitionHintRow(
+                                text = if (hit == null) {
+                                    stringResource(R.string.recognition_rule_test_miss)
+                                } else {
+                                    stringResource(
+                                        R.string.recognition_rule_test_hit,
+                                        hit.ruleName.ifBlank { draft.match.pattern },
+                                        hit.value,
+                                    )
+                                },
+                                shape = shape,
+                                highlight = hit != null,
+                            )
+                        }
                     }
                 }
             }

@@ -30,10 +30,7 @@ import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.PanelDockEntry
 import hunoia.luno.gridpanel.ui.PanelDockGlyph
 import hunoia.luno.ui.component.feedback.LunoIconButton
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.theme.ListSpacing
@@ -78,16 +75,15 @@ fun PanelDockSheet(
                 .padding(bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
-            LunoGroup {
-                LunoSwitchRow(
+            group {
+                switchRow(
                     title = stringResource(R.string.panel_dock_enabled),
                     subtitle = stringResource(R.string.panel_dock_enabled_hint),
                     checked = dock.enabled,
                     onCheckedChange = { enabled -> update { it.copy(enabled = enabled) } },
-                    shape = segmentedShape(0, 1),
                 )
             }
-            LunoGroup(
+            group(
                 title = stringResource(
                     R.string.panel_dock_members,
                     members.size,
@@ -95,16 +91,14 @@ fun PanelDockSheet(
                 ),
             ) {
                 if (members.isEmpty()) {
-                    LunoSettingsRow(
+                    row(
                         title = stringResource(R.string.panel_dock_members_empty),
-                        shape = segmentedShape(0, 1),
                     )
                 }
                 members.forEachIndexed { index, entry ->
-                    LunoSettingsRow(
+                    row(
                         title = entry.label,
                         leading = dockLeading(entry),
-                        shape = segmentedShape(index, members.size),
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 LunoIconButton(
@@ -129,22 +123,20 @@ fun PanelDockSheet(
                     )
                 }
             }
-            LunoGroup(title = stringResource(R.string.panel_dock_candidates)) {
+            group(title = stringResource(R.string.panel_dock_candidates)) {
                 if (remaining.isEmpty()) {
-                    LunoSettingsRow(
+                    row(
                         title = if (dock.canAddMore) {
                             stringResource(R.string.panel_dock_candidates_empty)
                         } else {
                             stringResource(R.string.panel_dock_full, PanelDockDefaults.MaxMembers)
                         },
-                        shape = segmentedShape(0, 1),
                     )
                 }
-                remaining.forEachIndexed { index, entry ->
-                    LunoSettingsRow(
+                remaining.forEach { entry ->
+                    row(
                         title = entry.label,
                         leading = dockLeading(entry),
-                        shape = segmentedShape(index, remaining.size),
                         enabled = dock.canAddMore,
                         onClick = { update { it.withMember(entry.id) } },
                     )

@@ -26,9 +26,7 @@ import hunoia.luno.domain.search.SearchCenter
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import kotlinx.coroutines.launch
 
@@ -88,9 +86,9 @@ fun SearchSourceSettingsScreen(onBack: () -> Unit) {
             )
             block {
                 groups.forEach { (titleRes, keys) ->
-                    LunoGroup(title = stringResource(titleRes)) {
-                        keys.forEachIndexed { index, key ->
-                            LunoSwitchRow(
+                    group(title = stringResource(titleRes)) {
+                        keys.forEach { key ->
+                            switchRow(
                                 title = sourceTitle(key),
                                 checked = SourceSwitches.getValue(key)(settings),
                                 subtitle = settings.effectiveTrigger(key)
@@ -113,7 +111,6 @@ fun SearchSourceSettingsScreen(onBack: () -> Unit) {
                                         }
                                     }
                                 },
-                                shape = segmentedShape(index, keys.size),
                             )
                         }
                     }

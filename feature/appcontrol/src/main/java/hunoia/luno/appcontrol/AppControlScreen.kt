@@ -73,13 +73,12 @@ import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.chunkedGroup
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -216,17 +215,15 @@ fun AppControlScreen(
             lazy {
                 if (state.failures.isNotEmpty()) {
                     item {
-                        LunoGroup(title = stringResource(R.string.app_control_failures_title)) {
-                            state.failures.forEachIndexed { index, (packageName, reason) ->
-                                LunoSettingsRow(
+                        group(title = stringResource(R.string.app_control_failures_title)) {
+                            state.failures.forEach { (packageName, reason) ->
+                                row(
                                     title = packageName,
                                     subtitle = reason,
-                                    shape = segmentedShape(index, state.failures.size + 1),
                                 )
                             }
-                            LunoSettingsRow(
+                            row(
                                 title = stringResource(R.string.app_control_clear_failures),
-                                shape = segmentedShape(state.failures.size, state.failures.size + 1),
                                 onClick = { vm.clearFailures() },
                             )
                         }

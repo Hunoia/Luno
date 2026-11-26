@@ -30,7 +30,6 @@ import hunoia.luno.config.model.EngineIconType
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import hunoia.luno.ui.component.row.LunoCardInput
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
@@ -242,33 +241,35 @@ private fun EngineIconFields(state: EngineEditState) {
         Triple(EngineIconType.App, R.string.search_engine_icon_type_app, R.string.search_engine_icon_type_app_desc),
         Triple(EngineIconType.Image, R.string.search_engine_icon_type_image, R.string.search_engine_icon_type_image_desc),
     )
-    LunoGroup(title = stringResource(R.string.search_engine_icon_group)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().groupItemClip(
-                containerShape(
-                    topStart = ContainerRadius,
-                    topEnd = ContainerRadius,
-                    bottomStart = ContainerRadius,
-                    bottomEnd = ContainerRadius,
-                ),
-            ),
-            verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
-        ) {
-            types.forEachIndexed { index, (type, labelRes, descRes) ->
-                val bottom = if (index == types.lastIndex) ContainerRadius else ConnectionRadius
-                LunoSelectableRow(
-                    title = stringResource(labelRes),
-                    subtitle = stringResource(descRes),
-                    selected = state.iconType == type,
-                    onSelectedChange = { state.iconType = type },
-                    singleSelect = true,
-                    shape = containerShape(
-                        topStart = ConnectionRadius,
-                        topEnd = ConnectionRadius,
-                        bottomStart = bottom,
-                        bottomEnd = bottom,
+    group(title = stringResource(R.string.search_engine_icon_group)) {
+        item { _ ->
+            Column(
+                modifier = Modifier.fillMaxWidth().groupItemClip(
+                    containerShape(
+                        topStart = ContainerRadius,
+                        topEnd = ContainerRadius,
+                        bottomStart = ContainerRadius,
+                        bottomEnd = ContainerRadius,
                     ),
-                )
+                ),
+                verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
+            ) {
+                types.forEachIndexed { index, (type, labelRes, descRes) ->
+                    val bottom = if (index == types.lastIndex) ContainerRadius else ConnectionRadius
+                    LunoSelectableRow(
+                        title = stringResource(labelRes),
+                        subtitle = stringResource(descRes),
+                        selected = state.iconType == type,
+                        onSelectedChange = { state.iconType = type },
+                        singleSelect = true,
+                        shape = containerShape(
+                            topStart = ConnectionRadius,
+                            topEnd = ConnectionRadius,
+                            bottomStart = bottom,
+                            bottomEnd = bottom,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -334,33 +335,35 @@ private fun EngineImageFields(
         Triple(EngineContentMode.Image, R.string.search_engine_content_image, R.string.search_engine_content_image_desc),
         Triple(EngineContentMode.Ask, R.string.search_engine_content_ask, R.string.search_engine_content_ask_desc),
     )
-    LunoGroup(title = stringResource(R.string.search_engine_content_mode)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().groupItemClip(
-                containerShape(
-                    topStart = ContainerRadius,
-                    topEnd = ContainerRadius,
-                    bottomStart = ContainerRadius,
-                    bottomEnd = ContainerRadius,
-                ),
-            ),
-            verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
-        ) {
-            modes.forEachIndexed { index, (mode, labelRes, descRes) ->
-                val bottom = if (index == modes.lastIndex) ContainerRadius else ConnectionRadius
-                LunoSelectableRow(
-                    title = stringResource(labelRes),
-                    subtitle = stringResource(descRes),
-                    selected = state.contentMode == mode,
-                    onSelectedChange = { state.contentMode = mode },
-                    singleSelect = true,
-                    shape = containerShape(
-                        topStart = ConnectionRadius,
-                        topEnd = ConnectionRadius,
-                        bottomStart = bottom,
-                        bottomEnd = bottom,
+    group(title = stringResource(R.string.search_engine_content_mode)) {
+        item { _ ->
+            Column(
+                modifier = Modifier.fillMaxWidth().groupItemClip(
+                    containerShape(
+                        topStart = ContainerRadius,
+                        topEnd = ContainerRadius,
+                        bottomStart = ContainerRadius,
+                        bottomEnd = ContainerRadius,
                     ),
-                )
+                ),
+                verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
+            ) {
+                modes.forEachIndexed { index, (mode, labelRes, descRes) ->
+                    val bottom = if (index == modes.lastIndex) ContainerRadius else ConnectionRadius
+                    LunoSelectableRow(
+                        title = stringResource(labelRes),
+                        subtitle = stringResource(descRes),
+                        selected = state.contentMode == mode,
+                        onSelectedChange = { state.contentMode = mode },
+                        singleSelect = true,
+                        shape = containerShape(
+                            topStart = ConnectionRadius,
+                            topEnd = ConnectionRadius,
+                            bottomStart = bottom,
+                            bottomEnd = bottom,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -405,64 +408,66 @@ private fun OpenModeCard(state: EngineEditState) {
         bottomEnd = ContainerRadius,
     )
     val spacing = groupItemSpacing()
-    LunoGroup(title = stringResource(R.string.search_engine_open_mode)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .groupItemClip(
-                    containerShape(
-                        topStart = ContainerRadius,
-                        topEnd = ContainerRadius,
-                        bottomStart = ContainerRadius,
-                        bottomEnd = ContainerRadius,
+    group(title = stringResource(R.string.search_engine_open_mode)) {
+        item { _ ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .groupItemClip(
+                        containerShape(
+                            topStart = ContainerRadius,
+                            topEnd = ContainerRadius,
+                            bottomStart = ContainerRadius,
+                            bottomEnd = ContainerRadius,
+                        ),
                     ),
-                ),
-            verticalArrangement = Arrangement.spacedBy(spacing),
-        ) {
-            LunoSettingsRow(
-                title = stringResource(current.second),
-                subtitle = stringResource(current.third),
-                onClick = { expanded = !expanded },
-                shape = headerShape,
-                trailing = {
-                    Icon(
-                        modifier = Modifier
-                            .size(RowIconSize)
-                            .graphicsLayer { rotationZ = rotation },
-                        imageVector = Icons.Default.ExpandMore,
-                        contentDescription = null,
-                    )
-                },
-            )
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
+                verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .groupItemClip(contentShape),
-                    verticalArrangement = Arrangement.spacedBy(spacing),
-                ) {
-                    modes.forEachIndexed { index, (mode, labelRes, descRes) ->
-                        val bottom = if (index == modes.lastIndex) ContainerRadius else ConnectionRadius
-                        LunoSelectableRow(
-                            title = stringResource(labelRes),
-                            subtitle = stringResource(descRes),
-                            selected = state.mode == mode,
-                            onSelectedChange = {
-                                state.mode = mode
-                                expanded = false
-                            },
-                            singleSelect = true,
-                            shape = containerShape(
-                                topStart = ConnectionRadius,
-                                topEnd = ConnectionRadius,
-                                bottomStart = bottom,
-                                bottomEnd = bottom,
-                            ),
+                LunoSettingsRow(
+                    title = stringResource(current.second),
+                    subtitle = stringResource(current.third),
+                    onClick = { expanded = !expanded },
+                    shape = headerShape,
+                    trailing = {
+                        Icon(
+                            modifier = Modifier
+                                .size(RowIconSize)
+                                .graphicsLayer { rotationZ = rotation },
+                            imageVector = Icons.Default.ExpandMore,
+                            contentDescription = null,
                         )
+                    },
+                )
+                AnimatedVisibility(
+                    visible = expanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .groupItemClip(contentShape),
+                        verticalArrangement = Arrangement.spacedBy(spacing),
+                    ) {
+                        modes.forEachIndexed { index, (mode, labelRes, descRes) ->
+                            val bottom = if (index == modes.lastIndex) ContainerRadius else ConnectionRadius
+                            LunoSelectableRow(
+                                title = stringResource(labelRes),
+                                subtitle = stringResource(descRes),
+                                selected = state.mode == mode,
+                                onSelectedChange = {
+                                    state.mode = mode
+                                    expanded = false
+                                },
+                                singleSelect = true,
+                                shape = containerShape(
+                                    topStart = ConnectionRadius,
+                                    topEnd = ConnectionRadius,
+                                    bottomStart = bottom,
+                                    bottomEnd = bottom,
+                                ),
+                            )
+                        }
                     }
                 }
             }

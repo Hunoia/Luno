@@ -23,10 +23,7 @@ import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import kotlinx.coroutines.launch
 
 /** 触钮显隐场景列表：顺序即优先级，最后命中的场景生效。 */
@@ -124,13 +121,12 @@ fun ButtonVisibilityScreen(
                             icon = Icons.TwoTone.Visibility,
                         )
                     } else {
-                        LunoGroup(title = stringResource(R.string.button_visibility_scene_group)) {
-                            profiles.forEachIndexed { index, profile ->
-                                LunoSwitchRow(
+                        group(title = stringResource(R.string.button_visibility_scene_group)) {
+                            profiles.forEach { profile ->
+                                switchRow(
                                     title = profile.title(),
                                     subtitle = summary(profile),
                                     checked = profile.enabled,
-                                    shape = segmentedShape(index, profiles.size),
                                     onClick = { onEdit(profile.id) },
                                     onCheckedChange = { enabled ->
                                         submit(

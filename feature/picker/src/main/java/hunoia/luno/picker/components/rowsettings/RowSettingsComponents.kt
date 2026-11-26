@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import hunoia.luno.ui.component.input.LunoTextSlider
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSelectableRow
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.selectedSegmentedShape
 import hunoia.luno.ui.theme.PageGutter
 
@@ -29,16 +29,20 @@ internal fun SettingChoiceList(
     onSelect: (Int) -> Unit,
 ) {
     val flags = List(options.size) { it == selectedIndex }
-    LunoGroup(title = title) {
+    group(title = title) {
         options.forEachIndexed { index, label ->
-            LunoSelectableRow(
-                modifier = Modifier.fillMaxWidth(),
-                title = label,
-                selected = index == selectedIndex,
-                onSelectedChange = { checked -> if (checked) onSelect(index) },
-                singleSelect = true,
-                shape = selectedSegmentedShape(index, options.size, flags),
-            )
+            // DSL selectableRow 只注入位置形状；单选仍要「选中段切角」（相邻同状态
+            // 连成一段），走 item 逃生口保留 selectedSegmentedShape 的选中态合并。
+            item { _ ->
+                LunoSelectableRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = label,
+                    selected = index == selectedIndex,
+                    onSelectedChange = { checked -> if (checked) onSelect(index) },
+                    singleSelect = true,
+                    shape = selectedSegmentedShape(index, options.size, flags),
+                )
+            }
         }
     }
 }
@@ -51,15 +55,18 @@ internal fun SettingMultiChoiceList(
     onToggle: (id: String, checked: Boolean) -> Unit,
 ) {
     val flags = options.map { it.first in selectedIds }
-    LunoGroup(title = title) {
+    group(title = title) {
         options.forEachIndexed { index, (id, label) ->
-            LunoSelectableRow(
-                modifier = Modifier.fillMaxWidth(),
-                title = label,
-                selected = id in selectedIds,
-                onSelectedChange = { checked -> onToggle(id, checked) },
-                shape = selectedSegmentedShape(index, options.size, flags),
-            )
+            // 同 SettingChoiceList：多选也走选中段切角，item 逃生口保留手算形状。
+            item { _ ->
+                LunoSelectableRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    title = label,
+                    selected = id in selectedIds,
+                    onSelectedChange = { checked -> onToggle(id, checked) },
+                    shape = selectedSegmentedShape(index, options.size, flags),
+                )
+            }
         }
     }
 }

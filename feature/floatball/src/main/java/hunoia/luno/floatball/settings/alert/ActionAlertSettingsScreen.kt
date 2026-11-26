@@ -45,12 +45,9 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.chunkedGroup
-import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.cardSurfaceColor
@@ -192,18 +189,18 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
         list {
             lazy {
                 item(key = "basic") {
-                    val rows = segmentedRows {
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.action_alert_enabled),
-                                subtitle = stringResource(R.string.action_alert_enabled_subtitle),
-                                checked = actionAlert.enabled,
-                                shape = shape,
-                                onCheckedChange = { checked ->
-                                    update { it.copy(enabled = checked) }
-                                },
-                            )
-                        }
+                    group(
+                        title = stringResource(R.string.action_alert_basic_group),
+                        subtitle = stringResource(R.string.action_alert_basic_hint),
+                    ) {
+                        switchRow(
+                            title = stringResource(R.string.action_alert_enabled),
+                            subtitle = stringResource(R.string.action_alert_enabled_subtitle),
+                            checked = actionAlert.enabled,
+                            onCheckedChange = { checked ->
+                                update { it.copy(enabled = checked) }
+                            },
+                        )
                         item { shape ->
                             AlertKnobSlider(
                                 label = stringResource(R.string.action_alert_intensity),
@@ -224,12 +221,6 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                 onCommit = { value -> update { it.copy(speedPercent = value) } },
                             )
                         }
-                    }
-                    LunoGroup(
-                        title = stringResource(R.string.action_alert_basic_group),
-                        subtitle = stringResource(R.string.action_alert_basic_hint),
-                    ) {
-                        SegmentedRows(rows)
                     }
                 }
                 item(key = "tabs") {
@@ -284,7 +275,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                             item(key = "category_${category.name}") {
                                 val groupKey = "picker_${category.name}"
                                 val expanded = normalizedQuery.isNotEmpty() || groupKey !in collapsedGroups
-                                LunoGroup(
+                                group(
                                     title = stringResource(category.displayNameRes),
                                     badgeText = "${actions.size}",
                                     collapsible = true,
@@ -297,27 +288,24 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                         }
                                     },
                                 ) {
-                                    val rows = segmentedRows {
-                                        actions.forEach { definition ->
-                                            item { shape ->
-                                                ActionBindingRow(
-                                                    title = definition.name,
-                                                    icon = definition.icon,
-                                                    boundLabel = boundPresetLabel(
-                                                        actionAlert.presetFor(definition.typeId, null),
-                                                    ),
-                                                    shape = shape,
-                                                    onClick = {
-                                                        pickTarget = BindingTarget(
-                                                            typeId = definition.typeId,
-                                                            entryId = null,
-                                                        )
-                                                    },
-                                                )
-                                            }
+                                    actions.forEach { definition ->
+                                        item { shape ->
+                                            ActionBindingRow(
+                                                title = definition.name,
+                                                icon = definition.icon,
+                                                boundLabel = boundPresetLabel(
+                                                    actionAlert.presetFor(definition.typeId, null),
+                                                ),
+                                                shape = shape,
+                                                onClick = {
+                                                    pickTarget = BindingTarget(
+                                                        typeId = definition.typeId,
+                                                        entryId = null,
+                                                    )
+                                                },
+                                            )
                                         }
                                     }
-                                    SegmentedRows(rows)
                                 }
                             }
                         }
@@ -332,22 +320,15 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                         }
                         if (filtered.isEmpty()) {
                             item(key = "library_empty") {
-                                LunoGroup(
+                                group(
                                     title = stringResource(R.string.action_alert_tab_library),
                                     subtitle = stringResource(R.string.action_alert_library_empty_hint),
                                 ) {
-                                    SegmentedRows(
-                                        segmentedRows {
-                                            item { shape ->
-                                                LunoSettingsRow(
-                                                    title = stringResource(
-                                                        R.string.action_alert_library_empty,
-                                                    ),
-                                                    icon = Icons.Default.Search,
-                                                    shape = shape,
-                                                )
-                                            }
-                                        },
+                                    row(
+                                        title = stringResource(
+                                            R.string.action_alert_library_empty,
+                                        ),
+                                        icon = Icons.Default.Search,
                                     )
                                 }
                             }
@@ -406,16 +387,9 @@ private fun ActionBindingRow(
 
 @Composable
 private fun EmptyHint(text: String) {
-    LunoGroup {
-        SegmentedRows(
-            segmentedRows {
-                item { shape ->
-                    LunoSettingsRow(
-                        title = text,
-                        shape = shape,
-                    )
-                }
-            },
+    group {
+        row(
+            title = text,
         )
     }
 }

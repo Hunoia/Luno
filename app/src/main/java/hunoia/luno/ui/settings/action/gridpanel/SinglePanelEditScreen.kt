@@ -21,8 +21,7 @@ import hunoia.luno.gridpanel.SinglePanelCatalog
 import hunoia.luno.quickaccess.panel.QuickLauncherSettingsContent
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.launch
 
 /**
@@ -82,14 +81,12 @@ fun SinglePanelEditScreen(
         list(state = rememberLazyListState()) {
             lazy {
                 item {
-                    LunoGroup {
+                    group {
                         val ownAppearance = current.appearance
-                        val appearanceRows = if (ownAppearance == null) 1 else 6
                         PanelAppearanceControls(
                             appearance = ownAppearance,
                             global = globalAppearance,
                             landscape = landscape,
-                            shapeAt = { index -> segmentedShape(index, appearanceRows) },
                             onFollowGlobalChange = { follow ->
                                 update { panel ->
                                     panel.copy(
@@ -104,8 +101,10 @@ fun SinglePanelEditScreen(
 
                 if (widgetId == SinglePanelIds.QUICK_LAUNCH) {
                     item {
-                        LunoGroup(title = stringResource(hunoia.luno.gridpanel.R.string.single_panel_function)) {
-                            QuickLauncherSettingsContent()
+                        group(title = stringResource(hunoia.luno.gridpanel.R.string.single_panel_function)) {
+                            item { _ ->
+                                QuickLauncherSettingsContent()
+                            }
                         }
                     }
                 }

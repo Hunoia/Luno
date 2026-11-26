@@ -36,15 +36,11 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.rememberDragReorderState
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.selectedSegmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.launch
 
 /**
@@ -183,8 +179,8 @@ fun ActionPanelEditScreen(
         list(state = listState) {
             lazy {
                 item {
-                    LunoGroup(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
-                        LunoInputRow(
+                    group(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
+                        inputRow(
                             label = stringResource(R.string.action_panel_name_hint),
                             value = current.name,
                             onValueChange = { name ->
@@ -196,60 +192,63 @@ fun ActionPanelEditScreen(
                                     }
                                 }
                             },
-                            shape = containerShape(ContainerRadius),
                         )
                     }
                 }
                 item {
-                    LunoGroup(title = stringResource(R.string.action_panel_items)) {
+                    group(title = stringResource(R.string.action_panel_items)) {
                         if (items.isEmpty()) {
-                            EmptyState(message = stringResource(R.string.action_panel_empty_hint))
+                            customRow { _ ->
+                                EmptyState(message = stringResource(R.string.action_panel_empty_hint))
+                            }
                         } else {
                             items.forEachIndexed { index, item ->
                                 val variant = item.longPressVariant()
-                                LunoSettingsRow(
-                                    title = item.actionTextCompose(),
-                                    subtitle = variant?.actionTextCompose()
-                                        ?: stringResource(R.string.action_panel_item_no_long_press),
-                                    modifier = Modifier.dragReorderPlacement(reorder, index),
-                                    onClick = {
-                                        onPickItem(
-                                            ActionSelect(
-                                                actionPanelId = panelId,
-                                                actionPanelItemIndex = index,
-                                            ),
-                                        )
-                                    },
-                                    trailing = {
-                                        Row {
-                                            PressIconButton(
-                                                onClick = {
-                                                    updateItems(
-                                                        reorder.items.toMutableList()
-                                                            .apply { removeAt(index) },
-                                                        cleanupResources = true,
+                                customRow { shape ->
+                                    LunoSettingsRow(
+                                        title = item.actionTextCompose(),
+                                        subtitle = variant?.actionTextCompose()
+                                            ?: stringResource(R.string.action_panel_item_no_long_press),
+                                        modifier = Modifier.dragReorderPlacement(reorder, index),
+                                        onClick = {
+                                            onPickItem(
+                                                ActionSelect(
+                                                    actionPanelId = panelId,
+                                                    actionPanelItemIndex = index,
+                                                ),
+                                            )
+                                        },
+                                        trailing = {
+                                            Row {
+                                                PressIconButton(
+                                                    onClick = {
+                                                        updateItems(
+                                                            reorder.items.toMutableList()
+                                                                .apply { removeAt(index) },
+                                                            cleanupResources = true,
+                                                        )
+                                                    },
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Close,
+                                                        contentDescription = stringResource(hunoia.luno.design.R.string.delete),
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(RowIconSize),
                                                     )
-                                                },
-                                            ) {
-                                                Icon(
-                                                    Icons.Default.Close,
-                                                    contentDescription = stringResource(hunoia.luno.design.R.string.delete),
-                                                    tint = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(RowIconSize),
+                                                }
+                                                // 拖动手柄放在删除右侧：按住只改本地顺序，松手落盘。
+                                                DragReorderHandle(
+                                                    reorder,
+                                                    index,
+                                                    stringResource(R.string.action_panel_item_drag),
+                                                    panelId,
+                                                    current.items,
                                                 )
                                             }
-                                            // 拖动手柄放在删除右侧：按住只改本地顺序，松手落盘。
-                                            DragReorderHandle(
-                                                reorder,
-                                                index,
-                                                stringResource(R.string.action_panel_item_drag),
-                                                panelId,
-                                                current.items,
-                                            )
-                                        }
-                                    },
-                                    shape = selectedSegmentedShape(index, items.size, null),
-                                )
+                                        },
+                                        shape = shape,
+                                    )
+                                }
                             }
                         }
                     }

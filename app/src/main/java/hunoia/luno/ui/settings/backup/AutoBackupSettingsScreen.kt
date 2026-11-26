@@ -30,10 +30,7 @@ import hunoia.luno.domain.backup.AutoBackupCenter
 import hunoia.luno.domain.backup.labelRes
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.Dispatchers
@@ -239,9 +236,9 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                 )
             }
             block {
-                LunoGroup(title = stringResource(R.string.auto_backup_restore)) {
+                group(title = stringResource(R.string.auto_backup_restore)) {
                     if (backups.isEmpty()) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(
                                 if (listFailed) {
                                     R.string.auto_backup_restore_list_failed
@@ -250,18 +247,16 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                                 },
                             ),
                             subtitle = stringResource(R.string.auto_backup_restore_hint),
-                            shape = segmentedShape(0, 1),
                         )
                     } else {
-                        backups.forEachIndexed { index, file ->
-                            LunoSettingsRow(
+                        backups.forEach { file ->
+                            row(
                                 title = file.name,
                                 subtitle = if (file.lastModifiedMs > 0) {
                                     formatStatusTime(file.lastModifiedMs)
                                 } else {
                                     stringResource(R.string.auto_backup_restore_hint)
                                 },
-                                shape = segmentedShape(index, backups.size),
                                 onClick = {
                                     scope.launch {
                                         val result = withContext(Dispatchers.IO) {

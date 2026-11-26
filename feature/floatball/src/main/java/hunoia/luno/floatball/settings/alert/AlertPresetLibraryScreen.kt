@@ -36,10 +36,7 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.SegmentedRows
-import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.MarkColorSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -231,59 +228,44 @@ fun AlertPresetLibraryScreen(
                     )
                 }
                 item(key = "singles") {
-                    LunoGroup(
+                    group(
                         title = stringResource(R.string.float_ball_preset_group_single),
                         subtitle = stringResource(R.string.float_ball_preset_group_single_hint),
                         badgeText = "${singles.size}",
                     ) {
-                        val rows = segmentedRows {
-                            if (singles.isEmpty()) {
-                                item { shape ->
-                                    LunoSettingsRow(
-                                        title = stringResource(R.string.float_ball_preset_empty),
-                                        subtitle = stringResource(R.string.float_ball_preset_empty_hint),
-                                        shape = shape,
-                                    )
-                                }
-                            }
-                            singles.forEach { preset ->
-                                item { shape ->
-                                    LunoSettingsRow(
-                                        title = preset.displayName(),
-                                        subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
-                                        shape = shape,
-                                        leading = { PresetSwatch(library.swatchFor(preset)) },
-                                        enabled = !busy,
-                                        onClick = { onEditPreset(preset.id) },
-                                    )
-                                }
-                            }
+                        if (singles.isEmpty()) {
+                            row(
+                                title = stringResource(R.string.float_ball_preset_empty),
+                                subtitle = stringResource(R.string.float_ball_preset_empty_hint),
+                            )
                         }
-                        SegmentedRows(rows)
+                        singles.forEach { preset ->
+                            row(
+                                title = preset.displayName(),
+                                subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
+                                leading = { PresetSwatch(library.swatchFor(preset)) },
+                                enabled = !busy,
+                                onClick = { onEditPreset(preset.id) },
+                            )
+                        }
                     }
                 }
                 if (combos.isNotEmpty()) {
                     item(key = "combos") {
-                        LunoGroup(
+                        group(
                             title = stringResource(R.string.float_ball_preset_group_combo),
                             subtitle = stringResource(R.string.float_ball_preset_group_combo_hint),
                             badgeText = "${combos.size}",
                         ) {
-                            val rows = segmentedRows {
-                                combos.forEach { preset ->
-                                    item { shape ->
-                                        LunoSettingsRow(
-                                            title = preset.displayName(),
-                                            subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
-                                            shape = shape,
-                                            leading = { PresetSwatch(library.swatchFor(preset)) },
-                                            enabled = !busy,
-                                            onClick = { onEditPreset(preset.id) },
-                                        )
-                                    }
-                                }
+                            combos.forEach { preset ->
+                                row(
+                                    title = preset.displayName(),
+                                    subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
+                                    leading = { PresetSwatch(library.swatchFor(preset)) },
+                                    enabled = !busy,
+                                    onClick = { onEditPreset(preset.id) },
+                                )
                             }
-                            SegmentedRows(rows)
                         }
                     }
                 }

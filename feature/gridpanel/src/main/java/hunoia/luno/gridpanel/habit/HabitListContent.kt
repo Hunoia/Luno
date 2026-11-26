@@ -47,9 +47,8 @@ import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.HabitDayCheckIconSize
 import hunoia.luno.ui.theme.HabitDayDotStroke
@@ -202,15 +201,17 @@ private fun androidx.compose.foundation.lazy.LazyListScope.habitGroupItem(
 ) {
     if (rows.isEmpty()) return
     item {
-        LunoGroup(title = stringResource(titleRes)) {
-            rows.forEachIndexed { index, row ->
-                HabitTodayRow(
-                    row = row,
-                    subtitle = habitStatusText(row),
-                    shape = segmentedShape(index, rows.size),
-                    onOpen = { onOpenHabit(row.habitId) },
-                    onCheck = { onCheck(row.toPendingCheck()) },
-                )
+        group(title = stringResource(titleRes)) {
+            rows.forEach { row ->
+                item { shape ->
+                    HabitTodayRow(
+                        row = row,
+                        subtitle = habitStatusText(row),
+                        shape = shape,
+                        onOpen = { onOpenHabit(row.habitId) },
+                        onCheck = { onCheck(row.toPendingCheck()) },
+                    )
+                }
             }
         }
     }

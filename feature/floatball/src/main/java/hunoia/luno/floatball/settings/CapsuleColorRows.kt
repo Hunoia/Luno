@@ -2,7 +2,6 @@ package hunoia.luno.floatball.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -12,8 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.floatball.R
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toMarkColor
 
@@ -25,17 +23,14 @@ import hunoia.luno.ui.theme.toMarkColor
  * **当前生效色**（未设置时即 [defaultColor]，渲染端回落主题主色，与悬浮球解耦）。
  */
 @Composable
-internal fun ColumnScope.CapsuleColorRows(
+internal fun LunoGroupScope.CapsuleColorRows(
     ballSpec: ColorSpec,
     backgroundSpec: ColorSpec,
     defaultColor: androidx.compose.ui.graphics.Color,
-    startIndex: Int,
-    rowCount: Int,
     onBallClick: () -> Unit,
     onBackgroundClick: () -> Unit,
 ) {
-    var row = startIndex
-    LunoSettingsRow(
+    row(
         title = stringResource(R.string.float_ball_capsule_ball_color),
         icon = Icons.Default.Palette,
         subtitle = stringResource(
@@ -45,11 +40,10 @@ internal fun ColumnScope.CapsuleColorRows(
                 R.string.float_ball_capsule_color_custom
             },
         ),
-        shape = segmentedShape(row++, rowCount),
         leading = { ColorSwatch(color = ballSpec.effectiveColor(defaultColor)) },
         onClick = onBallClick,
     )
-    LunoSettingsRow(
+    row(
         title = stringResource(R.string.float_ball_capsule_background_color),
         icon = Icons.Default.Palette,
         subtitle = stringResource(
@@ -59,14 +53,10 @@ internal fun ColumnScope.CapsuleColorRows(
                 R.string.float_ball_capsule_color_custom
             },
         ),
-        shape = segmentedShape(row++, rowCount),
         leading = { ColorSwatch(color = backgroundSpec.effectiveColor(defaultColor)) },
         onClick = onBackgroundClick,
     )
 }
-
-/** 颜色行数：球色 + 背景色两行。 */
-internal fun capsuleColorRowCount(): Int = 2
 
 /** 行尾色板：圆形色块，默认态显示 [defaultColor]（主题主色），自定义态显示所选色。 */
 @Composable

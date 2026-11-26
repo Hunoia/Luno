@@ -33,10 +33,9 @@ import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.TileInnerPadding
 @Composable
@@ -66,15 +65,17 @@ fun ActionLibraryScreen(
                             }
                         }
                         item(key = "group_$category") {
-                            LunoGroup(modifier = Modifier.animateItem()) {
-                                entries.forEachIndexed { index, entry ->
-                                    ActionLibraryItem(
-                                        shape = segmentedShape(index, entries.size),
-                                        entry = entry,
-                                        referenceCount = uiState.referenceCounts[entry.id] ?: 0,
-                                        onClick = { onNavToEdit(entry.id, null) },
-                                        onIconClick = { iconPickerEntry = entry },
-                                    )
+                            group(modifier = Modifier.animateItem()) {
+                                entries.forEach { entry ->
+                                    item { shape ->
+                                        ActionLibraryItem(
+                                            shape = shape,
+                                            entry = entry,
+                                            referenceCount = uiState.referenceCounts[entry.id] ?: 0,
+                                            onClick = { onNavToEdit(entry.id, null) },
+                                            onIconClick = { iconPickerEntry = entry },
+                                        )
+                                    }
                                 }
                             }
                         }

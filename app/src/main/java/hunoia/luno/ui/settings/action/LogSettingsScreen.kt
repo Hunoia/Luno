@@ -29,10 +29,7 @@ import hunoia.luno.core.LogLevel
 import hunoia.luno.facade.IncidentStats
 import hunoia.luno.facade.LogStats
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.facade.LocalFacades
@@ -133,18 +130,16 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                 )
             }
             block {
-                LunoGroup(title = stringResource(R.string.log_settings_files)) {
+                group(title = stringResource(R.string.log_settings_files)) {
                     if (stats.files.isEmpty()) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.log_settings_empty_files),
-                            shape = segmentedShape(0, 1),
                         )
                     } else {
-                        stats.files.forEachIndexed { index, file ->
-                            LunoSettingsRow(
+                        stats.files.forEach { file ->
+                            row(
                                 title = file.name,
                                 subtitle = formatBytes(file.sizeBytes),
-                                shape = segmentedShape(index, stats.files.size),
                             )
                         }
                     }

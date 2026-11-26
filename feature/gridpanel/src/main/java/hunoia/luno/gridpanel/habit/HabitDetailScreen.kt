@@ -46,9 +46,8 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.HabitCalendarCellGap
@@ -207,24 +206,26 @@ private fun HabitHeatmapCard(
     target: Int,
 ) {
     val description = stringResource(R.string.habit_heatmap_desc)
-    LunoGroup(title = stringResource(R.string.habit_heatmap)) {
-        LunoGroupItem(shape = segmentedShape(0, 1)) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageGutter, vertical = HabitCalendarPaddingVertical),
-                contentAlignment = Alignment.Center,
-            ) {
-                HabitHeatmapGrid(
-                    geometry = habitHeatmapGeometryFillWidth(maxWidth),
-                    today = today,
-                    checks = config.checks[habitId].orEmpty(),
-                    counts = config.counts[habitId].orEmpty(),
-                    target = target,
-                    habitColor = color,
-                    baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                    modifier = Modifier.semantics { contentDescription = description },
-                )
+    group(title = stringResource(R.string.habit_heatmap)) {
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageGutter, vertical = HabitCalendarPaddingVertical),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    HabitHeatmapGrid(
+                        geometry = habitHeatmapGeometryFillWidth(maxWidth),
+                        today = today,
+                        checks = config.checks[habitId].orEmpty(),
+                        counts = config.counts[habitId].orEmpty(),
+                        target = target,
+                        habitColor = color,
+                        baseColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        modifier = Modifier.semantics { contentDescription = description },
+                    )
+                }
             }
         }
     }
@@ -248,58 +249,60 @@ private fun RecentChecksGrid(
     // 标准日历：today 在末行、其真实星期列（一=0…日=6）；窗口 today-29..today，
     // today 右侧（未来）与窗口前（前导对齐）留空。
     val todayPos = 4 * 7 + (LocalDate.ofEpochDay(today).dayOfWeek.value - 1)
-    LunoGroup(title = stringResource(R.string.habit_recent_checks)) {
-        LunoGroupItem(shape = segmentedShape(0, 1)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageGutter, vertical = HabitCalendarPaddingVertical),
-            ) {
-                // 顶部星期单字（一~日），与下方列对齐。
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    weekdays.forEach { weekday ->
-                        Text(
-                            text = weekday,
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = outline.copy(alpha = HabitWeekdayAlpha),
-                        )
+    group(title = stringResource(R.string.habit_recent_checks)) {
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageGutter, vertical = HabitCalendarPaddingVertical),
+                ) {
+                    // 顶部星期单字（一~日），与下方列对齐。
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        weekdays.forEach { weekday ->
+                            Text(
+                                text = weekday,
+                                modifier = Modifier.weight(1f),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = outline.copy(alpha = HabitWeekdayAlpha),
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.height(HabitCalendarHeaderGap))
-                // 35 槽：pos = row*7+col；dayOffset = todayPos-pos（0=today，>0=过去，<0=未来）。
-                for (row in 0 until 5) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(HabitCalendarCellGap),
-                    ) {
-                        for (col in 0 until 7) {
-                            val dayOffset = todayPos - (row * 7 + col)
-                            if (dayOffset < 0 || dayOffset > 29) {
-                                Spacer(
-                                    Modifier
-                                        .weight(1f)
-                                        .heightIn(min = HabitDayCellMinHeight),
-                                )
-                            } else {
-                                val day = today - dayOffset
-                                val state = habitDayState(checks, day, interval, today)
-                                val checked = config.isChecked(habitId, day)
-                                val count = config.countOf(habitId, day, target)
-                                val date = LocalDate.ofEpochDay(day)
-                                DayDotCell(
-                                    month = date.monthValue,
-                                    day = date.dayOfMonth,
-                                    visual = state.visual(),
-                                    stateLabel = state.label(),
-                                    isToday = dayOffset == 0,
-                                    palette = palette,
-                                    count = count,
-                                    target = target,
-                                    onClick = { onDayClick(day, !checked) },
-                                    modifier = Modifier.weight(1f),
-                                )
+                    Spacer(Modifier.height(HabitCalendarHeaderGap))
+                    // 35 槽：pos = row*7+col；dayOffset = todayPos-pos（0=today，>0=过去，<0=未来）。
+                    for (row in 0 until 5) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(HabitCalendarCellGap),
+                        ) {
+                            for (col in 0 until 7) {
+                                val dayOffset = todayPos - (row * 7 + col)
+                                if (dayOffset < 0 || dayOffset > 29) {
+                                    Spacer(
+                                        Modifier
+                                            .weight(1f)
+                                            .heightIn(min = HabitDayCellMinHeight),
+                                    )
+                                } else {
+                                    val day = today - dayOffset
+                                    val state = habitDayState(checks, day, interval, today)
+                                    val checked = config.isChecked(habitId, day)
+                                    val count = config.countOf(habitId, day, target)
+                                    val date = LocalDate.ofEpochDay(day)
+                                    DayDotCell(
+                                        month = date.monthValue,
+                                        day = date.dayOfMonth,
+                                        visual = state.visual(),
+                                        stateLabel = state.label(),
+                                        isToday = dayOffset == 0,
+                                        palette = palette,
+                                        count = count,
+                                        target = target,
+                                        onClick = { onDayClick(day, !checked) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
                             }
                         }
                     }

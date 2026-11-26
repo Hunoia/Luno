@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Image
@@ -22,8 +21,7 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.BallCustomIcon
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.CustomBallIcon
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.theme.MarkColorSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,11 +69,9 @@ fun rememberBallIconPickerState(): BallIconPickerState {
  * 直接在 `LunoGroup { }` 里调用；[startIndex] / [rowCount] 用于和同组其它行拼接段形。
  */
 @Composable
-fun ColumnScope.BallCustomIconRows(
+fun LunoGroupScope.BallCustomIconRows(
     context: Context,
     icon: BallCustomIcon,
-    startIndex: Int,
-    rowCount: Int,
     onPick: () -> Unit,
     onReset: () -> Unit,
 ) {
@@ -83,7 +79,7 @@ fun ColumnScope.BallCustomIconRows(
     // 球面渲染 [FloatBallWindow.BallFace] 有 exists() 检查并回退默认图标；编辑页预览必须
     // 一致——否则 `CustomBallIcon` 拿到不存在的 File，加载失败崩溃（FileNotFoundException）。
     val hasIcon = icon.path != null && File(icon.path).exists()
-    LunoSettingsRow(
+    row(
         title = stringResource(R.string.float_ball_custom_icon),
         subtitle = stringResource(
             if (hasIcon) {
@@ -93,7 +89,6 @@ fun ColumnScope.BallCustomIconRows(
             },
         ),
         icon = Icons.Default.Image,
-        shape = segmentedShape(startIndex, rowCount),
         leading = {
             if (hasIcon) {
                 // 行内缩略预览：与球面同一渲染路径，实时反映当前缩放 / 偏移 / 透明度。
@@ -111,10 +106,9 @@ fun ColumnScope.BallCustomIconRows(
         onClick = onPick,
     )
     if (hasIcon) {
-        LunoSettingsRow(
+        row(
             title = stringResource(R.string.float_ball_custom_icon_reset),
             icon = Icons.Default.Refresh,
-            shape = segmentedShape(startIndex + 1, rowCount),
             onClick = onReset,
         )
     }

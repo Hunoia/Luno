@@ -22,9 +22,7 @@ import hunoia.luno.actions.R
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ListSpacing
 
 /**
@@ -71,40 +69,34 @@ fun DynamicShortcutsScreen(
         list(contentSpacing = ListSpacing) {
             lazy {
                 item(key = "home") {
-                    // 会话进行中多一行「恢复原桌面」，分段圆角按实际行数走。
-                    val rowCount = if (state.sessionActive) 4 else 3
-                    LunoGroup {
+                    group {
                         if (state.sessionActive) {
-                            LunoSettingsRow(
+                            row(
                                 icon = Icons.Default.Undo,
                                 title = stringResource(R.string.dynamic_shortcuts_restore),
                                 subtitle = stringResource(R.string.dynamic_shortcuts_restore_hint),
-                                shape = segmentedShape(0, rowCount),
                                 enabled = !state.busy,
                                 onClick = vm::endAutoSession,
                             )
                         }
-                        LunoSettingsRow(
+                        row(
                             icon = Icons.Default.SwapHoriz,
                             title = stringResource(R.string.dynamic_shortcuts_auto_switch),
                             subtitle = stringResource(R.string.dynamic_shortcuts_auto_switch_hint),
-                            shape = segmentedShape(if (state.sessionActive) 1 else 0, rowCount),
                             enabled = !state.busy && state.shizukuReady && !state.sessionActive,
                             onClick = vm::beginAutoSession,
                         )
-                        LunoSettingsRow(
+                        row(
                             icon = Icons.Default.AppShortcut,
                             title = stringResource(R.string.dynamic_shortcuts_collect),
                             subtitle = stringResource(R.string.dynamic_shortcuts_collect_hint),
-                            shape = segmentedShape(if (state.sessionActive) 2 else 1, rowCount),
                             enabled = !state.busy && state.hasPermission,
                             onClick = vm::collectAll,
                         )
-                        LunoSettingsRow(
+                        row(
                             icon = Icons.Default.Home,
                             title = stringResource(R.string.dynamic_shortcuts_change_home),
                             subtitle = stringResource(R.string.dynamic_shortcuts_set_default_home_hint),
-                            shape = segmentedShape(if (state.sessionActive) 3 else 2, rowCount),
                             enabled = !state.busy,
                             onClick = vm::toggleDefaultHome,
                         )
@@ -114,14 +106,12 @@ fun DynamicShortcutsScreen(
                 if (state.imported.isNotEmpty()) {
                     item(key = "imported") {
                         // 组首说明行 + 每条导入：点行启动，行尾直接删（只移除 Luno 的记录）。
-                        val rows = state.imported.size + 1
-                        LunoGroup {
-                            LunoSettingsRow(
+                        group {
+                            row(
                                 title = stringResource(R.string.dynamic_shortcuts_imported_title),
                                 subtitle = stringResource(R.string.dynamic_shortcuts_imported_hint),
-                                shape = segmentedShape(0, rows),
                             )
-                            state.imported.forEachIndexed { index, ref ->
+                            state.imported.forEach { ref ->
                                 val iconBitmap = remember(ref.iconPath) {
                                     ref.iconPath?.let { path ->
                                         runCatching {
@@ -129,12 +119,11 @@ fun DynamicShortcutsScreen(
                                         }.getOrNull()
                                     }
                                 }
-                                LunoSettingsRow(
+                                row(
                                     title = ref.label,
                                     subtitle = ref.appLabel,
                                     icon = if (iconBitmap == null) Icons.Default.AppShortcut else null,
                                     iconBitmap = iconBitmap,
-                                    shape = segmentedShape(index + 1, rows),
                                     enabled = !state.busy,
                                     onClick = { vm.launchImported(ref) },
                                     trailing = {

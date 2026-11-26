@@ -53,11 +53,7 @@ import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -321,25 +317,22 @@ fun HabitEditScreen(
                     placeholder = stringResource(R.string.habit_name_hint),
                 )
             }
-            block {
-                LunoGroup {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.habit_color),
-                        shape = segmentedShape(0, 1),
-                        leading = {
-                            Box(
-                                Modifier
-                                    .size(MarkColorSize)
-                                    .clip(CircleShape)
-                                    .background(shownColorSpec.toColor()),
-                            )
-                        },
-                        onClick = {
-                            state.showDeleteDialog = false
-                            state.showColorPicker = true
-                        },
-                    )
-                }
+            group {
+                row(
+                    title = stringResource(R.string.habit_color),
+                    leading = {
+                        Box(
+                            Modifier
+                                .size(MarkColorSize)
+                                .clip(CircleShape)
+                                .background(shownColorSpec.toColor()),
+                        )
+                    },
+                    onClick = {
+                        state.showDeleteDialog = false
+                        state.showColorPicker = true
+                    },
+                )
             }
             group(title = stringResource(R.string.habit_interval)) {
                 sliderRow(
@@ -365,73 +358,66 @@ fun HabitEditScreen(
                     steps = HabitMaxDailyTarget - 2,
                 )
             }
-            block {
-                LunoGroup(title = stringResource(R.string.habit_reminder)) {
-                    val reminderRowCount = if (shownReminderEnabled) shownReminders.size + 3 else 1
-                    LunoSwitchRow(
-                        title = stringResource(R.string.habit_reminder_enable),
-                        checked = shownReminderEnabled,
-                        onCheckedChange = { enabled ->
-                            state.reminderEnabled = enabled
-                            if (enabled && shownReminders.isEmpty()) {
-                                state.reminders = listOf(HabitReminderTime())
-                            }
-                            scheduleFlush()
-                        },
-                        shape = segmentedShape(0, reminderRowCount),
-                    )
-                    if (shownReminderEnabled) {
-                        shownReminders.forEachIndexed { index, reminder ->
-                            LunoSettingsRow(
-                                title = stringResource(R.string.habit_reminder_time),
-                                subtitle = stringResource(
-                                    R.string.habit_reminder_time_value,
-                                    reminder.hour,
-                                    reminder.minute,
-                                ),
-                                shape = segmentedShape(index + 1, reminderRowCount),
-                                onClick = {
-                                    state.showDeleteDialog = false
-                                    state.showSnoozeDialog = false
-                                    state.editingReminderIndex = index
-                                    state.showTimePicker = true
-                                },
-                                trailing = {
-                                    PressIconButton(
-                                        onClick = {
-                                            state.reminders = normalizeReminderTimes(
-                                                shownReminders.filterIndexed { i, _ -> i != index },
-                                            )
-                                            flushNow()
-                                        },
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Close,
-                                            contentDescription = stringResource(R.string.habit_reminder_delete),
-                                        )
-                                    }
-                                },
-                            )
+            group(title = stringResource(R.string.habit_reminder)) {
+                switchRow(
+                    title = stringResource(R.string.habit_reminder_enable),
+                    checked = shownReminderEnabled,
+                    onCheckedChange = { enabled ->
+                        state.reminderEnabled = enabled
+                        if (enabled && shownReminders.isEmpty()) {
+                            state.reminders = listOf(HabitReminderTime())
                         }
-                        val atMax = shownReminders.size >= HabitMaxReminders
-                        LunoSettingsRow(
-                            title = stringResource(R.string.habit_reminder_add),
-                            subtitle = if (atMax) stringResource(R.string.habit_reminder_max) else "",
-                            icon = Icons.Default.Add,
-                            enabled = !atMax,
-                            shape = segmentedShape(shownReminders.size + 1, reminderRowCount),
+                        scheduleFlush()
+                    },
+                )
+                if (shownReminderEnabled) {
+                    shownReminders.forEachIndexed { index, reminder ->
+                        row(
+                            title = stringResource(R.string.habit_reminder_time),
+                            subtitle = stringResource(
+                                R.string.habit_reminder_time_value,
+                                reminder.hour,
+                                reminder.minute,
+                            ),
                             onClick = {
-                                state.editingReminderIndex = null
+                                state.showDeleteDialog = false
+                                state.showSnoozeDialog = false
+                                state.editingReminderIndex = index
                                 state.showTimePicker = true
                             },
-                        )
-                        LunoSettingsRow(
-                            title = stringResource(R.string.habit_snooze),
-                            subtitle = snoozeDurationLabel(shownSnoozeMinutes),
-                            shape = segmentedShape(shownReminders.size + 2, reminderRowCount),
-                            onClick = { state.showSnoozeDialog = true },
+                            trailing = {
+                                PressIconButton(
+                                    onClick = {
+                                        state.reminders = normalizeReminderTimes(
+                                            shownReminders.filterIndexed { i, _ -> i != index },
+                                        )
+                                        flushNow()
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.habit_reminder_delete),
+                                    )
+                                }
+                            },
                         )
                     }
+                    val atMax = shownReminders.size >= HabitMaxReminders
+                    row(
+                        title = stringResource(R.string.habit_reminder_add),
+                        subtitle = if (atMax) stringResource(R.string.habit_reminder_max) else "",
+                        icon = Icons.Default.Add,
+                        enabled = !atMax,
+                        onClick = {
+                            state.editingReminderIndex = null
+                            state.showTimePicker = true
+                        },
+                    )
+                    row(
+                        title = stringResource(R.string.habit_snooze),
+                        subtitle = snoozeDurationLabel(shownSnoozeMinutes),
+                        onClick = { state.showSnoozeDialog = true },
+                    )
                 }
             }
         }

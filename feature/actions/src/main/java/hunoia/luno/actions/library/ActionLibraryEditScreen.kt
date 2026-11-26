@@ -56,10 +56,8 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.selectedSegmentedShape
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
@@ -299,17 +297,19 @@ fun ActionLibraryEditScreen(
                             val extraParams = definition.parameters.filterIsInstance<ParameterDefinition.KeyValueMap>()
                             val mainParams = switches + otherParams
                             if (mainParams.isNotEmpty()) {
-                                LunoGroup(title = stringResource(R.string.action_param_label)) {
-                                    mainParams.forEachIndexed { i, paramDef ->
-                                        ParameterEditor(
-                                            definition = paramDef,
-                                            currentParams = draft.params,
-                                            onParamChange = vm::updateParam,
-                                            onParamElementChange = vm::updateParamElement,
-                                            onPickApp = { showAppPicker = paramDef },
-                                            onPickActivity = { _, _ -> showActivityPicker = paramDef },
-                                            shape = segmentedShape(i, mainParams.size),
-                                        )
+                                group(title = stringResource(R.string.action_param_label)) {
+                                    mainParams.forEach { paramDef ->
+                                        item { shape ->
+                                            ParameterEditor(
+                                                definition = paramDef,
+                                                currentParams = draft.params,
+                                                onParamChange = vm::updateParam,
+                                                onParamElementChange = vm::updateParamElement,
+                                                onPickApp = { showAppPicker = paramDef },
+                                                onPickActivity = { _, _ -> showActivityPicker = paramDef },
+                                                shape = shape,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -317,15 +317,18 @@ fun ActionLibraryEditScreen(
                                 // 组标题用参数自身的 label（如 Query 参数 / Extras）；每行分段由
                                 // KeyValueMapEditor 内部按行数自算。
                                 extraParams.forEach { paramDef ->
-                                    LunoGroup(title = paramDef.label) {
-                                        ParameterEditor(
-                                            definition = paramDef,
-                                            currentParams = draft.params,
-                                            onParamChange = vm::updateParam,
-                                            onParamElementChange = vm::updateParamElement,
-                                            onPickApp = { showAppPicker = paramDef },
-                                            onPickActivity = { _, _ -> showActivityPicker = paramDef },
-                                        )
+                                    group(title = paramDef.label) {
+                                        item { shape ->
+                                            ParameterEditor(
+                                                definition = paramDef,
+                                                currentParams = draft.params,
+                                                onParamChange = vm::updateParam,
+                                                onParamElementChange = vm::updateParamElement,
+                                                onPickApp = { showAppPicker = paramDef },
+                                                onPickActivity = { _, _ -> showActivityPicker = paramDef },
+                                                shape = shape,
+                                            )
+                                        }
                                     }
                                 }
                             }

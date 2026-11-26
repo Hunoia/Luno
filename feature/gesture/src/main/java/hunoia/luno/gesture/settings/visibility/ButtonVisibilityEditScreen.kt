@@ -44,11 +44,8 @@ import hunoia.luno.ui.component.actionText
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -235,17 +232,12 @@ fun ButtonVisibilityEditScreen(
                             style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.padding(vertical = PageGutter),
                         )
-                        LazyColumn(
-                            contentPadding = PaddingValues(bottom = ContentBottom),
-                            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
-                        ) {
+                        group {
                             val screens = VisibilityScreen.entries
-                            items(screens) { screen ->
-                                val index = screens.indexOf(screen)
-                                LunoSelectableRow(
+                            screens.forEach { screen ->
+                                selectableRow(
                                     title = screen.label(),
                                     selected = screen in current.screens,
-                                    shape = segmentedShape(index, screens.size),
                                     onSelectedChange = { checked ->
                                         draft = current.copy(
                                             screens = if (checked) {
@@ -275,17 +267,12 @@ fun ButtonVisibilityEditScreen(
                             true to stringResource(R.string.button_visibility_summary_show),
                             false to stringResource(R.string.button_visibility_summary_hide),
                         )
-                        LazyColumn(
-                            contentPadding = PaddingValues(bottom = ContentBottom),
-                            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
-                        ) {
-                            items(effects) { (effect, label) ->
-                                val index = effects.indexOfFirst { it.first == effect }
-                                LunoSelectableRow(
+                        group {
+                            effects.forEach { (effect, label) ->
+                                selectableRow(
                                     title = label,
                                     selected = current.visible == effect,
                                     singleSelect = true,
-                                    shape = segmentedShape(index, effects.size),
                                     onSelectedChange = {
                                         draft = current.copy(visible = effect)
                                         showEffectPicker = false
@@ -323,17 +310,12 @@ fun ButtonVisibilityEditScreen(
                             modifier = Modifier.padding(vertical = PageGutter),
                         )
                         val options = listOf(0, 1, 3, 10, 30)
-                        LazyColumn(
-                            contentPadding = PaddingValues(bottom = ContentBottom),
-                            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
-                        ) {
-                            items(options) { seconds ->
-                                val index = options.indexOf(seconds)
-                                LunoSelectableRow(
+                        group {
+                            options.forEach { seconds ->
+                                selectableRow(
                                     title = cooldownLabel(seconds),
                                     selected = current.cooldownSeconds == seconds,
                                     singleSelect = true,
-                                    shape = segmentedShape(index, options.size),
                                     onSelectedChange = {
                                         draft = current.copy(cooldownSeconds = seconds)
                                         showCooldownPicker = false
@@ -443,9 +425,9 @@ private fun TriggerActionsGroup(
     onAdd: () -> Unit,
     onDelete: (Int) -> Unit,
 ) {
-    LunoGroup(title = title) {
+    group(title = title) {
         actions.forEachIndexed { index, action ->
-            LunoSettingsRow(
+            row(
                 title = actionText(action, emptyIfNone = false, actionLibraryEntries = libraryEntries),
                 trailing = {
                     LunoIconButton(
@@ -455,13 +437,11 @@ private fun TriggerActionsGroup(
                         onClick = { onDelete(index) },
                     )
                 },
-                shape = segmentedShape(index, actions.size + 1),
             )
         }
-        LunoSettingsRow(
+        row(
             icon = Icons.Default.Add,
             title = stringResource(R.string.button_visibility_trigger_add),
-            shape = segmentedShape(actions.size, actions.size + 1),
             onClick = onAdd,
         )
     }

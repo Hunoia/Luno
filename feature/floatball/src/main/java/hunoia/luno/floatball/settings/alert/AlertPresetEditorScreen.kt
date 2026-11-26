@@ -38,12 +38,9 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.SegmentedRows
-import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.LargeShape
@@ -247,70 +244,55 @@ fun AlertPresetEditorScreen(
         list {
             lazy {
                 item(key = "name") {
-                    LunoGroup {
-                        SegmentedRows(
-                            segmentedRows {
-                                item { shape ->
-                                    LunoInputRow(
-                                        label = stringResource(R.string.float_ball_preset_name),
-                                        value = nameDraft,
-                                        onValueChange = { nameDraft = it.take(24) },
-                                        placeholder = stringResource(
-                                            R.string.float_ball_preset_default_name,
-                                        ),
-                                        shape = shape,
-                                    )
-                                }
-                            },
+                    group {
+                        inputRow(
+                            label = stringResource(R.string.float_ball_preset_name),
+                            value = nameDraft,
+                            onValueChange = { nameDraft = it.take(24) },
+                            placeholder = stringResource(
+                                R.string.float_ball_preset_default_name,
+                            ),
                         )
                     }
                 }
                 item(key = "palette") {
-                    LunoGroup(
+                    group(
                         subtitle = stringResource(R.string.float_ball_preset_palette_hint),
                     ) {
-                        SegmentedRows(
-                            segmentedRows {
-                                item { shape ->
-                                    AlertPaletteRow(
-                                        title = stringResource(R.string.float_ball_preset_palette),
-                                        library = editor.library,
-                                        selectedId = current.paletteId,
-                                        followLabel = stringResource(
-                                            R.string.float_ball_preset_palette_follow,
-                                        ),
-                                        shape = shape,
-                                        onSelect = { id -> update { it.copy(paletteId = id) } },
-                                    )
-                                }
-                            },
-                        )
+                        item { shape ->
+                            AlertPaletteRow(
+                                title = stringResource(R.string.float_ball_preset_palette),
+                                library = editor.library,
+                                selectedId = current.paletteId,
+                                followLabel = stringResource(
+                                    R.string.float_ball_preset_palette_follow,
+                                ),
+                                shape = shape,
+                                onSelect = { id -> update { it.copy(paletteId = id) } },
+                            )
+                        }
                     }
                 }
                 item(key = "policy") {
-                    LunoGroup(
+                    group(
                         subtitle = stringResource(R.string.float_ball_preset_policy_hint),
                     ) {
-                        SegmentedRows(
-                            segmentedRows {
-                                item { shape ->
-                                    LayerDropdownRow(
-                                        title = stringResource(R.string.float_ball_preset_policy),
-                                        options = AlertPlaybackPolicy.entries,
-                                        selected = current.playbackPolicy,
-                                        shape = shape,
-                                        optionLabel = { stringResource(it.labelRes()) },
-                                        onSelect = { policy ->
-                                            update { it.copy(playbackPolicy = policy) }
-                                        },
-                                    )
-                                }
-                            },
-                        )
+                        item { shape ->
+                            LayerDropdownRow(
+                                title = stringResource(R.string.float_ball_preset_policy),
+                                options = AlertPlaybackPolicy.entries,
+                                selected = current.playbackPolicy,
+                                shape = shape,
+                                optionLabel = { stringResource(it.labelRes()) },
+                                onSelect = { policy ->
+                                    update { it.copy(playbackPolicy = policy) }
+                                },
+                            )
+                        }
                     }
                 }
                 item(key = "layers") {
-                    LunoGroup(
+                    group(
                         title = stringResource(R.string.float_ball_preset_layers_title),
                         subtitle = stringResource(
                             R.string.float_ball_preset_layers_hint,
@@ -319,85 +301,87 @@ fun AlertPresetEditorScreen(
                         ),
                         badgeText = "${current.enabledLayerCount} / $MaxEnabledLayers",
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
-                            if (current.layers.isEmpty()) {
-                                LunoSettingsRow(
-                                    title = stringResource(R.string.float_ball_preset_no_layer),
-                                    subtitle = stringResource(R.string.float_ball_preset_no_layer_hint),
-                                    shape = LargeShape,
-                                )
-                            }
-                            current.layers.forEachIndexed { index, layer ->
-                                val expanded = expandedLayerId == layer.id
-                                LunoSettingsRow(
-                                    title = "#${index + 1}  ${layer.displayName()}",
-                                    subtitle = buildString {
-                                        append(resources.getString(layer.family.labelRes()))
-                                        if (!layer.enabled) {
-                                            append("  ")
-                                            append(resources.getString(R.string.float_ball_preset_layer_off))
+                        item { _ ->
+                            Column(verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
+                                if (current.layers.isEmpty()) {
+                                    LunoSettingsRow(
+                                        title = stringResource(R.string.float_ball_preset_no_layer),
+                                        subtitle = stringResource(R.string.float_ball_preset_no_layer_hint),
+                                        shape = LargeShape,
+                                    )
+                                }
+                                current.layers.forEachIndexed { index, layer ->
+                                    val expanded = expandedLayerId == layer.id
+                                    LunoSettingsRow(
+                                        title = "#${index + 1}  ${layer.displayName()}",
+                                        subtitle = buildString {
+                                            append(resources.getString(layer.family.labelRes()))
+                                            if (!layer.enabled) {
+                                                append("  ")
+                                                append(resources.getString(R.string.float_ball_preset_layer_off))
+                                            }
+                                        },
+                                        shape = LargeShape,
+                                        trailing = {
+                                            Icon(
+                                                imageVector = Icons.Default.ExpandMore,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.rotate(
+                                                    animateFloatAsState(
+                                                        targetValue = if (expanded) 180f else 0f,
+                                                        animationSpec = tween(MotionSubtle),
+                                                        label = "layerChevron",
+                                                    ).value,
+                                                ),
+                                            )
+                                        },
+                                        onClick = {
+                                            expandedLayerId = if (expanded) null else layer.id
+                                        },
+                                    )
+                                    AnimatedVisibility(visible = expanded) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
+                                            LunoSwitchRow(
+                                                title = stringResource(R.string.float_ball_layer_enabled),
+                                                subtitle = stringResource(
+                                                    R.string.float_ball_layer_enabled_subtitle,
+                                                ),
+                                                checked = layer.enabled,
+                                                shape = LargeShape,
+                                                onCheckedChange = { checked ->
+                                                    toggleLayer(layer, checked)
+                                                },
+                                            )
+                                            LunoSettingsRow(
+                                                title = stringResource(R.string.float_ball_layer_edit_params),
+                                                subtitle = stringResource(
+                                                    R.string.float_ball_layer_edit_params_hint,
+                                                ),
+                                                shape = LargeShape,
+                                                onClick = {
+                                                    commitNameThen { onEditLayer(layer.id) }
+                                                },
+                                            )
                                         }
-                                    },
-                                    shape = LargeShape,
-                                    trailing = {
-                                        Icon(
-                                            imageVector = Icons.Default.ExpandMore,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.rotate(
-                                                animateFloatAsState(
-                                                    targetValue = if (expanded) 180f else 0f,
-                                                    animationSpec = tween(MotionSubtle),
-                                                    label = "layerChevron",
-                                                ).value,
-                                            ),
-                                        )
-                                    },
-                                    onClick = {
-                                        expandedLayerId = if (expanded) null else layer.id
-                                    },
-                                )
-                                AnimatedVisibility(visible = expanded) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
-                                        LunoSwitchRow(
-                                            title = stringResource(R.string.float_ball_layer_enabled),
-                                            subtitle = stringResource(
-                                                R.string.float_ball_layer_enabled_subtitle,
-                                            ),
-                                            checked = layer.enabled,
-                                            shape = LargeShape,
-                                            onCheckedChange = { checked ->
-                                                toggleLayer(layer, checked)
-                                            },
-                                        )
-                                        LunoSettingsRow(
-                                            title = stringResource(R.string.float_ball_layer_edit_params),
-                                            subtitle = stringResource(
-                                                R.string.float_ball_layer_edit_params_hint,
-                                            ),
-                                            shape = LargeShape,
-                                            onClick = {
-                                                commitNameThen { onEditLayer(layer.id) }
-                                            },
-                                        )
                                     }
                                 }
+                                val full = current.layers.size >= AlertLimits.MaxStoredLayers
+                                LunoSettingsRow(
+                                    title = stringResource(R.string.float_ball_preset_add_layer),
+                                    subtitle = if (full) {
+                                        stringResource(R.string.float_ball_preset_add_full)
+                                    } else {
+                                        stringResource(R.string.float_ball_preset_add_layer_hint)
+                                    },
+                                    icon = Icons.Default.Add,
+                                    shape = LargeShape,
+                                    enabled = !full,
+                                    onClick = {
+                                        if (!full) commitNameThen { onAddLayer() }
+                                    },
+                                )
                             }
-                            val full = current.layers.size >= AlertLimits.MaxStoredLayers
-                            LunoSettingsRow(
-                                title = stringResource(R.string.float_ball_preset_add_layer),
-                                subtitle = if (full) {
-                                    stringResource(R.string.float_ball_preset_add_full)
-                                } else {
-                                    stringResource(R.string.float_ball_preset_add_layer_hint)
-                                },
-                                icon = Icons.Default.Add,
-                                shape = LargeShape,
-                                enabled = !full,
-                                onClick = {
-                                    if (!full) commitNameThen { onAddLayer() }
-                                },
-                            )
                         }
                     }
                 }

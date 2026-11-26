@@ -53,11 +53,9 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
@@ -226,28 +224,29 @@ fun TrendDetailScreen(
                 }
                 if (entries.isEmpty()) {
                     item(key = "trend_records_empty") {
-                        LunoGroup {
-                            LunoGroupItem(shape = segmentedShape(0, 1)) {
-                                Text(
-                                    text = stringResource(R.string.trend_detail_no_entries),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = PageGutter, vertical = 12.dp),
-                                )
+                        group {
+                            item { shape ->
+                                LunoGroupItem(shape = shape) {
+                                    Text(
+                                        text = stringResource(R.string.trend_detail_no_entries),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = PageGutter, vertical = 12.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 } else {
-                    dayGroups.forEach { group ->
-                        item(key = "trend-day-${group.day}") {
-                            LunoGroup(title = trendDayTitle(group.day, today)) {
+                    dayGroups.forEach { dayGroup ->
+                        item(key = "trend-day-${dayGroup.day}") {
+                            group(title = trendDayTitle(dayGroup.day, today)) {
                                 // 组内按时间倒序：最新一条在最近的位置。
-                                val ordered = group.entries.asReversed()
-                                ordered.forEachIndexed { index, entry ->
-                                    LunoSettingsRow(
+                                val ordered = dayGroup.entries.asReversed()
+                                ordered.forEach { entry ->
+                                    row(
                                         title = trendEntryTitle(entry, metric, slotLabels),
                                         subtitle = trendEntryTime(entry.atMillis, zone),
-                                        shape = segmentedShape(index, ordered.size),
                                         onClick = { editingEntryId = entry.id },
                                     )
                                 }
@@ -288,84 +287,86 @@ private fun TrendSummary(
     latestEntry: TrendEntry?,
 ) {
     val unit = metric.unit
-    LunoGroup {
-        LunoGroupItem(shape = segmentedShape(0, 1)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageGutter, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-            ) {
-                if (latestEntry == null) {
-                    Text(
-                        text = stringResource(R.string.trend_detail_no_entries),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    val readings = latestEntry.readings.take(metric.valueCount.coerceAtLeast(1))
-                    Text(
-                        text = readings.joinToString(" · ") {
-                            formatTrendValue(it, metric.safeDecimals)
-                        }.let { if (unit.isNotBlank()) "$it $unit" else it },
-                        style = if (metric.valueCount <= 1) {
-                            MaterialTheme.typography.headlineMedium
-                        } else {
-                            MaterialTheme.typography.headlineSmall
-                        },
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    val targetText = metric.target?.let {
-                        stringResource(
-                            R.string.trend_summary_target,
-                            formatTrendValue(it, metric.safeDecimals) + unit,
+    group {
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageGutter, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                ) {
+                    if (latestEntry == null) {
+                        Text(
+                            text = stringResource(R.string.trend_detail_no_entries),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } ?: stringResource(R.string.trend_summary_no_target)
-                    Text(
-                        text = trendMomentLabel(latestEntry.atMillis) + " · " + targetText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    stats.forEachIndexed { index, slotStats ->
-                        if (metric.valueCount > 1) {
-                            Text(
-                                text = trendSlotLabel(metric, index),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    } else {
+                        val readings = latestEntry.readings.take(metric.valueCount.coerceAtLeast(1))
+                        Text(
+                            text = readings.joinToString(" · ") {
+                                formatTrendValue(it, metric.safeDecimals)
+                            }.let { if (unit.isNotBlank()) "$it $unit" else it },
+                            style = if (metric.valueCount <= 1) {
+                                MaterialTheme.typography.headlineMedium
+                            } else {
+                                MaterialTheme.typography.headlineSmall
+                            },
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        val targetText = metric.target?.let {
+                            stringResource(
+                                R.string.trend_summary_target,
+                                formatTrendValue(it, metric.safeDecimals) + unit,
                             )
+                        } ?: stringResource(R.string.trend_summary_no_target)
+                        Text(
+                            text = trendMomentLabel(latestEntry.atMillis) + " · " + targetText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        stats.forEachIndexed { index, slotStats ->
+                            if (metric.valueCount > 1) {
+                                Text(
+                                    text = trendSlotLabel(metric, index),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                                verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                            ) {
+                                TrendDeltaChip(
+                                    label = stringResource(R.string.trend_summary_since_previous),
+                                    value = slotStats.deltaFromPrevious,
+                                    metric = metric,
+                                )
+                                TrendDeltaChip(
+                                    label = stringResource(R.string.trend_summary_since_seven_days),
+                                    value = slotStats.deltaFromSevenDays,
+                                    metric = metric,
+                                )
+                                TrendDeltaChip(
+                                    label = stringResource(R.string.trend_summary_to_target),
+                                    value = slotStats.distanceToTarget,
+                                    metric = metric,
+                                    reached = slotStats.goalReached,
+                                )
+                            }
                         }
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                        ) {
-                            TrendDeltaChip(
-                                label = stringResource(R.string.trend_summary_since_previous),
-                                value = slotStats.deltaFromPrevious,
-                                metric = metric,
-                            )
-                            TrendDeltaChip(
-                                label = stringResource(R.string.trend_summary_since_seven_days),
-                                value = slotStats.deltaFromSevenDays,
-                                metric = metric,
-                            )
-                            TrendDeltaChip(
-                                label = stringResource(R.string.trend_summary_to_target),
-                                value = slotStats.distanceToTarget,
-                                metric = metric,
-                                reached = slotStats.goalReached,
-                            )
-                        }
-                    }
-                    if (formulaValue != null) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                        ) {
-                            TrendStatChip(
-                                label = stringResource(R.string.trend_summary_formula),
-                                value = formatTrendValue(formulaValue, metric.safeDecimals) + unit,
-                                valueColor = MaterialTheme.colorScheme.onSurface,
-                            )
+                        if (formulaValue != null) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                                verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                            ) {
+                                TrendStatChip(
+                                    label = stringResource(R.string.trend_summary_formula),
+                                    value = formatTrendValue(formulaValue, metric.safeDecimals) + unit,
+                                    valueColor = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
                 }
@@ -443,69 +444,74 @@ private fun TrendChartGroup(
     range: TrendRange,
     dark: Boolean,
 ) {
-    val itemCount = if (metric.valueCount > 1) 3 else 2
     val baseColor = metric.colorSpec.toColor()
-    LunoGroup(title = stringResource(R.string.trend_detail_chart)) {
-        LunoGroupItem(shape = segmentedShape(0, itemCount)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = PageGutter, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            ) {
-                TrendRange.entries.forEach { item ->
-                    PressFilterChip(
-                        selected = item == range,
-                        onClick = { TrendViewState.selectRange(item) },
-                        label = { Text(trendRangeLabel(item)) },
-                    )
+    group(title = stringResource(R.string.trend_detail_chart)) {
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = PageGutter, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                ) {
+                    TrendRange.entries.forEach { item ->
+                        PressFilterChip(
+                            selected = item == range,
+                            onClick = { TrendViewState.selectRange(item) },
+                            label = { Text(trendRangeLabel(item)) },
+                        )
+                    }
                 }
             }
         }
         if (metric.valueCount > 1) {
-            LunoGroupItem(shape = segmentedShape(1, itemCount)) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PageGutter, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                    verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                ) {
-                    for (index in 0 until metric.valueCount) {
-                        val color = trendSeriesColor(baseColor, index, metric.valueCount, dark)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                Modifier
-                                    .size(10.dp)
-                                    .clip(CircleShape)
-                                    .background(color),
-                            )
-                            Text(
-                                text = labels.getOrElse(index) { "#${index + 1}" },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = TileInnerPadding),
-                            )
+            item { shape ->
+                LunoGroupItem(shape = shape) {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = PageGutter, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                        verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                    ) {
+                        for (index in 0 until metric.valueCount) {
+                            val color = trendSeriesColor(baseColor, index, metric.valueCount, dark)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(color),
+                                )
+                                Text(
+                                    text = labels.getOrElse(index) { "#${index + 1}" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = TileInnerPadding),
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-        LunoGroupItem(shape = segmentedShape(itemCount - 1, itemCount)) {
-            TrendSeriesChart(
-                series = series,
-                target = metric.target,
-                decimals = metric.safeDecimals,
-                unit = metric.unit,
-                range = range,
-                labels = labels,
-                onShowAll = { TrendViewState.selectRange(TrendRange.ALL) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .padding(horizontal = PageGutter, vertical = 12.dp),
-            )
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                TrendSeriesChart(
+                    series = series,
+                    target = metric.target,
+                    decimals = metric.safeDecimals,
+                    unit = metric.unit,
+                    range = range,
+                    labels = labels,
+                    onShowAll = { TrendViewState.selectRange(TrendRange.ALL) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .padding(horizontal = PageGutter, vertical = 12.dp),
+                )
+            }
         }
     }
 }

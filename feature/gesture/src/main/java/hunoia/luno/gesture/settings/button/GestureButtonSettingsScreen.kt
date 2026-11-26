@@ -33,8 +33,8 @@ import hunoia.luno.gesture.settings.button.GestureButtonSettingsUiState
 import hunoia.luno.gesture.settings.subgesture.GestureButtonAngleContent
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -128,50 +128,64 @@ fun GestureButtonSettingsScreen(
                             vm.setExpandedActionGroup(if (expanded) group else null)
                         }
                         item {
-                            LunoGroup(title = stringResource(R.string.gesture_effect_group)) {
-                                LunoSettingsRow(
-                                    title = stringResource(R.string.gesture_button_alert_row),
-                                    subtitle = stringResource(R.string.gesture_button_alert_row_hint),
-                                    icon = Icons.Default.PlayArrow,
-                                    shape = LargeShape,
-                                    onClick = { onNavToButtonAlert(gestureButton.id) },
-                                )
+                            group(title = stringResource(R.string.gesture_effect_group)) {
+                                // 单行用 LargeShape（可配置的列表圆角），走 item 逃生口保留原形状。
+                                item { _ ->
+                                    LunoSettingsRow(
+                                        title = stringResource(R.string.gesture_button_alert_row),
+                                        subtitle = stringResource(R.string.gesture_button_alert_row_hint),
+                                        icon = Icons.Default.PlayArrow,
+                                        shape = LargeShape,
+                                        onClick = { onNavToButtonAlert(gestureButton.id) },
+                                    )
+                                }
                             }
                         }
                         item {
-                            LunoGroup(
+                            group(
                                 title = stringResource(id = R.string.trigger_actions),
                             ) {
-                                GestureButtonTapActionsCard(
-                                    gestureButton = gestureButton,
-                                    onNavToActionSelect = onNavToActionSelect,
-                                    expanded = uiState.expandedActionGroup == GestureActionGroup.Tap,
-                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.Tap, it) },
-                                )
-                                GestureButtonSlideActionsCard(
-                                    gestureButton = gestureButton,
-                                    onNavToActionSelect = onNavToActionSelect,
-                                    expanded = uiState.expandedActionGroup == GestureActionGroup.Slide,
-                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.Slide, it) },
-                                )
-                                GestureButtonSlideHoldActionsCard(
-                                    gestureButton = gestureButton,
-                                    onNavToActionSelect = onNavToActionSelect,
-                                    expanded = uiState.expandedActionGroup == GestureActionGroup.SlideHold,
-                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.SlideHold, it) },
-                                )
-                                GestureButtonLongSlideActionsCard(
-                                    gestureButton = gestureButton,
-                                    onNavToActionSelect = onNavToActionSelect,
-                                    expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlide,
-                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlide, it) },
-                                )
-                                GestureButtonLongSlideHoldActionsCard(
-                                    gestureButton = gestureButton,
-                                    onNavToActionSelect = onNavToActionSelect,
-                                    expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlideHold,
-                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlideHold, it) },
-                                )
+                                // 动作卡自带序号/圆角，依赖外层组画分割线；走 item 逃生口。
+                                item { _ ->
+                                    GestureButtonTapActionsCard(
+                                        gestureButton = gestureButton,
+                                        onNavToActionSelect = onNavToActionSelect,
+                                        expanded = uiState.expandedActionGroup == GestureActionGroup.Tap,
+                                        onExpandedChange = { setExpandedGroup(GestureActionGroup.Tap, it) },
+                                    )
+                                }
+                                item { _ ->
+                                    GestureButtonSlideActionsCard(
+                                        gestureButton = gestureButton,
+                                        onNavToActionSelect = onNavToActionSelect,
+                                        expanded = uiState.expandedActionGroup == GestureActionGroup.Slide,
+                                        onExpandedChange = { setExpandedGroup(GestureActionGroup.Slide, it) },
+                                    )
+                                }
+                                item { _ ->
+                                    GestureButtonSlideHoldActionsCard(
+                                        gestureButton = gestureButton,
+                                        onNavToActionSelect = onNavToActionSelect,
+                                        expanded = uiState.expandedActionGroup == GestureActionGroup.SlideHold,
+                                        onExpandedChange = { setExpandedGroup(GestureActionGroup.SlideHold, it) },
+                                    )
+                                }
+                                item { _ ->
+                                    GestureButtonLongSlideActionsCard(
+                                        gestureButton = gestureButton,
+                                        onNavToActionSelect = onNavToActionSelect,
+                                        expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlide,
+                                        onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlide, it) },
+                                    )
+                                }
+                                item { _ ->
+                                    GestureButtonLongSlideHoldActionsCard(
+                                        gestureButton = gestureButton,
+                                        onNavToActionSelect = onNavToActionSelect,
+                                        expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlideHold,
+                                        onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlideHold, it) },
+                                    )
+                                }
                             }
                         }
                         item {

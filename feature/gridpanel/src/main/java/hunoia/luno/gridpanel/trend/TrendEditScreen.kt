@@ -53,12 +53,8 @@ import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -294,9 +290,9 @@ private fun TrendEditForm(
                     subtitleMaxLines = 2,
                 )
             }
-            block {
-                LunoGroup(title = stringResource(R.string.trend_edit_decimals)) {
-                    LunoGroupItem(shape = segmentedShape(0, 1)) {
+            group(title = stringResource(R.string.trend_edit_decimals)) {
+                item { shape ->
+                    LunoGroupItem(shape = shape) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -348,13 +344,13 @@ private fun TrendEditForm(
                     )
                 }
             }
-            block {
-                LunoGroup(title = stringResource(R.string.trend_edit_formula)) {
-                    val formulaIssue = if (formula.isNotBlank()) {
-                        checkTrendFormula(formula.trim(), valueNames.size)
-                    } else {
-                        null
-                    }
+            group(title = stringResource(R.string.trend_edit_formula)) {
+                val formulaIssue = if (formula.isNotBlank()) {
+                    checkTrendFormula(formula.trim(), valueNames.size)
+                } else {
+                    null
+                }
+                item { shape ->
                     LunoCardInput(
                         value = formula,
                         onValueChange = { formula = it },
@@ -372,7 +368,7 @@ private fun TrendEditForm(
                             )
                         },
                         isError = formulaIssue != null,
-                        shape = segmentedShape(0, 1),
+                        shape = shape,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
                     )
                 }
@@ -424,26 +420,24 @@ private fun TrendEditForm(
                     }
                 }
             }
-            block {
-                LunoGroup(title = stringResource(R.string.trend_edit_reminder)) {
-                    LunoSwitchRow(
-                        title = stringResource(R.string.trend_edit_reminder_enable),
-                        checked = reminderEnabled,
-                        onCheckedChange = { reminderEnabled = it },
-                        shape = segmentedShape(0, if (reminderEnabled) 3 else 1),
+            group(title = stringResource(R.string.trend_edit_reminder)) {
+                switchRow(
+                    title = stringResource(R.string.trend_edit_reminder_enable),
+                    checked = reminderEnabled,
+                    onCheckedChange = { reminderEnabled = it },
+                )
+                if (reminderEnabled) {
+                    row(
+                        title = stringResource(R.string.trend_edit_reminder_time),
+                        subtitle = stringResource(
+                            R.string.trend_edit_reminder_time_value,
+                            reminderHour,
+                            reminderMinute,
+                        ),
+                        onClick = { showTimePicker = true },
                     )
-                    if (reminderEnabled) {
-                        LunoSettingsRow(
-                            title = stringResource(R.string.trend_edit_reminder_time),
-                            subtitle = stringResource(
-                                R.string.trend_edit_reminder_time_value,
-                                reminderHour,
-                                reminderMinute,
-                            ),
-                            onClick = { showTimePicker = true },
-                            shape = segmentedShape(1, 3),
-                        )
-                        LunoGroupItem(shape = segmentedShape(2, 3)) {
+                    item { shape ->
+                        LunoGroupItem(shape = shape) {
                             Text(
                                 text = stringResource(R.string.trend_edit_reminder_note),
                                 style = MaterialTheme.typography.bodySmall,

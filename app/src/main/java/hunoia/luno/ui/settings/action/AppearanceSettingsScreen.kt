@@ -24,11 +24,8 @@ import hunoia.luno.config.model.UiAppearanceSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.MotionTuningPreview
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoDropdownRow
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.ShapeRole
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.radiusOptions
@@ -127,11 +124,10 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 SpacingSection(ui = ui, onChange = { next -> updateUi { next } })
             }
             block {
-                LunoGroup {
-                    LunoSettingsRow(
+                group {
+                    row(
                         title = stringResource(R.string.appearance_reset),
                         onClick = { updateUi { UiAppearanceSettings() } },
-                        shape = segmentedShape(0, 1),
                     )
                 }
             }
@@ -157,9 +153,8 @@ private fun ThemeSection(
     val currentId = ui.theme.paletteId
     val selectedIndex = palettes.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
     val isPalette = ui.theme.mode == ThemeMode.Palette
-    val rowCount = if (isPalette && palettes.isNotEmpty()) 3 else 1
-    LunoGroup(title = stringResource(R.string.appearance_group_theme)) {
-        LunoDropdownRow(
+    group(title = stringResource(R.string.appearance_group_theme)) {
+        dropdownRow(
             title = stringResource(R.string.appearance_theme_source),
             options = listOf(
                 stringResource(R.string.appearance_theme_system),
@@ -181,10 +176,9 @@ private fun ThemeSection(
                     ),
                 )
             },
-            shape = segmentedShape(0, rowCount),
         )
         if (isPalette && palettes.isNotEmpty()) {
-            LunoDropdownRow(
+            dropdownRow(
                 title = stringResource(R.string.appearance_theme_palette_label),
                 options = palettes.map { it.name },
                 selectedIndex = selectedIndex,
@@ -193,11 +187,9 @@ private fun ThemeSection(
                         ui.copy(theme = ui.theme.copy(paletteId = palettes[index].id)),
                     )
                 },
-                shape = segmentedShape(1, rowCount),
             )
-            LunoSettingsRow(
+            row(
                 title = stringResource(R.string.appearance_theme_custom_hint),
-                shape = segmentedShape(2, rowCount),
             )
         }
     }
@@ -216,19 +208,16 @@ private fun ShapeSection(
         Triple(R.string.appearance_corner_compact, ShapeRole.Compact, ui.compact),
         Triple(R.string.appearance_corner_sheet, ShapeRole.Sheet, ui.sheet),
     )
-    val rowCount = groups.size * 2 + 1
-    LunoGroup(title = stringResource(R.string.appearance_group_shape)) {
-        groups.forEachIndexed { index, (labelRes, role, setting) ->
+    group(title = stringResource(R.string.appearance_group_shape)) {
+        groups.forEach { (labelRes, role, setting) ->
             ShapeGroupRows(
                 label = stringResource(labelRes),
                 role = role,
                 setting = setting,
-                index = index * 2,
-                count = rowCount,
                 onChange = { next -> onChange(ui.withRole(role, next)) },
             )
         }
-        LunoDropdownRow(
+        dropdownRow(
             title = stringResource(R.string.appearance_corner_capsule) + " · " +
                 stringResource(R.string.appearance_shape_mode),
             options = shapeModeLabels(),
@@ -238,23 +227,20 @@ private fun ShapeSection(
                     ui.copy(capsule = ShapeModeSetting(ShapeMode.entries[index])),
                 )
             },
-            shape = segmentedShape(groups.size * 2, rowCount),
         )
     }
 }
 
 @Composable
-private fun ShapeGroupRows(
+private fun LunoGroupScope.ShapeGroupRows(
     label: String,
     role: ShapeRole,
     setting: ShapeSetting,
-    index: Int,
-    count: Int,
     onChange: (ShapeSetting) -> Unit,
 ) {
     val options = role.radiusOptions(setting.mode)
     val effective = if (setting.radiusDp in options) setting.radiusDp else options.lastOrNull() ?: setting.radiusDp
-    LunoDropdownRow(
+    dropdownRow(
         title = "$label · ${stringResource(R.string.appearance_shape_mode)}",
         options = shapeModeLabels(),
         selectedIndex = setting.mode.ordinal,
@@ -265,14 +251,12 @@ private fun ShapeGroupRows(
             val snapped = if (setting.radiusDp in nextOptions) setting.radiusDp else nextOptions.last()
             onChange(setting.copy(mode = mode, radiusDp = snapped))
         },
-        shape = segmentedShape(index, count),
     )
-    LunoDropdownRow(
+    dropdownRow(
         title = "$label · ${stringResource(R.string.appearance_radius)}",
         options = options.map { stringResource(R.string.appearance_radius_value, it) },
         selectedIndex = options.indexOf(effective).coerceAtLeast(0),
         onSelect = { i -> onChange(setting.copy(radiusDp = options[i])) },
-        shape = segmentedShape(index + 1, count),
     )
 }
 

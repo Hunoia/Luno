@@ -13,10 +13,7 @@ import hunoia.luno.config.model.AlertLayer
 import hunoia.luno.config.model.host
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.SegmentedRows
-import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.launch
 
 /**
@@ -63,26 +60,20 @@ fun AlertLayerAddScreen(
         list {
             lazy {
                 item(key = "blank") {
-                    LunoGroup(subtitle = stringResource(R.string.float_ball_layer_add_blank_hint)) {
-                        val rows = segmentedRows {
-                            AlertFamilyOrder.forEach { family ->
-                                item { shape ->
-                                    val blocked = current.addBlockedBy(family)
-                                    LunoSettingsRow(
-                                        title = stringResource(
-                                            R.string.float_ball_layer_add_blank,
-                                            stringResource(family.labelRes()),
-                                        ),
-                                        subtitle = blocked?.let { resources.getString(it.reasonRes()) }
-                                            ?: stringResource(familyHint(family)),
-                                        shape = shape,
-                                        enabled = blocked == null,
-                                        onClick = { add(blankLayer(family)) },
-                                    )
-                                }
-                            }
+                    group(subtitle = stringResource(R.string.float_ball_layer_add_blank_hint)) {
+                        AlertFamilyOrder.forEach { family ->
+                            val blocked = current.addBlockedBy(family)
+                            row(
+                                title = stringResource(
+                                    R.string.float_ball_layer_add_blank,
+                                    stringResource(family.labelRes()),
+                                ),
+                                subtitle = blocked?.let { resources.getString(it.reasonRes()) }
+                                    ?: stringResource(familyHint(family)),
+                                enabled = blocked == null,
+                                onClick = { add(blankLayer(family)) },
+                            )
                         }
-                        SegmentedRows(rows)
                     }
                 }
             }

@@ -29,11 +29,7 @@ import hunoia.luno.domain.system.PersistentNotificationHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
@@ -102,25 +98,22 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
             if (state.settings.enabled && (!state.notificationAccessGranted || !state.shizukuReady)) {
                 val needNotifAccess = !state.notificationAccessGranted
                 val needShizuku = !state.shizukuReady
-                val rowCount = (if (needNotifAccess) 1 else 0) + (if (needShizuku) 1 else 0)
-                LunoGroup {
+                group {
                     if (needNotifAccess) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.persistent_notification_access_off),
                             subtitle = stringResource(R.string.persistent_notification_access_hint_off),
                             icon = Icons.AutoMirrored.Filled.OpenInNew,
-                            shape = segmentedShape(0, rowCount),
                             onClick = {
                                 context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                             },
                         )
                     }
                     if (needShizuku) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.persistent_notification_shizuku_off),
                             subtitle = stringResource(R.string.persistent_notification_shizuku_hint_off),
                             icon = Icons.AutoMirrored.Filled.OpenInNew,
-                            shape = segmentedShape(if (needNotifAccess) 1 else 0, rowCount),
                             onClick = {
                                 scope.launch {
                                     runCatching { ShizukuManager.autoRequestPermissionIfNeeded() }
@@ -165,9 +158,9 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                 if (state.notifications.isEmpty()) {
                     EmptyState(message = stringResource(R.string.persistent_notification_empty))
                 } else {
-                    LunoGroup(title = stringResource(R.string.persistent_notification_others_group)) {
+                    group(title = stringResource(R.string.persistent_notification_others_group)) {
                         val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
-                        state.notifications.forEachIndexed { index, notification ->
+                        state.notifications.forEach { notification ->
                             val icon = rememberPackageIconBitmap(notification.packageName, iconPx)
                             val label = remember(notification.packageName) {
                                 appLabel(context, notification.packageName)
@@ -182,7 +175,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                                     channelId,
                                 )
                             }
-                            LunoSwitchRow(
+                            switchRow(
                                 title = notification.title.ifBlank { label },
                                 subtitle = subtitle,
                                 iconBitmap = icon,
@@ -206,7 +199,6 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                                         )
                                     }
                                 },
-                                shape = segmentedShape(index, state.notifications.size),
                             )
                         }
                     }

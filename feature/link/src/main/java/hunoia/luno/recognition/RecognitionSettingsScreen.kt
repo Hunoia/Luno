@@ -63,14 +63,9 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.rememberDragReorderState
-import hunoia.luno.ui.component.row.LunoDropdownRow
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
@@ -459,19 +454,17 @@ fun RecognitionSettingsScreen(
                     val shizukuReady = shizukuStatus.isReady
                     val needsA11y = settings.sceneEnabled && !sceneReady
                     val needsShizuku = settings.sceneEnabled && !shizukuReady
-                    val rowCount = 3 + (if (needsA11y) 1 else 0) + (if (needsShizuku) 1 else 0)
-                    LunoGroup(
+                    group(
                         title = stringResource(R.string.recognition_scene_group),
                         subtitle = stringResource(R.string.recognition_scene_group_hint),
                     ) {
-                        LunoSwitchRow(
+                        switchRow(
                             title = stringResource(R.string.recognition_scene_enabled),
                             subtitle = stringResource(R.string.recognition_scene_enabled_hint),
                             checked = settings.sceneEnabled,
                             onCheckedChange = { checked -> update { it.copy(sceneEnabled = checked) } },
-                            shape = segmentedShape(0, rowCount),
                         )
-                        LunoDropdownRow(
+                        dropdownRow(
                             title = stringResource(R.string.recognition_scene_list_mode),
                             subtitle = stringResource(R.string.recognition_scene_list_mode_hint),
                             options = listOf(
@@ -490,9 +483,8 @@ fun RecognitionSettingsScreen(
                                     )
                                 }
                             },
-                            shape = segmentedShape(1, rowCount),
                         )
-                        LunoSettingsRow(
+                        row(
                             icon = Icons.Default.Block,
                             title = stringResource(R.string.recognition_scene_list),
                             subtitle = if (settings.scenePackages.isEmpty()) {
@@ -503,24 +495,21 @@ fun RecognitionSettingsScreen(
                                     settings.scenePackages.size,
                                 )
                             },
-                            shape = segmentedShape(2, rowCount),
                             onClick = onNavToSceneList,
                         )
                         if (needsA11y) {
-                            LunoSettingsRow(
+                            row(
                                 title = stringResource(R.string.recognition_scene_need_a11y),
                                 subtitle = stringResource(R.string.recognition_scene_need_a11y_hint),
                                 icon = Icons.AutoMirrored.Filled.OpenInNew,
-                                shape = segmentedShape(3, rowCount),
                                 onClick = { context.gotoAccessibilitySettings() },
                             )
                         }
                         if (needsShizuku) {
-                            LunoSettingsRow(
+                            row(
                                 title = stringResource(R.string.recognition_scene_need_shizuku),
                                 subtitle = stringResource(R.string.recognition_scene_need_shizuku_hint),
                                 icon = Icons.Default.Link,
-                                shape = segmentedShape(3 + (if (needsA11y) 1 else 0), rowCount),
                                 onClick = { scope.launch { ShizukuManager.autoRequestPermissionIfNeeded() } },
                             )
                         }
@@ -532,11 +521,11 @@ fun RecognitionSettingsScreen(
                     title = { stringResource(R.string.recognition_rules_group) },
                     subtitle = { stringResource(R.string.recognition_rules_order) },
                     emptyContent = {
-                        LunoGroup(
+                        group(
                             title = stringResource(R.string.recognition_rules_group),
                             subtitle = stringResource(R.string.recognition_rules_order),
                         ) {
-                            LunoGroupItem(shape = segmentedShape(0, 1)) {
+                            item { _ ->
                                 EmptyState(message = stringResource(R.string.recognition_rules_empty))
                             }
                         }

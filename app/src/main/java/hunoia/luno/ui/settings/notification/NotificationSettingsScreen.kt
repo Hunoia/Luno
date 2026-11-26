@@ -31,11 +31,7 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoDropdownRow
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -162,13 +158,13 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 )
             }
             block {
-                LunoGroup(
+                group(
                     title = stringResource(R.string.notification_display_override_group),
                     subtitle = stringResource(R.string.notification_display_override_hint),
                 ) {
-                    NotificationKind.entries.forEachIndexed { index, kind ->
+                    NotificationKind.entries.forEach { kind ->
                         val override = display.overrides[kind]
-                        LunoDropdownRow(
+                        dropdownRow(
                             title = stringResource(
                                 when (kind) {
                                     NotificationKind.HABIT -> R.string.notification_display_kind_habit
@@ -195,7 +191,6 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                                     )
                                 }
                             },
-                            shape = segmentedShape(index, NotificationKind.entries.size),
                         )
                     }
                 }
@@ -345,34 +340,25 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             val needExactAlarm = !exactAlarmEnabled
             val needLiveUpdate = liveUpdateSupported && !liveUpdateEnabled
             if (needNotifPerm || needExactAlarm || needLiveUpdate) {
-                val rowCount = (if (needNotifPerm) 1 else 0) +
-                    (if (needExactAlarm) 1 else 0) +
-                    (if (needLiveUpdate) 1 else 0)
-                LunoGroup(title = stringResource(R.string.notification_display_perm_group)) {
+                group(title = stringResource(R.string.notification_display_perm_group)) {
                     if (needNotifPerm) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.habit_reminder_perm_notification),
                             subtitle = stringResource(R.string.habit_reminder_perm_notification_off_hint),
-                            shape = segmentedShape(0, rowCount),
                             onClick = { openAppNotificationSettings(context) },
                         )
                     }
                     if (needExactAlarm) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.habit_reminder_perm_exact_alarm),
                             subtitle = stringResource(R.string.habit_reminder_perm_exact_off_hint),
-                            shape = segmentedShape(if (needNotifPerm) 1 else 0, rowCount),
                             onClick = { openExactAlarmSettings(context) },
                         )
                     }
                     if (needLiveUpdate) {
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.habit_reminder_perm_live_update),
                             subtitle = stringResource(R.string.habit_reminder_perm_live_off_hint),
-                            shape = segmentedShape(
-                                (if (needNotifPerm) 1 else 0) + (if (needExactAlarm) 1 else 0),
-                                rowCount,
-                            ),
                             onClick = { openAppNotificationSettings(context) },
                         )
                     }

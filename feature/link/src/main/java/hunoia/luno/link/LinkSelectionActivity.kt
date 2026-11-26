@@ -34,9 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.row.LocalListStyle
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.PageGutter
@@ -162,10 +161,10 @@ private fun LinkSelectionContent(
         title = stringResource(R.string.link_dispatch_select_title),
         onDismissRequest = onDone,
     ) {
-        LunoGroup(
+        group(
             subtitle = stringResource(R.string.link_dispatch_select_hint, urls.size),
         ) {
-            urls.forEachIndexed { index, url ->
+            urls.forEach { url ->
                 val targetLabel by produceState(initialValue = null as String?, url) {
                     value = hunoia.luno.recognition.RecognitionLinks
                         .targetLabel(context, url, recognition)
@@ -173,7 +172,7 @@ private fun LinkSelectionContent(
                 val host = remember(url) {
                     hunoia.luno.recognition.RecognitionLinks.hostOf(url)
                 }
-                LunoSettingsRow(
+                row(
                     title = host,
                     subtitle = if (targetLabel != null) {
                         stringResource(
@@ -184,7 +183,6 @@ private fun LinkSelectionContent(
                     } else {
                         stringResource(R.string.link_dispatch_select_no_target, url)
                     },
-                    shape = segmentedShape(index, urls.size),
                     onClick = { pick(url) },
                     onLongClick = { share(url) },
                 )
@@ -236,23 +234,19 @@ private fun AppPickerContent(
         title = stringResource(R.string.link_dispatch_pick_app_title),
         onDismissRequest = onDone,
     ) {
-        LunoGroup(
+        group(
             subtitle = if (handlers.isEmpty()) {
                 stringResource(R.string.link_dispatch_pick_app_empty)
             } else {
                 ""
             },
         ) {
-            handlers.forEachIndexed { index, handler ->
-                AppRow(
-                    handler = handler,
-                    shape = segmentedShape(index, handlers.size + 1),
-                    onClick = { launch(handler) },
-                )
+            handlers.forEach { handler ->
+                // AppRow 是自绘行，走 item 逃生口拿 DSL 算好的形状。
+                item { shape -> AppRow(handler = handler, shape = shape, onClick = { launch(handler) }) }
             }
-            LunoSettingsRow(
+            row(
                 title = stringResource(R.string.link_dispatch_share_action),
-                shape = segmentedShape(handlers.size, handlers.size + 1),
                 onClick = { share() },
             )
         }

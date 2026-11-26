@@ -1,16 +1,9 @@
 package hunoia.luno.ui.home
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEachIndexed
 import com.aaron.compose.ktx.onSingleClick
 import hunoia.luno.R
 import hunoia.luno.config.model.GestureButton
@@ -39,11 +30,8 @@ import hunoia.luno.config.model.SubGesture
 import hunoia.luno.gesture.settings.global.globalZoneLabel
 import hunoia.luno.ui.component.buttonTextCompose
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.groupItemSpacing
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.LunoGroupScope
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.BadgeIconSize
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.MarkColorSize
@@ -76,182 +64,134 @@ fun GesturePanel(
     onGestureButtonRename: (GestureButton) -> Unit = {},
     onSubGestureRename: (SubGesture) -> Unit = {},
 ) {
-    // 三个分区在同一张组卡里连续编号。分区头与展开行都按「组内第几项」取形状，
-    // 大卡分割线风格才能在每个分区头 / 行上方画线；不能每个分区各自从 0 重排。
-    // 展开态同一时间只有一个分区（expandedSection 单值），行数只算展开的那个。
-    val expandedRowCount = when (expandedSection) {
-        GesturePanelSection.TouchButton -> gestureButtons.size
-        GesturePanelSection.SubGesture -> subGestures.size
-        GesturePanelSection.GlobalZone -> globalZones.size
-        null -> 0
-    }
-    val groupItemCount = 3 + expandedRowCount
-    val touchHeaderIndex = 0
-    val subHeaderIndex = touchHeaderIndex + 1 +
-        if (expandedSection == GesturePanelSection.TouchButton) gestureButtons.size else 0
-    val zoneHeaderIndex = subHeaderIndex + 1 +
-        if (expandedSection == GesturePanelSection.SubGesture) subGestures.size else 0
-
-    LunoGroup(title = stringResource(R.string.home_section_gesture)) {
-        GestureSection(
+    group(title = stringResource(R.string.home_section_gesture)) {
+        SectionHeader(
             title = stringResource(id = hunoia.luno.core.data.R.string.gesture_button),
-            addContentDescription = stringResource(id = R.string.add_gesture_button),
             expanded = expandedSection == GesturePanelSection.TouchButton,
-            index = touchHeaderIndex,
-            count = groupItemCount,
-            onExpandedChange = { expanded ->
+            addContentDescription = stringResource(id = R.string.add_gesture_button),
+            onToggle = { expanded ->
                 onExpandedChange(if (expanded) GesturePanelSection.TouchButton else null)
             },
             onAdd = onAddGesture,
-        ) { rowStart ->
-            gestureButtons.fastForEachIndexed { index, button ->
-                key(button.id) {
-                    val markColor = button.colorSpec.toMarkColor()
-                    LunoSwitchRow(
-                        title = button.buttonTextCompose(),
-                        checked = button.enabled,
-                        onCheckedChange = { onGestureCheckedChange(button, it) },
-                        onClick = { onGestureButtonClick(button) },
-                        shape = segmentedShape(rowStart + index, groupItemCount),
-                        leading = {
-                            Row(
-                                // Row 默认 Top 对齐，颜色圆(20dp) 与铅笔(24dp) 高度不同会错位，显式居中。
-                                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RenameIcon(onClick = { onGestureButtonRename(button) })
-                                Box(
-                                    modifier = Modifier
-                                        .size(MarkColorSize)
-                                        .background(color = markColor, shape = CircleShape)
-                                        .pressClickable(onClick = { onMarkColorClick(button) }),
-                                )
-                            }
-                        },
-                    )
-                }
+        )
+        if (expandedSection == GesturePanelSection.TouchButton) {
+            gestureButtons.forEach { button ->
+                val markColor = button.colorSpec.toMarkColor()
+                switchRow(
+                    key = button.id,
+                    title = button.buttonTextCompose(),
+                    checked = button.enabled,
+                    onCheckedChange = { onGestureCheckedChange(button, it) },
+                    onClick = { onGestureButtonClick(button) },
+                    leading = {
+                        Row(
+                            // Row 默认 Top 对齐，颜色圆(20dp) 与铅笔(24dp) 高度不同会错位，显式居中。
+                            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RenameIcon(onClick = { onGestureButtonRename(button) })
+                            Box(
+                                modifier = Modifier
+                                    .size(MarkColorSize)
+                                    .background(color = markColor, shape = CircleShape)
+                                    .pressClickable(onClick = { onMarkColorClick(button) }),
+                            )
+                        }
+                    },
+                )
             }
         }
-        GestureSection(
+        SectionHeader(
             title = stringResource(id = hunoia.luno.gesture.R.string.sub_gesture),
-            addContentDescription = stringResource(id = R.string.add_sub_gesture),
             expanded = expandedSection == GesturePanelSection.SubGesture,
-            index = subHeaderIndex,
-            count = groupItemCount,
-            onExpandedChange = { expanded ->
+            addContentDescription = stringResource(id = R.string.add_sub_gesture),
+            onToggle = { expanded ->
                 onExpandedChange(if (expanded) GesturePanelSection.SubGesture else null)
             },
             onAdd = onAddSub,
-        ) { rowStart ->
-            subGestures.fastForEachIndexed { index, gesture ->
-                key(gesture.id) {
-                    LunoSwitchRow(
-                        title = gesture.name,
-                        checked = gesture.enabled,
-                        onCheckedChange = { onSubCheckedChange(gesture, it) },
-                        onClick = { onSubGestureClick(gesture.id) },
-                        shape = segmentedShape(rowStart + index, groupItemCount),
-                        leading = {
-                            Row(
-                                // 同上：显式居中，避免颜色圆与铅笔错位。
-                                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RenameIcon(onClick = { onSubGestureRename(gesture) })
-                                Box(
-                                    modifier = Modifier
-                                        .size(MarkColorSize)
-                                        .background(
-                                            color = gesture.colorSpec.toMarkColor(),
-                                            shape = CircleShape,
-                                        )
-                                        .pressClickable(onClick = { onMarkColorClick(gesture) }),
-                                )
-                            }
-                        },
-                    )
-                }
+        )
+        if (expandedSection == GesturePanelSection.SubGesture) {
+            subGestures.forEach { gesture ->
+                switchRow(
+                    key = gesture.id,
+                    title = gesture.name,
+                    checked = gesture.enabled,
+                    onCheckedChange = { onSubCheckedChange(gesture, it) },
+                    onClick = { onSubGestureClick(gesture.id) },
+                    leading = {
+                        Row(
+                            // 同上：显式居中，避免颜色圆与铅笔错位。
+                            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RenameIcon(onClick = { onSubGestureRename(gesture) })
+                            Box(
+                                modifier = Modifier
+                                    .size(MarkColorSize)
+                                    .background(
+                                        color = gesture.colorSpec.toMarkColor(),
+                                        shape = CircleShape,
+                                    )
+                                    .pressClickable(onClick = { onMarkColorClick(gesture) }),
+                            )
+                        }
+                    },
+                )
             }
         }
-        GestureSection(
+        SectionHeader(
             title = stringResource(id = hunoia.luno.gesture.R.string.gesture_global_zone),
-            addContentDescription = stringResource(id = hunoia.luno.gesture.R.string.gesture_global_zone_add),
             expanded = expandedSection == GesturePanelSection.GlobalZone,
-            index = zoneHeaderIndex,
-            count = groupItemCount,
-            onExpandedChange = { expanded ->
+            addContentDescription = stringResource(id = hunoia.luno.gesture.R.string.gesture_global_zone_add),
+            onToggle = { expanded ->
                 onExpandedChange(if (expanded) GesturePanelSection.GlobalZone else null)
             },
             onAdd = onAddGlobalZone,
-        ) { rowStart ->
-            globalZones.fastForEachIndexed { index, zone ->
-                key(zone.id) {
-                    LunoSwitchRow(
-                        title = globalZoneLabel(zone, index),
-                        checked = zone.enabled,
-                        onCheckedChange = { onGlobalZoneCheckedChange(zone, it) },
-                        onClick = { onGlobalZoneClick(zone.id) },
-                        shape = segmentedShape(rowStart + index, groupItemCount),
-                        leading = {
-                            RenameIcon(onClick = { onGlobalZoneRename(zone) })
-                        },
-                    )
-                }
+        )
+        if (expandedSection == GesturePanelSection.GlobalZone) {
+            globalZones.forEachIndexed { index, zone ->
+                switchRow(
+                    key = zone.id,
+                    title = globalZoneLabel(zone, index),
+                    checked = zone.enabled,
+                    onCheckedChange = { onGlobalZoneCheckedChange(zone, it) },
+                    onClick = { onGlobalZoneClick(zone.id) },
+                    leading = {
+                        RenameIcon(onClick = { onGlobalZoneRename(zone) })
+                    },
+                )
             }
         }
     }
 }
 
 /**
- * 一个可折叠分区：组头 + 展开后的行。
- *
- * [index] / [count] 是**整组**里的位置（不是本分区内），展开行的起始位置是
- * `index + 1`。这样组内分割线与首尾圆角跨分区连续。
+ * 一个可折叠分区头：组内一行。展开 / 收起的分区行由调用方按 `expanded` 条件注册，
+ * 组 DSL 自动按实际行数算分段形状。
  */
 @Composable
-private fun GestureSection(
+private fun LunoGroupScope.SectionHeader(
     title: String,
-    addContentDescription: String,
     expanded: Boolean,
-    index: Int,
-    count: Int,
-    onExpandedChange: (Boolean) -> Unit,
+    addContentDescription: String,
+    onToggle: (Boolean) -> Unit,
     onAdd: () -> Unit,
-    content: @Composable (rowStart: Int) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
-    ) {
-        LunoSettingsRow(
-            title = title,
-            onClick = { onExpandedChange(!expanded) },
-            shape = segmentedShape(index, count),
-            leading = { SectionArrow(expanded = expanded) },
-            trailing = {
-                SmallIconAction(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = addContentDescription,
-                    onClick = onAdd,
-                    // 分组头右侧空间充足：放大命中区（原 24dp 太小）与图标，去掉点击高亮
-                    touchSize = 40.dp,
-                    iconSize = 20.dp,
-                )
-            },
-        )
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
-            ) {
-                content(index + 1)
-            }
-        }
-    }
+    row(
+        title = title,
+        onClick = { onToggle(!expanded) },
+        leading = { SectionArrow(expanded = expanded) },
+        trailing = {
+            SmallIconAction(
+                imageVector = Icons.Filled.Add,
+                contentDescription = addContentDescription,
+                onClick = onAdd,
+                // 分组头右侧空间充足：放大命中区（原 24dp 太小）与图标，去掉点击高亮
+                touchSize = 40.dp,
+                iconSize = 20.dp,
+            )
+        },
+    )
 }
 
 /** 折叠箭头：折叠 -90°、展开 0°（与全库折叠组的旋转区间一致）。 */

@@ -60,12 +60,9 @@ import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.OptimizedScrollState
@@ -190,7 +187,7 @@ fun GlobalGestureZoneEditorScreen(
                     )
                 }
                 item(key = "triggers") {
-                    LunoGroup(
+                    group(
                         title = stringResource(R.string.gesture_global_trigger),
                         titleTrailing = {
                             LunoIconButton(
@@ -201,19 +198,19 @@ fun GlobalGestureZoneEditorScreen(
                         },
                     ) {
                         if (zone.triggers.isEmpty()) {
-                            LunoSettingsRow(
+                            row(
                                 title = stringResource(R.string.gesture_global_trigger_empty),
-                                shape = segmentedShape(0, 1),
                             )
                         } else {
-                            zone.triggers.forEachIndexed { index, trigger ->
-                                TriggerListRow(
-                                    trigger = trigger,
-                                    index = index,
-                                    count = zone.triggers.size,
-                                    onEnabledChange = { enabled -> updateTrigger(trigger.id) { it.copy(enabled = enabled) } },
-                                    onClick = { onNavToTriggerEditor(trigger.id) },
-                                )
+                            zone.triggers.forEach { trigger ->
+                                item { shape ->
+                                    TriggerListRow(
+                                        trigger = trigger,
+                                        shape = shape,
+                                        onEnabledChange = { enabled -> updateTrigger(trigger.id) { it.copy(enabled = enabled) } },
+                                        onClick = { onNavToTriggerEditor(trigger.id) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -244,8 +241,7 @@ fun GlobalGestureZoneEditorScreen(
 @Composable
 private fun TriggerListRow(
     trigger: GlobalGestureTrigger,
-    index: Int,
-    count: Int,
+    shape: Shape,
     onEnabledChange: (Boolean) -> Unit,
     onClick: () -> Unit,
 ) {
@@ -256,7 +252,7 @@ private fun TriggerListRow(
         checked = trigger.enabled,
         onCheckedChange = onEnabledChange,
         onClick = onClick,
-        shape = segmentedShape(index, count),
+        shape = shape,
     )
 }
 
@@ -365,19 +361,15 @@ fun GlobalGestureTriggerEditorScreen(
         list {
             lazy {
                 item(key = "behavior") {
-                    LunoGroup(title = stringResource(R.string.gesture_global_trigger_behavior)) {
-                        val count = behaviorRowCount(trigger)
-                        var row = 0
-                        LunoSwitchRow(
+                    group(title = stringResource(R.string.gesture_global_trigger_behavior)) {
+                        switchRow(
                             title = stringResource(R.string.gesture_global_trigger_takeover),
                             subtitle = stringResource(R.string.gesture_global_trigger_takeover_hint),
                             checked = trigger.consumeTouch,
                             onCheckedChange = { enabled -> updateTrigger { it.copy(consumeTouch = enabled) } },
-                            shape = segmentedShape(row, count),
                         )
-                        row++
                         if (trigger.kind.isArmedDrag) {
-                            LunoSwitchRow(
+                            switchRow(
                                 title = stringResource(R.string.gesture_global_trigger_fire_on_hold),
                                 subtitle = stringResource(R.string.gesture_global_trigger_fire_on_hold_hint),
                                 checked = trigger.fireOnHold,
@@ -399,21 +391,17 @@ fun GlobalGestureTriggerEditorScreen(
                                         }
                                     }
                                 },
-                                shape = segmentedShape(row, count),
                             )
-                            row++
                         }
-                        LunoSettingsRow(
+                        row(
                             title = stringResource(R.string.gesture_global_trigger_fingers),
                             subtitle = stringResource(R.string.gesture_global_trigger_fingers_value, trigger.fingers),
                             onClick = { showFingers = true },
-                            shape = segmentedShape(row, count),
                         )
-                        row++
                         if (trigger.kind.allowsAngle() &&
                             !(trigger.kind.isArmedDrag && trigger.fireOnHold)
                         ) {
-                            LunoSettingsRow(
+                            row(
                                 title = stringResource(R.string.gesture_angles),
                                 subtitle = if (trigger.angle.count <= 1) {
                                     stringResource(R.string.gesture_global_trigger_any_direction)
@@ -421,13 +409,12 @@ fun GlobalGestureTriggerEditorScreen(
                                     "${trigger.angle.count}"
                                 },
                                 onClick = { showAngleEditor = true },
-                                shape = segmentedShape(row, count),
                             )
                         }
                     }
                 }
                 item(key = "actions") {
-                    LunoGroup {
+                    group {
                         TriggerActionRows(
                             trigger = trigger,
                             onClick = { slot, label ->
@@ -444,46 +431,54 @@ fun GlobalGestureTriggerEditorScreen(
                     }
                 }
                 item(key = "thresholds") {
-                    LunoGroup(title = stringResource(R.string.gesture_global_trigger_threshold)) {
+                    group(title = stringResource(R.string.gesture_global_trigger_threshold)) {
                         if (trigger.kind.isArmedDrag) {
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_long_press_delay),
-                                value = trigger.longPressDelayMs.toFloat(),
-                                range = 100f..1_500f,
-                                display = { "${it.roundToInt()} ms" },
-                                onCommit = { v -> updateTrigger { it.copy(longPressDelayMs = v.roundToInt()) } },
-                                shape = segmentedShape(0, 4),
-                            )
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_drag_timeout),
-                                value = trigger.dragStartTimeoutMs.toFloat(),
-                                range = 0f..5_000f,
-                                display = {
-                                    if (it.roundToInt() == 0) {
-                                        stringResource(R.string.gesture_global_trigger_drag_timeout_off)
-                                    } else {
-                                        "${it.roundToInt()} ms"
-                                    }
-                                },
-                                onCommit = { v -> updateTrigger { it.copy(dragStartTimeoutMs = v.roundToInt()) } },
-                                shape = segmentedShape(1, 4),
-                            )
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_slop),
-                                value = trigger.slopDp,
-                                range = 2f..40f,
-                                display = { "${it.roundToInt()} dp" },
-                                onCommit = { v -> updateTrigger { it.copy(slopDp = v.roundToInt().toFloat()) } },
-                                shape = segmentedShape(2, 4),
-                            )
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_cooldown),
-                                value = trigger.triggerCooldownMs.toFloat(),
-                                range = 0f..3_000f,
-                                display = { "${it.roundToInt()} ms" },
-                                onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
-                                shape = segmentedShape(3, 4),
-                            )
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_long_press_delay),
+                                    value = trigger.longPressDelayMs.toFloat(),
+                                    range = 100f..1_500f,
+                                    display = { "${it.roundToInt()} ms" },
+                                    onCommit = { v -> updateTrigger { it.copy(longPressDelayMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_drag_timeout),
+                                    value = trigger.dragStartTimeoutMs.toFloat(),
+                                    range = 0f..5_000f,
+                                    display = {
+                                        if (it.roundToInt() == 0) {
+                                            stringResource(R.string.gesture_global_trigger_drag_timeout_off)
+                                        } else {
+                                            "${it.roundToInt()} ms"
+                                        }
+                                    },
+                                    onCommit = { v -> updateTrigger { it.copy(dragStartTimeoutMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_slop),
+                                    value = trigger.slopDp,
+                                    range = 2f..40f,
+                                    display = { "${it.roundToInt()} dp" },
+                                    onCommit = { v -> updateTrigger { it.copy(slopDp = v.roundToInt().toFloat()) } },
+                                    shape = shape,
+                                )
+                            }
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_cooldown),
+                                    value = trigger.triggerCooldownMs.toFloat(),
+                                    range = 0f..3_000f,
+                                    display = { "${it.roundToInt()} ms" },
+                                    onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
                         } else if (trigger.kind.isDirectional) {
                             // 每种形态只用属于自己的那一档：短类用近档、长类用远档，不做两档互钳。
                             // 运行时对长类用 effectiveLongSlideTriggerDistanceDp（已兜底 long ≥ short）。
@@ -491,72 +486,82 @@ fun GlobalGestureTriggerEditorScreen(
                                 trigger.kind == GlobalGestureKind.LongSlideHold
                             val isHold = trigger.kind == GlobalGestureKind.SlideHold ||
                                 trigger.kind == GlobalGestureKind.LongSlideHold
-                            val count = 2 + (if (isHold) 1 else 0)
-                            var row = 0
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_distance),
-                                value = if (isLong) {
-                                    trigger.longSlideTriggerDistanceDp
-                                } else {
-                                    trigger.slideTriggerDistanceDp
-                                },
-                                range = if (isLong) 48f..240f else 16f..80f,
-                                display = { "${it.roundToInt()} dp" },
-                                onCommit = { v ->
-                                    updateTrigger {
-                                        if (isLong) {
-                                            it.copy(longSlideTriggerDistanceDp = v.roundToInt().toFloat())
-                                        } else {
-                                            it.copy(slideTriggerDistanceDp = v.roundToInt().toFloat())
-                                        }
-                                    }
-                                },
-                                shape = segmentedShape(row++, count),
-                            )
-                            if (isHold) {
+                            item { shape ->
                                 SliderRow(
-                                    title = stringResource(R.string.gesture_global_trigger_hold_delay),
-                                    value = trigger.holdTriggerDelayMs.toFloat(),
-                                    range = 0f..1_000f,
-                                    display = { "${it.roundToInt()} ms" },
-                                    onCommit = { v -> updateTrigger { it.copy(holdTriggerDelayMs = v.roundToInt()) } },
-                                    shape = segmentedShape(row++, count),
+                                    title = stringResource(R.string.gesture_global_trigger_distance),
+                                    value = if (isLong) {
+                                        trigger.longSlideTriggerDistanceDp
+                                    } else {
+                                        trigger.slideTriggerDistanceDp
+                                    },
+                                    range = if (isLong) 48f..240f else 16f..80f,
+                                    display = { "${it.roundToInt()} dp" },
+                                    onCommit = { v ->
+                                        updateTrigger {
+                                            if (isLong) {
+                                                it.copy(longSlideTriggerDistanceDp = v.roundToInt().toFloat())
+                                            } else {
+                                                it.copy(slideTriggerDistanceDp = v.roundToInt().toFloat())
+                                            }
+                                        }
+                                    },
+                                    shape = shape,
                                 )
                             }
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_cooldown),
-                                value = trigger.triggerCooldownMs.toFloat(),
-                                range = 0f..3_000f,
-                                display = { "${it.roundToInt()} ms" },
-                                onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
-                                shape = segmentedShape(row, count),
-                            )
+                            if (isHold) {
+                                item { shape ->
+                                    SliderRow(
+                                        title = stringResource(R.string.gesture_global_trigger_hold_delay),
+                                        value = trigger.holdTriggerDelayMs.toFloat(),
+                                        range = 0f..1_000f,
+                                        display = { "${it.roundToInt()} ms" },
+                                        onCommit = { v -> updateTrigger { it.copy(holdTriggerDelayMs = v.roundToInt()) } },
+                                        shape = shape,
+                                    )
+                                }
+                            }
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_cooldown),
+                                    value = trigger.triggerCooldownMs.toFloat(),
+                                    range = 0f..3_000f,
+                                    display = { "${it.roundToInt()} ms" },
+                                    onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
                         } else if (trigger.kind == GlobalGestureKind.DoubleTap) {
-                            SliderRow(
-                                title = stringResource(R.string.trigger_double_tap_delay),
-                                value = trigger.doubleTapDelayMs.toFloat(),
-                                range = MinDoubleTapTriggerDelayMs.toFloat()..MaxDoubleTapTriggerDelayMs.toFloat(),
-                                display = { "${it.roundToInt()} ms" },
-                                onCommit = { v -> updateTrigger { it.copy(doubleTapDelayMs = v.roundToInt()) } },
-                                shape = segmentedShape(0, 2),
-                            )
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_cooldown),
-                                value = trigger.triggerCooldownMs.toFloat(),
-                                range = 0f..3_000f,
-                                display = { "${it.roundToInt()} ms" },
-                                onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
-                                shape = segmentedShape(1, 2),
-                            )
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.trigger_double_tap_delay),
+                                    value = trigger.doubleTapDelayMs.toFloat(),
+                                    range = MinDoubleTapTriggerDelayMs.toFloat()..MaxDoubleTapTriggerDelayMs.toFloat(),
+                                    display = { "${it.roundToInt()} ms" },
+                                    onCommit = { v -> updateTrigger { it.copy(doubleTapDelayMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_cooldown),
+                                    value = trigger.triggerCooldownMs.toFloat(),
+                                    range = 0f..3_000f,
+                                    display = { "${it.roundToInt()} ms" },
+                                    onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
                         } else {
-                            SliderRow(
-                                title = stringResource(R.string.gesture_global_trigger_cooldown),
-                                value = trigger.triggerCooldownMs.toFloat(),
-                                range = 0f..3_000f,
-                                display = { "${it.roundToInt()} ms" },
-                                onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
-                                shape = segmentedShape(0, 1),
-                            )
+                            item { shape ->
+                                SliderRow(
+                                    title = stringResource(R.string.gesture_global_trigger_cooldown),
+                                    value = trigger.triggerCooldownMs.toFloat(),
+                                    range = 0f..3_000f,
+                                    display = { "${it.roundToInt()} ms" },
+                                    onCommit = { v -> updateTrigger { it.copy(triggerCooldownMs = v.roundToInt()) } },
+                                    shape = shape,
+                                )
+                            }
                         }
                     }
                 }
@@ -601,32 +606,18 @@ fun GlobalGestureTriggerEditorScreen(
     }
 }
 
-/** 「触发行为」组的行数（接管触摸恒一行 + 手指数 + 按住即触发/角度按形态与状态增减）。 */
-private fun behaviorRowCount(trigger: GlobalGestureTrigger): Int {
-    val fireOnHold = if (trigger.kind.isArmedDrag) 1 else 0
-    val angle = if (trigger.kind.allowsAngle() &&
-        !(trigger.kind.isArmedDrag && trigger.fireOnHold)
-    ) {
-        1
-    } else {
-        0
-    }
-    return 2 + fireOnHold + angle
-}
-
 @Composable
-private fun TriggerActionRows(
+private fun LunoGroupScope.TriggerActionRows(
     trigger: GlobalGestureTrigger,
     onClick: (Int, String) -> Unit,
 ) {
     val directional = trigger.kind.isDirectional ||
         (trigger.kind.isArmedDrag && !trigger.fireOnHold)
     if (!directional) {
-        LunoSettingsRow(
+        row(
             title = stringResource(R.string.gesture_global_trigger_actions),
             subtitle = trigger.action.actionTextCompose(),
             onClick = { onClick(0, "") },
-            shape = segmentedShape(0, 1),
         )
         return
     }
@@ -635,13 +626,15 @@ private fun TriggerActionRows(
     slots.fastForEach { slot ->
         val center = trigger.angle.slotCenterDegrees(slot)
         val label = directionLabel(center, trigger.angle.count)
-        SideGestureSettings(
-            onClick = { onClick(slot, label) },
-            centerDegrees = center,
-            count = trigger.angle.count,
-            subtitle = trigger.directionActions.actionBy(slot).actionTextCompose(),
-            shape = segmentedShape(slots.indexOf(slot), slots.size),
-        )
+        item { shape ->
+            SideGestureSettings(
+                onClick = { onClick(slot, label) },
+                centerDegrees = center,
+                count = trigger.angle.count,
+                subtitle = trigger.directionActions.actionBy(slot).actionTextCompose(),
+                shape = shape,
+            )
+        }
     }
 }
 
@@ -673,38 +666,35 @@ private fun ZoneBoundsGroup(
     onToggleAdjust: () -> Unit,
     onChange: (ZoneBounds) -> Unit,
 ) {
-    LunoGroup(title = stringResource(R.string.gesture_global_zone_bounds)) {
-        LunoSettingsRow(
+    group(title = stringResource(R.string.gesture_global_zone_bounds)) {
+        row(
             title = stringResource(R.string.gesture_global_zone_adjust),
             subtitle = stringResource(R.string.gesture_global_zone_adjust_hint),
             onClick = onToggleAdjust,
-            shape = segmentedShape(0, 5),
         )
         // 拖动中只改本地草稿，松手才落盘；否则每一帧都写 DataStore 并回灌配置流。
         var draft by remember(bounds) { mutableStateOf(bounds) }
         val maxX = (1f - draft.width).coerceAtLeast(0f)
         val maxY = (1f - draft.height).coerceAtLeast(0f)
-        LunoTextSlider(
+        sliderRow(
             value = draft.x.coerceIn(0f, maxX),
             onValueChange = { draft = draft.copy(x = it) },
             onValueChangeFinished = { onChange(draft) },
             text = stringResource(R.string.gesture_global_zone_x),
             valueDisplay = { "${(it * 100).roundToInt()}%" },
             valueRange = 0f..maxX,
-            shape = segmentedShape(1, 5),
             enabled = !adjusting,
         )
-        LunoTextSlider(
+        sliderRow(
             value = draft.y.coerceIn(0f, maxY),
             onValueChange = { draft = draft.copy(y = it) },
             onValueChangeFinished = { onChange(draft) },
             text = stringResource(R.string.gesture_global_zone_y),
             valueDisplay = { "${(it * 100).roundToInt()}%" },
             valueRange = 0f..maxY,
-            shape = segmentedShape(2, 5),
             enabled = !adjusting,
         )
-        LunoTextSlider(
+        sliderRow(
             value = draft.width,
             onValueChange = { width ->
                 val next = width.coerceIn(MinZoneSize, 1f)
@@ -717,10 +707,9 @@ private fun ZoneBoundsGroup(
             text = stringResource(R.string.gesture_global_zone_width),
             valueDisplay = { "${(it * 100).roundToInt()}%" },
             valueRange = MinZoneSize..1f,
-            shape = segmentedShape(3, 5),
             enabled = !adjusting,
         )
-        LunoTextSlider(
+        sliderRow(
             value = draft.height,
             onValueChange = { height ->
                 val next = height.coerceIn(MinZoneSize, 1f)
@@ -733,7 +722,6 @@ private fun ZoneBoundsGroup(
             text = stringResource(R.string.gesture_global_zone_height),
             valueDisplay = { "${(it * 100).roundToInt()}%" },
             valueRange = MinZoneSize..1f,
-            shape = segmentedShape(4, 5),
             enabled = !adjusting,
         )
     }
@@ -919,15 +907,14 @@ private fun AddTriggerSheet(
                 .padding(bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
-            LunoGroup(title = stringResource(R.string.gesture_global_trigger_kind)) {
-                GlobalGestureKind.entries.forEachIndexed { index, kind ->
-                    LunoSelectableRow(
+            group(title = stringResource(R.string.gesture_global_trigger_kind)) {
+                GlobalGestureKind.entries.forEach { kind ->
+                    selectableRow(
                         title = kindLabel(kind),
                         selected = false,
                         singleSelect = true,
                         // 点选即建：手指数用 create() 的形态默认值，编辑页「触发行为」里再改。
                         onSelectedChange = { onCreate(kind) },
-                        shape = segmentedShape(index, GlobalGestureKind.entries.size),
                     )
                 }
             }
@@ -943,14 +930,13 @@ private fun TriggerFingersSheet(
 ) {
     val fingers = (1..3).filter { trigger.kind.allowsFingers(it) }
     LunoSheet(onDismissRequest = onDismissRequest) {
-        LunoGroup(title = stringResource(R.string.gesture_global_trigger_fingers)) {
-            fingers.forEachIndexed { index, count ->
-                LunoSelectableRow(
+        group(title = stringResource(R.string.gesture_global_trigger_fingers)) {
+            fingers.forEach { count ->
+                selectableRow(
                     title = stringResource(R.string.gesture_global_trigger_fingers_value, count),
                     selected = trigger.fingers == count,
                     singleSelect = true,
                     onSelectedChange = { onSelect(count) },
-                    shape = segmentedShape(index, fingers.size),
                 )
             }
         }

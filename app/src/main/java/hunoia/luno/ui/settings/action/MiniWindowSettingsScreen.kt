@@ -14,11 +14,8 @@ import hunoia.luno.config.model.miniWindowSettings
 import hunoia.luno.config.model.withMiniWindowSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import kotlinx.coroutines.launch
 
 /** 小窗设置列表：跟随触发位置 + 三个边距（当前朝向）、固定位置与大小入口。 */
@@ -42,8 +39,8 @@ fun MiniWindowSettingsScreen(
     ) {
         column {
             block {
-                LunoGroup(title = stringResource(R.string.mini_window_settings_group)) {
-                    LunoSwitchRow(
+                group(title = stringResource(R.string.mini_window_settings_group)) {
+                    switchRow(
                         title = stringResource(R.string.mini_window_follow_trigger),
                         subtitle = stringResource(R.string.mini_window_follow_trigger_hint),
                         checked = settings.followTrigger,
@@ -56,12 +53,10 @@ fun MiniWindowSettingsScreen(
                                 }
                             }
                         },
-                        shape = segmentedShape(0, 4),
                     )
                     SurfacePlacementSliders(
                         placement = settings.placement(landscape),
                         enabled = settings.followTrigger,
-                        shapeAt = { index -> segmentedShape(index + 1, 4) },
                         onCommit = { next ->
                             scope.launch {
                                 TuneConfig.updateAdvanced { current ->

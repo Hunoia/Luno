@@ -23,19 +23,14 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.defaults.GestureSettingsDefaults
 import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.gesture.R
-import hunoia.luno.ui.component.input.LunoTextSlider
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import kotlin.math.roundToInt
 
 /** 样式项数量：6 个滑杆 + 3 个边距滑杆 + 1 个振动开关。 */
-private const val STYLE_ITEM_COUNT = 10
-
 /**
  * 动作面板样式与手感：图标大小 / 图标间距 / 弧线铺开程度 / 最大角度 / 长按判定时间 / 屏幕边距。
  * 全局一份，在动作设置里改。内容可滚动（边距项加进来后已超过一屏高度）。
@@ -70,8 +65,8 @@ fun ActionPanelStyleConfigContent(
             .padding(top = PageGutter, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
-        LunoGroup {
-            LunoTextSlider(
+        group {
+            sliderRow(
                 value = itemSizeDp,
                 onValueChange = { itemSizeDp = it },
                 onValueChangeFinished = {
@@ -80,9 +75,8 @@ fun ActionPanelStyleConfigContent(
                 text = stringResource(R.string.action_panel_item_size),
                 valueDisplay = { "${it.roundToInt()}dp" },
                 valueRange = 40f..64f,
-                shape = segmentedShape(0, STYLE_ITEM_COUNT),
             )
-            LunoTextSlider(
+            sliderRow(
                 value = appIconScale,
                 onValueChange = { appIconScale = it },
                 onValueChangeFinished = {
@@ -91,9 +85,8 @@ fun ActionPanelStyleConfigContent(
                 text = stringResource(R.string.action_panel_app_icon_size),
                 valueDisplay = { "${(it * 100).roundToInt()}%" },
                 valueRange = 0.6f..1.2f,
-                shape = segmentedShape(1, STYLE_ITEM_COUNT),
             )
-            LunoTextSlider(
+            sliderRow(
                 value = itemGapDp,
                 onValueChange = { itemGapDp = it },
                 onValueChangeFinished = {
@@ -102,9 +95,8 @@ fun ActionPanelStyleConfigContent(
                 text = stringResource(R.string.action_panel_item_gap),
                 valueDisplay = { "${it.roundToInt()}dp" },
                 valueRange = 0f..24f,
-                shape = segmentedShape(2, STYLE_ITEM_COUNT),
             )
-            LunoTextSlider(
+            sliderRow(
                 value = spreadSpacing,
                 onValueChange = { spreadSpacing = it },
                 onValueChangeFinished = {
@@ -113,9 +105,8 @@ fun ActionPanelStyleConfigContent(
                 text = stringResource(R.string.action_panel_spread_spacing),
                 valueDisplay = { "${(it * 100).roundToInt()}%" },
                 valueRange = 0.85f..1.35f,
-                shape = segmentedShape(3, STYLE_ITEM_COUNT),
             )
-            LunoTextSlider(
+            sliderRow(
                 value = maxAngleDegrees,
                 onValueChange = { maxAngleDegrees = it },
                 onValueChangeFinished = {
@@ -124,16 +115,14 @@ fun ActionPanelStyleConfigContent(
                 text = stringResource(R.string.action_panel_max_angle),
                 valueDisplay = { "${it.roundToInt()}°" },
                 valueRange = 90f..360f,
-                shape = segmentedShape(4, STYLE_ITEM_COUNT),
             )
             // 扇菜单离屏幕左右 / 上下的最小边距，与网格面板、快捷启动同一套滑杆。
             SurfacePlacementSliders(
                 placement = style.placement,
-                shapeAt = { index -> segmentedShape(5 + index, STYLE_ITEM_COUNT) },
                 onCommit = { next -> onStyleChanged(style.copy(placement = next)) },
             )
             // 长按判定：按住多久算长按（也是「长按变体是面板时无需抬手」的点火时间）。
-            LunoTextSlider(
+            sliderRow(
                 value = longPressMs,
                 onValueChange = { longPressMs = it },
                 onValueChangeFinished = {
@@ -147,14 +136,12 @@ fun ActionPanelStyleConfigContent(
                 text = stringResource(R.string.action_panel_long_press),
                 valueDisplay = { "${it.roundToInt()}ms" },
                 valueRange = GestureSettingsDefaults.MinActionPanelLongPressMs.toFloat()..GestureSettingsDefaults.MaxActionPanelLongPressMs.toFloat(),
-                shape = segmentedShape(8, STYLE_ITEM_COUNT),
             )
-            LunoSwitchRow(
+            switchRow(
                 icon = Icons.Default.Vibration,
                 title = stringResource(R.string.action_panel_vibration),
                 checked = actionPanelVibrate,
                 onCheckedChange = onActionPanelVibrateChanged,
-                shape = segmentedShape(9, STYLE_ITEM_COUNT),
             )
         }
     }

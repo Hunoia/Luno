@@ -19,11 +19,7 @@ import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.SegmentedRows
-import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.launch
@@ -104,44 +100,35 @@ fun AlertSettingsScreen(
         list {
             lazy {
                 item(key = "alert") {
-                    val rows = segmentedRows {
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.float_ball_capsule_alert_enabled),
-                                subtitle = stringResource(R.string.float_ball_capsule_alert_enabled_subtitle),
-                                checked = alert.enabled,
-                                shape = shape,
-                                onCheckedChange = { checked ->
-                                    editor.update { it.copy(enabled = checked) }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            LunoSettingsRow(
-                                title = stringResource(R.string.float_ball_alert_preset),
-                                subtitle = when {
-                                    selected != null -> selected.displayName()
+                    group(title = stringResource(R.string.float_ball_alert_basic_group)) {
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_alert_enabled),
+                            subtitle = stringResource(R.string.float_ball_capsule_alert_enabled_subtitle),
+                            checked = alert.enabled,
+                            onCheckedChange = { checked ->
+                                editor.update { it.copy(enabled = checked) }
+                            },
+                        )
+                        row(
+                            title = stringResource(R.string.float_ball_alert_preset),
+                            subtitle = when {
+                                selected != null -> selected.displayName()
 
-                                    alert.presetId == null ->
-                                        stringResource(R.string.float_ball_alert_preset_none)
+                                alert.presetId == null ->
+                                    stringResource(R.string.float_ball_alert_preset_none)
 
-                                    else -> stringResource(R.string.float_ball_alert_preset_missing)
-                                },
-                                shape = shape,
-                                onClick = { showPresetSheet = true },
-                            )
-                        }
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.float_ball_alert_randomize),
-                                subtitle = stringResource(R.string.float_ball_alert_randomize_hint),
-                                checked = alert.randomize,
-                                shape = shape,
-                                onCheckedChange = { checked ->
-                                    editor.update { it.copy(randomize = checked) }
-                                },
-                            )
-                        }
+                                else -> stringResource(R.string.float_ball_alert_preset_missing)
+                            },
+                            onClick = { showPresetSheet = true },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_alert_randomize),
+                            subtitle = stringResource(R.string.float_ball_alert_randomize_hint),
+                            checked = alert.randomize,
+                            onCheckedChange = { checked ->
+                                editor.update { it.copy(randomize = checked) }
+                            },
+                        )
                         item { shape ->
                             AlertKnobSlider(
                                 label = stringResource(R.string.float_ball_alert_intensity),
@@ -167,52 +154,37 @@ fun AlertSettingsScreen(
                             )
                         }
                     }
-                    LunoGroup(title = stringResource(R.string.float_ball_alert_basic_group)) {
-                        SegmentedRows(rows)
-                    }
                 }
                 item(key = "behavior") {
-                    val rows = segmentedRows {
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.float_ball_capsule_alert_play_every),
-                                subtitle = stringResource(R.string.float_ball_capsule_alert_play_every_subtitle),
-                                checked = alert.playOnEveryNotification,
-                                shape = shape,
-                                onCheckedChange = { checked ->
-                                    editor.update { it.copy(playOnEveryNotification = checked) }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.float_ball_alert_read_text),
-                                subtitle = stringResource(R.string.float_ball_alert_read_text_subtitle),
-                                checked = alert.readNotificationText,
-                                shape = shape,
-                                onCheckedChange = { checked ->
-                                    editor.update { it.copy(readNotificationText = checked) }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            LunoSettingsRow(
-                                title = stringResource(R.string.float_ball_capsule_alert_blocklist),
-                                icon = Icons.Default.Block,
-                                subtitle = stringResource(
-                                    R.string.float_ball_capsule_alert_blocklist_count,
-                                    alert.appBlocklist.size,
-                                ),
-                                shape = shape,
-                                onClick = onNavToAlertBlocklist,
-                            )
-                        }
-                    }
-                    LunoGroup(
+                    group(
                         title = stringResource(R.string.float_ball_alert_behavior_group),
                         subtitle = stringResource(R.string.float_ball_alert_behavior_hint),
                     ) {
-                        SegmentedRows(rows)
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_alert_play_every),
+                            subtitle = stringResource(R.string.float_ball_capsule_alert_play_every_subtitle),
+                            checked = alert.playOnEveryNotification,
+                            onCheckedChange = { checked ->
+                                editor.update { it.copy(playOnEveryNotification = checked) }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_alert_read_text),
+                            subtitle = stringResource(R.string.float_ball_alert_read_text_subtitle),
+                            checked = alert.readNotificationText,
+                            onCheckedChange = { checked ->
+                                editor.update { it.copy(readNotificationText = checked) }
+                            },
+                        )
+                        row(
+                            title = stringResource(R.string.float_ball_capsule_alert_blocklist),
+                            icon = Icons.Default.Block,
+                            subtitle = stringResource(
+                                R.string.float_ball_capsule_alert_blocklist_count,
+                                alert.appBlocklist.size,
+                            ),
+                            onClick = onNavToAlertBlocklist,
+                        )
                     }
                 }
             }

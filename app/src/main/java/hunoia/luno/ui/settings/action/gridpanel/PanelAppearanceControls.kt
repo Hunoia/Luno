@@ -14,18 +14,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.config.model.GridPanelDefaults
 import hunoia.luno.config.model.PanelAppearance
-import hunoia.luno.ui.component.input.LunoTextSlider
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSwitchRow
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
@@ -33,16 +30,15 @@ import kotlin.math.roundToInt
 
 /** 面板外观滑杆：卡透明度、背景模糊、跟随触发点的三个边距。全局与单面板编辑共用。 */
 @Composable
-internal fun PanelAppearanceSliders(
+internal fun LunoGroupScope.PanelAppearanceSliders(
     appearance: PanelAppearance,
     landscape: Boolean,
-    shapeAt: (Int) -> Shape,
     onCommit: (PanelAppearance) -> Unit,
 ) {
     var draft by remember(appearance) { mutableStateOf(appearance) }
     val blurOffLabel = stringResource(R.string.grid_panel_blur_off)
 
-    LunoTextSlider(
+    sliderRow(
         value = draft.cardAlpha,
         onValueChange = { value -> draft = draft.copy(cardAlpha = value.percentStep()) },
         onValueChangeFinished = { onCommit(draft) },
@@ -50,9 +46,8 @@ internal fun PanelAppearanceSliders(
         valueDisplay = { "${(it * 100).roundToInt()}%" },
         valueRange = GridPanelDefaults.MinCardAlpha..GridPanelDefaults.MaxCardAlpha,
         steps = 0,
-        shape = shapeAt(0),
     )
-    LunoTextSlider(
+    sliderRow(
         value = draft.blurRadiusDp,
         onValueChange = { value -> draft = draft.copy(blurRadiusDp = value.roundToInt().toFloat()) },
         onValueChangeFinished = { onCommit(draft) },
@@ -60,11 +55,9 @@ internal fun PanelAppearanceSliders(
         valueDisplay = { v -> if (v <= 0f) blurOffLabel else "${v.roundToInt()}dp" },
         valueRange = GridPanelDefaults.MinBlurRadiusDp..GridPanelDefaults.MaxBlurRadiusDp,
         steps = 0,
-        shape = shapeAt(1),
     )
     SurfacePlacementSliders(
         placement = draft.placement(landscape),
-        shapeAt = { index -> shapeAt(index + 2) },
         onCommit = { next ->
             val updated = draft.withPlacement(landscape, next)
             draft = updated
@@ -78,16 +71,15 @@ internal fun PanelAppearanceSliders(
  * [appearance] 为 `null` = 跟随全局；关闭开关时调用方把当前全局值写成本面板覆盖。
  */
 @Composable
-internal fun PanelAppearanceControls(
+internal fun LunoGroupScope.PanelAppearanceControls(
     appearance: PanelAppearance?,
     global: PanelAppearance,
     landscape: Boolean,
-    shapeAt: (Int) -> Shape,
     onFollowGlobalChange: (Boolean) -> Unit,
     onCommit: (PanelAppearance) -> Unit,
 ) {
     val following = appearance == null
-    LunoSwitchRow(
+    switchRow(
         title = stringResource(R.string.panel_appearance_follow_global),
         subtitle = stringResource(
             if (following) {
@@ -98,13 +90,11 @@ internal fun PanelAppearanceControls(
         ),
         checked = following,
         onCheckedChange = onFollowGlobalChange,
-        shape = shapeAt(0),
     )
     if (appearance != null) {
         PanelAppearanceSliders(
             appearance = appearance,
             landscape = landscape,
-            shapeAt = { shapeAt(it + 1) },
             onCommit = onCommit,
         )
     }
@@ -128,11 +118,10 @@ internal fun PanelAppearanceConfigContent(
             .padding(top = PageGutter, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
-        LunoGroup {
+        group {
             PanelAppearanceSliders(
                 appearance = appearance,
                 landscape = landscape,
-                shapeAt = { index -> segmentedShape(index, 5) },
                 onCommit = onCommit,
             )
         }

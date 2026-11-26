@@ -48,7 +48,6 @@ import hunoia.luno.ui.component.actionTextCompose
 import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
@@ -159,135 +158,143 @@ fun SubGestureSettingsScreen(
                     }
 
                     item {
-                        LunoGroup(
+                        group(
                             title = stringResource(id = R.string.trigger_actions),
                         ) {
-                            ExpandableGestureActionCard(
-                                title = stringResource(id = R.string.slide_action),
-                                icon = Icons.Default.Swipe,
-                                expanded = uiState.expandedActionGroup == GestureActionGroup.Slide,
-                                onExpandedChange = { setExpandedGroup(GestureActionGroup.Slide, it) },
-                                index = 0,
-                                count = 4,
-                            ) {
-                                val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
-                                    .filterNot { it in gesture.angle.zeroWidthSlots() }
-                                slots.forEachIndexed { index, slot ->
-                                    val center = gesture.angle.slotCenterDegrees(slot)
-                                    val label = directionLabel(center, gesture.angle.count)
-                                    SideGestureSettings(
-                                        onClick = {
-                                            onNavToActionSelect(
-                                                GestureActionTarget(
-                                                    gestureButtonId = "",
-                                                    slot = slot,
-                                                    directionLabel = label,
-                                                    triggerType = GestureTriggerType.Slide,
-                                                    subGestureId = gesture.id,
-                                                ),
-                                            )
-                                        },
-                                        centerDegrees = center,
-                                        count = gesture.angle.count,
-                                        subtitle = gesture.slideActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
-                                        shape = actionContentRowShape(index, slots.size),
-                                    )
+                            item { _ ->
+                                ExpandableGestureActionCard(
+                                    title = stringResource(id = R.string.slide_action),
+                                    icon = Icons.Default.Swipe,
+                                    expanded = uiState.expandedActionGroup == GestureActionGroup.Slide,
+                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.Slide, it) },
+                                    index = 0,
+                                    count = 4,
+                                ) {
+                                    val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
+                                        .filterNot { it in gesture.angle.zeroWidthSlots() }
+                                    slots.forEachIndexed { index, slot ->
+                                        val center = gesture.angle.slotCenterDegrees(slot)
+                                        val label = directionLabel(center, gesture.angle.count)
+                                        SideGestureSettings(
+                                            onClick = {
+                                                onNavToActionSelect(
+                                                    GestureActionTarget(
+                                                        gestureButtonId = "",
+                                                        slot = slot,
+                                                        directionLabel = label,
+                                                        triggerType = GestureTriggerType.Slide,
+                                                        subGestureId = gesture.id,
+                                                    ),
+                                                )
+                                            },
+                                            centerDegrees = center,
+                                            count = gesture.angle.count,
+                                            subtitle = gesture.slideActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
+                                            shape = actionContentRowShape(index, slots.size),
+                                        )
+                                    }
                                 }
                             }
-                            ExpandableGestureActionCard(
-                                title = stringResource(id = R.string.slide_hold_action),
-                                icon = Icons.Default.Swipe,
-                                expanded = uiState.expandedActionGroup == GestureActionGroup.SlideHold,
-                                onExpandedChange = { setExpandedGroup(GestureActionGroup.SlideHold, it) },
-                                index = 1,
-                                count = 4,
-                            ) {
-                                val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
-                                    .filterNot { it in gesture.angle.zeroWidthSlots() }
-                                slots.forEachIndexed { index, slot ->
-                                    val center = gesture.angle.slotCenterDegrees(slot)
-                                    val label = directionLabel(center, gesture.angle.count)
-                                    SideGestureSettings(
-                                        onClick = {
-                                            onNavToActionSelect(
-                                                GestureActionTarget(
-                                                    gestureButtonId = "",
-                                                    slot = slot,
-                                                    directionLabel = label,
-                                                    triggerType = GestureTriggerType.SlideHold,
-                                                    subGestureId = gesture.id,
-                                                ),
-                                            )
-                                        },
-                                        centerDegrees = center,
-                                        count = gesture.angle.count,
-                                        subtitle = gesture.slideHoldActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
-                                        shape = actionContentRowShape(index, slots.size),
-                                    )
+                            item { _ ->
+                                ExpandableGestureActionCard(
+                                    title = stringResource(id = R.string.slide_hold_action),
+                                    icon = Icons.Default.Swipe,
+                                    expanded = uiState.expandedActionGroup == GestureActionGroup.SlideHold,
+                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.SlideHold, it) },
+                                    index = 1,
+                                    count = 4,
+                                ) {
+                                    val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
+                                        .filterNot { it in gesture.angle.zeroWidthSlots() }
+                                    slots.forEachIndexed { index, slot ->
+                                        val center = gesture.angle.slotCenterDegrees(slot)
+                                        val label = directionLabel(center, gesture.angle.count)
+                                        SideGestureSettings(
+                                            onClick = {
+                                                onNavToActionSelect(
+                                                    GestureActionTarget(
+                                                        gestureButtonId = "",
+                                                        slot = slot,
+                                                        directionLabel = label,
+                                                        triggerType = GestureTriggerType.SlideHold,
+                                                        subGestureId = gesture.id,
+                                                    ),
+                                                )
+                                            },
+                                            centerDegrees = center,
+                                            count = gesture.angle.count,
+                                            subtitle = gesture.slideHoldActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
+                                            shape = actionContentRowShape(index, slots.size),
+                                        )
+                                    }
                                 }
                             }
-                            ExpandableGestureActionCard(
-                                title = stringResource(id = R.string.long_slide_action),
-                                icon = Icons.Default.Gesture,
-                                expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlide,
-                                onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlide, it) },
-                                index = 2,
-                                count = 4,
-                            ) {
-                                val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
-                                    .filterNot { it in gesture.angle.zeroWidthSlots() }
-                                slots.forEachIndexed { index, slot ->
-                                    val center = gesture.angle.slotCenterDegrees(slot)
-                                    val label = directionLabel(center, gesture.angle.count)
-                                    SideGestureSettings(
-                                        onClick = {
-                                            onNavToActionSelect(
-                                                GestureActionTarget(
-                                                    gestureButtonId = "",
-                                                    slot = slot,
-                                                    directionLabel = label,
-                                                    triggerType = GestureTriggerType.LongSlide,
-                                                    subGestureId = gesture.id,
-                                                ),
-                                            )
-                                        },
-                                        centerDegrees = center,
-                                        count = gesture.angle.count,
-                                        subtitle = gesture.longSlideActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
-                                        shape = actionContentRowShape(index, slots.size),
-                                    )
+                            item { _ ->
+                                ExpandableGestureActionCard(
+                                    title = stringResource(id = R.string.long_slide_action),
+                                    icon = Icons.Default.Gesture,
+                                    expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlide,
+                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlide, it) },
+                                    index = 2,
+                                    count = 4,
+                                ) {
+                                    val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
+                                        .filterNot { it in gesture.angle.zeroWidthSlots() }
+                                    slots.forEachIndexed { index, slot ->
+                                        val center = gesture.angle.slotCenterDegrees(slot)
+                                        val label = directionLabel(center, gesture.angle.count)
+                                        SideGestureSettings(
+                                            onClick = {
+                                                onNavToActionSelect(
+                                                    GestureActionTarget(
+                                                        gestureButtonId = "",
+                                                        slot = slot,
+                                                        directionLabel = label,
+                                                        triggerType = GestureTriggerType.LongSlide,
+                                                        subGestureId = gesture.id,
+                                                    ),
+                                                )
+                                            },
+                                            centerDegrees = center,
+                                            count = gesture.angle.count,
+                                            subtitle = gesture.longSlideActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
+                                            shape = actionContentRowShape(index, slots.size),
+                                        )
+                                    }
                                 }
                             }
-                            ExpandableGestureActionCard(
-                                title = stringResource(id = R.string.long_slide_hold_action),
-                                icon = Icons.Default.Gesture,
-                                expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlideHold,
-                                onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlideHold, it) },
-                                index = 3,
-                                count = 4,
-                            ) {
-                                val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
-                                    .filterNot { it in gesture.angle.zeroWidthSlots() }
-                                slots.forEachIndexed { index, slot ->
-                                    val center = gesture.angle.slotCenterDegrees(slot)
-                                    val label = directionLabel(center, gesture.angle.count)
-                                    SideGestureSettings(
-                                        onClick = {
-                                            onNavToActionSelect(
-                                                GestureActionTarget(
-                                                    gestureButtonId = "",
-                                                    slot = slot,
-                                                    directionLabel = label,
-                                                    triggerType = GestureTriggerType.LongSlideHold,
-                                                    subGestureId = gesture.id,
-                                                ),
-                                            )
-                                        },
-                                        centerDegrees = center,
-                                        count = gesture.angle.count,
-                                        subtitle = gesture.longSlideHoldActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
-                                        shape = actionContentRowShape(index, slots.size),
-                                    )
+                            item { _ ->
+                                ExpandableGestureActionCard(
+                                    title = stringResource(id = R.string.long_slide_hold_action),
+                                    icon = Icons.Default.Gesture,
+                                    expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlideHold,
+                                    onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlideHold, it) },
+                                    index = 3,
+                                    count = 4,
+                                ) {
+                                    val slots = DirectionLabels.clockwiseSlots(gesture.angle.boundaries)
+                                        .filterNot { it in gesture.angle.zeroWidthSlots() }
+                                    slots.forEachIndexed { index, slot ->
+                                        val center = gesture.angle.slotCenterDegrees(slot)
+                                        val label = directionLabel(center, gesture.angle.count)
+                                        SideGestureSettings(
+                                            onClick = {
+                                                onNavToActionSelect(
+                                                    GestureActionTarget(
+                                                        gestureButtonId = "",
+                                                        slot = slot,
+                                                        directionLabel = label,
+                                                        triggerType = GestureTriggerType.LongSlideHold,
+                                                        subGestureId = gesture.id,
+                                                    ),
+                                                )
+                                            },
+                                            centerDegrees = center,
+                                            count = gesture.angle.count,
+                                            subtitle = gesture.longSlideHoldActionFor(slot).actionTextCompose().ifEmpty { stringResource(id = hunoia.luno.actions.R.string.action_none) },
+                                            shape = actionContentRowShape(index, slots.size),
+                                        )
+                                    }
                                 }
                             }
                         }

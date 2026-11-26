@@ -22,9 +22,7 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumn
 import hunoia.luno.ui.component.page.LunoPageList
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.group
 
 /** 面板列表屏的一行：[id] 进编辑页，[title]/[subtitle] 展示。 */
 data class PanelListRow(
@@ -127,14 +125,13 @@ fun PanelListScreen(
                 sections.forEachIndexed { sectionIndex, section ->
                     if (section.rows.isNotEmpty()) {
                         item(key = "section-$sectionIndex") {
-                            LunoGroup(title = section.title) {
-                                section.rows.forEachIndexed { rowIndex, row ->
-                                    LunoSettingsRow(
+                            group(title = section.title) {
+                                section.rows.forEach { row ->
+                                    row(
                                         icon = row.icon ?: section.icon,
                                         textIcon = row.textIcon,
                                         title = row.title,
                                         subtitle = row.subtitle,
-                                        shape = segmentedShape(rowIndex, section.rows.size),
                                         onClick = { onEditPanel(sectionIndex, row) },
                                     )
                                 }

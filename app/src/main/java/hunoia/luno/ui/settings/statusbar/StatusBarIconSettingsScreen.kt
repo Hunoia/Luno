@@ -33,11 +33,7 @@ import hunoia.luno.domain.system.StatusBarIconHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -149,52 +145,44 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                     )
                 }
             }
-            block {
-                LunoGroup(
-                    title = stringResource(R.string.status_bar_icons_common_group),
-                    subtitle = stringResource(R.string.status_bar_icons_scope_hint),
-                ) {
-                    common.forEachIndexed { index, slot ->
-                        LunoSwitchRow(
+            group(
+                title = stringResource(R.string.status_bar_icons_common_group),
+                subtitle = stringResource(R.string.status_bar_icons_scope_hint),
+            ) {
+                common.forEach { slot ->
+                    switchRow(
+                        title = stringResource(slot.labelRes),
+                        subtitle = slot.hintRes?.let { stringResource(it) }.orEmpty(),
+                        checked = slot.key in state.hidden,
+                        enabled = state.canWrite,
+                        onCheckedChange = { hidden -> toggle(slot.key, hidden) },
+                    )
+                }
+            }
+            group(title = stringResource(R.string.status_bar_icons_more_group)) {
+                row(
+                    icon = Icons.Default.Tune,
+                    title = stringResource(R.string.status_bar_icons_more_entry),
+                    subtitle = stringResource(R.string.status_bar_icons_more_entry_hint),
+                    onClick = { showMore = !showMore },
+                    trailing = {
+                        Icon(
+                            imageVector = if (showMore) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(RowIconSize),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                if (showMore) {
+                    more.forEach { slot ->
+                        switchRow(
                             title = stringResource(slot.labelRes),
                             subtitle = slot.hintRes?.let { stringResource(it) }.orEmpty(),
                             checked = slot.key in state.hidden,
                             enabled = state.canWrite,
                             onCheckedChange = { hidden -> toggle(slot.key, hidden) },
-                            shape = segmentedShape(index, common.size),
                         )
-                    }
-                }
-            }
-            block {
-                LunoGroup(title = stringResource(R.string.status_bar_icons_more_group)) {
-                    val rowCount = if (showMore) more.size + 1 else 1
-                    LunoSettingsRow(
-                        icon = Icons.Default.Tune,
-                        title = stringResource(R.string.status_bar_icons_more_entry),
-                        subtitle = stringResource(R.string.status_bar_icons_more_entry_hint),
-                        shape = segmentedShape(0, rowCount),
-                        onClick = { showMore = !showMore },
-                        trailing = {
-                            Icon(
-                                imageVector = if (showMore) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                                contentDescription = null,
-                                modifier = Modifier.size(RowIconSize),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                    )
-                    if (showMore) {
-                        more.forEachIndexed { index, slot ->
-                            LunoSwitchRow(
-                                title = stringResource(slot.labelRes),
-                                subtitle = slot.hintRes?.let { stringResource(it) }.orEmpty(),
-                                checked = slot.key in state.hidden,
-                                enabled = state.canWrite,
-                                onCheckedChange = { hidden -> toggle(slot.key, hidden) },
-                                shape = segmentedShape(index + 1, rowCount),
-                            )
-                        }
                     }
                 }
             }

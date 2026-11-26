@@ -5,14 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.SurfacePlacement
 import hunoia.luno.config.model.SurfacePlacementDefaults
 import hunoia.luno.config.model.placementStep
 import hunoia.luno.design.R
-import hunoia.luno.ui.component.input.LunoTextSlider
-import hunoia.luno.ui.theme.LargeShape
 import kotlin.math.roundToInt
 
 /**
@@ -25,17 +22,16 @@ import kotlin.math.roundToInt
  * - [onCommit]：松手时回调，由调用方落盘。
  */
 @Composable
-fun SurfacePlacementSliders(
+fun LunoGroupScope.SurfacePlacementSliders(
     placement: SurfacePlacement,
     onCommit: (SurfacePlacement) -> Unit,
     enabled: Boolean = true,
-    shapeAt: (Int) -> Shape = { LargeShape },
     onPreview: (SurfacePlacement) -> Unit = {},
 ) {
     var draft by remember(placement) { mutableStateOf(placement) }
     val range = SurfacePlacementDefaults.MinMarginDp..SurfacePlacementDefaults.MaxMarginDp
 
-    LunoTextSlider(
+    sliderRow(
         value = draft.sideMarginDp,
         onValueChange = { value ->
             draft = draft.copy(sideMarginDp = value.placementStep())
@@ -46,10 +42,9 @@ fun SurfacePlacementSliders(
         valueDisplay = { "${it.roundToInt()}dp" },
         valueRange = range,
         steps = 0,
-        shape = shapeAt(0),
         enabled = enabled,
     )
-    LunoTextSlider(
+    sliderRow(
         value = draft.topGapDp,
         onValueChange = { value ->
             draft = draft.copy(topGapDp = value.placementStep())
@@ -60,10 +55,9 @@ fun SurfacePlacementSliders(
         valueDisplay = { "${it.roundToInt()}dp" },
         valueRange = range,
         steps = 0,
-        shape = shapeAt(1),
         enabled = enabled,
     )
-    LunoTextSlider(
+    sliderRow(
         value = draft.bottomGapDp,
         onValueChange = { value ->
             draft = draft.copy(bottomGapDp = value.placementStep())
@@ -74,7 +68,6 @@ fun SurfacePlacementSliders(
         valueDisplay = { "${it.roundToInt()}dp" },
         valueRange = range,
         steps = 0,
-        shape = shapeAt(2),
         enabled = enabled,
     )
 }
