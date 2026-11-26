@@ -8,20 +8,21 @@ import android.util.Log
  *
  * 顺序与 android.util.Log 的优先级一致，比较时直接用 [priority]。
  */
-enum class LogLevel(val priority: Int) {
+enum class LogLevel(
+    val priority: Int,
+) {
     VERBOSE(Log.VERBOSE),
     DEBUG(Log.DEBUG),
     INFO(Log.INFO),
     WARN(Log.WARN),
-    ERROR(Log.ERROR);
+    ERROR(Log.ERROR),
+    ;
 
     companion object {
         val DEFAULT: LogLevel = INFO
 
-        fun fromName(name: String?): LogLevel =
-            fromNameOrNull(name) ?: DEFAULT
+        fun fromName(name: String?): LogLevel = fromNameOrNull(name) ?: DEFAULT
 
-        fun fromNameOrNull(name: String?): LogLevel? =
-            entries.firstOrNull { it.name == name?.trim() }
+        fun fromNameOrNull(name: String?): LogLevel? = entries.firstOrNull { it.name == name?.trim() }
     }
 }

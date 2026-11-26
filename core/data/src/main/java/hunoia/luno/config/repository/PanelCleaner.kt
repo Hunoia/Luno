@@ -22,7 +22,6 @@ import hunoia.luno.core.domain.gridPanelId
  * IO 层只负责读快照 + 写回三个域。
  */
 object PanelCleaner {
-
     /** 引用该面板的处数（面板项含变体 + 触钮/子手势/全局手势槽 + 悬浮球）：删前提示用。 */
     suspend fun countPanelReferences(panelId: String): Int = PanelReferences.count(
         panelId = panelId,
@@ -39,21 +38,30 @@ object PanelCleaner {
         ConfigProvider.updateGlobalGesture { settings -> clean(settings, deletedId) }
     }
 
-    fun clean(settings: ActionSettings, deletedId: String): ActionSettings {
+    fun clean(
+        settings: ActionSettings,
+        deletedId: String,
+    ): ActionSettings {
         val shouldRemove = panelMatcher(deletedId)
         return settings.copy(
-            actionPanels = settings.actionPanels.copy(
-                panels = settings.actionPanels.panels.map { panel ->
+            actionPanels =
+            settings.actionPanels.copy(
+                panels =
+                settings.actionPanels.panels.map { panel ->
                     panel.copy(items = panel.items.mapNotNull { it.cleanOne(shouldRemove) })
                 },
             ),
-            actionGridPanels = settings.actionGridPanels.copy(
-                panels = settings.actionGridPanels.panels.map { panel ->
+            actionGridPanels =
+            settings.actionGridPanels.copy(
+                panels =
+                settings.actionGridPanels.panels.map { panel ->
                     panel.copy(
-                        portrait = panel.portrait.copy(
+                        portrait =
+                        panel.portrait.copy(
                             items = panel.portrait.items.cleanPanelItems(shouldRemove),
                         ),
-                        landscape = panel.landscape.copy(
+                        landscape =
+                        panel.landscape.copy(
                             items = panel.landscape.items.cleanPanelItems(shouldRemove),
                         ),
                     )
@@ -61,26 +69,35 @@ object PanelCleaner {
             ),
             // 底栏成员也是面板引用：不摘掉就是一个点了没反应的 tab。
             panelDock = settings.panelDock.withoutMember(deletedId),
-            floatBall = settings.floatBall.copy(
+            floatBall =
+            settings.floatBall.copy(
                 tapAction = settings.floatBall.tapAction.cleanOne(shouldRemove),
             ),
         )
     }
 
-    fun clean(buttons: List<GestureButton>, deletedId: String): List<GestureButton> {
+    fun clean(
+        buttons: List<GestureButton>,
+        deletedId: String,
+    ): List<GestureButton> {
         val shouldRemove = panelMatcher(deletedId)
         return buttons.map { it.cleanActions(shouldRemove) }
     }
 
-    fun clean(settings: SubGestureSettings, deletedId: String): SubGestureSettings {
+    fun clean(
+        settings: SubGestureSettings,
+        deletedId: String,
+    ): SubGestureSettings {
         val shouldRemove = panelMatcher(deletedId)
         return settings.copy(
             subGestures = settings.subGestures.map { it.cleanActions(shouldRemove) },
         )
     }
 
-    fun clean(settings: GlobalGestureSettings, deletedId: String): GlobalGestureSettings =
-        settings.cleanActions(panelMatcher(deletedId))
+    fun clean(
+        settings: GlobalGestureSettings,
+        deletedId: String,
+    ): GlobalGestureSettings = settings.cleanActions(panelMatcher(deletedId))
 
     private fun panelMatcher(deletedId: String): (StoredAction) -> Boolean = { action ->
         action.actionPanelId() == deletedId || action.gridPanelId() == deletedId

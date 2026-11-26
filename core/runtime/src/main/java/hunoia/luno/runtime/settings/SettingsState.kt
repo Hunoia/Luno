@@ -1,6 +1,5 @@
 package hunoia.luno.runtime.settings
 
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.GestureButton
@@ -8,6 +7,7 @@ import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.GlobalGestureSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.SubGestureSettings
+import hunoia.luno.core.domain.ActionLibrarySettings
 
 data class SettingsState(
     val initialSettings: InitialSettings = InitialSettings(),

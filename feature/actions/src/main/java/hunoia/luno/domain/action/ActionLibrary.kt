@@ -1,8 +1,8 @@
 package hunoia.luno.domain.action
 
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.repository.LibraryCleaner
+import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.coroutines.flow.Flow
 
 /** 动作库域门面（ui 层唯一入口）。 */
@@ -15,8 +15,7 @@ object ActionLibrary {
 
     suspend fun getSettings(): ActionLibrarySettings = ConfigProvider.getActionLibrarySettings()
 
-    suspend fun updateSettings(transform: suspend (ActionLibrarySettings) -> ActionLibrarySettings) =
-        ConfigProvider.updateActionLibrarySettings(transform)
+    suspend fun updateSettings(transform: suspend (ActionLibrarySettings) -> ActionLibrarySettings) = ConfigProvider.updateActionLibrarySettings(transform)
 
     /**
      * 删除库条目：按钮/子手势里指向该条目的动作清掉，最后删条目本身。

@@ -24,7 +24,7 @@ fun LunoColumn(
     contentPadding: Dp = PageGutter,
     bottomPadding: Dp = ContentBottom,
     topPadding: Dp = 0.dp,
-    content: @Composable ColumnScope.() -> Unit
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -34,7 +34,6 @@ fun LunoColumn(
             .padding(bottom = bottomPadding),
         verticalArrangement = verticalArrangement,
         horizontalAlignment = horizontalAlignment,
-        content = content
+        content = content,
     )
 }
-

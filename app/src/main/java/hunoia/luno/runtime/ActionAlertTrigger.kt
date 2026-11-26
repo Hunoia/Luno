@@ -15,7 +15,6 @@ import hunoia.luno.runtime.floatball.FloatBallCommand
  * 动作照常算成功，附加反馈不改变落定语义。
  */
 internal object ActionAlertTrigger {
-
     fun observe(settlement: ExecuteSettlement) {
         if (!settlement.succeeded) return
         val stored = settlement.request.stored

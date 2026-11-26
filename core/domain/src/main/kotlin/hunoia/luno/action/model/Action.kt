@@ -33,6 +33,7 @@ sealed interface Action {
     ) : Action {
         override val typeId: String = hunoia.luno.core.domain.AppLaunchAction.TYPE_ID
     }
+
     /** 冻结一键名单：对名单内全部应用置 DISABLED_USER。 */
     data object FreezeOneKey : Action {
         override val typeId: String = "app.freezeOneKey"
@@ -50,10 +51,12 @@ sealed interface Action {
     ) : Action {
         override val typeId: String = "app.details"
     }
+
     /** 弹出当前应用：小窗尺寸/位置一律用全局小窗设置（动作设置→小窗）。 */
     data object Popup : Action {
         override val typeId: String = "app.popup"
     }
+
     /**
      * 迷你小窗当前应用：走 MIUI 私有事务挂成系统迷你浮窗，与小窗（freeform）相互独立。
      * 位置与是否互换用动作设置→小窗里的「迷你小窗」分组。
@@ -73,6 +76,7 @@ sealed interface Action {
     ) : Action {
         override val typeId: String = "intent.openUrl"
     }
+
     /**
      * 分享文本：用户从选择页直接选时无参数，执行期读当前剪贴板；
      * 搜索的「分享」打开方式会把查询结果写进 [text]，两条来源共用同一 typeId。
@@ -94,10 +98,12 @@ sealed interface Action {
     data class Volume(val stream: AudioStream, val direction: VolumeDirection) : Action {
         override val typeId: String = "system.volume"
     }
+
     /** 剪贴板随机名称；密码长度等全局配置在动作设置的密码生成里。 */
     data object ClipboardRandomName : Action {
         override val typeId: String = "system.clipboardRandomName"
     }
+
     /** 调起系统语音识别弹窗，优先写入当前输入框，失败后写入剪贴板。 */
     data object SpeechRecognize : Action {
         override val typeId: String = "system.speechRecognize"
@@ -117,10 +123,12 @@ sealed interface Action {
     data object Flashlight : Action {
         override val typeId: String = "system.flashlight"
     }
+
     /** 系统快捷开关：一次执行翻转 [kind] 的当前状态（读状态 → 取反 → 写入 → 读回确认）。 */
     data class QuickToggle(val kind: QuickToggleKind) : Action {
         override val typeId: String = "system.toggle"
     }
+
     // Accessibility
     data object Back : Action {
         override val typeId: String = "accessibility.back"
@@ -131,6 +139,7 @@ sealed interface Action {
     data object Recents : Action {
         override val typeId: String = "accessibility.recents"
     }
+
     /** 点击当前触点位置：注入前先隐藏触钮，点完再恢复。 */
     data object Tap : Action {
         override val typeId: String = "accessibility.tap"
@@ -165,10 +174,12 @@ sealed interface Action {
     data object ImageEdit : Action {
         override val typeId: String = "image.edit"
     }
+
     /** 拍照识别：直接调系统相机，拍完进 OCR 结果页框选识别，不依赖无障碍。 */
     data object PhotoRecognize : Action {
         override val typeId: String = "image.recognize"
     }
+
     /** 从相册选图：系统相册选图，再框选区域 OCR（结果页内完成），不依赖无障碍。 */
     data object ImageRecognizeGallery : Action {
         override val typeId: String = "image.recognizeGallery"
@@ -205,6 +216,7 @@ sealed interface Action {
     data object SubGesture : Action {
         override val typeId: String = "internal.subGesture"
     }
+
     /** 网格面板：触点附近弹出网格快捷中心（panelId 引用全局具名面板，见 GridPanel）。 */
     data class GridPanel(val panelId: String) : Action {
         override val typeId: String = "internal.gridPanel"
@@ -212,6 +224,7 @@ sealed interface Action {
     data object QuickSearch : Action {
         override val typeId: String = "internal.quickSearch"
     }
+
     /**
      * 临时隐藏触发本次动作的触钮。
      *
@@ -221,6 +234,7 @@ sealed interface Action {
     data object HideTriggerButton : Action {
         override val typeId: String = "internal.hideTriggerButton"
     }
+
     /**
      * 界面级临时隐藏悬浮球（toggle）：再次触发立即恢复；前台离开触发时的应用或锁屏
      * 即自动恢复，返回同一应用不会重新隐藏。只作用球本体，不动通知 / 结果胶囊。
@@ -235,10 +249,12 @@ sealed interface Action {
     ) : Action {
         override val typeId: String = "internal.volumeScrub"
     }
+
     /** 指针：开启光标模式，拖动定位、松手在光标处点击。无参数，设置在 GestureSettings.Pointer。 */
     data object Pointer : Action {
         override val typeId: String = "internal.pointer"
     }
+
     /**
      * 最近应用滚动选择器：全屏滚轮列出最近应用，滑动预览、点选启动、点空白/返回取消。
      * 触发方式（按住/抬手）由手势类型自动决定（与 volumeScrub 同构）；
@@ -254,6 +270,7 @@ sealed interface Action {
     ) : Action {
         override val typeId: String = "internal.recentsPicker"
     }
+
     /** 上一个应用：切换到最近访问的非黑名单应用，黑名单在动作设置全局配置。 */
     data object PreviousApp : Action {
         override val typeId: String = "internal.previousApp"

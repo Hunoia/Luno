@@ -183,5 +183,4 @@ private fun EdgeBarLabel(
 }
 
 /** 绝对定位（px）：动作条按屏幕像素算几何，这里只做一次换算。 */
-private fun Modifier.offsetPx(x: Float, y: Float): Modifier =
-    this.then(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) })
+private fun Modifier.offsetPx(x: Float, y: Float): Modifier = this.then(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) })

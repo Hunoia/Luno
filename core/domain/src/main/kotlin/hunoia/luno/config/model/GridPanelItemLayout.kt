@@ -8,7 +8,6 @@ package hunoia.luno.config.model
  * 所有项一起返回新坐标。推不动（出界 / 轮数上限）返回 null，调用方保持上一个有效目标。
  */
 object GridPanelItemLayout {
-
     /** 首个能放下 [spanX] × [spanY] 的格子，按行优先。放不下返回 null。 */
     fun firstFreeSlot(
         items: List<GridPanelItem>,
@@ -37,10 +36,8 @@ object GridPanelItemLayout {
         spanX: Int,
         spanY: Int,
         ignoreId: String? = null,
-    ): Boolean {
-        return items.none { item ->
-            item.id != ignoreId && item.overlaps(x, y, spanX, spanY)
-        }
+    ): Boolean = items.none { item ->
+        item.id != ignoreId && item.overlaps(x, y, spanX, spanY)
     }
 
     private enum class Dir { LEFT, RIGHT, UP, DOWN }
@@ -71,20 +68,26 @@ object GridPanelItemLayout {
         val ordered = items.sortedWith(compareBy({ it.y }, { it.x })).map { it.id }
         val spanW = items.associate { it.id to it.spanX }
         val spanH = items.associate { it.id to it.spanY }
-        val pos = HashMap<String, Pair<Int, Int>>().apply {
-            items.forEach { put(it.id, it.x to it.y) }
-            put(movingId, tx to ty)
-        }
+        val pos =
+            HashMap<String, Pair<Int, Int>>().apply {
+                items.forEach { put(it.id, it.x to it.y) }
+                put(movingId, tx to ty)
+            }
         val pushed = mutableSetOf(movingId)
 
-        fun collides(id: String, x: Int, y: Int): Boolean = ids.any { other ->
-            other != id && run {
-                val oy = pos[other]!!
+        fun collides(
+            id: String,
+            x: Int,
+            y: Int,
+        ): Boolean = ids.any { other ->
+            other != id &&
+                run {
+                    val oy = pos[other]!!
                     val ospW = spanW.getValue(other)
-                val ospH = spanH.getValue(other)
-                x < oy.first + ospW && oy.first < x + spanW.getValue(id) &&
-                    y < oy.second + ospH && oy.second < y + spanH.getValue(id)
-            }
+                    val ospH = spanH.getValue(other)
+                    x < oy.first + ospW && oy.first < x + spanW.getValue(id) &&
+                        y < oy.second + ospH && oy.second < y + spanH.getValue(id)
+                }
         }
 
         var loops = 0
@@ -98,25 +101,45 @@ object GridPanelItemLayout {
                     val bId = ordered[j]
                     val pa = pos.getValue(aId)
                     val pb = pos.getValue(bId)
-                    val aW = spanW.getValue(aId); val aH = spanH.getValue(aId)
-                    val bW = spanW.getValue(bId); val bH = spanH.getValue(bId)
-                    val overlaps = pa.first < pb.first + bW && pb.first < pa.first + aW &&
-                        pa.second < pb.second + bH && pb.second < pa.second + aH
+                    val aW = spanW.getValue(aId)
+                    val aH = spanH.getValue(aId)
+                    val bW = spanW.getValue(bId)
+                    val bH = spanH.getValue(bId)
+                    val overlaps =
+                        pa.first < pb.first + bW && pb.first < pa.first + aW &&
+                            pa.second < pb.second + bH && pb.second < pa.second + aH
                     if (!overlaps) continue
 
                     // 推谁：一端已推 → 推另一端；都在/都不在 → 推 y 大者。
                     val pusher: String
                     val pushee: String
                     when {
-                        aId in pushed && bId !in pushed -> { pusher = aId; pushee = bId }
-                        bId in pushed && aId !in pushed -> { pusher = bId; pushee = aId }
-                        pa.second <= pb.second -> { pusher = aId; pushee = bId }
-                        else -> { pusher = bId; pushee = aId }
+                        aId in pushed && bId !in pushed -> {
+                            pusher = aId
+                            pushee = bId
+                        }
+
+                        bId in pushed && aId !in pushed -> {
+                            pusher = bId
+                            pushee = aId
+                        }
+
+                        pa.second <= pb.second -> {
+                            pusher = aId
+                            pushee = bId
+                        }
+
+                        else -> {
+                            pusher = bId
+                            pushee = aId
+                        }
                     }
                     val pp = pos.getValue(pusher)
                     val pe = pos.getValue(pushee)
-                    val pw = spanW.getValue(pusher); val ph = spanH.getValue(pusher)
-                    val sw = spanW.getValue(pushee); val sh = spanH.getValue(pushee)
+                    val pw = spanW.getValue(pusher)
+                    val ph = spanH.getValue(pusher)
+                    val sw = spanW.getValue(pushee)
+                    val sh = spanH.getValue(pushee)
                     val dx: Double
                     val dy: Double
                     if (pp == pe) {
@@ -128,24 +151,53 @@ object GridPanelItemLayout {
                         dy = (pe.second + sh / 2.0) - (pp.second + ph / 2.0)
                     }
                     // 方向优先级：主轴 = 远离推点；|dy| 占优时行优先。
-                    val order = when {
-                        kotlin.math.abs(dy) >= kotlin.math.abs(dx) && dy >= 0 ->
-                            listOf(Dir.DOWN, Dir.RIGHT, Dir.LEFT, Dir.UP)
-                        kotlin.math.abs(dy) >= kotlin.math.abs(dx) ->
-                            listOf(Dir.UP, Dir.RIGHT, Dir.LEFT, Dir.DOWN)
-                        dx >= 0 -> listOf(Dir.RIGHT, Dir.DOWN, Dir.UP, Dir.LEFT)
-                        else -> listOf(Dir.LEFT, Dir.DOWN, Dir.UP, Dir.RIGHT)
-                    }
+                    val order =
+                        when {
+                            kotlin.math.abs(dy) >= kotlin.math.abs(dx) && dy >= 0 -> {
+                                listOf(Dir.DOWN, Dir.RIGHT, Dir.LEFT, Dir.UP)
+                            }
+
+                            kotlin.math.abs(dy) >= kotlin.math.abs(dx) -> {
+                                listOf(Dir.UP, Dir.RIGHT, Dir.LEFT, Dir.DOWN)
+                            }
+
+                            dx >= 0 -> {
+                                listOf(Dir.RIGHT, Dir.DOWN, Dir.UP, Dir.LEFT)
+                            }
+
+                            else -> {
+                                listOf(Dir.LEFT, Dir.DOWN, Dir.UP, Dir.RIGHT)
+                            }
+                        }
                     var placed = false
                     for (dir in order) {
                         val nx: Int
                         val ny: Int
                         when (dir) {
                             // pushee 贴齐 pusher 对侧边缘（非仅一格）
-                            Dir.RIGHT -> { nx = pp.first + pw; ny = pe.second; if (nx + sw > cols) continue }
-                            Dir.LEFT -> { nx = pp.first - sw; ny = pe.second; if (nx < 0) continue }
-                            Dir.DOWN -> { nx = pe.first; ny = pp.second + ph; if (ny + sh > maxRows) continue }
-                            Dir.UP -> { nx = pe.first; ny = pp.second - sh; if (ny < 0) continue }
+                            Dir.RIGHT -> {
+                                nx = pp.first + pw
+                                ny = pe.second
+                                if (nx + sw > cols) continue
+                            }
+
+                            Dir.LEFT -> {
+                                nx = pp.first - sw
+                                ny = pe.second
+                                if (nx < 0) continue
+                            }
+
+                            Dir.DOWN -> {
+                                nx = pe.first
+                                ny = pp.second + ph
+                                if (ny + sh > maxRows) continue
+                            }
+
+                            Dir.UP -> {
+                                nx = pe.first
+                                ny = pp.second - sh
+                                if (ny < 0) continue
+                            }
                         }
                         if (!collides(pushee, nx, ny)) {
                             pos[pushee] = nx to ny
@@ -184,8 +236,15 @@ object GridPanelItemLayout {
 }
 
 /** 网格坐标（左上角格）。 */
-data class GridCell(val x: Int, val y: Int)
+data class GridCell(
+    val x: Int,
+    val y: Int,
+)
 
 /** 布局层用：给定矩形与任一现有项是否相交。 */
-private fun GridPanelItem.overlaps(x: Int, y: Int, w: Int, h: Int): Boolean =
-    this.x < x + w && x < this.x + this.spanX && this.y < y + h && y < this.y + this.spanY
+private fun GridPanelItem.overlaps(
+    x: Int,
+    y: Int,
+    w: Int,
+    h: Int,
+): Boolean = this.x < x + w && x < this.x + this.spanX && this.y < y + h && y < this.y + this.spanY

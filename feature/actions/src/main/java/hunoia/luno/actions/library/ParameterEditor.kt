@@ -97,6 +97,7 @@ fun ParameterEditor(
                 )
             }
         }
+
         is ParameterDefinition.Bool -> {
             LunoSwitchRow(
                 title = definition.label,
@@ -107,6 +108,7 @@ fun ParameterEditor(
                 modifier = modifier.fillMaxWidth(),
             )
         }
+
         is ParameterDefinition.KeyValueMap -> {
             KeyValueMapEditor(
                 value = currentParams[definition.key],
@@ -114,6 +116,7 @@ fun ParameterEditor(
                 modifier = modifier.fillMaxWidth(),
             )
         }
+
         is ParameterDefinition.AppSelector -> {
             val selected = currentParams[definition.key]?.scalarText() ?: ""
             var appLabel by remember(selected) { mutableStateOf<String?>(null) }
@@ -142,6 +145,7 @@ fun ParameterEditor(
                 subtitleColor = if (missing) errorColor else hintColor,
             )
         }
+
         is ParameterDefinition.ActivitySelector -> {
             val selected = currentParams[definition.key]?.scalarText() ?: ""
             val packageName = currentParams[definition.packageKey]?.scalarText() ?: ""
@@ -158,6 +162,7 @@ fun ParameterEditor(
                 subtitleColor = if (missing && enabled) errorColor else hintColor,
             )
         }
+
         is ParameterDefinition.TextLarge -> {
             val value = currentParams[definition.key]?.scalarText() ?: (definition.defaultValue ?: "")
             // 多行长内容（如 Shell 命令）：无边框卡内输入，左对齐、可换行（同链接规则

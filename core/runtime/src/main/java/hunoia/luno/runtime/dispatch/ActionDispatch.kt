@@ -45,8 +45,7 @@ object ActionDispatch {
     /**
      * 等待执行结果：优先使用本进程 Dispatcher；没有则退回同步提交（只能确认送达）。
      */
-    suspend fun dispatchAwait(request: ActionRequest): Boolean =
-        awaitable?.dispatch(request)
-            ?: sender?.dispatch(request.stored, request.origin, request.idempotencyKey)
-            ?: false
+    suspend fun dispatchAwait(request: ActionRequest): Boolean = awaitable?.dispatch(request)
+        ?: sender?.dispatch(request.stored, request.origin, request.idempotencyKey)
+        ?: false
 }

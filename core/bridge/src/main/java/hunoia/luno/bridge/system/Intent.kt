@@ -1,35 +1,34 @@
 package hunoia.luno.bridge.system
 
-import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.bridge.system.queryIntentActivitiesCompat
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.content.ActivityNotFoundException
-
+import hunoia.luno.bridge.system.queryIntentActivitiesCompat
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.bridge.R
 
 fun Context.gotoAppDetailSettings() {
-    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-        data = android.net.Uri.parse("package:$packageName")
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }.also { startActivity(it) }
+    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        .apply {
+            data = android.net.Uri.parse("package:$packageName")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }.also { startActivity(it) }
 }
 
-fun Context.launchAssist(): Boolean {
-    return try {
-        val intent = Intent().apply {
+fun Context.launchAssist(): Boolean = try {
+    val intent =
+        Intent().apply {
             setAction(Intent.ACTION_ASSIST)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        startActivity(intent)
-        true
-    } catch (ignored: ActivityNotFoundException) {
-        showToast(R.string.launch_assist_failed)
-        false
-    }
+    startActivity(intent)
+    true
+} catch (ignored: ActivityNotFoundException) {
+    showToast(R.string.launch_assist_failed)
+    false
 }
 
 fun Context.gotoAccessibilitySettings() {
@@ -44,10 +43,11 @@ fun Context.gotoAccessibilitySettings() {
 
 fun Context.launchUrl(url: String): Boolean {
     return try {
-        val normalizedUrl = normalizeOpenAppOrUrl(url) ?: run {
-            showToast(R.string.invalid_url)
-            return false
-        }
+        val normalizedUrl =
+            normalizeOpenAppOrUrl(url) ?: run {
+                showToast(R.string.invalid_url)
+                return false
+            }
         val intent = buildViewIntent(normalizedUrl)
         if (!packageManager.hasViewActivity(intent)) {
             showToast(R.string.launch_no_handler)
@@ -62,11 +62,12 @@ fun Context.launchUrl(url: String): Boolean {
 }
 
 fun buildViewIntent(normalizedUrl: String): Intent {
-    val intent = when {
-        normalizedUrl.startsWith("intent:") -> Intent.parseUri(normalizedUrl, Intent.URI_INTENT_SCHEME)
-        normalizedUrl.startsWith("android-app:") -> Intent.parseUri(normalizedUrl, Intent.URI_ANDROID_APP_SCHEME)
-        else -> Intent(Intent.ACTION_VIEW, Uri.parse(normalizedUrl))
-    }
+    val intent =
+        when {
+            normalizedUrl.startsWith("intent:") -> Intent.parseUri(normalizedUrl, Intent.URI_INTENT_SCHEME)
+            normalizedUrl.startsWith("android-app:") -> Intent.parseUri(normalizedUrl, Intent.URI_ANDROID_APP_SCHEME)
+            else -> Intent(Intent.ACTION_VIEW, Uri.parse(normalizedUrl))
+        }
     if (intent.action.isNullOrEmpty()) {
         intent.action = Intent.ACTION_VIEW
     }
@@ -78,9 +79,7 @@ fun buildViewIntent(normalizedUrl: String): Intent {
     return intent
 }
 
-fun PackageManager.hasViewActivity(intent: Intent): Boolean {
-    return queryIntentActivitiesCompat(intent, PackageManager.MATCH_ALL).isNotEmpty()
-}
+fun PackageManager.hasViewActivity(intent: Intent): Boolean = queryIntentActivitiesCompat(intent, PackageManager.MATCH_ALL).isNotEmpty()
 
 fun normalizeOpenAppOrUrl(raw: String): String? {
     val trimmed = raw.trim()

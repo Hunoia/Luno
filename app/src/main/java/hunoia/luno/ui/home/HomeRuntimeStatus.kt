@@ -48,7 +48,6 @@ data class HomeRuntimeStatus(
 )
 
 object HomeRuntimeStatusMapper {
-
     fun map(
         isAccessibilityEnabled: Boolean,
         isGestureSwitchEnabled: Boolean,
@@ -56,23 +55,29 @@ object HomeRuntimeStatusMapper {
         shizukuStatus: ShizukuStatus,
     ): HomeRuntimeStatus {
         val shizukuUiStatus = shizukuStatus.toUiStatus()
-        val primaryIssue = when {
-            !isAccessibilityEnabled -> HomePrimaryIssue.AccessibilityDisabled
-            !isGestureSwitchEnabled -> HomePrimaryIssue.GestureDisabled
-            !isKeepAliveEnabled -> HomePrimaryIssue.KeepAliveDisabled
-            else -> HomePrimaryIssue.None
-        }
-        val level = when (primaryIssue) {
-            HomePrimaryIssue.None -> HomeRuntimeStatusLevel.Running
-            HomePrimaryIssue.AccessibilityDisabled,
-            HomePrimaryIssue.GestureDisabled -> HomeRuntimeStatusLevel.Unavailable
-            HomePrimaryIssue.KeepAliveDisabled -> HomeRuntimeStatusLevel.NeedsAttention
-        }
+        val primaryIssue =
+            when {
+                !isAccessibilityEnabled -> HomePrimaryIssue.AccessibilityDisabled
+                !isGestureSwitchEnabled -> HomePrimaryIssue.GestureDisabled
+                !isKeepAliveEnabled -> HomePrimaryIssue.KeepAliveDisabled
+                else -> HomePrimaryIssue.None
+            }
+        val level =
+            when (primaryIssue) {
+                HomePrimaryIssue.None -> HomeRuntimeStatusLevel.Running
+
+                HomePrimaryIssue.AccessibilityDisabled,
+                HomePrimaryIssue.GestureDisabled,
+                -> HomeRuntimeStatusLevel.Unavailable
+
+                HomePrimaryIssue.KeepAliveDisabled -> HomeRuntimeStatusLevel.NeedsAttention
+            }
         return HomeRuntimeStatus(
             level = level,
             primaryIssue = primaryIssue,
             shizuku = shizukuUiStatus,
-            items = listOf(
+            items =
+            listOf(
                 HomeStatusItem(HomeStatusItemType.Accessibility, isAccessibilityEnabled),
                 HomeStatusItem(HomeStatusItemType.Gesture, isGestureSwitchEnabled),
                 HomeStatusItem(HomeStatusItemType.KeepAlive, isKeepAliveEnabled),

@@ -6,18 +6,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.config.model.isHoldType
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.domain.StoredAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import hunoia.luno.action.model.Action
 
 data class GestureResolvedActions(
     val button: GestureButton,
@@ -102,7 +102,6 @@ class GestureState(
             }
         }
 
-
         origin = offset
         finger = offset
         button = nextButton
@@ -141,7 +140,7 @@ class GestureState(
                             triggerType = GestureTriggerType.LongPress,
                             touchPosition = finger,
                             decision = decision,
-                        )
+                        ),
                     )
                 }
             }
@@ -201,6 +200,7 @@ class GestureState(
                 reset()
                 return null
             }
+
             is GestureDecision.Trigger -> {
                 val (action, actualType) = actionsFor(b, decision)
                 // 抬手模式已在停留就绪时振过：同一次手势不补振（否则到点一次、抬手又一次）。
@@ -213,6 +213,7 @@ class GestureState(
                 reset()
                 return result
             }
+
             is GestureDecision.PendingDoubleTap -> {
                 val (tapActions, _) = actionsFor(b, decision.tapDecision)
                 val tapResult = resolved(
@@ -231,6 +232,7 @@ class GestureState(
                 resetSession()
                 return null
             }
+
             is GestureDecision.Cancel -> {
                 reset()
                 return null
@@ -296,17 +298,15 @@ class GestureState(
         triggerType: GestureTriggerType,
         action: StoredAction?,
         decision: GestureDecision.Trigger,
-    ): GestureResolvedActions {
-        return GestureResolvedActions(
-            button = button,
-            direction = triggerDirection,
-            actionDirection = actionDirection,
-            action = action,
-            triggerType = triggerType,
-            touchPosition = finger,
-            decision = decision,
-        )
-    }
+    ): GestureResolvedActions = GestureResolvedActions(
+        button = button,
+        direction = triggerDirection,
+        actionDirection = actionDirection,
+        action = action,
+        triggerType = triggerType,
+        touchPosition = finger,
+        decision = decision,
+    )
 
     private fun buildRecognizerConfig(button: GestureButton): GestureConfig {
         val thresholds = thresholdsProvider(button)
@@ -360,24 +360,21 @@ class GestureState(
         button: GestureButton,
         type: GestureTriggerType,
         direction: Int,
-    ): StoredAction? {
-        return when (type) {
-            GestureTriggerType.Tap -> button.tapActions
-            GestureTriggerType.DoubleTap -> button.doubleTapActions
-            GestureTriggerType.LongPress -> button.longPressActions
-            GestureTriggerType.Slide -> button.slideActions.actionBy(direction)
-            GestureTriggerType.SlideHold -> button.slideHoldActions.actionBy(direction)
-            GestureTriggerType.LongSlide -> button.longSlideActions.actionBy(direction)
-            GestureTriggerType.LongSlideHold -> button.longSlideHoldActions.actionBy(direction)
-        }
+    ): StoredAction? = when (type) {
+        GestureTriggerType.Tap -> button.tapActions
+        GestureTriggerType.DoubleTap -> button.doubleTapActions
+        GestureTriggerType.LongPress -> button.longPressActions
+        GestureTriggerType.Slide -> button.slideActions.actionBy(direction)
+        GestureTriggerType.SlideHold -> button.slideHoldActions.actionBy(direction)
+        GestureTriggerType.LongSlide -> button.longSlideActions.actionBy(direction)
+        GestureTriggerType.LongSlideHold -> button.longSlideHoldActions.actionBy(direction)
     }
 
     private fun vibrateFor(button: GestureButton, type: GestureTriggerType) {
         button.tryVibrateFor(type)
     }
 
-    private fun StoredAction?.hasMeaningfulAction(): Boolean =
-        this != null && typeId != Action.NONE_TYPE_ID
+    private fun StoredAction?.hasMeaningfulAction(): Boolean = this != null && typeId != Action.NONE_TYPE_ID
 }
 
 /**
@@ -388,18 +385,22 @@ class GestureState(
  */
 internal fun GestureTriggerType.sameDirectionFallbackOrder(): List<GestureTriggerType> = when (this) {
     GestureTriggerType.Slide -> listOf(GestureTriggerType.Slide, GestureTriggerType.LongSlide)
+
     GestureTriggerType.LongSlide -> listOf(GestureTriggerType.LongSlide, GestureTriggerType.Slide)
+
     GestureTriggerType.SlideHold -> listOf(
         GestureTriggerType.SlideHold,
         GestureTriggerType.LongSlideHold,
         GestureTriggerType.Slide,
         GestureTriggerType.LongSlide,
     )
+
     GestureTriggerType.LongSlideHold -> listOf(
         GestureTriggerType.LongSlideHold,
         GestureTriggerType.SlideHold,
         GestureTriggerType.Slide,
         GestureTriggerType.LongSlide,
     )
+
     else -> listOf(this)
 }

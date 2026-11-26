@@ -21,10 +21,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.min
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.picker.R
@@ -110,6 +109,7 @@ internal fun ActionSelectBottomBar(
     val imeVisible by remember(density, imeInsets) {
         derivedStateOf { imeInsets.getBottom(density) > 0 }
     }
+
     // 收起 = 连查询一起清掉：搜索框藏起来后还留着筛选条件，用户看不见也清不掉。
     // hide 键盘 + 清 query + 关搜索态**立即**（收起动画立即播）；输入框节点由叠层保留到
     // 键盘滑完（`imeVisible=false`）才移除，不在下滑途中销毁 → 焦点/InputConnection 不断 →
@@ -189,8 +189,8 @@ internal fun ActionSelectBottomBar(
                     Column(
                         modifier = Modifier
                             .width(capsuleWidth)
-                        .glassCapsule(hazeState)
-                        .graphicsLayer { alpha = 1f - searchAlpha },
+                            .glassCapsule(hazeState)
+                            .graphicsLayer { alpha = 1f - searchAlpha },
                     ) {
                         Row(
                             modifier = Modifier

@@ -11,9 +11,10 @@ import org.junit.Test
  * 命不中连续块——必须有 initials 变体串兜底。
  */
 class AppSearchTest {
-
-    private fun tier(text: String, query: String) =
-        AppSearch.matchTextTier(text, query.map { it.toString() })
+    private fun tier(
+        text: String,
+        query: String,
+    ) = AppSearch.matchTextTier(text, query.map { it.toString() })
 
     @Test
     fun `fq hits fanqie xiaoshuo at tier2 anchor via altInitials`() {
@@ -55,7 +56,11 @@ class AppSearchTest {
         // 全拼变体 cap 8 会给挤到第 7 名惊险过关，initials 独立 cap 16 更宽裕。
         val label = "长长长长长长茄"
         val idx = AppSearch.buildIndex(label)
-        val expected = idx.initials.toMutableList().also { it[6] = 'q' }.joinToString("")
+        val expected =
+            idx.initials
+                .toMutableList()
+                .also { it[6] = 'q' }
+                .joinToString("")
         assertTrue("altInitials=${idx.altInitials}", expected in idx.altInitials)
         // zq:前字取基准读音 z,后字取变体读音 q——同在单字换音变体串里相邻,
         // 但块在串中段(位置 5),按连续块语义降档 tier 0,关键是命中而非出局。

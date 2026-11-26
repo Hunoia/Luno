@@ -18,7 +18,9 @@ internal object AppActionGroup : ActionGroup {
 
     override fun definitions(): List<ActionDefinition> = listOf(
         ActionDefinition(
-            hunoia.luno.core.domain.AppLaunchAction.TYPE_ID, "启动应用", ActionCategory.APP,
+            hunoia.luno.core.domain.AppLaunchAction.TYPE_ID,
+            "启动应用",
+            ActionCategory.APP,
             Capability.None,
             listOf(
                 ParameterDefinition.AppSelector("packageName", "应用", userIdKey = "userId"),
@@ -38,25 +40,33 @@ internal object AppActionGroup : ActionGroup {
             icon = Icons.Default.Android,
         ),
         ActionDefinition(
-            "app.details", "应用详情", ActionCategory.APP,
+            "app.details",
+            "应用详情",
+            ActionCategory.APP,
             Capability.None,
             listOf(ParameterDefinition.AppSelector("packageName", "应用", userIdKey = "userId")),
             icon = Icons.Default.Info,
         ),
         // 无参定义：动作库自动不显示；小窗尺寸/位置一律用全局小窗设置。
         ActionDefinition(
-            "app.popup", "小窗当前应用", ActionCategory.APP,
+            "app.popup",
+            "小窗当前应用",
+            ActionCategory.APP,
             Capability.None,
             icon = Icons.Default.Window,
         ),
         // 独立动作：MIUI 原生迷你浮窗，位置/互换在「动作设置→小窗」的迷你小窗分组。
         ActionDefinition(
-            "system.mini_window", "迷你小窗", ActionCategory.APP,
+            "system.mini_window",
+            "迷你小窗",
+            ActionCategory.APP,
             Capability.Shizuku,
             icon = Icons.Default.CropFree,
         ),
         ActionDefinition(
-            "app.launchShortcut", "启动快捷方式", ActionCategory.APP,
+            "app.launchShortcut",
+            "启动快捷方式",
+            ActionCategory.APP,
             Capability.None,
             listOf(ParameterDefinition.Text("data", "快捷方式数据", required = false, twoRow = true)),
             icon = Icons.AutoMirrored.Default.Shortcut,

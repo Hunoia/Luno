@@ -23,8 +23,6 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.picker.R
-import hunoia.luno.quickaccess.model.icon as appIcon
-import hunoia.luno.ui.icon.icon as launcherIcon
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -33,6 +31,8 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.quickaccess.model.icon as appIcon
+import hunoia.luno.ui.icon.icon as launcherIcon
 
 /**
  * 应用行：行本身选中应用；有快捷方式时行尾箭头展开「创建快捷方式 / 已有快捷方式」子行。
@@ -79,8 +79,11 @@ internal fun AppShortcutRow(
                             .graphicsLayer { rotationZ = rotation },
                         imageVector = Icons.Default.ExpandMore,
                         contentDescription = stringResource(
-                            if (expanded) hunoia.luno.design.R.string.group_collapse
-                            else hunoia.luno.design.R.string.group_expand,
+                            if (expanded) {
+                                hunoia.luno.design.R.string.group_collapse
+                            } else {
+                                hunoia.luno.design.R.string.group_expand
+                            },
                         ),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

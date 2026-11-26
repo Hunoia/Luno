@@ -6,14 +6,14 @@ import android.view.InputEvent
 import android.view.MotionEvent
 import hunoia.luno.bridge.ui.assertNotMainThread
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
-import java.lang.reflect.InvocationTargetException
-import java.lang.reflect.Method
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.SystemServiceHelper
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 以 shell 身份直接注入 `MotionEvent`（`IInputManager.injectInputEvent`）。
@@ -29,7 +29,6 @@ import rikka.shizuku.SystemServiceHelper
  * 只提供平台原语：谁该注入、注入了算什么结果由调用方决定，Trigger 侧不得直接调用（架构 §2.3）。
  */
 object ShizukuMotionInjector {
-
     /** `InputManager.INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH`：等事件真正派发完再返回。 */
     private const val WAIT_FOR_FINISH = 2
 
@@ -58,15 +57,16 @@ object ShizukuMotionInjector {
         if (exemptionState == -1) return false
         synchronized(this) {
             if (exemptionState != 0) return exemptionState == 1
-            val ok = runCatching {
-                HiddenApiBypass.addHiddenApiExemptions(
-                    "Landroid/hardware/input/IInputManager",
-                    "Landroid/view/InputEvent",
-                    "Landroid/view/MotionEvent",
-                )
-            }.onFailure {
-                Log.w(LOG_TAG, "hidden api exemption failed type=${it.javaClass.simpleName}")
-            }.getOrDefault(false)
+            val ok =
+                runCatching {
+                    HiddenApiBypass.addHiddenApiExemptions(
+                        "Landroid/hardware/input/IInputManager",
+                        "Landroid/view/InputEvent",
+                        "Landroid/view/MotionEvent",
+                    )
+                }.onFailure {
+                    Log.w(LOG_TAG, "hidden api exemption failed type=${it.javaClass.simpleName}")
+                }.getOrDefault(false)
             exemptionState = if (ok) 1 else -1
             if (!ok) Log.w(LOG_TAG, "hidden api exemption rejected, motion injection disabled")
             return ok
@@ -84,12 +84,13 @@ object ShizukuMotionInjector {
          * `NoSuchMethodException`，而失败点在 `inject` 自省**之前**，导致排查日志全都打不出来
          * （症状就是只看到一句 `interruptTouch failed type=NoSuchMethodException`）。
          */
-        val manager: Any = HiddenApiBypass.invoke(
-            Class.forName("android.hardware.input.IInputManager\$Stub"),
-            null,
-            "asInterface",
-            ShizukuBinderWrapper(SystemServiceHelper.getSystemService("input")),
-        )
+        val manager: Any =
+            HiddenApiBypass.invoke(
+                Class.forName("android.hardware.input.IInputManager\$Stub"),
+                null,
+                "asInterface",
+                ShizukuBinderWrapper(SystemServiceHelper.getSystemService("input")),
+            )
 
         /**
          * `injectInputEvent` 的真实 `Method`。
@@ -99,38 +100,42 @@ object ShizukuMotionInjector {
          * （带 / 不带 `verify`、带 / 不带 `policyFlags`），匹配不是我们想要的那个就会抛
          * `NoSuchMethodException`。所以按**参数类型**精确挑，并且兼容不同版本的参数表。
          */
-        val inject: Method = run {
-            // 一次性把自省结果打出来：这是「注入失败」时唯一能自证挑没挑对方法的证据。
-            // 注意不要在 throw 表达式上挂 .also{}——那时异常已经抛出，日志永远不执行。
-            val declared = runCatching { HiddenApiBypass.getDeclaredMethods(type) }
-                .getOrElse { error ->
-                    Log.w(LOG_TAG, "IInputManager methods unavailable type=${error.javaClass.simpleName}")
-                    throw NoSuchMethodException("IInputManager unavailable: ${error.message}")
+        val inject: Method =
+            run {
+                // 一次性把自省结果打出来：这是「注入失败」时唯一能自证挑没挑对方法的证据。
+                // 注意不要在 throw 表达式上挂 .also{}——那时异常已经抛出，日志永远不执行。
+                val declared =
+                    runCatching { HiddenApiBypass.getDeclaredMethods(type) }
+                        .getOrElse { error ->
+                            Log.w(LOG_TAG, "IInputManager methods unavailable type=${error.javaClass.simpleName}")
+                            throw NoSuchMethodException("IInputManager unavailable: ${error.message}")
+                        }
+                val candidates = declared.filterIsInstance<Method>().filter { it.name == "injectInputEvent" }
+                Log.i(
+                    LOG_TAG,
+                    "injectInputEvent candidates=" +
+                        candidates.joinToString(" | ") { m ->
+                            m.parameterTypes.joinToString(",", "(", ")") { it.simpleName }
+                        },
+                )
+                // 首选 (InputEvent, int[, int])：末尾的 int 是 INJECT_* mode。
+                val picked =
+                    candidates.firstOrNull { method ->
+                        val params = method.parameterTypes
+                        params.isNotEmpty() &&
+                            params[0] == InputEvent::class.java &&
+                            params.drop(1).all { it == Int::class.javaPrimitiveType }
+                    } ?: candidates.firstOrNull()
+                if (picked == null) {
+                    Log.w(LOG_TAG, "injectInputEvent not found; declared=${declared.size} methods")
+                    throw NoSuchMethodException("IInputManager.injectInputEvent not found")
                 }
-            val candidates = declared.filterIsInstance<Method>().filter { it.name == "injectInputEvent" }
-            Log.i(
-                LOG_TAG,
-                "injectInputEvent candidates=" + candidates.joinToString(" | ") { m ->
-                    m.parameterTypes.joinToString(",", "(", ")") { it.simpleName }
-                },
-            )
-            // 首选 (InputEvent, int[, int])：末尾的 int 是 INJECT_* mode。
-            val picked = candidates.firstOrNull { method ->
-                val params = method.parameterTypes
-                params.isNotEmpty() &&
-                    params[0] == InputEvent::class.java &&
-                    params.drop(1).all { it == Int::class.javaPrimitiveType }
-            } ?: candidates.firstOrNull()
-            if (picked == null) {
-                Log.w(LOG_TAG, "injectInputEvent not found; declared=${declared.size} methods")
-                throw NoSuchMethodException("IInputManager.injectInputEvent not found")
+                Log.i(
+                    LOG_TAG,
+                    "injectInputEvent picked=" + picked.parameterTypes.joinToString(",", "(", ")") { it.simpleName },
+                )
+                picked
             }
-            Log.i(
-                LOG_TAG,
-                "injectInputEvent picked=" + picked.parameterTypes.joinToString(",", "(", ")") { it.simpleName },
-            )
-            picked
-        }
 
         /** 我们实际要传的参数个数（不同版本末尾的 `policyFlags` / `verify` 有无不同）。 */
         val injectArity: Int = inject.parameterTypes.size
@@ -146,8 +151,10 @@ object ShizukuMotionInjector {
             Log.w(
                 LOG_TAG,
                 "motion injector init failed at=" +
-                    (error.stackTrace.firstOrNull { it.className.contains("ShizukuMotionInjector") }?.methodName
-                        ?: "unknown") +
+                    (
+                        error.stackTrace.firstOrNull { it.className.contains("ShizukuMotionInjector") }?.methodName
+                            ?: "unknown"
+                        ) +
                     " type=${error.javaClass.simpleName} msg=${error.message}",
             )
             throw error
@@ -217,9 +224,13 @@ object ShizukuMotionInjector {
         }
     }
 
-    private fun canInject(x: Int, y: Int, displayId: Int): Boolean =
-        displayId >= 0 && x >= 0 && y >= 0 &&
-            ShizukuManager.canInjectInput() && ensureExemptions()
+    private fun canInject(
+        x: Int,
+        y: Int,
+        displayId: Int,
+    ): Boolean = displayId >= 0 && x >= 0 && y >= 0 &&
+        ShizukuManager.canInjectInput() && ensureExemptions()
+
     private fun inject(
         injected: InputApi,
         downTime: Long,
@@ -228,44 +239,53 @@ object ShizukuMotionInjector {
         y: Int,
         displayId: Int,
     ): Boolean {
-        val properties = arrayOf(MotionEvent.PointerProperties().apply {
-            id = 0
-            toolType = MotionEvent.TOOL_TYPE_FINGER
-        })
-        val coordinates = arrayOf(MotionEvent.PointerCoords().apply {
-            this.x = x.toFloat()
-            this.y = y.toFloat()
-            pressure = 1f
-            size = 1f
-        })
-        val event = MotionEvent.obtain(
-            downTime,
-            SystemClock.uptimeMillis(),
-            action,
-            1,
-            properties,
-            coordinates,
-            0,
-            0,
-            1f,
-            1f,
-            -1,
-            0,
-            InputDevice.SOURCE_TOUCHSCREEN,
-            0,
-        )
+        val properties =
+            arrayOf(
+                MotionEvent.PointerProperties().apply {
+                    id = 0
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                },
+            )
+        val coordinates =
+            arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    this.x = x.toFloat()
+                    this.y = y.toFloat()
+                    pressure = 1f
+                    size = 1f
+                },
+            )
+        val event =
+            MotionEvent.obtain(
+                downTime,
+                SystemClock.uptimeMillis(),
+                action,
+                1,
+                properties,
+                coordinates,
+                0,
+                0,
+                1f,
+                1f,
+                -1,
+                0,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                0,
+            )
         return try {
             // setDisplayId 只有一个 (int) 重载，字符串形式在这里是安全的。
             HiddenApiBypass.invoke(InputEvent::class.java, event, "setDisplayId", displayId)
             // 收尾事件不等派发完成：等待只算调用方的延迟（见 [ASYNC]）。
             val mode = if (action == MotionEvent.ACTION_DOWN) WAIT_FOR_FINISH else ASYNC
             // injectInputEvent 会按实际参数表补齐：不同版本末尾可能多一个 policyFlags。
-            val args = ArrayList<Any?>(injected.injectArity).apply {
-                add(event)
-                add(mode)
-                // 只多出的那个位置（policyFlags）补 0。
-                repeat((injected.injectArity - 2).coerceAtLeast(0)) { add(0) }
-            }.toTypedArray()
+            val args =
+                ArrayList<Any?>(injected.injectArity)
+                    .apply {
+                        add(event)
+                        add(mode)
+                        // 只多出的那个位置（policyFlags）补 0。
+                        repeat((injected.injectArity - 2).coerceAtLeast(0)) { add(0) }
+                    }.toTypedArray()
             injected.inject.invoke(injected.manager, *args) as? Boolean ?: false
         } finally {
             event.recycle()
@@ -273,7 +293,10 @@ object ShizukuMotionInjector {
     }
 
     /** 不打坐标、不打原始异常文案：注入通道的日志会进诊断导出。 */
-    private fun logFailure(tag: String, error: Throwable) {
+    private fun logFailure(
+        tag: String,
+        error: Throwable,
+    ) {
         val cause = (error as? InvocationTargetException)?.targetException ?: error
         Log.w(LOG_TAG, "$tag failed type=${cause.javaClass.simpleName}")
     }

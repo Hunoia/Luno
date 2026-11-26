@@ -22,8 +22,7 @@ object AppIconCache {
     private val cache = LruCache<String, Drawable>(CAP)
 
     /** 取副本而非共享实例：调用方各自交给 Coil/自绘，互不干扰 bounds 等可变状态。 */
-    fun get(key: String): Drawable? =
-        cache.get(key)?.let { it.constantState?.newDrawable() ?: it }
+    fun get(key: String): Drawable? = cache.get(key)?.let { it.constantState?.newDrawable() ?: it }
 
     fun put(key: String, drawable: Drawable) {
         cache.put(key, drawable)

@@ -1,5 +1,4 @@
 package hunoia.luno.quickaccess.panel
-import hunoia.luno.ui.theme.*
 
 import android.view.View
 import androidx.compose.foundation.background
@@ -37,13 +36,22 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import hunoia.luno.ui.component.pressCombinedClickable
-import hunoia.luno.ui.theme.MediumShape
-import hunoia.luno.quickaccess.R
 import coil3.compose.AsyncImage
-import hunoia.luno.quickaccess.QuickLaunchFacade
-import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.bridge.ui.hapticTap
+import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.quickaccess.R
+import hunoia.luno.ui.component.pressCombinedClickable
+import hunoia.luno.ui.theme.AppIconDecodeSize
+import hunoia.luno.ui.theme.AppItemPadding
+import hunoia.luno.ui.theme.DragThresholdPx
+import hunoia.luno.ui.theme.KeyboardGap
+import hunoia.luno.ui.theme.MediumShape
+import hunoia.luno.ui.theme.PillAlpha
+import hunoia.luno.ui.theme.PillHeight
+import hunoia.luno.ui.theme.PillPaddingVertical
+import hunoia.luno.ui.theme.PillWidth
+import hunoia.luno.ui.theme.panelTileContainer
 
 /**
  * 键盘按键。用类型区分功能键而不是比较中文字符串——`label` 只用于显示，逻辑分支全走类型，
@@ -105,7 +113,7 @@ internal fun KeyboardRow(
                                     is KeyboardKey.Adjust -> Unit
                                     is KeyboardKey.Letter -> key.longPressDigit?.let(onToken)
                                 }
-                            }
+                            },
                         ),
                     // 功能键与字母键共用一层底色，不再用 tertiary/secondary 二分：
                     // 靠图标（Tune / ClearAll）和末行首末位置区分。
@@ -153,10 +161,10 @@ internal fun AppItem(
                     )
                 } else {
                     Modifier
-                }
+                },
             )
             .padding(AppItemPadding),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val iconMod = if (iconHeight != null) {
             Modifier.height(iconHeight).fillMaxWidth()
@@ -176,7 +184,7 @@ internal fun AppItem(
                 model = request,
                 contentDescription = app.label,
                 modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.Fit,
             )
         }
     }
@@ -208,10 +216,10 @@ internal fun Pill(
                         change.consume()
                         drag += amount
                         if (dragEnabled && drag > DragThresholdPx) onDragUp()
-                    }
+                    },
                 )
             },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -222,14 +230,14 @@ internal fun Pill(
                         view.hapticTap()
                     }
                     onClick()
-                }
+                },
         ) {
             Box(
                 modifier = Modifier
                     .width(PillWidth)
                     .height(PillHeight)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PillAlpha))
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PillAlpha)),
             )
         }
     }

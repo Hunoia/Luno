@@ -14,8 +14,9 @@ import android.os.PersistableBundle
  * 记录要按规则入库）。`ClipboardSinglePortTest` 守着这条边界。
  */
 fun readClipboardContentDetailed(context: Context): ClipboardContent? = runCatching {
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-        ?: return@runCatching null
+    val clipboard =
+        context.getSystemService(ClipboardManager::class.java)
+            ?: return@runCatching null
     if (!clipboard.hasPrimaryClip()) return@runCatching null
     clipboard.primaryClip?.toClipboardContent()
 }.getOrNull()
@@ -33,8 +34,9 @@ fun writeTextToClipboard(
     label: String,
     text: String,
 ): Boolean = runCatching {
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-        ?: return@runCatching false
+    val clipboard =
+        context.getSystemService(ClipboardManager::class.java)
+            ?: return@runCatching false
     val clip = ClipData.newPlainText(label, text)
     clip.description.extras = writeExtras(sensitive = true)
     clipboard.setPrimaryClip(clip)
@@ -48,12 +50,20 @@ fun writeTextToClipboard(
  * 用于「复制后自动清除」：用户在这段时间里又复制了别的内容时，绝不能把别人的东西擦掉。
  * 返回是否真的清空了。
  */
-fun clearTextIfUnchanged(context: Context, expected: String): Boolean = runCatching {
+fun clearTextIfUnchanged(
+    context: Context,
+    expected: String,
+): Boolean = runCatching {
     if (expected.isEmpty()) return@runCatching false
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-        ?: return@runCatching false
+    val clipboard =
+        context.getSystemService(ClipboardManager::class.java)
+            ?: return@runCatching false
     if (!clipboard.hasPrimaryClip()) return@runCatching false
-    val current = clipboard.primaryClip?.getItemAt(0)?.text?.toString() ?: return@runCatching false
+    val current =
+        clipboard.primaryClip
+            ?.getItemAt(0)
+            ?.text
+            ?.toString() ?: return@runCatching false
     if (current != expected) return@runCatching false
     // 写一段空文本再清：部分 ROM 不接受 setPrimaryClip(null)。
     clipboard.setPrimaryClip(ClipData.newPlainText("", ""))
@@ -67,8 +77,9 @@ fun writeImageToClipboard(
     label: String,
     uri: Uri,
 ): Boolean = runCatching {
-    val clipboard = context.getSystemService(ClipboardManager::class.java)
-        ?: return@runCatching false
+    val clipboard =
+        context.getSystemService(ClipboardManager::class.java)
+            ?: return@runCatching false
     val clip = ClipData.newUri(context.contentResolver, label, uri)
     clip.description.extras = writeExtras(sensitive = false)
     clipboard.setPrimaryClip(clip)
@@ -83,7 +94,9 @@ private fun writeExtras(sensitive: Boolean): PersistableBundle = PersistableBund
 
 /** 剪贴板内容：只处理纯文本与图片，其余（URI / Intent 等）不参与捕获。 */
 sealed interface ClipboardContent {
-    data class Text(val text: String) : ClipboardContent
+    data class Text(
+        val text: String,
+    ) : ClipboardContent
 
     data class Image(
         val uri: Uri,

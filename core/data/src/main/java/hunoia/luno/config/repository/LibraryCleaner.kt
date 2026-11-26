@@ -19,14 +19,14 @@ import hunoia.luno.core.domain.libraryEntryId
  * IO 层只负责读快照 + 写回四个域。
  */
 object LibraryCleaner {
-
     suspend fun cleanLibraryReferences(entryId: String) {
         val shouldRemove: (StoredAction) -> Boolean = { it.libraryEntryId() == entryId }
         ConfigProvider.updateActionSettings { settings ->
             val cleaned = clean(settings, shouldRemove)
             // 动作动效的绑定按条目 id 存：删条目必须一并摘掉，否则页面留着一条永远不播的行。
             cleaned.copy(
-                floatBall = cleaned.floatBall.copy(
+                floatBall =
+                cleaned.floatBall.copy(
                     actionAlert = cleaned.floatBall.actionAlert.withoutEntry(entryId),
                 ),
             )
@@ -36,36 +36,51 @@ object LibraryCleaner {
         ConfigProvider.updateGlobalGesture { settings -> clean(settings, shouldRemove) }
     }
 
-    fun clean(settings: ActionSettings, shouldRemove: (StoredAction) -> Boolean): ActionSettings =
-        settings.copy(
-            actionPanels = settings.actionPanels.copy(
-                panels = settings.actionPanels.panels.map { panel ->
-                    panel.copy(items = panel.items.mapNotNull { it.cleanOne(shouldRemove) })
-                },
-            ),
-            actionGridPanels = settings.actionGridPanels.copy(
-                panels = settings.actionGridPanels.panels.map { panel ->
-                    panel.copy(
-                        portrait = panel.portrait.copy(
-                            items = panel.portrait.items.cleanPanelItems(shouldRemove),
-                        ),
-                        landscape = panel.landscape.copy(
-                            items = panel.landscape.items.cleanPanelItems(shouldRemove),
-                        ),
-                    )
-                },
-            ),
-            floatBall = settings.floatBall.copy(
-                tapAction = settings.floatBall.tapAction.cleanOne(shouldRemove),
-            ),
-        )
+    fun clean(
+        settings: ActionSettings,
+        shouldRemove: (StoredAction) -> Boolean,
+    ): ActionSettings = settings.copy(
+        actionPanels =
+        settings.actionPanels.copy(
+            panels =
+            settings.actionPanels.panels.map { panel ->
+                panel.copy(items = panel.items.mapNotNull { it.cleanOne(shouldRemove) })
+            },
+        ),
+        actionGridPanels =
+        settings.actionGridPanels.copy(
+            panels =
+            settings.actionGridPanels.panels.map { panel ->
+                panel.copy(
+                    portrait =
+                    panel.portrait.copy(
+                        items = panel.portrait.items.cleanPanelItems(shouldRemove),
+                    ),
+                    landscape =
+                    panel.landscape.copy(
+                        items = panel.landscape.items.cleanPanelItems(shouldRemove),
+                    ),
+                )
+            },
+        ),
+        floatBall =
+        settings.floatBall.copy(
+            tapAction = settings.floatBall.tapAction.cleanOne(shouldRemove),
+        ),
+    )
 
-    fun clean(buttons: List<GestureButton>, shouldRemove: (StoredAction) -> Boolean): List<GestureButton> =
-        buttons.map { it.cleanActions(shouldRemove) }
+    fun clean(
+        buttons: List<GestureButton>,
+        shouldRemove: (StoredAction) -> Boolean,
+    ): List<GestureButton> = buttons.map { it.cleanActions(shouldRemove) }
 
-    fun clean(settings: SubGestureSettings, shouldRemove: (StoredAction) -> Boolean): SubGestureSettings =
-        settings.copy(subGestures = settings.subGestures.map { it.cleanActions(shouldRemove) })
+    fun clean(
+        settings: SubGestureSettings,
+        shouldRemove: (StoredAction) -> Boolean,
+    ): SubGestureSettings = settings.copy(subGestures = settings.subGestures.map { it.cleanActions(shouldRemove) })
 
-    fun clean(settings: GlobalGestureSettings, shouldRemove: (StoredAction) -> Boolean): GlobalGestureSettings =
-        settings.cleanActions(shouldRemove)
+    fun clean(
+        settings: GlobalGestureSettings,
+        shouldRemove: (StoredAction) -> Boolean,
+    ): GlobalGestureSettings = settings.cleanActions(shouldRemove)
 }

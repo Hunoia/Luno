@@ -3,8 +3,8 @@ package hunoia.luno.ui.component
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.design.R
 import hunoia.luno.config.model.sectorCenterDegrees
+import hunoia.luno.design.R
 import kotlin.math.roundToInt
 
 /**
@@ -34,8 +34,7 @@ object DirectionLabels {
     }
 
     /** 图标旋转角（顺时针，0 = 箭头朝右）。 */
-    fun iconRotation(centerDegrees: Float, count: Int = 0): Float =
-        if (count == 1) 0f else -centerDegrees
+    fun iconRotation(centerDegrees: Float, count: Int = 0): Float = if (count == 1) 0f else -centerDegrees
 
     /** 角度文案：取整到度，360 归一成 0。 */
     fun angleText(centerDegrees: Float): String {
@@ -44,11 +43,9 @@ object DirectionLabels {
     }
 
     /** 槽的展示顺序：从正上方开始顺时针。 */
-    fun clockwiseSlots(boundaries: List<Float>): List<Int> =
-        boundaries.indices.sortedBy { clockwiseRank(sectorCenterDegrees(boundaries, it)) }
+    fun clockwiseSlots(boundaries: List<Float>): List<Int> = boundaries.indices.sortedBy { clockwiseRank(sectorCenterDegrees(boundaries, it)) }
 
-    private fun clockwiseRank(centerDegrees: Float): Float =
-        ((90f - centerDegrees) % 360f + 360f) % 360f
+    private fun clockwiseRank(centerDegrees: Float): Float = ((90f - centerDegrees) % 360f + 360f) % 360f
 }
 
 @Composable

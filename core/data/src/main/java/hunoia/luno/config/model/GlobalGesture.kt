@@ -39,7 +39,12 @@ data class ZoneBounds(
     val width: Float = 1f,
     val height: Float = 1f,
 ) {
-    fun contains(px: Float, py: Float, screenWidth: Float, screenHeight: Float): Boolean {
+    fun contains(
+        px: Float,
+        py: Float,
+        screenWidth: Float,
+        screenHeight: Float,
+    ): Boolean {
         if (screenWidth <= 0f || screenHeight <= 0f) return false
         val left = x * screenWidth
         val top = y * screenHeight
@@ -79,10 +84,11 @@ val GlobalGestureKind.isArmedDrag: Boolean
 
 /** 该形态是否按方向扇区取动作。 */
 val GlobalGestureKind.isDirectional: Boolean
-    get() = this == GlobalGestureKind.Slide ||
-        this == GlobalGestureKind.LongSlide ||
-        this == GlobalGestureKind.SlideHold ||
-        this == GlobalGestureKind.LongSlideHold
+    get() =
+        this == GlobalGestureKind.Slide ||
+            this == GlobalGestureKind.LongSlide ||
+            this == GlobalGestureKind.SlideHold ||
+            this == GlobalGestureKind.LongSlideHold
 
 /**
  * 该形态是否允许这么多手指。
@@ -97,6 +103,7 @@ fun GlobalGestureKind.allowsFingers(fingers: Int): Boolean = when (this) {
     GlobalGestureKind.SlideHold,
     GlobalGestureKind.LongSlideHold,
     -> fingers >= 2
+
     GlobalGestureKind.DoubleTap,
     GlobalGestureKind.LongPress,
     -> fingers >= 1
@@ -162,54 +169,74 @@ data class GlobalGestureTrigger(
 
     /** 实际生效的动作：方向形态与「按住后拖」按扇区取，按住即触发取单动作。 */
     fun actionFor(slot: Int): StoredAction? = when {
-        kind.isDirectional -> directionActions.actionBy(slot)
+        kind.isDirectional -> {
+            directionActions.actionBy(slot)
+        }
+
         // 长按后拖与长按拖放同形：按住即触发取单动作，否则按扇区取。
-        kind.isArmedDrag ->
-            if (fireOnHold) action ?: directionActions.actionBy(0)
-            else directionActions.actionBy(slot)
-        else -> action
+        kind.isArmedDrag -> {
+            if (fireOnHold) {
+                action ?: directionActions.actionBy(0)
+            } else {
+                directionActions.actionBy(slot)
+            }
+        }
+
+        else -> {
+            action
+        }
     }
 
     /** 是否配了任何动作（决定该触发是否值得参与识别）。 */
     val hasAnyAction: Boolean
-        get() = when {
-            kind.isDirectional -> directionActions.actions.isNotEmpty()
-            kind.isArmedDrag ->
-                if (fireOnHold) {
-                    action != null || directionActions.actions.isNotEmpty()
-                } else {
+        get() =
+            when {
+                kind.isDirectional -> {
                     directionActions.actions.isNotEmpty()
                 }
-            else -> action != null
-        }
+
+                kind.isArmedDrag -> {
+                    if (fireOnHold) {
+                        action != null || directionActions.actions.isNotEmpty()
+                    } else {
+                        directionActions.actions.isNotEmpty()
+                    }
+                }
+
+                else -> {
+                    action != null
+                }
+            }
 
     companion object {
-        fun create(kind: GlobalGestureKind = GlobalGestureKind.LongPress): GlobalGestureTrigger =
-            GlobalGestureTrigger(
-                id = "${System.currentTimeMillis()}-${UUID.randomUUID()}",
-                kind = kind,
-                fingers = if (kind == GlobalGestureKind.LongPress ||
-                    kind == GlobalGestureKind.DoubleTap
-                ) {
-                    1
-                } else {
-                    2
-                },
-                // 动作：长按默认绑识屏（与默认配置同源），其余形态留给用户自己选。
-                // 不给默认动作的话，新加的触发会因为 `hasAnyAction == false` 被识别链路
-                // 直接过滤掉——用户看到的是「加了触发但完全没反应」。
-                directionActions = if (kind.isArmedDrag) {
-                    DirectionActions(mapOf(0 to StoredAction.of(SCREEN_PICK_TYPE_ID)))
-                } else {
-                    DirectionActions()
-                },
-                // 长按默认「任意方向」；方向类默认四向，让用户自己绑各自动作。
-                angle = if (kind == GlobalGestureKind.LongPress) {
-                    GestureButtonAngle(listOf(0.25f))
-                } else {
-                    GestureButtonAngle()
-                },
-            )
+        fun create(kind: GlobalGestureKind = GlobalGestureKind.LongPress): GlobalGestureTrigger = GlobalGestureTrigger(
+            id = "${System.currentTimeMillis()}-${UUID.randomUUID()}",
+            kind = kind,
+            fingers =
+            if (kind == GlobalGestureKind.LongPress ||
+                kind == GlobalGestureKind.DoubleTap
+            ) {
+                1
+            } else {
+                2
+            },
+            // 动作：长按默认绑识屏（与默认配置同源），其余形态留给用户自己选。
+            // 不给默认动作的话，新加的触发会因为 `hasAnyAction == false` 被识别链路
+            // 直接过滤掉——用户看到的是「加了触发但完全没反应」。
+            directionActions =
+            if (kind.isArmedDrag) {
+                DirectionActions(mapOf(0 to StoredAction.of(SCREEN_PICK_TYPE_ID)))
+            } else {
+                DirectionActions()
+            },
+            // 长按默认「任意方向」；方向类默认四向，让用户自己绑各自动作。
+            angle =
+            if (kind == GlobalGestureKind.LongPress) {
+                GestureButtonAngle(listOf(0.25f))
+            } else {
+                GestureButtonAngle()
+            },
+        )
     }
 }
 
@@ -244,28 +271,31 @@ object GlobalGestureDefaults {
      * 扇区数 = 1 表示任意方向，等价于旧实现「长按后往哪儿拖都弹识屏卡」；
      * 阈值也沿用旧默认值，升级后手感不变。
      */
-    val Zones: List<GlobalGestureZone> = listOf(
-        GlobalGestureZone(
-            id = "1",
-            name = "",
-            enabled = false,
-            bounds = ZoneBounds.Full,
-            triggers = listOf(
-                GlobalGestureTrigger(
-                    id = "1-1",
-                    kind = GlobalGestureKind.LongPress,
-                    fingers = 1,
-                    fireOnHold = false,
-                    directionActions = DirectionActions(
-                        mapOf(0 to StoredAction.of(SCREEN_PICK_TYPE_ID)),
+    val Zones: List<GlobalGestureZone> =
+        listOf(
+            GlobalGestureZone(
+                id = "1",
+                name = "",
+                enabled = false,
+                bounds = ZoneBounds.Full,
+                triggers =
+                listOf(
+                    GlobalGestureTrigger(
+                        id = "1-1",
+                        kind = GlobalGestureKind.LongPress,
+                        fingers = 1,
+                        fireOnHold = false,
+                        directionActions =
+                        DirectionActions(
+                            mapOf(0 to StoredAction.of(SCREEN_PICK_TYPE_ID)),
+                        ),
+                        angle = GestureButtonAngle(listOf(0.25f)),
+                        longPressDelayMs = 400,
+                        dragStartTimeoutMs = 3_000,
+                        slopDp = 10f,
+                        triggerCooldownMs = 800,
                     ),
-                    angle = GestureButtonAngle(listOf(0.25f)),
-                    longPressDelayMs = 400,
-                    dragStartTimeoutMs = 3_000,
-                    slopDp = 10f,
-                    triggerCooldownMs = 800,
                 ),
             ),
-        ),
-    )
+        )
 }

@@ -1,16 +1,15 @@
 package hunoia.luno.quickaccess.query
 
-
 import android.content.Context
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.ActionSearchEntry
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.quickaccess.QuickLaunchFacade
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 应用/快捷方式索引快照：一次 refresh 内三个关联字段同时发布，
@@ -30,12 +29,17 @@ data class AppIndexData(
 class QuickSearchIndex(internal val context: Context) {
 
     internal var actions: List<ActionSearchEntry> = emptyList()
+
     /** 应用/快捷方式/禁用包同代发布，避免读者拼出跨代数据。 */
     @Volatile internal var appData = AppIndexData()
+
     /** 联系人缓存：面板打开后在 IO 线程一次性加载，打字时只查内存。 */
     internal var contacts: List<ContactRow> = emptyList()
+
     @Volatile internal var defsLoaded = false
+
     @Volatile internal var appsLoaded = false
+
     @Volatile internal var contactsLoaded = false
 
     // ---- P3 媒体/文件：与联系人同一策略（面板打开 IO 一次加载，打字只查内存） ----
@@ -43,9 +47,12 @@ class QuickSearchIndex(internal val context: Context) {
     internal var tracks: List<AudioTrackRow> = emptyList()
     internal var mediaFiles: List<MediaFileRow> = emptyList()
     internal var docs: List<DocFileRow> = emptyList()
+
     // 分源 loaded：后授权回来要补装，没试过的源才试，已试过的不重复查库。
     @Volatile internal var audioTried = false
+
     @Volatile internal var galleryTried = false
+
     @Volatile internal var docsTried = false
 
     // ---- 日历/短信/通话：与联系人同一策略（IO 一次加载，打字只查内存） ----
@@ -53,8 +60,11 @@ class QuickSearchIndex(internal val context: Context) {
     internal var events: List<CalendarRow> = emptyList()
     internal var smsList: List<SmsRow> = emptyList()
     internal var callList: List<CallRow> = emptyList()
+
     @Volatile internal var calendarTried = false
+
     @Volatile internal var smsTried = false
+
     @Volatile internal var callsTried = false
 
     /** 会话数据最近一次打开面板的时间（elapsedRealtime）；0 = 没有可复用数据。 */
@@ -62,7 +72,9 @@ class QuickSearchIndex(internal val context: Context) {
 
     /** 加载互斥：各源"查一次就够"的闸门靠它保证只跑一遍。 */
     private val loadLock = Any()
+
     @Volatile private var refreshingApps = false
+
     @Volatile private var invalidateRequested = false
 
     /**
@@ -210,4 +222,3 @@ class QuickSearchIndex(internal val context: Context) {
         const val SESSION_TTL_MS = 10 * 60 * 1000L
     }
 }
-

@@ -1,7 +1,4 @@
 package hunoia.luno.ui.component.sheet
-import hunoia.luno.ui.component.AppSearchBar
-import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.ui.component.feedback.LoadingState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,32 +32,35 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.bridge.system.gotoAppDetailSettings
 import hunoia.luno.core.AppContext
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.model.icon
-import hunoia.luno.quickaccess.query.AppDrawerSections
 import hunoia.luno.quickaccess.query.AlphabeticalSection
+import hunoia.luno.quickaccess.query.AppDrawerSections
 import hunoia.luno.quickaccess.query.SystemAppsVisibility
-import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
-import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.SheetListMaxHeight
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import hunoia.luno.ui.component.AppSearchBar
 import hunoia.luno.ui.component.IndexBar
 import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.IndexBarMetrics
 import hunoia.luno.ui.component.IndexBarSide
-import hunoia.luno.ui.component.row.LunoSectionTitle
-import hunoia.luno.ui.component.rememberIndexBarMetrics
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.selectedSegmentedShape
-import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.SystemAppsMenuButton
+import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LoadingState
+import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.rememberIndexBarMetrics
+import hunoia.luno.ui.component.row.LunoGroup
+import hunoia.luno.ui.component.row.LunoSectionTitle
+import hunoia.luno.ui.component.row.LunoSelectableRow
+import hunoia.luno.ui.component.row.selectedSegmentedShape
+import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetListMaxHeight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 应用选择 sheet（单选）：点一行即确认并关闭（[onConfirm] / [onSelectApp]），无底部确认/取消。
@@ -120,10 +120,13 @@ fun AppPickerSheet(
         }
     }
     val filteredApps = remember(searchQuery, apps) {
-        if (searchQuery.isBlank()) apps
-        else apps.filter {
-            it.label.contains(searchQuery, ignoreCase = true) ||
-                it.packageName.contains(searchQuery, ignoreCase = true)
+        if (searchQuery.isBlank()) {
+            apps
+        } else {
+            apps.filter {
+                it.label.contains(searchQuery, ignoreCase = true) ||
+                    it.packageName.contains(searchQuery, ignoreCase = true)
+            }
         }
     }
     LunoSheet(
@@ -173,14 +176,20 @@ fun AppPickerSheet(
                     action = {
                         PressTextButton(
                             onClick = {
-                                if (permissionState.deniedForever) context.gotoAppDetailSettings()
-                                else permissionState.launchPermissionRequest()
+                                if (permissionState.deniedForever) {
+                                    context.gotoAppDetailSettings()
+                                } else {
+                                    permissionState.launchPermissionRequest()
+                                }
                             },
                         ) {
                             Text(
                                 stringResource(
-                                    if (permissionState.deniedForever) R.string.apps_permission_settings
-                                    else R.string.request_get_apps_permission,
+                                    if (permissionState.deniedForever) {
+                                        R.string.apps_permission_settings
+                                    } else {
+                                        R.string.request_get_apps_permission
+                                    },
                                 ),
                             )
                         }

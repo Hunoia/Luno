@@ -37,10 +37,16 @@ interface AppLauncher {
     suspend fun launchShortcut(dataJson: String): Boolean
 
     /** 当前应用以小窗打开；包名/Activity 解析与全局设置由实现侧负责。 */
-    suspend fun launchInPopup(packageName: String, anchor: Pair<Int, Int>? = null): ActionResult
+    suspend fun launchInPopup(
+        packageName: String,
+        anchor: Pair<Int, Int>? = null,
+    ): ActionResult
 
     /** 当前应用挂成 MIUI 迷你小窗；位置/互换设置由实现侧读。 */
-    suspend fun launchMiniWindow(packageName: String, anchor: Pair<Int, Int>? = null): ActionResult
+    suspend fun launchMiniWindow(
+        packageName: String,
+        anchor: Pair<Int, Int>? = null,
+    ): ActionResult
 
     /** 打开链接（含 Query 参数与小窗）。 */
     suspend fun openUrl(
@@ -51,7 +57,10 @@ interface AppLauncher {
     ): Boolean
 
     /** 打开应用详情页（设置页）；userId 非 0 时打开对应分身实例的详情。 */
-    suspend fun openAppDetails(packageName: String, userId: Int = 0): ActionResult
+    suspend fun openAppDetails(
+        packageName: String,
+        userId: Int = 0,
+    ): ActionResult
 }
 
 /**

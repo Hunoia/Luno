@@ -12,16 +12,17 @@ import org.junit.Test
  * 页面 / feature / 面板一旦重新直连平台剪贴板，这里直接失败。
  */
 class ClipboardSinglePortTest {
-
-    private val platformImports = setOf(
-        "android.content.ClipboardManager",
-        "android.content.ClipData",
-    )
+    private val platformImports =
+        setOf(
+            "android.content.ClipboardManager",
+            "android.content.ClipData",
+        )
 
     /** 允许出现的文件（相对仓库根）：bridge 是平台边界；捕获监听是唯一例外。 */
-    private val allowedSites = setOf(
-        "core/data/src/main/java/hunoia/luno/clipboard/ClipboardCapture.kt",
-    )
+    private val allowedSites =
+        setOf(
+            "core/data/src/main/java/hunoia/luno/clipboard/ClipboardCapture.kt",
+        )
 
     private fun KoFileDeclaration.isBridge(): Boolean = repoPath().startsWith("core/bridge/")
 
@@ -29,14 +30,15 @@ class ClipboardSinglePortTest {
     fun `only bridge and the capture host may import platform clipboard types`() {
         assertTrue("生产源码为空，Konsist scope 解析失败", productionFiles.isNotEmpty())
 
-        val offenders = productionFiles
-            .filterNot { it.isBridge() || it.repoPath() in allowedSites }
-            .flatMap { file ->
-                file.imports
-                    .map { it.name }
-                    .filter { it in platformImports }
-                    .map { name -> "${file.repoPath()} 引用了 $name" }
-            }
+        val offenders =
+            productionFiles
+                .filterNot { it.isBridge() || it.repoPath() in allowedSites }
+                .flatMap { file ->
+                    file.imports
+                        .map { it.name }
+                        .filter { it in platformImports }
+                        .map { name -> "${file.repoPath()} 引用了 $name" }
+                }
 
         assertTrue(
             "剪贴板平台 API 只能经 ClipboardCenter（architecture §8.3 / §1.5）：\n" +
@@ -47,9 +49,10 @@ class ClipboardSinglePortTest {
 
     @Test
     fun `capture host still exists so the gate cannot silently pass`() {
-        val missing = allowedSites.filterNot { site ->
-            productionFiles.any { it.repoPath() == site }
-        }
+        val missing =
+            allowedSites.filterNot { site ->
+                productionFiles.any { it.repoPath() == site }
+            }
         assertTrue("捕获宿主文件不存在，请同步本测试：${missing.joinToString()}", missing.isEmpty())
     }
 }

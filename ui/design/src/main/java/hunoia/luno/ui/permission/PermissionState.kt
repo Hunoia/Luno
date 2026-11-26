@@ -23,7 +23,7 @@ import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 data class PermissionState(
     val isGranted: Boolean,
     val deniedForever: Boolean,
-    val launchPermissionRequest: () -> Unit
+    val launchPermissionRequest: () -> Unit,
 )
 
 /**
@@ -33,7 +33,7 @@ data class PermissionState(
 @Composable
 fun rememberPermissionState(
     permission: String,
-    onPermissionResult: (Boolean) -> Unit = {}
+    onPermissionResult: (Boolean) -> Unit = {},
 ): PermissionState {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -48,7 +48,7 @@ fun rememberPermissionState(
     var deniedForever by remember { mutableStateOf(false) }
 
     val launcher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
+        ActivityResultContracts.RequestPermission(),
     ) { granted ->
         tick++
         if (!granted) {
@@ -66,13 +66,13 @@ fun rememberPermissionState(
     return PermissionState(
         isGranted = isGranted,
         deniedForever = deniedForever && !isGranted,
-        launchPermissionRequest = { launcher.launch(permission) }
+        launchPermissionRequest = { launcher.launch(permission) },
     )
 }
 
 @Composable
 fun rememberGetInstalledAppsPermissionState(
-    onPermissionResult: (Boolean) -> Unit = {}
+    onPermissionResult: (Boolean) -> Unit = {},
 ): PermissionState = rememberPermissionState(PERMISSION_GET_INSTALLED_APPS, onPermissionResult)
 
 /**

@@ -12,7 +12,6 @@ import org.junit.Test
  * 一旦流发出真值就必须是真实值（见 SettingsFlowCache 的注释：空默认会让列表偏移被钳住）。
  */
 class SettingsFlowCacheTest {
-
     @Test
     fun fallbackIsUsedUntilTheFlowEmits() {
         val cache = SettingsFlowCache { "default" }

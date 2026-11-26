@@ -15,59 +15,66 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.Toast
-import java.lang.ref.WeakReference
-import hunoia.luno.core.LunoLog as Log
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Notifications
 import androidx.core.content.getSystemService
-import hunoia.luno.floatball.R
-import hunoia.luno.core.domain.AppLaunchAction
-import hunoia.luno.core.domain.ForegroundActivity
-import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
-import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.PersistentNotificationShell
 import hunoia.luno.bridge.system.SelfWriteGuard
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.ActivityFloatSettings
-import hunoia.luno.config.model.WebCardSettings
+import hunoia.luno.config.model.AlertPlaybackPolicy
+import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.ClipKind
+import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.FLOATBALL_NOTIFICATION_ID
 import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
-import hunoia.luno.config.model.FLOATBALL_NOTIFICATION_ID
-import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.RecognitionDisplay
+import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.VisibilityTargets
+import hunoia.luno.config.model.WebCardSettings
+import hunoia.luno.config.model.withAnchorY
+import hunoia.luno.config.model.withPosition
 import hunoia.luno.core.Events
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.core.ScreenSceneEvent
 import hunoia.luno.core.TouchButtonSideEvent
-import hunoia.luno.config.model.AlertPlaybackPolicy
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.VisibilityTargets
-import hunoia.luno.config.model.withPosition
-import hunoia.luno.config.model.withAnchorY
-import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.core.domain.AppLaunchAction
+import hunoia.luno.core.domain.ForegroundActivity
+import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
+import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.NotificationPulse
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.effect.AlertContent
+import hunoia.luno.core.effect.AlertEffectHandle
+import hunoia.luno.core.effect.AlertEffectRequest
+import hunoia.luno.floatball.R
 import hunoia.luno.link.Links
+import hunoia.luno.runtime.GestureRuntimeState
+import hunoia.luno.runtime.RuntimeStateHub
+import hunoia.luno.runtime.button.shouldShowSurface
+import hunoia.luno.runtime.environment.BroadcastObserver
 import hunoia.luno.runtime.floatball.alert.AlertAnchor
+import hunoia.luno.runtime.floatball.alert.AlertEffectLocalHost
 import hunoia.luno.runtime.floatball.alert.AlertEnvironment
 import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
-import hunoia.luno.runtime.floatball.alert.AlertEffectLocalHost
 import hunoia.luno.runtime.floatball.alert.AlertStageWindow
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.runtime.floatball.alert.needsCapsule
 import hunoia.luno.runtime.floatball.alert.shouldPlay
-import hunoia.luno.core.effect.AlertContent
-import hunoia.luno.core.effect.AlertEffectHandle
-import hunoia.luno.core.effect.AlertEffectRequest
-import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.runtime.floatball.inbox.BallInboxAction
 import hunoia.luno.runtime.floatball.inbox.BallInboxChange
 import hunoia.luno.runtime.floatball.inbox.BallInboxConfig
@@ -85,37 +92,29 @@ import hunoia.luno.runtime.floatball.inbox.stableHash
 import hunoia.luno.runtime.floatball.inbox.usedSceneRuleUrls
 import hunoia.luno.runtime.floatball.notification.NotificationContentIntents
 import hunoia.luno.runtime.floatball.notification.NotificationPulseListener
-import hunoia.luno.runtime.floatball.routing.PulseRoute
-import hunoia.luno.runtime.floatball.routing.PulseRouter
 import hunoia.luno.runtime.floatball.result.DeliveredResults
 import hunoia.luno.runtime.floatball.result.ResultFactory
 import hunoia.luno.runtime.floatball.result.asCopyOutcome
 import hunoia.luno.runtime.floatball.result.asShareOutcome
 import hunoia.luno.runtime.floatball.result.deliverResults
 import hunoia.luno.runtime.floatball.result.isCopyOutcome
+import hunoia.luno.runtime.floatball.routing.PulseRoute
+import hunoia.luno.runtime.floatball.routing.PulseRouter
 import hunoia.luno.runtime.floatball.suppression.DismissSuppression
+import hunoia.luno.runtime.notification.NotificationPulseHub
 import hunoia.luno.runtime.recognition.CompiledRecognizer
 import hunoia.luno.runtime.recognition.RecognitionDelivery
 import hunoia.luno.runtime.recognition.RecognitionExecutor
-import hunoia.luno.runtime.recognition.Recognizer
 import hunoia.luno.runtime.recognition.RecognizedItem
-import hunoia.luno.config.model.RecognitionDisplay
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.runtime.recognition.Recognizer
+import hunoia.luno.runtime.surface.GestureCommand
+import hunoia.luno.runtime.surface.SurfaceController
+import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.MotionTuning
 import hunoia.luno.ui.theme.toMotionFamily
-import hunoia.luno.runtime.notification.NotificationPulseHub
-import hunoia.luno.core.domain.NotificationPulse
-import hunoia.luno.runtime.GestureRuntimeState
-import hunoia.luno.runtime.RuntimeStateHub
-import hunoia.luno.runtime.button.shouldShowSurface
-import hunoia.luno.runtime.environment.BroadcastObserver
-import hunoia.luno.runtime.surface.SurfaceDispatch
-import hunoia.luno.runtime.surface.SurfaceController
-import hunoia.luno.runtime.surface.GestureCommand
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -123,13 +122,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.random.Random
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
-import hunoia.luno.core.LOG_TAG
+import kotlin.random.Random
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 悬浮球宿主，跑在独立 `:service` 进程（前台通知常驻）：三颗球（主球 / 通知球 /
@@ -233,6 +233,7 @@ class FloatBallService : Service() {
      */
     private val recognitionExecutor: RecognitionExecutor
         get() = hunoia.luno.runtime.recognition.RecognitionHosts.executor
+
     /** Surface 隐藏状态机：面板计数 + 临时隐藏，窗口动作仍由本服务负责。 */
     private val visibility = hunoia.luno.runtime.surface.SurfaceVisibilityState()
 
@@ -245,6 +246,7 @@ class FloatBallService : Service() {
     /** insets 推播是否已确认可用（确认后可停掉 IME 兜底轮询）。 */
     private var imePushConfirmed = false
     private var imeHintCount = 0
+
     /** 上次从运行态看到的键盘活动态；`null` = 尚未收到首份快照。 */
     private var lastKeyboardInputActive: Boolean? = null
 
@@ -466,10 +468,12 @@ class FloatBallService : Service() {
             // 总闸关恒停；否则只要还有任一想用的功能（球 / 通知胶囊 / 直执行规则 /
             // 在途悬浮窗）就保留宿主。规则要有东西读，才值得留一个前台服务。
             if (gestureEnabledSnapshot &&
-                (settings.enabled || settings.notificationCapsule.enabled ||
-                    needsHostForRecognition || clipFloat?.isShowing() == true ||
-                    clipFloatPending || activityFloat?.isShowing() == true ||
-                    activityFloatPending || webCard?.isShowing() == true || webCardPending)
+                (
+                    settings.enabled || settings.notificationCapsule.enabled ||
+                        needsHostForRecognition || clipFloat?.isShowing() == true ||
+                        clipFloatPending || activityFloat?.isShowing() == true ||
+                        activityFloatPending || webCard?.isShowing() == true || webCardPending
+                    )
             ) {
                 refreshWindows()
                 return START_STICKY
@@ -629,13 +633,16 @@ class FloatBallService : Service() {
      * 如果只挂「球 / 胶囊开关」，会出现「规则明明启用但服务已退出 → 什么都不发生」。
      * 纯胶囊档规则不计：没有窗口也没有自动落地，留着宿主只是空转。
      */
-    private fun shouldStopSelf(): Boolean =
-        (!gestureEnabledSnapshot ||
-            (!settings.enabled && !settings.notificationCapsule.enabled &&
-                !needsHostForRecognition)) &&
-            clipFloat?.isShowing() != true && !clipFloatPending &&
-            activityFloat?.isShowing() != true && !activityFloatPending &&
-            webCard?.isShowing() != true && !webCardPending
+    private fun shouldStopSelf(): Boolean = (
+        !gestureEnabledSnapshot ||
+            (
+                !settings.enabled && !settings.notificationCapsule.enabled &&
+                    !needsHostForRecognition
+                )
+        ) &&
+        clipFloat?.isShowing() != true && !clipFloatPending &&
+        activityFloat?.isShowing() != true && !activityFloatPending &&
+        webCard?.isShowing() != true && !webCardPending
 
     /** 是否有「必须由本服务执行」的规则：直执行档且至少有一个来源在读。 */
     private val needsHostForRecognition: Boolean
@@ -821,8 +828,11 @@ class FloatBallService : Service() {
         )
         if (!shouldPlay(alert, env, pkg)) {
             // 通知正文不落日志；只记判定所需的元数据（到达路径已有 pkg 日志可对上）。
-            Log.i(TAG, "capsule alert skip screenOn=${env.screenOn} locked=${env.keyguardLocked} " +
-                "dnd=${env.dndActive} blocked=${pkg != null && pkg in alert.appBlocklist}")
+            Log.i(
+                TAG,
+                "capsule alert skip screenOn=${env.screenOn} locked=${env.keyguardLocked} " +
+                    "dnd=${env.dndActive} blocked=${pkg != null && pkg in alert.appBlocklist}",
+            )
             return
         }
         // 揭示类只拿标题 / 正文，且受「允许动效读取通知文字」控制；图标来源独立。
@@ -836,8 +846,10 @@ class FloatBallService : Service() {
         val plan = buildAlertPlan(pkg, content)
         when (playAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
+
             PlayOutcome.Busy ->
                 Log.i(TAG, "capsule alert skip busy policy=${plan.playbackPolicy}")
+
             PlayOutcome.Empty, PlayOutcome.Failed ->
                 Log.i(TAG, "capsule alert drop empty/failed")
         }
@@ -872,6 +884,7 @@ class FloatBallService : Service() {
         ).toPlayPlan()
         when (playAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
+
             PlayOutcome.Busy, PlayOutcome.Empty, PlayOutcome.Failed ->
                 Log.i(TAG, "action alert skip type=$typeId entry=$entryId")
         }
@@ -988,9 +1001,8 @@ class FloatBallService : Service() {
     }
 
     /** 任一到达动效在播：舞台窗或胶囊窗自己那层。 */
-    private fun isAlertPlaying(): Boolean =
-        alertStage.isShowing ||
-            (this::notificationSlot.isInitialized && notificationSlot.window.isAlertPlaying())
+    private fun isAlertPlaying(): Boolean = alertStage.isShowing ||
+        (this::notificationSlot.isInitialized && notificationSlot.window.isAlertPlaying())
 
     /**
      * 当前配置 → 分层播放计划：各层单循环 = 样式基准 × 档位 ÷ 速度（由 buildPlan 折算）。
@@ -1055,10 +1067,12 @@ class FloatBallService : Service() {
         if (isAlertPlaying()) {
             when (plan.playbackPolicy) {
                 AlertPlaybackPolicy.Skip -> return PlayOutcome.Busy
+
                 AlertPlaybackPolicy.Replace -> {
                     Log.i(TAG, "alert replace id=$effectId")
                     stopArrivalAlerts()
                 }
+
                 AlertPlaybackPolicy.Queue -> {
                     if (pendingPlay != null) return PlayOutcome.Busy
                     pendingPlay = PendingPlay(plan, effectId, onStarted, anchorProvider, onFinished)
@@ -1168,10 +1182,12 @@ class FloatBallService : Service() {
         }
         when (playAlertPlan(plan, effectId = request.id)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
+
             PlayOutcome.Busy -> {
                 Log.i(TAG, "effect reject busy id=${request.id}")
                 return null
             }
+
             PlayOutcome.Empty, PlayOutcome.Failed -> {
                 Log.i(TAG, "effect drop id=${request.id}")
                 return null
@@ -1256,8 +1272,10 @@ class FloatBallService : Service() {
             }
             when (playAlertPlan(plan)) {
                 PlayOutcome.Played, PlayOutcome.Queued -> Unit
+
                 PlayOutcome.Busy ->
                     showAlertToast(R.string.float_ball_capsule_alert_preview_busy)
+
                 PlayOutcome.Empty, PlayOutcome.Failed ->
                     showAlertToast(R.string.float_ball_capsule_alert_preview_none)
             }
@@ -1266,8 +1284,10 @@ class FloatBallService : Service() {
         // 只有舞台层：胶囊没开 / 没挂窗时也能试播。
         when (playAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
+
             PlayOutcome.Busy ->
                 showAlertToast(R.string.float_ball_capsule_alert_preview_busy)
+
             PlayOutcome.Empty, PlayOutcome.Failed ->
                 showAlertToast(R.string.float_ball_capsule_alert_preview_none)
         }
@@ -1330,11 +1350,10 @@ class FloatBallService : Service() {
     /**
      * 瞬态浮层共用门控：悬浮窗权限 / 总闸 / 非锁屏 / 非面板占用。
      */
-    private fun transientOverlayAllowed(): Boolean =
-        canDrawOverlays() &&
-            gestureEnabledSnapshot &&
-            !isScreenLocked() &&
-            !visibility.isPanelHidden
+    private fun transientOverlayAllowed(): Boolean = canDrawOverlays() &&
+        gestureEnabledSnapshot &&
+        !isScreenLocked() &&
+        !visibility.isPanelHidden
 
     private fun sceneAllows(targetId: String): Boolean = shouldShowSurface(
         targetId = targetId,
@@ -1363,8 +1382,11 @@ class FloatBallService : Service() {
             pulse.importance != NotificationManager.IMPORTANCE_NONE
         if (!shadeVisible) {
             // 通知正文是隐私（验证码/私聊）：日志只留判定所需的元数据，不落 title/text。
-            Log.i(TAG, "capsule skip pkg=${pulse.packageName} flags=0x${pulse.flags.toString(16)} " +
-                "ongoing=${pulse.ongoing} clearable=${pulse.clearable} imp=${pulse.importance}")
+            Log.i(
+                TAG,
+                "capsule skip pkg=${pulse.packageName} flags=0x${pulse.flags.toString(16)} " +
+                    "ongoing=${pulse.ongoing} clearable=${pulse.clearable} imp=${pulse.importance}",
+            )
             return
         }
         val hidden = hideSystemNotificationEarly(pulse)
@@ -1393,8 +1415,11 @@ class FloatBallService : Service() {
             // settle 窗口内通知可能被原地改写（发送中 → 已发送）：按最新文案路由，
             // 取不到（自家通知无 key / 监听器未连接）时回退到捕获时的快照。
             val latest = NotificationPulseListener.currentPulse(pulse.key) ?: pulse
-            Log.i(TAG, "capsule show pkg=${latest.packageName} flags=0x${latest.flags.toString(16)} " +
-                "imp=${latest.importance}")
+            Log.i(
+                TAG,
+                "capsule show pkg=${latest.packageName} flags=0x${latest.flags.toString(16)} " +
+                    "imp=${latest.importance}",
+            )
             routePulse(latest, preHidden = hidden)
         }
     }
@@ -1425,8 +1450,10 @@ class FloatBallService : Service() {
         val hide = when {
             // 命中规则的那条由规则的开关说了算（直执行档也一起藏，通知栏不留）。
             ruleHide && matched -> true
+
             // 未命中：交给通知胶囊那只；刚滑掉过的同一条不动。
             capsuleHide && !matched && !notificationSlot.isDismissed(pulse.key) -> true
+
             else -> false
         }
         if (hide) hideSystemNotification(pulse.key)
@@ -1434,13 +1461,12 @@ class FloatBallService : Service() {
     }
 
     /** 这条通知会不会命中分发规则。纯匹配，不执行动作、不产生任何投递副作用。 */
-    private fun matchesRule(pulse: NotificationPulse): Boolean =
-        recognition.notificationReadEnabled &&
-            ResultFactory.matchNotification(
-                pulse = pulse,
-                recognizer = recognizer,
-                sourceKey = PulseRouter.notificationKey(pulse),
-            ).isNotEmpty()
+    private fun matchesRule(pulse: NotificationPulse): Boolean = recognition.notificationReadEnabled &&
+        ResultFactory.matchNotification(
+            pulse = pulse,
+            recognizer = recognizer,
+            sourceKey = PulseRouter.notificationKey(pulse),
+        ).isNotEmpty()
 
     /**
      * 通知的去路判定在 [PulseRouter]（纯函数、可单测）；这里只负责跑规则（含直执行）、
@@ -1782,9 +1808,13 @@ class FloatBallService : Service() {
             ?: return
         when (action) {
             ResultAction.CLOSE -> Unit
+
             ResultAction.IGNORE -> resultSlot.removeRow(itemId)
+
             ResultAction.COPY -> runResult(item) { it.asCopyOutcome() }
+
             ResultAction.SHARE -> runResult(item) { it.asShareOutcome() }
+
             // OPEN：直接跑规则声明的输出（动作输出也走这里）。
             ResultAction.OPEN -> runResult(item) { it }
         }
@@ -1861,8 +1891,11 @@ class FloatBallService : Service() {
             origin = hunoia.luno.core.domain.DispatchOrigin.PANEL,
             idempotencyKey = "inbox.notification:${item.id}",
         ) { launched ->
-            if (launched) notificationSlot.removeById(item.id)
-            else Log.w(TAG, "capsule app launch failed: package=${item.packageName}")
+            if (launched) {
+                notificationSlot.removeById(item.id)
+            } else {
+                Log.w(TAG, "capsule app launch failed: package=${item.packageName}")
+            }
         }
     }
 
@@ -1907,8 +1940,7 @@ class FloatBallService : Service() {
      *
      * 胶囊是独立对象，只开胶囊（关掉主球）时键盘也得把圆抬起来。
      */
-    private fun imeWatchNeeded(): Boolean =
-        ballVisible || contentSlots().any { it.visible }
+    private fun imeWatchNeeded(): Boolean = ballVisible || contentSlots().any { it.visible }
 
     /** 事件驱动路径（运行态翻转 / insets 提示）与兜底轮询共用的让位采样，主线程。 */
     private fun sampleImeOnce(): Int {
@@ -2137,8 +2169,7 @@ class FloatBallService : Service() {
         return poweredOff || locked
     }
 
-    private fun isLandscapeNow(): Boolean =
-        resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    private fun isLandscapeNow(): Boolean = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private fun syncOrientation(): Boolean {
         val landscape = isLandscapeNow()
@@ -2210,7 +2241,10 @@ class FloatBallService : Service() {
             },
         )
         val pendingIntent = PendingIntent.getActivity(
-            this, 0, Links.mainActivityIntent(), PendingIntent.FLAG_IMMUTABLE,
+            this,
+            0,
+            Links.mainActivityIntent(),
+            PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.float_ball_foreground_title))
@@ -2221,7 +2255,8 @@ class FloatBallService : Service() {
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(
-                NOTIFICATION_ID, notification,
+                NOTIFICATION_ID,
+                notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
         } else {
@@ -2297,31 +2332,28 @@ class FloatBallService : Service() {
     }
 
     /** 临时图片的缓存目录：与剪贴板历史目录分开，关窗即删，绝不进 prune 的保留集。 */
-    private fun transientImageDir(): java.io.File =
-        java.io.File(cacheDir, TRANSIENT_FLOAT_DIR).apply { mkdirs() }
+    private fun transientImageDir(): java.io.File = java.io.File(cacheDir, TRANSIENT_FLOAT_DIR).apply { mkdirs() }
 
-    private suspend fun writeTransientImage(jpeg: ByteArray): java.io.File? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                transientImageDir().listFiles()?.forEach { it.delete() }
-                java.io.File(transientImageDir(), "float_${System.currentTimeMillis()}.jpg")
-                    .apply { writeBytes(jpeg) }
-            }.onFailure { Log.w(TAG, "clip float: transient image write failed", it) }.getOrNull()
-        }
+    private suspend fun writeTransientImage(jpeg: ByteArray): java.io.File? = withContext(Dispatchers.IO) {
+        runCatching {
+            transientImageDir().listFiles()?.forEach { it.delete() }
+            java.io.File(transientImageDir(), "float_${System.currentTimeMillis()}.jpg")
+                .apply { writeBytes(jpeg) }
+        }.onFailure { Log.w(TAG, "clip float: transient image write failed", it) }.getOrNull()
+    }
 
-    private suspend fun resolveClipFloat(id: String): ClipFloatContent? =
-        withContext(Dispatchers.IO) {
-            ClipboardCenter.history.first().entries.firstOrNull { it.id == id }?.let { entry ->
-                ClipFloatContent(
-                    id = entry.id,
-                    kind = entry.kind,
-                    text = entry.text,
-                    imagePath = entry.imagePath,
-                    mime = entry.mime,
-                    imageFile = ClipboardCenter.imageFile(entry.imagePath),
-                )
-            }
+    private suspend fun resolveClipFloat(id: String): ClipFloatContent? = withContext(Dispatchers.IO) {
+        ClipboardCenter.history.first().entries.firstOrNull { it.id == id }?.let { entry ->
+            ClipFloatContent(
+                id = entry.id,
+                kind = entry.kind,
+                text = entry.text,
+                imagePath = entry.imagePath,
+                mime = entry.mime,
+                imageFile = ClipboardCenter.imageFile(entry.imagePath),
+            )
         }
+    }
 
     private fun closeClipFloat() {
         val window = clipFloat ?: return
@@ -2348,22 +2380,21 @@ class FloatBallService : Service() {
         }
     }
 
-    private suspend fun copyClipFloatImage(content: ClipFloatContent): Boolean =
-        ClipboardCenter.copyImageFileToClipboard(content.imagePath, content.mime)
+    private suspend fun copyClipFloatImage(content: ClipFloatContent): Boolean = ClipboardCenter.copyImageFileToClipboard(content.imagePath, content.mime)
 
-    private suspend fun insertAtPoint(content: ClipFloatContent, x: Int, y: Int): Boolean =
-        when (content.kind) {
-            ClipKind.TEXT -> GestureCommand.insertText?.invoke(content.text, x, y)?.let {
-                it == hunoia.luno.action.controller.TextInserter.Result.Inserted ||
-                    it == hunoia.luno.action.controller.TextInserter.Result.InsertedViaClipboard
-            } ?: false
-            ClipKind.IMAGE -> GestureCommand.pasteImageAt?.invoke(
-                content.imagePath.orEmpty(),
-                content.mime,
-                x,
-                y,
-            ) == hunoia.luno.action.controller.ImageInserter.Result.Pasted
-        }
+    private suspend fun insertAtPoint(content: ClipFloatContent, x: Int, y: Int): Boolean = when (content.kind) {
+        ClipKind.TEXT -> GestureCommand.insertText?.invoke(content.text, x, y)?.let {
+            it == hunoia.luno.action.controller.TextInserter.Result.Inserted ||
+                it == hunoia.luno.action.controller.TextInserter.Result.InsertedViaClipboard
+        } ?: false
+
+        ClipKind.IMAGE -> GestureCommand.pasteImageAt?.invoke(
+            content.imagePath.orEmpty(),
+            content.mime,
+            x,
+            y,
+        ) == hunoia.luno.action.controller.ImageInserter.Result.Pasted
+    }
 
     private val clipFloatHost = object : ClipFloatWindow.Host {
         override fun onSendAt(content: ClipFloatContent, x: Int, y: Int) {
@@ -2615,13 +2646,19 @@ class FloatBallService : Service() {
                 source = source,
                 fixedIcon = if (isNotification) Icons.Default.Notifications else Icons.Default.Lightbulb,
                 idleDescription = getString(
-                    if (isNotification) R.string.notification_ball_content_desc
-                    else R.string.result_ball_content_desc,
+                    if (isNotification) {
+                        R.string.notification_ball_content_desc
+                    } else {
+                        R.string.result_ball_content_desc
+                    },
                 ),
                 badgeDescription = {
                     getString(
-                        if (isNotification) R.string.notification_ball_unread
-                        else R.string.result_ball_unread,
+                        if (isNotification) {
+                            R.string.notification_ball_unread
+                        } else {
+                            R.string.result_ball_unread
+                        },
                         it,
                     )
                 },
@@ -2862,7 +2899,9 @@ class FloatBallService : Service() {
                         hideCapsule()
                         refreshWindows()
                     }
+
                     showing -> showCurrent()
+
                     else -> refreshBadge()
                 }
                 scheduleTtl()
@@ -3089,8 +3128,11 @@ class FloatBallService : Service() {
                 refreshWindows()
                 return
             }
-            if (change.currentChanged && showing) showCurrent()
-            else refreshBadge()
+            if (change.currentChanged && showing) {
+                showCurrent()
+            } else {
+                refreshBadge()
+            }
             scheduleTtl()
         }
 
@@ -3125,6 +3167,7 @@ class FloatBallService : Service() {
             removeItem(id)
             when {
                 state.items.isEmpty() -> hideCapsule()
+
                 // 通知是滚动栈：系统侧移除一条时保留滚动位置，别把正在看的列表拉回顶部。
                 showing && source == BallSource.NOTIFICATION ->
                     window.updateItems(state.items, state.currentIndex)
@@ -3209,8 +3252,11 @@ class FloatBallService : Service() {
             scope.launch {
                 delay(COPIED_FEEDBACK_MS)
                 if (item.fromCapture) {
-                    if (state.currentId == item.id) removeRow(item.id)
-                    else if (state.items.any { it.id == item.id }) window.clearCopied()
+                    if (state.currentId == item.id) {
+                        removeRow(item.id)
+                    } else if (state.items.any { it.id == item.id }) {
+                        window.clearCopied()
+                    }
                 } else if (state.items.any { it.id == item.id }) {
                     window.clearCopied()
                 }
@@ -3420,6 +3466,7 @@ class FloatBallService : Service() {
 
         /** 通知点击：跳板回执等待上限；超时按「被系统静默拦掉」走应用启动回退。 */
         private const val NOTIFICATION_OPEN_RESULT_TIMEOUT_MS = 1_500L
+
         /** 结果来源的滑掉抑制窗口：与剪贴板 / 情景来源同口径。 */
         private const val ResultDismissSuppressMs = 10_000L
 
@@ -3463,6 +3510,7 @@ class FloatBallService : Service() {
          * 试播到达提示动效（设置页入口）：服务没在跑时不播——试播的前提是
          * 通知胶囊已启用，而胶囊启用时宿主必然已被拉起（见恢复口径）。
          */
+
         /**
          * 试播一次当前到达提示；[layerId] 非空时只播该层。
          * 失败的可见反馈由服务侧 Toast 给出。

@@ -2,8 +2,8 @@ package hunoia.luno.gesture
 
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.config.model.GestureButtonAngle
-import hunoia.luno.config.model.evenBoundaries
 import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.evenBoundaries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -42,12 +42,10 @@ class GestureStrategyRegistryTest {
         holdFireOnRelease = holdFireOnRelease,
     )
 
-    private fun trigger(decision: GestureDecision): GestureDecision.Trigger {
-        return when (decision) {
-            is GestureDecision.Trigger -> decision
-            is GestureDecision.PendingDoubleTap -> decision.tapDecision
-            else -> throw AssertionError("expected trigger, got $decision")
-        }
+    private fun trigger(decision: GestureDecision): GestureDecision.Trigger = when (decision) {
+        is GestureDecision.Trigger -> decision
+        is GestureDecision.PendingDoubleTap -> decision.tapDecision
+        else -> throw AssertionError("expected trigger, got $decision")
     }
 
     @Test

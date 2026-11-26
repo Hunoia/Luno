@@ -11,7 +11,6 @@ import hunoia.luno.config.model.OcrScript
  *（`:feature:gesture` 统一走 `PickCapture.origin + crop`）。
  */
 interface OcrEngine {
-
     /**
      * 识别 [bitmap] 中的文字。
      *
@@ -20,7 +19,10 @@ interface OcrEngine {
      *
      * 该方法是 suspend，实现内部自行切后台线程；调用方不得在主线程执行识别。
      */
-    suspend fun recognize(bitmap: Bitmap, scripts: List<OcrScript>): OcrResult
+    suspend fun recognize(
+        bitmap: Bitmap,
+        scripts: List<OcrScript>,
+    ): OcrResult
 
     /**
      * 预热：加载模型并跑一次 dummy 推理，把 GPU delegate 的设备端编译提前到用户等待之外。
@@ -51,8 +53,9 @@ data class OcrBlock(
 }
 
 /** 一次识别的全部文字块（已去重、已按阅读顺序排序）。 */
-data class OcrResult(val blocks: List<OcrBlock>) {
-
+data class OcrResult(
+    val blocks: List<OcrBlock>,
+) {
     val isEmpty: Boolean get() = blocks.isEmpty()
 
     companion object {

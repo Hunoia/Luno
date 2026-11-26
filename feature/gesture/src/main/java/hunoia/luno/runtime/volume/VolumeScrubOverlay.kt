@@ -1,8 +1,5 @@
 package hunoia.luno.runtime.volume
 
-import hunoia.luno.bridge.ui.windowManager
-import hunoia.luno.runtime.overlay.safeAddView
-
 import android.content.Context
 import android.graphics.PixelFormat
 import android.view.MotionEvent
@@ -10,6 +7,8 @@ import android.view.View
 import android.view.WindowManager
 import hunoia.luno.bridge.system.volumeDown
 import hunoia.luno.bridge.system.volumeUp
+import hunoia.luno.bridge.ui.windowManager
+import hunoia.luno.runtime.overlay.safeAddView
 
 class VolumeScrubOverlay(
     private val context: Context,
@@ -43,6 +42,7 @@ class VolumeScrubOverlay(
                         accumulatorX = 0f
                         true
                     }
+
                     MotionEvent.ACTION_MOVE -> {
                         val deltaY = event.rawY - lastY
                         lastY = event.rawY
@@ -69,11 +69,13 @@ class VolumeScrubOverlay(
                         }
                         true
                     }
+
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         dismiss()
                         onDismiss()
                         true
                     }
+
                     else -> false
                 }
             }
@@ -87,7 +89,7 @@ class VolumeScrubOverlay(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
+            PixelFormat.TRANSLUCENT,
         )
         if (!wm.safeAddView(view, params)) return false
         overlayView = view

@@ -12,7 +12,6 @@ import kotlin.math.roundToInt
  * 看到」的丢弃窗口、以及相邻段保留区间首尾相接（多字/错字的根因）。
  */
 class PpOcrLineSegmentsTest {
-
     /** 字形宽度上界（与实现一致：1.3 个字高）。 */
     private fun glyphWidth(height: Int) = height * 1.3
 
@@ -32,7 +31,10 @@ class PpOcrLineSegmentsTest {
         }
     }
 
-    private fun assertCovered(width: Int, segments: List<LineSegment>) {
+    private fun assertCovered(
+        width: Int,
+        segments: List<LineSegment>,
+    ) {
         assertEquals("首段应从 0 开始", 0, segments.first().x0)
         assertEquals("末段应到行尾", width, segments.last().x1)
         assertEquals("首段无重叠前缀", 0, segments.first().overlapSrc)
@@ -45,7 +47,10 @@ class PpOcrLineSegmentsTest {
         }
     }
 
-    private fun assertOverlapContainsAChar(height: Int, segments: List<LineSegment>) {
+    private fun assertOverlapContainsAChar(
+        height: Int,
+        segments: List<LineSegment>,
+    ) {
         for (i in 1 until segments.size) {
             val overlap = segments[i - 1].x1 - segments[i].x0
             assertTrue(
@@ -68,7 +73,10 @@ class PpOcrLineSegmentsTest {
      * - 相邻两段的保留区间必须**首尾相接**：上一段保留到 `段宽 - 半个字`，下一段恰好从
      *   该点开始保留，不重不漏。
      */
-    private fun assertDropWindow(height: Int, segments: List<LineSegment>) {
+    private fun assertDropWindow(
+        height: Int,
+        segments: List<LineSegment>,
+    ) {
         val half = (glyphWidth(height) / 2f).roundToInt()
         for (i in 1 until segments.size) {
             val seg = segments[i]
@@ -98,7 +106,11 @@ class PpOcrLineSegmentsTest {
         assertEquals("末段没有下一段接手，尾部必须全保留", 0, segments.last().dropTailSrc)
     }
 
-    private fun checkAll(width: Int, height: Int, modelWidth: Int = PpOcrRecognizer.W) {
+    private fun checkAll(
+        width: Int,
+        height: Int,
+        modelWidth: Int = PpOcrRecognizer.W,
+    ) {
         val segments = PpOcrRecognizer.lineSegments(width, height, modelWidth)
         assertTrue("应切出多段：$segments", segments.size > 1)
         assertNoSqueeze(height, segments, modelWidth)

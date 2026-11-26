@@ -4,18 +4,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import hunoia.luno.core.LunoLog as Log
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.link.LinkSelectionActivity
-import hunoia.luno.clipboard.ClipboardCenter
 import kotlinx.coroutines.launch
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 链接接收口：Luno 被设为默认浏览器后，其它应用点开的 http(s) 链接、以及「分享到 Luno」
@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
  * [LinkSelectionActivity] 让用户挑。
  */
 class LinkDispatchActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleIntent(intent)
@@ -44,9 +43,11 @@ class LinkDispatchActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
             lifecycleScope.launch {
                 val uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                val saved = uri != null && ClipboardCenter.saveShared(
-                    ClipboardContent.Image(uri, intent.type ?: "image/*"),
-                )
+                val saved =
+                    uri != null &&
+                        ClipboardCenter.saveShared(
+                            ClipboardContent.Image(uri, intent.type ?: "image/*"),
+                        )
                 showToast(
                     if (saved) R.string.share_clipboard_saved else R.string.share_clipboard_failed,
                 )
@@ -60,10 +61,13 @@ class LinkDispatchActivity : ComponentActivity() {
             return
         }
         lifecycleScope.launch {
-            val settings = runCatching { TuneConfig.getAction().recognition }
-                .onFailure { Log.w(LOG_TAG, "recognition: read settings failed: ${it.message}") }
-                .getOrDefault(RecognitionSettings())
-            val urls = hunoia.luno.recognition.RecognitionLinks.extractUrls(text)
+            val settings =
+                runCatching { TuneConfig.getAction().recognition }
+                    .onFailure { Log.w(LOG_TAG, "recognition: read settings failed: ${it.message}") }
+                    .getOrDefault(RecognitionSettings())
+            val urls =
+                hunoia.luno.recognition.RecognitionLinks
+                    .extractUrls(text)
             when {
                 // 分享进来的纯文本没有链接：存进剪贴板并固定；VIEW 进来的无链接文本仍提示。
                 urls.isEmpty() -> {
@@ -76,7 +80,11 @@ class LinkDispatchActivity : ComponentActivity() {
                         showToast(R.string.link_dispatch_no_link)
                     }
                 }
-                urls.size > 1 -> startActivity(LinkSelectionActivity.intent(this@LinkDispatchActivity, urls))
+
+                urls.size > 1 -> {
+                    startActivity(LinkSelectionActivity.intent(this@LinkDispatchActivity, urls))
+                }
+
                 else -> {
                     // 与胶囊、识屏共用同一个执行口：选路 / 短链解析 / 回退都只有一份。
                     hunoia.luno.recognition.RecognitionLinks
@@ -104,10 +112,12 @@ class LinkDispatchActivity : ComponentActivity() {
     }
 
     companion object {
-        fun intent(context: Context, url: String): Intent =
-            Intent(context, LinkDispatchActivity::class.java).apply {
-                action = Intent.ACTION_VIEW
-                data = android.net.Uri.parse(url)
-            }
+        fun intent(
+            context: Context,
+            url: String,
+        ): Intent = Intent(context, LinkDispatchActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = android.net.Uri.parse(url)
+        }
     }
 }

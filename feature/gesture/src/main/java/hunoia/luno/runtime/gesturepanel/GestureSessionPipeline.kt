@@ -1,11 +1,11 @@
 package hunoia.luno.runtime.gesturepanel
 
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
-import android.os.SystemClock
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.RecentsPickerLayout
 import hunoia.luno.action.model.recentsPickerConfigOrDefault
@@ -45,14 +45,14 @@ import hunoia.luno.runtime.recentspicker.recentsWheelCrossSize
 import hunoia.luno.runtime.recentspicker.recentsWheelRowSize
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.ui.theme.panelTeardownDelayMillis
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private const val SUB_GESTURE_DIRECT_ACTION_DELAY_MS = 50L
 
@@ -333,12 +333,15 @@ class GestureSessionPipeline(
                             callbacks.onVolumeScrubOverlayRequested(
                                 volumeScrubConfig(settings.gestureTools.volumeScrubStepThresholdDp),
                             )
+
                         // 面板点选指针同理：全屏指针窗接管（拖一次、松手点击、自动关）。
                         "internal.pointer" ->
                             callbacks.onPointerShow(settings.gestureSettings.pointer)
+
                         // 面板点选最近应用滚轮：与手势路径同一条 state，直接开窗。
                         "internal.recentsPicker" ->
                             showRecentsPicker(hitAction, touchPosition)
+
                         else -> handleResolvedAction(
                             hitAction,
                             panelSourceButton,
@@ -417,15 +420,18 @@ class GestureSessionPipeline(
         // 抬手/悬浮球点按才让触摸窗真正接管，两者语义不能反。
         when (subGestureState.tryEnterSubGesture(action, touchPosition, holdFire = dragInFlight)) {
             SubGestureEntry.Entered -> return true
+
             // 禁用 / 引用已删：在配置里都看得见，不能静默落到执行层变空操作。
             SubGestureEntry.Disabled -> {
                 showToast(subGestureDisabledToast(action))
                 return true
             }
+
             SubGestureEntry.Missing -> {
                 showToast(R.string.sub_gesture_missing_toast)
                 return true
             }
+
             SubGestureEntry.Ignored -> Unit
         }
         callbacks.onAction(action, sourceButton, touchPosition, decision, launchAnchor, foregroundHint)
@@ -518,6 +524,7 @@ class GestureSessionPipeline(
                 }
                 false
             }
+
             "internal.pointer" -> {
                 // 与 volumeScrub 同构：按住类触发的拖动途中（decision 非空且 dragInFlight）走面板内光标接管，
                 // 其余入口走全屏指针窗口；decision 判空排除悬浮球点按与手势拖动并发的竞态。
@@ -530,6 +537,7 @@ class GestureSessionPipeline(
                 pointerStartedFromSubGesture = started && holdInFlight
                 false
             }
+
             "internal.recentsPicker" -> {
                 // 与 volumeScrub 同构：按住类触发的拖动途中激活 state 并开滚轮窗，
                 // 后续 MOVE 由 onMove 喂 [RecentsPickerState.onDrag]；抬手类触发的
@@ -537,7 +545,9 @@ class GestureSessionPipeline(
                 showRecentsPicker(action, touchPosition)
                 false
             }
+
             Action.NONE_TYPE_ID -> false
+
             else -> handleResolvedAction(
                 action,
                 sourceButton,
@@ -629,14 +639,17 @@ class GestureSessionPipeline(
         val entry = subGestureState.tryEnterSubGesture(resolved, touchPosition, holdFire = true)
         when (entry) {
             SubGestureEntry.Entered -> Unit
+
             SubGestureEntry.Disabled -> {
                 showToast(subGestureDisabledToast(resolved))
                 closePanelAfterFailedHold()
             }
+
             SubGestureEntry.Missing -> {
                 showToast(R.string.sub_gesture_missing_toast)
                 closePanelAfterFailedHold()
             }
+
             SubGestureEntry.Ignored -> closePanelAfterFailedHold()
         }
     }
@@ -674,7 +687,7 @@ class GestureSessionPipeline(
             sideGestureState.cancel()
             if (!enteredSubGesture && subGestureState.subGestureDepth > 0) {
                 // 指针从子手势会话里启动时，服务侧的子手势模式要等指针收尾再退
-                //（见 onUp 的 pointer 分支），这里只清本地状态。
+                // （见 onUp 的 pointer 分支），这里只清本地状态。
                 subGestureState.clear(notifyService = !pointerStartedFromSubGesture)
             }
         }
@@ -815,25 +828,21 @@ class GestureSessionPipeline(
             .toList()
     }
 
-    private fun createGestureState(state: GesturePipelineSettings): GestureState {
-        return GestureState(
-            coroutineScope = scope,
-            buttons = state.buttons,
-            advancedSettings = state.advancedSettings,
-            gestureSettings = state.gestureSettings,
-        ).also { gestureState ->
-            gestureState.onResolved = { resolved -> handleGestureResolvedActions(resolved) }
-        }
+    private fun createGestureState(state: GesturePipelineSettings): GestureState = GestureState(
+        coroutineScope = scope,
+        buttons = state.buttons,
+        advancedSettings = state.advancedSettings,
+        gestureSettings = state.gestureSettings,
+    ).also { gestureState ->
+        gestureState.onResolved = { resolved -> handleGestureResolvedActions(resolved) }
     }
 
-    private fun createSubGestureState(state: GesturePipelineSettings): SubGestureState {
-        return SubGestureState(
-            scope,
-            state.subGestureSettings,
-            callbacks::onSubGestureModeChanged,
-            onCenterChanged = callbacks::onSubGestureCenterChanged,
-        )
-    }
+    private fun createSubGestureState(state: GesturePipelineSettings): SubGestureState = SubGestureState(
+        scope,
+        state.subGestureSettings,
+        callbacks::onSubGestureModeChanged,
+        onCenterChanged = callbacks::onSubGestureCenterChanged,
+    )
 }
 
 /** 外部锚点（悬浮球球心）展开面板的朝向：取「锚点 → 屏幕中心」连线的角度（度）。 */

@@ -20,12 +20,16 @@ data class StoredAction(
     val params: JsonObject = JsonObject(emptyMap()),
 ) {
     companion object {
-        fun of(typeId: String, vararg params: Pair<String, String?>): StoredAction {
-            val json = buildJsonObject {
-                for ((key, value) in params) {
-                    if (value != null) put(key, JsonPrimitive(value))
+        fun of(
+            typeId: String,
+            vararg params: Pair<String, String?>,
+        ): StoredAction {
+            val json =
+                buildJsonObject {
+                    for ((key, value) in params) {
+                        if (value != null) put(key, JsonPrimitive(value))
+                    }
                 }
-            }
             return StoredAction(typeId, json)
         }
 

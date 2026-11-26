@@ -15,7 +15,10 @@ import kotlinx.coroutines.CoroutineScope
  * 归 `:core:runtime`：它不引用任何 overlay / 面板 / 手势类型，所以 `:feature:*`
  * 可以放心依赖它；带 Surface 编排能力的宽接口（`GestureHost`）留在对应 feature。
  */
-interface RuntimeHost : LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+interface RuntimeHost :
+    LifecycleOwner,
+    ViewModelStoreOwner,
+    SavedStateRegistryOwner {
     val context: Context
     val accessibilityService: AccessibilityService
     val coroutineScope: CoroutineScope

@@ -6,15 +6,15 @@ import org.junit.Test
 
 /** 分身行必须紧跟主应用（标题相同，乱序会看起来像重复项）。 */
 class AppCatalogGroupingTest {
-
     @Test
     fun `clone rows follow their primary app`() {
-        val apps = listOf(
-            app("com.a", "A"),
-            app("com.b", "B"),
-            app("com.a", "A", userId = 999),
-            app("com.c", "C"),
-        )
+        val apps =
+            listOf(
+                app("com.a", "A"),
+                app("com.b", "B"),
+                app("com.a", "A", userId = 999),
+                app("com.c", "C"),
+            )
 
         val grouped = AppCatalog.groupClonesAfterPrimary(apps)
 
@@ -26,10 +26,11 @@ class AppCatalogGroupingTest {
 
     @Test
     fun `orphan clone is appended when primary is missing`() {
-        val apps = listOf(
-            app("com.a", "A"),
-            app("com.b", "B", userId = 999),
-        )
+        val apps =
+            listOf(
+                app("com.a", "A"),
+                app("com.b", "B", userId = 999),
+            )
 
         val grouped = AppCatalog.groupClonesAfterPrimary(apps)
 
@@ -39,7 +40,11 @@ class AppCatalogGroupingTest {
         )
     }
 
-    private fun app(pkg: String, label: String, userId: Int = 0) = AppInfo(
+    private fun app(
+        pkg: String,
+        label: String,
+        userId: Int = 0,
+    ) = AppInfo(
         packageName = pkg,
         className = "$pkg.Main",
         label = label,

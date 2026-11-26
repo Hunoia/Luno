@@ -23,11 +23,11 @@ import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.ocr.OcrEngineHolder
 import hunoia.luno.ui.ocr.OcrResultActivity
 import hunoia.luno.ui.ocr.OcrResultPayload
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * 识别入口页：动作 `image.recognize`（拍照识别，[SOURCE_CAMERA]）与
@@ -46,7 +46,6 @@ import kotlinx.coroutines.withContext
  * 模型未就绪时 fail fast：来源拉起前先检查，避免拍完才发现没法识别。
  */
 class PhotoRecognizeActivity : ComponentActivity() {
-
     companion object {
         const val EXTRA_SOURCE = "source"
         const val SOURCE_CAMERA = "camera"
@@ -58,7 +57,10 @@ class PhotoRecognizeActivity : ComponentActivity() {
         /** 从执行口（`ExecutorSurfaces.openGalleryRecognize`）拉起：直接进系统相册选图；返回 false = 启动失败。 */
         fun startGallery(context: Context): Boolean = start(context, SOURCE_GALLERY)
 
-        private fun start(context: Context, source: String): Boolean = runCatching {
+        private fun start(
+            context: Context,
+            source: String,
+        ): Boolean = runCatching {
             context.startActivity(
                 Intent(context, PhotoRecognizeActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -77,30 +79,33 @@ class PhotoRecognizeActivity : ComponentActivity() {
     private var pendingCaptureUri: Uri? = null
 
     /** 系统相机 App（ACTION_IMAGE_CAPTURE + FileProvider 输出）；合约自带读写 grant 标志。 */
-    private val cameraCapture = registerForActivityResult(
-        ActivityResultContracts.TakePicture(),
-    ) { ok ->
-        val uri = pendingCaptureUri
-        pendingCaptureUri = null
-        if (!ok || uri == null) {
-            showToast(R.string.photo_recognize_capture_failed)
-            finish()
-            return@registerForActivityResult
+    private val cameraCapture =
+        registerForActivityResult(
+            ActivityResultContracts.TakePicture(),
+        ) { ok ->
+            val uri = pendingCaptureUri
+            pendingCaptureUri = null
+            if (!ok || uri == null) {
+                showToast(R.string.photo_recognize_capture_failed)
+                finish()
+                return@registerForActivityResult
+            }
+            openOcr(uri)
         }
-        openOcr(uri)
-    }
 
-    private val galleryPick = registerForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { uri ->
-        if (uri != null) openOcr(uri) else finish()
-    }
+    private val galleryPick =
+        registerForActivityResult(
+            ActivityResultContracts.GetContent(),
+        ) { uri ->
+            if (uri != null) openOcr(uri) else finish()
+        }
 
-    private val cameraPermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) launchCamera() else showToast(R.string.photo_recognize_need_camera_permission)
-    }
+    private val cameraPermission =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            if (granted) launchCamera() else showToast(R.string.photo_recognize_need_camera_permission)
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,9 +129,10 @@ class PhotoRecognizeActivity : ComponentActivity() {
 
     private fun launchCameraCapture() {
         val dir = File(cacheDir, CAPTURE_DIR).apply { mkdirs() }
-        val uri = runCatching {
-            FileProvider.getUriForFile(this, "${packageName}.fileprovider", File(dir, CAPTURE_NAME))
-        }.getOrNull()
+        val uri =
+            runCatching {
+                FileProvider.getUriForFile(this, "$packageName.fileprovider", File(dir, CAPTURE_NAME))
+            }.getOrNull()
         if (uri == null) {
             showToast(R.string.photo_recognize_capture_failed)
             finish()
@@ -147,17 +153,21 @@ class PhotoRecognizeActivity : ComponentActivity() {
                 showToast(R.string.photo_recognize_decode_failed)
                 return@launch
             }
-            val scripts = runCatching {
-                GestureConfig.initial.first().screenPick.ocrScripts
-                    .ifEmpty { listOf(OcrScript.Chinese) }
-            }.getOrDefault(listOf(OcrScript.Chinese))
+            val scripts =
+                runCatching {
+                    GestureConfig.initial
+                        .first()
+                        .screenPick.ocrScripts
+                        .ifEmpty { listOf(OcrScript.Chinese) }
+                }.getOrDefault(listOf(OcrScript.Chinese))
             val engine = OcrEngineHolder.get(this@PhotoRecognizeActivity)
             val loader: suspend (Bitmap) -> String? = { input ->
-                val source = withContext(Dispatchers.IO) {
-                    runCatching {
-                        if (input.isRecycled) null else input.copy(Bitmap.Config.ARGB_8888, false)
-                    }.getOrNull()
-                }
+                val source =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            if (input.isRecycled) null else input.copy(Bitmap.Config.ARGB_8888, false)
+                        }.getOrNull()
+                    }
                 if (source == null) {
                     null
                 } else {
@@ -171,15 +181,16 @@ class PhotoRecognizeActivity : ComponentActivity() {
                     }
                 }
             }
-            val opened = OcrResultActivity.start(
-                this@PhotoRecognizeActivity,
-                OcrResultPayload(
-                    image = bitmap,
-                    ocrLoader = loader,
-                    preferImage = true,
-                    deferOcrToSelection = true,
-                ),
-            )
+            val opened =
+                OcrResultActivity.start(
+                    this@PhotoRecognizeActivity,
+                    OcrResultPayload(
+                        image = bitmap,
+                        ocrLoader = loader,
+                        preferImage = true,
+                        deferOcrToSelection = true,
+                    ),
+                )
             if (!opened) {
                 if (!bitmap.isRecycled) bitmap.recycle()
             } else {
@@ -192,14 +203,15 @@ class PhotoRecognizeActivity : ComponentActivity() {
     /** 走 [ImageDecoder]：按 EXIF 方向旋转（[BitmapFactory] 不处理，竖拍会横着进结果页）。 */
     private fun decode(uri: Uri): Bitmap? = runCatching {
         val source = ImageDecoder.createSource(contentResolver, uri)
-        val drawable = ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
-            val longest = maxOf(info.size.width, info.size.height)
-            var sample = 1
-            while (longest / sample > MAX_DECODE_PX) sample *= 2
-            decoder.setTargetSampleSize(sample)
-            // 恒用软件位图：结果页裁剪要 getPixel，HARDWARE 位图不支持。
-            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-        }
+        val drawable =
+            ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                val longest = maxOf(info.size.width, info.size.height)
+                var sample = 1
+                while (longest / sample > MAX_DECODE_PX) sample *= 2
+                decoder.setTargetSampleSize(sample)
+                // 恒用软件位图：结果页裁剪要 getPixel，HARDWARE 位图不支持。
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
+            }
         (drawable as? BitmapDrawable)?.bitmap ?: decodeWithBitmapFactory(uri)
     }.getOrNull()
 

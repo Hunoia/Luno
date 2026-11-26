@@ -68,14 +68,14 @@ import hunoia.luno.annotate.model.AnnotateDocument
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.ShapeKind
 import hunoia.luno.annotate.model.ToolKind
-import hunoia.luno.config.model.AnnotateToolStyle
 import hunoia.luno.annotate.render.exportPixelSize
-import hunoia.luno.ui.theme.ToolbarShape
-import hunoia.luno.ui.theme.CompactControlIconSize
-import hunoia.luno.ui.theme.SubMinInteractiveSize
-import hunoia.luno.ui.component.input.LunoSlider
+import hunoia.luno.config.model.AnnotateToolStyle
 import hunoia.luno.ui.component.PressFilledIconButton
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.input.LunoSlider
+import hunoia.luno.ui.theme.CompactControlIconSize
+import hunoia.luno.ui.theme.SubMinInteractiveSize
+import hunoia.luno.ui.theme.ToolbarShape
 import hunoia.luno.ui.theme.raisedSurfaceColor
 
 /**
@@ -366,8 +366,11 @@ fun StylePanel(
                 )
                 SizeSlider(
                     label = stringResource(
-                        if (tool == ToolKind.TEXT || tool == ToolKind.NUMBER) R.string.annotate_text_size
-                        else R.string.annotate_stroke_width,
+                        if (tool == ToolKind.TEXT || tool == ToolKind.NUMBER) {
+                            R.string.annotate_text_size
+                        } else {
+                            R.string.annotate_stroke_width
+                        },
                     ),
                     value = style.primarySize(tool),
                     valueRange = tool.sizeRange(),
@@ -560,16 +563,26 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
 
 private fun iconFor(kind: ToolKind): ImageVector = when (kind) {
     ToolKind.PEN -> Icons.Default.Edit
+
     ToolKind.HIGHLIGHT -> Icons.Default.Highlight
+
     ToolKind.ERASER -> Icons.Default.AutoFixOff
+
     ToolKind.TEXT -> Icons.Default.TextFields
+
     // 马赛克（格子）与模糊（晕开）用不同图标区分。
     ToolKind.MOSAIC -> Icons.Default.GridOn
+
     ToolKind.BLUR -> Icons.Default.BlurOn
+
     ToolKind.STICKER -> Icons.Default.Image
+
     ToolKind.SELECT -> Icons.Default.CropFree
+
     ToolKind.SHAPE -> Icons.Default.Category
+
     ToolKind.CROP -> Icons.Default.Crop
+
     ToolKind.NUMBER -> Icons.Default.Filter9Plus
 }
 
@@ -668,14 +681,20 @@ private fun AnnotateToolStyle.withPrimarySize(tool: ToolKind, value: Float): Ann
 
 private fun ToolKind.sizeRange(): ClosedFloatingPointRange<Float> = when (this) {
     ToolKind.TEXT -> 24f..96f
+
     // 序号圆底直径。
     ToolKind.NUMBER -> 20f..80f
+
     ToolKind.MOSAIC -> 8f..48f
+
     // 模糊半径（图片像素）。
     ToolKind.BLUR -> 4f..48f
+
     ToolKind.HIGHLIGHT -> 4f..24f
+
     // 橡皮默认更粗，允许覆盖更大面积。
     ToolKind.ERASER -> 4f..40f
+
     // 其余线宽都是屏幕 dp（B9）。
     else -> 1f..16f
 }

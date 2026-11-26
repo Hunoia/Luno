@@ -27,13 +27,15 @@ object GestureCommand {
      * [foregroundHint] 是面板打开时的前台应用快照：面板这层全屏浮层会让无障碍
      * `windows` 变空，执行「当前应用」类动作时必须用快照而不是重新解析。
      */
-    var forwardPanelTap: ((
-        action: StoredAction,
-        anchorX: Int,
-        anchorY: Int,
-        colorSpec: ColorSpec,
-        foregroundHint: String?,
-    ) -> Boolean)? = null
+    var forwardPanelTap: (
+        (
+            action: StoredAction,
+            anchorX: Int,
+            anchorY: Int,
+            colorSpec: ColorSpec,
+            foregroundHint: String?,
+        ) -> Boolean
+    )? = null
 
     /**
      * 快照「当前前台应用」：返回空字符串 = 桌面/无应用，null = 无法确定（执行时再实时解析）。
@@ -57,10 +59,12 @@ object GestureCommand {
      * 把本地图片副本写进剪贴板，再在屏幕坐标处粘贴。
      * 图片没有 `ACTION_SET_TEXT`，只能依赖目标编辑器支持 `ACTION_PASTE`。
      */
-    var pasteImageAt: (suspend (
-        imagePath: String,
-        mime: String?,
-        x: Int,
-        y: Int,
-    ) -> ImageInsertResult)? = null
+    var pasteImageAt: (
+        suspend (
+            imagePath: String,
+            mime: String?,
+            x: Int,
+            y: Int,
+        ) -> ImageInsertResult
+    )? = null
 }

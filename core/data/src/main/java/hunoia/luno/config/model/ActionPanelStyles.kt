@@ -34,4 +34,3 @@ data class ArcStyle(
     /** 扇菜单离屏幕左右/上下边缘的最小边距（与网格面板/快捷启动同一口径）。 */
     val placement: SurfacePlacement = SurfacePlacement(),
 ) : ActionPanelStyle
-

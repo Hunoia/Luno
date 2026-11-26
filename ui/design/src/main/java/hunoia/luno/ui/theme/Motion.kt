@@ -72,8 +72,7 @@ data class MotionProfile(
         MotionFamily.AlertEdge, MotionFamily.AlertParticle, MotionFamily.AlertAnchor -> floating
     }
 
-    fun millisOf(family: MotionFamily): Int =
-        (family.baseMillis * speedOf(family).factor).roundToInt().coerceAtLeast(1)
+    fun millisOf(family: MotionFamily): Int = (family.baseMillis * speedOf(family).factor).roundToInt().coerceAtLeast(1)
 
     fun specOf(family: MotionFamily): MotionSpec = MotionSpec(millisOf(family))
 
@@ -113,10 +112,9 @@ fun panelTeardownDelayMillis(): Long = motionMillis(MotionFamily.PanelCard) + 40
 
 /** 面板家族 spec：卡片面板默认，[fullScreen] 走全屏基础值。 */
 @Composable
-fun panelSpec(fullScreen: Boolean = false): MotionSpec =
-    LocalMotionProfile.current.specOf(
-        if (fullScreen) MotionFamily.PanelFull else MotionFamily.PanelCard,
-    )
+fun panelSpec(fullScreen: Boolean = false): MotionSpec = LocalMotionProfile.current.specOf(
+    if (fullScreen) MotionFamily.PanelFull else MotionFamily.PanelCard,
+)
 
 /** 浮层家族 spec（纯 alpha）。 */
 @Composable
@@ -124,8 +122,7 @@ fun overlaySpec(): MotionSpec = LocalMotionProfile.current.specOf(MotionFamily.O
 
 /** 浮窗家族 spec。 */
 @Composable
-fun floatingSpec(family: MotionFamily = MotionFamily.Floating): MotionSpec =
-    LocalMotionProfile.current.specOf(family)
+fun floatingSpec(family: MotionFamily = MotionFamily.Floating): MotionSpec = LocalMotionProfile.current.specOf(family)
 
 /** 把 spec 转成 Compose 的 tween（时长已含应用档位，系统缩放由 Recomposer 自动乘）。 */
 fun <T> MotionSpec.tween(): TweenSpec<T> = tween(durationMillis, easing = easing)

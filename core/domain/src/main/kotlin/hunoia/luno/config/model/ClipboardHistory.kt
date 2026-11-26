@@ -32,7 +32,6 @@ data class ClipboardEntry(
             ClipKind.TEXT -> "t:${text.trim()}"
             ClipKind.IMAGE -> "i:${imagePath.orEmpty()}"
         }
-
 }
 
 @Serializable
@@ -79,8 +78,7 @@ data class ClipboardHistory(
      * 某一类型的条目：固定项置顶，其余保持原有顺序（新→旧）。
      * 面板部件的「文本 / 图片」分段读这一份，不各自拼 `pinned + unpinned`。
      */
-    fun ofKind(kind: ClipKind): List<ClipboardEntry> =
-        pinned.filter { it.kind == kind } + unpinned.filter { it.kind == kind }
+    fun ofKind(kind: ClipKind): List<ClipboardEntry> = pinned.filter { it.kind == kind } + unpinned.filter { it.kind == kind }
 }
 
 /** 未固定条目的默认上限（可在剪贴板设置页调整，范围见 [ClipboardMaxEntriesRange]）。 */
@@ -118,6 +116,7 @@ fun ClipboardHistory.record(
             if (entry.text.isBlank()) return this
             if (entry.text.trim().toByteArray(Charsets.UTF_8).size > ClipboardMaxTextChars) return this
         }
+
         ClipKind.IMAGE -> if (entry.imagePath.isNullOrBlank()) return this
     }
     val key = entry.key
@@ -157,12 +156,10 @@ fun ClipboardHistory.trimmed(maxEntries: Int = ClipboardHistoryMaxEntries): Clip
 }
 
 /** 删除单条；不存在时原样返回（幂等）。 */
-fun ClipboardHistory.remove(id: String): ClipboardHistory =
-    if (entries.none { it.id == id }) this else copy(entries = entries.filterNot { it.id == id })
+fun ClipboardHistory.remove(id: String): ClipboardHistory = if (entries.none { it.id == id }) this else copy(entries = entries.filterNot { it.id == id })
 
 /** 清空全部历史（含固定项）；本来就空时原样返回（避免无意义写盘）。 */
-fun ClipboardHistory.cleared(): ClipboardHistory =
-    if (entries.isEmpty()) this else ClipboardHistory()
+fun ClipboardHistory.cleared(): ClipboardHistory = if (entries.isEmpty()) this else ClipboardHistory()
 
 /** 清空未固定项、保留固定项；没有未固定项时原样返回（避免无意义写盘）。 */
 fun ClipboardHistory.clearedKeepingPinned(): ClipboardHistory {
@@ -192,8 +189,7 @@ fun ClipboardHistory.setPinned(id: String, pinned: Boolean): ClipboardHistory {
 fun ClipboardHistory.withMaxEntries(maxEntries: Int): ClipboardHistory = trimmed(maxEntries)
 
 /** 备份导出用固定项：只导文本。 */
-fun ClipboardHistory.exportablePinned(): List<ClipboardEntry> =
-    pinned.filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
+fun ClipboardHistory.exportablePinned(): List<ClipboardEntry> = pinned.filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
 
 /**
  * 备份导入：把固定文本并进当前历史。按 trim 全等去重，保留已有 `id`，
@@ -213,10 +209,9 @@ fun ClipboardHistory.mergePinned(imported: List<ClipboardEntry>): ClipboardHisto
  * 导入 / 导出用：某内容类型的全部文本条目（固定与普通都带 `pinned` 标记），按新→旧。
  * 图片正文为空串，天然空列表。
  */
-fun ClipboardHistory.exportableEntries(kind: ClipKind = ClipKind.TEXT): List<ClipboardExportEntry> =
-    entries
-        .filter { it.kind == kind && it.text.isNotBlank() }
-        .map { ClipboardExportEntry(text = it.text, pinned = it.pinned) }
+fun ClipboardHistory.exportableEntries(kind: ClipKind = ClipKind.TEXT): List<ClipboardExportEntry> = entries
+    .filter { it.kind == kind && it.text.isNotBlank() }
+    .map { ClipboardExportEntry(text = it.text, pinned = it.pinned) }
 
 /**
  * JSON 导入：按 trim 全等去重合并，不覆盖本机已有历史。

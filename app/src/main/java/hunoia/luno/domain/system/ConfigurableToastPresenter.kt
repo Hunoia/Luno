@@ -36,14 +36,17 @@ class ConfigurableToastPresenter(
     private val islandPresenter: NotificationPresenter =
         DefaultNotificationPresenter(AppContext.get()),
 ) : ToastPresenter {
-
-    override fun present(text: String, mode: ToastPresentation?) {
+    override fun present(
+        text: String,
+        mode: ToastPresentation?,
+    ) {
         // 读配置是异步（DataStore），统一在进程级 scope 里做；present 总是消费——
         // TOAST 分支回退系统 Toast，其余用通知呈现。[mode] 非空 = 强制该方式（每规则覆盖）。
         AppContext.applicationScope?.launch(Dispatchers.IO) {
-            val effective = mode ?: runCatching {
-                ConfigProvider.getAdvancedSettings().notificationDisplay.toastPresentation
-            }.getOrNull() ?: ToastPresentation.TOAST
+            val effective =
+                mode ?: runCatching {
+                    ConfigProvider.getAdvancedSettings().notificationDisplay.toastPresentation
+                }.getOrNull() ?: ToastPresentation.TOAST
             if (effective == ToastPresentation.TOAST) {
                 showSystemToastCompat(text)
                 return@launch
@@ -52,43 +55,67 @@ class ConfigurableToastPresenter(
         }
     }
 
-    private suspend fun presentAsync(text: String, mode: ToastPresentation) {
+    private suspend fun presentAsync(
+        text: String,
+        mode: ToastPresentation,
+    ) {
         val app = runCatching { AppContext.get() }.getOrNull() ?: return
         ensureChannel(app)
         when (mode) {
-            ToastPresentation.TOAST -> Unit
-            ToastPresentation.STANDARD -> postStandard(app, text, wantLive = false)
-            ToastPresentation.LIVE -> postStandard(app, text, wantLive = true)
-            ToastPresentation.ISLAND ->
+            ToastPresentation.TOAST -> {
+                Unit
+            }
+
+            ToastPresentation.STANDARD -> {
+                postStandard(app, text, wantLive = false)
+            }
+
+            ToastPresentation.LIVE -> {
+                postStandard(app, text, wantLive = true)
+            }
+
+            ToastPresentation.ISLAND -> {
                 if (!publishIsland(app, text, autoExpand = true)) {
                     postStandard(app, text, wantLive = true)
                 }
-            ToastPresentation.CAPSULE ->
+            }
+
+            ToastPresentation.CAPSULE -> {
                 if (!publishIsland(app, text, autoExpand = false)) {
                     postStandard(app, text, wantLive = true)
                 }
+            }
         }
     }
 
     /** 岛 / 胶囊发布：成功返回 true；失败由调用方走 LIVE → STANDARD 回退。 */
-    private suspend fun publishIsland(app: Context, text: String, autoExpand: Boolean): Boolean {
-        val spec = IslandNotificationSpec(
-            channelId = TOAST_CHANNEL_ID,
-            notificationId = TOAST_NOTIFICATION_ID,
-            title = app.getString(R.string.toast_prompt_title),
-            text = text,
-            capsuleText = text.take(CAPSULE_TEXT_MAX),
-            autoExpand = autoExpand,
-            expandedSeconds = if (autoExpand) TOAST_ISLAND_EXPAND_SECONDS else 0,
-            showInShade = true,
-            timeoutSeconds = TOAST_TIMEOUT_SECONDS,
-            ongoing = false,
-        )
+    private suspend fun publishIsland(
+        app: Context,
+        text: String,
+        autoExpand: Boolean,
+    ): Boolean {
+        val spec =
+            IslandNotificationSpec(
+                channelId = TOAST_CHANNEL_ID,
+                notificationId = TOAST_NOTIFICATION_ID,
+                title = app.getString(R.string.toast_prompt_title),
+                text = text,
+                capsuleText = text.take(CAPSULE_TEXT_MAX),
+                autoExpand = autoExpand,
+                expandedSeconds = if (autoExpand) TOAST_ISLAND_EXPAND_SECONDS else 0,
+                showInShade = true,
+                timeoutSeconds = TOAST_TIMEOUT_SECONDS,
+                ongoing = false,
+            )
         return islandPresenter.publishIsland(spec) == IslandPublishResult.Posted
     }
 
     /** 标准通知路径（LIVE 时尝试升舱，Android 16+ promoted；不成功保持标准）。 */
-    private fun postStandard(app: Context, text: String, wantLive: Boolean) {
+    private fun postStandard(
+        app: Context,
+        text: String,
+        wantLive: Boolean,
+    ) {
         if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) return
         // minSdk 33 起 POST_NOTIFICATIONS 已存在，不需要再判平台版本。
         if (app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
@@ -96,16 +123,18 @@ class ConfigurableToastPresenter(
         ) {
             return
         }
-        val builder = Notification.Builder(app, TOAST_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(app.getString(R.string.toast_prompt_title))
-            .setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text))
-            .setOngoing(false)
-            .setAutoCancel(true)
-            .setShowWhen(false)
-            // toast 语义：几秒自动收起（Live Update 升舱时由系统管理常驻）。
-            .setTimeoutAfter(TOAST_TIMEOUT_SECONDS * 1000L)
+        val builder =
+            Notification
+                .Builder(app, TOAST_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(app.getString(R.string.toast_prompt_title))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setOngoing(false)
+                .setAutoCancel(true)
+                .setShowWhen(false)
+                // toast 语义：几秒自动收起（Live Update 升舱时由系统管理常驻）。
+                .setTimeoutAfter(TOAST_TIMEOUT_SECONDS * 1000L)
         if (wantLive) applyLiveUpdate(app, builder)
         runCatching {
             NotificationManagerCompat.from(app).notify(TOAST_NOTIFICATION_ID, builder.build())
@@ -117,11 +146,15 @@ class ConfigurableToastPresenter(
      * **必须先 [Notification.Builder.setOngoing] true**：`setRequestPromotedOngoing(true)` 要求
      * 通知 ongoing，否则系统忽略升舱标志（「设了实时仍是标准」的根因）；无权限保持标准。
      */
-    private fun applyLiveUpdate(app: Context, builder: Notification.Builder) {
+    private fun applyLiveUpdate(
+        app: Context,
+        builder: Notification.Builder,
+    ) {
         if (Build.VERSION.SDK_INT < 36) return
-        val granted = runCatching {
-            app.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
-        }.getOrDefault(false)
+        val granted =
+            runCatching {
+                app.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+            }.getOrDefault(false)
         if (!granted) return
         builder.setOngoing(true)
         runCatching { builder.setRequestPromotedOngoing(true) }
@@ -129,9 +162,14 @@ class ConfigurableToastPresenter(
     }
 
     private fun textShort(builder: Notification.Builder): String {
-        val extras = runCatching {
-            builder.build().extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-        }.getOrNull()
+        val extras =
+            runCatching {
+                builder
+                    .build()
+                    .extras
+                    .getCharSequence(Notification.EXTRA_TEXT)
+                    ?.toString()
+            }.getOrNull()
         return (extras ?: "").take(CAPSULE_TEXT_MAX)
     }
 

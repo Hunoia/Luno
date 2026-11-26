@@ -17,7 +17,9 @@ internal object IntentActionGroup : ActionGroup {
 
     override fun definitions(): List<ActionDefinition> = listOf(
         ActionDefinition(
-            "intent.openUrl", "打开链接", ActionCategory.TEXT,
+            "intent.openUrl",
+            "打开链接",
+            ActionCategory.TEXT,
             Capability.None,
             listOf(
                 ParameterDefinition.Text("url", "URL"),
@@ -27,17 +29,23 @@ internal object IntentActionGroup : ActionGroup {
             icon = Icons.AutoMirrored.Filled.OpenInNew,
         ),
         ActionDefinition(
-            "intent.shareText", "分享剪贴板文本", ActionCategory.TEXT,
+            "intent.shareText",
+            "分享剪贴板文本",
+            ActionCategory.TEXT,
             Capability.None,
             icon = Icons.Default.Share,
         ),
         ActionDefinition(
-            "intent.shareFile", "分享文件", ActionCategory.TEXT,
+            "intent.shareFile",
+            "分享文件",
+            ActionCategory.TEXT,
             Capability.None,
             icon = Icons.Default.Upload,
         ),
         ActionDefinition(
-            "intent.assist", "系统助手", ActionCategory.SYSTEM,
+            "intent.assist",
+            "系统助手",
+            ActionCategory.SYSTEM,
             Capability.None,
             icon = Icons.Default.Assistant,
         ),

@@ -9,10 +9,13 @@ import java.io.Closeable
  * image[1,3,640,640] -> prob map[640*640]（sigmoid 文本区域概率）。模型来自随 APK 打包的
  * 资产（fp32 tflite）；取框（阈值 + 连通域 + unclip）在 CPU，标准 OCR 部署切分。
  */
-class PpOcrDetector(context: Context, modelAssetPath: String) : Closeable {
-
+class PpOcrDetector(
+    context: Context,
+    modelAssetPath: String,
+) : Closeable {
     companion object {
         const val SIZE = 640
+
         // ImageNet 归一化（PP-OCR det 预处理）
         val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
@@ -86,7 +89,7 @@ class PpOcrDetector(context: Context, modelAssetPath: String) : Closeable {
                         (y0 - pad).coerceAtLeast(0),
                         (x1 + pad).coerceAtMost(SIZE - 1),
                         (y1 + pad).coerceAtMost(SIZE - 1),
-                    )
+                    ),
                 )
             }
             // 从上到下、同行从左到右
@@ -94,7 +97,12 @@ class PpOcrDetector(context: Context, modelAssetPath: String) : Closeable {
         }
     }
 
-    data class Box(val x0: Int, val y0: Int, val x1: Int, val y1: Int)
+    data class Box(
+        val x0: Int,
+        val y0: Int,
+        val x1: Int,
+        val y1: Int,
+    )
 
     private val det = PpOcrModelRunner.fromAsset(context, modelAssetPath)
 
@@ -125,4 +133,3 @@ class PpOcrDetector(context: Context, modelAssetPath: String) : Closeable {
         det.close()
     }
 }
-

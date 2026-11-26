@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LogLevelTest {
-
     @Test
     fun `默认级别是 INFO`() {
         assertEquals(LogLevel.INFO, LogLevel.DEFAULT)

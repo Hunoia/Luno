@@ -13,18 +13,40 @@ import hunoia.luno.config.model.BackupDomain
  * 不直接依赖 DataStore 与备份操作细节。
  */
 interface BackupFacade {
-
     suspend fun snapshotAll(): Backup
+
     suspend fun restoreAll(backup: Backup)
+
     suspend fun resetAll()
 
     suspend fun snapshotDomain(domain: BackupDomain): Backup
+
     suspend fun restoreDomain(backup: Backup)
 
-    suspend fun backup(context: Context, saveTo: Uri)
-    fun precheckRestore(context: Context, restoreFrom: Uri): RestorePrecheckResult
-    suspend fun restore(context: Context, restoreFrom: Uri)
+    suspend fun backup(
+        context: Context,
+        saveTo: Uri,
+    )
 
-    suspend fun exportDomain(context: Context, domain: BackupDomain, saveTo: Uri)
-    suspend fun importDomain(context: Context, domain: BackupDomain, restoreFrom: Uri)
+    fun precheckRestore(
+        context: Context,
+        restoreFrom: Uri,
+    ): RestorePrecheckResult
+
+    suspend fun restore(
+        context: Context,
+        restoreFrom: Uri,
+    )
+
+    suspend fun exportDomain(
+        context: Context,
+        domain: BackupDomain,
+        saveTo: Uri,
+    )
+
+    suspend fun importDomain(
+        context: Context,
+        domain: BackupDomain,
+        restoreFrom: Uri,
+    )
 }

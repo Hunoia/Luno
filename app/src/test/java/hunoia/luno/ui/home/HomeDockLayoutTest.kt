@@ -11,15 +11,13 @@ import org.junit.Test
  * tab 宽按 `(dockWidth - 140) / 3` 压缩，351.6dp 屏约 59.9dp，404dp 起用满 76dp，宽屏整组限宽 600dp。
  */
 class HomeDockLayoutTest {
-
     private val tabCount = 3
     private val maxTabWidth = 76.dp
     private val innerPadding = 4.dp
     private val ballSize = 60.dp
     private val gap = 6.dp
 
-    private fun dockWidthFor(screenWidth: Float) =
-        HomeDockLayout.dockWidth(screenWidth.dp - 32.dp)
+    private fun dockWidthFor(screenWidth: Float) = HomeDockLayout.dockWidth(screenWidth.dp - 32.dp)
 
     private fun tabWidthFor(screenWidth: Float) = HomeDockLayout.tabWidth(
         dockWidth = dockWidthFor(screenWidth),
@@ -78,16 +76,25 @@ class HomeDockLayoutTest {
         // 320dp：288 − (60+6) − 8 = 214 → 71.33。
         assertEquals(
             71.33f,
-            HomeDockLayout.tabWidth(
-                288.dp, tabCount, maxTabWidth, innerPadding, reservedWidth = 66.dp,
-            ).value,
+            HomeDockLayout
+                .tabWidth(
+                    288.dp,
+                    tabCount,
+                    maxTabWidth,
+                    innerPadding,
+                    reservedWidth = 66.dp,
+                ).value,
             0.02f,
         )
         // 360dp：254 / 3 = 84.67，封顶 76。
         assertEquals(
             76.dp,
             HomeDockLayout.tabWidth(
-                328.dp, tabCount, maxTabWidth, innerPadding, reservedWidth = 66.dp,
+                328.dp,
+                tabCount,
+                maxTabWidth,
+                innerPadding,
+                reservedWidth = 66.dp,
             ),
         )
     }
@@ -104,9 +111,14 @@ class HomeDockLayoutTest {
         )
         assertEquals(
             74.67f,
-            HomeDockLayout.tabWidth(
-                328.dp, tabCount, maxTabWidth, innerPadding, reservedWidth = 96.dp,
-            ).value,
+            HomeDockLayout
+                .tabWidth(
+                    328.dp,
+                    tabCount,
+                    maxTabWidth,
+                    innerPadding,
+                    reservedWidth = 96.dp,
+                ).value,
             0.02f,
         )
     }

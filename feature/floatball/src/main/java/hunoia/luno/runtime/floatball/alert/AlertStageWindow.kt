@@ -1,11 +1,9 @@
 package hunoia.luno.runtime.floatball.alert
 
 import android.content.Context
-import android.graphics.Color as AndroidColor
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
-import hunoia.luno.core.LunoLog as Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -19,12 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import kotlinx.coroutines.withContext
 import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.ColorSpec
@@ -32,6 +29,9 @@ import hunoia.luno.runtime.floatball.FloatBallLifecycleOwner
 import hunoia.luno.runtime.overlay.AccessibilityOverlayHost
 import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.ui.theme.SideGestureTheme
+import kotlinx.coroutines.withContext
+import android.graphics.Color as AndroidColor
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 舞台层的锚点几何：胶囊收起圆的屏幕绝对坐标。
@@ -179,29 +179,28 @@ internal class AlertStageWindow(private val context: Context) {
         host.removeWindow(frame)
     }
 
-    private fun layoutParams(accessibility: Boolean): WindowManager.LayoutParams =
-        WindowManager.LayoutParams().apply {
-            type = if (accessibility) {
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            } else {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            }
-            format = PixelFormat.RGBA_8888
-            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-            layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            gravity = Gravity.START or Gravity.TOP
-            // 不用显式 DensityProvider 尺寸：无障碍浮层 MATCH_PARENT 才是真正的全显示，
-            // 显式高度在某些 ROM 上会把底部导航栏/圆角区域排除在外。
-            width = WindowManager.LayoutParams.MATCH_PARENT
-            height = WindowManager.LayoutParams.MATCH_PARENT
-            x = 0
-            y = 0
+    private fun layoutParams(accessibility: Boolean): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
+        type = if (accessibility) {
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        } else {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         }
+        format = PixelFormat.RGBA_8888
+        flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        gravity = Gravity.START or Gravity.TOP
+        // 不用显式 DensityProvider 尺寸：无障碍浮层 MATCH_PARENT 才是真正的全显示，
+        // 显式高度在某些 ROM 上会把底部导航栏/圆角区域排除在外。
+        width = WindowManager.LayoutParams.MATCH_PARENT
+        height = WindowManager.LayoutParams.MATCH_PARENT
+        x = 0
+        y = 0
+    }
 
     private companion object {
         const val TAG = "AlertStage"
@@ -279,8 +278,7 @@ private fun AlertStageContent(
 }
 
 /** 关闭态最多播多久就压黑（ms）：长/短预设都由它给出“可以锁屏”的时刻。 */
-internal fun closingCoverMillis(durationMillis: Int): Int =
-    durationMillis.coerceIn(0, ClosingCoverMaxMs)
+internal fun closingCoverMillis(durationMillis: Int): Int = durationMillis.coerceIn(0, ClosingCoverMaxMs)
 
 /** 关闭态压黑开始前的渐隐时长（ms）。 */
 internal const val ClosingFadeMs = 220

@@ -22,12 +22,10 @@ data class QuickAppLauncherSettings(
     val landscape: QuickLauncherGeometry = QuickLauncherGeometry(),
     val tapOpensMiniWindow: Boolean = false,
 ) {
-    fun layout(landscape: Boolean): QuickLauncherGeometry =
-        if (landscape) this.landscape else this.portrait
+    fun layout(landscape: Boolean): QuickLauncherGeometry = if (landscape) this.landscape else this.portrait
 
     fun withLayout(
         landscape: Boolean,
         transform: (QuickLauncherGeometry) -> QuickLauncherGeometry,
-    ): QuickAppLauncherSettings =
-        if (landscape) copy(landscape = transform(this.landscape)) else copy(portrait = transform(this.portrait))
+    ): QuickAppLauncherSettings = if (landscape) copy(landscape = transform(this.landscape)) else copy(portrait = transform(this.portrait))
 }

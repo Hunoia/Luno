@@ -16,13 +16,14 @@ import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.GestureSettings
-import hunoia.luno.ui.theme.SideGestureTheme
-import hunoia.luno.ui.theme.MotionFamily
-import hunoia.luno.ui.theme.motionMillis
 import hunoia.luno.ui.component.PointerCursor
+import hunoia.luno.ui.theme.MotionFamily
+import hunoia.luno.ui.theme.SideGestureTheme
+import hunoia.luno.ui.theme.motionMillis
 
 /** 指针窗口宿主：由无障碍服务实现（成员全部来自 [hunoia.luno.runtime.GestureHost]）。 */
-interface PointerOverlayHost : androidx.lifecycle.LifecycleOwner,
+interface PointerOverlayHost :
+    androidx.lifecycle.LifecycleOwner,
     androidx.lifecycle.ViewModelStoreOwner,
     androidx.savedstate.SavedStateRegistryOwner {
     val context: Context
@@ -46,7 +47,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         val wm = host.context.windowManager()
         // 跟随时先不画：首次 ACTION_DOWN 才是触发点，先闪一个初始位置会误导。
         val cursorPosition = mutableStateOf<Offset?>(
-            if (settings.followTrigger) null else pointerInitialPosition(settings)
+            if (settings.followTrigger) null else pointerInitialPosition(settings),
         )
         val clickPulse = mutableStateOf(clickPulseKey)
         val composeView = ComposeView(host.context).apply {
@@ -62,6 +63,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                         lastTouch = down
                         true
                     }
+
                     MotionEvent.ACTION_MOVE -> {
                         val current = Offset(event.rawX, event.rawY)
                         val previous = lastTouch
@@ -72,6 +74,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                         lastTouch = current
                         true
                     }
+
                     MotionEvent.ACTION_UP -> {
                         view.performClick()
                         val target = cursorPosition.value
@@ -85,11 +88,13 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                         }
                         true
                     }
+
                     MotionEvent.ACTION_CANCEL -> {
                         close()
                         onDismiss()
                         true
                     }
+
                     else -> true
                 }
             }
@@ -134,17 +139,15 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         runCatching { host.context.windowManager().removeViewImmediate(view) }
     }
 
-    private fun createLayoutParams(): WindowManager.LayoutParams {
-        return WindowManager.LayoutParams().apply {
-            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            format = PixelFormat.RGBA_8888
-            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-            width = DensityProvider.screenWidthPx
-            height = DensityProvider.screenHeightPx
-            gravity = Gravity.START or Gravity.TOP
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        }
+    private fun createLayoutParams(): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
+        type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        format = PixelFormat.RGBA_8888
+        flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        width = DensityProvider.screenWidthPx
+        height = DensityProvider.screenHeightPx
+        gravity = Gravity.START or Gravity.TOP
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
     }
 }

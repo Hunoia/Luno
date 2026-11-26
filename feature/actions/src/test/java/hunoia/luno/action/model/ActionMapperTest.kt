@@ -24,10 +24,13 @@ class ActionMapperTest {
                     put("intentAction", JsonPrimitive("android.intent.action.VIEW"))
                     put("data", JsonPrimitive("example://open"))
                     put("userId", JsonPrimitive("999"))
-                    put("extras", buildJsonObject {
-                        put("id", JsonPrimitive("42"))
-                        put("", JsonPrimitive("ignored"))
-                    })
+                    put(
+                        "extras",
+                        buildJsonObject {
+                            put("id", JsonPrimitive("42"))
+                            put("", JsonPrimitive("ignored"))
+                        },
+                    )
                 },
             ),
         ) as Action.LaunchApp
@@ -60,10 +63,13 @@ class ActionMapperTest {
                 buildJsonObject {
                     put("url", JsonPrimitive("https://example.com"))
                     put("miniWindow", JsonPrimitive(true))
-                    put("queryParameters", buildJsonObject {
-                        put("q", JsonPrimitive("luno"))
-                        put("", JsonPrimitive("ignored"))
-                    })
+                    put(
+                        "queryParameters",
+                        buildJsonObject {
+                            put("q", JsonPrimitive("luno"))
+                            put("", JsonPrimitive("ignored"))
+                        },
+                    )
                 },
             ),
         ) as Action.OpenUrl

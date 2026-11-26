@@ -7,9 +7,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
-import hunoia.luno.core.AppContext
 import hunoia.luno.bridge.system.AccessibilitySettings
 import hunoia.luno.bridge.ui.assertNotMainThread
+import hunoia.luno.core.AppContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,12 +23,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.lang.reflect.Method
 import moe.shizuku.server.IShizukuService
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.SystemServiceHelper
+import java.lang.reflect.Method
 
 object ShizukuManager {
 
@@ -138,7 +138,7 @@ object ShizukuManager {
             ?: methods.firstOrNull { it.name == "startShortcut" && it.parameterCount >= 5 }
             ?: throw NoSuchMethodException(
                 "ILauncherApps.startShortcut methods=" +
-                    methods.filter { "hortcut" in it.name }.joinToString { it.name + it.parameterCount }
+                    methods.filter { "hortcut" in it.name }.joinToString { it.name + it.parameterCount },
             )
     }
 
@@ -150,15 +150,19 @@ object ShizukuManager {
         runCatching {
             pmClass.getMethod(
                 "setApplicationEnabledSetting",
-                String::class.java, Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType, Int::class.javaPrimitiveType,
-                String::class.java
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                String::class.java,
             )
         }.getOrElse {
             pmClass.getMethod(
                 "setApplicationEnabledSetting",
-                String::class.java, Int::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType, Int::class.javaPrimitiveType
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
             )
         }
     }
@@ -243,14 +247,19 @@ object ShizukuManager {
         repeat(2) {
             val result = runCatching {
                 val running = HiddenApiBypass.invoke(
-                    amProxy::class.java, amProxy, "getRunningAppProcesses",
+                    amProxy::class.java,
+                    amProxy,
+                    "getRunningAppProcesses",
                 ) as? List<*> ?: return@runCatching null
                 val pids = running.mapNotNull {
                     (it as? ActivityManager.RunningAppProcessInfo)?.pid
                 }.toIntArray()
                 if (pids.isEmpty()) return@runCatching emptyMap()
                 val pss = HiddenApiBypass.invoke(
-                    amProxy::class.java, amProxy, "getProcessPss", pids,
+                    amProxy::class.java,
+                    amProxy,
+                    "getProcessPss",
+                    pids,
                 ) as? LongArray ?: return@runCatching null
                 val map = HashMap<Int, Long>(pids.size)
                 pids.forEachIndexed { index, pid ->
@@ -329,7 +338,11 @@ object ShizukuManager {
                     stdoutJob.cancel()
                     stderrJob.cancel()
                     return@runCatching ShellResult(
-                        -1, "", "", false, "shell command timed out after ${SHELL_TIMEOUT_MS}ms",
+                        -1,
+                        "",
+                        "",
+                        false,
+                        "shell command timed out after ${SHELL_TIMEOUT_MS}ms",
                     )
                 }
                 val stdout = stdoutResult.toString()
@@ -373,36 +386,35 @@ object ShizukuManager {
      *
      * 显式 userId 也用于绕开 MIUI XSpace 对「主应用/分身」的二选一拦截。
      */
-    suspend fun startActivityAsUser(intent: Intent, userId: Int, options: Bundle? = null): Boolean =
-        withContext(Dispatchers.IO) {
-            if (!isBinderAlive()) return@withContext false
-            if (!hasPermission()) return@withContext false
-            runCatching {
-                val result = startActivityAsUserMethod.invoke(
-                    activityTaskProxy,
-                    null, // caller
-                    "com.android.shell", // callingPackage
-                    null, // callingFeatureId
-                    intent,
-                    null, // resolvedType
-                    null, // resultTo
-                    null, // resultWho
-                    0, // requestCode
-                    intent.flags,
-                    null, // profilerInfo
-                    options,
-                    userId,
-                ) as? Int
-                result != null && result >= 0
-            }.getOrElse { t ->
-                hunoia.luno.core.LunoLog.w(
-                    "ShizukuManager",
-                    "startActivityAsUser failed pkg=${intent.component?.packageName} user=$userId",
-                    t,
-                )
-                false
-            }
+    suspend fun startActivityAsUser(intent: Intent, userId: Int, options: Bundle? = null): Boolean = withContext(Dispatchers.IO) {
+        if (!isBinderAlive()) return@withContext false
+        if (!hasPermission()) return@withContext false
+        runCatching {
+            val result = startActivityAsUserMethod.invoke(
+                activityTaskProxy,
+                null, // caller
+                "com.android.shell", // callingPackage
+                null, // callingFeatureId
+                intent,
+                null, // resolvedType
+                null, // resultTo
+                null, // resultWho
+                0, // requestCode
+                intent.flags,
+                null, // profilerInfo
+                options,
+                userId,
+            ) as? Int
+            result != null && result >= 0
+        }.getOrElse { t ->
+            hunoia.luno.core.LunoLog.w(
+                "ShizukuManager",
+                "startActivityAsUser failed pkg=${intent.component?.packageName} user=$userId",
+                t,
+            )
+            false
         }
+    }
 
     /**
      * 把已有 task 提到前台，并允许带 freeform 的 ActivityOptions。
@@ -467,22 +479,21 @@ object ShizukuManager {
         }
     }
 
-    suspend fun startActivityFromRecents(taskId: Int, options: Bundle? = null): Boolean =
-        withContext(Dispatchers.IO) {
-            if (!isBinderAlive()) return@withContext false
-            if (!hasPermission()) return@withContext false
-            runCatching {
-                val result = startActivityFromRecentsMethod.invoke(activityTaskProxy, taskId, options) as? Int
-                result != null && result >= 0
-            }.getOrElse { t ->
-                hunoia.luno.core.LunoLog.w(
-                    "ShizukuManager",
-                    "startActivityFromRecents failed task=$taskId",
-                    t,
-                )
-                false
-            }
+    suspend fun startActivityFromRecents(taskId: Int, options: Bundle? = null): Boolean = withContext(Dispatchers.IO) {
+        if (!isBinderAlive()) return@withContext false
+        if (!hasPermission()) return@withContext false
+        runCatching {
+            val result = startActivityFromRecentsMethod.invoke(activityTaskProxy, taskId, options) as? Int
+            result != null && result >= 0
+        }.getOrElse { t ->
+            hunoia.luno.core.LunoLog.w(
+                "ShizukuManager",
+                "startActivityFromRecents failed task=$taskId",
+                t,
+            )
+            false
         }
+    }
 
     /**
      * MIUI/HyperOS 私有事务：把任务挂成「迷你小窗」。
@@ -493,26 +504,25 @@ object ShizukuManager {
      *
      * @param positionCode 1 = 左/左上，2 = 右/右上
      */
-    suspend fun launchMiniFreeFormWindow(taskId: Int, positionCode: Int): Boolean =
-        withContext(Dispatchers.IO) {
-            if (!isBinderAlive()) return@withContext false
-            if (!hasPermission()) return@withContext false
-            val code = launchMiniFreeFormWindowCode
-            val command = "service call activity_task $code " +
-                "i32 $taskId i32 $positionCode s16 \"\" s16 \"null\""
-            val result = executeShell(command, maxChars = 8_192)
-            val output = (result.stdout + result.stderr).trim()
-            val failed = !result.isSuccess ||
-                output.lowercase().contains("fffffff") ||
-                output.contains("Exception", ignoreCase = true) ||
-                output.contains("Error", ignoreCase = true)
-            hunoia.luno.core.LunoLog.i(
-                "ShizukuManager",
-                "launchMiniFreeFormWindow task=$taskId position=$positionCode " +
-                    "code=$code ok=${!failed} out=$output",
-            )
-            !failed
-        }
+    suspend fun launchMiniFreeFormWindow(taskId: Int, positionCode: Int): Boolean = withContext(Dispatchers.IO) {
+        if (!isBinderAlive()) return@withContext false
+        if (!hasPermission()) return@withContext false
+        val code = launchMiniFreeFormWindowCode
+        val command = "service call activity_task $code " +
+            "i32 $taskId i32 $positionCode s16 \"\" s16 \"null\""
+        val result = executeShell(command, maxChars = 8_192)
+        val output = (result.stdout + result.stderr).trim()
+        val failed = !result.isSuccess ||
+            output.lowercase().contains("fffffff") ||
+            output.contains("Exception", ignoreCase = true) ||
+            output.contains("Error", ignoreCase = true)
+        hunoia.luno.core.LunoLog.i(
+            "ShizukuManager",
+            "launchMiniFreeFormWindow task=$taskId position=$positionCode " +
+                "code=$code ok=${!failed} out=$output",
+        )
+        !failed
+    }
 
     /**
      * 任务当前是否已经处于「迷你小窗」态。
@@ -579,6 +589,7 @@ object ShizukuManager {
                     null, // startActivityOptions
                     userId,
                 )
+
                 7 -> arrayOf(
                     "com.android.shell", // callingPackage
                     packageName,
@@ -588,6 +599,7 @@ object ShizukuManager {
                     null, // startActivityOptions
                     userId,
                 )
+
                 else -> arrayOf(packageName, shortcutId, null, null, userId)
             }
             startShortcutMethod.invoke(launcherAppsProxy, *args)
@@ -635,10 +647,9 @@ object ShizukuManager {
 
     // ---- Internal (unchecked, no IO wrapper) ----
 
-    private fun enablePackageUnchecked(packageName: String, shellFallback: Boolean): PackageResult =
-        setPackageEnabled(packageName, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, shellFallback) {
-            packageShell(packageName, enable = true)
-        }
+    private fun enablePackageUnchecked(packageName: String, shellFallback: Boolean): PackageResult = setPackageEnabled(packageName, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, shellFallback) {
+        packageShell(packageName, enable = true)
+    }
 
     private fun disablePackageUnchecked(packageName: String, shellFallback: Boolean): PackageResult {
         // 禁用位变化不保证进程立刻退出（尤其 MIUI/HyperOS）：先 force-stop，避免
@@ -653,18 +664,16 @@ object ShizukuManager {
         }
     }
 
-    private fun forceStopAppUnchecked(packageName: String): Boolean {
-        return runCatching {
-            amProxy
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                HiddenApiBypass.invoke(amProxy::class.java, amProxy, "forceStopPackage", packageName, userId)
-            } else {
-                amProxy::class.java.getMethod("forceStopPackage", String::class.java, Int::class.java)
-                    .invoke(amProxy, packageName, userId)
-            }
-            true
-        }.getOrDefault(false)
-    }
+    private fun forceStopAppUnchecked(packageName: String): Boolean = runCatching {
+        amProxy
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            HiddenApiBypass.invoke(amProxy::class.java, amProxy, "forceStopPackage", packageName, userId)
+        } else {
+            amProxy::class.java.getMethod("forceStopPackage", String::class.java, Int::class.java)
+                .invoke(amProxy, packageName, userId)
+        }
+        true
+    }.getOrDefault(false)
 
     private inline fun setPackageEnabled(
         packageName: String,
@@ -720,24 +729,18 @@ object ShizukuManager {
         )
     }
 
-    private fun isBinderAlive(): Boolean {
-        return runCatching { Shizuku.pingBinder() }.getOrDefault(false)
-    }
+    private fun isBinderAlive(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
-    private fun hasPermission(): Boolean {
-        return runCatching {
-            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-        }.getOrDefault(false)
-    }
+    private fun hasPermission(): Boolean = runCatching {
+        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+    }.getOrDefault(false)
 
     /** 让 `:core:bridge` 之外的注入原语复用同一份就绪判定，不另建事实源。 */
     fun canInjectInput(): Boolean = isBinderAlive() && hasPermission()
 
-    private fun shouldAutoRequest(status: ShizukuStatus): Boolean {
-        return status.binderAlive &&
-            !status.permissionGranted &&
-            !autoPermissionRequested
-    }
+    private fun shouldAutoRequest(status: ShizukuStatus): Boolean = status.binderAlive &&
+        !status.permissionGranted &&
+        !autoPermissionRequested
 
     /** shell 命令最长等待时间。超时后强制 destroy 进程并放弃结果，避免 IO 线程被永久占住。 */
     private const val SHELL_TIMEOUT_MS = 30_000L

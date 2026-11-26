@@ -58,6 +58,7 @@ class TouchTracker(
                 frameTimestamp = event.timestamp
                 when (event.code) {
                     "ABS_MT_SLOT" -> currentSlot = event.value
+
                     "ABS_MT_TRACKING_ID" -> {
                         if (event.value < 0) {
                             slots.remove(currentSlot)
@@ -65,18 +66,23 @@ class TouchTracker(
                             slot().id = event.value
                         }
                     }
+
                     "ABS_MT_POSITION_X" -> slot().x = event.value
+
                     "ABS_MT_POSITION_Y" -> slot().y = event.value
+
                     "ABS_X" -> {
                         singleX = event.value
                         singleSeen = true
                     }
+
                     "ABS_Y" -> {
                         singleY = event.value
                         singleSeen = true
                     }
                 }
             }
+
             "EV_KEY" -> {
                 frameTimestamp = event.timestamp
                 when (event.code) {
@@ -84,9 +90,11 @@ class TouchTracker(
                         buttonTouchSeen = true
                         buttonTouchDown = event.value != 0
                     }
+
                     "BTN_TOOL_FINGER" -> toolFingerDown = event.value != 0
                 }
             }
+
             "EV_SYN" -> when (event.code) {
                 "SYN_REPORT" -> return emit(event.timestamp)
                 "SYN_DROPPED" -> return discardFrame(event.timestamp)

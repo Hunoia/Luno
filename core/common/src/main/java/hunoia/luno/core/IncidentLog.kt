@@ -1,23 +1,23 @@
 package hunoia.luno.core
 
-import android.util.Log as AndroidLog
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import android.util.Log as AndroidLog
 
 /** 故障类型：崩溃、系统判定的 ANR/native crash，以及代码里主动记录的 ERROR。 */
 enum class IncidentKind {
     CRASH,
     ANR,
     NATIVE,
-    ERROR;
+    ERROR,
+    ;
 
     companion object {
-        fun fromName(name: String?): IncidentKind =
-            entries.firstOrNull { it.name == name?.trim() } ?: ERROR
+        fun fromName(name: String?): IncidentKind = entries.firstOrNull { it.name == name?.trim() } ?: ERROR
     }
 }
 
@@ -52,7 +52,6 @@ data class IncidentSummary(
  * `core:common` 不反向依赖 app。
  */
 object IncidentLog {
-
     private const val DIR_NAME = "diagnostics"
     private const val FILE_NAME = "incidents.log"
     private const val NOTIFY_DISABLED_MARKER = "notify_disabled"
@@ -65,15 +64,16 @@ object IncidentLog {
 
     private const val QUEUE_CAPACITY = 512
 
-    private val writer = ThreadPoolExecutor(
-        1,
-        1,
-        0L,
-        TimeUnit.MILLISECONDS,
-        ArrayBlockingQueue(QUEUE_CAPACITY),
-        { runnable -> Thread(runnable, "luno-incident-writer").apply { isDaemon = true } },
-        ThreadPoolExecutor.DiscardOldestPolicy(),
-    )
+    private val writer =
+        ThreadPoolExecutor(
+            1,
+            1,
+            0L,
+            TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue(QUEUE_CAPACITY),
+            { runnable -> Thread(runnable, "luno-incident-writer").apply { isDaemon = true } },
+            ThreadPoolExecutor.DiscardOldestPolicy(),
+        )
 
     private val writeLock = Any()
     private val notifyLock = Any()
@@ -93,7 +93,10 @@ object IncidentLog {
     private val processLabel: String by lazy { currentProcessLabel() }
 
     /** 记录一次崩溃：同步写入后再交给系统默认处理器，避免进程死亡时丢记录。 */
-    fun recordCrash(throwable: Throwable, thread: Thread) {
+    fun recordCrash(
+        throwable: Throwable,
+        thread: Thread,
+    ) {
         record(
             kind = IncidentKind.CRASH,
             tag = "Crash",
@@ -105,17 +108,30 @@ object IncidentLog {
     }
 
     /** 记录一条普通 ERROR（由 [LunoLog] 自动调用）。 */
-    fun recordError(tag: String, message: String, throwable: Throwable?) {
+    fun recordError(
+        tag: String,
+        message: String,
+        throwable: Throwable?,
+    ) {
         record(IncidentKind.ERROR, tag, message, throwable)
     }
 
     /** 主动上报重要错误（没有经过 LunoLog 的路径）。 */
-    fun report(tag: String, message: String, throwable: Throwable? = null) {
+    fun report(
+        tag: String,
+        message: String,
+        throwable: Throwable? = null,
+    ) {
         record(IncidentKind.ERROR, tag, message, throwable)
     }
 
     /** 记录 ANR / native crash 等系统侧故障。 */
-    fun recordSystem(kind: IncidentKind, tag: String, message: String, stackTrace: String) {
+    fun recordSystem(
+        kind: IncidentKind,
+        tag: String,
+        message: String,
+        stackTrace: String,
+    ) {
         record(
             kind = kind,
             tag = tag,
@@ -135,15 +151,16 @@ object IncidentLog {
         sync: Boolean = false,
     ): Incident? {
         val dir = directory() ?: return null
-        val incident = Incident(
-            timeMs = System.currentTimeMillis(),
-            kind = kind,
-            process = processLabel,
-            thread = threadName,
-            tag = tag,
-            message = message,
-            stackTrace = stackTraceOverride ?: throwable?.let(::stackTraceOf).orEmpty(),
-        )
+        val incident =
+            Incident(
+                timeMs = System.currentTimeMillis(),
+                kind = kind,
+                process = processLabel,
+                thread = threadName,
+                tag = tag,
+                message = message,
+                stackTrace = stackTraceOverride ?: throwable?.let(::stackTraceOf).orEmpty(),
+            )
         val block = IncidentFormat.format(incident)
         if (sync) {
             flush()
@@ -163,7 +180,8 @@ object IncidentLog {
 
     fun files(): List<File> {
         val dir = directory() ?: return emptyList()
-        return dir.listFiles()
+        return dir
+            .listFiles()
             ?.filter { it.isFile && it.name.startsWith("$FILE_NAME") }
             ?.sortedBy { it.name }
             .orEmpty()
@@ -216,7 +234,8 @@ object IncidentLog {
 
     /** 等待当前进程已入队故障写完；导出/清空前调用。 */
     fun flush(timeoutMs: Long = 800L) {
-        runCatching { writer.submit {} }.getOrNull()
+        runCatching { writer.submit {} }
+            .getOrNull()
             ?.let { runCatching { it.get(timeoutMs, TimeUnit.MILLISECONDS) } }
     }
 
@@ -224,24 +243,27 @@ object IncidentLog {
 
     private fun readEntries(): List<Incident> {
         val text = StringBuilder()
-        files().sortedWith(
-            compareByDescending<File> { numericSuffix(it) }
-                .thenBy { if (numericSuffix(it) == 0) 1 else 0 },
-        ).forEach { file ->
-            runCatching { text.append(file.readText()) }
-        }
+        files()
+            .sortedWith(
+                compareByDescending<File> { numericSuffix(it) }
+                    .thenBy { if (numericSuffix(it) == 0) 1 else 0 },
+            ).forEach { file ->
+                runCatching { text.append(file.readText()) }
+            }
         return IncidentFormat.parse(text.toString())
     }
 
     /** `.3`（最旧）→ `.2` → `.1` → 当前文件；用后缀排序，不依赖可能同秒的 mtime。 */
-    private fun numericSuffix(file: File): Int =
-        file.name.substringAfterLast('.', "").toIntOrNull() ?: 0
+    private fun numericSuffix(file: File): Int = file.name.substringAfterLast('.', "").toIntOrNull() ?: 0
 
     private fun enqueue(task: () -> Unit) {
         runCatching { writer.execute { runCatching(task) } }
     }
 
-    private fun appendBlock(dir: File, block: String) {
+    private fun appendBlock(
+        dir: File,
+        block: String,
+    ) {
         synchronized(writeLock) {
             if (!dir.isDirectory && !dir.mkdirs()) return
             val file = File(dir, FILE_NAME)

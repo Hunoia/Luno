@@ -8,7 +8,6 @@ import org.junit.Test
  * 已经拿到 OCR 文本的路径（框选等）保持原来的默认 OCR 行为。
  */
 class OcrResultSourceTest {
-
     @Test
     fun `text hit with lazy ocr defaults to a11y`() {
         assertEquals(

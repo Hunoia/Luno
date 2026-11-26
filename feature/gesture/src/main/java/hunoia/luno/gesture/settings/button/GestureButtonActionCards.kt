@@ -21,10 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Shape
 import hunoia.luno.config.model.DirectionActions
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureButtonAngle
@@ -61,6 +61,7 @@ enum class GestureActionGroup {
     LongSlideHold,
     LongSlide,
 }
+
 @Composable
 fun ExpandableGestureActionCard(
     icon: ImageVector,
@@ -135,6 +136,7 @@ fun ExpandableGestureActionCard(
         }
     }
 }
+
 /**
  * 方向类动作卡共有骨架：Slide / LongSlide / SlideHold / LongSlideHold 四张卡
  * 只差图标、标题、序位、触发类型与动作集。
@@ -169,7 +171,7 @@ private fun DirectionalActionCard(
                         slot = slot,
                         directionLabel = label,
                         triggerType = triggerType,
-                    )
+                    ),
                 )
             },
         )
@@ -211,6 +213,7 @@ fun GestureButtonLongSlideActionsCard(
     triggerType = GestureTriggerType.LongSlide,
     actions = gestureButton.longSlideActions,
 )
+
 @Composable
 private fun <T> RowGroup(
     items: List<T>,
@@ -225,6 +228,7 @@ private fun <T> RowGroup(
         }
     }
 }
+
 /** 方向行组：按扇区中心角顺时针排列，零宽扇区不显示。 */
 @Composable
 private fun DirectionalActionRows(
@@ -246,6 +250,7 @@ private fun DirectionalActionRows(
         )
     }
 }
+
 @Composable
 fun GestureButtonTapActionsCard(
     gestureButton: GestureButton,
@@ -274,7 +279,7 @@ fun GestureButtonTapActionsCard(
                             gestureButtonId = gestureButton.id,
                             slot = 0,
                             triggerType = triggerType,
-                        )
+                        ),
                     )
                 },
                 title = stringResource(id = labelRes),
@@ -288,6 +293,7 @@ fun GestureButtonTapActionsCard(
         }
     }
 }
+
 @Composable
 fun GestureButtonSlideHoldActionsCard(
     gestureButton: GestureButton,

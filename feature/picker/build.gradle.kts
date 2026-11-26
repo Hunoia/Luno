@@ -8,12 +8,9 @@ android {
     namespace = "hunoia.luno.picker"
 }
 
-/**
- * 动作选择器：跨 feature 的聚合页面。
- *
- * 它要同时读动作库、网格面板、快捷启动与动作面板的数据，因此单独成模块——
- * 塞进任何一个被它读取的 feature 都会造成反向依赖。
- */
+// 动作选择器：跨 feature 的聚合页面。
+// 它要同时读动作库、网格面板、快捷启动与动作面板的数据，因此单独成模块——
+// 塞进任何一个被它读取的 feature 都会造成反向依赖。
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:domain"))

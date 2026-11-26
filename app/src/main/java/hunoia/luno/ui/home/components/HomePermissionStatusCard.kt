@@ -29,12 +29,13 @@ fun HomePermissionStatusCard(
     onGrant: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    group(modifier = modifier) {row(
-title = pluralStringResource(R.plurals.home_permission_pending, missingCount, missingCount),
-subtitle = stringResource(R.string.home_permission_pending_hint),
-icon = Icons.Filled.Warning,
-onClick = onOpen,
-trailing = {
+    group(modifier = modifier) {
+        row(
+            title = pluralStringResource(R.plurals.home_permission_pending, missingCount, missingCount),
+            subtitle = stringResource(R.string.home_permission_pending_hint),
+            icon = Icons.Filled.Warning,
+            onClick = onOpen,
+            trailing = {
                 PressTextButton(onClick = onGrant, enabled = !isGranting) {
                     Text(
                         text = stringResource(
@@ -48,6 +49,6 @@ trailing = {
                 }
             },
 
-)
+        )
     }
 }

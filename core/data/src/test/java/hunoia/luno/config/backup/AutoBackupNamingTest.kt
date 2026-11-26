@@ -12,7 +12,6 @@ import org.junit.Test
  * 所以识别必须只认自己的命名、清理必须只在自己的文件里排序。
  */
 class AutoBackupNamingTest {
-
     private fun name(day: Int): String = "luno-backup-202611%02d-030000.zip".format(day)
 
     @Test
@@ -25,17 +24,18 @@ class AutoBackupNamingTest {
 
     @Test
     fun `foreign or malformed names are not recognized`() {
-        val rejected = listOf(
-            "Luno_20261108_031500.zip",      // 手动备份的命名
-            "luno-backup.zip",               // 缺时间戳
-            "luno-backup-.zip",
-            "luno-backup-20261108.zip",      // 只有日期
-            "luno-backup-20261108-0315.zip", // 时间不足 6 位
-            "luno-backup-20261108-031500-x.zip", // 序号不是数字
-            "luno-backup-20261108-031500.zip.bak",
-            "luno-backup-20261108-031500.txt",
-            "notes.txt",
-        )
+        val rejected =
+            listOf(
+                "Luno_20261108_031500.zip", // 手动备份的命名
+                "luno-backup.zip", // 缺时间戳
+                "luno-backup-.zip",
+                "luno-backup-20261108.zip", // 只有日期
+                "luno-backup-20261108-0315.zip", // 时间不足 6 位
+                "luno-backup-20261108-031500-x.zip", // 序号不是数字
+                "luno-backup-20261108-031500.zip.bak",
+                "luno-backup-20261108-031500.txt",
+                "notes.txt",
+            )
         rejected.forEach { assertFalse(it, AutoBackupRepository.isAutoBackupName(it)) }
     }
 

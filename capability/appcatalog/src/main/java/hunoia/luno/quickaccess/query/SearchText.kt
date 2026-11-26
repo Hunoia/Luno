@@ -39,7 +39,10 @@ class SearchText internal constructor(
     /** 任一段命中任一字段：用于父级已整体命中时对子项做相关剪枝（不做 AND）。 */
     fun matchesAnyChunk(fields: List<String>): Boolean = chunks.any { bestOfChunk(it, fields).tier >= 0 }
 
-    private fun bestOfChunk(chunk: SearchQueryPlan, fields: List<String>): TieredMatch {
+    private fun bestOfChunk(
+        chunk: SearchQueryPlan,
+        fields: List<String>,
+    ): TieredMatch {
         var best = TieredMatch.NO_MATCH
         for (field in fields) {
             val match = AppSearch.matchTextTier(field, chunk)
@@ -61,19 +64,19 @@ class SearchText internal constructor(
 
         /** 空查询或只有符号时返回 null（调用方按“无搜索”处理）。 */
         fun compile(query: String): SearchText? {
-            val chunks = query.trim().split(WHITESPACE).mapNotNull { part ->
-                val tokens = tokensOf(part)
-                if (tokens.isEmpty()) {
-                    null
-                } else {
-                    AppSearch.queryPlan(tokens, tokensOf(AppSearch.foldPinyin(part)))
+            val chunks =
+                query.trim().split(WHITESPACE).mapNotNull { part ->
+                    val tokens = tokensOf(part)
+                    if (tokens.isEmpty()) {
+                        null
+                    } else {
+                        AppSearch.queryPlan(tokens, tokensOf(AppSearch.foldPinyin(part)))
+                    }
                 }
-            }
             return if (chunks.isEmpty()) null else SearchText(chunks)
         }
 
-        private fun tokensOf(text: String): List<String> =
-            text.lowercase().filter { it.isLetterOrDigit() }.map { it.toString() }
+        private fun tokensOf(text: String): List<String> = text.lowercase().filter { it.isLetterOrDigit() }.map { it.toString() }
     }
 }
 

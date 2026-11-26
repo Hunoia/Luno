@@ -59,8 +59,7 @@ class AppExecutorsTest {
             return true
         }
         override suspend fun launchShortcut(dataJson: String): Boolean = true
-        override suspend fun openAppDetails(packageName: String, userId: Int): ActionResult =
-            ActionResult.Success()
+        override suspend fun openAppDetails(packageName: String, userId: Int): ActionResult = ActionResult.Success()
         override suspend fun launchInPopup(packageName: String, anchor: Pair<Int, Int>?): ActionResult {
             popup = packageName to anchor
             return ActionResult.Success()
@@ -77,8 +76,7 @@ class AppExecutorsTest {
         override fun openPhotoRecognize(): Boolean = false
         override fun openGalleryRecognize(): Boolean = false
         override fun showOcrSegmentText(text: String): Boolean = false
-        override suspend fun showClipboardOcr(uri: Uri, mimeType: String): ActionResult =
-            ActionResult.Success()
+        override suspend fun showClipboardOcr(uri: Uri, mimeType: String): ActionResult = ActionResult.Success()
         override fun hideTriggerButton(buttonId: String) = Unit
         override fun toggleFloatBallHide() = Unit
     }

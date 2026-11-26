@@ -40,7 +40,11 @@ fun planGridResize(
     val placedAll = mutableListOf<GridPanelItem>()
     val dropped = mutableListOf<GridPanelItem>()
     val visibleRows = gridPanelVisibleRows(
-        screenWdp, screenHdp, cols, cardWidthFraction, cardHeightFraction,
+        screenWdp,
+        screenHdp,
+        cols,
+        cardWidthFraction,
+        cardHeightFraction,
     )
 
     for (p in 0 until pages) {
@@ -55,13 +59,21 @@ fun planGridResize(
             // normalized 已把坐标和 span 夹进本页；下界 1×1 避免退化项。
             val candidate = raw.normalized(cols, pageRows)
             var slot = GridPanelItemLayout.firstFreeSlot(
-                placed, cols, pageRows, candidate.spanX, candidate.spanY,
+                placed,
+                cols,
+                pageRows,
+                candidate.spanX,
+                candidate.spanY,
             )
             if (slot == null && expandRows) {
                 // 向下撑一行 band：底部一定连续空着 candidate.spanY 行。
                 pageRows += candidate.spanY
                 slot = GridPanelItemLayout.firstFreeSlot(
-                    placed, cols, pageRows, candidate.spanX, candidate.spanY,
+                    placed,
+                    cols,
+                    pageRows,
+                    candidate.spanX,
+                    candidate.spanY,
                 )
             }
             if (slot == null) {

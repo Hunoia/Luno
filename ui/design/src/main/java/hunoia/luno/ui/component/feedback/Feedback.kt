@@ -12,8 +12,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import hunoia.luno.ui.theme.EmptyStatePaddingVertical
-import hunoia.luno.ui.theme.LoadingIndicatorSize
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.LoadingIndicatorSize
 
 @Composable
 fun LoadingState(
@@ -38,4 +38,3 @@ fun LoadingState(
         }
     }
 }
-

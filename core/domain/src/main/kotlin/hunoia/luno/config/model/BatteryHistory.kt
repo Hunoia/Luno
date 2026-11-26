@@ -50,8 +50,7 @@ data class BatteryHistory(
      * 取 [sinceMillis] 之后的采样，用于曲线的时间范围裁剪。
      * 时间升序由 [appended] 保证，这里只按时间过滤，不重排。
      */
-    fun since(sinceMillis: Long): List<BatterySample> =
-        samples.filter { it.atMillis >= sinceMillis }
+    fun since(sinceMillis: Long): List<BatterySample> = samples.filter { it.atMillis >= sinceMillis }
 }
 
 /** 历史保留窗口：7 天。 */

@@ -6,12 +6,12 @@ import hunoia.luno.config.model.ParticleEmitter
 import hunoia.luno.config.model.ParticleFreeMotion
 import hunoia.luno.config.model.ParticleMotion
 import hunoia.luno.config.model.ParticlePath
-import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.random.Random
 
 /**
  * 粒子引擎的物理口径：重力加速、阻力终端速度、风向、轨道/螺旋、反弹、路径端点与可复现性。
@@ -22,11 +22,10 @@ class ParticleEngineTest {
     private val frame = ParticleFrame(aspect = 0.5f)
     private val anchor = NormPoint(0.25f, 0.5f)
 
-    private fun state(x: Float, y: Float, vx: Float = 0f, vy: Float = 0f, life: Float = 1f) =
-        ParticleState(
-            x = x, y = y, vx = vx, vy = vy, age = 0f, life = life,
-            delay = 0f, spinDeg = 0f, phase = 0f, seed = 7,
-        )
+    private fun state(x: Float, y: Float, vx: Float = 0f, vy: Float = 0f, life: Float = 1f) = ParticleState(
+        x = x, y = y, vx = vx, vy = vy, age = 0f, life = life,
+        delay = 0f, spinDeg = 0f, phase = 0f, seed = 7,
+    )
 
     private fun step(state: ParticleState, motion: ParticleMotion, seconds: Float, frames: Int = 30): ParticleState {
         var s = state

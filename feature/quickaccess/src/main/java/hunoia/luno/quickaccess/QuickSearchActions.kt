@@ -11,25 +11,25 @@ import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.browser.customtabs.CustomTabsServiceConnection
 import androidx.core.net.toUri
-import hunoia.luno.core.LunoLog as Log
 import androidx.lifecycle.lifecycleScope
-import hunoia.luno.quickaccess.BuildConfig
-import hunoia.luno.quickaccess.R
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.bridge.system.buildViewIntent
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.config.model.MAX_RECENT_QUERIES
 import hunoia.luno.config.model.MIN_HISTORY_CHARS
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.quickaccess.BuildConfig
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.runtime.surface.GestureCommand
 import hunoia.luno.runtime.surface.WebCardDispatch
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
+import hunoia.luno.core.LunoLog as Log
 
 /** 直拷文本 + 已复制 toast：计算器/网址/引擎长按共用。 */
 internal fun QuickSearchActivity.copyText(text: String) {
@@ -82,10 +82,12 @@ internal fun launchInjectQuery(context: Context, action: SearchAction.InjectQuer
         action.targetActivity.isNotBlank() -> Intent().apply {
             component = ComponentName(action.targetPackage, action.targetActivity)
         }
+
         action.externLink.isNotBlank() -> {
             val normalized = normalizeOpenAppOrUrl(action.externLink) ?: return false
             buildViewIntent(normalized).apply { setPackage(action.targetPackage) }
         }
+
         else -> return false
     }
     if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -160,15 +162,18 @@ fun launchSearchAction(context: Context, action: SearchAction): Boolean = when (
         if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }.isSuccess
     }
+
     is SearchAction.OpenUrl -> launchSearchUrl(context, action)
+
     is SearchAction.InjectQuery -> launchInjectQuery(context, action)
+
     else -> false
 }
 
 /** 确认搜索记历史：只记 6 字以上、不超 [MAX_QUERY_CHARS] 的，去重 cap 上限，顺手清掉已存短串，供各结果分支共用。 */
 internal fun QuickSearchActivity.recordQuery(text: String) {
     if (text.isBlank() || text.trim().length < MIN_HISTORY_CHARS) return
-        // 超长（粘贴的 MB 级文本）直接丢弃：记进去只会拖慢 DataStore 全文件重写与解析。
+    // 超长（粘贴的 MB 级文本）直接丢弃：记进去只会拖慢 DataStore 全文件重写与解析。
     if (text.length > MAX_QUERY_CHARS) return
     lifecycleScope.launch {
         runCatching {
@@ -236,17 +241,17 @@ internal fun QuickSearchActivity.shareUri(uri: String, mime: String) {
 }
 
 /**
-     * 退场统一入口：只置 closing 位，finish() 由退场动画播完后交接（见 content 的 onExitFinished），
-     * 不设固定 delay——动画和计时并发，固定 delay 只会在播完后多晾一段纯 blur。
-     * 返回键也走这里（见 onCreate 的 onBackPressedDispatcher 拦截）。
-     */
+ * 退场统一入口：只置 closing 位，finish() 由退场动画播完后交接（见 content 的 onExitFinished），
+ * 不设固定 delay——动画和计时并发，固定 delay 只会在播完后多晾一段纯 blur。
+ * 返回键也走这里（见 onCreate 的 onBackPressedDispatcher 拦截）。
+ */
 
 internal fun QuickSearchActivity.requestClose() {
     if (closingState.value) return
     if (BuildConfig.DEBUG) Log.i("LunoQuickSearch", "closeStart=${System.currentTimeMillis()}")
     closingState.value = true
-        // blur 提前摘（背景立刻清晰，剩下 390ms 晾的是透明窗 + 清晰底，尾巴隐形）；
-        // 重开恢复 blur 见 onWindowFocusChanged。
+    // blur 提前摘（背景立刻清晰，剩下 390ms 晾的是透明窗 + 清晰底，尾巴隐形）；
+    // 重开恢复 blur 见 onWindowFocusChanged。
     window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
 }
 

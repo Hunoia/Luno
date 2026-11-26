@@ -2,18 +2,18 @@ package hunoia.luno.shizuku
 
 import android.content.ClipData
 import android.os.IBinder
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.ClipDescriptionExtras
+import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.SelfWriteGuard
 import hunoia.luno.bridge.system.toClipboardContent
 import hunoia.luno.core.LOG_TAG
-import java.lang.reflect.Method
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.ShizukuBinderWrapper
 import rikka.shizuku.SystemServiceHelper
+import java.lang.reflect.Method
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 经 Shizuku 以 shell 身份读剪贴板。HyperOS 等新 ROM 对普通应用既不投递
@@ -26,7 +26,6 @@ import rikka.shizuku.SystemServiceHelper
  * 否则缓存里包着死 binder 的代理会让后续每次读取都抛异常，功能静默失效。
  */
 object ShizukuClipboard {
-
     private const val TAG = LOG_TAG
     private const val SHELL_PACKAGE = "com.android.shell"
 
@@ -49,13 +48,15 @@ object ShizukuClipboard {
      * 不确定 —— 按参数个数从新到旧显式挑，别用 `firstOrNull { name }` 撞运气。
      */
     private fun openSession(): Session {
-        val binder = checkNotNull(SystemServiceHelper.getSystemService("clipboard")) {
-            "clipboard service binder unavailable"
-        }
+        val binder =
+            checkNotNull(SystemServiceHelper.getSystemService("clipboard")) {
+                "clipboard service binder unavailable"
+            }
         val stubClass = Class.forName("android.content.IClipboard\$Stub")
-        val proxy = checkNotNull(
-            HiddenApiBypass.invoke(stubClass, null, "asInterface", ShizukuBinderWrapper(binder)),
-        ) { "IClipboard.asInterface returned null" }
+        val proxy =
+            checkNotNull(
+                HiddenApiBypass.invoke(stubClass, null, "asInterface", ShizukuBinderWrapper(binder)),
+            ) { "IClipboard.asInterface returned null" }
         val method = pickGetPrimaryClip()
         Log.i(TAG, "shizuku clipboard session ready (${method.parameterCount}-arg signature)")
         return Session(proxy, binder, method, pickSetPrimaryClip(), pickClearPrimaryClip())
@@ -63,7 +64,8 @@ object ShizukuClipboard {
 
     /** `setPrimaryClip` 同样有多个签名（带 attributionTag / userId）；找不到就不支持 shell 写。 */
     private fun pickSetPrimaryClip(): Method? = runCatching {
-        HiddenApiBypass.getDeclaredMethods(iclass)
+        HiddenApiBypass
+            .getDeclaredMethods(iclass)
             .filterIsInstance<Method>()
             .filter { it.name == "setPrimaryClip" }
             .maxByOrNull { it.parameterCount }
@@ -71,16 +73,19 @@ object ShizukuClipboard {
 
     /** `clearPrimaryClip` 同样有多个签名；找不到就不支持 shell 清空。 */
     private fun pickClearPrimaryClip(): Method? = runCatching {
-        HiddenApiBypass.getDeclaredMethods(iclass)
+        HiddenApiBypass
+            .getDeclaredMethods(iclass)
             .filterIsInstance<Method>()
             .filter { it.name == "clearPrimaryClip" }
             .maxByOrNull { it.parameterCount }
     }.getOrNull()
 
     private fun pickGetPrimaryClip(): Method {
-        val candidates = HiddenApiBypass.getDeclaredMethods(iclass)
-            .filterIsInstance<Method>()
-            .filter { it.name == "getPrimaryClip" && it.returnType == ClipData::class.java }
+        val candidates =
+            HiddenApiBypass
+                .getDeclaredMethods(iclass)
+                .filterIsInstance<Method>()
+                .filter { it.name == "getPrimaryClip" && it.returnType == ClipData::class.java }
         if (candidates.isEmpty()) {
             throw NoSuchMethodException("getPrimaryClip not on $iclass")
         }
@@ -124,11 +129,12 @@ object ShizukuClipboard {
 
     private fun readOnce(): ClipboardContent? {
         val active = currentSession()
-        val clip = when (active.method.parameterCount) {
-            4 -> active.method.invoke(active.proxy, SHELL_PACKAGE, null, 0, 0)
-            3 -> active.method.invoke(active.proxy, SHELL_PACKAGE, null, 0)
-            else -> active.method.invoke(active.proxy, SHELL_PACKAGE, 0)
-        } as? ClipData
+        val clip =
+            when (active.method.parameterCount) {
+                4 -> active.method.invoke(active.proxy, SHELL_PACKAGE, null, 0, 0)
+                3 -> active.method.invoke(active.proxy, SHELL_PACKAGE, null, 0)
+                else -> active.method.invoke(active.proxy, SHELL_PACKAGE, 0)
+            } as? ClipData
         if (clip == null) {
             // 后台剪贴板轮询每 2s 读一次，空剪贴板是常态：不逐次落盘，否则一天数万条日志。
             return null
@@ -152,21 +158,26 @@ object ShizukuClipboard {
      * 第一个 String 是 callingPackage（写 shell 包名）、后续 String 是 attributionTag（null）、
      * int / boolean / long 给零值、未知类型给 null。
      */
-    private fun invokeWithShellArgs(method: Method, proxy: Any, vararg leading: Any?) {
+    private fun invokeWithShellArgs(
+        method: Method,
+        proxy: Any,
+        vararg leading: Any?,
+    ) {
         val types = method.parameterTypes
-        val args = Array<Any?>(types.size) { i ->
-            if (i < leading.size) {
-                leading[i]
-            } else {
-                when (types[i]) {
-                    String::class.java -> if (i == leading.size) SHELL_PACKAGE else null
-                    java.lang.Integer.TYPE -> 0
-                    java.lang.Boolean.TYPE -> false
-                    java.lang.Long.TYPE -> 0L
-                    else -> null
+        val args =
+            Array<Any?>(types.size) { i ->
+                if (i < leading.size) {
+                    leading[i]
+                } else {
+                    when (types[i]) {
+                        String::class.java -> if (i == leading.size) SHELL_PACKAGE else null
+                        java.lang.Integer.TYPE -> 0
+                        java.lang.Boolean.TYPE -> false
+                        java.lang.Long.TYPE -> 0L
+                        else -> null
+                    }
                 }
             }
-        }
         method.invoke(proxy, *args)
     }
 
@@ -177,19 +188,26 @@ object ShizukuClipboard {
      * 非前台应用来源的内容。所以调用方必须「直写优先」，这里只兜底。
      */
     fun writeContent(content: ClipboardContent): Boolean {
-        val clip = when (content) {
-            is ClipboardContent.Text -> runCatching {
-                ClipData.newPlainText("Luno", content.text).also { data ->
-                    data.description.extras = android.os.PersistableBundle().apply {
-                        putBoolean(ClipDescriptionExtras.SELF_WRITE, true)
-                        // 与直写路径同口径：一律打敏感标记，阻挡后台静默读取。
-                        putBoolean(ClipDescriptionExtras.IS_SENSITIVE, true)
-                    }
+        val clip =
+            when (content) {
+                is ClipboardContent.Text -> {
+                    runCatching {
+                        ClipData.newPlainText("Luno", content.text).also { data ->
+                            data.description.extras =
+                                android.os.PersistableBundle().apply {
+                                    putBoolean(ClipDescriptionExtras.SELF_WRITE, true)
+                                    // 与直写路径同口径：一律打敏感标记，阻挡后台静默读取。
+                                    putBoolean(ClipDescriptionExtras.IS_SENSITIVE, true)
+                                }
+                        }
+                    }.getOrNull()
                 }
-            }.getOrNull()
-            // 图片写入要求 URI 授权在 shell 侧，跨 uid 不可靠；这里只兜底文本。
-            is ClipboardContent.Image -> null
-        } ?: return false
+
+                // 图片写入要求 URI 授权在 shell 侧，跨 uid 不可靠；这里只兜底文本。
+                is ClipboardContent.Image -> {
+                    null
+                }
+            } ?: return false
         repeat(2) { attempt ->
             try {
                 val active = currentSession()
@@ -244,27 +262,32 @@ object ShizukuClipboard {
      * 后台路径的 `ClipData` 是 shell uid 读出来的，URI 读授权落在 shell 侧，本进程
      * `contentResolver` 打不开；这里用 `content read` 把字节要回来，才能存成私有副本。
      */
-    suspend fun readUriBytes(uri: android.net.Uri, maxBytes: Int): ByteArray? =
-        withContext(Dispatchers.IO) {
-            val quoted = uri.toString().replace("'", "'\\''")
-            when (
-                val opened = ShizukuShellStream.openArgv(
+    suspend fun readUriBytes(
+        uri: android.net.Uri,
+        maxBytes: Int,
+    ): ByteArray? = withContext(Dispatchers.IO) {
+        val quoted = uri.toString().replace("'", "'\\''")
+        when (
+            val opened =
+                ShizukuShellStream.openArgv(
                     "sh",
                     "-c",
                     "content read --uri '$quoted' 2>/dev/null",
                 )
-            ) {
-                is ShizukuShellStream.OpenResult.Failure -> {
-                    Log.w(TAG, "shizuku read uri failed: ${opened.reason}")
-                    null
-                }
-                is ShizukuShellStream.OpenResult.Success -> opened.session.use { session ->
+        ) {
+            is ShizukuShellStream.OpenResult.Failure -> {
+                Log.w(TAG, "shizuku read uri failed: ${opened.reason}")
+                null
+            }
+
+            is ShizukuShellStream.OpenResult.Success -> {
+                opened.session.use { session ->
                     runCatching { session.readBytes(maxBytes) }
                         .onFailure {
                             Log.w(TAG, "shizuku read uri bytes failed: ${it.message}")
-                        }
-                        .getOrNull()
+                        }.getOrNull()
                 }
             }
         }
+    }
 }

@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.collection.LruCache
+import hunoia.luno.bridge.system.PackageChangeReceiver
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.system.PackageChangeReceiver
 
 /** 单个已安装应用的可用状态：正常 / 被 enabled 位禁用 / 被系统 suspend（厂商冻结）。 */
 enum class AppAvailability {
@@ -32,7 +32,6 @@ data class DisabledAppEntry(
  * 成功后必须调 [markEnabled] / [markDisabled] 或 [invalidate]。
  */
 object DisabledAppQuery {
-
     private var disabledCache: List<DisabledAppEntry>? = null
     private var receiverRegistered = false
     private val disabledResultCache = LruCache<String, Boolean>(1024)
@@ -49,7 +48,10 @@ object DisabledAppQuery {
         runCatching {
             AppContext.get().registerReceiver(
                 object : android.content.BroadcastReceiver() {
-                    override fun onReceive(context: Context?, intent: Intent?) = invalidate()
+                    override fun onReceive(
+                        context: Context?,
+                        intent: Intent?,
+                    ) = invalidate()
                 },
                 android.content.IntentFilter(Intent.ACTION_LOCALE_CHANGED),
                 Context.RECEIVER_NOT_EXPORTED,
@@ -64,17 +66,22 @@ object DisabledAppQuery {
         suspendedResultCache.evictAll()
     }
 
-    private fun enabledState(context: Context, packageName: String): Int? = runCatching {
+    private fun enabledState(
+        context: Context,
+        packageName: String,
+    ): Int? = runCatching {
         context.packageManager.getApplicationEnabledSetting(packageName)
     }.getOrNull()
 
-    private fun isDisabledState(state: Int?): Boolean =
-        state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
-            state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER ||
-            state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
+    private fun isDisabledState(state: Int?): Boolean = state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+        state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER ||
+        state == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
 
     /** 只判 enabled 位：这是 Luno 能解冻的状态。suspend 见 [isSuspended]。 */
-    fun isDisabled(context: Context, packageName: String): Boolean {
+    fun isDisabled(
+        context: Context,
+        packageName: String,
+    ): Boolean {
         ensureReceiver()
         disabledResultCache.get(packageName)?.let { return it }
         val result = isDisabledState(enabledState(context, packageName))
@@ -83,16 +90,23 @@ object DisabledAppQuery {
     }
 
     /** 厂商/系统冻结：Luno 不能通过 enablePackage 解除。 */
-    fun isSuspended(context: Context, packageName: String): Boolean {
+    fun isSuspended(
+        context: Context,
+        packageName: String,
+    ): Boolean {
         ensureReceiver()
         suspendedResultCache.get(packageName)?.let { return it }
-        val result = runCatching { context.packageManager.isPackageSuspended(packageName) }
-            .getOrDefault(false)
+        val result =
+            runCatching { context.packageManager.isPackageSuspended(packageName) }
+                .getOrDefault(false)
         suspendedResultCache.put(packageName, result)
         return result
     }
 
-    fun availability(context: Context, packageName: String): AppAvailability = when {
+    fun availability(
+        context: Context,
+        packageName: String,
+    ): AppAvailability = when {
         isSuspended(context, packageName) -> AppAvailability.SUSPENDED
         isDisabled(context, packageName) -> AppAvailability.DISABLED
         else -> AppAvailability.ENABLED
@@ -101,23 +115,28 @@ object DisabledAppQuery {
     /** 写入成功后的定向更新：不用等包广播，也不整表重扫。 */
     fun markEnabled(packageName: String) {
         disabledResultCache.put(packageName, false)
-        disabledCache = disabledCache
-            ?.mapNotNull { entry ->
-                if (entry.app.packageName != packageName) return@mapNotNull entry
-                // suspend 不因 enablePackage 改变；只去掉 DISABLED 行。
-                if (entry.availability == AppAvailability.SUSPENDED) entry else null
-            }
+        disabledCache =
+            disabledCache
+                ?.mapNotNull { entry ->
+                    if (entry.app.packageName != packageName) return@mapNotNull entry
+                    // suspend 不因 enablePackage 改变；只去掉 DISABLED 行。
+                    if (entry.availability == AppAvailability.SUSPENDED) entry else null
+                }
     }
 
-    fun markDisabled(packageName: String, label: String = packageName) {
+    fun markDisabled(
+        packageName: String,
+        label: String = packageName,
+    ) {
         disabledResultCache.put(packageName, true)
         suspendedResultCache.put(packageName, false)
         val entries = disabledCache
         if (entries != null && entries.none { it.app.packageName == packageName }) {
-            disabledCache = entries + DisabledAppEntry(
-                app = AppInfo(packageName = packageName, className = "", label = label),
-                availability = AppAvailability.DISABLED,
-            )
+            disabledCache = entries +
+                DisabledAppEntry(
+                    app = AppInfo(packageName = packageName, className = "", label = label),
+                    availability = AppAvailability.DISABLED,
+                )
         }
     }
 
@@ -126,11 +145,12 @@ object DisabledAppQuery {
         ensureReceiver()
 
         val pm = context.packageManager
-        val allApps = try {
-            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
-        } catch (_: Exception) {
-            return emptyList()
-        }
+        val allApps =
+            try {
+                pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
+            } catch (_: Exception) {
+                return emptyList()
+            }
 
         val result = mutableListOf<DisabledAppEntry>()
         val pkgNames = mutableSetOf<String>()
@@ -139,18 +159,20 @@ object DisabledAppQuery {
             if (pkgName.isBlank()) continue
             if (pkgName in pkgNames) continue
 
-            val disabled = isDisabledState(
-                runCatching { pm.getApplicationEnabledSetting(pkgName) }.getOrNull(),
-            )
+            val disabled =
+                isDisabledState(
+                    runCatching { pm.getApplicationEnabledSetting(pkgName) }.getOrNull(),
+                )
             val suspended = runCatching { pm.isPackageSuspended(pkgName) }.getOrDefault(false)
             if (!disabled && !suspended) continue
             pkgNames.add(pkgName)
 
-            val label = try {
-                app.loadLabel(pm).toString()
-            } catch (_: Exception) {
-                pkgName
-            }
+            val label =
+                try {
+                    app.loadLabel(pm).toString()
+                } catch (_: Exception) {
+                    pkgName
+                }
             disabledResultCache.put(pkgName, disabled)
             suspendedResultCache.put(pkgName, suspended)
             result.add(
@@ -164,9 +186,7 @@ object DisabledAppQuery {
         return result
     }
 
-    fun queryDisabledApplications(context: Context): List<AppInfo> =
-        queryDisabledEntries(context).map { it.app }
+    fun queryDisabledApplications(context: Context): List<AppInfo> = queryDisabledEntries(context).map { it.app }
 
-    fun queryQuickAppLauncherApps(context: Context): QuickAppLauncherAppList =
-        AppCatalog.query(context, includeDisabled = true)
+    fun queryQuickAppLauncherApps(context: Context): QuickAppLauncherAppList = AppCatalog.query(context, includeDisabled = true)
 }

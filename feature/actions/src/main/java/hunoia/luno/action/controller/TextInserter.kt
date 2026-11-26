@@ -5,12 +5,12 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import hunoia.luno.actions.R
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 把文本「拖到」屏幕某点，直接写进落点下（或当前焦点）的输入框。
@@ -250,12 +250,11 @@ object TextInserter {
      * 输入节点判定不只靠 [AccessibilityNodeInfo.isEditable]：Compose/WebView 的输入框
      * 未必置这个标志，但都会声明 `ACTION_SET_TEXT`；原生的写 `EditText` 类名。
      */
-    private fun isInputNode(node: AccessibilityNodeInfo): Boolean =
-        node.isEditable ||
-            node.actionList.any {
-                it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT.id
-            } ||
-            node.className?.toString()?.contains("EditText") == true
+    private fun isInputNode(node: AccessibilityNodeInfo): Boolean = node.isEditable ||
+        node.actionList.any {
+            it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT.id
+        } ||
+        node.className?.toString()?.contains("EditText") == true
 
     /** 迭代遍历：取包含落点、可见且是输入节点的最深节点。 */
     private fun deepestInputContaining(

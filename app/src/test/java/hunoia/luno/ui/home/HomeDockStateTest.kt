@@ -10,7 +10,6 @@ import org.junit.Test
  * 收起球显示哪一页，点它就切到哪一页；左球在组外固定回主页，中球在组外回到上次记录页。
  */
 class HomeDockStateTest {
-
     @Test
     fun `六个页面分成两组`() {
         assertEquals(HomeDockSide.NAV, MainTab.Home.group)

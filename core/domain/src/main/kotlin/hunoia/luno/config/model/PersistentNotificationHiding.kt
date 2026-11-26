@@ -32,27 +32,25 @@ fun HiddenNotificationTarget.sameNotificationAs(
     packageName: String,
     notificationId: Int,
     tag: String?,
-): Boolean =
-    this.packageName == packageName && this.notificationId == notificationId && this.tag == tag
+): Boolean = this.packageName == packageName && this.notificationId == notificationId && this.tag == tag
 
-fun HiddenNotificationTarget.sameNotificationAs(other: HiddenNotificationTarget): Boolean =
-    sameNotificationAs(other.packageName, other.notificationId, other.tag)
+fun HiddenNotificationTarget.sameNotificationAs(other: HiddenNotificationTarget): Boolean = sameNotificationAs(other.packageName, other.notificationId, other.tag)
 
 /** 列表条目 → 隐藏目标（身份子集抽取，channelId 只随行便于展示）：门面与设置页共用。 */
-fun PersistentNotificationEntry.toTarget(): HiddenNotificationTarget =
-    HiddenNotificationTarget(
-        packageName = packageName,
-        notificationId = notificationId,
-        tag = tag,
-        channelId = channelId,
-    )
+fun PersistentNotificationEntry.toTarget(): HiddenNotificationTarget = HiddenNotificationTarget(
+    packageName = packageName,
+    notificationId = notificationId,
+    tag = tag,
+    channelId = channelId,
+)
 
 /** 勾选 / 取消同一入口：门面落盘与设置页乐观更新共用，避免两处各写一份增删。 */
 fun PersistentNotificationHidingSettings.withTargetHidden(
     target: HiddenNotificationTarget,
     hidden: Boolean,
 ): PersistentNotificationHidingSettings = copy(
-    hiddenTargets = if (hidden) {
+    hiddenTargets =
+    if (hidden) {
         hiddenTargets.filterNot { it.sameNotificationAs(target) } + target
     } else {
         hiddenTargets.filterNot { it.sameNotificationAs(target) }
@@ -89,8 +87,10 @@ fun PersistentNotificationHidingSettings.shouldHide(
  * 用于通知监听把「同应用另一构建的通知」也当自家通知，避免双包（release / debug）并存时
  * 互相进胶囊、被「隐藏系统通知」取消。
  */
-fun isSameApplicationVariant(a: String, b: String): Boolean =
-    a == b || a.startsWith("$b.") || b.startsWith("$a.")
+fun isSameApplicationVariant(
+    a: String,
+    b: String,
+): Boolean = a == b || a.startsWith("$b.") || b.startsWith("$a.")
 
 /** 列表行用：当前单条通知是否已被配置隐藏（不检查 enabled / 常驻，由调用方决定）。 */
 fun PersistentNotificationHidingSettings.isTargetHidden(

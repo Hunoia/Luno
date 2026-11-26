@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
-import hunoia.luno.gridpanel.R
 import hunoia.luno.capability.notify.DefaultNotificationPresenter
 import hunoia.luno.capability.notify.NotificationProgress
 import hunoia.luno.config.ConfigProvider
@@ -29,8 +28,9 @@ import hunoia.luno.core.domain.IslandNotificationSpec
 import hunoia.luno.core.domain.IslandPublishResult
 import hunoia.luno.core.domain.IslandShareSpec
 import hunoia.luno.core.domain.NotificationPresenter
-import hunoia.luno.gridpanel.reminder.ProgressNotificationDismisser
 import hunoia.luno.gridpanel.HabitExtras
+import hunoia.luno.gridpanel.R
+import hunoia.luno.gridpanel.reminder.ProgressNotificationDismisser
 
 /**
  * 习惯提醒通知（三种呈现模式 + 回退链，模式语义见 [NotificationMode] / 通用通知设置）。
@@ -53,8 +53,10 @@ object HabitReminderNotifier {
 
     /** 测试通知用固定假 id：不写打卡、不参与调度，60 秒后自动收起。 */
     internal const val TEST_HABIT_ID = "__habit_reminder_test__"
+
     /** 进度测试通知的假 id：点 +1 只改内存计数（见 [nextTestProgressCount]）。 */
     internal const val TEST_PROGRESS_HABIT_ID = "__habit_reminder_test_progress__"
+
     /** 进度测试的目标次数：3 次既能看到「节点 = 次数」，也能连续点两下验到达标。 */
     internal const val TEST_PROGRESS_TARGET = 3
     private const val TEST_TIMEOUT_MS = 60_000L
@@ -351,9 +353,8 @@ object HabitReminderNotifier {
         )
     }
 
-    private suspend fun currentDisplay(): NotificationDisplaySettings =
-        runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
-            .getOrDefault(NotificationDisplaySettings())
+    private suspend fun currentDisplay(): NotificationDisplaySettings = runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
+        .getOrDefault(NotificationDisplaySettings())
 
     /**
      * 岛展开态正文：多次习惯给单行「今日 x/y」，单次习惯仍是状态 + 连续天数。
@@ -394,6 +395,7 @@ object HabitReminderNotifier {
             -> app.getString(R.string.habit_reminder_status_plain)
 
             HabitDayState.INACTIVE -> app.getString(R.string.habit_reminder_status_inactive)
+
             HabitDayState.OVERDUE ->
                 app.getString(R.string.habit_reminder_status_overdue, status.streakDays)
 
@@ -557,8 +559,7 @@ object HabitReminderNotifier {
     )
 
     /** 「推迟 N 分钟」按钮文案（N 来自习惯设置，支持到 6 小时）。 */
-    private fun snoozeLabel(app: Context, habit: Habit): String =
-        formatSnoozeDuration(app, habit.snoozeMinutes)
+    private fun snoozeLabel(app: Context, habit: Habit): String = formatSnoozeDuration(app, habit.snoozeMinutes)
 
     private fun formatSnoozeDuration(app: Context, minutes: Int): String {
         val safe = minutes.coerceIn(1, HabitMaxSnoozeMinutes)
@@ -586,8 +587,7 @@ object HabitReminderNotifier {
     }
 
     /** 当前是否已有该习惯的提醒在通知栏（避免配置流重排时重复补弹 / 覆盖在屏通知）。 */
-    fun isShowing(context: Context, habitId: String): Boolean =
-        isActive(context, HabitReminderScheduler.notificationId(habitId))
+    fun isShowing(context: Context, habitId: String): Boolean = isActive(context, HabitReminderScheduler.notificationId(habitId))
 
     /** 收起通知（「完成」「跳过今天」、当天 0 点或删除 / 关闭习惯时）。 */
     fun cancel(context: Context, habitId: String) {
@@ -635,8 +635,7 @@ object HabitReminderNotifier {
         )
     }
 
-    private fun notificationManager(context: Context) =
-        context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private fun notificationManager(context: Context) = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     private val NotificationMode.labelRes: Int
         get() = when (this) {
@@ -645,10 +644,9 @@ object HabitReminderNotifier {
             NotificationMode.ISLAND -> R.string.notification_display_mode_island
         }
 
-    private fun isActive(context: Context, notificationId: Int): Boolean =
-        runCatching {
-            notificationManager(context).activeNotifications?.any { it.id == notificationId } == true
-        }.getOrDefault(false)
+    private fun isActive(context: Context, notificationId: Int): Boolean = runCatching {
+        notificationManager(context).activeNotifications?.any { it.id == notificationId } == true
+    }.getOrDefault(false)
 
     private const val ACTION_KEY_DONE = "habit_done"
     private const val ACTION_KEY_SNOOZE = "habit_snooze"
@@ -668,5 +666,4 @@ data class HabitReminderStatus(
 )
 
 /** 配置里是否有任何类型会走 ISLAND（决定要不要做鉴权预热）。 */
-private fun NotificationDisplaySettings.usesIsland(): Boolean =
-    mode == NotificationMode.ISLAND || overrides.values.any { it == NotificationMode.ISLAND }
+private fun NotificationDisplaySettings.usesIsland(): Boolean = mode == NotificationMode.ISLAND || overrides.values.any { it == NotificationMode.ISLAND }

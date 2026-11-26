@@ -41,11 +41,11 @@ import hunoia.luno.config.model.Habit
 import hunoia.luno.config.model.HabitConfig
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.gridpanel.HabitCenter
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.DialogScrim
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.component.pressClickable
 
 private const val TAG = "HabitWidgetConfig"
 

@@ -5,8 +5,11 @@ import android.net.Uri
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.isSupported
-import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.Paths
+import hunoia.luno.core.domain.JsonSerializer
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -14,12 +17,8 @@ import java.util.Base64
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import hunoia.luno.core.LOG_TAG
 
 object BackupOperator {
-
     private const val ZIP_BACKUP = "backup"
     private const val ZIP_ICONS = "icons"
 
@@ -31,8 +30,9 @@ object BackupOperator {
     private val operationMutex = Mutex()
 
     /** 导出超过 8MB 上限。自动备份据此映射成「备份过大」，而不是笼统的写入失败。 */
-    class ExportTooLargeException(val bytes: Long) :
-        IllegalStateException("backup failed: exceeds 8MB ($bytes bytes)")
+    class ExportTooLargeException(
+        val bytes: Long,
+    ) : IllegalStateException("backup failed: exceeds 8MB ($bytes bytes)")
 
     /**
      * 单个 zip entry 解压后的字节上限。
@@ -51,8 +51,9 @@ object BackupOperator {
     /** 导入时外层压缩包上限（防 zip bomb / 误选大文件占满缓存）。 */
     private const val MAX_IMPORT_BYTES = 64L * 1024 * 1024
 
-    private class EntryTooLargeException(val entryName: String) :
-        Exception("zip entry too large: $entryName")
+    private class EntryTooLargeException(
+        val entryName: String,
+    ) : Exception("zip entry too large: $entryName")
 
     /** 边读边计数地拷贝，超过上限立即中止（不信任任何声明大小）。 */
     private fun java.io.InputStream.copyToLimited(
@@ -87,7 +88,10 @@ object BackupOperator {
     }
 
     /** 有上限地把一个 entry 流到文件；超过 [MAX_ENTRY_BYTES] 立即中止并删除半成品 */
-    private fun ZipInputStream.copyEntryLimited(name: String, out: FileOutputStream) {
+    private fun ZipInputStream.copyEntryLimited(
+        name: String,
+        out: FileOutputStream,
+    ) {
         val buf = ByteArray(16 * 1024)
         var total = 0L
         try {
@@ -113,7 +117,10 @@ object BackupOperator {
     private val restoreFilePath get() = "$restoreDir/restore"
 
     /** 把一个目录下的平铺文件打成 zip（空目录也生成合法空 zip）。 */
-    private fun zipDirectory(sourceDir: String, target: File) {
+    private fun zipDirectory(
+        sourceDir: String,
+        target: File,
+    ) {
         target.delete()
         target.createNewFile()
         val files = File(sourceDir).listFiles()?.filter { it.isFile } ?: emptyList()
@@ -126,11 +133,15 @@ object BackupOperator {
         }
     }
 
-    suspend fun backup(context: Context, saveTo: Uri) = operationMutex.withLock {
+    suspend fun backup(
+        context: Context,
+        saveTo: Uri,
+    ) = operationMutex.withLock {
         try {
             val zipFile = buildBackupZip()
-            val outputStream = context.contentResolver.openOutputStream(saveTo)
-                ?: throw IllegalStateException("Failed to open output stream for backup")
+            val outputStream =
+                context.contentResolver.openOutputStream(saveTo)
+                    ?: throw IllegalStateException("Failed to open output stream for backup")
             outputStream.use { os ->
                 zipFile.inputStream().use { it.copyTo(os) }
                 os.flush()
@@ -144,7 +155,10 @@ object BackupOperator {
      * 直写备份：SAF 在个别 ROM 上无法创建文档（见 `AutoBackupRepository.createBackupDocument`），
      * 兜底把整机备份 zip 写到真实文件路径（需「所有文件访问」授权，仅 primary 卷）。
      */
-    suspend fun backupToFile(context: Context, target: File) = operationMutex.withLock {
+    suspend fun backupToFile(
+        context: Context,
+        target: File,
+    ) = operationMutex.withLock {
         try {
             val zipFile = buildBackupZip()
             target.outputStream().use { os ->
@@ -161,20 +175,22 @@ object BackupOperator {
         File(backupDir).mkdirs()
 
         val backupItemBytes = getBackupItemBytes()
-        val backupItemFile = File(backupItemFilePath).also {
-            it.delete()
-            it.createNewFile()
-            it.appendBytes(backupItemBytes)
-        }
+        val backupItemFile =
+            File(backupItemFilePath).also {
+                it.delete()
+                it.createNewFile()
+                it.appendBytes(backupItemBytes)
+            }
 
         // 真正需要备份的用户数据是 shortcut_icons —— 快捷方式位图图标。
         val zipIconDirFile = File(zipIconPath)
         zipDirectory(Paths.ShortcutIcons, zipIconDirFile)
 
-        val zipFile = File(zipFilePath).also {
-            it.delete()
-            it.createNewFile()
-        }
+        val zipFile =
+            File(zipFilePath).also {
+                it.delete()
+                it.createNewFile()
+            }
         ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
             for (file in listOf(backupItemFile, zipIconDirFile)) {
                 zos.putNextEntry(ZipEntry(file.name))
@@ -188,15 +204,20 @@ object BackupOperator {
         return zipFile
     }
 
-    fun precheckRestore(context: Context, restoreFrom: Uri): RestorePrecheckResult {
+    fun precheckRestore(
+        context: Context,
+        restoreFrom: Uri,
+    ): RestorePrecheckResult {
         val restoreDirFile = File(restoreDir).also { it.mkdirs() }
-        val tempFile = File(restoreDirFile, "$ZIP_BACKUP.precheck").also {
-            it.delete()
-            it.createNewFile()
-        }
+        val tempFile =
+            File(restoreDirFile, "$ZIP_BACKUP.precheck").also {
+                it.delete()
+                it.createNewFile()
+            }
         try {
-            val inputStream = runCatching { context.contentResolver.openInputStream(restoreFrom) }
-                .getOrNull() ?: return RestorePrecheckResult.Failed(RestorePrecheckFailure.CannotReadFile)
+            val inputStream =
+                runCatching { context.contentResolver.openInputStream(restoreFrom) }
+                    .getOrNull() ?: return RestorePrecheckResult.Failed(RestorePrecheckFailure.CannotReadFile)
             try {
                 inputStream.use { stream ->
                     tempFile.outputStream().use { out -> stream.copyToLimited(out, MAX_IMPORT_BYTES, "import") }
@@ -214,17 +235,20 @@ object BackupOperator {
         if (!zipFile.isFile || zipFile.length() == 0L) {
             return RestorePrecheckResult.Failed(RestorePrecheckFailure.CannotReadFile)
         }
-        val backupBytes = runCatching { scanZipEntries(zipFile) }
-            .getOrElse { e ->
-                // zip bomb 会在这里被 MAX_ENTRY_BYTES 挡下；记一笔具体原因便于排查
-                hunoia.luno.core.LunoLog.w(LOG_TAG, "precheckRestore: ${e::class.simpleName}: ${e.message}")
-                return RestorePrecheckResult.Failed(RestorePrecheckFailure.InvalidFormat)
-            }
+        val backupBytes =
+            runCatching { scanZipEntries(zipFile) }
+                .getOrElse { e ->
+                    // zip bomb 会在这里被 MAX_ENTRY_BYTES 挡下；记一笔具体原因便于排查
+                    hunoia.luno.core.LunoLog
+                        .w(LOG_TAG, "precheckRestore: ${e::class.simpleName}: ${e.message}")
+                    return RestorePrecheckResult.Failed(RestorePrecheckFailure.InvalidFormat)
+                }
         if (backupBytes == null) {
             return RestorePrecheckResult.Failed(RestorePrecheckFailure.InvalidFormat)
         }
-        val backup = decodeBackup(backupBytes)
-            ?: return RestorePrecheckResult.Failed(RestorePrecheckFailure.VerificationFailed)
+        val backup =
+            decodeBackup(backupBytes)
+                ?: return RestorePrecheckResult.Failed(RestorePrecheckFailure.VerificationFailed)
         if (backup.isEmpty()) {
             return RestorePrecheckResult.Failed(RestorePrecheckFailure.EmptyBackup)
         }
@@ -235,23 +259,32 @@ object BackupOperator {
         return RestorePrecheckResult.Passed
     }
 
-    suspend fun restore(context: Context, restoreFrom: Uri) {
+    suspend fun restore(
+        context: Context,
+        restoreFrom: Uri,
+    ) {
         try {
             val restoreDirFile = File(restoreDir).also { it.mkdirs() }
-            val restoreFile = File(restoreFilePath).also {
-                it.delete()
-                it.createNewFile()
-            }
-            val inputStream = context.contentResolver.openInputStream(restoreFrom)
-                ?: throw IllegalStateException("Failed to open input stream for restore")
+            val restoreFile =
+                File(restoreFilePath).also {
+                    it.delete()
+                    it.createNewFile()
+                }
+            val inputStream =
+                context.contentResolver.openInputStream(restoreFrom)
+                    ?: throw IllegalStateException("Failed to open input stream for restore")
             inputStream.use { stream ->
                 restoreFile.outputStream().use { out -> stream.copyToLimited(out, MAX_IMPORT_BYTES, "import") }
             }
 
             when (val precheck = precheckRestoreFile(restoreFile)) {
-                is RestorePrecheckResult.Passed -> Unit
-                is RestorePrecheckResult.Failed ->
+                is RestorePrecheckResult.Passed -> {
+                    Unit
+                }
+
+                is RestorePrecheckResult.Failed -> {
                     throw IllegalStateException("restore failed: precheck ${precheck.reason.name}")
+                }
             }
 
             val extracted = unzipFile(restoreFile, restoreDirFile)
@@ -259,12 +292,17 @@ object BackupOperator {
             for (file in extracted) {
                 when (file.name) {
                     ZIP_BACKUP -> {
-                        restoreBackupFromBytes(file.readBytes().also {
-                            if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(file.name)
-                        })
+                        restoreBackupFromBytes(
+                            file.readBytes().also {
+                                if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(file.name)
+                            },
+                        )
                         restored = true
                     }
-                    ZIP_ICONS -> restoreShortcutIcons(file, replace = true)
+
+                    ZIP_ICONS -> {
+                        restoreShortcutIcons(file, replace = true)
+                    }
                 }
             }
             if (!restored) throw IllegalStateException("restore failed: no backup entry found in zip")
@@ -276,11 +314,15 @@ object BackupOperator {
     /**
      * 恢复快捷方式图标。全量恢复时整目录替换；单域导入时合并（不动其他域的图标）。
      */
-    private fun restoreShortcutIcons(iconsZip: File, replace: Boolean) {
-        val staging = File(iconsZip.parentFile, "$ZIP_ICONS-staging").also {
-            it.deleteRecursively()
-            it.mkdirs()
-        }
+    private fun restoreShortcutIcons(
+        iconsZip: File,
+        replace: Boolean,
+    ) {
+        val staging =
+            File(iconsZip.parentFile, "$ZIP_ICONS-staging").also {
+                it.deleteRecursively()
+                it.mkdirs()
+            }
         val staged = unzipFile(iconsZip, staging).filter { it.isFile }
         if (staged.isEmpty()) {
             staging.deleteRecursively()
@@ -312,15 +354,17 @@ object BackupOperator {
     ) = operationMutex.withLock {
         val dir = File(backupDir).also { it.mkdirs() }
         try {
-            val itemBytes = run {
-                val backup = ConfigProvider.snapshotDomain(domain)
-                val json = JsonSerializer.encodeToString(backup)
-                Base64.getEncoder().encode(json.toByteArray())
-            }
-            val zipFile = File(dir, "domain.zip").also {
-                it.delete()
-                it.createNewFile()
-            }
+            val itemBytes =
+                run {
+                    val backup = ConfigProvider.snapshotDomain(domain)
+                    val json = JsonSerializer.encodeToString(backup)
+                    Base64.getEncoder().encode(json.toByteArray())
+                }
+            val zipFile =
+                File(dir, "domain.zip").also {
+                    it.delete()
+                    it.createNewFile()
+                }
             val iconsZip = File(dir, ZIP_ICONS)
             zipDirectory(Paths.ShortcutIcons, iconsZip)
             ZipOutputStream(FileOutputStream(zipFile)).use { zos ->
@@ -333,11 +377,12 @@ object BackupOperator {
             }
             if (zipFile.length() > BackupDomainRegistry.maxExportBytes(domain)) {
                 throw IllegalStateException(
-                    "export failed: domain $domain exceeds ${BackupDomainRegistry.maxExportBytes(domain)} bytes (${zipFile.length()} bytes)"
+                    "export failed: domain $domain exceeds ${BackupDomainRegistry.maxExportBytes(domain)} bytes (${zipFile.length()} bytes)",
                 )
             }
-            val outputStream = context.contentResolver.openOutputStream(saveTo)
-                ?: throw IllegalStateException("Failed to open output stream for export")
+            val outputStream =
+                context.contentResolver.openOutputStream(saveTo)
+                    ?: throw IllegalStateException("Failed to open output stream for export")
             outputStream.use { os ->
                 zipFile.inputStream().use { it.copyTo(os) }
                 os.flush()
@@ -357,12 +402,14 @@ object BackupOperator {
         val limit = BackupDomainRegistry.maxExportBytes(domain)
         val restoreDirFile = File(restoreDir).also { it.mkdirs() }
         try {
-            val restoreFile = File(restoreDirFile, "domain.zip").also {
-                it.delete()
-                it.createNewFile()
-            }
-            val inputStream = context.contentResolver.openInputStream(restoreFrom)
-                ?: throw IllegalStateException("Failed to open input stream for import")
+            val restoreFile =
+                File(restoreDirFile, "domain.zip").also {
+                    it.delete()
+                    it.createNewFile()
+                }
+            val inputStream =
+                context.contentResolver.openInputStream(restoreFrom)
+                    ?: throw IllegalStateException("Failed to open input stream for import")
             inputStream.use { stream ->
                 restoreFile.outputStream().use { out -> stream.copyToLimited(out, MAX_IMPORT_BYTES, "import") }
             }
@@ -370,16 +417,20 @@ object BackupOperator {
                 throw IllegalStateException("import failed: file exceeds $limit bytes (${restoreFile.length()} bytes)")
             }
             val extracted = unzipFile(restoreFile, restoreDirFile)
-            val item = extracted.firstOrNull { it.isFile && it.name == ZIP_BACKUP }
-                ?: throw IllegalStateException("import failed: no backup entry found in zip")
+            val item =
+                extracted.firstOrNull { it.isFile && it.name == ZIP_BACKUP }
+                    ?: throw IllegalStateException("import failed: no backup entry found in zip")
             // icons 条目可选（旧域备份没有）：合并导入，不动其他域的图标。
-            extracted.firstOrNull { it.isFile && it.name == ZIP_ICONS }
+            extracted
+                .firstOrNull { it.isFile && it.name == ZIP_ICONS }
                 ?.let { restoreShortcutIcons(it, replace = false) }
-            val bytes = item.readBytes().also {
-                if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(item.name)
-            }
+            val bytes =
+                item.readBytes().also {
+                    if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(item.name)
+                }
             val backup = decodeBackup(bytes) ?: throw IllegalStateException("import failed: backup decode failed")
-            BackupDomainRegistry.validate(backup, domain)
+            BackupDomainRegistry
+                .validate(backup, domain)
                 ?.let { throw IllegalStateException("import failed: $it") }
             ConfigProvider.restoreDomain(backup)
         } finally {
@@ -402,19 +453,19 @@ object BackupOperator {
         val verified = ConfigProvider.snapshotAll()
         // 逐域比较注册表的快照投影：新增备份域时无需再往这里补一条手工字段。
         // 备份未携带的域（旧备份缺新域）跳过比较：恢复语义是保留本机数据。
-        val mismatched = BackupDomainRegistry.mismatchedAfterRestore(backup, verified)
-            .map { it.name }
+        val mismatched =
+            BackupDomainRegistry
+                .mismatchedAfterRestore(backup, verified)
+                .map { it.name }
         if (mismatched.isNotEmpty()) {
             throw IllegalStateException("restore failed: mismatch after restoreAll: ${mismatched.joinToString()}")
         }
     }
 
-    private fun decodeBackup(bytes: ByteArray): Backup? {
-        return runCatching {
-            val decoded = Base64.getDecoder().decode(bytes)
-            JsonSerializer.decodeFromString<Backup>(String(decoded))
-        }.getOrNull()
-    }
+    private fun decodeBackup(bytes: ByteArray): Backup? = runCatching {
+        val decoded = Base64.getDecoder().decode(bytes)
+        JsonSerializer.decodeFromString<Backup>(String(decoded))
+    }.getOrNull()
 
     private fun Backup.isEmpty(): Boolean = BackupDomainRegistry.isEmpty(this)
 
@@ -434,7 +485,10 @@ object BackupOperator {
         return backupBytes
     }
 
-    private fun unzipFile(zipFile: File, destDir: File): List<File> {
+    private fun unzipFile(
+        zipFile: File,
+        destDir: File,
+    ): List<File> {
         val extracted = mutableListOf<File>()
         val baseDir = destDir.canonicalPath
         ZipInputStream(FileInputStream(zipFile)).use { zis ->

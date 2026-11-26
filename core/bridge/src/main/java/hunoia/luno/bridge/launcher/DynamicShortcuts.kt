@@ -26,7 +26,6 @@ import hunoia.luno.core.LunoLog as Log
  * 不需要版本分支。
  */
 object DynamicShortcuts {
-
     private const val TAG = "DynamicShortcuts"
 
     /** `:service` 的搜索索引与主进程导入页共享的刷新信号（进程内广播，不导出）。 */
@@ -67,32 +66,34 @@ object DynamicShortcuts {
             }
             val serial = runCatching { users.getSerialNumberForUser(user) }.getOrDefault(-1L)
             if (serial < 0) continue
-            val shortcuts = runCatching { launcher.getShortcuts(shortcutQuery(), user) }
-                .getOrElse {
-                    Log.w(TAG, "getShortcuts failed uid=${user.hashCode()}", it)
-                    emptyList()
-                }
-                .orEmpty()
+            val shortcuts =
+                runCatching { launcher.getShortcuts(shortcutQuery(), user) }
+                    .getOrElse {
+                        Log.w(TAG, "getShortcuts failed uid=${user.hashCode()}", it)
+                        emptyList()
+                    }.orEmpty()
             for (info in shortcuts) {
                 if (!info.isEnabled) continue
                 val label = (info.shortLabel ?: info.longLabel ?: info.id).toString()
-                val appLabel = runCatching {
-                    launcher.getApplicationInfo(info.`package`, 0, user)
-                }.getOrNull()?.let { appInfo ->
-                    runCatching { context.packageManager.getApplicationLabel(appInfo).toString() }
-                        .getOrDefault(info.`package`)
-                } ?: info.`package`
-                result += Entry(
-                    packageName = info.`package`,
-                    shortcutId = info.id,
-                    userSerial = serial,
-                    // 与 AppCatalog.queryCloneApps 的 profile.hashCode() 同口径：
-                    // 选择页按这个值把动态入口挂到对应资料空间的应用行。
-                    userId = user.hashCode(),
-                    label = label,
-                    appLabel = appLabel,
-                    pinned = info.isPinned,
-                )
+                val appLabel =
+                    runCatching {
+                        launcher.getApplicationInfo(info.`package`, 0, user)
+                    }.getOrNull()?.let { appInfo ->
+                        runCatching { context.packageManager.getApplicationLabel(appInfo).toString() }
+                            .getOrDefault(info.`package`)
+                    } ?: info.`package`
+                result +=
+                    Entry(
+                        packageName = info.`package`,
+                        shortcutId = info.id,
+                        userSerial = serial,
+                        // 与 AppCatalog.queryCloneApps 的 profile.hashCode() 同口径：
+                        // 选择页按这个值把动态入口挂到对应资料空间的应用行。
+                        userId = user.hashCode(),
+                        label = label,
+                        appLabel = appLabel,
+                        pinned = info.isPinned,
+                    )
             }
         }
         return result.sortedWith(
@@ -100,14 +101,21 @@ object DynamicShortcuts {
         )
     }
 
-    fun pinnedIds(context: Context, packageName: String, userSerial: Long): Set<String> {
+    fun pinnedIds(
+        context: Context,
+        packageName: String,
+        userSerial: Long,
+    ): Set<String> {
         val user = userForSerial(context, userSerial) ?: return emptySet()
         val launcher = launcher(context)
         return runCatching {
-            launcher.getShortcuts(
-                shortcutQuery().apply { setPackage(packageName) },
-                user,
-            ).orEmpty().filter { it.isPinned }.mapTo(linkedSetOf()) { it.id }
+            launcher
+                .getShortcuts(
+                    shortcutQuery().apply { setPackage(packageName) },
+                    user,
+                ).orEmpty()
+                .filter { it.isPinned }
+                .mapTo(linkedSetOf()) { it.id }
         }.getOrElse {
             Log.w(TAG, "pinnedIds failed pkg=$packageName user=$userSerial", it)
             emptySet()
@@ -115,11 +123,17 @@ object DynamicShortcuts {
     }
 
     /** 系统会替换调用方的整组 pin：调用方必须把已有 id 一起传进来。 */
-    fun pin(context: Context, packageName: String, userSerial: Long, ids: Set<String>) {
+    fun pin(
+        context: Context,
+        packageName: String,
+        userSerial: Long,
+        ids: Set<String>,
+    ) {
         if (ids.isEmpty()) return
-        val user = requireNotNull(userForSerial(context, userSerial)) {
-            "User profile is unavailable"
-        }
+        val user =
+            requireNotNull(userForSerial(context, userSerial)) {
+                "User profile is unavailable"
+            }
         launcher(context).pinShortcuts(packageName, ids.toList(), user)
     }
 
@@ -136,17 +150,21 @@ object DynamicShortcuts {
     ): Bitmap? = runCatching {
         val user = if (userSerial < 0) Process.myUserHandle() else userForSerial(context, userSerial)
         user ?: return null
-        val info = launcher(context).getShortcuts(
-            shortcutQuery().apply {
-                setPackage(packageName)
-                setShortcutIds(listOf(shortcutId))
-            },
-            user,
-        ).orEmpty().firstOrNull { it.id == shortcutId } ?: return null
-        val drawable = launcher(context).getShortcutIconDrawable(
-            info,
-            context.resources.displayMetrics.densityDpi,
-        ) ?: return null
+        val info =
+            launcher(context)
+                .getShortcuts(
+                    shortcutQuery().apply {
+                        setPackage(packageName)
+                        setShortcutIds(listOf(shortcutId))
+                    },
+                    user,
+                ).orEmpty()
+                .firstOrNull { it.id == shortcutId } ?: return null
+        val drawable =
+            launcher(context).getShortcutIconDrawable(
+                info,
+                context.resources.displayMetrics.densityDpi,
+            ) ?: return null
         val side = sizePx.coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         drawable.setBounds(0, 0, side, side)
@@ -158,7 +176,10 @@ object DynamicShortcuts {
     }
 
     /** 用户序列号 → `UserHandle`；资料空间被移除 / 序列号无效时返回 null。 */
-    fun userForSerial(context: Context, userSerial: Long): UserHandle? {
+    fun userForSerial(
+        context: Context,
+        userSerial: Long,
+    ): UserHandle? {
         if (userSerial < 0) return Process.myUserHandle()
         return runCatching {
             context.getSystemService(UserManager::class.java).getUserForSerialNumber(userSerial)
@@ -169,8 +190,10 @@ object DynamicShortcuts {
      * 资料空间用户 id（`UserHandle.hashCode()`）反查：旧导入记录缺 `userId` 时，
      * 用 `userSerial` 经 UserManager 换算，不依赖默认桌面权限。
      */
-    fun userIdForSerial(context: Context, userSerial: Long): Int =
-        userForSerial(context, userSerial)?.hashCode() ?: -1
+    fun userIdForSerial(
+        context: Context,
+        userSerial: Long,
+    ): Int = userForSerial(context, userSerial)?.hashCode() ?: -1
 
     /** 导入完成后让 `:service` 的搜索索引下次打开时重扫。 */
     fun notifyChanged(context: Context) {
@@ -179,8 +202,7 @@ object DynamicShortcuts {
         }
     }
 
-    private fun launcher(context: Context): LauncherApps =
-        context.getSystemService(LauncherApps::class.java)
+    private fun launcher(context: Context): LauncherApps = context.getSystemService(LauncherApps::class.java)
 
     private fun shortcutQuery(): LauncherApps.ShortcutQuery = LauncherApps.ShortcutQuery().apply {
         setQueryFlags(
@@ -210,10 +232,14 @@ object DynamicShortcuts {
 
     /** 本包的 HOME 入口组件（`cmd package set-home-activity` 兜底用）；解析不到为 null。 */
     fun homeEntryComponent(context: Context): String? = runCatching {
-        val intent = Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_HOME)
-            .setPackage(context.packageName)
-        context.packageManager.queryIntentActivities(intent, 0).firstOrNull()?.activityInfo
+        val intent =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .setPackage(context.packageName)
+        context.packageManager
+            .queryIntentActivities(intent, 0)
+            .firstOrNull()
+            ?.activityInfo
             ?.let { ComponentName(it.packageName, it.name).flattenToString() }
     }.getOrNull()
 
@@ -238,13 +264,20 @@ object DynamicShortcuts {
     }
 
     /** 目标应用在 [userHandle] 资料空间的展示名；读不到回退包名。 */
-    fun appLabelOf(context: Context, packageName: String, userHandle: UserHandle): String = runCatching {
+    fun appLabelOf(
+        context: Context,
+        packageName: String,
+        userHandle: UserHandle,
+    ): String = runCatching {
         val appInfo = launcher(context).getApplicationInfo(packageName, 0, userHandle)
         context.packageManager.getApplicationLabel(appInfo).toString()
     }.getOrDefault(packageName)
 
     /** 资料空间 → 用户序列号；读不到回 -1（调用方落库后由既有的 userId 补齐迁移兜底）。 */
-    fun serialNumberForUser(context: Context, userHandle: UserHandle): Long = runCatching {
+    fun serialNumberForUser(
+        context: Context,
+        userHandle: UserHandle,
+    ): Long = runCatching {
         context.getSystemService(UserManager::class.java).getSerialNumberForUser(userHandle)
     }.getOrDefault(-1L)
 }

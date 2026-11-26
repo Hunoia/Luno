@@ -26,8 +26,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -168,10 +168,12 @@ private fun SwipeableTodoCard(
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         it()
                     }
+
                     SwipeToDismissBoxValue.EndToStart -> onDelete?.let {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         it()
                     }
+
                     SwipeToDismissBoxValue.Settled -> {}
                 }
             }
@@ -223,7 +225,7 @@ private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
                     val scale = 0.8f + 0.2f * progress
                     scaleX = scale
                     scaleY = scale
-                        },
+                },
         )
     }
 }
@@ -246,6 +248,7 @@ private fun TodoCardBody(
     val clickLabel = when {
         onToggleExpanded != null ->
             stringResource(if (expanded) R.string.todo_done_collapse else R.string.todo_done_expand)
+
         else -> null
     }
     // 读屏的替代入口：完成 / 恢复 / 删除不必依赖滑动或展开。
@@ -254,12 +257,27 @@ private fun TodoCardBody(
     val deleteLabel = stringResource(R.string.todo_delete)
     val actions = buildList {
         if (todo.done) {
-            add(CustomAccessibilityAction(uncompleteLabel) { onToggle(); true })
+            add(
+                CustomAccessibilityAction(uncompleteLabel) {
+                    onToggle()
+                    true
+                },
+            )
         } else if (onComplete != null) {
-            add(CustomAccessibilityAction(completeLabel) { onComplete(); true })
+            add(
+                CustomAccessibilityAction(completeLabel) {
+                    onComplete()
+                    true
+                },
+            )
         }
         if (onDelete != null) {
-            add(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+            add(
+                CustomAccessibilityAction(deleteLabel) {
+                    onDelete()
+                    true
+                },
+            )
         }
     }
     val clickModifier = when {

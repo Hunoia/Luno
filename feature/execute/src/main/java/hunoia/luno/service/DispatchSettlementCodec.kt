@@ -60,6 +60,7 @@ object DispatchSettlementCodec {
         userMessage: String?,
     ): ActionResult = when (status) {
         SUCCESS -> ActionResult.Success(message)
+
         REQUIRES_CAPABILITY -> ActionResult.RequiresCapability(
             Capability.entries.getOrElse(capability) { Capability.None },
         )

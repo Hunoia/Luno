@@ -15,7 +15,9 @@ class ShapeAndRotationTest {
     @Test
     fun `shape outlines stay inside defining box and are finite`() {
         val kinds = listOf(
-            ElementKind.ELLIPSE, ElementKind.TRIANGLE, ElementKind.CHECK,
+            ElementKind.ELLIPSE,
+            ElementKind.TRIANGLE,
+            ElementKind.CHECK,
             ElementKind.ROUND_RECT,
         )
         val box = PxRect.fromPoints(start, end)
@@ -50,7 +52,11 @@ class ShapeAndRotationTest {
         // 凹多边形（右侧 V 形缺口，缺口三角 = (10,0),(5,4),(10,10)）：
         // 缺口深处的点在外，缺口左侧的本体在内。
         val concave = listOf(
-            Pt(0f, 0f), Pt(10f, 0f), Pt(5f, 4f), Pt(10f, 10f), Pt(0f, 10f),
+            Pt(0f, 0f),
+            Pt(10f, 0f),
+            Pt(5f, 4f),
+            Pt(10f, 10f),
+            Pt(0f, 10f),
         )
         assertTrue(pointInPolygon(Pt(2f, 5f), concave))
         assertFalse(pointInPolygon(Pt(9f, 2f), concave))

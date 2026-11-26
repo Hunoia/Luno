@@ -4,15 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import hunoia.luno.config.model.ClipboardImageMaxBytes
+import hunoia.luno.config.model.ClipboardImageMaxPx
+import hunoia.luno.core.LOG_TAG
+import hunoia.luno.shizuku.ShizukuClipboard
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
-import hunoia.luno.config.model.ClipboardImageMaxBytes
-import hunoia.luno.config.model.ClipboardImageMaxPx
-import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.shizuku.ShizukuClipboard
 
 /**
  * 剪贴板图片副本的唯一实现：`content://` URI 会随来源应用失效，历史要留图就必须落成本地文件。
@@ -21,9 +21,10 @@ import hunoia.luno.shizuku.ShizukuClipboard
  * 走 [ShizukuClipboard.readUriBytes] 取字节。拿不到字节就放弃这张图（不记半截条目）。
  */
 internal object LocalImageStore {
-
-    fun dir(context: Context, dirName: String): File =
-        File(context.filesDir, dirName).apply { mkdirs() }
+    fun dir(
+        context: Context,
+        dirName: String,
+    ): File = File(context.filesDir, dirName).apply { mkdirs() }
 
     /**
      * 从 URI 读一份副本并按长边上限重新压缩，返回文件名。
@@ -51,23 +52,38 @@ internal object LocalImageStore {
         }
     }
 
-    fun file(context: Context, dirName: String, name: String): File? =
-        name.takeIf { it.isNotBlank() }
-            ?.let { File(dir(context, dirName), it) }
-            ?.takeIf { it.isFile }
+    fun file(
+        context: Context,
+        dirName: String,
+        name: String,
+    ): File? = name
+        .takeIf { it.isNotBlank() }
+        ?.let { File(dir(context, dirName), it) }
+        ?.takeIf { it.isFile }
 
     /** 读回一份副本并解码（写回剪贴板 / OCR 用）；文件缺失或解码失败返回 null。 */
-    fun load(context: Context, dirName: String, name: String): Bitmap? =
-        file(context, dirName, name)?.let { file ->
-            runCatching { decode(file.readBytes()) }.getOrNull()
-        }
+    fun load(
+        context: Context,
+        dirName: String,
+        name: String,
+    ): Bitmap? = file(context, dirName, name)?.let { file ->
+        runCatching { decode(file.readBytes()) }.getOrNull()
+    }
 
-    fun delete(context: Context, dirName: String, name: String) {
+    fun delete(
+        context: Context,
+        dirName: String,
+        name: String,
+    ) {
         runCatching { file(context, dirName, name)?.delete() }
     }
 
     /** 清掉历史里已不存在的副本（条目删除 / 裁剪 / 清空之后调用）。 */
-    fun prune(context: Context, dirName: String, keep: Set<String>) {
+    fun prune(
+        context: Context,
+        dirName: String,
+        keep: Set<String>,
+    ) {
         runCatching {
             dir(context, dirName).listFiles()?.forEach { file ->
                 if (file.name !in keep) file.delete()
@@ -75,7 +91,11 @@ internal object LocalImageStore {
         }
     }
 
-    private fun write(context: Context, dirName: String, bytes: ByteArray): String {
+    private fun write(
+        context: Context,
+        dirName: String,
+        bytes: ByteArray,
+    ): String {
         // 文件名 = 内容哈希：同一张图（落盘字节全等）每次映射到同一文件名，
         // `ClipboardHistory.record` 的图片去重键（"i:文件名"）才能命中 —— 随机 UUID
         // 会让同一张图每次复制都成新条目（去重键永远不同）。
@@ -84,8 +104,13 @@ internal object LocalImageStore {
         return name
     }
 
-    private suspend fun readBytes(context: Context, uri: Uri, allowShizuku: Boolean): ByteArray? {
-        runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
+    private suspend fun readBytes(
+        context: Context,
+        uri: Uri,
+        allowShizuku: Boolean,
+    ): ByteArray? {
+        runCatching { context.contentResolver.openInputStream(uri) }
+            .getOrNull()
             ?.use { it.readLimited(ClipboardImageMaxBytes.toInt()) }
             ?.let { return it }
         if (!allowShizuku) return null
@@ -127,6 +152,7 @@ internal object LocalImageStore {
  * 的图片去重键（`"i:文件名"`）才能命中，避免「同一张图复制两次出现两条记录」。
  * 纯函数，JVM 单测覆盖（同字节同名 / 异字节异名 / 后缀与长度）。
  */
-internal fun clipboardImageName(bytes: ByteArray): String =
-    MessageDigest.getInstance("SHA-256").digest(bytes)
-        .joinToString("") { "%02x".format(it) } + ".jpg"
+internal fun clipboardImageName(bytes: ByteArray): String = MessageDigest
+    .getInstance("SHA-256")
+    .digest(bytes)
+    .joinToString("") { "%02x".format(it) } + ".jpg"

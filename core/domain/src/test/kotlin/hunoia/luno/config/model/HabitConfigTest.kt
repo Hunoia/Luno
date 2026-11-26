@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HabitConfigTest {
-
     // 纯数字 epochDay：算法不关心真实日期，只要相邻关系。
     private val today = 1000L
 
@@ -212,8 +211,9 @@ class HabitConfigTest {
     @Test
     fun `delete habit removes its checks`() {
         val id = "h1"
-        val cfg = HabitConfig(habits = listOf(Habit(id = id, name = "run")))
-            .withCheck(id, today)
+        val cfg =
+            HabitConfig(habits = listOf(Habit(id = id, name = "run")))
+                .withCheck(id, today)
         val after = cfg.deleteHabit(id)
         assertFalse(after.habits.any { it.id == id })
         assertTrue(after.checks.isEmpty())
@@ -243,11 +243,12 @@ class HabitConfigTest {
     @Test
     fun `prune keeps recent and drops old within retention`() {
         val id = "h1"
-        val cfg = HabitConfig()
-            .withCheck(id, today)          // 今天
-            .withCheck(id, today - 1)      // 昨天
-            .withCheck(id, today - 5)      // 5 天前（保留）
-            .withCheck(id, today - 91)     // 91 天前（裁掉，> 90）
+        val cfg =
+            HabitConfig()
+                .withCheck(id, today) // 今天
+                .withCheck(id, today - 1) // 昨天
+                .withCheck(id, today - 5) // 5 天前（保留）
+                .withCheck(id, today - 91) // 91 天前（裁掉，> 90）
         val pruned = cfg.pruneChecks(today, 90)
         assertTrue(pruned.isChecked(id, today))
         assertTrue(pruned.isChecked(id, today - 5))
@@ -356,10 +357,11 @@ class HabitConfigTest {
 
     @Test
     fun `disabled reminders expose no times`() {
-        val habit = Habit(
-            reminderEnabled = false,
-            reminders = listOf(HabitReminderTime(8, 0)),
-        )
+        val habit =
+            Habit(
+                reminderEnabled = false,
+                reminders = listOf(HabitReminderTime(8, 0)),
+            )
         assertTrue(habit.reminderTimes.isEmpty())
         assertTrue(habit.copy(reminderEnabled = true).reminderTimes.isNotEmpty())
     }
@@ -386,18 +388,24 @@ class HabitConfigTest {
 
     @Test
     fun `config with counts and reminders round trips through json`() {
-        val habit = Habit(
-            id = "h1",
-            name = "喝水",
-            dailyTarget = 3,
-            reminderEnabled = true,
-            reminders = listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 30)),
-        )
-        val config = HabitConfig(habits = listOf(habit))
-            .withIncrement("h1", today, 3)
-            .withCheck("h1", today - 1)
-        val json = kotlinx.serialization.json.Json.encodeToString(HabitConfig.serializer(), config)
-        val restored = kotlinx.serialization.json.Json.decodeFromString(HabitConfig.serializer(), json)
+        val habit =
+            Habit(
+                id = "h1",
+                name = "喝水",
+                dailyTarget = 3,
+                reminderEnabled = true,
+                reminders = listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 30)),
+            )
+        val config =
+            HabitConfig(habits = listOf(habit))
+                .withIncrement("h1", today, 3)
+                .withCheck("h1", today - 1)
+        val json =
+            kotlinx.serialization.json.Json
+                .encodeToString(HabitConfig.serializer(), config)
+        val restored =
+            kotlinx.serialization.json.Json
+                .decodeFromString(HabitConfig.serializer(), json)
         assertEquals(config, restored)
         assertEquals(1, restored.countOf("h1", today, 3))
         assertEquals(

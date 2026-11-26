@@ -6,11 +6,9 @@ import org.junit.Test
 
 /** 「当前应用」严格解析：最上层可见 TYPE_APPLICATION，桌面/无窗口视为无目标。 */
 class ForegroundAppResolverTest {
-
     private val launcher = setOf("com.android.launcher")
 
-    private fun resolve(vararg windows: AppWindow): String =
-        ForegroundAppResolver.resolve(windows.toList()) { it in launcher }
+    private fun resolve(vararg windows: AppWindow): String = ForegroundAppResolver.resolve(windows.toList()) { it in launcher }
 
     @Test
     fun `top application window wins`() {

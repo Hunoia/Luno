@@ -8,7 +8,6 @@ import org.junit.Test
  * 网格面板 / 快捷启动 / 小窗共用这一份几何。
  */
 class SurfacePlacementTest {
-
     private val placement = SurfacePlacement(sideMarginDp = 12f, topGapDp = 12f, bottomGapDp = 12f)
 
     private fun resolve(

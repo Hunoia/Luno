@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
  * [hunoia.luno.ui.MainActivity]，由 [hunoia.luno.ui.SideGestureApp] 消费一次后跳设置页。
  */
 object PendingDynamicShortcuts {
-
     private val _requested = MutableStateFlow(false)
     val requested: StateFlow<Boolean> = _requested.asStateFlow()
 

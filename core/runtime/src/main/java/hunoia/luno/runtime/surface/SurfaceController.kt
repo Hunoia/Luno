@@ -59,9 +59,7 @@ object SurfaceController {
         snapshot(kind).forEach { it.detach() }
     }
 
-    fun activeIds(kind: SurfaceKind? = null): Set<String> =
-        snapshot(kind).mapTo(LinkedHashSet()) { it.surfaceId }
+    fun activeIds(kind: SurfaceKind? = null): Set<String> = snapshot(kind).mapTo(LinkedHashSet()) { it.surfaceId }
 
-    private fun snapshot(kind: SurfaceKind?): List<SurfaceHandle> =
-        handles.values.filter { kind == null || it.surfaceKind == kind }
+    private fun snapshot(kind: SurfaceKind?): List<SurfaceHandle> = handles.values.filter { kind == null || it.surfaceKind == kind }
 }

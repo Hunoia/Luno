@@ -13,9 +13,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.GlassSetting
+import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ShapeMode
 import hunoia.luno.config.model.ShapeSetting
-import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.UiAppearancePresets
 import hunoia.luno.config.model.UiAppearanceSettings
 import sv.lib.squircleshape.CornerSmoothing
@@ -64,12 +64,10 @@ enum class ShapeRole(
 }
 
 /** 容器平滑度（百分比）：连续 48 / 标准 0。 */
-internal fun containerSmoothing(mode: ShapeMode): Int =
-    if (mode == ShapeMode.Standard) CornerSmoothing.None else CornerSmoothing.Medium
+internal fun containerSmoothing(mode: ShapeMode): Int = if (mode == ShapeMode.Standard) CornerSmoothing.None else CornerSmoothing.Medium
 
 /** 胶囊平滑度：连续 20 / 标准 0（标准 = 半圆端，仍是胶囊）。 */
-internal fun capsuleSmoothing(mode: ShapeMode): Int =
-    if (mode == ShapeMode.Standard) CornerSmoothing.None else CornerSmoothing.Small
+internal fun capsuleSmoothing(mode: ShapeMode): Int = if (mode == ShapeMode.Standard) CornerSmoothing.None else CornerSmoothing.Small
 
 /** 该角色在当前形态下的合法半径档位（升序）。 */
 fun ShapeRole.radiusOptions(mode: ShapeMode): List<Int> {
@@ -130,6 +128,7 @@ object UiAppearance {
             percent = 50f / (1f + capsuleSmoothing(mode) / 100f),
             smoothing = capsuleSmoothing(mode),
         )
+
         ShapeRole.SheetTop -> SquircleShape(
             topStart = radiusDp.dp,
             topEnd = radiusDp.dp,
@@ -137,6 +136,7 @@ object UiAppearance {
             bottomEnd = 0.dp,
             smoothing = containerSmoothing(mode),
         )
+
         else -> SquircleShape(radiusDp.dp, containerSmoothing(mode))
     }
 
@@ -188,9 +188,13 @@ object UiAppearance {
 /** 角色 → 所属设置项。 */
 fun UiAppearanceSettings.settingOf(role: ShapeRole): ShapeSetting = when (role) {
     ShapeRole.List -> list
+
     ShapeRole.Menu, ShapeRole.Toolbar, ShapeRole.MenuInner -> menu
+
     ShapeRole.Compact, ShapeRole.CompactMedium -> compact
+
     ShapeRole.Sheet, ShapeRole.SheetTop -> sheet
+
     // 胶囊只有形态；半径不参与，返回占位值。
     ShapeRole.Capsule -> ShapeSetting(mode = capsule.mode, radiusDp = 0)
 }

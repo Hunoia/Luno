@@ -24,10 +24,25 @@ fun Rect.resized(handle: SelectionHandle, p: Offset, minSize: Float, bounds: Siz
     var right = right
     var bottom = bottom
     when (handle) {
-        SelectionHandle.TopLeft -> { left = x; top = y }
-        SelectionHandle.TopRight -> { right = x; top = y }
-        SelectionHandle.BottomLeft -> { left = x; bottom = y }
-        SelectionHandle.BottomRight -> { right = x; bottom = y }
+        SelectionHandle.TopLeft -> {
+            left = x
+            top = y
+        }
+
+        SelectionHandle.TopRight -> {
+            right = x
+            top = y
+        }
+
+        SelectionHandle.BottomLeft -> {
+            left = x
+            bottom = y
+        }
+
+        SelectionHandle.BottomRight -> {
+            right = x
+            bottom = y
+        }
     }
     if (right - left < minSize) {
         if (handle == SelectionHandle.TopLeft || handle == SelectionHandle.BottomLeft) {

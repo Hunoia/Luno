@@ -1,7 +1,7 @@
 package hunoia.luno.ui.theme
 
-import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.AlertLayerCategory
+import hunoia.luno.config.model.MotionSpeed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -9,7 +9,6 @@ import org.junit.Test
 
 /** 动效档位换算（ui-guidelines §5.1 / §5.2）：只乘一次、三家族独立、交互反馈不入档位。 */
 class MotionProfileTest {
-
     private fun profile(
         panel: MotionSpeed = MotionSpeed.Standard,
         overlay: MotionSpeed = MotionSpeed.Standard,
@@ -40,11 +39,12 @@ class MotionProfileTest {
 
     @Test
     fun `家族归属：面板两档共用面板倍率，浮窗三档共用浮窗倍率`() {
-        val p = profile(
-            panel = MotionSpeed.Slower,
-            overlay = MotionSpeed.Faster,
-            floating = MotionSpeed.Slowest,
-        )
+        val p =
+            profile(
+                panel = MotionSpeed.Slower,
+                overlay = MotionSpeed.Faster,
+                floating = MotionSpeed.Slowest,
+            )
         assertEquals(MotionSpeed.Slower, p.speedOf(MotionFamily.PanelCard))
         assertEquals(MotionSpeed.Slower, p.speedOf(MotionFamily.PanelFull))
         assertEquals(MotionSpeed.Faster, p.speedOf(MotionFamily.Overlay))
@@ -69,22 +69,25 @@ class MotionProfileTest {
     @Test
     fun `倍率单调且只乘一次`() {
         for (family in MotionFamily.entries) {
-            val faster = profile(
-                panel = MotionSpeed.Faster,
-                overlay = MotionSpeed.Faster,
-                floating = MotionSpeed.Faster,
-            ).millisOf(family)
+            val faster =
+                profile(
+                    panel = MotionSpeed.Faster,
+                    overlay = MotionSpeed.Faster,
+                    floating = MotionSpeed.Faster,
+                ).millisOf(family)
             val standard = profile().millisOf(family)
-            val slower = profile(
-                panel = MotionSpeed.Slower,
-                overlay = MotionSpeed.Slower,
-                floating = MotionSpeed.Slower,
-            ).millisOf(family)
-            val slowest = profile(
-                panel = MotionSpeed.Slowest,
-                overlay = MotionSpeed.Slowest,
-                floating = MotionSpeed.Slowest,
-            ).millisOf(family)
+            val slower =
+                profile(
+                    panel = MotionSpeed.Slower,
+                    overlay = MotionSpeed.Slower,
+                    floating = MotionSpeed.Slower,
+                ).millisOf(family)
+            val slowest =
+                profile(
+                    panel = MotionSpeed.Slowest,
+                    overlay = MotionSpeed.Slowest,
+                    floating = MotionSpeed.Slowest,
+                ).millisOf(family)
             assertTrue("$family: $faster < $standard", faster < standard)
             assertTrue("$family: $standard < $slower", standard < slower)
             assertTrue("$family: $slower < $slowest", slower < slowest)

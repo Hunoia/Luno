@@ -6,9 +6,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.runtime.getValue
-import hunoia.luno.ui.theme.MotionSubtle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +18,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
@@ -29,13 +29,13 @@ import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ConnectionRadius
 import hunoia.luno.ui.theme.ContainerRadius
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.MotionSubtle
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.groupItemShape
-import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.SegmentedGap
-import androidx.compose.foundation.background
 
 private val GroupSubtitlePadding =
     PaddingValues(start = PageGutter, end = PageGutter, bottom = CardInnerSpacing)
@@ -103,8 +103,7 @@ data class GroupItemCorners(
     fun shape(): Shape = containerShape(topStart, topEnd, bottomStart, bottomEnd)
 
     /** 带组内位置的形状：大卡分割线靠 [index] 判断条目上方是否还有条目。 */
-    fun shape(index: Int): Shape =
-        groupItemShape(index, topStart, topEnd, bottomStart, bottomEnd)
+    fun shape(index: Int): Shape = groupItemShape(index, topStart, topEnd, bottomStart, bottomEnd)
 }
 
 /**
@@ -149,9 +148,8 @@ fun selectedSegmentedCorners(
         val bottom = if (isSingle || index == count - 1) ContainerRadius else ConnectionRadius
         return GroupItemCorners(top, top, bottom, bottom)
     }
-    fun sameAsNeighbor(neighbor: Int): Boolean =
-        flags != null && neighbor in 0 until count &&
-            flags.getOrElse(neighbor) { false } == flags.getOrElse(index) { false }
+    fun sameAsNeighbor(neighbor: Int): Boolean = flags != null && neighbor in 0 until count &&
+        flags.getOrElse(neighbor) { false } == flags.getOrElse(index) { false }
     val top = when {
         mergedTop -> ConnectionRadius
         flags == null -> if (index == 0) ContainerRadius else ConnectionRadius
@@ -255,14 +253,20 @@ fun SectionBadge(
         modifier = modifier,
         // 组头徽标是文字胶囊：高度随字体变，用百分比胶囊角色。
         shape = CapsuleShape,
-        color = if (error) MaterialTheme.colorScheme.errorContainer
-        else MaterialTheme.colorScheme.primaryContainer,
+        color = if (error) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.primaryContainer
+        },
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = if (error) MaterialTheme.colorScheme.onErrorContainer
-            else MaterialTheme.colorScheme.onPrimaryContainer,
+            color = if (error) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            },
             modifier = Modifier.padding(
                 horizontal = CardInnerSpacing,
                 vertical = BadgeVerticalPadding,

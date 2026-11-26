@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.map
  * 只作用于启动器拉起的主 task；图片标注等独立任务不受影响。其他应用不在这里控制。
  */
 object LunoRecentsUseCase {
-
-    val hideFromRecents: Flow<Boolean> = ConfigProvider.advancedSettings
-        .map { it.hideLunoFromRecents }
-        .distinctUntilChanged()
+    val hideFromRecents: Flow<Boolean> =
+        ConfigProvider.advancedSettings
+            .map { it.hideLunoFromRecents }
+            .distinctUntilChanged()
 
     suspend fun setHidden(hidden: Boolean) {
         ConfigProvider.updateAdvancedSettings { current ->
@@ -25,6 +25,9 @@ object LunoRecentsUseCase {
     }
 
     /** 立即把当前主 task 设为隐藏 / 显示；找不到任务时返回 false。 */
-    fun apply(context: Context, taskId: Int, hidden: Boolean): Boolean =
-        OwnRecentTask.setTaskExcluded(context, taskId, hidden)
+    fun apply(
+        context: Context,
+        taskId: Int,
+        hidden: Boolean,
+    ): Boolean = OwnRecentTask.setTaskExcluded(context, taskId, hidden)
 }

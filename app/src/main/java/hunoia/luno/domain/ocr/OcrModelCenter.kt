@@ -18,35 +18,37 @@ import kotlinx.coroutines.flow.asStateFlow
  * 不再管理导入 / 删除 / 目录扫描，也不触发 `:service` 重载。
  */
 object OcrModelCenter : OcrModelFacade {
-
-    private val _state = MutableStateFlow(
-        OcrModelUiState(socModel = socModelName()),
-    )
+    private val _state =
+        MutableStateFlow(
+            OcrModelUiState(socModel = socModelName()),
+        )
     override val state: StateFlow<OcrModelUiState> = _state.asStateFlow()
 
     /** 应用启动时调用一次：从资产探测内置包大小，填充展示态。 */
     fun init(context: Context) {
         if (_state.value.pp.sizeBytes != null) return
-        _state.value = OcrModelUiState(
-            gpuSupported = true,
-            socModel = socModelName(),
-            pp = PpModelUiState(
-                state = OcrModelState.Ready,
-                sizeBytes = bundledSize(context),
-                recWidths = BundledOcrModel.REC_WIDTHS,
-            ),
-        )
+        _state.value =
+            OcrModelUiState(
+                gpuSupported = true,
+                socModel = socModelName(),
+                pp =
+                PpModelUiState(
+                    state = OcrModelState.Ready,
+                    sizeBytes = bundledSize(context),
+                    recWidths = BundledOcrModel.REC_WIDTHS,
+                ),
+            )
     }
 
-    private fun socModelName(): String =
-        Build.SOC_MODEL.ifBlank { Build.BOARD.orEmpty() }
+    private fun socModelName(): String = Build.SOC_MODEL.ifBlank { Build.BOARD.orEmpty() }
 
     /** det + 单档 rec 资产字节数（tflite 未压缩可 openFd；字典已压缩，跳过）。 */
     private fun bundledSize(context: Context): Long? = runCatching {
         val assets = context.assets
         assets.openFd(BundledOcrModel.detAssetPath()).length +
-            assets.openFd(
-                BundledOcrModel.recAssetPath(BundledOcrModel.REC_WIDTHS.first()),
-            ).length
+            assets
+                .openFd(
+                    BundledOcrModel.recAssetPath(BundledOcrModel.REC_WIDTHS.first()),
+                ).length
     }.getOrNull()
 }

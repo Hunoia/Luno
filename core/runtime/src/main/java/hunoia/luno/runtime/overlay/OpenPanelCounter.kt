@@ -3,8 +3,8 @@ package hunoia.luno.runtime.overlay
 import hunoia.luno.core.Events
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
-import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 在屏面板计数 + 「等面板退场」的共享实现，供 transient Surface（屏幕取点 / 识屏取链）使用。

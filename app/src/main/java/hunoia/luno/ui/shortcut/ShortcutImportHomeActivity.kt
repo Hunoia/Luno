@@ -15,7 +15,6 @@ import hunoia.luno.ui.MainActivity
  * 不自动切回原桌面（读取默认桌面需要额外权限）；切回动作由系统选择器或用户在系统设置里完成。
  */
 class ShortcutImportHomeActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         startActivity(

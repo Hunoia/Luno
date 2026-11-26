@@ -36,14 +36,15 @@ fun AppUsageStats.recordLaunch(
     if (debounced) return this
 
     val recent = recentLaunchTime + (packageName to now)
-    val trimmedRecent = if (recent.size > maxHistory) {
-        recent.entries
-            .sortedBy { it.value }
-            .takeLast(maxHistory)
-            .associate { it.key to it.value }
-    } else {
-        recent
-    }
+    val trimmedRecent =
+        if (recent.size > maxHistory) {
+            recent.entries
+                .sortedBy { it.value }
+                .takeLast(maxHistory)
+                .associate { it.key to it.value }
+        } else {
+            recent
+        }
     val counts = launchCount + (packageName to ((launchCount[packageName] ?: 0L) + 1L))
     return AppUsageStats(
         launchCount = counts.filterKeys { it in trimmedRecent },

@@ -1,11 +1,11 @@
 package hunoia.luno.quickaccess.query
 
+import androidx.collection.LruCache
 import com.github.houbb.pinyin.constant.enums.PinyinStyleEnum
 import com.github.houbb.pinyin.util.PinyinHelper
-import androidx.collection.LruCache
-import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.AppUsageStats
+import hunoia.luno.core.domain.AppInfo
 import kotlin.math.ln
 import kotlin.math.pow
 
@@ -97,6 +97,7 @@ object AppSearch {
     // 内部线程安全），不自己维护 accessOrder 锁。
     private const val PINYIN_CACHE_CAP = 48_000
     private val pinyinIndexCache = LruCache<String, AppSearchIndex>(PINYIN_CACHE_CAP)
+
     // 单字读音缓存：短信正文/长文件名里同一个汉字会被反复查 houbb，读音天然稳定。
     private val readingsCache = LruCache<Char, List<String>>(8_192)
 
@@ -136,13 +137,15 @@ object AppSearch {
         if (!isCjk) {
             return listOf(ch.lowercaseChar().toString()).also { readingsCache.put(ch, it) }
         }
-        return (runCatching {
-            PinyinHelper.toPinyinList(ch, PinyinStyleEnum.NORMAL)
-                .map { it.lowercase().replace('ü', 'v') }
-                .map { it.filter { c -> c in 'a'..'z' } }
-                .filter { it.isNotEmpty() }
-                .distinct()
-        }.getOrNull()?.takeIf { it.isNotEmpty() } ?: listOf(ch.lowercaseChar().toString()))
+        return (
+            runCatching {
+                PinyinHelper.toPinyinList(ch, PinyinStyleEnum.NORMAL)
+                    .map { it.lowercase().replace('ü', 'v') }
+                    .map { it.filter { c -> c in 'a'..'z' } }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+            }.getOrNull()?.takeIf { it.isNotEmpty() } ?: listOf(ch.lowercaseChar().toString())
+            )
             .also { readingsCache.put(ch, it) }
     }
 
@@ -158,32 +161,62 @@ object AppSearch {
         while (i < t.length) {
             val c = t[i]
             when {
-                c == 'i' && t.startsWith("ing", i) -> { out.append("in"); i += 3 }
-                c == 'e' && t.startsWith("eng", i) -> { out.append("en"); i += 3 }
-                c == 'a' && t.startsWith("ang", i) -> { out.append("an"); i += 3 }
-                c == 'o' && t.startsWith("ong", i) -> { out.append("on"); i += 3 }
-                c == 'z' && t.startsWith("zh", i) -> { out.append('z'); i += 2 }
-                c == 'c' && t.startsWith("ch", i) -> { out.append('c'); i += 2 }
-                c == 's' && t.startsWith("sh", i) -> { out.append('s'); i += 2 }
-                else -> { out.append(c); i++ }
+                c == 'i' && t.startsWith("ing", i) -> {
+                    out.append("in")
+                    i += 3
+                }
+
+                c == 'e' && t.startsWith("eng", i) -> {
+                    out.append("en")
+                    i += 3
+                }
+
+                c == 'a' && t.startsWith("ang", i) -> {
+                    out.append("an")
+                    i += 3
+                }
+
+                c == 'o' && t.startsWith("ong", i) -> {
+                    out.append("on")
+                    i += 3
+                }
+
+                c == 'z' && t.startsWith("zh", i) -> {
+                    out.append('z')
+                    i += 2
+                }
+
+                c == 'c' && t.startsWith("ch", i) -> {
+                    out.append('c')
+                    i += 2
+                }
+
+                c == 's' && t.startsWith("sh", i) -> {
+                    out.append('s')
+                    i += 2
+                }
+
+                else -> {
+                    out.append(c)
+                    i++
+                }
             }
         }
         return out.toString()
     }
+
     /**
      * 使用频率分：对数压制次数（老人不无限累积）× 指数衰减（3 天半衰，新欢说了算）。
      * 三处调用（sortApps / QuickSearchIndex / 快捷方式包聚合）必须同公式。
      */
-    fun decayedUsage(count: Long, ageDays: Double): Double =
-        ln(1.0 + count) * 0.5.pow(ageDays / 3.0)
+    fun decayedUsage(count: Long, ageDays: Double): Double = ln(1.0 + count) * 0.5.pow(ageDays / 3.0)
 
-    fun queryPlan(tokens: List<String>, foldedTokens: List<String>): SearchQueryPlan =
-        SearchQueryPlan(
-            tokens = tokens,
-            masks = if (tokens.isEmpty()) LongArray(0) else compileTokenMasks(tokens),
-            foldedTokens = foldedTokens,
-            foldedMasks = if (foldedTokens.isEmpty()) LongArray(0) else compileTokenMasks(foldedTokens),
-        )
+    fun queryPlan(tokens: List<String>, foldedTokens: List<String>): SearchQueryPlan = SearchQueryPlan(
+        tokens = tokens,
+        masks = if (tokens.isEmpty()) LongArray(0) else compileTokenMasks(tokens),
+        foldedTokens = foldedTokens,
+        foldedMasks = if (foldedTokens.isEmpty()) LongArray(0) else compileTokenMasks(foldedTokens),
+    )
 
     fun compileTokenMasks(tokens: List<String>): LongArray {
         val masks = LongArray(tokens.size)
@@ -192,9 +225,15 @@ object AppSearch {
             for (c in tokens[i]) {
                 val bit = when {
                     c in 'a'..'z' -> 1L shl (c - 'a')
+
                     c in 'A'..'Z' -> 1L shl (c - 'A')
+
                     c in '0'..'9' -> 1L shl (c - '0' + 26)
-                    else -> { mask = -1L; break }
+
+                    else -> {
+                        mask = -1L
+                        break
+                    }
                 }
                 mask = mask or bit
             }
@@ -225,23 +264,29 @@ object AppSearch {
         for (start in 0..(text.length - masks.size)) {
             var ok = true
             for (i in masks.indices) {
-                if (!charMatches(text[start + i], masks[i])) { ok = false; break }
+                if (!charMatches(text[start + i], masks[i])) {
+                    ok = false
+                    break
+                }
             }
             // span 恒 = masks.size（块长即 token 数）；排序只看 tier/offset。
-            if (ok) return if (start == 0) TieredMatch(ANCHOR, masks.size, 0)
-            else TieredMatch(DEGRADED, masks.size, start)
+            if (ok) {
+                val tier = if (start == 0) {
+                    TieredMatch(ANCHOR, masks.size, 0)
+                } else {
+                    TieredMatch(DEGRADED, masks.size, start)
+                }
+                return tier
+            }
         }
         return TieredMatch.NO_MATCH
     }
 
-    private fun better(a: TieredMatch, b: TieredMatch): Boolean =
-        a.tier > b.tier || (a.tier == b.tier && a.offset < b.offset)
+    private fun better(a: TieredMatch, b: TieredMatch): Boolean = a.tier > b.tier || (a.tier == b.tier && a.offset < b.offset)
 
-    fun matchTier(index: AppSearchIndex, plan: SearchQueryPlan): TieredMatch =
-        matchTier(index, plan.tokens, plan.masks, plan.hasNonAscii)
+    fun matchTier(index: AppSearchIndex, plan: SearchQueryPlan): TieredMatch = matchTier(index, plan.tokens, plan.masks, plan.hasNonAscii)
 
-    fun matchTier(index: AppSearchIndex, tokens: List<String>, masks: LongArray): TieredMatch =
-        matchTier(index, tokens, masks, masks.any { it == -1L })
+    fun matchTier(index: AppSearchIndex, tokens: List<String>, masks: LongArray): TieredMatch = matchTier(index, tokens, masks, masks.any { it == -1L })
 
     private fun matchTier(
         index: AppSearchIndex,
@@ -252,9 +297,9 @@ object AppSearch {
         if (tokens.isEmpty()) return TieredMatch(0, 0, 0)
 
         if (hasNonAscii) {
-            return if (matchesTokens(index.initials, tokens, true)
-                || matchesTokens(index.pinyin, tokens, true)
-                || matchesTokens(index.raw, tokens, true)
+            return if (matchesTokens(index.initials, tokens, true) ||
+                matchesTokens(index.pinyin, tokens, true) ||
+                matchesTokens(index.raw, tokens, true)
             ) {
                 TieredMatch(0, tokens.size, 0)
             } else {
@@ -302,8 +347,7 @@ object AppSearch {
      * 模糊音降档：只比折叠串（基准 + 变体），命中恒 tier 0。
      * 精确匹配优先——本函数只在精确返回 -1 后调，打对的人排名不受影响。
      */
-    fun matchTierFuzzy(index: AppSearchIndex, plan: SearchQueryPlan): TieredMatch =
-        matchTierFuzzy(index, plan.foldedTokens, plan.foldedMasks, plan.foldedHasNonAscii)
+    fun matchTierFuzzy(index: AppSearchIndex, plan: SearchQueryPlan): TieredMatch = matchTierFuzzy(index, plan.foldedTokens, plan.foldedMasks, plan.foldedHasNonAscii)
 
     fun matchTierFuzzy(index: AppSearchIndex, foldedTokens: List<String>): TieredMatch {
         val masks = if (foldedTokens.isEmpty()) LongArray(0) else compileTokenMasks(foldedTokens)
@@ -492,8 +536,14 @@ fun matchesTokens(text: String, tokens: List<String>, emptyMatches: Boolean): Bo
             val token = tokens[i]
             val ch = text[start + i]
             if (token.length == 1 && token[0].isDigit()) {
-                if (token[0] != ch) { ok = false; break }
-            } else if (!containsIgnoreCase(token, ch)) { ok = false; break }
+                if (token[0] != ch) {
+                    ok = false
+                    break
+                }
+            } else if (!containsIgnoreCase(token, ch)) {
+                ok = false
+                break
+            }
         }
         if (ok) return true
     }

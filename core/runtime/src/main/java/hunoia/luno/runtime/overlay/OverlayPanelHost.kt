@@ -6,7 +6,6 @@ import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -23,6 +22,7 @@ import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.runtime.surface.SurfaceController
 import hunoia.luno.runtime.surface.SurfaceHandle
 import hunoia.luno.runtime.surface.SurfaceKind
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 全屏面板悬浮窗宿主的公共骨架（TYPE_APPLICATION_OVERLAY）：可获焦 FrameLayout 容器
@@ -131,7 +131,7 @@ abstract class OverlayPanelHost(
         try {
             view = created
             lifecycleOwner = owner
-        SurfaceController.register(this)
+            SurfaceController.register(this)
             created.requestFocus()
             // 面包屑：后面几行的异常来自组合协程，try 抓不到；看到这行紧接着崩溃
             // 就说明是 resume 之后的异步段（LaunchedEffect / DataStore 收流）。

@@ -1,5 +1,6 @@
 package hunoia.luno.ui.component
 
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animate
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,13 +54,13 @@ import hunoia.luno.ui.theme.LetterDialApexRise
 import hunoia.luno.ui.theme.LetterDialArcBandWidth
 import hunoia.luno.ui.theme.LetterDialArcVisibleCount
 import hunoia.luno.ui.theme.LetterDialCollapseGraceMillis
-import hunoia.luno.ui.theme.LetterDialEdgeBandFraction
-import hunoia.luno.ui.theme.LetterDialEdgeSpeedFloor
-import hunoia.luno.ui.theme.LetterDialEdgeSpeedMax
 import hunoia.luno.ui.theme.LetterDialDragGainFast
 import hunoia.luno.ui.theme.LetterDialDragGainSlow
 import hunoia.luno.ui.theme.LetterDialDragSpeedFast
 import hunoia.luno.ui.theme.LetterDialDragSpeedSlow
+import hunoia.luno.ui.theme.LetterDialEdgeBandFraction
+import hunoia.luno.ui.theme.LetterDialEdgeSpeedFloor
+import hunoia.luno.ui.theme.LetterDialEdgeSpeedMax
 import hunoia.luno.ui.theme.LetterDialLetterInset
 import hunoia.luno.ui.theme.LetterDialPointerHeight
 import hunoia.luno.ui.theme.LetterDialPointerWidth
@@ -68,17 +68,17 @@ import hunoia.luno.ui.theme.LetterDialRowHeight
 import hunoia.luno.ui.theme.LetterDialRowItemWidth
 import hunoia.luno.ui.theme.LetterDialRowVisibleCount
 import hunoia.luno.ui.theme.MotionPress
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 动作选择页底部的字母拨盘。
@@ -143,15 +143,15 @@ fun LetterDial(
         commitPosition(target)
     }
 
-    fun speedRamp(): Float = ((dragSpeed - LetterDialDragSpeedSlow) /
-        (LetterDialDragSpeedFast - LetterDialDragSpeedSlow)).coerceIn(0f, 1f)
+    fun speedRamp(): Float = (
+        (dragSpeed - LetterDialDragSpeedSlow) /
+            (LetterDialDragSpeedFast - LetterDialDragSpeedSlow)
+        ).coerceIn(0f, 1f)
 
-    fun dragGain(): Float =
-        LetterDialDragGainSlow + (LetterDialDragGainFast - LetterDialDragGainSlow) * speedRamp()
+    fun dragGain(): Float = LetterDialDragGainSlow + (LetterDialDragGainFast - LetterDialDragGainSlow) * speedRamp()
 
     // 贴边自动滚：停住只留底速，越滑得快越接近满速。
-    fun edgeSpeedFactor(): Float =
-        LetterDialEdgeSpeedFloor + (1f - LetterDialEdgeSpeedFloor) * speedRamp()
+    fun edgeSpeedFactor(): Float = LetterDialEdgeSpeedFloor + (1f - LetterDialEdgeSpeedFloor) * speedRamp()
 
     LaunchedEffect(idleIndex, dragging, expanded) {
         if (dragging) return@LaunchedEffect

@@ -11,7 +11,9 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @Keep
-enum class MotionSpeed(val factor: Float) {
+enum class MotionSpeed(
+    val factor: Float,
+) {
     Faster(0.8f),
     Standard(1.0f),
     Slower(1.3f),

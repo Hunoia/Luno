@@ -8,12 +8,13 @@ import androidx.compose.runtime.setValue
 import coil3.imageLoader
 import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickAppLauncherSettings
-import hunoia.luno.quickaccess.query.AppListRepository
+import hunoia.luno.core.AppContext
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.quickaccess.query.AppListRepository
 import hunoia.luno.quickaccess.query.AppSearch.sortApps
 import hunoia.luno.quickaccess.query.QuickAppLauncherAppList
-import hunoia.luno.quickaccess.QuickLaunchFacade
-import hunoia.luno.core.AppContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,7 +22,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import hunoia.luno.core.LOG_TAG
 
 /**
  * 快速启动的内容态：应用列表 / 排序 / 查询词 / 键盘 / 拉起。
@@ -51,9 +51,11 @@ class QuickLaunchContentState(
         private set
     var launcherSettings by mutableStateOf(initialSettings)
         private set
+
     /** Luno 触发的应用启动统计（包名维度）：与布局配置分开订阅。 */
     var usageStats by mutableStateOf(AppUsageStats())
         private set
+
     /**
      * 调整面板拖拽中的实时预览：窗口全屏化后不再有窗口级缩放，拖拽预览走重组。
      * 为 null 时用已落盘的 [launcherSettings]；落盘值到达即清掉，避免覆盖已持久化的值。
@@ -132,7 +134,7 @@ class QuickLaunchContentState(
                     gate.withPermit {
                         runCatching {
                             loader.execute(
-                                QuickLaunchFacade.appIconRequest(context, app.packageName, iconSizePx, app.userId)
+                                QuickLaunchFacade.appIconRequest(context, app.packageName, iconSizePx, app.userId),
                             )
                         }
                     }
@@ -151,7 +153,7 @@ class QuickLaunchContentState(
             requestEnableDisabledPackage = requestEnableDisabledPackage,
             log = { message -> hunoia.luno.core.LunoLog.i(LOG_TAG, message) },
             onLaunch = onLaunch,
-            onLaunched = onLaunched
+            onLaunched = onLaunched,
         )
     }
 }

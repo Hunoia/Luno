@@ -111,7 +111,7 @@ fun AnchoredDialog(
             )
             if (!imeAutoShow) return@LaunchedEffect
             // 键盘真正出现后只清一次状态位：留着的话用户手动收了键盘，窗口再获焦点
-            //（返回栈切换、系统弹窗）又会自己弹出来。
+            // （返回栈切换、系统弹窗）又会自己弹出来。
             withTimeoutOrNull(ImeBootstrapTimeoutMs) {
                 snapshotFlow { imeVisible }.first { it }
             }

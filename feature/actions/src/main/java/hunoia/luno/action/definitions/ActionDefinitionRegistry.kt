@@ -23,8 +23,7 @@ object ActionDefinitionRegistry {
 
     fun registerAll(items: List<ActionDefinition>) = items.forEach(::register)
 
-    fun all(): List<ActionDefinition> =
-        snapshot ?: definitions.values.toList().also { snapshot = it }
+    fun all(): List<ActionDefinition> = snapshot ?: definitions.values.toList().also { snapshot = it }
 
     fun byTypeId(typeId: String): ActionDefinition? = definitions[typeId]
 }

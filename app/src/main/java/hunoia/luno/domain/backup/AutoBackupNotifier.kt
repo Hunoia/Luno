@@ -14,8 +14,8 @@ import hunoia.luno.config.backup.AutoBackupRepository
 import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.core.LunoLog
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandNotificationSpec
 import hunoia.luno.core.domain.IslandPublishResult
 import hunoia.luno.core.domain.NotificationPresenter
@@ -30,7 +30,6 @@ import hunoia.luno.ui.MainActivity
  * 红字状态承担（`AutoBackupSettings.lastError`）。
  */
 object AutoBackupNotifier {
-
     private const val CHANNEL_ID = "auto_backup"
     private const val CHANNEL_NAME = "自动备份"
     private const val NOTIFICATION_ID = 2101
@@ -39,10 +38,16 @@ object AutoBackupNotifier {
     private const val ISLAND_DEFAULT_TIMEOUT_SECONDS = 300
 
     private val presenter: NotificationPresenter by lazy {
-        DefaultNotificationPresenter(hunoia.luno.core.AppContext.get())
+        DefaultNotificationPresenter(
+            hunoia.luno.core.AppContext
+                .get(),
+        )
     }
 
-    suspend fun notifyFailure(context: Context, failure: AutoBackupRepository.Failure) {
+    suspend fun notifyFailure(
+        context: Context,
+        failure: AutoBackupRepository.Failure,
+    ) {
         val app = context.applicationContext
         val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
@@ -55,8 +60,9 @@ object AutoBackupNotifier {
             return
         }
 
-        val display = runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
-            .getOrDefault(NotificationDisplaySettings())
+        val display =
+            runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
+                .getOrDefault(NotificationDisplaySettings())
         val title = app.getString(R.string.auto_backup_notify_title)
         val text = app.getString(failure.labelRes())
 
@@ -67,13 +73,19 @@ object AutoBackupNotifier {
                         LunoLog.i(LOG_TAG, "auto backup island posted: id=$NOTIFICATION_ID")
                         return
                     }
-                    else -> LunoLog.w(
-                        LOG_TAG,
-                        "auto backup island fallback to standard: id=$NOTIFICATION_ID reason=$result",
-                    )
+
+                    else -> {
+                        LunoLog.w(
+                            LOG_TAG,
+                            "auto backup island fallback to standard: id=$NOTIFICATION_ID reason=$result",
+                        )
+                    }
                 }
             }
-            NotificationMode.LIVE, NotificationMode.STANDARD -> Unit
+
+            NotificationMode.LIVE, NotificationMode.STANDARD -> {
+                Unit
+            }
         }
         postStandard(app, manager, title, text)
     }
@@ -84,9 +96,10 @@ object AutoBackupNotifier {
         text: String,
         display: NotificationDisplaySettings,
     ): IslandNotificationSpec {
-        val contentUri = runCatching {
-            Intent(app, MainActivity::class.java).toUri(Intent.URI_INTENT_SCHEME)
-        }.getOrNull()
+        val contentUri =
+            runCatching {
+                Intent(app, MainActivity::class.java).toUri(Intent.URI_INTENT_SCHEME)
+            }.getOrNull()
         return IslandNotificationSpec(
             channelId = CHANNEL_ID,
             notificationId = NOTIFICATION_ID,
@@ -97,7 +110,8 @@ object AutoBackupNotifier {
             blockWindowMs = display.islandDisconnectMs,
             outerGlow = display.islandOuterGlow,
             showInShade = display.islandKeepShadeNotification,
-            timeoutSeconds = display.islandTimeoutSeconds.takeIf { it > 0 }
+            timeoutSeconds =
+            display.islandTimeoutSeconds.takeIf { it > 0 }
                 ?: ISLAND_DEFAULT_TIMEOUT_SECONDS,
             ongoing = false,
             contentIntentUri = contentUri,
@@ -110,19 +124,22 @@ object AutoBackupNotifier {
         title: String,
         text: String,
     ) {
-        val pendingIntent = PendingIntent.getActivity(
-            app,
-            0,
-            Intent(app, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = Notification.Builder(app, CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
+        val pendingIntent =
+            PendingIntent.getActivity(
+                app,
+                0,
+                Intent(app, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            Notification
+                .Builder(app, CHANNEL_ID)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .build()
         runCatching { manager.notify(NOTIFICATION_ID, notification) }
             .onFailure { LunoLog.w(LOG_TAG, "auto backup notify failed: ${it.message}") }
     }

@@ -24,21 +24,21 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import hunoia.luno.actions.R
 import hunoia.luno.action.definitions.ActionDefinitions
+import hunoia.luno.actions.R
+import hunoia.luno.actions.resolvedIcon
 import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.ui.component.row.LunoSectionTitle
-import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
+import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.actions.resolvedIcon
-import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.component.row.LunoGroup
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.TileInnerPadding
 @Composable
 fun ActionLibraryScreen(
     listState: LazyListState = rememberLazyListState(),
@@ -54,18 +54,18 @@ fun ActionLibraryScreen(
         filtered.groupBy { entry -> libraryCategoryOf(entry.typeId) }
     }
     Box(modifier = Modifier.fillMaxSize()) {
-            LunoPageList(state = listState) {
-                lazy {
+        LunoPageList(state = listState) {
+            lazy {
                 if (filtered.isEmpty()) {
                     item { EmptyState(stringResource(R.string.action_library_empty)) }
                 } else {
                     grouped.forEach { (category, entries) ->
-                        stickyHeader(key = "header_${category}") {
+                        stickyHeader(key = "header_$category") {
                             Box(modifier = Modifier.animateItem()) {
                                 LunoSectionTitle(stringResource(category.displayNameRes))
                             }
                         }
-                        item(key = "group_${category}") {
+                        item(key = "group_$category") {
                             LunoGroup(modifier = Modifier.animateItem()) {
                                 entries.forEachIndexed { index, entry ->
                                     ActionLibraryItem(
@@ -96,6 +96,7 @@ fun ActionLibraryScreen(
         }
     }
 }
+
 @Composable
 private fun ActionLibraryItem(
     shape: Shape,
@@ -123,6 +124,7 @@ private fun ActionLibraryItem(
                     size = RowIconSize,
                     modifier = clickMod,
                 )
+
                 else -> Icon(
                     modifier = clickMod,
                     imageVector = icon as ImageVector,

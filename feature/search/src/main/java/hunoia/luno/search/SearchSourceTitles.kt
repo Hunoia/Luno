@@ -10,5 +10,4 @@ import hunoia.luno.quickaccess.query.SearchSourceRegistry
  * 归在搜索模块（来源注册表与文案都在这里），面板与设置页共用，避免两处各写一份。
  */
 @Composable
-fun searchSourceTitle(key: String): String =
-    stringResource(SearchSourceRegistry.titleRes(key))
+fun searchSourceTitle(key: String): String = stringResource(SearchSourceRegistry.titleRes(key))

@@ -5,12 +5,10 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
-import android.graphics.Rect as AndroidRect
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import hunoia.luno.core.LunoLog as Log
 import android.view.Display
 import android.view.Gravity
 import android.view.View
@@ -27,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.ContentCopy
@@ -46,10 +45,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -57,53 +56,50 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.CircleShape
-import hunoia.luno.gesture.R
-import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.bridge.system.ImageOutput
-import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
-import hunoia.luno.ui.component.selection.SelectionHandle
-import hunoia.luno.ui.overlay.EdgeBar
-import hunoia.luno.ui.overlay.EdgeBarEdge
-import hunoia.luno.ui.overlay.EdgeBarLayout
-import hunoia.luno.ui.component.selection.handleAt
-import hunoia.luno.ui.component.selection.moved
-import hunoia.luno.ui.component.selection.resized
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.capability.ocr.OcrEngine
 import hunoia.luno.capability.ocr.OcrText
 import hunoia.luno.capability.qr.QrEngine
 import hunoia.luno.capability.qr.QrKind
 import hunoia.luno.capability.qr.QrResult
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.OcrScript
 import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.core.LOG_TAG
+import hunoia.luno.gesture.BuildConfig
+import hunoia.luno.gesture.R
+import hunoia.luno.runtime.GestureHost
+import hunoia.luno.runtime.environment.BroadcastObserver
+import hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader
+import hunoia.luno.runtime.overlay.text.ScreenPreCapture
+import hunoia.luno.runtime.overlay.text.TextSnapshot
+import hunoia.luno.runtime.overlay.text.TextSnapshotOps
 import hunoia.luno.runtime.recognition.CompiledRecognizer
 import hunoia.luno.runtime.recognition.LinkUrls
 import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognitionInput
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.runtime.recognition.Recognizer
-import hunoia.luno.core.LOG_TAG
-import hunoia.luno.runtime.GestureHost
-import hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader
-import hunoia.luno.runtime.overlay.text.ScreenPreCapture
-import hunoia.luno.runtime.overlay.text.TextSnapshot
-import hunoia.luno.runtime.overlay.text.TextSnapshotOps
-import hunoia.luno.runtime.environment.BroadcastObserver
-import java.io.File
-import java.util.concurrent.Executor
+import hunoia.luno.ui.component.selection.SelectionHandle
+import hunoia.luno.ui.component.selection.handleAt
+import hunoia.luno.ui.component.selection.moved
+import hunoia.luno.ui.component.selection.resized
+import hunoia.luno.ui.overlay.EdgeBar
+import hunoia.luno.ui.overlay.EdgeBarEdge
+import hunoia.luno.ui.overlay.EdgeBarLayout
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -114,8 +110,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.util.concurrent.Executor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import android.graphics.Rect as AndroidRect
+import hunoia.luno.core.LunoLog as Log
 
 /** 框选区域小于该边长（px）视为误操作，按轻点收口。 */
 private const val SCREEN_PICK_MIN_REGION_PX = 12f
@@ -215,10 +215,13 @@ class ScreenPickOverlay(
     override val surfaceKind: hunoia.luno.runtime.surface.SurfaceKind =
         hunoia.luno.runtime.surface.SurfaceKind.TRANSIENT
 
-    override fun softHide() { overlayView?.visibility = android.view.View.INVISIBLE }
-    override fun restore() { overlayView?.visibility = android.view.View.VISIBLE }
+    override fun softHide() {
+        overlayView?.visibility = android.view.View.INVISIBLE
+    }
+    override fun restore() {
+        overlayView?.visibility = android.view.View.VISIBLE
+    }
     override fun detach() = close()
-
 
     private companion object {
         /** 无障碍 overlay 不带这个标志时触摸会被系统拦掉（Android 12 起），只能照发。 */
@@ -527,9 +530,8 @@ class ScreenPickOverlay(
     /** 锚点当前锁在哪条边上；null = 没有锚点。 */
     private var anchorEdge: EdgeBarEdge? = null
 
-    private fun systemBars(): hunoia.luno.bridge.ui.SystemBarsSafeArea =
-        host.context.windowManager().systemBarsSafeAreaOrNull()
-            ?: hunoia.luno.bridge.ui.SystemBarsSafeArea.None
+    private fun systemBars(): hunoia.luno.bridge.ui.SystemBarsSafeArea = host.context.windowManager().systemBarsSafeAreaOrNull()
+        ?: hunoia.luno.bridge.ui.SystemBarsSafeArea.None
 
     /**
      * 手指位置变化后重算工具条：锚点 / 矩形 / 当前格三个状态一起更新。
@@ -580,9 +582,11 @@ class ScreenPickOverlay(
                     onPortalSlot(slot)
                 }
             }
+
             PortalRelease.Cancel -> {
                 cancelPortalKeepPicker(PortalReleaseMode.Cancel)
             }
+
             PortalRelease.Stay -> {
                 cancelPortalKeepPicker(PortalReleaseMode.StayInPicker)
             }
@@ -618,7 +622,7 @@ class ScreenPickOverlay(
         // 动作以参数捕获内容/截图，不依赖卡片状态；关层后后台仍能继续落盘/分享。
         val captureForAction = if (content.imageSize != null) currentCapture() else null
         // 关层会回收截图；图片动作异步在跑，先把 saving 置位让它拿走这张位图
-        //（withCropped 收尾时会补回收）。
+        // （withCropped 收尾时会补回收）。
         if (captureForAction != null) saving = true
         executePortalAction(action, content, imageBounds, captureForAction)
         close()
@@ -839,10 +843,11 @@ class ScreenPickOverlay(
                 item = item,
                 settings = recognitionSettings(),
                 label = SCREEN_PICK_LABEL,
-                idempotencyKey = "screenpick:${portalSession}:${item.ruleId}",
+                idempotencyKey = "screenpick:$portalSession:${item.ruleId}",
             )
             when {
                 !ok -> showToast(R.string.screen_pick_failed)
+
                 item.builtin == hunoia.luno.config.model.RecognitionBuiltin.Copy ->
                     showToast(hunoia.luno.design.R.string.copied)
             }
@@ -940,7 +945,7 @@ class ScreenPickOverlay(
             Log.w(
                 LOG_TAG,
                 "screen pick ocr abort: crop null region=$region " +
-                    "capture=${captureOriginX},${captureOriginY} ${captureScreenW}x${captureScreenH}",
+                    "capture=$captureOriginX,$captureOriginY ${captureScreenW}x$captureScreenH",
             )
             return null
         }
@@ -1095,96 +1100,104 @@ class ScreenPickOverlay(
     ) {
         host.coroutineScope.launch {
             when (action) {
-                    PortalAction.Copy -> {
-                        val text = content.text
-                        if (!text.isNullOrBlank()) {
-                            // 与识别器同一个复制口：「复制后清除剪贴板」的延迟设置对识屏也生效。
-                            val ok = recognition().execute(
-                                item = RecognizedItem(
-                                    ruleId = hunoia.luno.config.model.RecognitionDefaults.CopyRuleId,
-                                    ruleName = "",
-                                    value = text,
-                                    urls = emptyList(),
-                                    output = RecognitionOutput.Builtin(RecognitionBuiltin.CopyAndClear),
-                                ),
-                                settings = recognitionSettings(),
-                                label = SCREEN_PICK_LABEL,
-                                idempotencyKey = "screenpick:${portalSession}:copy",
-                            )
-                            showToast(
-                                if (ok) {
-                                    hunoia.luno.design.R.string.copied
-                                } else {
-                                    R.string.screen_pick_failed
-                                },
-                            )
-                        } else if (imageBounds != null) {
-                            if (!copyImageRegion(AndroidRect(imageBounds), capture)) {
-                                showToast(R.string.screen_pick_failed)
-                            }
-                        } else {
-                            showToast(R.string.screen_pick_no_content)
-                        }
-                    }
-                    PortalAction.Search -> {
-                        val text = content.text
-                        when {
-                            text.isNullOrBlank() -> showToast(R.string.screen_pick_no_content)
-                            !onSearch(text) -> showToast(R.string.screen_pick_failed)
-                        }
-                    }
-                    PortalAction.Share -> {
-                        val text = content.text
-                        if (!text.isNullOrBlank()) {
-                            shareText(text)
-                        } else if (imageBounds != null) {
-                            if (!shareImageRegion(AndroidRect(imageBounds), capture)) {
-                                showToast(R.string.screen_pick_failed)
-                            }
-                        } else {
-                            showToast(R.string.screen_pick_no_content)
-                        }
-                    }
-                    PortalAction.Float -> {
-                        val text = content.text
-                        when {
-                            !text.isNullOrBlank() -> floatText(text)
-                            imageBounds != null ->
-                                if (!floatImageRegion(AndroidRect(imageBounds), capture)) {
-                                    showToast(R.string.screen_pick_failed)
-                                }
-                            else -> showToast(R.string.screen_pick_no_content)
-                        }
-                    }
-                    PortalAction.Save -> {
-                        if (imageBounds == null || !saveImageRegion(AndroidRect(imageBounds), capture)) {
+                PortalAction.Copy -> {
+                    val text = content.text
+                    if (!text.isNullOrBlank()) {
+                        // 与识别器同一个复制口：「复制后清除剪贴板」的延迟设置对识屏也生效。
+                        val ok = recognition().execute(
+                            item = RecognizedItem(
+                                ruleId = hunoia.luno.config.model.RecognitionDefaults.CopyRuleId,
+                                ruleName = "",
+                                value = text,
+                                urls = emptyList(),
+                                output = RecognitionOutput.Builtin(RecognitionBuiltin.CopyAndClear),
+                            ),
+                            settings = recognitionSettings(),
+                            label = SCREEN_PICK_LABEL,
+                            idempotencyKey = "screenpick:$portalSession:copy",
+                        )
+                        showToast(
+                            if (ok) {
+                                hunoia.luno.design.R.string.copied
+                            } else {
+                                R.string.screen_pick_failed
+                            },
+                        )
+                    } else if (imageBounds != null) {
+                        if (!copyImageRegion(AndroidRect(imageBounds), capture)) {
                             showToast(R.string.screen_pick_failed)
                         }
+                    } else {
+                        showToast(R.string.screen_pick_no_content)
                     }
-                    PortalAction.OpenLink -> {
-                        val url = content.url
-                        if (url.isNullOrBlank()) {
-                            showToast(R.string.screen_pick_no_content)
-                        } else {
-                            // 与建议槽同一条执行路径：命中规则按目标分发，未命中按全局策略回退。
-                            val ok = recognition().execute(
-                                item = RecognizedItem(
-                                    ruleId = hunoia.luno.config.model.RecognitionDefaults.LinkRuleId,
-                                    ruleName = "",
-                                    value = url,
-                                    urls = listOf(url),
-                                    output = RecognitionOutput.Builtin(RecognitionBuiltin.OpenLink),
-                                ),
-                                settings = recognitionSettings(),
-                                label = null,
-                                idempotencyKey = "screenpick:${portalSession}:open-link",
-                            )
-                            if (!ok) showToast(R.string.screen_pick_failed)
-                        }
-                    }
-                    // OCR 要先识别再关层，走 openOcrResultForPortal，不在这个分支里。
-                    PortalAction.Ocr -> Unit
                 }
+
+                PortalAction.Search -> {
+                    val text = content.text
+                    when {
+                        text.isNullOrBlank() -> showToast(R.string.screen_pick_no_content)
+                        !onSearch(text) -> showToast(R.string.screen_pick_failed)
+                    }
+                }
+
+                PortalAction.Share -> {
+                    val text = content.text
+                    if (!text.isNullOrBlank()) {
+                        shareText(text)
+                    } else if (imageBounds != null) {
+                        if (!shareImageRegion(AndroidRect(imageBounds), capture)) {
+                            showToast(R.string.screen_pick_failed)
+                        }
+                    } else {
+                        showToast(R.string.screen_pick_no_content)
+                    }
+                }
+
+                PortalAction.Float -> {
+                    val text = content.text
+                    when {
+                        !text.isNullOrBlank() -> floatText(text)
+
+                        imageBounds != null ->
+                            if (!floatImageRegion(AndroidRect(imageBounds), capture)) {
+                                showToast(R.string.screen_pick_failed)
+                            }
+
+                        else -> showToast(R.string.screen_pick_no_content)
+                    }
+                }
+
+                PortalAction.Save -> {
+                    if (imageBounds == null || !saveImageRegion(AndroidRect(imageBounds), capture)) {
+                        showToast(R.string.screen_pick_failed)
+                    }
+                }
+
+                PortalAction.OpenLink -> {
+                    val url = content.url
+                    if (url.isNullOrBlank()) {
+                        showToast(R.string.screen_pick_no_content)
+                    } else {
+                        // 与建议槽同一条执行路径：命中规则按目标分发，未命中按全局策略回退。
+                        val ok = recognition().execute(
+                            item = RecognizedItem(
+                                ruleId = hunoia.luno.config.model.RecognitionDefaults.LinkRuleId,
+                                ruleName = "",
+                                value = url,
+                                urls = listOf(url),
+                                output = RecognitionOutput.Builtin(RecognitionBuiltin.OpenLink),
+                            ),
+                            settings = recognitionSettings(),
+                            label = null,
+                            idempotencyKey = "screenpick:$portalSession:open-link",
+                        )
+                        if (!ok) showToast(R.string.screen_pick_failed)
+                    }
+                }
+
+                // OCR 要先识别再关层，走 openOcrResultForPortal，不在这个分支里。
+                PortalAction.Ocr -> Unit
+            }
         }
     }
 
@@ -1351,6 +1364,7 @@ class ScreenPickOverlay(
                         copyImageRegion(screenRect)
                     }
                 }
+
                 PickSelectionAction.Search -> {
                     val text = selectionText(screenRect)
                     when {
@@ -1358,13 +1372,16 @@ class ScreenPickOverlay(
                             showToast(R.string.screen_pick_no_content)
                             false
                         }
+
                         !onSearch(text) -> {
                             showToast(R.string.screen_pick_failed)
                             false
                         }
+
                         else -> true
                     }
                 }
+
                 PickSelectionAction.Share -> {
                     val text = selectionText(screenRect)
                     if (!text.isNullOrBlank()) {
@@ -1374,7 +1391,9 @@ class ScreenPickOverlay(
                         shareImageRegion(screenRect)
                     }
                 }
+
                 PickSelectionAction.Save -> saveImageRegion(screenRect)
+
                 PickSelectionAction.Ocr, PickSelectionAction.Annotate, PickSelectionAction.Qr -> false
             }
             resolvingAction = false
@@ -1531,8 +1550,10 @@ class ScreenPickOverlay(
                     showToast(R.string.screen_pick_no_content)
                     close()
                 }
+
                 runCatching { onOcrResult(text.orEmpty(), a11y, null, null, true) }.getOrDefault(false) ->
                     close()
+
                 else -> {
                     showToast(R.string.screen_pick_failed)
                     close()
@@ -1663,7 +1684,7 @@ class ScreenPickOverlay(
             Log.w(
                 LOG_TAG,
                 "screen pick: crop abort: rect out of capture rect=$rect " +
-                    "capture=${captureOriginX},${captureOriginY} ${captureScreenW}x${captureScreenH}",
+                    "capture=$captureOriginX,$captureOriginY ${captureScreenW}x$captureScreenH",
             )
             return false
         }
@@ -1694,11 +1715,9 @@ class ScreenPickOverlay(
         }
     }
 
-    private fun saveImageToGallery(bitmap: Bitmap): Uri? =
-        ImageOutput.saveToGallery(host.context, bitmap, prefix = "screen_pick")
+    private fun saveImageToGallery(bitmap: Bitmap): Uri? = ImageOutput.saveToGallery(host.context, bitmap, prefix = "screen_pick")
 
-    private fun saveImageToCache(bitmap: Bitmap): Uri? =
-        ImageOutput.saveToCache(host.context, bitmap, prefix = "screen_pick")
+    private fun saveImageToCache(bitmap: Bitmap): Uri? = ImageOutput.saveToCache(host.context, bitmap, prefix = "screen_pick")
 
     // ---- 截屏 ----
 
@@ -1739,9 +1758,11 @@ class ScreenPickOverlay(
         if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val bounds = window.boundsOnScreen()
             val coversPick = pickX == null || pickY == null ||
-                (bounds.width() > 0 && bounds.height() > 0 &&
-                    pickX >= bounds.left && pickX <= bounds.right &&
-                    pickY >= bounds.top && pickY <= bounds.bottom)
+                (
+                    bounds.width() > 0 && bounds.height() > 0 &&
+                        pickX >= bounds.left && pickX <= bounds.right &&
+                        pickY >= bounds.top && pickY <= bounds.bottom
+                    )
             if (!coversPick) return takeScreenshotOfDisplay(token)
             val accepted = runCatching {
                 if (BuildConfig.DEBUG) {
@@ -1750,8 +1771,11 @@ class ScreenPickOverlay(
                 host.accessibilityService.takeScreenshotOfWindow(
                     window.id,
                     mainExecutor,
-                    screenshotCallback(token, windowBounds = bounds,
-                        allowDisplayFallback = true),
+                    screenshotCallback(
+                        token,
+                        windowBounds = bounds,
+                        allowDisplayFallback = true,
+                    ),
                 )
             }.onFailure {
                 Log.w(LOG_TAG, "screen pick: window screenshot rejected: ${it.message}")
@@ -1776,57 +1800,55 @@ class ScreenPickOverlay(
         }.isSuccess
     }
 
-    private fun AccessibilityWindowInfo.boundsOnScreen(): AndroidRect =
-        AndroidRect().also { getBoundsInScreen(it) }
+    private fun AccessibilityWindowInfo.boundsOnScreen(): AndroidRect = AndroidRect().also { getBoundsInScreen(it) }
 
     private fun screenshotCallback(
         token: Int,
         windowBounds: AndroidRect?,
         allowDisplayFallback: Boolean,
-    ): AccessibilityService.TakeScreenshotCallback =
-        object : AccessibilityService.TakeScreenshotCallback {
-            override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-                try {
-                    if (token != session) {
-                        Log.w(LOG_TAG, "screen pick shot dropped: token mismatch ($token != $session)")
-                        return
-                    }
-                    val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
-                    val copied = hardware?.copy(Bitmap.Config.ARGB_8888, false)
-                    if (copied == null) {
-                        pickFailed()
-                    } else {
-                        capture = copied
-                        recordCaptureRegion(windowBounds)
-                        if (!captureSignal.isCompleted) captureSignal.complete(Unit)
-                        // 蒙层与提示框解耦：截图一到就亮层（可立即点/拖），提示框后台扫完再补。
-                        captured = true
-                        // 幽灵卡可能比截图先出现：截图就绪后补图片缩略图。
-                        refreshPortalPreview()
-                    }
-                } finally {
-                    result.hardwareBuffer.close()
+    ): AccessibilityService.TakeScreenshotCallback = object : AccessibilityService.TakeScreenshotCallback {
+        override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+            try {
+                if (token != session) {
+                    Log.w(LOG_TAG, "screen pick shot dropped: token mismatch ($token != $session)")
+                    return
                 }
-            }
-
-            override fun onFailure(errorCode: Int) {
-                if (token != session) return
-                Log.w(LOG_TAG, "screen pick shot failed: errorCode=$errorCode")
-                // 窗口截图失败（刚切走/系统拒绝）：回退整屏一次，不直接判失败。
-                if (allowDisplayFallback && windowBounds != null && takeScreenshotOfDisplay(token)) return
-                pickFailed()
-            }
-
-            private fun pickFailed() {
-                Log.w(LOG_TAG, "screen pick shot: pick failed (no capture)")
-                // 幽灵卡不靠截图也能用（复制/搜索/发送文字）：截图失败只降级图片动作，
-                // 不把已经浮起的卡片直接收掉。
-                if (!captureSignal.isCompleted) captureSignal.complete(Unit)
-                val keepPortal = portalAnchor != null
-                showToast(R.string.screen_pick_failed)
-                if (!keepPortal) close()
+                val hardware = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)
+                val copied = hardware?.copy(Bitmap.Config.ARGB_8888, false)
+                if (copied == null) {
+                    pickFailed()
+                } else {
+                    capture = copied
+                    recordCaptureRegion(windowBounds)
+                    if (!captureSignal.isCompleted) captureSignal.complete(Unit)
+                    // 蒙层与提示框解耦：截图一到就亮层（可立即点/拖），提示框后台扫完再补。
+                    captured = true
+                    // 幽灵卡可能比截图先出现：截图就绪后补图片缩略图。
+                    refreshPortalPreview()
+                }
+            } finally {
+                result.hardwareBuffer.close()
             }
         }
+
+        override fun onFailure(errorCode: Int) {
+            if (token != session) return
+            Log.w(LOG_TAG, "screen pick shot failed: errorCode=$errorCode")
+            // 窗口截图失败（刚切走/系统拒绝）：回退整屏一次，不直接判失败。
+            if (allowDisplayFallback && windowBounds != null && takeScreenshotOfDisplay(token)) return
+            pickFailed()
+        }
+
+        private fun pickFailed() {
+            Log.w(LOG_TAG, "screen pick shot: pick failed (no capture)")
+            // 幽灵卡不靠截图也能用（复制/搜索/发送文字）：截图失败只降级图片动作，
+            // 不把已经浮起的卡片直接收掉。
+            if (!captureSignal.isCompleted) captureSignal.complete(Unit)
+            val keepPortal = portalAnchor != null
+            showToast(R.string.screen_pick_failed)
+            if (!keepPortal) close()
+        }
+    }
 
     /** 记录截图 bitmap 覆盖的屏幕区域（窗口截图时原点不是 0）；裁剪按它换算。 */
     private fun recordCaptureRegion(windowBounds: AndroidRect?) {
@@ -1911,11 +1933,7 @@ class ScreenPickOverlay(
         val imageBounds: AndroidRect?,
         val fallbackBounds: AndroidRect?,
     )
-
-
 }
-
-
 
 @Composable
 private fun ScreenPickScreen(
@@ -2166,13 +2184,18 @@ private fun ScreenPickScreen(
                                 resizing != null -> {
                                     val r = adjustRect ?: break
                                     adjustRect = r.resized(
-                                        resizing, change.position, minSizePx, size.toSizeF(),
+                                        resizing,
+                                        change.position,
+                                        minSizePx,
+                                        size.toSizeF(),
                                     )
                                 }
+
                                 moving -> {
                                     val r = adjustRect ?: break
                                     adjustRect = r.moved(delta.x, delta.y, size.toSizeF())
                                 }
+
                                 moved -> {
                                     selecting = true
                                     dragRect = Rect(
@@ -2377,5 +2400,3 @@ private fun PickActionIcon(
 
 /** IntSize → Float Size（PointerInputScope 的 size 是 IntSize）。 */
 private fun IntSize.toSizeF() = Size(width.toFloat(), height.toFloat())
-
-

@@ -56,10 +56,10 @@ import hunoia.luno.ui.theme.LetterIndexItemMaxHeight
 import hunoia.luno.ui.theme.LetterIndexItemVerticalPadding
 import hunoia.luno.ui.theme.LetterIndexTouchWidth
 import hunoia.luno.ui.theme.MotionPress
-import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * 索引条的一个条目（字母 / ⭐ 之类的固定落点）。
@@ -320,6 +320,7 @@ fun IndexBar(
                     // 全显时条目铺满整条，按一个条目长 = 一个字母 1:1 跟手，高亮不会比手指快。
                     val entriesPerPx = if (fullDisplay) 1f / itemLengthPx else count / barLengthPx
                     val slop = viewConfiguration.touchSlop
+
                     // 点按落位：手指指着哪个条目就选哪个，不能按整条长比例硬套——
                     // 窗口模式屏上只排了 3–7 个条目，按整条长比例会把「点 C」才算到 N。
                     // 全显模式条目铺满整条，按比例取下标正好就是手指下那一个。
@@ -399,7 +400,10 @@ fun IndexBar(
                         .semantics {
                             role = Role.Button
                             contentDescription = entry.label
-                            onClick { currentJump(entry); true }
+                            onClick {
+                                currentJump(entry)
+                                true
+                            }
                         },
                     contentAlignment = Alignment.Center,
                 ) {

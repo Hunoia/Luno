@@ -34,22 +34,28 @@ data class AnnotateState(
         val DEFAULT_STYLES: Map<ToolKind, AnnotateToolStyle> = ToolKind.entries.associateWith { tool ->
             when (tool) {
                 ToolKind.MOSAIC -> AnnotateToolStyle(colorArgb = 0xFF000000, mosaicCell = 24f)
+
                 ToolKind.TEXT -> AnnotateToolStyle(textSize = 48f, strokeWidth = 4f)
+
                 ToolKind.HIGHLIGHT -> AnnotateToolStyle(colorArgb = 0xFFFFCC00, strokeWidth = 10f)
+
                 // 序号圆底：默认红色，直径默认 40 图片像素。
                 ToolKind.NUMBER -> AnnotateToolStyle(colorArgb = 0xFFFF3B30, textSize = 40f, strokeWidth = 3f)
+
                 // 形状默认仅描边，不填充。
                 ToolKind.SHAPE -> AnnotateToolStyle(shapeFilled = false)
+
                 // 橡皮默认比画笔粗：擦除需要覆盖面积。
                 ToolKind.ERASER -> AnnotateToolStyle(strokeWidth = 12f)
+
                 // 模糊默认半径 16 图片像素（截图上肉眼可辨）。
                 ToolKind.BLUR -> AnnotateToolStyle(blurRadius = 16f)
+
                 else -> AnnotateToolStyle()
             }
         }
 
-        fun of(imageWidth: Int, imageHeight: Int): AnnotateState =
-            AnnotateState(imageWidth = imageWidth, imageHeight = imageHeight)
+        fun of(imageWidth: Int, imageHeight: Int): AnnotateState = AnnotateState(imageWidth = imageWidth, imageHeight = imageHeight)
     }
 }
 
@@ -110,13 +116,12 @@ object AnnotateOps {
     }
 
     /** 破坏性清空：同时丢弃历史，杜绝撤销回到重截前的错位笔迹。 */
-    fun clearElements(state: AnnotateState): AnnotateState =
-        state.copy(
-            elements = emptyList(),
-            selectedElementId = null,
-            undoStack = emptyList(),
-            redoStack = emptyList(),
-        )
+    fun clearElements(state: AnnotateState): AnnotateState = state.copy(
+        elements = emptyList(),
+        selectedElementId = null,
+        undoStack = emptyList(),
+        redoStack = emptyList(),
+    )
 
     /**
      * 清除全部（工具条按钮）：**可撤销**——与重截路径的破坏性 [clearElements] 不同，
@@ -173,8 +178,7 @@ object AnnotateOps {
     }
 
     /** 删除当前选中的元素（工具条删除按钮），一步撤销。 */
-    fun removeSelected(state: AnnotateState): AnnotateState =
-        state.selectedElementId?.let { removeElement(state, it) } ?: state
+    fun removeSelected(state: AnnotateState): AnnotateState = state.selectedElementId?.let { removeElement(state, it) } ?: state
 
     /**
      * 图层调整（P2c）：把 [id] 元素上移一层；[toTop] 时直接置顶。
@@ -235,19 +239,15 @@ object AnnotateOps {
 
     fun clearSelection(state: AnnotateState): AnnotateState = state.copy(selection = null)
 
-    fun selectTool(state: AnnotateState, tool: ToolKind): AnnotateState =
-        // 切走橡皮（或重选工具）时退出矩形擦，避免下次进橡皮还是框选模式。
+    fun selectTool(state: AnnotateState, tool: ToolKind): AnnotateState = // 切走橡皮（或重选工具）时退出矩形擦，避免下次进橡皮还是框选模式。
         state.copy(activeTool = tool, eraserRect = false)
 
     /** SHAPE 工具的形状子类型切换（不进撤销历史）。 */
-    fun setActiveShape(state: AnnotateState, shape: ShapeKind): AnnotateState =
-        if (shape == state.activeShape) state else state.copy(activeShape = shape)
+    fun setActiveShape(state: AnnotateState, shape: ShapeKind): AnnotateState = if (shape == state.activeShape) state else state.copy(activeShape = shape)
 
-    fun setEraserRect(state: AnnotateState, enabled: Boolean): AnnotateState =
-        state.copy(eraserRect = enabled)
+    fun setEraserRect(state: AnnotateState, enabled: Boolean): AnnotateState = state.copy(eraserRect = enabled)
 
-    fun updateStyle(state: AnnotateState, tool: ToolKind, style: AnnotateToolStyle): AnnotateState =
-        state.copy(styles = state.styles + (tool to style))
+    fun updateStyle(state: AnnotateState, tool: ToolKind, style: AnnotateToolStyle): AnnotateState = state.copy(styles = state.styles + (tool to style))
 
     /**
      * 应用持久化偏好（打开标注时）：只覆盖传入的工具风格。

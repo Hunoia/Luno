@@ -11,9 +11,11 @@ import org.junit.Test
  * 且常用区不许把没使用记录的应用冒充"常用"。
  */
 class AppDrawerSectionsTest {
-
-    private fun app(label: String, pkg: String = "pkg.$label", userId: Int = 0) =
-        AppInfo(packageName = pkg, className = "$pkg.Main", label = label, userId = userId)
+    private fun app(
+        label: String,
+        pkg: String = "pkg.$label",
+        userId: Int = 0,
+    ) = AppInfo(packageName = pkg, className = "$pkg.Main", label = label, userId = userId)
 
     private fun stats(vararg used: Pair<String, Int>): AppUsageStats {
         val count = used.associate { it.first to it.second.toLong() }
@@ -24,27 +26,35 @@ class AppDrawerSectionsTest {
 
     @Test
     fun `groups by pinyin initial and puts other section last`() {
-        val apps = listOf(
-            app("微信", "pkg.wx"),
-            app("Alipay", "pkg.alipay"),
-            app("4K 壁纸", "pkg.wall"),
-            app("淘宝", "pkg.tb"),
-        )
+        val apps =
+            listOf(
+                app("微信", "pkg.wx"),
+                app("Alipay", "pkg.alipay"),
+                app("4K 壁纸", "pkg.wall"),
+                app("淘宝", "pkg.tb"),
+            )
         val layout = AppDrawerSections.layout(apps, AppUsageStats(), columns = 4)
 
         // 微信 → W（wei），淘宝 → T（tao），Alipay → A，数字开头 → #
         assertEquals(listOf('A', 'T', 'W', AppDrawerSections.OTHER), layout.sections.map { it.letter })
-        assertEquals(listOf("4K 壁纸"), layout.sections.last().apps.map { it.label })
+        assertEquals(
+            listOf("4K 壁纸"),
+            layout.sections
+                .last()
+                .apps
+                .map { it.label },
+        )
     }
 
     @Test
     fun `within a group apps follow usage score`() {
         val apps = listOf(app("百度"), app("Bilibili"), app("Baidu Map"))
-        val layout = AppDrawerSections.layout(
-            apps,
-            stats("pkg.Bilibili" to 9, "pkg.Baidu Map" to 3),
-            columns = 4,
-        )
+        val layout =
+            AppDrawerSections.layout(
+                apps,
+                stats("pkg.Bilibili" to 9, "pkg.Baidu Map" to 3),
+                columns = 4,
+            )
         val b = layout.sections.single { it.letter == 'B' }
         assertEquals(listOf("Bilibili", "Baidu Map", "百度"), b.apps.map { it.label })
     }
@@ -52,11 +62,12 @@ class AppDrawerSectionsTest {
     @Test
     fun `top apps only take used ones and stay inside their section`() {
         val apps = listOf(app("Alpha"), app("Beta"), app("Gamma"), app("Delta"))
-        val layout = AppDrawerSections.layout(
-            apps,
-            stats("pkg.Alpha" to 5, "pkg.Gamma" to 2),
-            columns = 2,
-        )
+        val layout =
+            AppDrawerSections.layout(
+                apps,
+                stats("pkg.Alpha" to 5, "pkg.Gamma" to 2),
+                columns = 2,
+            )
         // 列数 2 × 2 行 = 4，但只有两个应用有使用记录：不拿字典序补位。
         assertEquals(listOf("Alpha", "Gamma"), layout.topApps.map { it.label })
         assertEquals(4, layout.sections.sumOf { it.apps.size })
@@ -65,11 +76,12 @@ class AppDrawerSectionsTest {
     @Test
     fun `item indexes match the grid item order`() {
         val apps = listOf(app("Alpha"), app("Beta"), app("Charlie"))
-        val layout = AppDrawerSections.layout(
-            apps,
-            stats("pkg.Alpha" to 5, "pkg.Beta" to 1),
-            columns = 2,
-        )
+        val layout =
+            AppDrawerSections.layout(
+                apps,
+                stats("pkg.Alpha" to 5, "pkg.Beta" to 1),
+                columns = 2,
+            )
         // 滑杆条目：⭐ 在前，随后是实际存在的字母节。
         assertEquals(
             listOf(
@@ -110,11 +122,12 @@ class AppDrawerSectionsTest {
     fun `clone stays right after its primary even after grouping`() {
         val primary = app("微信", "pkg.wx")
         val clone = app("微信", "pkg.wx", userId = 10)
-        val layout = AppDrawerSections.layout(
-            listOf(primary, app("Xmind", "pkg.xm"), clone),
-            stats("pkg.xm" to 3),
-            columns = 4,
-        )
+        val layout =
+            AppDrawerSections.layout(
+                listOf(primary, app("Xmind", "pkg.xm"), clone),
+                stats("pkg.xm" to 3),
+                columns = 4,
+            )
         val w = layout.sections.single { it.letter == 'W' }
         assertEquals(listOf(primary, clone), w.apps)
     }
@@ -125,18 +138,21 @@ class AppDrawerSectionsTest {
  * 同标签条目（分身）保持入参顺序，不能被排序拆开。
  */
 class AlphabeticalSectionsTest {
-
-    private fun app(label: String, pkg: String = "pkg.$label", userId: Int = 0) =
-        AppInfo(packageName = pkg, className = "$pkg.Main", label = label, userId = userId)
+    private fun app(
+        label: String,
+        pkg: String = "pkg.$label",
+        userId: Int = 0,
+    ) = AppInfo(packageName = pkg, className = "$pkg.Main", label = label, userId = userId)
 
     @Test
     fun `sorts by pinyin initial and puts other section last`() {
-        val apps = listOf(
-            app("微信", "pkg.wx"),
-            app("Alipay", "pkg.alipay"),
-            app("4K 壁纸", "pkg.wall"),
-            app("淘宝", "pkg.tb"),
-        )
+        val apps =
+            listOf(
+                app("微信", "pkg.wx"),
+                app("Alipay", "pkg.alipay"),
+                app("4K 壁纸", "pkg.wall"),
+                app("淘宝", "pkg.tb"),
+            )
 
         val sections = AppDrawerSections.alphabeticalSectionsOf(apps) { it.label }
 

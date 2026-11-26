@@ -78,9 +78,7 @@ internal fun Offset.coerceInside(
     )
 }
 
-internal fun Float.coerceSafely(minimumValue: Float, maximumValue: Float): Float {
-    return if (minimumValue <= maximumValue) coerceIn(minimumValue, maximumValue) else minimumValue
-}
+internal fun Float.coerceSafely(minimumValue: Float, maximumValue: Float): Float = if (minimumValue <= maximumValue) coerceIn(minimumValue, maximumValue) else minimumValue
 
 /**
  * 半径为 [radius] 的圆上，要让相邻两项的**中心直线距离**为 [centerDistance]，
@@ -99,8 +97,7 @@ internal fun arcStepDegrees(radius: Float, centerDistance: Float): Float {
  * `floor(arc/step)+1` 容量 + `sweep/(count-1)` 分布，首尾会落在同一位置
  * （360° 完全重合，355° 首尾中心距只剩十几 px）。
  */
-internal fun isClosedArc(sweepDegrees: Float, stepDegrees: Float): Boolean =
-    sweepDegrees > 0f && stepDegrees > 0f && 360f - sweepDegrees < stepDegrees
+internal fun isClosedArc(sweepDegrees: Float, stepDegrees: Float): Boolean = sweepDegrees > 0f && stepDegrees > 0f && 360f - sweepDegrees < stepDegrees
 
 /**
  * 半径 [radius] 的弧上，在 [arcLength] 度内按 [centerDistance] 中心距最多能放几个。
@@ -184,10 +181,13 @@ internal fun actionPanelItemOffset(
     val angleDegree = when {
         // 只有一项时落在可用弧中点：中心方向放不下会先平移弧，仍用原中心会被 clamp 回屏边。
         countInLayer == 1 -> range.startDegrees + range.sweepDegrees / 2f
+
         // 闭合环按整圈均分，除 count；否则用两端点，除 count-1。
         closed -> range.startDegrees + range.sweepDegrees * indexInLayer / countInLayer
+
         // 水平镜像：左侧从上到下排布，但不改变配置索引的内外层顺序。
         leftSide -> range.endDegrees - range.sweepDegrees * indexInLayer / (countInLayer - 1)
+
         else -> range.startDegrees + range.sweepDegrees * indexInLayer / (countInLayer - 1)
     }
     val radians = Math.toRadians(angleDegree.toDouble())
@@ -473,23 +473,26 @@ internal fun actionPanelPillPosition(
             val belowDistance = bottomY - actionBounds.bottom
             if (aboveDistance <= belowDistance) aboveY else belowY
         }
+
         aboveFits -> aboveY
+
         belowFits -> belowY
+
         actionBounds.center.y > parentSize.height / 2f -> topY
+
         else -> bottomY
     }
     return Offset(0f, y.coerceSafely(topY, bottomY))
 }
 
-
 internal fun actionPanelHitContains(
     finger: Offset,
     panelOrigin: Offset,
     targetAnimOffset: Offset,
-    itemSizePx: Float
+    itemSizePx: Float,
 ): Boolean {
     val targetCenter = panelOrigin + targetAnimOffset
     val halfSize = itemSizePx / 2f
     return finger.x in (targetCenter.x - halfSize)..(targetCenter.x + halfSize) &&
-            finger.y in (targetCenter.y - halfSize)..(targetCenter.y + halfSize)
+        finger.y in (targetCenter.y - halfSize)..(targetCenter.y + halfSize)
 }

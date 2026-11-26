@@ -1,6 +1,5 @@
 package hunoia.luno.config
 
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.backup.ConfigBackupRepository
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
@@ -8,17 +7,13 @@ import hunoia.luno.config.model.AnnotateSettings
 import hunoia.luno.config.model.AppControlSettings
 import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.AutoBackupSettings
-import hunoia.luno.config.model.BatteryHistory
-import hunoia.luno.config.model.BatterySample
-import hunoia.luno.config.model.appended
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.BackupDomain
+import hunoia.luno.config.model.BatteryHistory
+import hunoia.luno.config.model.BatterySample
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.ClipboardSettings
-import hunoia.luno.config.model.record
-import hunoia.luno.core.domain.DynamicShortcutRefs
-import hunoia.luno.core.domain.HomeSwitchSnapshot
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.GlobalGestureSettings
@@ -36,19 +31,23 @@ import hunoia.luno.config.model.TodoItem
 import hunoia.luno.config.model.TrendConfig
 import hunoia.luno.config.model.TrendEntry
 import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.appended
+import hunoia.luno.config.model.record
 import hunoia.luno.config.model.withResolvedName
 import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.config.repository.AppUsageRepository
 import hunoia.luno.config.repository.QuickLauncherRepository
 import hunoia.luno.config.store.SettingsFlowCache
 import hunoia.luno.config.store.SettingsStores
-import java.time.LocalDate
+import hunoia.luno.core.domain.ActionLibrarySettings
+import hunoia.luno.core.domain.DynamicShortcutRefs
+import hunoia.luno.core.domain.HomeSwitchSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 object ConfigProvider {
-
     private val stores by lazy { SettingsStores.create() }
     private val quickLauncherRepository by lazy { QuickLauncherRepository(stores) }
     private val appUsageRepository by lazy { AppUsageRepository(stores) }
@@ -69,16 +68,27 @@ object ConfigProvider {
     private val trendCache = SettingsFlowCache { TrendConfig() }
 
     fun latestInitialSettings(): InitialSettings = initialCache.latest()
+
     fun latestAdvancedSettings(): AdvancedSettings = advancedCache.latest()
+
     fun latestGestureSettings(): GestureSettings = gestureCache.latest()
+
     fun latestActionSettings(): ActionSettings = actionCache.latest()
+
     fun latestGestureButtons(): List<GestureButton> = buttonCache.latest()
+
     fun latestSubGestureSettings(): SubGestureSettings = subGestureCache.latest()
+
     fun latestActionLibrarySettings(): ActionLibrarySettings = actionLibraryCache.latest()
+
     fun latestQuickSearchSettings(): QuickSearchSettings = quickSearchCache.latest()
+
     fun latestGlobalGestureSettings(): GlobalGestureSettings = globalGestureCache.latest()
+
     fun latestHabitConfig(): HabitConfig = habitCache.latest()
+
     fun latestTodoConfig(): TodoConfig = todoCache.latest()
+
     fun latestTrendConfig(): TrendConfig = trendCache.latest()
 
     val initialSettings: Flow<InitialSettings> = initialCache.observe(stores.initialSettings)
@@ -87,11 +97,13 @@ object ConfigProvider {
     val actionSettings: Flow<ActionSettings> = actionCache.observe(stores.actionSettings)
     val gestureButtons: Flow<List<GestureButton>> =
         buttonCache.observe(stores.gestureButtons.map { buttons -> buttons.map { it.withResolvedName() } })
+
     /** 识别区（全屏手势）：总开关 + 区列表。 */
     val globalGesture: Flow<GlobalGestureSettings> =
         globalGestureCache.observe(stores.globalGesture)
     val quickAppLauncherSettings: Flow<QuickAppLauncherSettings> = stores.quickAppLauncherSettings
     val appUsageStats: Flow<AppUsageStats> = stores.appUsageStats
+
     /** 电量 / 功率历史：7 天瞬态曲线数据，不进备份。 */
     val batteryHistory: Flow<BatteryHistory> = stores.batteryHistory
     val subGestureSettings: Flow<SubGestureSettings> = subGestureCache.observe(stores.subGestureSettings)
@@ -99,15 +111,20 @@ object ConfigProvider {
         actionLibraryCache.observe(stores.actionLibrarySettings)
     val quickSearchSettings: Flow<QuickSearchSettings> =
         quickSearchCache.observe(stores.quickSearchSettings)
+
     /** 标注偏好（每工具风格 + 工具条位置）：两宿主共用，笔迹不落盘。 */
     val annotateSettings: Flow<AnnotateSettings> = stores.annotateSettings
+
     /** 剪贴板历史：设备本地派生数据；固定项随备份导出，普通历史不导出。 */
     val clipboardHistory: Flow<ClipboardHistory> = stores.clipboardHistory
     val clipboardSettings: Flow<ClipboardSettings> = stores.clipboardSettings
+
     /** 定时自动备份状态：设备本地派生数据，不进备份、不被 resetAll 清掉。 */
     val autoBackup: Flow<AutoBackupSettings> = stores.autoBackup
+
     /** 应用冻结：一键名单（不含系统禁用状态）。 */
     val appControlSettings: Flow<AppControlSettings> = stores.appControlSettings
+
     /** 动态快捷方式导入记录：设备本地系统授权引用，不进备份。 */
     val dynamicShortcutRefs: Flow<DynamicShortcutRefs> = stores.dynamicShortcutRefs
 
@@ -121,21 +138,34 @@ object ConfigProvider {
     val trendConfig: Flow<TrendConfig> = trendCache.observe(stores.trendConfig)
 
     suspend fun getInitialSettings(): InitialSettings = stores._initialSettings.data.first()
+
     suspend fun getAdvancedSettings(): AdvancedSettings = stores._advancedSettings.data.first()
+
     suspend fun getGestureSettings(): GestureSettings = stores._gestureSettings.data.first()
+
     suspend fun getActionSettings(): ActionSettings = stores._actionSettings.data.first()
-    suspend fun getGestureButtons(): List<GestureButton> =
-        stores._gestureButtons.data.first().map { it.withResolvedName() }
+
+    suspend fun getGestureButtons(): List<GestureButton> = stores._gestureButtons.data
+        .first()
+        .map { it.withResolvedName() }
+
     suspend fun getGlobalGesture(): GlobalGestureSettings = stores._globalGesture.data.first()
+
     suspend fun getSubGestureSettings(): SubGestureSettings = stores._subGestureSettings.data.first()
+
     suspend fun getActionLibrarySettings(): ActionLibrarySettings = stores._actionLibrarySettings.data.first()
+
     suspend fun getAnnotateSettings(): AnnotateSettings = stores._annotateSettings.data.first()
+
     suspend fun getAppControlSettings(): AppControlSettings = stores._appControlSettings.data.first()
-    suspend fun getClipboardSettings(): ClipboardSettings =
-        stores._clipboardSettings.data.first().coerced()
+
+    suspend fun getClipboardSettings(): ClipboardSettings = stores._clipboardSettings.data
+        .first()
+        .coerced()
+
     suspend fun getAutoBackup(): AutoBackupSettings = stores._autoBackup.data.first()
-    suspend fun getDynamicShortcutRefs(): DynamicShortcutRefs =
-        stores._dynamicShortcutRefs.data.first()
+
+    suspend fun getDynamicShortcutRefs(): DynamicShortcutRefs = stores._dynamicShortcutRefs.data.first()
 
     suspend fun updateDynamicShortcutRefs(
         transform: suspend (DynamicShortcutRefs) -> DynamicShortcutRefs,
@@ -143,8 +173,7 @@ object ConfigProvider {
         stores._dynamicShortcutRefs.updateData(transform)
     }
 
-    suspend fun getHomeSwitchSnapshot(): HomeSwitchSnapshot =
-        stores._homeSwitchSnapshot.data.first()
+    suspend fun getHomeSwitchSnapshot(): HomeSwitchSnapshot = stores._homeSwitchSnapshot.data.first()
 
     suspend fun updateHomeSwitchSnapshot(
         transform: suspend (HomeSwitchSnapshot) -> HomeSwitchSnapshot,
@@ -159,9 +188,11 @@ object ConfigProvider {
     suspend fun updateInitialSettings(transform: suspend (InitialSettings) -> InitialSettings) {
         stores._initialSettings.updateData(transform)
     }
+
     suspend fun updateAdvancedSettings(transform: suspend (AdvancedSettings) -> AdvancedSettings) {
         stores._advancedSettings.updateData(transform)
     }
+
     suspend fun updateActionSettings(transform: suspend (ActionSettings) -> ActionSettings) {
         stores._actionSettings.updateData(transform)
     }
@@ -174,21 +205,27 @@ object ConfigProvider {
     suspend fun syncLatestActionSettings() {
         actionCache.publish(stores._actionSettings.data.first())
     }
+
     suspend fun updateGestureSettings(transform: suspend (GestureSettings) -> GestureSettings) {
         stores._gestureSettings.updateData(transform)
     }
+
     suspend fun updateGestureButtons(transform: suspend (List<GestureButton>) -> List<GestureButton>) {
         stores._gestureButtons.updateData(transform)
     }
+
     suspend fun updateGlobalGesture(transform: suspend (GlobalGestureSettings) -> GlobalGestureSettings) {
         stores._globalGesture.updateData(transform)
     }
+
     suspend fun updateQuickAppLauncherSettings(transform: suspend (QuickAppLauncherSettings) -> QuickAppLauncherSettings) {
         stores._quickAppLauncherSettings.updateData(transform)
     }
+
     suspend fun updateSubGestureSettings(transform: suspend (SubGestureSettings) -> SubGestureSettings) {
         stores._subGestureSettings.updateData(transform)
     }
+
     suspend fun updateActionLibrarySettings(transform: suspend (ActionLibrarySettings) -> ActionLibrarySettings) {
         stores._actionLibrarySettings.updateData(transform)
     }
@@ -209,7 +246,10 @@ object ConfigProvider {
         stores._appControlSettings.updateData(transform)
     }
 
-    suspend fun updateQuickAppLauncherLayout(layout: QuickLauncherGeometry, landscape: Boolean) {
+    suspend fun updateQuickAppLauncherLayout(
+        layout: QuickLauncherGeometry,
+        landscape: Boolean,
+    ) {
         quickLauncherRepository.updateQuickAppLauncherLayout(layout, landscape)
     }
 
@@ -266,16 +306,24 @@ object ConfigProvider {
     }
 
     /** 打卡 +1：未达标累加次数，达标移入完成集合；已完成再调是幂等。写后按保留天数惰性裁剪。 */
-    suspend fun incrementHabit(habitId: String, day: Long) {
+    suspend fun incrementHabit(
+        habitId: String,
+        day: Long,
+    ) {
         updateHabitConfig { config ->
             val target = config.habitById(habitId)?.safeDailyTarget ?: return@updateHabitConfig config
-            config.withIncrement(habitId, day, target)
+            config
+                .withIncrement(habitId, day, target)
                 .pruneChecks(LocalDate.now().toEpochDay(), HabitHistoryRetentionDays)
         }
     }
 
     /** 管理页补 / 改历史（近 30 天）：统一写入 / 清除。写后按保留天数惰性裁剪。 */
-    suspend fun setHabitCheck(habitId: String, day: Long, checked: Boolean) {
+    suspend fun setHabitCheck(
+        habitId: String,
+        day: Long,
+        checked: Boolean,
+    ) {
         updateHabitConfig {
             it.setChecked(habitId, day, checked).pruneChecks(LocalDate.now().toEpochDay(), HabitHistoryRetentionDays)
         }
@@ -304,9 +352,13 @@ object ConfigProvider {
     }
 
     /** 切换完成态：done=true 记完成时刻。写后按配置的保留天数惰性裁剪已完成代办。 */
-    suspend fun toggleTodo(todoId: String, done: Boolean) {
+    suspend fun toggleTodo(
+        todoId: String,
+        done: Boolean,
+    ) {
         updateTodoConfig {
-            it.toggleTodo(todoId, done)
+            it
+                .toggleTodo(todoId, done)
                 .pruneDone(System.currentTimeMillis(), it.doneRetentionDays)
         }
     }
@@ -358,7 +410,10 @@ object ConfigProvider {
     }
 
     /** 追加记录；指标不存在或达到单指标上限时返回 false。 */
-    suspend fun addTrendEntry(metricId: String, entry: TrendEntry): Boolean {
+    suspend fun addTrendEntry(
+        metricId: String,
+        entry: TrendEntry,
+    ): Boolean {
         var added = false
         updateTrendConfig { config ->
             config.addEntry(metricId, entry)?.also { added = true } ?: config
@@ -367,11 +422,18 @@ object ConfigProvider {
     }
 
     /** 只改一条记录的全部读数；单值指标传只有一个元素的列表。 */
-    suspend fun updateTrendEntryReadings(metricId: String, entryId: String, readings: List<Double>) {
+    suspend fun updateTrendEntryReadings(
+        metricId: String,
+        entryId: String,
+        readings: List<Double>,
+    ) {
         updateTrendConfig { it.updateEntryReadings(metricId, entryId, readings) }
     }
 
-    suspend fun deleteTrendEntry(metricId: String, entryId: String) {
+    suspend fun deleteTrendEntry(
+        metricId: String,
+        entryId: String,
+    ) {
         updateTrendConfig { it.deleteEntry(metricId, entryId) }
     }
 
@@ -386,8 +448,12 @@ object ConfigProvider {
     }
 
     suspend fun snapshotAll(): Backup = configBackupRepository.snapshotAll()
+
     suspend fun restoreAll(backup: Backup) = configBackupRepository.restoreAll(backup)
+
     suspend fun resetAll() = configBackupRepository.resetAll()
+
     suspend fun snapshotDomain(domain: BackupDomain): Backup = configBackupRepository.snapshotDomain(domain)
+
     suspend fun restoreDomain(backup: Backup) = configBackupRepository.restoreDomain(backup)
 }

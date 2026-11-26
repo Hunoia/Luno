@@ -233,9 +233,11 @@ internal fun AnnotateInlineTextEditor(
 }
 
 /** 文字色 → 反色描边（只描边，不加背景）。 */
-private fun textIconOutline(color: Color): Color =
-    if (color.luminance() > 0.5f) Color.Black.copy(alpha = 0.72f)
-    else Color.White.copy(alpha = 0.86f)
+private fun textIconOutline(color: Color): Color = if (color.luminance() > 0.5f) {
+    Color.Black.copy(alpha = 0.72f)
+} else {
+    Color.White.copy(alpha = 0.86f)
+}
 
 /**
  * 文字完成勾：跟随文字色，四周 1dp 反色描边。
@@ -250,10 +252,14 @@ private fun TextDoneIcon(
     Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         val edge = 1.dp
         listOf(
-            Pair(-edge, 0.dp), Pair(edge, 0.dp),
-            Pair(0.dp, -edge), Pair(0.dp, edge),
-            Pair(-edge, -edge), Pair(edge, -edge),
-            Pair(-edge, edge), Pair(edge, edge),
+            Pair(-edge, 0.dp),
+            Pair(edge, 0.dp),
+            Pair(0.dp, -edge),
+            Pair(0.dp, edge),
+            Pair(-edge, -edge),
+            Pair(edge, -edge),
+            Pair(-edge, edge),
+            Pair(edge, edge),
         ).forEach { (x, y) ->
             Icon(
                 imageVector = Icons.Default.Check,

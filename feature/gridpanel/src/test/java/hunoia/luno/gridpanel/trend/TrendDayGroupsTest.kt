@@ -1,20 +1,18 @@
 package hunoia.luno.gridpanel.trend
 
 import hunoia.luno.config.model.TrendEntry
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class TrendDayGroupsTest {
 
     private val zone: ZoneId = ZoneId.of("UTC")
 
-    private fun at(day: Int, hour: Int): Long =
-        LocalDate.of(2026, 1, day).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+    private fun at(day: Int, hour: Int): Long = LocalDate.of(2026, 1, day).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private fun entry(id: String, day: Int, hour: Int) =
-        TrendEntry(id = id, atMillis = at(day, hour), value = 1.0)
+    private fun entry(id: String, day: Int, hour: Int) = TrendEntry(id = id, atMillis = at(day, hour), value = 1.0)
 
     @Test
     fun `groups newest day first and keeps entries ascending`() {

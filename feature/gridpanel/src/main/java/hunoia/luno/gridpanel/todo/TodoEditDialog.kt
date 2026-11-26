@@ -431,7 +431,9 @@ private fun TodoReminderWheels(
         { epochDay: Long ->
             when (epochDay - todayEpochDay) {
                 0L -> todayLabel
+
                 1L -> tomorrowLabel
+
                 else -> {
                     val date = LocalDate.ofEpochDay(epochDay)
                     context.getString(

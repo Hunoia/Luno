@@ -2,29 +2,29 @@ package hunoia.luno.picker
 
 import androidx.lifecycle.viewModelScope
 import com.aaron.compose.base.BaseComposeVM
-import hunoia.luno.picker.R
 import hunoia.luno.action.model.ActionDeepLink
-import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.core.Events
-import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.AppContext
-import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.core.Events
+import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.launcher.LauncherInfo
-import hunoia.luno.quickaccess.model.qualifiedName
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.picker.R
 import hunoia.luno.picker.SaveOutcome
 import hunoia.luno.picker.updateActionParamsTransform
+import hunoia.luno.quickaccess.model.qualifiedName
+import hunoia.luno.quickaccess.query.SystemAppsVisibility
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class ActionSelectVM(
-    private val actionSelect: ActionSelect
+    private val actionSelect: ActionSelect,
 ) : BaseComposeVM<UiState, UiEvent>() {
 
     override val initialState: UiState = UiState(
-        title = createTitle(actionSelect)
+        title = createTitle(actionSelect),
     )
 
     init {
@@ -36,7 +36,7 @@ class ActionSelectVM(
         viewModelScope.launch {
             loadDataBody(
                 actionSelect = actionSelect,
-                onUpdateState = { transform -> updateUiState(transform) }
+                onUpdateState = { transform -> updateUiState(transform) },
             )
             assembleData()
         }
@@ -116,7 +116,6 @@ class ActionSelectVM(
             is AppInfo -> updateUiState { selectAppInfoTransform(it, obj) }
             is LauncherInfo.ShortcutInfo -> updateUiState { selectShortcutInfoTransform(it, obj) }
             is StoredAction -> updateUiState { selectActionTransform(it, obj) }
-
             is ActionLibraryEntry -> updateUiState { selectActionTransform(it, obj.toStoredAction()) }
         }
         done()
@@ -154,7 +153,9 @@ class ActionSelectVM(
             }
             when (outcome) {
                 SaveOutcome.Saved -> toast(R.string.save_success)
+
                 SaveOutcome.PageFull -> toast(R.string.grid_panel_page_full)
+
                 SaveOutcome.TargetMissing -> toast(
                     if (actionSelect.actionPanelId.isNotBlank()) {
                         hunoia.luno.gridpanel.R.string.action_panel_missing
@@ -228,7 +229,7 @@ class ActionSelectVM(
             updateShortcutInfosBody(
                 getUiState = { uiState },
                 updateUiState = { transform -> updateUiState(transform) },
-                addNewShortcut = { launcherInfo, shortcutInfo -> addNewShortcut(launcherInfo, shortcutInfo) }
+                addNewShortcut = { launcherInfo, shortcutInfo -> addNewShortcut(launcherInfo, shortcutInfo) },
             )
         }
     }
@@ -264,13 +265,16 @@ class ActionSelectVM(
         }.invokeOnCompletion {
             when {
                 it != null -> toast(R.string.save_failure)
+
                 outcome == SaveOutcome.PageFull -> toast(R.string.grid_panel_page_full)
+
                 outcome == SaveOutcome.TargetMissing ->
                     if (actionSelect.gridPanelId.isNotBlank()) {
                         toast(R.string.grid_panel_missing)
                     } else {
                         toast(hunoia.luno.gridpanel.R.string.action_panel_missing)
                     }
+
                 else -> toast(R.string.save_success)
             }
             if (it == null) finish()

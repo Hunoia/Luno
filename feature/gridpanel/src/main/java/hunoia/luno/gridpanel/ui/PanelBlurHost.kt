@@ -1,6 +1,5 @@
 package hunoia.luno.gridpanel.ui
 
-import android.graphics.Color as AndroidColor
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -9,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import hunoia.luno.bridge.ui.BackgroundBlur
 import hunoia.luno.bridge.ui.BackgroundBlurHandle
+import android.graphics.Color as AndroidColor
 
 /**
  * 模糊宿主状态：`Pending` = 还没挂上（入场最初几帧、尺寸未就绪），`Unavailable` = 确认本机挂不上。

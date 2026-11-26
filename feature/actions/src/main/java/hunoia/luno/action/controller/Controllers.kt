@@ -3,21 +3,27 @@ package hunoia.luno.action.controller
 import android.content.Context
 import android.media.AudioManager
 import android.view.KeyEvent
-import hunoia.luno.core.domain.AudioStream
 import hunoia.luno.action.model.MediaCommand
-import hunoia.luno.core.domain.VolumeDirection
-import hunoia.luno.bridge.system.toStreamType
-import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.bridge.system.dispatchMediaKeyEvent
+import hunoia.luno.bridge.system.toStreamType
 import hunoia.luno.bridge.system.toggleMute
 import hunoia.luno.bridge.system.volumeDown
 import hunoia.luno.bridge.system.volumeUp
+import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.core.domain.AudioStream
+import hunoia.luno.core.domain.VolumeDirection
 
 class AudioController(private val context: Context) {
 
-    fun volumeUp() { context.volumeUp() }
-    fun volumeDown() { context.volumeDown() }
-    fun toggleMute() { context.toggleMute() }
+    fun volumeUp() {
+        context.volumeUp()
+    }
+    fun volumeDown() {
+        context.volumeDown()
+    }
+    fun toggleMute() {
+        context.toggleMute()
+    }
 
     fun adjustVolume(stream: AudioStream, direction: VolumeDirection) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -38,9 +44,7 @@ class AudioController(private val context: Context) {
 
 class ClipboardController(private val context: Context) {
 
-    suspend fun copyText(text: String, label: String = ""): Boolean {
-        return ClipboardCenter.copy(text, label = label.ifBlank { null })
-    }
+    suspend fun copyText(text: String, label: String = ""): Boolean = ClipboardCenter.copy(text, label = label.ifBlank { null })
 
     fun generateRandomName(): String? {
         val blockedNames = setOf("test", "null", "admin", "root", "system", "user")
@@ -52,19 +56,19 @@ class ClipboardController(private val context: Context) {
             "ro", "te", "ta", "ti", "to", "be", "ba", "bi", "bo", "de", "da",
             "di", "do", "fe", "fa", "fi", "fo", "ze", "za", "zi", "ly", "my",
             "ny", "ry", "ae", "ei", "ia", "io", "ey", "ya", "so", "lu",
-            "ve", "se", "ke", "me", "ne", "le", "re", "te"
+            "ve", "se", "ke", "me", "ne", "le", "re", "te",
         )
         val middleSyllables = arrayOf(
             "so", "lo", "ro", "mo", "no", "si", "li", "ri", "mi", "ni",
             "sa", "la", "ra", "ma", "na", "ve", "le", "re", "me", "ne",
             "di", "da", "do", "ze", "za", "fa", "fe", "ta", "te", "to",
             "ka", "ki", "ke", "bi", "bo", "be", "ly", "my", "ny", "ry",
-            "ae", "ei", "ia", "io"
+            "ae", "ei", "ia", "io",
         )
         val endingSyllables = arrayOf(
             "ra", "ria", "la", "na", "ya", "el", "iel", "li", "ri", "ni",
             "ly", "ny", "da", "ra", "la", "na", "lia", "nia", "ria",
-            "lya", "nya", "ra", "la", "ya", "da", "ra", "la", "na"
+            "lya", "nya", "ra", "la", "ya", "da", "ra", "la", "na",
         )
         repeat(20) {
             val useThreeSyllables = Math.random() < 0.4
@@ -86,4 +90,3 @@ class ClipboardController(private val context: Context) {
         return null
     }
 }
-

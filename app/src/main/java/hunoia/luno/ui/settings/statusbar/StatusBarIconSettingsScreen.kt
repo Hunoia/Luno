@@ -26,9 +26,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.R
 import hunoia.luno.bridge.system.StatusBarIcons
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.domain.system.StatusBarIconHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.NoticeBanner
@@ -36,8 +36,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -127,7 +127,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
         title = stringResource(R.string.status_bar_icons_title),
         onBack = onBack,
     ) {
-        column() {
+        column {
             block {
                 when {
                     // 与无障碍管理页共用同一组原因 / 动作文案，页面差异由上下文自己承担。
@@ -136,6 +136,7 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
                         actionLabel = stringResource(R.string.perm_fix_shizuku),
                         onAction = ::fixShizuku,
                     )
+
                     !state.canWrite -> NoticeBanner(
                         message = stringResource(R.string.perm_write_secure_missing),
                         actionLabel = stringResource(R.string.perm_grant_one),

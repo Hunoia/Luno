@@ -28,8 +28,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
@@ -45,23 +45,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import hunoia.luno.annotate.StickerPickActivity
 import hunoia.luno.annotate.model.AnnotateDocument
 import hunoia.luno.annotate.model.AnnotateOps
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.ToolKind
-import hunoia.luno.annotate.R as AnnotateR
-import hunoia.luno.annotate.StickerPickActivity
 import hunoia.luno.annotate.render.BaseImage
 import hunoia.luno.annotate.render.ExportKind
 import hunoia.luno.annotate.render.exportAnnotated
-import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.annotate.store.flushAnnotateSettings
 import hunoia.luno.annotate.store.observeAnnotateSettings
 import hunoia.luno.annotate.store.restoreAnnotateSettings
@@ -71,6 +69,8 @@ import hunoia.luno.annotate.ui.AnnotatePanelContent
 import hunoia.luno.annotate.ui.AnnotatePanelKind
 import hunoia.luno.annotate.ui.AnnotateToolbar
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.theme.AnnotateCardEdgeMargin
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SideGestureTheme
@@ -80,7 +80,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.annotate.R as AnnotateR
 
 /**
  * 图片编辑页（计划 §3.2）：透明 `:service` Activity，顶部 contain 图片、底部固定工具条。
@@ -111,6 +111,7 @@ class ImageAnnotateActivity : ComponentActivity() {
         private const val FEATURE_PICKER = "picker"
         private const val FEATURE_PAYLOAD = "payload"
         private const val MAX_DECODE_PX = 4096
+
         /** 原图导出上限（P1）：超过则降采样，避免超大照片导出 OOM。 */
         private const val MAX_FULL_DECODE_PX = 8192
 
@@ -128,18 +129,24 @@ class ImageAnnotateActivity : ComponentActivity() {
 
     private var document by mutableStateOf<AnnotateDocument?>(null)
     private var base by mutableStateOf<BaseImage?>(null)
+
     /** 工具条上方面板（导出/退出确认），与浮层宿主共用同一枚举。 */
     private var panel by mutableStateOf(AnnotatePanelKind.None)
+
     /** 仅替换图片维持模态面板（破坏性操作）。 */
     private var showReplace by mutableStateOf(false)
+
     /** 当前展开样式面板的工具；null = 无。与 [panel] 互斥。 */
     private var stylePanelTool by mutableStateOf<ToolKind?>(null)
     private var busy by mutableStateOf(false)
     private var pickerLaunched = false
+
     /** 偏好恢复/落盘协程：换底图或退出时取消，避免旧文档继续写。 */
     private var settingsJob: Job? = null
+
     /** picker 模式保留原始 Uri（B8）：预览用采样图，导出时重新解码原分辨率。 */
     private var sourceUri: Uri? = null
+
     /** 待确认的替换底图：已有笔迹时新位图先存这里，用户确认才换（审计 H3）。 */
     private var pendingReplace: Bitmap? = null
 
@@ -487,10 +494,10 @@ private fun ImageAnnotateScreen(
             .background(MaterialTheme.colorScheme.surface),
     ) {
         AnnotateCanvas(
-                document = document,
-                base = base,
-                modifier = Modifier
-                    .fillMaxSize(),
+            document = document,
+            base = base,
+            modifier = Modifier
+                .fillMaxSize(),
             // 落笔即交互开始：收起样式卡/弹出卡。
             onPointerDown = {
                 if (panel != AnnotatePanelKind.None) onPanel(AnnotatePanelKind.None)
@@ -522,20 +529,20 @@ private fun ImageAnnotateScreen(
                     // 卡片贴屏边距由外层 Box 提供（与屏幕标注浮层同源）；这里不再加横向 padding。
                     .padding(vertical = 6.dp)
                     .onSizeChanged { toolbarSize = it }
-                .pointerInput(Unit) {
-                    detectDragGesturesAfterLongPress(
-                        onDragEnd = {},
-                        onDragCancel = {},
-                    ) { change, dragAmount ->
-                        change.consume()
-                        val maxX = ((rootSize.width - toolbarSize.width) / 2).coerceAtLeast(0)
-                        val minY = -(rootSize.height - toolbarSize.height).coerceAtLeast(0)
-                        toolbarOffset = IntOffset(
-                            x = (toolbarOffset.x + dragAmount.x.roundToInt()).coerceIn(-maxX, maxX),
-                            y = (toolbarOffset.y + dragAmount.y.roundToInt()).coerceIn(minY, 0),
-                        )
-                    }
-                },
+                    .pointerInput(Unit) {
+                        detectDragGesturesAfterLongPress(
+                            onDragEnd = {},
+                            onDragCancel = {},
+                        ) { change, dragAmount ->
+                            change.consume()
+                            val maxX = ((rootSize.width - toolbarSize.width) / 2).coerceAtLeast(0)
+                            val minY = -(rootSize.height - toolbarSize.height).coerceAtLeast(0)
+                            toolbarOffset = IntOffset(
+                                x = (toolbarOffset.x + dragAmount.x.roundToInt()).coerceIn(-maxX, maxX),
+                                y = (toolbarOffset.y + dragAmount.y.roundToInt()).coerceIn(minY, 0),
+                            )
+                        }
+                    },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -599,6 +606,7 @@ private fun ImageAnnotateScreen(
  * 本 Activity 用平台 Material 主题（非 AppCompat/M3 XML 主题），Compose `Dialog`
  * 的窗口在这里会丢背景与遮罩；改用同层 Box + Surface，样式与宿主可控。
  */
+
 /** 仅替换图片确认维持模态面板（破坏性操作）；导出/退出已改为工具卡上方内联卡。 */
 @Composable
 private fun ActionPanel(

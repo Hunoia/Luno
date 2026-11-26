@@ -21,8 +21,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import hunoia.luno.ui.theme.PressFeedbackDebounceMillis
-import hunoia.luno.ui.theme.PressScaleCompactThresholdDp
 import hunoia.luno.ui.theme.PressScaleCompact
+import hunoia.luno.ui.theme.PressScaleCompactThresholdDp
 import hunoia.luno.ui.theme.PressScaleLarge
 import kotlinx.coroutines.delay
 
@@ -118,8 +118,7 @@ fun Modifier.pressCombinedClickable(
 
 /** 全局关掉 ripple 后给仍然会走 `LocalIndication` 的组件用的空指示（不画任何东西）。 */
 val NoOpIndication: Indication = object : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): androidx.compose.ui.node.DelegatableNode =
-        object : androidx.compose.ui.Modifier.Node() {}
+    override fun create(interactionSource: InteractionSource): androidx.compose.ui.node.DelegatableNode = object : androidx.compose.ui.Modifier.Node() {}
 
     override fun equals(other: Any?): Boolean = other === this
     override fun hashCode(): Int = System.identityHashCode(this)

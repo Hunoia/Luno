@@ -10,8 +10,10 @@ import org.junit.Test
  * 否则顺序会指向不存在的引擎。
  */
 class QuickSearchEngineIdTest {
-
-    private fun legacy(name: String = "My Engine", trigger: String = "") = SearchEngine(
+    private fun legacy(
+        name: String = "My Engine",
+        trigger: String = "",
+    ) = SearchEngine(
         name = name,
         urlTemplate = "https://example.com/?q=%s",
         trigger = trigger,
@@ -39,8 +41,9 @@ class QuickSearchEngineIdTest {
 
     @Test
     fun `engine order reference survives id normalization`() {
-        val normalized = QuickSearchSettings(customEngines = listOf(legacy()))
-            .withUniqueEngineTriggers()
+        val normalized =
+            QuickSearchSettings(customEngines = listOf(legacy()))
+                .withUniqueEngineTriggers()
         val id = normalized.customEngines.first().id
         val ordered = normalized.copy(engineOrder = listOf(id)).withUniqueEngineTriggers()
         assertEquals(listOf(id), ordered.engineOrder)
@@ -49,9 +52,16 @@ class QuickSearchEngineIdTest {
 
     @Test
     fun `duplicate content engines get distinct ids`() {
-        val normalized = QuickSearchSettings(customEngines = listOf(legacy(), legacy()))
-            .withUniqueEngineTriggers()
-        assertEquals(2, normalized.customEngines.map { it.id }.toSet().size)
+        val normalized =
+            QuickSearchSettings(customEngines = listOf(legacy(), legacy()))
+                .withUniqueEngineTriggers()
+        assertEquals(
+            2,
+            normalized.customEngines
+                .map { it.id }
+                .toSet()
+                .size,
+        )
     }
 
     @Test

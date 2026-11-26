@@ -6,18 +6,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClipboardHistoryTest {
+    private fun text(
+        value: String,
+        pinned: Boolean = false,
+    ) = ClipboardEntry(kind = ClipKind.TEXT, text = value, pinned = pinned)
 
-    private fun text(value: String, pinned: Boolean = false) =
-        ClipboardEntry(kind = ClipKind.TEXT, text = value, pinned = pinned)
-
-    private fun image(name: String) =
-        ClipboardEntry(kind = ClipKind.IMAGE, imagePath = name, mime = "image/png")
+    private fun image(name: String) = ClipboardEntry(kind = ClipKind.IMAGE, imagePath = name, mime = "image/png")
 
     @Test
     fun `records newest first`() {
-        val out = ClipboardHistory()
-            .record(text("a"), now = 1_000L)
-            .record(text("b"), now = 2_000L)
+        val out =
+            ClipboardHistory()
+                .record(text("a"), now = 1_000L)
+                .record(text("b"), now = 2_000L)
         assertEquals(listOf("b", "a"), out.entries.map { it.text })
     }
 
@@ -27,15 +28,17 @@ class ClipboardHistoryTest {
         assertTrue(
             ClipboardHistory()
                 .record(ClipboardEntry(kind = ClipKind.IMAGE, imagePath = null), now = 1_000L)
-                .entries.isEmpty(),
+                .entries
+                .isEmpty(),
         )
     }
 
     @Test
     fun `duplicate text is moved to front and keeps id and pinned`() {
-        val out = ClipboardHistory()
-            .record(text("a"), now = 1_000L)
-            .record(text("b"), now = 2_000L)
+        val out =
+            ClipboardHistory()
+                .record(text("a"), now = 1_000L)
+                .record(text("b"), now = 2_000L)
         val id = out.entries.first { it.text == "a" }.id
         val pinned = out.setPinned(id, true)
         val again = pinned.record(text("a"), now = 3_000L)
@@ -87,10 +90,11 @@ class ClipboardHistoryTest {
 
     @Test
     fun `cleared keeping pinned removes only unpinned and is idempotent`() {
-        val out = ClipboardHistory()
-            .record(text("fixed", pinned = true), now = 1_000L)
-            .record(text("a"), now = 2_000L)
-            .record(text("b"), now = 3_000L)
+        val out =
+            ClipboardHistory()
+                .record(text("fixed", pinned = true), now = 1_000L)
+                .record(text("a"), now = 2_000L)
+                .record(text("b"), now = 3_000L)
 
         val cleared = out.clearedKeepingPinned()
         assertEquals(listOf("fixed"), cleared.entries.map { it.text })
@@ -102,10 +106,11 @@ class ClipboardHistoryTest {
 
     @Test
     fun `cleared keeping pinned by kind clears only that kinds unpinned`() {
-        val out = ClipboardHistory()
-            .record(text("fixed", pinned = true), now = 1_000L)
-            .record(text("a"), now = 2_000L)
-            .record(image("p1.png"), now = 3_000L)
+        val out =
+            ClipboardHistory()
+                .record(text("fixed", pinned = true), now = 1_000L)
+                .record(text("a"), now = 2_000L)
+                .record(image("p1.png"), now = 3_000L)
 
         // 文本页清空：清未固定文本，保留文本固定 + 全部图片。
         val clearedText = out.clearedKeepingPinned(ClipKind.TEXT)
@@ -122,9 +127,10 @@ class ClipboardHistoryTest {
 
     @Test
     fun `cleared keeping pinned by kind keeps other kinds even when this kind has none`() {
-        val out = ClipboardHistory()
-            .record(image("p1.png"), now = 1_000L)
-            .record(text("t1"), now = 2_000L)
+        val out =
+            ClipboardHistory()
+                .record(image("p1.png"), now = 1_000L)
+                .record(text("t1"), now = 2_000L)
 
         // 图片页清空：保留全部文本（含未固定），只清未固定图片。
         val clearedImage = out.clearedKeepingPinned(ClipKind.IMAGE)
@@ -136,9 +142,10 @@ class ClipboardHistoryTest {
 
     @Test
     fun `pin moves entry to front and unpin keeps it there`() {
-        val out = ClipboardHistory()
-            .record(text("a"), now = 1_000L)
-            .record(text("b"), now = 2_000L)
+        val out =
+            ClipboardHistory()
+                .record(text("a"), now = 1_000L)
+                .record(text("b"), now = 2_000L)
         val id = out.entries.first { it.text == "a" }.id
 
         val pinned = out.setPinned(id, true)
@@ -152,9 +159,11 @@ class ClipboardHistoryTest {
 
     @Test
     fun `shrinking max entries trims immediately`() {
-        val out = (1..15).fold(ClipboardHistory()) { acc, i ->
-            acc.record(text("t$i"), now = i.toLong())
-        }.withMaxEntries(10)
+        val out =
+            (1..15)
+                .fold(ClipboardHistory()) { acc, i ->
+                    acc.record(text("t$i"), now = i.toLong())
+                }.withMaxEntries(10)
         assertEquals(10, out.entries.size)
         assertEquals("t15", out.entries.first().text)
         assertEquals("t6", out.entries.last().text)
@@ -162,11 +171,12 @@ class ClipboardHistoryTest {
 
     @Test
     fun `export excludes images but keeps every text entry`() {
-        val out = ClipboardHistory()
-            .record(image("a.jpg"), now = 1L)
-            .record(text("code", pinned = true), now = 2L)
-            .record(text("fixed", pinned = true), now = 3L)
-            .record(text("plain"), now = 4L)
+        val out =
+            ClipboardHistory()
+                .record(image("a.jpg"), now = 1L)
+                .record(text("code", pinned = true), now = 2L)
+                .record(text("fixed", pinned = true), now = 3L)
+                .record(text("plain"), now = 4L)
 
         val exported = out.exportableEntries()
         assertEquals(listOf("plain", "fixed", "code"), exported.map { it.text })
@@ -176,10 +186,11 @@ class ClipboardHistoryTest {
 
     @Test
     fun `search pool includes pinned and history text alike`() {
-        val out = ClipboardHistory()
-            .record(text("visible", pinned = true), now = 1L)
-            .record(text("code", pinned = true), now = 2L)
-            .record(text("plain"), now = 3L)
+        val out =
+            ClipboardHistory()
+                .record(text("visible", pinned = true), now = 1L)
+                .record(text("code", pinned = true), now = 2L)
+                .record(text("plain"), now = 3L)
 
         val (pinned, history) = out.searchPool()
         assertEquals(listOf("code", "visible"), pinned)
@@ -188,18 +199,20 @@ class ClipboardHistoryTest {
 
     @Test
     fun `merge imported keeps pinned flag and dedupes without overwriting`() {
-        val current = ClipboardHistory()
-            .record(text("local"), now = 1L)
-            .record(text("dup"), now = 2L)
+        val current =
+            ClipboardHistory()
+                .record(text("local"), now = 1L)
+                .record(text("dup"), now = 2L)
 
-        val merged = current.mergeImported(
-            listOf(
-                ClipboardExportEntry("imported-fixed", pinned = true),
-                ClipboardExportEntry("dup", pinned = true),
-            ),
-            now = 3L,
-            maxEntries = 50,
-        )
+        val merged =
+            current.mergeImported(
+                listOf(
+                    ClipboardExportEntry("imported-fixed", pinned = true),
+                    ClipboardExportEntry("dup", pinned = true),
+                ),
+                now = 3L,
+                maxEntries = 50,
+            )
 
         assertEquals(listOf("imported-fixed", "dup", "local"), merged.entries.map { it.text })
         assertTrue(merged.entries.first().pinned)
@@ -209,11 +222,12 @@ class ClipboardHistoryTest {
 
     @Test
     fun `of kind keeps pinned first and filters other kinds`() {
-        val out = ClipboardHistory()
-            .record(text("plain-new"), now = 1L)
-            .record(image("a.png"), now = 2L)
-            .record(text("fixed", pinned = true), now = 3L)
-            .record(image("b.png"), now = 4L)
+        val out =
+            ClipboardHistory()
+                .record(text("plain-new"), now = 1L)
+                .record(image("a.png"), now = 2L)
+                .record(text("fixed", pinned = true), now = 3L)
+                .record(image("b.png"), now = 4L)
 
         assertEquals(listOf("fixed", "plain-new"), out.ofKind(ClipKind.TEXT).map { it.text })
         assertEquals(listOf("b.png", "a.png"), out.ofKind(ClipKind.IMAGE).map { it.imagePath })
@@ -221,11 +235,12 @@ class ClipboardHistoryTest {
 
     @Test
     fun `merge imported respects max entries`() {
-        val merged = ClipboardHistory().mergeImported(
-            (20 downTo 1).map { ClipboardExportEntry("t$it") },
-            now = 1L,
-            maxEntries = 10,
-        )
+        val merged =
+            ClipboardHistory().mergeImported(
+                (20 downTo 1).map { ClipboardExportEntry("t$it") },
+                now = 1L,
+                maxEntries = 10,
+            )
         assertEquals(10, merged.entries.size)
         assertEquals("t20", merged.entries.first().text)
     }

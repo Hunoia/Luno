@@ -30,8 +30,7 @@ object SearchIconCache {
     private val cache = LinkedHashMap<String, ImageBitmap>(64, 0.75f, true)
     private var bytes = 0
 
-    fun get(packageName: String, sizePx: Int, userId: Int = 0): ImageBitmap? =
-        synchronized(lock) { cache[keyOf(Key(packageName, userId), sizePx)] }
+    fun get(packageName: String, sizePx: Int, userId: Int = 0): ImageBitmap? = synchronized(lock) { cache[keyOf(Key(packageName, userId), sizePx)] }
 
     private fun cachePut(key: String, bitmap: ImageBitmap) {
         synchronized(lock) {
@@ -73,8 +72,7 @@ object SearchIconCache {
         }
     }
 
-    private fun keyOf(app: Key, sizePx: Int) =
-        if (app.userId == 0) "${app.packageName}@$sizePx" else "${app.packageName}@$sizePx@${app.userId}"
+    private fun keyOf(app: Key, sizePx: Int) = if (app.userId == 0) "${app.packageName}@$sizePx" else "${app.packageName}@$sizePx@${app.userId}"
 
     /** 只缩不放（同 AppIconFetcher 口径）：原生够小直接原样转。失败返回 null，走 AsyncImage 兜底。 */
     private fun loadSync(context: Context, app: Key, sizePx: Int): ImageBitmap? {

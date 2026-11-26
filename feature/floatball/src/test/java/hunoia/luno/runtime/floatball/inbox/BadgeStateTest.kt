@@ -14,21 +14,19 @@ class BadgeStateTest {
         maxItems = 10,
     )
 
-    private fun add(state: BallInboxState, item: BallItem): BallInboxState =
-        BallInboxReducer.reduce(
-            state = state,
-            action = BallInboxAction.Add(item),
-            nowMs = item.receivedAtElapsedMs,
-            config = config,
-        ).state
+    private fun add(state: BallInboxState, item: BallItem): BallInboxState = BallInboxReducer.reduce(
+        state = state,
+        action = BallInboxAction.Add(item),
+        nowMs = item.receivedAtElapsedMs,
+        config = config,
+    ).state
 
-    private fun pin(state: BallInboxState, item: BallItem): BallInboxState =
-        BallInboxReducer.reduce(
-            state = state,
-            action = BallInboxAction.SetPinned(item.id, true),
-            nowMs = item.receivedAtElapsedMs,
-            config = config,
-        ).state
+    private fun pin(state: BallInboxState, item: BallItem): BallInboxState = BallInboxReducer.reduce(
+        state = state,
+        action = BallInboxAction.SetPinned(item.id, true),
+        nowMs = item.receivedAtElapsedMs,
+        config = config,
+    ).state
 
     private fun clip(text: String, at: Long = 1L) = ResultItem(
         sourceKey = "hash-$text",

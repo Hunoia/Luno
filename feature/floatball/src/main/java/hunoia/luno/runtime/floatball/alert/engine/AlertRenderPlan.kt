@@ -8,8 +8,8 @@ import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPlaybackPolicy
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.CoverParams
+import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.ParticleParams
 import hunoia.luno.config.model.RevealParams
 import hunoia.luno.config.model.RingParams
@@ -82,8 +82,7 @@ data class AlertRenderPlan(
         get() = layers.filter { it.host == AlertHost.Capsule }
 
     /** 只保留指定层（编辑器「试播这一层」用）；null / 空 = 原样返回。 */
-    fun onlyLayer(layerId: String?): AlertRenderPlan =
-        if (layerId == null) this else copy(layers = layers.filter { it.layerId == layerId })
+    fun onlyLayer(layerId: String?): AlertRenderPlan = if (layerId == null) this else copy(layers = layers.filter { it.layerId == layerId })
 }
 
 /** 解析失败的原因（调用侧用于日志 / Toast，不在这里做 UI）。 */

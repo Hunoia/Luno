@@ -22,7 +22,6 @@ import hunoia.luno.ui.MainActivity
  * 去重与限频在 [IncidentLog] 内完成。通知开关关闭或无权限时静默降级，记录照常。
  */
 object IncidentNotifier {
-
     /** 点击通知打开运行日志页并展开故障记录。 */
     const val EXTRA_OPEN_INCIDENTS = "hunoia.luno.extra.OPEN_INCIDENTS"
 
@@ -35,7 +34,10 @@ object IncidentNotifier {
         IncidentLog.notifier = { incident -> post(app, incident) }
     }
 
-    private fun post(context: Context, incident: Incident) {
+    private fun post(
+        context: Context,
+        incident: Incident,
+    ) {
         runCatching {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             if (!manager.areNotificationsEnabled()) return
@@ -48,47 +50,65 @@ object IncidentNotifier {
             ensureChannel(context, manager)
 
             val title = context.getString(R.string.incident_notification_title)
-            val summary = context.getString(
-                R.string.incident_notification_text,
-                incident.tag.ifBlank { incident.kind.name },
-                incident.message.lineSequence().firstOrNull().orEmpty().take(160),
-            )
-            val bigText = buildString {
-                appendLine(summary)
-                appendLine()
-                appendLine("kind=${incident.kind.name} process=${incident.process} thread=${incident.thread}")
-                if (incident.stackTrace.isNotBlank()) {
-                    appendLine(incident.stackTrace.lineSequence().take(20).joinToString("\n"))
+            val summary =
+                context.getString(
+                    R.string.incident_notification_text,
+                    incident.tag.ifBlank { incident.kind.name },
+                    incident.message
+                        .lineSequence()
+                        .firstOrNull()
+                        .orEmpty()
+                        .take(160),
+                )
+            val bigText =
+                buildString {
+                    appendLine(summary)
+                    appendLine()
+                    appendLine("kind=${incident.kind.name} process=${incident.process} thread=${incident.thread}")
+                    if (incident.stackTrace.isNotBlank()) {
+                        appendLine(
+                            incident.stackTrace
+                                .lineSequence()
+                                .take(20)
+                                .joinToString("\n"),
+                        )
+                    }
+                    append(context.getString(R.string.incident_notification_tap_hint))
                 }
-                append(context.getString(R.string.incident_notification_tap_hint))
-            }
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra(EXTRA_OPEN_INCIDENTS, true)
-            }
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                0,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            val notification = Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title)
-                .setContentText(summary)
-                .setStyle(Notification.BigTextStyle().bigText(bigText))
-                .setContentIntent(pendingIntent)
-                .setCategory(Notification.CATEGORY_ERROR)
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setAutoCancel(true)
-                .build()
+            val intent =
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra(EXTRA_OPEN_INCIDENTS, true)
+                }
+            val pendingIntent =
+                PendingIntent.getActivity(
+                    context,
+                    0,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            val notification =
+                Notification
+                    .Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(title)
+                    .setContentText(summary)
+                    .setStyle(Notification.BigTextStyle().bigText(bigText))
+                    .setContentIntent(pendingIntent)
+                    .setCategory(Notification.CATEGORY_ERROR)
+                    .setVisibility(Notification.VISIBILITY_PRIVATE)
+                    .setAutoCancel(true)
+                    .build()
             manager.notify(NOTIFICATION_ID, notification)
         }.onFailure { Log.e(TAG, "post incident notification failed", it) }
     }
 
-    private fun ensureChannel(context: Context, manager: NotificationManager) {
+    private fun ensureChannel(
+        context: Context,
+        manager: NotificationManager,
+    ) {
         manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,

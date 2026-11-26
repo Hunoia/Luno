@@ -12,14 +12,14 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.IntSize
+import hunoia.luno.bridge.ui.hapticLongPress
+import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.gridpanel.geometry.GridMetrics
 import kotlin.math.roundToInt
-import hunoia.luno.bridge.ui.hapticLongPress
-import hunoia.luno.bridge.ui.hapticTick
 
 /** 长按超时前的结局：抬手 = 点按，滑动超 slop / 被子层消费 = 放弃。 */
 private enum class LayerGestureOutcome { TAP, GIVE_UP }
@@ -140,11 +140,13 @@ fun Modifier.gridLayerGestures(
                     when {
                         // 删除角标等子层已消费 = 这根手指不归我们管。
                         change.isConsumed -> break
+
                         !change.pressed -> {
                             upForTap = change
                             result = LayerGestureOutcome.TAP
                             break
                         }
+
                         // 长按前滑出 slop = 放弃（父层翻页/滚动接管）。
                         (change.position - down.position).getDistance() > viewConfiguration.touchSlop -> break
                     }

@@ -25,12 +25,12 @@ import hunoia.luno.runtime.floatball.CustomBallIcon
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.MarkColorSize
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** 图标文件落盘目录（相对 filesDir）：主球与内容球共用，文件名带时间戳保唯一。 */
 internal const val BALL_ICON_DIR = "floatball_icon"
@@ -86,8 +86,11 @@ fun ColumnScope.BallCustomIconRows(
     LunoSettingsRow(
         title = stringResource(R.string.float_ball_custom_icon),
         subtitle = stringResource(
-            if (hasIcon) R.string.float_ball_custom_icon_set
-            else R.string.float_ball_custom_icon_default,
+            if (hasIcon) {
+                R.string.float_ball_custom_icon_set
+            } else {
+                R.string.float_ball_custom_icon_default
+            },
         ),
         icon = Icons.Default.Image,
         shape = segmentedShape(startIndex, rowCount),

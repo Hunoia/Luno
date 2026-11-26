@@ -126,18 +126,20 @@ internal object ResultFactory {
         )
     }
 
-    private fun primaryActionOf(item: RecognizedItem): ResultPrimaryAction =
-        when (val output = item.output) {
-            is RecognitionOutput.Builtin -> when (output.kind) {
-                RecognitionBuiltin.Copy, RecognitionBuiltin.CopyAndClear ->
-                    ResultPrimaryAction.COPY
-                RecognitionBuiltin.OpenLink -> ResultPrimaryAction.OPEN
-                RecognitionBuiltin.Share -> ResultPrimaryAction.SHARE
-            }
-            // 动作 / 通知输出：主动作就是「跑这条规则」，执行细节交给 RecognitionExecutor。
-            is RecognitionOutput.Action, is RecognitionOutput.Notify ->
-                ResultPrimaryAction.RUN_ACTION
+    private fun primaryActionOf(item: RecognizedItem): ResultPrimaryAction = when (val output = item.output) {
+        is RecognitionOutput.Builtin -> when (output.kind) {
+            RecognitionBuiltin.Copy, RecognitionBuiltin.CopyAndClear ->
+                ResultPrimaryAction.COPY
+
+            RecognitionBuiltin.OpenLink -> ResultPrimaryAction.OPEN
+
+            RecognitionBuiltin.Share -> ResultPrimaryAction.SHARE
         }
+
+        // 动作 / 通知输出：主动作就是「跑这条规则」，执行细节交给 RecognitionExecutor。
+        is RecognitionOutput.Action, is RecognitionOutput.Notify ->
+            ResultPrimaryAction.RUN_ACTION
+    }
 
     internal fun notificationText(pulse: NotificationPulse): String {
         val text = pulse.text
@@ -165,9 +167,7 @@ internal fun RecognizedItem.asCopyOutcome(): RecognizedItem = when (builtin) {
 }
 
 /** 胶囊菜单「分享」的语义投影。 */
-internal fun RecognizedItem.asShareOutcome(): RecognizedItem =
-    copy(output = RecognitionOutput.Builtin(RecognitionBuiltin.Share))
+internal fun RecognizedItem.asShareOutcome(): RecognizedItem = copy(output = RecognitionOutput.Builtin(RecognitionBuiltin.Share))
 
 /** 复制类输出（`Copy` / `CopyAndClear`）都应按「已复制」反馈。 */
-internal fun RecognizedItem.isCopyOutcome(): Boolean =
-    builtin == RecognitionBuiltin.Copy || builtin == RecognitionBuiltin.CopyAndClear
+internal fun RecognizedItem.isCopyOutcome(): Boolean = builtin == RecognitionBuiltin.Copy || builtin == RecognitionBuiltin.CopyAndClear

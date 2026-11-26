@@ -6,11 +6,11 @@ import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMapper
 import hunoia.luno.action.model.InvalidActionParameterException
 import hunoia.luno.action.model.UnknownActionTypeException
+import hunoia.luno.core.domain.ActionMetadata
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.execute.ActionCatalog
 import hunoia.luno.execute.ActionFactory
 import hunoia.luno.execute.ActionMappingException
-import hunoia.luno.core.domain.ActionMetadata
 
 /**
  * 执行口端口在 `:feature:actions` 的实现：动作目录与 StoredAction 映射。
@@ -21,8 +21,7 @@ import hunoia.luno.core.domain.ActionMetadata
 
 /** 动作目录端口：`ActionDefinition` 本身就是执行口需要的 [ActionMetadata]。 */
 object LunoActionCatalog : ActionCatalog {
-    override fun definition(typeId: String): ActionMetadata? =
-        ActionDefinitions.byTypeId(typeId)
+    override fun definition(typeId: String): ActionMetadata? = ActionDefinitions.byTypeId(typeId)
 }
 
 /** 映射端口：受控异常翻译成执行口的 [ActionMappingException]，其余异常照旧上抛由分发口兜底。 */
@@ -43,8 +42,7 @@ object LunoActionFactory : ActionFactory {
  * `ActionDefinitions` / 图标实现 / 资源 id；`:app` 组装时把本实现注入搜索。
  */
 object LunoActionSearchSource : hunoia.luno.core.domain.ActionSearchSource {
-    override fun index(): List<hunoia.luno.core.domain.ActionSearchEntry> =
-        ActionDefinitions.pickerDefinitions().flatMap { def -> def.searchEntries() }
+    override fun index(): List<hunoia.luno.core.domain.ActionSearchEntry> = ActionDefinitions.pickerDefinitions().flatMap { def -> def.searchEntries() }
 
     /**
      * 合并式动作（[ActionDefinition.variants] 非空）按变体展开成独立条目：一个「快捷开关」
@@ -79,8 +77,7 @@ object LunoActionSearchSource : hunoia.luno.core.domain.ActionSearchSource {
         }
     }
 
-    override fun definitionName(typeId: String): String? =
-        ActionDefinitions.byTypeId(typeId)?.name
+    override fun definitionName(typeId: String): String? = ActionDefinitions.byTypeId(typeId)?.name
 
     override fun resolveLibraryEntry(
         entry: hunoia.luno.core.domain.ActionLibraryEntry,

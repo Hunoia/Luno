@@ -11,7 +11,6 @@ import org.junit.Test
  * 复制两次会出现两条记录（见 `clipboardImageName`）。
  */
 class LocalImageStoreNameTest {
-
     @Test
     fun `same bytes produce same name`() {
         val a = byteArrayOf(1, 2, 3, 4, 5)

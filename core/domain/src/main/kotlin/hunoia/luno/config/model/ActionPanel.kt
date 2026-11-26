@@ -31,13 +31,13 @@ data class ActionPanelSettings(
 
     /** 按 id 更新/新增：已有则替换，没有则追加到末尾。 */
     fun withPanel(panel: ActionPanel): ActionPanelSettings = copy(
-        panels = if (panels.any { it.id == panel.id }) {
+        panels =
+        if (panels.any { it.id == panel.id }) {
             panels.map { if (it.id == panel.id) panel else it }
         } else {
             panels + panel
-        }
+        },
     )
 
-    fun withoutPanel(id: String): ActionPanelSettings =
-        copy(panels = panels.filterNot { it.id == id })
+    fun withoutPanel(id: String): ActionPanelSettings = copy(panels = panels.filterNot { it.id == id })
 }

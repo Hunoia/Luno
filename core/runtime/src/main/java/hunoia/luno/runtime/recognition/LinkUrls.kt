@@ -156,13 +156,16 @@ object LinkUrls {
                     url.contains(pattern, ignoreCase = true)
                 }
             }
+
             LinkMatchType.DOMAIN -> {
                 val host = hostOf(url) ?: return false
                 hostMatches(host, pattern)
             }
+
             LinkMatchType.REGEX -> runCatching {
                 Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(url)
             }.getOrDefault(false)
+
             LinkMatchType.EXACT -> url.equals(pattern, ignoreCase = true)
         }
     }
@@ -209,12 +212,11 @@ object LinkUrls {
      *
      * 只对 [RecognitionMatch.Link] 规则生效；文本规则不参与链接选路。
      */
-    fun firstMatch(url: String, rules: List<RecognitionRule>): RecognitionRule? =
-        rules.firstOrNull { rule ->
-            if (!rule.enabled || !rule.isValid) return@firstOrNull false
-            val match = rule.match as? RecognitionMatch.Link ?: return@firstOrNull false
-            matches(url, match)
-        }
+    fun firstMatch(url: String, rules: List<RecognitionRule>): RecognitionRule? = rules.firstOrNull { rule ->
+        if (!rule.enabled || !rule.isValid) return@firstOrNull false
+        val match = rule.match as? RecognitionMatch.Link ?: return@firstOrNull false
+        matches(url, match)
+    }
 
     /**
      * 按模板改写 URL：`{url}` `{host}` `{path}` `{query}` `{scheme}` 以及
@@ -259,11 +261,9 @@ object LinkUrls {
         return if (hash < 0) url.substring(mark + 1) else url.substring(mark + 1, hash)
     }
 
-    private fun encode(value: String): String =
-        runCatching { URLEncoder.encode(value, "UTF-8") }.getOrDefault(value)
+    private fun encode(value: String): String = runCatching { URLEncoder.encode(value, "UTF-8") }.getOrDefault(value)
 
-    private fun decode(value: String): String =
-        runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
+    private fun decode(value: String): String = runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
 
     private fun trimTrailing(raw: String): String {
         var end = raw.length
@@ -274,6 +274,7 @@ object LinkUrls {
     /** 输入来源是否需要放开裸域名：识屏 / 情景识别看的是屏幕上的短串。 */
     fun allowsBareDomains(source: RecognitionSource): Boolean = when (source) {
         RecognitionSource.ScreenPick, RecognitionSource.Scene -> true
+
         RecognitionSource.Clipboard, RecognitionSource.Notification,
         RecognitionSource.ExternalIntent,
         -> false

@@ -121,13 +121,12 @@ data class TrendEntry(
  *
  * 调用方一律经此构造，不直接 `TrendEntry(...)`，避免两处口径漂移。
  */
-fun trendEntry(atMillis: Long, readings: List<Double>, id: String = UUID.randomUUID().toString()): TrendEntry =
-    TrendEntry(
-        id = id,
-        atMillis = atMillis,
-        value = readings.firstOrNull() ?: 0.0,
-        values = readings.toList(),
-    )
+fun trendEntry(atMillis: Long, readings: List<Double>, id: String = UUID.randomUUID().toString()): TrendEntry = TrendEntry(
+    id = id,
+    atMillis = atMillis,
+    value = readings.firstOrNull() ?: 0.0,
+    values = readings.toList(),
+)
 
 /**
  * 趋势配置域：指标列表 + 按指标分组的记录。
@@ -151,8 +150,7 @@ data class TrendConfig(
 
     fun addMetric(metric: TrendMetric): TrendConfig = copy(metrics = metrics + metric)
 
-    fun updateMetric(metric: TrendMetric): TrendConfig =
-        copy(metrics = metrics.map { if (it.id == metric.id) metric else it })
+    fun updateMetric(metric: TrendMetric): TrendConfig = copy(metrics = metrics.map { if (it.id == metric.id) metric else it })
 
     /** 删除指标并连带清理记录。 */
     fun deleteMetric(metricId: String): TrendConfig = copy(

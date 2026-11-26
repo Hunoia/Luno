@@ -1,5 +1,6 @@
 package hunoia.luno.gridpanel.habit
 
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,12 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.view.View
 import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.config.model.HabitDayState
 import hunoia.luno.config.model.HabitDot
@@ -96,34 +96,34 @@ fun HabitListContent(
         state = state,
     ) {
         lazy {
-        if (config.habits.isEmpty()) {
-            item {
-                EmptyState(
-                    message = stringResource(R.string.habit_empty),
-                    action = {
-                        PressTextButton(onClick = onNewHabit) {
-                            Text(stringResource(R.string.habit_add))
-                        }
-                    },
-                )
-            }
-        } else {
-            habitGroupItem(R.string.habit_group_today_due, groups.due, onOpenHabit, view) {
-                if (it.checked && it.target == 1) {
-                    // 单次习惯直接打卡：振动 + 状态行变化即反馈，不走弹层。
-                    view.hapticTick()
-                    scope.launch { HabitCenter.incrementHabit(it.habitId, today) }
-                } else {
+            if (config.habits.isEmpty()) {
+                item {
+                    EmptyState(
+                        message = stringResource(R.string.habit_empty),
+                        action = {
+                            PressTextButton(onClick = onNewHabit) {
+                                Text(stringResource(R.string.habit_add))
+                            }
+                        },
+                    )
+                }
+            } else {
+                habitGroupItem(R.string.habit_group_today_due, groups.due, onOpenHabit, view) {
+                    if (it.checked && it.target == 1) {
+                        // 单次习惯直接打卡：振动 + 状态行变化即反馈，不走弹层。
+                        view.hapticTick()
+                        scope.launch { HabitCenter.incrementHabit(it.habitId, today) }
+                    } else {
+                        pending = it
+                    }
+                }
+                habitGroupItem(R.string.habit_group_today_done, groups.done, onOpenHabit, view) {
+                    pending = it
+                }
+                habitGroupItem(R.string.habit_group_today_skipped, groups.skipped, onOpenHabit, view) {
                     pending = it
                 }
             }
-            habitGroupItem(R.string.habit_group_today_done, groups.done, onOpenHabit, view) {
-                pending = it
-            }
-            habitGroupItem(R.string.habit_group_today_skipped, groups.skipped, onOpenHabit, view) {
-                pending = it
-            }
-        }
         }
     }
 
@@ -185,8 +185,11 @@ private fun habitStatusText(row: HabitToday): String = when {
     } else {
         stringResource(R.string.habit_status_done, row.streak)
     }
+
     row.state == HabitDayState.SKIPPED -> stringResource(R.string.habit_status_skipped, row.streak)
+
     row.state == HabitDayState.OVERDUE -> stringResource(R.string.habit_status_overdue, row.streak)
+
     else -> stringResource(R.string.habit_status_due, row.streak)
 }
 

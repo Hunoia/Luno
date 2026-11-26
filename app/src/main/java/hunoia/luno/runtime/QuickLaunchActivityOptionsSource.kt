@@ -14,26 +14,26 @@ import kotlinx.coroutines.withContext
 class QuickLaunchActivityOptionsSource(
     private val context: Context,
 ) : ActivityOptionsSource {
-
-    override fun launcherPackageActivity(packageName: String): String? =
-        QuickLaunchFacade.queryLauncherAppOptions(context)
-            .firstOrNull { it.packageName == packageName }
-            ?.launcherClassName
+    override fun launcherPackageActivity(packageName: String): String? = QuickLaunchFacade
+        .queryLauncherAppOptions(context)
+        .firstOrNull { it.packageName == packageName }
+        ?.launcherClassName
 
     override suspend fun activities(
         packageName: String,
         launcherActivity: String?,
     ): List<ActivityOptionItem> = withContext(Dispatchers.IO) {
-        QuickLaunchFacade.queryActivityOptions(
-            context = context,
-            packageName = packageName,
-            selectedActivityClassName = "",
-            launcherClassName = launcherActivity.orEmpty(),
-        ).map { option ->
-            ActivityOptionItem(
-                className = option.className,
-                label = QuickLaunchFacade.formatActivityOptionText(option, packageName),
-            )
-        }
+        QuickLaunchFacade
+            .queryActivityOptions(
+                context = context,
+                packageName = packageName,
+                selectedActivityClassName = "",
+                launcherClassName = launcherActivity.orEmpty(),
+            ).map { option ->
+                ActivityOptionItem(
+                    className = option.className,
+                    label = QuickLaunchFacade.formatActivityOptionText(option, packageName),
+                )
+            }
     }
 }

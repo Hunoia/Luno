@@ -1,12 +1,10 @@
 package hunoia.luno.ui.home
 
-import hunoia.luno.facade.Facades
-import hunoia.luno.facade.missingHomePermissions
-
 import androidx.lifecycle.viewModelScope
 import com.aaron.compose.base.BaseComposeVM
-import hunoia.luno.domain.gesture.GestureConfig
-import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.R
+import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.GestureButton
@@ -17,21 +15,23 @@ import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.config.model.SubGestureSettings
 import hunoia.luno.config.model.resolveDisplayName
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import hunoia.luno.core.AppContext
-import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.R
-import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
+import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.facade.Facades
+import hunoia.luno.facade.missingHomePermissions
 import hunoia.luno.shizuku.ShizukuManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
-
+class HomeVM(
+    private val facades: Facades,
+) : BaseComposeVM<UiState, UiEvent>() {
     override val initialState: UiState = UiState()
 
     /**
@@ -58,11 +58,12 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
     fun addSubGesture(id: String) {
         viewModelScope.launch {
             GestureConfig.updateSubGestures { settings ->
-                val newGesture = SubGesture(
-                    id = id,
-                    name = AppContext.get().getString(R.string.sub_gesture_default_name, settings.subGestures.size + 1),
-                    color = android.graphics.Color.argb(255, kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256))
-                )
+                val newGesture =
+                    SubGesture(
+                        id = id,
+                        name = AppContext.get().getString(R.string.sub_gesture_default_name, settings.subGestures.size + 1),
+                        color = android.graphics.Color.argb(255, kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256)),
+                    )
                 settings.copy(subGestures = settings.subGestures + newGesture)
             }
         }
@@ -76,10 +77,14 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
         }
     }
 
-    fun onGlobalZoneEnabledChange(zone: GlobalGestureZone, enabled: Boolean) {
+    fun onGlobalZoneEnabledChange(
+        zone: GlobalGestureZone,
+        enabled: Boolean,
+    ) {
         updateUiState {
             it.copy(
-                globalZones = it.globalZones.map { current ->
+                globalZones =
+                it.globalZones.map { current ->
                     if (current.id == zone.id) current.copy(enabled = enabled) else current
                 },
             )
@@ -87,14 +92,23 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
         saveSettings()
     }
 
-    fun onSubGestureEnabledChange(gesture: SubGesture, enabled: Boolean) {
+    fun onSubGestureEnabledChange(
+        gesture: SubGesture,
+        enabled: Boolean,
+    ) {
         updateUiState {
             val list = it.subGestures
             val index = list.indexOf(gesture)
-            if (index < 0) it else {
-                it.copy(subGestures = list.mapIndexed { i, g ->
-                    if (i == index) g.copy(enabled = enabled) else g
-                }).withRuntimeStatus()
+            if (index < 0) {
+                it
+            } else {
+                it
+                    .copy(
+                        subGestures =
+                        list.mapIndexed { i, g ->
+                            if (i == index) g.copy(enabled = enabled) else g
+                        },
+                    ).withRuntimeStatus()
             }
         }
         saveSettings()
@@ -112,9 +126,10 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
             return
         }
         viewModelScope.launch {
-            val maxNum = uiState.gestureButtons.maxOfOrNull { button ->
-                parseNumberSuffix(button.name.ifEmpty { button.resolveDisplayName() })
-            } ?: 0
+            val maxNum =
+                uiState.gestureButtons.maxOfOrNull { button ->
+                    parseNumberSuffix(button.name.ifEmpty { button.resolveDisplayName() })
+                } ?: 0
             val name = AppContext.get().getString(R.string.gesture_button_name, maxNum + 1)
             GestureConfig.updateButtons {
                 it + GestureButton.create(name = name)
@@ -122,37 +137,55 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
         }
     }
 
-    fun updateGestureButtonColor(button: GestureButton, colorSpec: ColorSpec) {
+    fun updateGestureButtonColor(
+        button: GestureButton,
+        colorSpec: ColorSpec,
+    ) {
         viewModelScope.launch {
             GestureConfig.updateButtons { buttons ->
                 buttons.map {
-                    if (it.id == button.id) it.copy(
-                        color = colorSpec.customColor,
-                        colorSource = colorSpec.source,
-                        colorThemeKey = colorSpec.themeKey,
-                    ) else it
+                    if (it.id == button.id) {
+                        it.copy(
+                            color = colorSpec.customColor,
+                            colorSource = colorSpec.source,
+                            colorThemeKey = colorSpec.themeKey,
+                        )
+                    } else {
+                        it
+                    }
                 }
             }
         }
     }
 
-    fun updateSubGestureColor(gesture: SubGesture, colorSpec: ColorSpec) {
+    fun updateSubGestureColor(
+        gesture: SubGesture,
+        colorSpec: ColorSpec,
+    ) {
         viewModelScope.launch {
             GestureConfig.updateSubGestures { settings ->
                 settings.copy(
-                    subGestures = settings.subGestures.map {
-                        if (it.id == gesture.id) it.copy(
-                            color = colorSpec.customColor,
-                            colorSource = colorSpec.source,
-                            colorThemeKey = colorSpec.themeKey,
-                        ) else it
-                    }
+                    subGestures =
+                    settings.subGestures.map {
+                        if (it.id == gesture.id) {
+                            it.copy(
+                                color = colorSpec.customColor,
+                                colorSource = colorSpec.source,
+                                colorThemeKey = colorSpec.themeKey,
+                            )
+                        } else {
+                            it
+                        }
+                    },
                 )
             }
         }
     }
 
-    fun onGestureSwitchChange(enabled: Boolean, onAccessibilityNeeded: () -> Unit) {
+    fun onGestureSwitchChange(
+        enabled: Boolean,
+        onAccessibilityNeeded: () -> Unit,
+    ) {
         if (!enabled) {
             // 手动关闭：清待重试；连带关保活（停 DaemonService），无障碍设置不动。
             pendingEnableByAccessibility = false
@@ -170,30 +203,31 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
             it.copy(isGestureSwitchEnabled = true).withRuntimeStatus()
         }
         switchJob?.cancel()
-        switchJob = viewModelScope.launch {
-            val context = AppContext.get()
-            var wss = context.hasWriteSecureSettingsPermission()
-            if (!wss) {
-                // 先拉起 Shizuku 授权，授权成功顺带 pm grant WRITE_SECURE_SETTINGS。
-                val granted = runCatching { ShizukuManager.requestPermission() }.getOrDefault(false)
-                if (granted) {
-                    runCatching { ShizukuManager.ensureWriteSecureSettings() }
-                    wss = context.hasWriteSecureSettingsPermission()
+        switchJob =
+            viewModelScope.launch {
+                val context = AppContext.get()
+                var wss = context.hasWriteSecureSettingsPermission()
+                if (!wss) {
+                    // 先拉起 Shizuku 授权，授权成功顺带 pm grant WRITE_SECURE_SETTINGS。
+                    val granted = runCatching { ShizukuManager.requestPermission() }.getOrDefault(false)
+                    if (granted) {
+                        runCatching { ShizukuManager.ensureWriteSecureSettings() }
+                        wss = context.hasWriteSecureSettingsPermission()
+                    }
                 }
-            }
-            if (wss) {
-                runCatching { facades.system.setKeepAliveEnabled(context, true) { _ -> } }
-                val ok = runCatching { facades.system.enableAccessibility(context) }.getOrDefault(false)
-                if (ok) {
-                    pendingEnableByAccessibility = false
-                    commitGestureSwitch(true)
-                    return@launch
+                if (wss) {
+                    runCatching { facades.system.setKeepAliveEnabled(context, true) { _ -> } }
+                    val ok = runCatching { facades.system.enableAccessibility(context) }.getOrDefault(false)
+                    if (ok) {
+                        pendingEnableByAccessibility = false
+                        commitGestureSwitch(true)
+                        return@launch
+                    }
                 }
+                // Shizuku 不可用/授权失败/写设置失败：保持弹起，跳无障碍设置，待重试。
+                pendingEnableByAccessibility = true
+                withContext(Dispatchers.Main) { onAccessibilityNeeded() }
             }
-            // Shizuku 不可用/授权失败/写设置失败：保持弹起，跳无障碍设置，待重试。
-            pendingEnableByAccessibility = true
-            withContext(Dispatchers.Main) { onAccessibilityNeeded() }
-        }
     }
 
     /** ON_RESUME：待重试时检查无障碍，已开则补完开启；仍关则回弹并提示。 */
@@ -220,10 +254,11 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
      */
     private fun commitGestureSwitch(enabled: Boolean) {
         updateUiState {
-            it.copy(
-                isGestureSwitchEnabled = enabled,
-                isAccessibilityEnabled = if (enabled) true else it.isAccessibilityEnabled,
-            ).withRuntimeStatus()
+            it
+                .copy(
+                    isGestureSwitchEnabled = enabled,
+                    isAccessibilityEnabled = if (enabled) true else it.isAccessibilityEnabled,
+                ).withRuntimeStatus()
         }
         saveGestureSwitchEnabled(enabled) {
             if (enabled) {
@@ -234,14 +269,23 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
         }
     }
 
-    fun onGestureButtonEnabledChange(button: GestureButton, enabled: Boolean) {
+    fun onGestureButtonEnabledChange(
+        button: GestureButton,
+        enabled: Boolean,
+    ) {
         updateUiState {
             val buttons = it.gestureButtons
             val index = buttons.indexOf(button)
-            if (index < 0) it else {
-                it.copy(gestureButtons = buttons.mapIndexed { i, b ->
-                    if (i == index) b.copy(enabled = enabled) else b
-                }).withRuntimeStatus()
+            if (index < 0) {
+                it
+            } else {
+                it
+                    .copy(
+                        gestureButtons =
+                        buttons.mapIndexed { i, b ->
+                            if (i == index) b.copy(enabled = enabled) else b
+                        },
+                    ).withRuntimeStatus()
             }
         }
         saveSettings()
@@ -266,7 +310,10 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
         updateUiState { it.copy(renameDialogTarget = null).withRuntimeStatus() }
     }
 
-    fun doRename(target: RenameTarget, newName: String) {
+    fun doRename(
+        target: RenameTarget,
+        newName: String,
+    ) {
         if (newName.isBlank()) {
             hideRenameDialog()
             return
@@ -277,24 +324,31 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
                     val button = target.button
                     GestureConfig.updateButtons { buttons ->
                         buttons.map {
-                            if (it.id == button.id) it.copy(name = newName)
-                            else it
+                            if (it.id == button.id) {
+                                it.copy(name = newName)
+                            } else {
+                                it
+                            }
                         }
                     }
                 }
+
                 is RenameTarget.SubGesture -> {
                     GestureConfig.updateSubGestures { settings ->
                         settings.copy(
-                            subGestures = settings.subGestures.map {
+                            subGestures =
+                            settings.subGestures.map {
                                 if (it.id == target.gesture.id) it.copy(name = newName) else it
-                            }
+                            },
                         )
                     }
                 }
+
                 is RenameTarget.GlobalZone -> {
                     GestureConfig.updateGlobalGesture { settings ->
                         settings.copy(
-                            zones = settings.zones.map {
+                            zones =
+                            settings.zones.map {
                                 if (it.id == target.zone.id) it.copy(name = newName) else it
                             },
                         )
@@ -304,17 +358,19 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
             hideRenameDialog()
         }
     }
+
     fun updatePermissionState() {
         viewModelScope.launch {
             val context = AppContext.get()
             val state = facades.system.loadHomePermissionState(context)
             updateUiState {
-                it.copy(
-                    isGestureSwitchEnabled = state.isGestureEnabled,
-                    isAccessibilityEnabled = state.isAccessibilityEnabled,
-                    isKeepAliveEnabled = state.isKeepAliveEnabled,
-                    privilegedPermissionStatus = facades.system.privilegedPermissionStatus(context),
-                ).withRuntimeStatus()
+                it
+                    .copy(
+                        isGestureSwitchEnabled = state.isGestureEnabled,
+                        isAccessibilityEnabled = state.isAccessibilityEnabled,
+                        isKeepAliveEnabled = state.isKeepAliveEnabled,
+                        privilegedPermissionStatus = facades.system.privilegedPermissionStatus(context),
+                    ).withRuntimeStatus()
             }
         }
     }
@@ -332,13 +388,17 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
             updateUiState { it.copy(isGrantingPermissions = true) }
             val context = AppContext.get()
             val missing = uiState.privilegedPermissionStatus.missingHomePermissions()
-            val summary = runCatching {
-                facades.system.grantPrivilegedPermissions(context, missing)
-            }.getOrNull()
+            val summary =
+                runCatching {
+                    facades.system.grantPrivilegedPermissions(context, missing)
+                }.getOrNull()
             updateUiState { it.copy(isGrantingPermissions = false) }
             when {
-                summary == null || summary.total == 0 -> showToast(R.string.privileged_grant_failed)
-                summary.failed > 0 ->
+                summary == null || summary.total == 0 -> {
+                    showToast(R.string.privileged_grant_failed)
+                }
+
+                summary.failed > 0 -> {
                     showToast(
                         context.resources.getQuantityString(
                             R.plurals.privileged_grant_partial,
@@ -346,6 +406,7 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
                             summary.failed,
                         ),
                     )
+                }
             }
             updatePermissionState()
         }
@@ -382,7 +443,10 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
         }
     }
 
-    private fun saveGestureSwitchEnabled(enabled: Boolean, onSaved: suspend () -> Unit = {}) {
+    private fun saveGestureSwitchEnabled(
+        enabled: Boolean,
+        onSaved: suspend () -> Unit = {},
+    ) {
         viewModelScope.launch {
             GestureConfig.updateInitial {
                 it.copy(gestureEnabled = enabled)
@@ -393,58 +457,61 @@ class HomeVM(private val facades: Facades) : BaseComposeVM<UiState, UiEvent>() {
 
     private fun loadData() {
         viewModelScope.launch {
-            val gestureData = combine(
-                GestureConfig.initial,
-                GestureConfig.buttons,
-                GestureConfig.subGestures,
-                GestureConfig.globalGesture,
-            ) { initial, buttons, subGestureSettings, globalGesture ->
-                HomeGestureData(
-                    initialSettings = initial,
-                    gestureButtons = buttons,
-                    subGestureSettings = subGestureSettings,
-                    globalGesture = globalGesture,
-                )
-            }
-            val runtimeData = combine(
-                TuneConfig.gesture,
-                TuneConfig.advanced,
-            ) { gestureSettings, advancedSettings ->
-                HomeRuntimeData(
-                    gestureSettings = gestureSettings,
-                    advancedSettings = advancedSettings,
-                )
-            }
-            combine(gestureData, runtimeData) { gesture, runtime ->
-                val switchEnabled = if (hasLoadedGestureSwitch) {
-                    uiState.isGestureSwitchEnabled
-                } else {
-                    gesture.initialSettings.gestureEnabled
+            val gestureData =
+                combine(
+                    GestureConfig.initial,
+                    GestureConfig.buttons,
+                    GestureConfig.subGestures,
+                    GestureConfig.globalGesture,
+                ) { initial, buttons, subGestureSettings, globalGesture ->
+                    HomeGestureData(
+                        initialSettings = initial,
+                        gestureButtons = buttons,
+                        subGestureSettings = subGestureSettings,
+                        globalGesture = globalGesture,
+                    )
                 }
+            val runtimeData =
+                combine(
+                    TuneConfig.gesture,
+                    TuneConfig.advanced,
+                ) { gestureSettings, advancedSettings ->
+                    HomeRuntimeData(
+                        gestureSettings = gestureSettings,
+                        advancedSettings = advancedSettings,
+                    )
+                }
+            combine(gestureData, runtimeData) { gesture, runtime ->
+                val switchEnabled =
+                    if (hasLoadedGestureSwitch) {
+                        uiState.isGestureSwitchEnabled
+                    } else {
+                        gesture.initialSettings.gestureEnabled
+                    }
                 hasLoadedGestureSwitch = true
-                uiState.copy(
-                    isGestureSwitchEnabled = switchEnabled,
-                    gestureButtons = gesture.gestureButtons.sortedBy { it.id },
-                    subGestures = gesture.subGestureSettings.subGestures,
-                    globalZones = gesture.globalGesture.zones,
-                    isKeepAliveEnabled = runtime.advancedSettings.keepAliveEnabled,
-                ).withRuntimeStatus()
+                uiState
+                    .copy(
+                        isGestureSwitchEnabled = switchEnabled,
+                        gestureButtons = gesture.gestureButtons.sortedBy { it.id },
+                        subGestures = gesture.subGestureSettings.subGestures,
+                        globalZones = gesture.globalGesture.zones,
+                        isKeepAliveEnabled = runtime.advancedSettings.keepAliveEnabled,
+                    ).withRuntimeStatus()
             }.collectLatest { state ->
                 updateUiState { state }
             }
         }
     }
 
-    private fun UiState.withRuntimeStatus(): UiState {
-        return copy(
-            runtimeStatus = HomeRuntimeStatusMapper.map(
-                isAccessibilityEnabled = isAccessibilityEnabled,
-                isGestureSwitchEnabled = isGestureSwitchEnabled,
-                isKeepAliveEnabled = isKeepAliveEnabled,
-                shizukuStatus = shizukuStatus,
-            )
-        )
-    }
+    private fun UiState.withRuntimeStatus(): UiState = copy(
+        runtimeStatus =
+        HomeRuntimeStatusMapper.map(
+            isAccessibilityEnabled = isAccessibilityEnabled,
+            isGestureSwitchEnabled = isGestureSwitchEnabled,
+            isKeepAliveEnabled = isKeepAliveEnabled,
+            shizukuStatus = shizukuStatus,
+        ),
+    )
 }
 
 private data class HomeGestureData(

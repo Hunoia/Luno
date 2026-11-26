@@ -21,7 +21,6 @@ import kotlinx.coroutines.withContext
  * 并在监听器未连接时用 shell 兜底。
  */
 object PersistentNotificationHidingUseCase {
-
     data class PageState(
         val settings: PersistentNotificationHidingSettings = PersistentNotificationHidingSettings(),
         val notifications: List<PersistentNotificationEntry> = emptyList(),
@@ -32,18 +31,20 @@ object PersistentNotificationHidingUseCase {
     suspend fun load(context: Context): PageState {
         val settings = readSettings()
         val shizukuReady = ShizukuManager.currentStatus().isReady
-        val active = if (shizukuReady) {
-            runCatching { PersistentNotificationShell.listPersistent() }
-                .getOrDefault(emptyList())
-                .filter { it.packageName != context.packageName }
-        } else {
-            emptyList()
-        }
+        val active =
+            if (shizukuReady) {
+                runCatching { PersistentNotificationShell.listPersistent() }
+                    .getOrDefault(emptyList())
+                    .filter { it.packageName != context.packageName }
+            } else {
+                emptyList()
+            }
         // 已隐藏的条目会被 snooze 移出通知栏；仍要保留在列表里，否则用户无法取消勾选。
-        val hiddenOnly = settings.hiddenTargets
-            .filter { it.packageName != context.packageName }
-            .filterNot { target -> active.any { entry -> entry.matches(target) } }
-            .map { it.toEntry() }
+        val hiddenOnly =
+            settings.hiddenTargets
+                .filter { it.packageName != context.packageName }
+                .filterNot { target -> active.any { entry -> entry.matches(target) } }
+                .map { it.toEntry() }
         return PageState(
             settings = settings,
             notifications = active + hiddenOnly,
@@ -52,7 +53,10 @@ object PersistentNotificationHidingUseCase {
         )
     }
 
-    suspend fun setEnabled(context: Context, enabled: Boolean) {
+    suspend fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
         val before = readSettings()
         update { current ->
             current.copy(
@@ -76,7 +80,10 @@ object PersistentNotificationHidingUseCase {
         }
     }
 
-    suspend fun setLunoHidden(context: Context, hidden: Boolean) {
+    suspend fun setLunoHidden(
+        context: Context,
+        hidden: Boolean,
+    ) {
         val enabled = readSettings().enabled
         update { current ->
             current.copy(
@@ -119,8 +126,7 @@ object PersistentNotificationHidingUseCase {
         }
     }
 
-    private suspend fun readSettings(): PersistentNotificationHidingSettings =
-        ConfigProvider.getAdvancedSettings().persistentNotificationHiding
+    private suspend fun readSettings(): PersistentNotificationHidingSettings = ConfigProvider.getAdvancedSettings().persistentNotificationHiding
 
     private suspend fun update(
         transform: (PersistentNotificationHidingSettings) -> PersistentNotificationHidingSettings,
@@ -130,17 +136,15 @@ object PersistentNotificationHidingUseCase {
         }
     }
 
-    private fun PersistentNotificationEntry.matches(target: HiddenNotificationTarget): Boolean =
-        toTarget().sameNotificationAs(target)
+    private fun PersistentNotificationEntry.matches(target: HiddenNotificationTarget): Boolean = toTarget().sameNotificationAs(target)
 
-    private fun HiddenNotificationTarget.toEntry(): PersistentNotificationEntry =
-        PersistentNotificationEntry(
-            key = "",
-            packageName = packageName,
-            notificationId = notificationId,
-            tag = tag,
-            channelId = channelId,
-            title = "",
-            text = "",
-        )
+    private fun HiddenNotificationTarget.toEntry(): PersistentNotificationEntry = PersistentNotificationEntry(
+        key = "",
+        packageName = packageName,
+        notificationId = notificationId,
+        tag = tag,
+        channelId = channelId,
+        title = "",
+        text = "",
+    )
 }

@@ -10,10 +10,10 @@ import hunoia.luno.config.model.OcrScript
 object OcrText {
 
     /** 同一块文字的判定阈值：交集至少占较小框的一半。 */
-    private const val DuplicateOverlap = 0.5f
+    private const val DUPLICATE_OVERLAP = 0.5f
 
     /** 行内竖直重叠达到该比例视为同一行。 */
-    private const val SameLineOverlap = 0.5f
+    private const val SAME_LINE_OVERLAP = 0.5f
 
     /** 去重 + 按阅读顺序排序。 */
     fun merge(blocks: List<OcrBlock>): OcrResult {
@@ -32,8 +32,7 @@ object OcrText {
     }
 
     /** 阅读顺序：先上后下，同一行先左后右。 */
-    fun sorted(blocks: List<OcrBlock>): List<OcrBlock> =
-        blocks.sortedWith(compareBy({ it.top }, { it.left }))
+    fun sorted(blocks: List<OcrBlock>): List<OcrBlock> = blocks.sortedWith(compareBy({ it.top }, { it.left }))
 
     /**
      * 落点命中的文字块。
@@ -112,25 +111,25 @@ object OcrText {
     private fun matches(char: Char, script: OcrScript): Boolean = when (script) {
         // 中文模型同时识别拉丁字母与数字，所以这里也计入，中英混排不会被日/韩模型抢走。
         OcrScript.Chinese -> char.isCjk() || char.isLetterOrDigit()
+
         OcrScript.Japanese ->
             char in '\u3040'..'\u309F' || // 平假名
                 char in '\u30A0'..'\u30FF' || // 片假名
                 char == '\u30FC' || // 长音
                 char.isCjk()
+
         OcrScript.Korean ->
             char in '\uAC00'..'\uD7AF' || // 谚文音节
                 char in '\u1100'..'\u11FF' || // 谚文字母
                 char in '\u3130'..'\u318F' // 兼容字母
     }
 
-    private fun Char.isCjk(): Boolean =
-        this in '\u4E00'..'\u9FFF' ||
-            this in '\u3400'..'\u4DBF' ||
-            this in '\uF900'..'\uFAFF'
+    private fun Char.isCjk(): Boolean = this in '\u4E00'..'\u9FFF' ||
+        this in '\u3400'..'\u4DBF' ||
+        this in '\uF900'..'\uFAFF'
 
-    private fun contains(block: OcrBlock, x: Int, y: Int, tolerance: Int): Boolean =
-        x >= block.left - tolerance && x <= block.right + tolerance &&
-            y >= block.top - tolerance && y <= block.bottom + tolerance
+    private fun contains(block: OcrBlock, x: Int, y: Int, tolerance: Int): Boolean = x >= block.left - tolerance && x <= block.right + tolerance &&
+        y >= block.top - tolerance && y <= block.bottom + tolerance
 
     private fun distanceTo(block: OcrBlock, x: Int, y: Int): Double {
         val dx = when {
@@ -151,7 +150,7 @@ object OcrText {
         val bottom = line.maxOf { it.bottom }
         val overlap = minOf(bottom, block.bottom) - maxOf(top, block.top)
         val minHeight = minOf(bottom - top, block.height)
-        return minHeight > 0 && overlap.toFloat() / minHeight >= SameLineOverlap
+        return minHeight > 0 && overlap.toFloat() / minHeight >= SAME_LINE_OVERLAP
     }
 
     /**
@@ -166,7 +165,7 @@ object OcrText {
         val minW = minOf(a.width, b.width)
         val minH = minOf(a.height, b.height)
         if (minW <= 0 || minH <= 0) return false
-        return interW.toFloat() / minW >= DuplicateOverlap &&
-            interH.toFloat() / minH >= DuplicateOverlap
+        return interW.toFloat() / minW >= DUPLICATE_OVERLAP &&
+            interH.toFloat() / minH >= DUPLICATE_OVERLAP
     }
 }

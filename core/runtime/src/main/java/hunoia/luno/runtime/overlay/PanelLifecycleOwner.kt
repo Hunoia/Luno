@@ -19,7 +19,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * 销毁时机由宿主 overlay 控制。不并入球的 owner：球窗只到 CREATED、detach 即销毁。
  */
 class PanelLifecycleOwner :
-    LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+    LifecycleOwner,
+    ViewModelStoreOwner,
+    SavedStateRegistryOwner {
 
     private val registry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = registry

@@ -31,11 +31,12 @@ data class UiAppearanceSettings(
     /** 顶栏玻璃：模糊与收起后的底色不透明度。 */
     val topBarGlass: GlassSetting = GlassSetting(blurDp = 40, alpha = 0.70f),
     /** 悬浮玻璃：底栏 / 搜索 / 玻璃胶囊的模糊、不透明度与阴影。 */
-    val floatingGlass: GlassSetting = GlassSetting(
-        blurDp = 25,
-        alpha = 0.65f,
-        shadow = ShadowStrength.Subtle,
-    ),
+    val floatingGlass: GlassSetting =
+        GlassSetting(
+            blurDp = 25,
+            alpha = 0.65f,
+            shadow = ShadowStrength.Subtle,
+        ),
     /** 页面边距与列表间距。 */
     val spacing: SpacingSetting = SpacingSetting(),
     /** 主题色：跟随系统动态取色，或选一套色板。 */

@@ -10,8 +10,8 @@ import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.AlertPresetKind
 import hunoia.luno.config.model.AlertTiming
 import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.CoverParams
+import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.ParticleEmitter
 import hunoia.luno.config.model.ParticleLook
 import hunoia.luno.config.model.ParticleMotion
@@ -30,18 +30,15 @@ import java.util.UUID
  */
 
 /** 把 [layer] 追加到预设末尾（调用方负责先判 [AlertPreset.addBlockedBy]）。 */
-internal fun AlertPreset.withAddedLayer(layer: AlertLayer): AlertPreset =
-    copy(
-        layers = layers + layer,
-        kind = if (layers.isEmpty()) AlertPresetKind.Single else AlertPresetKind.Combo,
-    )
+internal fun AlertPreset.withAddedLayer(layer: AlertLayer): AlertPreset = copy(
+    layers = layers + layer,
+    kind = if (layers.isEmpty()) AlertPresetKind.Single else AlertPresetKind.Combo,
+)
 
 /** 替换同 id 的层；id 不存在时原样返回（不偷偷追加）。 */
-internal fun AlertPreset.withReplacedLayer(layer: AlertLayer): AlertPreset =
-    copy(layers = layers.map { if (it.id == layer.id) layer else it })
+internal fun AlertPreset.withReplacedLayer(layer: AlertLayer): AlertPreset = copy(layers = layers.map { if (it.id == layer.id) layer else it })
 
-internal fun AlertPreset.withoutLayer(layerId: String): AlertPreset =
-    copy(layers = layers.filterNot { it.id == layerId })
+internal fun AlertPreset.withoutLayer(layerId: String): AlertPreset = copy(layers = layers.filterNot { it.id == layerId })
 
 /** 改绘制顺序：[-1] 上移、[+1] 下移；越界时原样返回。 */
 internal fun AlertPreset.withMovedLayer(layerId: String, delta: Int): AlertPreset {
@@ -85,10 +82,15 @@ internal fun blankLayer(family: AlertFamily, id: String = newLayerId()): AlertLa
     )
     return when (family) {
         AlertFamily.Edge -> base.copy(edge = EdgeParams())
+
         AlertFamily.Ring -> base.copy(ring = RingParams())
+
         AlertFamily.Capsule -> base.copy(capsule = CapsuleParams())
+
         AlertFamily.Wash -> base.copy(wash = WashParams())
+
         AlertFamily.Cover -> base.copy(cover = CoverParams())
+
         AlertFamily.Particles -> base.copy(
             particle = ParticleParams(
                 emitter = ParticleEmitter(count = 40),
@@ -96,17 +98,16 @@ internal fun blankLayer(family: AlertFamily, id: String = newLayerId()): AlertLa
                 look = ParticleLook(),
             ),
         )
+
         AlertFamily.Reveal -> base.copy(reveal = RevealParams())
     }
 }
 
 /** 素材库里的全部调色板候选（含内置，按 [AlertLibrary.allPalettes][hunoia.luno.config.model.allPalettes] 口径取）。 */
-internal fun AlertLibrary.paletteChoices(): List<hunoia.luno.config.model.AlertPalette> =
-    allPalettes()
+internal fun AlertLibrary.paletteChoices(): List<hunoia.luno.config.model.AlertPalette> = allPalettes()
 
 /** 该预设还能不能再加一层；不能时返回原因（UI 显示禁用状态）。 */
-internal fun AlertPreset.addBlockedReason(family: AlertFamily): AlertLimit? =
-    addBlockedBy(family)
+internal fun AlertPreset.addBlockedReason(family: AlertFamily): AlertLimit? = addBlockedBy(family)
 
 /** 重名避让：base、base (2)、base (3)…（素材库 / 导入共用）。 */
 internal fun uniquePresetName(base: String, existing: Collection<String>): String {
@@ -121,11 +122,8 @@ internal fun uniquePresetName(base: String, existing: Collection<String>): Strin
 internal const val MaxEnabledLayers = AlertLimits.MaxEnabledLayers
 // ---------------------------------------------------------------- 层参数替换助手
 
-internal fun AlertLayer.withLook(look: hunoia.luno.config.model.ParticleLook): AlertLayer =
-    copy(particle = particle?.copy(look = look))
+internal fun AlertLayer.withLook(look: hunoia.luno.config.model.ParticleLook): AlertLayer = copy(particle = particle?.copy(look = look))
 
-internal fun AlertLayer.withMotion(motion: hunoia.luno.config.model.ParticleMotion): AlertLayer =
-    copy(particle = particle?.copy(motion = motion))
+internal fun AlertLayer.withMotion(motion: hunoia.luno.config.model.ParticleMotion): AlertLayer = copy(particle = particle?.copy(motion = motion))
 
-internal fun AlertLayer.withReveal(reveal: hunoia.luno.config.model.RevealParams): AlertLayer =
-    copy(reveal = reveal)
+internal fun AlertLayer.withReveal(reveal: hunoia.luno.config.model.RevealParams): AlertLayer = copy(reveal = reveal)

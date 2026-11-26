@@ -2,32 +2,32 @@ package hunoia.luno.runtime
 
 import android.app.Application
 import android.content.Context
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.action.dispatcher.ActionDispatcher
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.ActionSettings
+import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.domain.ActionResult
-import hunoia.luno.execute.ExecuteCall
-import hunoia.luno.execute.ExecuteEnvironment
 import hunoia.luno.core.domain.ActionDispatchPort
 import hunoia.luno.core.domain.ActionLibrarySettings
+import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.AwaitableActionDispatch
 import hunoia.luno.core.domain.SurfaceActionDispatch
-import hunoia.luno.service.SendOutcome
+import hunoia.luno.execute.ExecuteCall
+import hunoia.luno.execute.ExecuteEnvironment
 import hunoia.luno.execute.SurfaceHost
-import hunoia.luno.runtime.dispatch.ActionDispatch
-import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.launch.DefaultAppLauncher
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
+import hunoia.luno.runtime.dispatch.ActionDispatch
+import hunoia.luno.runtime.surface.SurfaceDispatch
+import hunoia.luno.service.SendOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 进程级 Surface 执行门面。
@@ -40,7 +40,6 @@ import kotlin.coroutines.resume
  * 走到半截执行。
  */
 object SurfaceActionRuntime {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     @Volatile
@@ -72,18 +71,21 @@ object SurfaceActionRuntime {
         if (serviceProcess) {
             appContextRef = appContext
             // 本进程有 Dispatcher：提交即视为送达，执行结果由 Surface/调用方另行处理。
-            ActionDispatch.installSender(ActionDispatchPort { action, origin, idempotencyKey ->
-                dispatcher.submit(
-                    ExecuteCall(
-                        request = hunoia.luno.core.domain.ActionRequest(
-                            stored = action,
-                            origin = origin,
-                            idempotencyKey = idempotencyKey,
+            ActionDispatch.installSender(
+                ActionDispatchPort { action, origin, idempotencyKey ->
+                    dispatcher.submit(
+                        ExecuteCall(
+                            request =
+                            hunoia.luno.core.domain.ActionRequest(
+                                stored = action,
+                                origin = origin,
+                                idempotencyKey = idempotencyKey,
+                            ),
                         ),
-                    ),
-                )
-                true
-            })
+                    )
+                    true
+                },
+            )
             AppContext.applicationScope?.launch(Dispatchers.IO) {
                 runCatching { ConfigProvider.getAdvancedSettings() }
                     .onSuccess { advanced = it }
@@ -100,48 +102,56 @@ object SurfaceActionRuntime {
                     .onSuccess { actionSettings = it }
                 ConfigProvider.actionSettings.collect { actionSettings = it }
             }
-            SurfaceDispatch.install(SurfaceActionDispatch { request, launchAnchor, onSettled ->
-                // 单例复用：执行器与能力闸不应每次点击重建（见 ExecutionSinglePortTest）。
-                dispatcher.submit(
-                    ExecuteCall(request = request, launchAnchor = launchAnchor),
-                    onSettled = { settlement -> onSettled(settlement.succeeded) },
-                )
-            })
+            SurfaceDispatch.install(
+                SurfaceActionDispatch { request, launchAnchor, onSettled ->
+                    // 单例复用：执行器与能力闸不应每次点击重建（见 ExecutionSinglePortTest）。
+                    dispatcher.submit(
+                        ExecuteCall(request = request, launchAnchor = launchAnchor),
+                        onSettled = { settlement -> onSettled(settlement.succeeded) },
+                    )
+                },
+            )
         } else {
             // 主进程没有本地 Dispatcher：提交走 IPC，最多等 500ms 的“已受理”。
-            ActionDispatch.installSender(ActionDispatchPort { action, origin, idempotencyKey ->
-                hunoia.luno.service.DispatchClient.send(
-                    action = action,
-                    idempotencyKey = idempotencyKey,
-                    origin = origin,
-                ) == SendOutcome.Delivered
-            })
+            ActionDispatch.installSender(
+                ActionDispatchPort { action, origin, idempotencyKey ->
+                    hunoia.luno.service.DispatchClient.send(
+                        action = action,
+                        idempotencyKey = idempotencyKey,
+                        origin = origin,
+                    ) == SendOutcome.Delivered
+                },
+            )
             // 链接等需要真实结果的入口：等待 :service 回推三态（最长 10s）。
-            ActionDispatch.installAwaitable(AwaitableActionDispatch { request ->
-                hunoia.luno.service.DispatchClient.await(
-                    action = request.stored,
-                    idempotencyKey = request.idempotencyKey,
-                    origin = request.origin,
-                ) is ActionResult.Success
-            })
-            // Surface 入口：先受理，再异步等执行结果；超时 / 未送达按失败回调。
-            SurfaceDispatch.install(SurfaceActionDispatch { request, _, onSettled ->
-                // 主进程的 Surface 入口只做 IPC：触点锚点仅服务进程内有效，跨进程不携带。
-                scope.launch {
-                    val result = hunoia.luno.service.DispatchClient.await(
+            ActionDispatch.installAwaitable(
+                AwaitableActionDispatch { request ->
+                    hunoia.luno.service.DispatchClient.await(
                         action = request.stored,
                         idempotencyKey = request.idempotencyKey,
                         origin = request.origin,
-                    )
-                    onSettled(result is ActionResult.Success)
-                }
-            })
+                    ) is ActionResult.Success
+                },
+            )
+            // Surface 入口：先受理，再异步等执行结果；超时 / 未送达按失败回调。
+            SurfaceDispatch.install(
+                SurfaceActionDispatch { request, _, onSettled ->
+                    // 主进程的 Surface 入口只做 IPC：触点锚点仅服务进程内有效，跨进程不携带。
+                    scope.launch {
+                        val result =
+                            hunoia.luno.service.DispatchClient.await(
+                                action = request.stored,
+                                idempotencyKey = request.idempotencyKey,
+                                origin = request.origin,
+                            )
+                        onSettled(result is ActionResult.Success)
+                    }
+                },
+            )
         }
         installed = true
     }
 
-    private fun isServiceProcess(): Boolean =
-        Application.getProcessName()?.endsWith(":service") == true
+    private fun isServiceProcess(): Boolean = Application.getProcessName()?.endsWith(":service") == true
 
     /**
      * 进程级执行口：整个 `:service` 进程共用一个实例（执行器 / 能力闸只建一次）。
@@ -162,21 +172,31 @@ object SurfaceActionRuntime {
         libraryEntry = { entryId ->
             actionLibrary.entries.find { it.id == entryId }?.storedAction
         },
-        executors = listOf(
-            hunoia.luno.action.executor.AppExecutors(),
+        executors =
+        listOf(
+            hunoia.luno.action.executor
+                .AppExecutors(),
             hunoia.luno.action.executor.IntentExecutors(
-                hunoia.luno.action.controller.IntentController(context),
+                hunoia.luno.action.controller
+                    .IntentController(context),
             ),
             hunoia.luno.action.executor.SystemExecutors(
-                hunoia.luno.action.controller.AudioController(context),
-                hunoia.luno.action.controller.ClipboardController(context),
+                hunoia.luno.action.controller
+                    .AudioController(context),
+                hunoia.luno.action.controller
+                    .ClipboardController(context),
             ),
-            hunoia.luno.action.executor.ShellExecutor(),
-            hunoia.luno.action.executor.MiscActionExecutors(),
-            hunoia.luno.action.executor.AppControlExecutors(),
-            hunoia.luno.action.executor.InternalExecutors(),
+            hunoia.luno.action.executor
+                .ShellExecutor(),
+            hunoia.luno.action.executor
+                .MiscActionExecutors(),
+            hunoia.luno.action.executor
+                .AppControlExecutors(),
+            hunoia.luno.action.executor
+                .InternalExecutors(),
         ),
-        capabilityGate = hunoia.luno.action.capability.CapabilityGate(
+        capabilityGate =
+        hunoia.luno.action.capability.CapabilityGate(
             // Surface 直派发没有无障碍执行器；一律按「需授权」收口。
             isAccessibilityAvailable = { false },
         ),
@@ -186,9 +206,9 @@ object SurfaceActionRuntime {
     private fun environment(context: Context): ExecuteEnvironment = object : ExecuteEnvironment {
         override val appContext: Context = context
 
-        override fun currentPackageName(): String? =
-            hunoia.luno.service.SideGestureService.current?.getCurrentAppForWindow()
-                ?.takeIf { it.isNotBlank() }
+        override fun currentPackageName(): String? = hunoia.luno.service.SideGestureService.current
+            ?.getCurrentAppForWindow()
+            ?.takeIf { it.isNotBlank() }
     }
 
     /**
@@ -202,8 +222,13 @@ object SurfaceActionRuntime {
             override fun gridPanelExists(panelId: String): Boolean = true
 
             override fun showVolumeScrub(stepThresholdDp: Int?): Boolean = false
+
             override fun showPointer(): Boolean = false
-            override fun hideGestureButton(buttonId: String, delayMs: Long) = Unit
+
+            override fun hideGestureButton(
+                buttonId: String,
+                delayMs: Long,
+            ) = Unit
 
             override suspend fun previousApp() = Unit
 

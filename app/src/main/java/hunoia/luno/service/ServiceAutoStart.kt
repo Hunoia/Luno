@@ -2,19 +2,19 @@ package hunoia.luno.service
 
 import android.content.Context
 import android.content.Intent
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.store.DataStoreFiles
 import hunoia.luno.config.store.dataStoreFile
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.runtime.floatball.FloatBallService
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import hunoia.luno.core.LOG_TAG
+import java.util.concurrent.atomic.AtomicBoolean
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 常驻前台服务「按落盘配置自动拉起」的单一判定入口。
@@ -26,7 +26,6 @@ import hunoia.luno.core.LOG_TAG
  * 而 DataStore 的读是挂起的，且多进程 DataStore 在别的进程持锁时会阻塞。
  */
 internal object ServiceAutoStart {
-
     private const val TAG = LOG_TAG
 
     /** 保活开关与 [DaemonService] 共用同一份 prefs（见 `KeepAliveUseCase`）。 */
@@ -64,9 +63,11 @@ internal object ServiceAutoStart {
      */
     fun syncAfterConfigRestore(context: Context) {
         val app = context.applicationContext
-        val keepAlive = readSettings<AdvancedSettings>(app, DataStoreFiles.ADVANCED_SETTINGS)
-            ?.keepAliveEnabled ?: false
-        app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val keepAlive =
+            readSettings<AdvancedSettings>(app, DataStoreFiles.ADVANCED_SETTINGS)
+                ?.keepAliveEnabled ?: false
+        app
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_KEEP_ALIVE, keepAlive)
             .apply()
@@ -103,43 +104,48 @@ internal object ServiceAutoStart {
     }
 
     /** 总开关（手势总闸）：默认 true，DataStore 缺文件时生效的就是它，读失败按「开」处理。 */
-    fun readMasterSwitchEnabled(context: Context): Boolean =
-        readSettings<InitialSettings>(context, DataStoreFiles.INITIAL_SETTINGS)
-            ?.gestureEnabled ?: true
+    fun readMasterSwitchEnabled(context: Context): Boolean = readSettings<InitialSettings>(context, DataStoreFiles.INITIAL_SETTINGS)
+        ?.gestureEnabled ?: true
 
     /**
      * 悬浮球服务要不要起：球开关、通知胶囊或「有东西要自动执行的规则」任一成立
      * （FloatBallService 是共同宿主）。读失败按「不开」处理：拉起路径抛异常会连带影响保活服务。
      */
-    fun readFloatBallEnabled(context: Context): Boolean =
-        readSettings<ActionSettings>(context, DataStoreFiles.ACTION_SETTINGS)?.let { settings ->
-            settings.floatBall.let { ball ->
-                ball.enabled || ball.notificationCapsule.enabled ||
-                    settings.recognition.let { recognition ->
-                        val readsAnySource = recognition.notificationReadEnabled ||
+    fun readFloatBallEnabled(context: Context): Boolean = readSettings<ActionSettings>(context, DataStoreFiles.ACTION_SETTINGS)?.let { settings ->
+        settings.floatBall.let { ball ->
+            ball.enabled || ball.notificationCapsule.enabled ||
+                settings.recognition.let { recognition ->
+                    val readsAnySource =
+                        recognition.notificationReadEnabled ||
                             recognition.clipboardReadEnabled ||
                             recognition.sceneEnabled
-                        readsAnySource && recognition.rules.any {
+                    readsAnySource &&
+                        recognition.rules.any {
                             it.enabled && it.isValid &&
                                 it.effectiveDisplay == hunoia.luno.config.model.RecognitionDisplay.Direct
                         }
-                    }
-            }
-        } ?: false
+                }
+        }
+    } ?: false
 
     /** 保活开关（SharedPreferences，与 `KeepAliveUseCase` 同一份）。 */
     fun readKeepAliveEnabled(context: Context): Boolean = runCatching {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        context
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_KEEP_ALIVE, false)
     }.getOrDefault(false)
 
     /** 读 DataStore 文件并反序列化；文件缺失/内容损坏返回 null（调用方按各自默认处理）。 */
-    private inline fun <reified T> readSettings(context: Context, fileName: String): T? {
-        val json = runCatching {
-            val file = context.dataStoreFile(fileName)
-            if (!file.exists()) return@runCatching ""
-            file.readText()
-        }.getOrDefault("")
+    private inline fun <reified T> readSettings(
+        context: Context,
+        fileName: String,
+    ): T? {
+        val json =
+            runCatching {
+                val file = context.dataStoreFile(fileName)
+                if (!file.exists()) return@runCatching ""
+                file.readText()
+            }.getOrDefault("")
         if (json.isBlank()) return null
         return runCatching { JsonSerializer.decodeFromString<T>(json) }.getOrNull()
     }

@@ -59,8 +59,7 @@ fun LunoGroupItem(
  * 大卡风格不裁（由外层卡片统一裁切）。
  */
 @Composable
-fun Modifier.groupItemClip(shape: Shape): Modifier =
-    if (LocalInDividedCard.current) this else clip(shape)
+fun Modifier.groupItemClip(shape: Shape): Modifier = if (LocalInDividedCard.current) this else clip(shape)
 
 /**
  * 组内条目间距：大卡风格由分割线分隔，间距归零；分段风格用 `spacing`（默认 [SegmentedGap]）。
@@ -68,8 +67,7 @@ fun Modifier.groupItemClip(shape: Shape): Modifier =
  * 页面不要自己判 `ListStyle`，集中在这里，改风格口径只改一处。
  */
 @Composable
-fun groupItemSpacing(spacing: Dp = SegmentedGap): Dp =
-    if (LocalInDividedCard.current) 0.dp else spacing
+fun groupItemSpacing(spacing: Dp = SegmentedGap): Dp = if (LocalInDividedCard.current) 0.dp else spacing
 
 /**
  * 条目顶部的大卡分割线：组首 / 单项不画，非大卡风格不加。

@@ -267,10 +267,13 @@ enum class RecognitionBuiltin {
 enum class LinkMatchType {
     /** 域名（含子域）或完整 URL 包含即可。 */
     CONTAINS,
+
     /** 只比对域名：相等或子域，`bilibili.com` 不会命中 `bilibili.com.evil.com`。 */
     DOMAIN,
+
     /** 正则 `find`（部分匹配）。 */
     REGEX,
+
     /** 整串相等（忽略大小写）。 */
     EXACT,
 }
@@ -281,11 +284,13 @@ enum class LinkMatchType {
 enum class LinkMissMode {
     /** 系统分享面板（默认）。 */
     SHARE,
+
     /**
      * 用浏览器直接打开：优先 [RecognitionSettings.browserPackage]，否则系统默认浏览器，
      * **不含 Luno 自己**（避免自我循环）；一个可用浏览器都没有时才退回选择器。
      */
     BROWSER,
+
     /** 列出能打开 http(s) 的应用让用户挑。 */
     PICKER,
 }
@@ -403,8 +408,7 @@ fun RecognitionSettings.upsertRule(rule: RecognitionRule): RecognitionSettings {
     )
 }
 
-fun RecognitionSettings.removeRule(ruleId: String): RecognitionSettings =
-    copy(rules = rules.filterNot { it.id == ruleId })
+fun RecognitionSettings.removeRule(ruleId: String): RecognitionSettings = copy(rules = rules.filterNot { it.id == ruleId })
 
 /**
  * 情景识别的应用名单模式：

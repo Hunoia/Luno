@@ -7,9 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,12 +68,12 @@ import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.trackSurfaceColor
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import kotlin.math.roundToInt
 
 /**
  * 单层编辑器：外观 / 运动 / 时序 / 高级，**全部字段都暴露**。
@@ -111,7 +111,6 @@ fun AlertLayerEditorScreen(
     }
     if (currentPreset == null || layer == null) return
     LaunchedEffect(layer.id) { nameDraft = layer.name }
-
 
     fun updatePreset(transform: (AlertPreset) -> AlertPreset) {
         scope.launch {
@@ -169,29 +168,30 @@ fun AlertLayerEditorScreen(
 
     val playable = layer.enabled
 
-    LunoPage(title = stringResource(R.string.float_ball_layer_title),
-onBack = { leave() },
-bottomBar = { hazeState ->
-    LunoActionBar(hazeState) {
-        LunoActionBarItem(
-            onClick = {
-                if (playable) {
-                    previewLayer()
-                } else {
-                    toast(resources.getString(R.string.float_ball_layer_preview_disabled))
-                }
-            },
-            icon = Icons.Default.PlayArrow,
-            contentDescription = stringResource(R.string.float_ball_layer_preview),
-            containerColor = if (playable) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                trackSurfaceColor()
-            },
-        )
-    }
-},
-actions = {
+    LunoPage(
+        title = stringResource(R.string.float_ball_layer_title),
+        onBack = { leave() },
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = {
+                        if (playable) {
+                            previewLayer()
+                        } else {
+                            toast(resources.getString(R.string.float_ball_layer_preview_disabled))
+                        }
+                    },
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.float_ball_layer_preview),
+                    containerColor = if (playable) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        trackSurfaceColor()
+                    },
+                )
+            }
+        },
+        actions = {
             PressIconButton(onClick = { menuOpen = true }) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
@@ -251,7 +251,7 @@ actions = {
                 )
             }
         },
-dialogs = {
+        dialogs = {
             if (confirmDelete) {
                 ConfirmDialog(
                     title = stringResource(R.string.float_ball_layer_delete_confirm_title),
@@ -275,142 +275,141 @@ dialogs = {
                     },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        item(key = "base") {
-            LunoGroup(
-                title = stringResource(R.string.float_ball_layer_group_base),
-                subtitle = stringResource(R.string.float_ball_layer_group_base_hint),
-            ) {
-                val rows = segmentedRows {
-                    item { shape ->
-                        LunoSwitchRow(
-                            title = stringResource(R.string.float_ball_layer_enabled),
-                            subtitle = stringResource(R.string.float_ball_layer_enabled_subtitle),
-                            checked = layer.enabled,
-                            shape = shape,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    val blocked = currentPreset.addBlockedBy(
-                                        layer.family,
-                                        addingStored = false,
-                                    )
-                                    if (blocked != null) {
-                                        toast(
-                                            resources.getString(
-                                                R.string.float_ball_preset_toggle_blocked,
-                                                resources.getString(blocked.reasonRes()),
-                                            ),
-                                        )
-                                        return@LunoSwitchRow
-                                    }
-                                }
-                                update { it.copy(enabled = checked) }
-                            },
-                        )
-                    }
-                    item { shape ->
-                        LunoInputRow(
-                            label = stringResource(R.string.float_ball_layer_name),
-                            value = nameDraft,
-                            onValueChange = { nameDraft = it.take(24) },
-                            placeholder = stringResource(layer.family.labelRes()),
-                            subtitle = stringResource(R.string.float_ball_layer_name_hint),
-                            shape = shape,
-                        )
-                    }
-                    item { shape ->
-                        AlertPaletteRow(
-                            title = stringResource(R.string.float_ball_layer_color),
-                            library = editor.library,
-                            selectedId = layer.color.paletteId,
-                            followLabel = stringResource(R.string.float_ball_layer_color_follow),
-                            shape = shape,
-                            onSelect = { id ->
-                                update { it.copy(color = layer.color.copy(paletteId = id)) }
-                            },
-                        )
-                    }
-                }
-                SegmentedRows(rows)
-            }
-        }
-        item(key = "params") {
-            LayerParams(
-                layer = layer,
-                onUpdate = pushLayer,
-            )
-        }
-        item(key = "timing") {
-            LunoGroup(
-                title = stringResource(R.string.float_ball_layer_group_timing),
-            ) {
-                val rows = segmentedRows {
-                    item { shape ->
-                        LayerIntSlider(
-                            label = stringResource(R.string.float_ball_layer_base_millis),
-                            value = layer.timing.baseMillis,
-                            range = 200..4000,
-                            suffix = " ms",
-                            shape = shape,
-                            onCommit = { value ->
-                                update { it.copy(timing = it.timing.copy(baseMillis = value)) }
-                            },
-                        )
-                    }
-                    item { shape ->
-                        LayerIntSlider(
-                            label = stringResource(R.string.float_ball_layer_cycles),
-                            value = layer.timing.cycles,
-                            range = 1..10,
-                            shape = shape,
-                            onCommit = { value ->
-                                update { it.copy(timing = it.timing.copy(cycles = value)) }
-                            },
-                        )
-                    }
-                    item { shape ->
-                        LayerIntSlider(
-                            label = stringResource(R.string.float_ball_layer_delay),
-                            value = layer.timing.delayMillis,
-                            range = 0..AlertLimits.MaxDelayMillis,
-                            suffix = " ms",
-                            shape = shape,
-                            onCommit = { value ->
-                                update { it.copy(timing = it.timing.copy(delayMillis = value)) }
-                            },
-                        )
-                    }
-                    item { shape ->
-                        LayerIntSlider(
-                            label = stringResource(R.string.float_ball_layer_layer_speed),
-                            value = layer.timing.speedPercent,
-                            range = 25..300,
-                            suffix = "%",
-                            shape = shape,
-                            onCommit = { value ->
-                                update {
-                                    it.copy(timing = it.timing.copy(speedPercent = value))
-                                }
-                            },
-                        )
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "base") {
+                    LunoGroup(
+                        title = stringResource(R.string.float_ball_layer_group_base),
+                        subtitle = stringResource(R.string.float_ball_layer_group_base_hint),
+                    ) {
+                        val rows = segmentedRows {
+                            item { shape ->
+                                LunoSwitchRow(
+                                    title = stringResource(R.string.float_ball_layer_enabled),
+                                    subtitle = stringResource(R.string.float_ball_layer_enabled_subtitle),
+                                    checked = layer.enabled,
+                                    shape = shape,
+                                    onCheckedChange = { checked ->
+                                        if (checked) {
+                                            val blocked = currentPreset.addBlockedBy(
+                                                layer.family,
+                                                addingStored = false,
+                                            )
+                                            if (blocked != null) {
+                                                toast(
+                                                    resources.getString(
+                                                        R.string.float_ball_preset_toggle_blocked,
+                                                        resources.getString(blocked.reasonRes()),
+                                                    ),
+                                                )
+                                                return@LunoSwitchRow
+                                            }
+                                        }
+                                        update { it.copy(enabled = checked) }
+                                    },
+                                )
+                            }
+                            item { shape ->
+                                LunoInputRow(
+                                    label = stringResource(R.string.float_ball_layer_name),
+                                    value = nameDraft,
+                                    onValueChange = { nameDraft = it.take(24) },
+                                    placeholder = stringResource(layer.family.labelRes()),
+                                    subtitle = stringResource(R.string.float_ball_layer_name_hint),
+                                    shape = shape,
+                                )
+                            }
+                            item { shape ->
+                                AlertPaletteRow(
+                                    title = stringResource(R.string.float_ball_layer_color),
+                                    library = editor.library,
+                                    selectedId = layer.color.paletteId,
+                                    followLabel = stringResource(R.string.float_ball_layer_color_follow),
+                                    shape = shape,
+                                    onSelect = { id ->
+                                        update { it.copy(color = layer.color.copy(paletteId = id)) }
+                                    },
+                                )
+                            }
+                        }
+                        SegmentedRows(rows)
                     }
                 }
-                SegmentedRows(rows)
+                item(key = "params") {
+                    LayerParams(
+                        layer = layer,
+                        onUpdate = pushLayer,
+                    )
+                }
+                item(key = "timing") {
+                    LunoGroup(
+                        title = stringResource(R.string.float_ball_layer_group_timing),
+                    ) {
+                        val rows = segmentedRows {
+                            item { shape ->
+                                LayerIntSlider(
+                                    label = stringResource(R.string.float_ball_layer_base_millis),
+                                    value = layer.timing.baseMillis,
+                                    range = 200..4000,
+                                    suffix = " ms",
+                                    shape = shape,
+                                    onCommit = { value ->
+                                        update { it.copy(timing = it.timing.copy(baseMillis = value)) }
+                                    },
+                                )
+                            }
+                            item { shape ->
+                                LayerIntSlider(
+                                    label = stringResource(R.string.float_ball_layer_cycles),
+                                    value = layer.timing.cycles,
+                                    range = 1..10,
+                                    shape = shape,
+                                    onCommit = { value ->
+                                        update { it.copy(timing = it.timing.copy(cycles = value)) }
+                                    },
+                                )
+                            }
+                            item { shape ->
+                                LayerIntSlider(
+                                    label = stringResource(R.string.float_ball_layer_delay),
+                                    value = layer.timing.delayMillis,
+                                    range = 0..AlertLimits.MaxDelayMillis,
+                                    suffix = " ms",
+                                    shape = shape,
+                                    onCommit = { value ->
+                                        update { it.copy(timing = it.timing.copy(delayMillis = value)) }
+                                    },
+                                )
+                            }
+                            item { shape ->
+                                LayerIntSlider(
+                                    label = stringResource(R.string.float_ball_layer_layer_speed),
+                                    value = layer.timing.speedPercent,
+                                    range = 25..300,
+                                    suffix = "%",
+                                    shape = shape,
+                                    onCommit = { value ->
+                                        update {
+                                            it.copy(timing = it.timing.copy(speedPercent = value))
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                        SegmentedRows(rows)
+                    }
+                }
+                item(key = "advanced") {
+                    LayerAdvancedParams(
+                        layer = layer,
+                        onUpdate = pushLayer,
+                    )
+                }
             }
-        }
-        item(key = "advanced") {
-            LayerAdvancedParams(
-                layer = layer,
-                onUpdate = pushLayer,
-            )
-        }
-
         }
     }
-}
 }
 
 /** 主参数区：按 kind 分派。 */
@@ -424,26 +423,32 @@ private fun LayerParams(
             layer = layer,
             onUpdate = onUpdate,
         )
+
         hunoia.luno.config.model.AlertFamily.Ring -> RingParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
+
         hunoia.luno.config.model.AlertFamily.Capsule -> CapsuleParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
+
         hunoia.luno.config.model.AlertFamily.Wash -> WashParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
+
         hunoia.luno.config.model.AlertFamily.Cover -> CoverParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
+
         hunoia.luno.config.model.AlertFamily.Particles -> ParticleParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
+
         hunoia.luno.config.model.AlertFamily.Reveal -> RevealParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
@@ -543,12 +548,14 @@ private fun LayerAdvancedParams(
                         }
                     }
                 }
+
                 hunoia.luno.config.model.AlertFamily.Edge,
                 hunoia.luno.config.model.AlertFamily.Ring,
                 hunoia.luno.config.model.AlertFamily.Capsule,
                 hunoia.luno.config.model.AlertFamily.Wash,
                 hunoia.luno.config.model.AlertFamily.Cover,
                 -> Unit
+
                 hunoia.luno.config.model.AlertFamily.Reveal -> {
                     val params = layer.reveal ?: return@segmentedRows
                     item { shape ->
@@ -561,10 +568,13 @@ private fun LayerAdvancedParams(
                                 when (direction) {
                                     RevealDirection.LeftToRight ->
                                         stringResource(R.string.float_ball_layer_direction_ltr)
+
                                     RevealDirection.RightToLeft ->
                                         stringResource(R.string.float_ball_layer_direction_rtl)
+
                                     RevealDirection.TopToBottom ->
                                         stringResource(R.string.float_ball_layer_direction_ttb)
+
                                     RevealDirection.BottomToTop ->
                                         stringResource(R.string.float_ball_layer_direction_btt)
                                 }
@@ -678,6 +688,7 @@ private fun EdgeParamsBlock(
                         )
                     }
                 }
+
                 EdgeShape.Sweep -> {
                     item { shape ->
                         LayerDropdownRow(
@@ -833,6 +844,7 @@ private fun EdgeParamsBlock(
                         )
                     }
                 }
+
                 EdgeShape.Wave -> {
                     item { shape ->
                         LayerIntSlider(
@@ -901,6 +913,7 @@ private fun EdgeParamsBlock(
                         )
                     }
                 }
+
                 EdgeShape.Lightning -> {
                     item { shape ->
                         LayerIntSlider(
@@ -975,8 +988,7 @@ private fun ParticleParamsBlock(
     onUpdate: (AlertLayer) -> Unit,
 ) {
     val params = layer.particle ?: return
-    fun set(transform: (ParticleParams) -> ParticleParams) =
-        onUpdate(layer.copy(particle = transform(params)))
+    fun set(transform: (ParticleParams) -> ParticleParams) = onUpdate(layer.copy(particle = transform(params)))
 
     LunoGroup(
         title = stringResource(R.string.float_ball_layer_quick_shapes),
@@ -1446,6 +1458,7 @@ private fun ParticleParamsBlock(
                         )
                     }
                 }
+
                 ParticleMotionMode.Path -> {
                     item { shape ->
                         LayerDropdownRow(
@@ -1811,8 +1824,7 @@ private fun CapsuleParamsBlock(
     onUpdate: (AlertLayer) -> Unit,
 ) {
     val params = layer.capsule ?: return
-    fun set(transform: (CapsuleParams) -> CapsuleParams) =
-        onUpdate(layer.copy(capsule = transform(params)))
+    fun set(transform: (CapsuleParams) -> CapsuleParams) = onUpdate(layer.copy(capsule = transform(params)))
 
     LunoGroup(title = stringResource(R.string.float_ball_layer_group_family)) {
         val rows = segmentedRows {
@@ -1934,6 +1946,7 @@ private fun CapsuleParamsBlock(
                         )
                     }
                 }
+
                 CapsuleShape.Pulse -> {
                     item { shape ->
                         LayerFloatSlider(
@@ -1984,6 +1997,7 @@ private fun CapsuleParamsBlock(
                         )
                     }
                 }
+
                 CapsuleShape.Flip -> {
                     item { shape ->
                         LayerFloatSlider(
@@ -2160,6 +2174,7 @@ private fun CoverParamsBlock(
                         },
                     )
                 }
+
                 CoverMask.Iris -> item { shape ->
                     LayerFloatSlider(
                         label = stringResource(R.string.float_ball_layer_rim),
@@ -2172,6 +2187,7 @@ private fun CoverParamsBlock(
                         },
                     )
                 }
+
                 CoverMask.Slit -> item { shape ->
                     LayerFloatSlider(
                         label = stringResource(R.string.float_ball_layer_slit),
@@ -2184,6 +2200,7 @@ private fun CoverParamsBlock(
                         },
                     )
                 }
+
                 CoverMask.Bands -> item { shape ->
                     LayerIntSlider(
                         label = stringResource(R.string.float_ball_layer_bands),
@@ -2195,6 +2212,7 @@ private fun CoverParamsBlock(
                         },
                     )
                 }
+
                 CoverMask.Shards -> {
                     item { shape ->
                         LayerIntSlider(
@@ -2232,8 +2250,7 @@ private fun RevealParamsBlock(
     onUpdate: (AlertLayer) -> Unit,
 ) {
     val params = layer.reveal ?: return
-    fun set(transform: (hunoia.luno.config.model.RevealParams) -> hunoia.luno.config.model.RevealParams) =
-        onUpdate(layer.copy(reveal = transform(params)))
+    fun set(transform: (hunoia.luno.config.model.RevealParams) -> hunoia.luno.config.model.RevealParams) = onUpdate(layer.copy(reveal = transform(params)))
     LunoGroup(
         title = stringResource(R.string.float_ball_layer_group_appearance),
         subtitle = stringResource(R.string.float_ball_layer_reveal_hint),
@@ -2246,7 +2263,7 @@ private fun RevealParamsBlock(
                     selected = params.pattern,
                     shape = shape,
                     optionLabel = { stringResource(it.labelRes()) },
-                    onSelect = {pattern -> set { it.copy(pattern = pattern) } },
+                    onSelect = { pattern -> set { it.copy(pattern = pattern) } },
                 )
             }
             item { shape ->

@@ -19,8 +19,9 @@ import hunoia.luno.shizuku.ShizukuManager
  * 统计窗口固定为 `--charged`（上次充满以来）。**不做 `--reset`**：那会清掉全系统统计，
  * 属于破坏性操作，不该由面板部件触发。
  */
-class BatteryStatsReader(context: Context) {
-
+class BatteryStatsReader(
+    context: Context,
+) {
     @Suppress("unused")
     private val appContext = context.applicationContext
 
@@ -33,14 +34,15 @@ class BatteryStatsReader(context: Context) {
      */
     suspend fun readPowerSection(): String? {
         if (!ShizukuManager.currentStatus().isReady) return null
-        val result = runCatching {
-            ShizukuManager.executeShell(
-                command = DUMP_POWER_COMMAND,
-                maxChars = MAX_CHARS,
-            )
-        }.onFailure {
-            LunoLog.w(LOG_TAG, "batterystats dump failed: ${it.message}")
-        }.getOrNull() ?: return null
+        val result =
+            runCatching {
+                ShizukuManager.executeShell(
+                    command = DUMP_POWER_COMMAND,
+                    maxChars = MAX_CHARS,
+                )
+            }.onFailure {
+                LunoLog.w(LOG_TAG, "batterystats dump failed: ${it.message}")
+            }.getOrNull() ?: return null
 
         val text = result.stdout
         if (!result.isSuccess && text.isBlank()) {

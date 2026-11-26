@@ -31,8 +31,7 @@ object LunoPaletteScheme {
         return rgb or 0xFF000000.toInt()
     }
 
-    fun schemeFor(palette: AlertPalette, dark: Boolean): ColorScheme =
-        schemeForSeed(seedOf(palette), dark)
+    fun schemeFor(palette: AlertPalette, dark: Boolean): ColorScheme = schemeForSeed(seedOf(palette), dark)
 
     fun schemeForSeed(seedArgb: Int, dark: Boolean): ColorScheme {
         val scheme = SchemeTonalSpot(

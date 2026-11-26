@@ -16,26 +16,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import androidx.compose.ui.platform.LocalContext
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.widget.WidgetLoadState
 import hunoia.luno.ui.component.TextIcon
-import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
-import hunoia.luno.gridpanel.R
-import androidx.compose.ui.res.stringResource
+import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
+import hunoia.luno.ui.theme.AppIconDecodeSize
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.panelTileContainer
-import hunoia.luno.ui.theme.AppIconDecodeSize
 import hunoia.luno.ui.theme.subtleSurfaceColor
 
 /**

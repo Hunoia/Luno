@@ -10,7 +10,6 @@ import hunoia.luno.core.domain.DynamicShortcutRefs
  * 不直接引用 `ConfigProvider`；记录本身是设备本地系统授权，不进备份。
  */
 object DynamicShortcutRefsStore {
-
     suspend fun snapshot(): DynamicShortcutRefs = ConfigProvider.getDynamicShortcutRefs()
 
     /** 已确认可启动的入口（选择器 / 搜索合并用）。 */

@@ -26,12 +26,15 @@ data class WebCardSettings(
 
     fun heightDp(landscape: Boolean): Float = if (landscape) landscapeHeightDp else portraitHeightDp
 
-    fun withSize(landscape: Boolean, widthDp: Float, heightDp: Float): WebCardSettings =
-        if (landscape) {
-            copy(landscapeWidthDp = widthDp, landscapeHeightDp = heightDp)
-        } else {
-            copy(portraitWidthDp = widthDp, portraitHeightDp = heightDp)
-        }
+    fun withSize(
+        landscape: Boolean,
+        widthDp: Float,
+        heightDp: Float,
+    ): WebCardSettings = if (landscape) {
+        copy(landscapeWidthDp = widthDp, landscapeHeightDp = heightDp)
+    } else {
+        copy(portraitWidthDp = widthDp, portraitHeightDp = heightDp)
+    }
 
     fun coerced(): WebCardSettings = copy(
         portraitWidthDp = portraitWidthDp.coerceIn(WebCardWidthRange.start, WebCardWidthRange.endInclusive),

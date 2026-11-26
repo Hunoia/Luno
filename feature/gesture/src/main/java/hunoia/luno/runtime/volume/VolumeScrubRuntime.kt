@@ -1,11 +1,11 @@
 package hunoia.luno.runtime.volume
 
 import android.content.Context
+import hunoia.luno.config.model.VolumeScrubConfig
 import hunoia.luno.core.Events
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.runtime.volume.VolumeScrubOverlay
-import hunoia.luno.config.model.VolumeScrubConfig
 
 class VolumeScrubRuntime(
     private val context: Context,

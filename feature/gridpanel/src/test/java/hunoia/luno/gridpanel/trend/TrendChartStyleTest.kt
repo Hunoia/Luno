@@ -2,12 +2,12 @@ package hunoia.luno.gridpanel.trend
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class TrendChartStyleTest {
 

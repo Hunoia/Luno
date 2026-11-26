@@ -18,18 +18,18 @@ import kotlinx.coroutines.withContext
  * 候选格式，避免把无关内容误判成条码。`detect` 只在后台线程执行。
  */
 class ZxingQrEngine : QrEngine {
-
-    private val formats = listOf(
-        BarcodeFormat.QR_CODE,
-        BarcodeFormat.EAN_13,
-        BarcodeFormat.EAN_8,
-        BarcodeFormat.UPC_A,
-        BarcodeFormat.UPC_E,
-        BarcodeFormat.CODE_128,
-        BarcodeFormat.CODE_39,
-        BarcodeFormat.CODE_93,
-        BarcodeFormat.ITF,
-    )
+    private val formats =
+        listOf(
+            BarcodeFormat.QR_CODE,
+            BarcodeFormat.EAN_13,
+            BarcodeFormat.EAN_8,
+            BarcodeFormat.UPC_A,
+            BarcodeFormat.UPC_E,
+            BarcodeFormat.CODE_128,
+            BarcodeFormat.CODE_39,
+            BarcodeFormat.CODE_93,
+            BarcodeFormat.ITF,
+        )
 
     override suspend fun detect(bitmap: Bitmap): QrResult? = withContext(Dispatchers.IO) {
         if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return@withContext null
@@ -42,7 +42,11 @@ class ZxingQrEngine : QrEngine {
      * 纯 JVM 可测的核心逻辑：ARGB 像素数组 → 条码结果。
      * 未命中（[NotFoundException]）或尺寸非法返回 null。
      */
-    internal fun detectPixels(width: Int, height: Int, pixels: IntArray): QrResult? {
+    internal fun detectPixels(
+        width: Int,
+        height: Int,
+        pixels: IntArray,
+    ): QrResult? {
         if (width <= 0 || height <= 0 || pixels.size < width * height) return null
         return runCatching {
             val source = RGBLuminanceSource(width, height, pixels)

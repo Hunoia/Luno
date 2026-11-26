@@ -40,10 +40,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -58,10 +58,10 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.component.pressScale
-import hunoia.luno.ui.theme.MotionSelection
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListRowMinHeight
+import hunoia.luno.ui.theme.MotionSelection
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
@@ -134,12 +134,14 @@ internal fun LunoRowBase(
             onClick = onClick,
             onLongClick = onLongClick,
         )
+
         onClick != null -> Modifier.clickable(
             interactionSource = interactionSource,
             indication = null,
             enabled = enabled,
             onClick = onClick,
         )
+
         // 仅长按（单击不做事）：与「长按+单击」共用 combinedClickable，单击给空实现。
         onLongClick != null -> Modifier.combinedClickable(
             interactionSource = interactionSource,
@@ -148,6 +150,7 @@ internal fun LunoRowBase(
             onClick = {},
             onLongClick = onLongClick,
         )
+
         selectable -> Modifier.clickable(
             interactionSource = interactionSource,
             indication = null,
@@ -155,6 +158,7 @@ internal fun LunoRowBase(
             role = selectionRole,
             onClick = { onSelectedChange(!selected) },
         )
+
         else -> Modifier
     }
 
@@ -556,4 +560,3 @@ fun LunoCardInput(
         }
     }
 }
-

@@ -97,10 +97,9 @@ object HabitReminderScheduler {
     private const val KEY_LAST_NOTIFIED_SLOT_PREFIX = "last_notified_slot_"
 
     /** 入口：读配置 + 高级设置（通用通知显示设置），在接收器里用最终生效模式展示。 */
-    suspend fun currentMode(): NotificationMode =
-        runCatching {
-            ConfigProvider.getAdvancedSettings().notificationDisplay.modeFor(NotificationKind.HABIT)
-        }.getOrDefault(NotificationMode.DEFAULT)
+    suspend fun currentMode(): NotificationMode = runCatching {
+        ConfigProvider.getAdvancedSettings().notificationDisplay.modeFor(NotificationKind.HABIT)
+    }.getOrDefault(NotificationMode.DEFAULT)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val observing = AtomicBoolean(false)
@@ -244,6 +243,7 @@ object HabitReminderScheduler {
                     val trigger = triggerAtMillis(day, slotMinutes, zone)
                     if (trigger > now) return trigger
                 }
+
                 else -> Unit
             }
             day++
@@ -301,11 +301,10 @@ object HabitReminderScheduler {
     }
 
     /** 上次参与调度的习惯 id（接收器跨日收起通知用）。 */
-    fun knownHabitIds(context: Context): Set<String> =
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getStringSet(KEY_KNOWN_IDS, emptySet())
-            .orEmpty()
+    fun knownHabitIds(context: Context): Set<String> = context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getStringSet(KEY_KNOWN_IDS, emptySet())
+        .orEmpty()
 
     private fun lastNotifiedKey(habitId: String): String = KEY_LAST_NOTIFIED_PREFIX + habitId
 
@@ -313,18 +312,20 @@ object HabitReminderScheduler {
 
     private fun scheduledKey(habitId: String): String = KEY_SCHEDULED_SLOTS_PREFIX + habitId
 
-    private fun scheduledSlots(prefs: SharedPreferences, habitId: String): Set<Int> =
-        prefs.getStringSet(scheduledKey(habitId), emptySet())
-            .orEmpty()
-            .mapNotNull { it.toIntOrNull() }
-            .toSet()
+    private fun scheduledSlots(prefs: SharedPreferences, habitId: String): Set<Int> = prefs.getStringSet(scheduledKey(habitId), emptySet())
+        .orEmpty()
+        .mapNotNull { it.toIntOrNull() }
+        .toSet()
 
     private fun triggerAtMillis(day: Long, slotMinutes: Int, zone: ZoneId): Long {
         val date = LocalDate.ofEpochDay(day)
         val safeSlot = slotMinutes.coerceIn(0, 23 * 60 + 59)
         return LocalDateTime.of(
-            date.year, date.monthValue, date.dayOfMonth,
-            safeSlot / 60, safeSlot % 60,
+            date.year,
+            date.monthValue,
+            date.dayOfMonth,
+            safeSlot / 60,
+            safeSlot % 60,
         ).atZone(zone).toInstant().toEpochMilli()
     }
 
@@ -403,8 +404,7 @@ object HabitReminderScheduler {
     }
 
     /** 同一习惯的每个提醒槽一个请求码；跨习惯 / 跨槽靠 hash 区分。 */
-    fun requestCode(habitId: String, slot: Int): Int =
-        REQUEST_MAGIC xor (habitId + ":" + slot).hashCode()
+    fun requestCode(habitId: String, slot: Int): Int = REQUEST_MAGIC xor (habitId + ":" + slot).hashCode()
 
     /** 通知 id（与闹钟请求码分离，规避旧版本遗留的 snooze）。 */
     fun notificationId(habitId: String): Int = NOTIFICATION_MAGIC xor habitId.hashCode()

@@ -7,7 +7,6 @@ package hunoia.luno.capability.ocr.pp
  * 用最宽的 960 切段。纯函数，JVM 单测锁定选择口径。
  */
 internal object RecModelChoice {
-
     /**
      * @param lineWidth 文字行在源图里的宽度（px）
      * @param lineHeight 文字行在源图里的高度（px）

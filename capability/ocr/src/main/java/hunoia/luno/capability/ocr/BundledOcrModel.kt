@@ -10,7 +10,6 @@ import android.content.Context
  * 不再扫描 filesDir、不再校验 manifest / SHA-256。
  */
 object BundledOcrModel {
-
     /** assets 子目录（相对 `context.assets`）。 */
     const val ASSET_DIR = "ppocrv6_gpu"
 
@@ -33,8 +32,7 @@ object BundledOcrModel {
     @Volatile
     private var present: Boolean? = null
 
-    fun isPresent(context: Context): Boolean =
-        present ?: runCatching {
-            context.assets.list(ASSET_DIR)?.any { it == DET_MODEL || OcrModelStore.isRecFile(it) } == true
-        }.getOrDefault(false).also { present = it }
+    fun isPresent(context: Context): Boolean = present ?: runCatching {
+        context.assets.list(ASSET_DIR)?.any { it == DET_MODEL || OcrModelStore.isRecFile(it) } == true
+    }.getOrDefault(false).also { present = it }
 }

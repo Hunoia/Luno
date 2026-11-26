@@ -15,16 +15,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumn
 import hunoia.luno.ui.component.page.LunoPageList
-import hunoia.luno.ui.component.menu.LunoDropdownMenu
-import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.segmentedShape
-import hunoia.luno.ui.component.TextIcon
 
 /** 面板列表屏的一行：[id] 进编辑页，[title]/[subtitle] 展示。 */
 data class PanelListRow(
@@ -121,28 +121,28 @@ fun PanelListScreen(
     ) {
         LunoPageList(state = listState) {
             lazy {
-        header?.let { h ->
-            item(key = "header") { h() }
-        }
-        sections.forEachIndexed { sectionIndex, section ->
-            if (section.rows.isNotEmpty()) {
-                item(key = "section-$sectionIndex") {
-                    LunoGroup(title = section.title) {
-                        section.rows.forEachIndexed { rowIndex, row ->
-                            LunoSettingsRow(
-                                icon = row.icon ?: section.icon,
-                                textIcon = row.textIcon,
-                                title = row.title,
-                                subtitle = row.subtitle,
-                                shape = segmentedShape(rowIndex, section.rows.size),
-                                onClick = { onEditPanel(sectionIndex, row) },
-                            )
+                header?.let { h ->
+                    item(key = "header") { h() }
+                }
+                sections.forEachIndexed { sectionIndex, section ->
+                    if (section.rows.isNotEmpty()) {
+                        item(key = "section-$sectionIndex") {
+                            LunoGroup(title = section.title) {
+                                section.rows.forEachIndexed { rowIndex, row ->
+                                    LunoSettingsRow(
+                                        icon = row.icon ?: section.icon,
+                                        textIcon = row.textIcon,
+                                        title = row.title,
+                                        subtitle = row.subtitle,
+                                        shape = segmentedShape(rowIndex, section.rows.size),
+                                        onClick = { onEditPanel(sectionIndex, row) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-            }
         }
     }
-}
 }

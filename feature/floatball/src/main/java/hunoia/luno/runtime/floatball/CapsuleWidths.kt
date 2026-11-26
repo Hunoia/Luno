@@ -20,8 +20,7 @@ internal object CapsuleWidths {
     fun edgeInsetPx(density: Float): Int = (EdgeInsetDp * density).roundToInt()
 
     /** 画面（内容）宽的硬上限：再叠加 [centerMarginPx] 也不越屏。 */
-    fun maxSurfaceWidthPx(screenWidthPx: Int, centerMarginPx: Int, edgeInsetPx: Int): Int =
-        (screenWidthPx - centerMarginPx - edgeInsetPx).coerceAtLeast(1)
+    fun maxSurfaceWidthPx(screenWidthPx: Int, centerMarginPx: Int, edgeInsetPx: Int): Int = (screenWidthPx - centerMarginPx - edgeInsetPx).coerceAtLeast(1)
 
     /**
      * 内容宽上限 = min(绝对上限, 屏宽 × 比例, 屏宽 − 中侧余量 − 留白)。

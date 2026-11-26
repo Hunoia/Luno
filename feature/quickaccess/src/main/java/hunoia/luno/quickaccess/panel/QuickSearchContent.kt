@@ -1,7 +1,9 @@
 package hunoia.luno.quickaccess.panel
 import android.app.Activity
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -9,15 +11,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.BackHandler
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,31 +27,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.mapLatest
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import hunoia.luno.ui.theme.panelSpec
-import hunoia.luno.ui.theme.tween
-import hunoia.luno.ui.icon.SearchIconCache
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
-import hunoia.luno.quickaccess.BuildConfig
-import hunoia.luno.config.model.SearchEngine
-import hunoia.luno.config.model.QuickSearchSettings
+import androidx.compose.ui.unit.dp
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.AppUsageStats
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.MIN_HISTORY_CHARS
-import hunoia.luno.config.model.searchPool
-import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.quickaccess.query.ClipPools
+import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SRC_CLIP
+import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.allEngines
+import hunoia.luno.config.model.searchPool
 import hunoia.luno.config.model.withUniqueEngineTriggers
+import hunoia.luno.core.domain.ActionLibrarySettings
+import hunoia.luno.quickaccess.BuildConfig
+import hunoia.luno.quickaccess.query.ClipPools
 import hunoia.luno.quickaccess.query.QuickSearchIndex
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchIcon
@@ -61,13 +56,18 @@ import hunoia.luno.quickaccess.query.pinnedKeyList
 import hunoia.luno.quickaccess.query.searchOutcome
 import hunoia.luno.quickaccess.query.topUsed
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
+import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.permission.rememberPermissionState
+import hunoia.luno.ui.theme.panelSpec
+import hunoia.luno.ui.theme.tween
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.core.LunoLog as Log
 /** 搜索输入快照：snapshotFlow 跟踪块内读到的 State，值变化即重搜。 */
 /** 搜索流的原子包：结果 + 对应的 query + 是否命中标识指令。 */
 private data class SearchPacket(
@@ -101,6 +101,7 @@ private data class SearchSnapshot(
     val search: QuickSearchSettings,
     val clips: ClipPools,
 )
+
 /** 影响搜索结果的设置子集（纯值投影）：直接拿 QuickSearchSettings 当依赖会让改外观/删历史都触发全量重搜；recentQueries 有意排除。 */
 private data class SearchInputs(
     val customEngines: List<SearchEngine>,
@@ -247,15 +248,22 @@ internal fun QuickSearchContent(
     val dataVersion = ticks.contactsTick + ticks.mediaTick + ticks.calendarTick +
         ticks.smsTick + ticks.callsTick + indexVersion + ticks.permCacheTick
     val searchFlow = remember(
-        appCtx, iconPx, searchInputs, effectiveSearchSettings, dataVersion,
+        appCtx,
+        iconPx,
+        searchInputs,
+        effectiveSearchSettings,
+        dataVersion,
     ) {
         snapshotFlow {
             // 块内只读快照里没装但会影响结果的值：query（打字即时触发）、
             // entries（动作库条目参与匹配，普通值走 entriesState）、usage（启动统计影响使用分）；
             // tick 已由 remember 的 key 带进闭包。
             SearchSnapshot(
-                query.text, entriesState.value, usageState.value,
-                effectiveSearchSettings, clipsState.value,
+                query.text,
+                entriesState.value,
+                usageState.value,
+                effectiveSearchSettings,
+                clipsState.value,
             )
         }.mapLatest { s ->
             // 非空输入先让出一小段：新的按键会取消当前块（含这里的 delay），
@@ -268,7 +276,11 @@ internal fun QuickSearchContent(
                 withContext(Dispatchers.Default) {
                     val job = currentCoroutineContext()[Job]
                     val outcome = index.searchOutcome(
-                        text, s.entries, s.usage, s.search, s.clips,
+                        text,
+                        s.entries,
+                        s.usage,
+                        s.search,
+                        s.clips,
                         isActive = { job?.isActive != false },
                     )
                     // 发射前把 App/快捷方式行的图标 resolve 进同步缓存：UI 线程读到即画，

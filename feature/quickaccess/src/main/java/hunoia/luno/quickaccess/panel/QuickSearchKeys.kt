@@ -21,5 +21,4 @@ internal fun stableKeys(items: List<String>): List<String> {
  * 不用整表 hashCode：剪贴行是全文（可能几十 KB），每帧算一遍比滚动本身还贵。
  * 误判方向是保守的（该滚没滚），下一帧内容再变时会补滚，不会「没变却抢滚动」。
  */
-internal fun signatureOf(first: Any?, last: Any?, size: Int): Int =
-    31 * (31 * (first?.hashCode() ?: 0) + (last?.hashCode() ?: 0)) + size
+internal fun signatureOf(first: Any?, last: Any?, size: Int): Int = 31 * (31 * (first?.hashCode() ?: 0) + (last?.hashCode() ?: 0)) + size

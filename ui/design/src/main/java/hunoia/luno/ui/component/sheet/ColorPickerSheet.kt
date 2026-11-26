@@ -1,14 +1,11 @@
 package hunoia.luno.ui.component.sheet
 
-import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
-import android.graphics.ImageDecoder
 import android.annotation.SuppressLint
 import android.app.WallpaperManager
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
 import android.os.Environment
 import android.util.Log
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -75,6 +72,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -82,6 +81,9 @@ import androidx.palette.graphics.Palette
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.design.R
+import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.input.rememberControlledTextFieldState
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ColorWheelSize
@@ -96,15 +98,13 @@ import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.displayNameRes
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.resolveColor
-import java.util.Locale
-import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.input.rememberControlledTextFieldState
-import hunoia.luno.ui.component.pressClickable
+import java.util.Locale
+import kotlin.math.min
+import kotlin.math.roundToInt
+import android.graphics.Color as AndroidColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -331,6 +331,7 @@ fun ColorPickerBottomSheet(
                             },
                             onAlphaChanged = { alpha = it },
                         )
+
                         1 -> ThemeColorPalette(
                             selectedKey = selectedThemeKey,
                             onSelect = {
@@ -338,10 +339,12 @@ fun ColorPickerBottomSheet(
                                 swatchArgb = null
                             },
                         )
+
                         2 -> StandardColorPalette(
                             selectedArgb = swatchArgb,
                             onSelect = { swatchArgb = it },
                         )
+
                         else -> ExtractColorContent(
                             onSelect = { swatchArgb = it },
                         )
@@ -393,8 +396,11 @@ fun ColorPickerBottomSheet(
                                     .heightIn(min = MinInteractiveSize)
                                     .clip(CircleShape)
                                     .background(
-                                        if (selected) MaterialTheme.colorScheme.primaryContainer
-                                        else Color.Transparent,
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            Color.Transparent
+                                        },
                                     )
                                     .pressClickable(onClick = { selectedTab = index }, role = Role.Button)
                                     .padding(horizontal = PageGutter),
@@ -403,8 +409,11 @@ fun ColorPickerBottomSheet(
                                 Text(
                                     text = label,
                                     maxLines = 1,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 )
                             }
                         }
@@ -418,10 +427,12 @@ fun ColorPickerBottomSheet(
                                     val key = selectedThemeKey ?: return@SheetSingleActionButton
                                     ColorSelection.Theme(key)
                                 }
+
                                 2, 3 -> {
                                     val argb = swatchArgb ?: return@SheetSingleActionButton
                                     ColorSelection.Custom(Color(argb))
                                 }
+
                                 else -> ColorSelection.Custom(resolvedColor)
                             }
                             RecentColors.push(selection.toArgb(scheme))

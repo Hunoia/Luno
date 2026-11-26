@@ -10,12 +10,20 @@ import org.junit.Test
  * 预览说放得下、落下却重叠就是事故，所以这里锁死求解语义。
  */
 class GridPanelItemLayoutTest {
-
-    private fun item(id: String, x: Int, y: Int, w: Int = 1, h: Int = 1) =
-        GridPanelItem(id = id, x = x, y = y, spanX = w, spanY = h)
+    private fun item(
+        id: String,
+        x: Int,
+        y: Int,
+        w: Int = 1,
+        h: Int = 1,
+    ) = GridPanelItem(id = id, x = x, y = y, spanX = w, spanY = h)
 
     /** 两两不相交且全部在界内（planReorder 的成功判据）。 */
-    private fun assertNoOverlap(plan: List<GridPanelItem>, columns: Int, rows: Int) {
+    private fun assertNoOverlap(
+        plan: List<GridPanelItem>,
+        columns: Int,
+        rows: Int,
+    ) {
         for (i in plan.indices) {
             val a = plan[i]
             assertTrue("${a.id} 越界", a.x >= 0 && a.right <= columns && a.y >= 0 && a.bottom <= rows)
@@ -72,37 +80,51 @@ class GridPanelItemLayoutTest {
     @Test
     fun `multi span item can land on first column`() {
         // 2 格宽项从第 2 列拖到最左：目标被夹成 0，而不是因为整项中心进不了第 0 格。
-        val plan = GridPanelItemLayout.planReorder(
-            items = listOf(item("wide", 2, 0, w = 2)),
-            movingId = "wide",
-            targetX = 0,
-            targetY = 0,
-            columns = 4,
-            rows = 4,
-        )
+        val plan =
+            GridPanelItemLayout.planReorder(
+                items = listOf(item("wide", 2, 0, w = 2)),
+                movingId = "wide",
+                targetX = 0,
+                targetY = 0,
+                columns = 4,
+                rows = 4,
+            )
         assertEquals(0, plan!!.first().x)
     }
 
     @Test
     fun `plan reorder pins the moved item and pushes the blocker away`() {
         val items = listOf(item("blocker", 1, 0), item("moved", 0, 0))
-        val plan = GridPanelItemLayout.planReorder(
-            items, movingId = "moved", targetX = 1, targetY = 0, columns = 2, rows = 2,
-        )!!
+        val plan =
+            GridPanelItemLayout.planReorder(
+                items,
+                movingId = "moved",
+                targetX = 1,
+                targetY = 0,
+                columns = 2,
+                rows = 2,
+            )!!
         assertEquals(1 to 0, plan.first { it.id == "moved" }.let { it.x to it.y })
         assertNoOverlap(plan, columns = 2, rows = 2)
     }
 
     @Test
     fun `plan reorder keeps untouched items in place and order`() {
-        val items = listOf(
-            item("moved", 0, 0),
-            item("far", 0, 1, w = 2),
-            item("blocker", 1, 0),
-        )
-        val plan = GridPanelItemLayout.planReorder(
-            items, movingId = "moved", targetX = 0, targetY = 0, columns = 2, rows = 2,
-        )!!
+        val items =
+            listOf(
+                item("moved", 0, 0),
+                item("far", 0, 1, w = 2),
+                item("blocker", 1, 0),
+            )
+        val plan =
+            GridPanelItemLayout.planReorder(
+                items,
+                movingId = "moved",
+                targetX = 0,
+                targetY = 0,
+                columns = 2,
+                rows = 2,
+            )!!
         assertEquals(listOf("moved", "far", "blocker"), plan.map { it.id })
         assertEquals(0 to 1, plan.first { it.id == "far" }.let { it.x to it.y })
         assertNoOverlap(plan, columns = 2, rows = 2)
@@ -114,7 +136,12 @@ class GridPanelItemLayoutTest {
         val items = listOf(item("a", 0, 0, w = 2))
         assertNull(
             GridPanelItemLayout.planReorder(
-                items, movingId = "a", targetX = 0, targetY = 0, columns = 1, rows = 1,
+                items,
+                movingId = "a",
+                targetX = 0,
+                targetY = 0,
+                columns = 1,
+                rows = 1,
             ),
         )
     }
@@ -123,7 +150,12 @@ class GridPanelItemLayoutTest {
     fun `plan reorder returns null for unknown moving id`() {
         assertNull(
             GridPanelItemLayout.planReorder(
-                listOf(item("a", 0, 0)), movingId = "ghost", targetX = 0, targetY = 0, columns = 2, rows = 2,
+                listOf(item("a", 0, 0)),
+                movingId = "ghost",
+                targetX = 0,
+                targetY = 0,
+                columns = 2,
+                rows = 2,
             ),
         )
     }

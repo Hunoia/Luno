@@ -32,12 +32,12 @@ import hunoia.luno.config.model.LinkMissMode
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionDisplay
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.config.model.RecognitionMatch
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.config.model.removeRule
 import hunoia.luno.config.model.upsertRule
 import hunoia.luno.core.domain.StoredAction
@@ -96,6 +96,7 @@ fun RecognitionRuleEditScreen(
     val addMode = ruleId.isBlank()
     var snapshot by remember(ruleId) { mutableStateOf<RecognitionRule?>(null) }
     var missing by remember(ruleId) { mutableStateOf(false) }
+
     /** 全局浏览器偏好：不传的话「自动」解析可能与实际分发不一致。 */
     var browserPackage by remember(ruleId) { mutableStateOf("") }
     LaunchedEffect(ruleId) {
@@ -143,6 +144,7 @@ fun RecognitionRuleEditScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
+
     /** 本次「挑动作」的 token；非空时订阅事件回填 output。 */
     var pickedToken by remember(ruleId) { mutableStateOf<String?>(null) }
 
@@ -159,8 +161,10 @@ fun RecognitionRuleEditScreen(
     val regexError = when (val m = match) {
         is RecognitionMatch.Text -> m.pattern.isNotBlank() &&
             runCatching { Regex(m.pattern) }.isFailure
-        is RecognitionMatch.Link -> m.matchType == LinkMatchType.REGEX &&
-            m.pattern.isNotBlank() && runCatching { Regex(m.pattern) }.isFailure
+
+        is RecognitionMatch.Link ->
+            m.matchType == LinkMatchType.REGEX &&
+                m.pattern.isNotBlank() && runCatching { Regex(m.pattern) }.isFailure
     }
     val valid = !regexError && sources.isNotEmpty() && draft.isValid
     val dirty = draft != initial
@@ -204,8 +208,11 @@ fun RecognitionRuleEditScreen(
                     onClick = { if (valid) save() else showToast(R.string.recognition_rule_invalid) },
                     icon = Icons.Default.Save,
                     contentDescription = stringResource(hunoia.luno.design.R.string.save),
-                    containerColor = if (valid) MaterialTheme.colorScheme.primaryContainer
-                    else trackSurfaceColor(),
+                    containerColor = if (valid) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        trackSurfaceColor()
+                    },
                 )
             }
         },
@@ -261,7 +268,7 @@ fun RecognitionRuleEditScreen(
             }
         },
     ) {
-        column() {
+        column {
             block {
                 LunoGroup {
                     LunoSwitchRow(
@@ -298,13 +305,16 @@ fun RecognitionRuleEditScreen(
                                         FilterChip(
                                             selected = source in sources,
                                             onClick = {
-                                                sources = if (source in sources) sources - source
-                                                else sources + source
+                                                sources = if (source in sources) {
+                                                    sources - source
+                                                } else {
+                                                    sources + source
+                                                }
                                             },
                                             label = { Text(stringResource(source.labelRes())) },
                                             colors = FilterChipDefaults.filterChipColors(
                                                 selectedContainerColor =
-                                                    MaterialTheme.colorScheme.secondaryContainer,
+                                                MaterialTheme.colorScheme.secondaryContainer,
                                             ),
                                         )
                                     }
@@ -370,6 +380,7 @@ fun RecognitionRuleEditScreen(
                             minLines = 2,
                             shape = segmentedShape(1, rows),
                         )
+
                         is RecognitionMatch.Link -> {
                             val matchOptions = listOf(
                                 LinkMatchType.CONTAINS to stringResource(R.string.recognition_match_contains),
@@ -455,17 +466,24 @@ fun RecognitionRuleEditScreen(
                                 RecognitionBuiltin.OpenLink -> 2
                                 RecognitionBuiltin.Share -> 3
                             }
+
                             is RecognitionOutput.Action -> 4
+
                             is RecognitionOutput.Notify -> 5
                         },
                         onSelect = { index ->
                             output = when (index) {
                                 0 -> RecognitionOutput.Builtin(RecognitionBuiltin.Copy)
+
                                 1 -> RecognitionOutput.Builtin(RecognitionBuiltin.CopyAndClear)
+
                                 2 -> RecognitionOutput.Builtin(RecognitionBuiltin.OpenLink)
+
                                 3 -> RecognitionOutput.Builtin(RecognitionBuiltin.Share)
+
                                 4 -> (output as? RecognitionOutput.Action)
                                     ?: RecognitionOutput.Action(StoredAction(typeId = ""))
+
                                 else -> (output as? RecognitionOutput.Notify)
                                     ?: RecognitionOutput.Notify()
                             }
@@ -477,6 +495,7 @@ fun RecognitionRuleEditScreen(
                             text = stringResource(o.kind.hintRes()),
                             shape = segmentedShape(1, rows),
                         )
+
                         is RecognitionOutput.Notify -> {
                             // 通知方式：跟随全局（null）或逐规则覆盖。默认跟随通用通知设置。
                             val modeOptions = listOf(
@@ -507,6 +526,7 @@ fun RecognitionRuleEditScreen(
                                 shape = segmentedShape(2, rows),
                             )
                         }
+
                         is RecognitionOutput.Action -> {
                             val actionLabel = if (o.action.typeId.isBlank()) {
                                 stringResource(R.string.recognition_rule_action_none)
@@ -542,8 +562,11 @@ fun RecognitionRuleEditScreen(
                             ),
                             selectedIndex = if (display == RecognitionDisplay.Direct) 1 else 0,
                             onSelect = { index ->
-                                display = if (index == 1) RecognitionDisplay.Direct
-                                else RecognitionDisplay.Capsule
+                                display = if (index == 1) {
+                                    RecognitionDisplay.Direct
+                                } else {
+                                    RecognitionDisplay.Capsule
+                                }
                             },
                             shape = segmentedShape(extraRows + 1, rows),
                         )
@@ -630,9 +653,11 @@ fun RecognitionRuleEditScreen(
                             title = stringResource(R.string.recognition_rule_target_app),
                             subtitle = when {
                                 linkMatch.targetPackage.isBlank() ->
-                                stringResource(hunoia.luno.actions.R.string.action_param_unselected)
+                                    stringResource(hunoia.luno.actions.R.string.action_param_unselected)
+
                                 appLabel != null && appLabel != linkMatch.targetPackage ->
-                                "$appLabel (${linkMatch.targetPackage})"
+                                    "$appLabel (${linkMatch.targetPackage})"
+
                                 else -> linkMatch.targetPackage
                             },
                             subtitleColor = if (linkMatch.targetPackage.isBlank()) {
@@ -753,8 +778,11 @@ fun RecognitionRuleEditScreen(
 /** 组内的纯文字动作（快捷选择）：可点即用，不可点时降级为说明文字。 */
 @Composable
 private fun TextAction(text: String, enabled: Boolean, onClick: () -> Unit) {
-    val color = if (enabled) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (enabled) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,

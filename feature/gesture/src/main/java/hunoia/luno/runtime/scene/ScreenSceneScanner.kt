@@ -5,18 +5,18 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.ScreenSceneEvent
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.gesture.BuildConfig
-import hunoia.luno.runtime.recognition.LinkUrls
 import hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader
 import hunoia.luno.runtime.overlay.text.TextSnapshot
-import java.security.MessageDigest
+import hunoia.luno.runtime.recognition.LinkUrls
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 情景识别：当前前台应用窗口的无障碍文本读取器。
@@ -136,6 +136,7 @@ class ScreenSceneScanner(
         -> true
 
         SceneScanDecision.OwnApp -> eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+
         else -> false
     }
 
@@ -291,9 +292,8 @@ class ScreenSceneScanner(
     }
 
     /** 这一屏还是不是「用户在看的屏」：同屏指纹没变，也没有别的应用的事件插进来。 */
-    private fun isStillCurrent(expectedPackage: String, screenKey: String): Boolean =
-        ledger.isSameAsPublished(expectedPackage, screenKey) &&
-            (lastEventPackage.isEmpty() || lastEventPackage == expectedPackage)
+    private fun isStillCurrent(expectedPackage: String, screenKey: String): Boolean = ledger.isSameAsPublished(expectedPackage, screenKey) &&
+        (lastEventPackage.isEmpty() || lastEventPackage == expectedPackage)
 
     private fun deliver(
         packageName: String,

@@ -19,8 +19,7 @@ import hunoia.luno.ui.theme.DockMinTabWidth
 object FloatingBarLayout {
 
     /** 宽屏限宽：平板 / 横屏不把底栏拉到屏幕两端。 */
-    fun barWidth(availableWidth: Dp): Dp =
-        if (availableWidth > DockMaxWidth) DockMaxWidth else availableWidth
+    fun barWidth(availableWidth: Dp): Dp = if (availableWidth > DockMaxWidth) DockMaxWidth else availableWidth
 
     /**
      * tab 等分：先扣掉固定占位与胶囊内边距，再按 tab 数均分，并夹在

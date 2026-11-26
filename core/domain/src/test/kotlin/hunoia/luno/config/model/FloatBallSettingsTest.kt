@@ -9,7 +9,6 @@ import org.junit.Test
 
 /** 悬浮球设置：三球落点、容量拆分，以及旧剪贴板球坐标的推导。 */
 class FloatBallSettingsTest {
-
     @Test
     fun `defaults place notification and result balls on the right edge`() {
         val settings = FloatBallSettings()
@@ -24,13 +23,14 @@ class FloatBallSettingsTest {
 
     @Test
     fun `legacy clipboard ball position seeds the result ball`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
-            {
-              "resultCapsule": { "x": 0.0, "y": 0.61, "respondToImages": false }
-            }
-            """.trimIndent(),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
+                {
+                  "resultCapsule": { "x": 0.0, "y": 0.61, "respondToImages": false }
+                }
+                """.trimIndent(),
+            )
 
         val position = decoded.resultBall(landscape = false)
         assertEquals(0.0f, position.x)
@@ -39,16 +39,17 @@ class FloatBallSettingsTest {
 
     @Test
     fun `explicit result ball position wins over the legacy value`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
-            {
-              "resultCapsule": { "x": 0.0, "y": 0.61 },
-              "resultBallPosition": {
-                "portrait": { "x": 1.0, "y": 0.72 }
-              }
-            }
-            """.trimIndent(),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
+                {
+                  "resultCapsule": { "x": 0.0, "y": 0.61 },
+                  "resultBallPosition": {
+                    "portrait": { "x": 1.0, "y": 0.72 }
+                  }
+                }
+                """.trimIndent(),
+            )
 
         assertEquals(0.72f, decoded.resultBall(landscape = false).y)
         assertEquals(1.0f, decoded.resultBall(landscape = false).x)
@@ -58,39 +59,47 @@ class FloatBallSettingsTest {
 
     @Test
     fun `settings round trip keeps ball positions and capacities`() {
-        val settings = FloatBallSettings(
-            notificationBallPosition = CapsuleBallPosition(
-                portrait = FloatBallPosition(x = 0.9f, y = 0.2f),
-                landscape = FloatBallPosition(x = 0.8f, y = 0.4f),
-            ),
-            resultBallPosition = CapsuleBallPosition(
-                portrait = FloatBallPosition(x = 0.9f, y = 0.7f),
-            ),
-            inbox = BallInboxSettings(
-                notificationCapacity = 6,
-                resultCapacity = 8,
-            ),
-            // 主球与两颗内容球的图标各自独立：序列化往返不能串。
-            customIconPath = "/data/main.gif",
-            notificationCapsule = NotificationCapsuleSettings(
-                customIcon = BallCustomIcon(path = "/data/notification.png", scale = 1.2f),
-                idleDimDelayMs = 2_500L,
-            ),
-            resultCapsule = ResultCapsuleSettings(
-                customIcon = BallCustomIcon(
-                    path = "/data/suggestion.webp",
-                    scale = 1.4f,
-                    offsetX = 0.1f,
-                    offsetY = -0.2f,
-                    alpha = 0.8f,
+        val settings =
+            FloatBallSettings(
+                notificationBallPosition =
+                CapsuleBallPosition(
+                    portrait = FloatBallPosition(x = 0.9f, y = 0.2f),
+                    landscape = FloatBallPosition(x = 0.8f, y = 0.4f),
                 ),
-                idleDimDelayMs = 4_000L,
-            ),
-        )
+                resultBallPosition =
+                CapsuleBallPosition(
+                    portrait = FloatBallPosition(x = 0.9f, y = 0.7f),
+                ),
+                inbox =
+                BallInboxSettings(
+                    notificationCapacity = 6,
+                    resultCapacity = 8,
+                ),
+                // 主球与两颗内容球的图标各自独立：序列化往返不能串。
+                customIconPath = "/data/main.gif",
+                notificationCapsule =
+                NotificationCapsuleSettings(
+                    customIcon = BallCustomIcon(path = "/data/notification.png", scale = 1.2f),
+                    idleDimDelayMs = 2_500L,
+                ),
+                resultCapsule =
+                ResultCapsuleSettings(
+                    customIcon =
+                    BallCustomIcon(
+                        path = "/data/suggestion.webp",
+                        scale = 1.4f,
+                        offsetX = 0.1f,
+                        offsetY = -0.2f,
+                        alpha = 0.8f,
+                    ),
+                    idleDimDelayMs = 4_000L,
+                ),
+            )
 
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            JsonSerializer.encodeToString(settings),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                JsonSerializer.encodeToString(settings),
+            )
 
         assertEquals(settings, decoded)
         // 内容球图标互不跟随：各读各的 path。
@@ -104,27 +113,30 @@ class FloatBallSettingsTest {
 
     @Test
     fun `legacy notification capsule decodes with the default visible rows`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
-            {
-              "notificationCapsule": { "enabled": true, "autoHideMs": 5000 }
-            }
-            """.trimIndent(),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
+                {
+                  "notificationCapsule": { "enabled": true, "autoHideMs": 5000 }
+                }
+                """.trimIndent(),
+            )
 
         assertEquals(FloatBallDefaults.CapsuleVisibleRows, decoded.notificationCapsule.visibleRows)
     }
 
     @Test
     fun `visible rows survive a serialization round trip`() {
-        val settings = FloatBallSettings(
-            notificationCapsule = NotificationCapsuleSettings(visibleRows = 5),
-            resultCapsule = ResultCapsuleSettings(visibleRows = 2),
-        )
+        val settings =
+            FloatBallSettings(
+                notificationCapsule = NotificationCapsuleSettings(visibleRows = 5),
+                resultCapsule = ResultCapsuleSettings(visibleRows = 2),
+            )
 
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            JsonSerializer.encodeToString(settings),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                JsonSerializer.encodeToString(settings),
+            )
 
         assertEquals(5, decoded.notificationCapsule.visibleRows)
         assertEquals(2, decoded.resultCapsule.visibleRows)
@@ -135,11 +147,12 @@ class FloatBallSettingsTest {
         assertEquals(60_000L, FloatBallSettings().inbox.resultTtlMs)
 
         // 旧名 clipboardTtlMs 的落盘键被 ignoreUnknownKeys 丢弃：改名即迁移到新默认（§11.2）。
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
-            { "inbox": { "clipboardTtlMs": 300000 } }
-            """.trimIndent(),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
+                { "inbox": { "clipboardTtlMs": 300000 } }
+                """.trimIndent(),
+            )
 
         assertEquals(FloatBallDefaults.InboxResultTtlMs, decoded.inbox.resultTtlMs)
     }
@@ -147,11 +160,12 @@ class FloatBallSettingsTest {
     @Test
     fun `gesture behaviors normalize to slot-legal defaults`() {
         // 通知行长按不支持操作菜单；两颗球的球长按都不支持菜单；滑动手势不支持清空队列。
-        val notification = NotificationCapsuleSettings(
-            rowLongPress = CapsuleGestureBehavior.MENU,
-            ballLongPress = CapsuleGestureBehavior.MENU,
-            rowSwipeAway = CapsuleGestureBehavior.CLEAR_QUEUE,
-        )
+        val notification =
+            NotificationCapsuleSettings(
+                rowLongPress = CapsuleGestureBehavior.MENU,
+                ballLongPress = CapsuleGestureBehavior.MENU,
+                rowSwipeAway = CapsuleGestureBehavior.CLEAR_QUEUE,
+            )
         assertEquals(CapsuleGestureBehavior.NONE, notification.rowLongPressBehavior)
         assertEquals(CapsuleGestureBehavior.NONE, notification.ballLongPressBehavior)
         assertEquals(CapsuleGestureBehavior.IGNORE_ROW, notification.rowSwipeAwayBehavior)
@@ -171,8 +185,9 @@ class FloatBallSettingsTest {
         // alert_v4 是唯一挂载键；旧 alert_v2（四类样式）与 alert_v3（五槽）整块被
         // ignoreUnknownKeys 跳过 → 动效回落默认（总开关关、未选预设），素材库不受影响。
         listOf("alert_v2", "alert_v3").forEach { oldKey ->
-            val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-                """
+            val decoded =
+                JsonSerializer.decodeFromString<FloatBallSettings>(
+                    """
                 {
                   "notificationCapsule": {
                     "enabled": true,
@@ -184,13 +199,16 @@ class FloatBallSettingsTest {
                   }
                 }
                 """,
-            )
+                )
             val alert = decoded.notificationCapsule.alert
             assertFalse(alert.enabled)
             assertNull(alert.presetId)
             assertEquals(100, alert.intensityPercent)
             assertEquals(100, alert.speedPercent)
-            assertTrue(decoded.notificationCapsule.alertLibrary.palettes.isEmpty())
+            assertTrue(
+                decoded.notificationCapsule.alertLibrary.palettes
+                    .isEmpty(),
+            )
             // 胶囊自身的其它字段照常解码。
             assertTrue(decoded.notificationCapsule.enabled)
         }
@@ -198,8 +216,9 @@ class FloatBallSettingsTest {
 
     @Test
     fun `alert v4 decodes master switch preset and global knobs`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
             {
               "notificationCapsule": {
                 "alert_v4": {
@@ -212,7 +231,7 @@ class FloatBallSettingsTest {
               }
             }
             """,
-        )
+            )
         val alert = decoded.notificationCapsule.alert
         assertTrue(alert.enabled)
         assertEquals("builtin_edge_ripple", alert.presetId)

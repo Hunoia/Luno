@@ -39,6 +39,7 @@ object TodoReminderFormat {
             )
 
             TodoReminderLabelKind.TODAY -> time
+
             TodoReminderLabelKind.TOMORROW -> context.getString(R.string.todo_reminder_tomorrow, time)
         }
     }
@@ -96,7 +97,9 @@ object TodoReminderFormat {
         val time = context.getString(R.string.todo_reminder_time, reminder.hour, reminder.minute)
         return when (reminder.day - LocalDate.now(zone).toEpochDay()) {
             0L -> context.getString(R.string.todo_reminder_today, time)
+
             1L -> context.getString(R.string.todo_reminder_tomorrow, time)
+
             else -> context.getString(
                 R.string.todo_reminder_date,
                 date.monthValue,
@@ -127,7 +130,8 @@ object TodoReminderFormat {
         )
     }
 
-    /** 推迟时长文案（`30 分钟` / `1 小时 30 分钟`），设置行与通知按钮共用。 */    fun snoozeDurationLabel(context: Context, minutes: Int): String {
+    /** 推迟时长文案（`30 分钟` / `1 小时 30 分钟`），设置行与通知按钮共用。 */
+    fun snoozeDurationLabel(context: Context, minutes: Int): String {
         val safe = minutes.coerceIn(TodoMinSnoozeMinutes, TodoMaxSnoozeMinutes)
         val hours = safe / 60
         val rest = safe % 60
@@ -150,8 +154,7 @@ object TodoReminderFormat {
         }
     }
 
-    private fun timeText(context: Context, label: TodoReminderLabel): String =
-        context.getString(R.string.todo_reminder_time, label.hour, label.minute)
+    private fun timeText(context: Context, label: TodoReminderLabel): String = context.getString(R.string.todo_reminder_time, label.hour, label.minute)
 
     private fun dateTimeText(
         context: Context,

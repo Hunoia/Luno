@@ -39,9 +39,9 @@ import hunoia.luno.action.model.RecentsPickerLayout
 import hunoia.luno.core.domain.RecentApp
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
-import kotlin.math.absoluteValue
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlin.math.absoluteValue
 
 /** 滚轮露出多少行（奇数，选中行居中），与时间滚轮一致。 */
 internal const val RecentsWheelVisibleRows = 3

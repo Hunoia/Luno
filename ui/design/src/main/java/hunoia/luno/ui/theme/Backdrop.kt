@@ -20,9 +20,9 @@ import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
-import hunoia.luno.config.model.ShadowStrength
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.ui.theme.CapsuleShape
 
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
@@ -139,8 +139,7 @@ fun Modifier.glassCapsuleBackground(hazeState: HazeState?): Modifier {
  * 内容层单独叠加；否则调用本函数即可。
  */
 @Composable
-fun Modifier.glassCapsule(hazeState: HazeState?): Modifier =
-    glassCapsuleBackground(hazeState).padding(TileInnerPadding)
+fun Modifier.glassCapsule(hazeState: HazeState?): Modifier = glassCapsuleBackground(hazeState).padding(TileInnerPadding)
 
 /** 底部羽化蒙版：糊＋底一起从顶部全显渐隐到底部透明。 */
 @Composable
@@ -163,32 +162,29 @@ fun topBarMask(): Brush {
  */
 @Composable
 @ReadOnlyComposable
-fun pageSurfaceColor(): Color =
-    if (isSystemInDarkTheme()) {
-        MaterialTheme.colorScheme.surface
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
+fun pageSurfaceColor(): Color = if (isSystemInDarkTheme()) {
+    MaterialTheme.colorScheme.surface
+} else {
+    MaterialTheme.colorScheme.surfaceContainer
+}
 
 /** 卡片层：组卡 / 行 / 空态 / 卡内输入底。 */
 @Composable
 @ReadOnlyComposable
-fun cardSurfaceColor(): Color =
-    if (isSystemInDarkTheme()) {
-        MaterialTheme.colorScheme.surfaceContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceBright
-    }
+fun cardSurfaceColor(): Color = if (isSystemInDarkTheme()) {
+    MaterialTheme.colorScheme.surfaceContainer
+} else {
+    MaterialTheme.colorScheme.surfaceBright
+}
 
 /** 抬升层：顶栏收起底、顶栏图标胶囊、下拉菜单、sheet / dialog。 */
 @Composable
 @ReadOnlyComposable
-fun raisedSurfaceColor(): Color =
-    if (isSystemInDarkTheme()) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLowest
-    }
+fun raisedSurfaceColor(): Color = if (isSystemInDarkTheme()) {
+    MaterialTheme.colorScheme.surfaceContainerHigh
+} else {
+    MaterialTheme.colorScheme.surfaceContainerLowest
+}
 
 /**
  * 浮层：底栏胶囊 / 搜索胶囊 / 面板底栏。几何与 [raisedSurfaceColor] 同层，
@@ -205,12 +201,11 @@ fun floatingSurfaceColor(): Color = raisedSurfaceColor()
  */
 @Composable
 @ReadOnlyComposable
-fun overlayGlassColor(): Color =
-    if (HazeBlurRadius > 0.dp) {
-        floatingSurfaceColor().copy(alpha = GlassCapsuleHazeAlpha)
-    } else {
-        floatingSurfaceColor()
-    }
+fun overlayGlassColor(): Color = if (HazeBlurRadius > 0.dp) {
+    floatingSurfaceColor().copy(alpha = GlassCapsuleHazeAlpha)
+} else {
+    floatingSurfaceColor()
+}
 
 /** 轨道层：进度轨、chip 底、图表网格。 */
 @Composable
@@ -224,6 +219,4 @@ fun subtleSurfaceColor(): Color = MaterialTheme.colorScheme.surfaceVariant
 
 @Composable
 @ReadOnlyComposable
-fun hazeSurfaceColor(alpha: Float = TopBarHazeAlpha): Color =
-    raisedSurfaceColor().copy(alpha = alpha)
-
+fun hazeSurfaceColor(alpha: Float = TopBarHazeAlpha): Color = raisedSurfaceColor().copy(alpha = alpha)

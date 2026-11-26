@@ -303,10 +303,12 @@ internal object BuiltinBackupDomains {
                 override fun validate(backup: Backup): String? = when {
                     backup.schemaVersionOf(domain) > schemaVersion ->
                         "domain $domain comes from a newer app version"
+
                     isEmpty(backup) -> "domain $domain contains no settings"
+
                     else -> null
                 }
-            }
+            },
         )
     }
 }

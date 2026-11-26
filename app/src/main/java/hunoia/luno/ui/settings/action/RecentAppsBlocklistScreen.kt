@@ -55,9 +55,9 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.bridge.system.gotoAppDetailSettings
 import hunoia.luno.core.AppContext
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.RecentApp
+import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.model.getIcon
 import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.query.AppDrawerSections
@@ -69,25 +69,25 @@ import hunoia.luno.ui.component.IndexBarSide
 import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.selectedSegmentedShape
 import hunoia.luno.ui.component.swallowTouches
 import hunoia.luno.ui.icon.toIconBitmap
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
 import hunoia.luno.ui.theme.BottomBarHeight
-import hunoia.luno.ui.theme.MotionSwapIn
-import hunoia.luno.ui.theme.DockCapsuleHeight
-import hunoia.luno.ui.theme.DockMaxWidth
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.DockCapsuleHeight
+import hunoia.luno.ui.theme.DockMaxWidth
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.TileInnerPadding
@@ -131,6 +131,7 @@ fun RecentAppsBlocklistScreen(
     val density = LocalDensity.current
     val imeInsets = WindowInsets.ime
     val imeVisible by remember(density, imeInsets) { derivedStateOf { imeInsets.getBottom(density) > 0 } }
+
     // 收起 = 连查询一起清掉（搜索框藏起来还留着筛选条件，用户看不见也清不掉）。
     // hide 键盘 + 清 query + 关搜索态**立即**（收起动画立即播）；输入框节点由叠层保留到
     // 键盘滑完（`imeVisible=false`）才移除，不在下滑途中销毁 → 焦点/InputConnection 不断 →
@@ -177,10 +178,13 @@ fun RecentAppsBlocklistScreen(
     }
 
     val filteredApps = remember(searchQuery, apps) {
-        if (searchQuery.isBlank()) apps
-        else apps.filter {
-            it.label.contains(searchQuery, ignoreCase = true) ||
-                it.packageName.contains(searchQuery, ignoreCase = true)
+        if (searchQuery.isBlank()) {
+            apps
+        } else {
+            apps.filter {
+                it.label.contains(searchQuery, ignoreCase = true) ||
+                    it.packageName.contains(searchQuery, ignoreCase = true)
+            }
         }
     }
 
@@ -196,9 +200,10 @@ fun RecentAppsBlocklistScreen(
         onSave(ordered)
     }
 
-    LunoPage(title = title,
-onBack = onBack,
-actions = {
+    LunoPage(
+        title = title,
+        onBack = onBack,
+        actions = {
             if (permissionState.isGranted) {
                 SystemAppsMenuButton(
                     showUILess = systemVisibility.showUILess,
@@ -218,253 +223,258 @@ actions = {
                     onClick = { selected = emptySet() },
                 )
             }
-        }) {
-    raw { env ->
-        val topPadding = env.topPadding
-        val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
-Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = topPadding),
-        ) {
-            if (!permissionState.isGranted) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    EmptyState(
-                        icon = Icons.Outlined.Lock,
-                        message = stringResource(R.string.apps_permission_required),
-                        action = {
-                            PressTextButton(
-                                onClick = {
-                                    if (permissionState.deniedForever) {
-                                        AppContext.get().gotoAppDetailSettings()
-                                    } else {
-                                        permissionState.launchPermissionRequest()
-                                    }
-                                },
-                            ) {
-                                Text(
-                                    stringResource(
-                                        if (permissionState.deniedForever) R.string.apps_permission_settings
-                                        else R.string.request_get_apps_permission,
-                                    ),
-                                )
-                            }
-                        },
-                    )
-                }
-            } else {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    val density = LocalDensity.current
-                    val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
-                    val barEntries = remember(sections) {
-                        sections.map {
-                            IndexBarEntry(
-                                key = it.letter.toString(),
-                                label = it.letter.toString(),
-                            )
-                        }
-                    }
-                    // 搜索态隐藏滑杆：键盘 + 全宽搜索框 + 滑杆三重重叠，输入过滤本就无需跳字母。
-                    // （横向滑杆 metrics 由 IndexBar 内部按自身可用宽度自算。）
-                    val showIndex = !loading && sections.isNotEmpty() && !searchExpanded
-                    val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
-                    // 列表全屏（不压缩）：内容底部让位给悬浮底栏 + 键盘。列表滚到玻璃胶囊后面
-                    // 被模糊（AppControlScreen 同款），不再露出 Scaffold 背景层盖住列表。
-                    // 让位取搜索态/常态的较大值、固定不变（不做二次动画，§3.2-9）；收起搜索
-                    // 时列表底部不跳，键盘 inset 逐帧跟手即可。
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .appHazeSource(hazeState),
-                        contentPadding = PaddingValues(
-                            start = PageGutter,
-                            end = PageGutter,
-                            top = CardInnerSpacing,
-                            bottom = ToolbarReservedBottom + imeBottom,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(ListSpacing),
+        },
+    ) {
+        raw { env ->
+            val topPadding = env.topPadding
+            val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = topPadding),
+            ) {
+                if (!permissionState.isGranted) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        if (loading) {
-                            item { LoadingState(message = stringResource(R.string.loading)) }
-                        } else if (filteredApps.isEmpty()) {
-                            item {
-                                EmptyState(
-                                    message = stringResource(hunoia.luno.design.R.string.no_matching_results),
+                        EmptyState(
+                            icon = Icons.Outlined.Lock,
+                            message = stringResource(R.string.apps_permission_required),
+                            action = {
+                                PressTextButton(
+                                    onClick = {
+                                        if (permissionState.deniedForever) {
+                                            AppContext.get().gotoAppDetailSettings()
+                                        } else {
+                                            permissionState.launchPermissionRequest()
+                                        }
+                                    },
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (permissionState.deniedForever) {
+                                                R.string.apps_permission_settings
+                                            } else {
+                                                R.string.request_get_apps_permission
+                                            },
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        val density = LocalDensity.current
+                        val imeBottom = with(density) { WindowInsets.ime.getBottom(density).toDp() }
+                        val barEntries = remember(sections) {
+                            sections.map {
+                                IndexBarEntry(
+                                    key = it.letter.toString(),
+                                    label = it.letter.toString(),
                                 )
                             }
-                        } else {
-                            sections.forEach { section ->
-                                stickyHeader(key = "app_header_${section.letter}") {
-                                    LunoSectionTitle(section.letter.toString())
-                                }
-                                item(key = "app_body_${section.letter}") {
-                                    // LunoGroup 自动跟随全局大卡/分割：Segmented 时行各带圆角
-                                    // 缝；CardDivided 时整节一张大卡、行间缩进分割线（页面不判风格）。
-                                    LunoGroup {
-                                        val sectionFlags = section.items.map {
-                                            RecentApp.blockKey(it.packageName, it.userId) in selected
-                                        }
-                                        section.items.forEachIndexed { index, item ->
-                                            val blockKey = RecentApp.blockKey(
-                                                item.packageName,
-                                                item.userId,
-                                            )
-                                            val iconKey = item.identity
-                                            val icon = appIcons[iconKey]
-                                            if (icon == null) {
-                                                LaunchedEffect(iconKey) {
-                                                    // 快甩全量列表时每行都会进这里：限流，别让几百行同时发起
-                                                    // 图标加载（口径同 QuickLaunchContentState 的预热并发）。
-                                                    iconLoadGate.withPermit {
-                                                        val bitmap = withContext(Dispatchers.IO) {
-                                                            item.getIcon(AppContext.get())
-                                                                ?.let { it.toIconBitmap(iconPx) }
-                                                        }
-                                                        if (bitmap != null) appIcons[iconKey] = bitmap
-                                                    }
-                                                }
-                                            }
-                                            LunoSelectableRow(
-                                                title = if (item.isClone) {
-                                                    "${item.label} · ${stringResource(hunoia.luno.actions.R.string.app_clone_label)}"
-                                                } else {
-                                                    item.label
-                                                },
-                                                subtitle = item.packageName,
-                                                iconBitmap = icon,
-                                                selected = blockKey in selected,
-                                                onSelectedChange = { isSelected ->
-                                                    selected = if (isSelected) {
-                                                        selected + blockKey
-                                                    } else {
-                                                        selected - blockKey
-                                                    }
-                                                },
-                                                shape = selectedSegmentedShape(
-                                                    index,
-                                                    section.items.size,
-                                                    sectionFlags,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
                         }
-                    }
-                    // 底部：一个玻璃胶囊（字母条 + 保存/搜索同胶囊内）。玻璃作装饰背景层
-                    // （裁切），内容层叠加其上不被裁——索引条按压气泡朝上溢过胶囊。
-                    // IME∪导航 inset 与 bottom padding 由外层 Column 统一承担。
-                    // 字母在列时胶囊全宽（字母左 + 按钮右）；loading/空/search 时无字母，
-                    // 胶囊随按钮收窄靠右。
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .swallowTouches()
-                            .windowInsetsPadding(
-                                WindowInsets.navigationBars
-                                    .only(WindowInsetsSides.Bottom)
-                                    .union(WindowInsets.ime.only(WindowInsetsSides.Bottom)),
-                            )
-                            .windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                            )
-                            .padding(
+                        // 搜索态隐藏滑杆：键盘 + 全宽搜索框 + 滑杆三重重叠，输入过滤本就无需跳字母。
+                        // （横向滑杆 metrics 由 IndexBar 内部按自身可用宽度自算。）
+                        val showIndex = !loading && sections.isNotEmpty() && !searchExpanded
+                        val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
+                        // 列表全屏（不压缩）：内容底部让位给悬浮底栏 + 键盘。列表滚到玻璃胶囊后面
+                        // 被模糊（AppControlScreen 同款），不再露出 Scaffold 背景层盖住列表。
+                        // 让位取搜索态/常态的较大值、固定不变（不做二次动画，§3.2-9）；收起搜索
+                        // 时列表底部不跳，键盘 inset 逐帧跟手即可。
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .appHazeSource(hazeState),
+                            contentPadding = PaddingValues(
                                 start = PageGutter,
                                 end = PageGutter,
-                                bottom = BottomBarPadding,
+                                top = CardInnerSpacing,
+                                bottom = ToolbarReservedBottom + imeBottom,
                             ),
-                        horizontalAlignment = Alignment.End,
-                    ) {
-                        // 搜索态 ↔ 常态：叠层交叉淡入淡出（FlClash 式）。搜索层与常态层同时组合，
-                        // 视觉 alpha 由 searchAlpha 立即驱动；搜索层节点保留到键盘滑完（searchExpanded || imeVisible），
-                        // 输入框不在下滑途中销毁 → 焦点/InputConnection 不断 → 键盘有完整下滑动画、不回弹。
-                        val searchAlpha by animateFloatAsState(
-                            targetValue = if (searchExpanded) 1f else 0f,
-                            animationSpec = tween(MotionSwapIn),
-                            label = "blocklistSearchAlpha",
-                        )
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.TopEnd,
+                            verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
-                            if (!searchExpanded) {
-                                // 常态层（玻璃胶囊，字母条 + 保存/搜索）。
-                                Box(modifier = Modifier.graphicsLayer { alpha = 1f - searchAlpha }) {
-                                    Box(
-                                        modifier = Modifier
-                                            .then(if (showIndex) Modifier.fillMaxWidth() else Modifier),
-                                    ) {
-                                        // 装饰背景层：裁切 + 玻璃视觉；内容层不被它裁（气泡需溢出不裁切）。
-                                        Box(
-                                            modifier = Modifier
-                                                .matchParentSize()
-                                                .glassCapsuleBackground(hazeState),
-                                        )
-                                        // 内容层：内边距口径同 glassCapsule（TileInnerPadding），内里高 56。
-                                        Row(
-                                            modifier = Modifier
-                                                .then(if (showIndex) Modifier.fillMaxWidth() else Modifier)
-                                                .padding(TileInnerPadding)
-                                                .height(BottomBarHeight),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            if (showIndex) {
-                                                val activeKey = sections
-                                                    .getOrNull(listState.firstVisibleItemIndex / 2)
-                                                    ?.letter?.toString()
-                                                IndexBar(
-                                                    entries = barEntries,
-                                                    metrics = null,
-                                                    activeKey = activeKey,
-                                                    side = IndexBarSide.Start,
-                                                    onJump = { entry ->
-                                                        val sectionIndex = sections.indexOfFirst {
-                                                            it.letter.toString() == entry.key
+                            if (loading) {
+                                item { LoadingState(message = stringResource(R.string.loading)) }
+                            } else if (filteredApps.isEmpty()) {
+                                item {
+                                    EmptyState(
+                                        message = stringResource(hunoia.luno.design.R.string.no_matching_results),
+                                    )
+                                }
+                            } else {
+                                sections.forEach { section ->
+                                    stickyHeader(key = "app_header_${section.letter}") {
+                                        LunoSectionTitle(section.letter.toString())
+                                    }
+                                    item(key = "app_body_${section.letter}") {
+                                        // LunoGroup 自动跟随全局大卡/分割：Segmented 时行各带圆角
+                                        // 缝；CardDivided 时整节一张大卡、行间缩进分割线（页面不判风格）。
+                                        LunoGroup {
+                                            val sectionFlags = section.items.map {
+                                                RecentApp.blockKey(it.packageName, it.userId) in selected
+                                            }
+                                            section.items.forEachIndexed { index, item ->
+                                                val blockKey = RecentApp.blockKey(
+                                                    item.packageName,
+                                                    item.userId,
+                                                )
+                                                val iconKey = item.identity
+                                                val icon = appIcons[iconKey]
+                                                if (icon == null) {
+                                                    LaunchedEffect(iconKey) {
+                                                        // 快甩全量列表时每行都会进这里：限流，别让几百行同时发起
+                                                        // 图标加载（口径同 QuickLaunchContentState 的预热并发）。
+                                                        iconLoadGate.withPermit {
+                                                            val bitmap = withContext(Dispatchers.IO) {
+                                                                item.getIcon(AppContext.get())
+                                                                    ?.let { it.toIconBitmap(iconPx) }
+                                                            }
+                                                            if (bitmap != null) appIcons[iconKey] = bitmap
                                                         }
-                                                        if (sectionIndex >= 0) {
-                                                            listState.requestScrollToItem(sectionIndex * 2)
+                                                    }
+                                                }
+                                                LunoSelectableRow(
+                                                    title = if (item.isClone) {
+                                                        "${item.label} · ${stringResource(hunoia.luno.actions.R.string.app_clone_label)}"
+                                                    } else {
+                                                        item.label
+                                                    },
+                                                    subtitle = item.packageName,
+                                                    iconBitmap = icon,
+                                                    selected = blockKey in selected,
+                                                    onSelectedChange = { isSelected ->
+                                                        selected = if (isSelected) {
+                                                            selected + blockKey
+                                                        } else {
+                                                            selected - blockKey
                                                         }
                                                     },
-                                                    orientation = IndexBarOrientation.Horizontal,
-                                                    maxWindow = 5,
-                                                    modifier = Modifier.weight(1f),
+                                                    shape = selectedSegmentedShape(
+                                                        index,
+                                                        section.items.size,
+                                                        sectionFlags,
+                                                    ),
                                                 )
-                                                Spacer(modifier = Modifier.width(LetterBarCapsuleGap))
                                             }
-                                            ToolbarNormalContent(
-                                                onSave = { confirm() },
-                                                onToggleSearch = { searchExpanded = true },
-                                            )
                                         }
                                     }
+                                }
                             }
-                                // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
-                                if (searchExpanded || imeVisible) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .graphicsLayer { alpha = searchAlpha },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        LunoCapsuleSearch(
-                                            query = searchQuery,
-                                            onQueryChange = { searchQuery = it },
-                                            placeholder = stringResource(R.string.search_app_hint),
-                                            onCancel = { closeSearch() },
-                                            cancelContentDescription = stringResource(R.string.search_collapse),
-                                            hazeState = hazeState,
-                                            focusRequester = searchFocusRequester,
+                        }
+                        // 底部：一个玻璃胶囊（字母条 + 保存/搜索同胶囊内）。玻璃作装饰背景层
+                        // （裁切），内容层叠加其上不被裁——索引条按压气泡朝上溢过胶囊。
+                        // IME∪导航 inset 与 bottom padding 由外层 Column 统一承担。
+                        // 字母在列时胶囊全宽（字母左 + 按钮右）；loading/空/search 时无字母，
+                        // 胶囊随按钮收窄靠右。
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .swallowTouches()
+                                .windowInsetsPadding(
+                                    WindowInsets.navigationBars
+                                        .only(WindowInsetsSides.Bottom)
+                                        .union(WindowInsets.ime.only(WindowInsetsSides.Bottom)),
+                                )
+                                .windowInsetsPadding(
+                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                                )
+                                .padding(
+                                    start = PageGutter,
+                                    end = PageGutter,
+                                    bottom = BottomBarPadding,
+                                ),
+                            horizontalAlignment = Alignment.End,
+                        ) {
+                            // 搜索态 ↔ 常态：叠层交叉淡入淡出（FlClash 式）。搜索层与常态层同时组合，
+                            // 视觉 alpha 由 searchAlpha 立即驱动；搜索层节点保留到键盘滑完（searchExpanded || imeVisible），
+                            // 输入框不在下滑途中销毁 → 焦点/InputConnection 不断 → 键盘有完整下滑动画、不回弹。
+                            val searchAlpha by animateFloatAsState(
+                                targetValue = if (searchExpanded) 1f else 0f,
+                                animationSpec = tween(MotionSwapIn),
+                                label = "blocklistSearchAlpha",
+                            )
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.TopEnd,
+                            ) {
+                                if (!searchExpanded) {
+                                    // 常态层（玻璃胶囊，字母条 + 保存/搜索）。
+                                    Box(modifier = Modifier.graphicsLayer { alpha = 1f - searchAlpha }) {
+                                        Box(
+                                            modifier = Modifier
+                                                .then(if (showIndex) Modifier.fillMaxWidth() else Modifier),
+                                        ) {
+                                            // 装饰背景层：裁切 + 玻璃视觉；内容层不被它裁（气泡需溢出不裁切）。
+                                            Box(
+                                                modifier = Modifier
+                                                    .matchParentSize()
+                                                    .glassCapsuleBackground(hazeState),
+                                            )
+                                            // 内容层：内边距口径同 glassCapsule（TileInnerPadding），内里高 56。
+                                            Row(
+                                                modifier = Modifier
+                                                    .then(if (showIndex) Modifier.fillMaxWidth() else Modifier)
+                                                    .padding(TileInnerPadding)
+                                                    .height(BottomBarHeight),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                if (showIndex) {
+                                                    val activeKey = sections
+                                                        .getOrNull(listState.firstVisibleItemIndex / 2)
+                                                        ?.letter?.toString()
+                                                    IndexBar(
+                                                        entries = barEntries,
+                                                        metrics = null,
+                                                        activeKey = activeKey,
+                                                        side = IndexBarSide.Start,
+                                                        onJump = { entry ->
+                                                            val sectionIndex = sections.indexOfFirst {
+                                                                it.letter.toString() == entry.key
+                                                            }
+                                                            if (sectionIndex >= 0) {
+                                                                listState.requestScrollToItem(sectionIndex * 2)
+                                                            }
+                                                        },
+                                                        orientation = IndexBarOrientation.Horizontal,
+                                                        maxWindow = 5,
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                    Spacer(modifier = Modifier.width(LetterBarCapsuleGap))
+                                                }
+                                                ToolbarNormalContent(
+                                                    onSave = { confirm() },
+                                                    onToggleSearch = { searchExpanded = true },
+                                                )
+                                            }
+                                        }
+                                    }
+                                    // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
+                                    if (searchExpanded || imeVisible) {
+                                        Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .widthIn(max = DockMaxWidth)
-                                                .height(DockCapsuleHeight),
-                                        )
+                                                .graphicsLayer { alpha = searchAlpha },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            LunoCapsuleSearch(
+                                                query = searchQuery,
+                                                onQueryChange = { searchQuery = it },
+                                                placeholder = stringResource(R.string.search_app_hint),
+                                                onCancel = { closeSearch() },
+                                                cancelContentDescription = stringResource(R.string.search_collapse),
+                                                hazeState = hazeState,
+                                                focusRequester = searchFocusRequester,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .widthIn(max = DockMaxWidth)
+                                                    .height(DockCapsuleHeight),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -473,9 +483,7 @@ Column(
                 }
             }
         }
-
     }
-}
 }
 
 /** 常态：保存 + 搜索（均图标按钮，与 AppControlToolbar 同一形态）。 */

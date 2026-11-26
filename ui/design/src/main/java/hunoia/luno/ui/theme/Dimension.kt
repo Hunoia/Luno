@@ -8,14 +8,18 @@ import sv.lib.squircleshape.CornerSmoothing
 
 // Component sizes
 val MarkColorSize = 20.dp
+
 // 设置页调色板预览：色点直径与彩虹条高度。两者都不随字体缩放（纯色块/色条），是固定尺寸语义。
 val PaletteDotSize = 18.dp
 val PalettePreviewHeight = 24.dp
+
 /** 调色板预览里相邻色点的间距。 */
 val PaletteDotSpacing = 4.dp
+
 /** 调色板编辑页的可视化色块边长与圆角条高度。同为固定尺寸色块语义，不随字体缩放。 */
 val PaletteSwatchSize = 48.dp
 val PaletteStripHeight = 32.dp
+
 /**
  * 列表行（`LunoRowBase` 一族：设置行 / 开关行 / 多选行 / 输入行）的最小高。
  *
@@ -26,19 +30,23 @@ val PaletteStripHeight = 32.dp
  * 要真把行调高，改这里：外层下界 > 56 才会压过 M3 的兜底。
  */
 val ListRowMinHeight = 56.dp
+
 /** 滑杆行最小高：与列表行同档，滑杆内容（标题 + 轨道 + 两端提示）不挤。 */
 val SliderRowMinHeight = 56.dp
 val MinInteractiveSize = 48.dp
+
 /**
  * 紧凑命中区下限：密排自绘命中区（月历格、时间表盘刻度、多列网格）与卡片内纯图标工具条共用。
  * 使用前提见 ui-guidelines §1.6（相邻命中区不重叠、边界可辨、存在替代入口）。
  */
 val SubMinInteractiveSize = 36.dp
+
 // 卡片内纯图标工具条的紧凑尺寸：仅在内容空间受挤压时使用（见 ui-guidelines §4.8，36–48dp 档）
 val CompactToolbarHeight = SubMinInteractiveSize
 val CompactControlIconSize = 20.dp
 val RowIconSize = 24.dp
 val BadgeIconSize = 16.dp
+
 /**
  * 面板内应用图标的固定解码上限：请求不随面板拖拽 / 缩放尺寸逐帧变化，
  * 否则 Coil 会每帧重建请求并重新解码，表现就是图标不停闪（§4.6 性能约束）。
@@ -46,8 +54,10 @@ val BadgeIconSize = 16.dp
 val AppIconDecodeSize = 96.dp
 val TopBarPaddingExtra = 8.dp
 val TopBarTitlePadding = 12.dp
+
 /** 波浪进度条高度：小于此值波幅没有空间，只适合平条。 */
 val ProgressBarHeight = 12.dp
+
 /** 页面加载态圆环直径：`LoadingState` 用。按用户要求提到 60dp。 */
 val LoadingIndicatorSize = 60.dp
 
@@ -56,12 +66,15 @@ val PageGutter: Dp get() = UiAppearance.pageGutter
 val ListSpacing: Dp get() = UiAppearance.listSpacing
 val ListItemVerticalPadding = 12.dp
 val CardInnerSpacing = 8.dp
+
 // 滑杆行内容横向内边距：与普通设置行（RowInnerPadding=16dp）对齐，行内容位置一致。
 val SliderInnerPadding = 16.dp
+
 /** 滑杆 thumb 宽度：与 M3 Slider 默认 handle 同宽，拖动映射按轨道净宽（总宽 − thumb）换算。 */
 val SliderThumbWidth = 20.dp
 val ContentBottom = 24.dp
 val SheetListMaxHeight = 420.dp
+
 /**
  * 下拉 / 长按菜单的最大高度：内容超过时菜单内滚动，不为放下更多项而无限加高
  * （ui-guidelines §4.4）。M3 `DropdownMenu` 内置滚动与自身高度上限（按屏幕高推导，
@@ -93,13 +106,17 @@ val CapsuleSmoothing = CornerSmoothing.Small
 // 全部走委托形状：每次 layout 读一次 `UiAppearance`，改设置自动重排，调用点无需传参。
 val SmallShape: Shape = DelegatingShape(ShapeRole.Compact)
 val MediumShape: Shape = DelegatingShape(ShapeRole.CompactMedium)
+
 /** 列表与卡（行 / 组卡 / 分段组 / 输入框 / 空态 / 横幅）。 */
 val LargeShape: Shape = DelegatingShape(ShapeRole.List)
 /** 悬浮操作按钮：与列表分开成族，圆角可单独调。 */
+
 /** 菜单项与 sheet 按钮（48dp 族）。 */
 val MenuShape: Shape = DelegatingShape(ShapeRole.Menu)
+
 /** 紧凑工具条（标注页，48dp 族）。 */
 val ToolbarShape: Shape = DelegatingShape(ShapeRole.Toolbar)
+
 /** 菜单选中块：菜单圆角 − 8dp（同心，§4.1）。 */
 val MenuInnerShape: Shape = DelegatingShape(ShapeRole.MenuInner)
 val ExtraLargeShape: Shape = DelegatingShape(ShapeRole.Sheet)
@@ -114,6 +131,7 @@ val CapsuleShape: Shape = DelegatingShape(ShapeRole.Capsule)
 val BottomBarPadding = 16.dp
 val BottomBarHeight = 56.dp
 val BottomBarIconSize = 30.dp
+
 // 底栏与指示 pill 都用胶囊角色（§2.1.1），半径由 CapsuleShape 按各自高度算出。
 // 主页底栏 Tab 格宽，指示 pill 同宽
 val BottomBarTabWidth = 76.dp
@@ -134,6 +152,7 @@ val SegmentedGap = 2.dp
  * 改缝宽不该连带改徽标高度。
  */
 val BadgeVerticalPadding = 2.dp
+
 // OCR 分词 chip 可见高度；命中区与之同高，行距即 chip 高，分词排版更紧凑。
 val OcrChipMinHeight = 32.dp
 
@@ -185,6 +204,7 @@ val LetterIndexBubbleGap = 4.dp
 val LetterDialRowHeight = 30.dp
 val LetterDialRowItemWidth = 30.dp
 const val LetterDialRowVisibleCount = 5
+
 // 展开态：一大段圆弧（圆心远在屏幕下方），只在屏上露出顶部一段弧；
 // 弧顶相对底栏上线抬高 LetterDialApexRise；弧上总槽位 LetterDialArcVisibleCount，
 // 两端渐隐后清晰可见约 7 个。字母落在弧线内侧（朝圆心），不压在线上。
@@ -194,17 +214,20 @@ val LetterDialArcBandWidth = 18.dp
 val LetterDialLetterInset = 26.dp
 val LetterDialPointerWidth = 14.dp
 val LetterDialPointerHeight = 8.dp
+
 // 拖动灵敏度：按滑动速度分配，慢拖细、快拖粗。
 // 速度在 slow..fast（dp/ms）之间时，增益从 slow 线性升到 fast。
 const val LetterDialDragGainSlow = 0.55f
 const val LetterDialDragGainFast = 1.6f
 const val LetterDialDragSpeedSlow = 0.03f
 const val LetterDialDragSpeedFast = 0.5f
+
 // 贴边自动滚：左右各 30% 屏宽为触发带；带内越靠边、滑得越快则越快，
 // 满速 0.42 字母/帧 ≈ 25 字母/秒；停住时降到 floor 倍底速，仍持续滚。
 const val LetterDialEdgeBandFraction = 0.30f
 const val LetterDialEdgeSpeedMax = 0.42f
 const val LetterDialEdgeSpeedFloor = 0.4f
+
 // 列表自身滚动（拖 / fling）收起拨盘；拨盘刚跳转后的短暂 scroll-in-progress 不算。
 const val LetterDialCollapseGraceMillis = 200L
 
@@ -223,12 +246,16 @@ val PillPaddingVertical = 6.dp
 val PillAlpha = 0.35f
 
 // 按压缩放反馈（全站统一，替代 ripple；见 ui-guidelines §5.3）
+
 /** 大目标（行 / 卡 / 键）的按压缩放幅度。 */
 val PressScaleLarge = 0.96f
+
 /** 紧凑目标（图标按钮 / 圆点 / chip）的按压缩放幅度。 */
 val PressScaleCompact = 0.90f
+
 /** 紧凑目标的判据：最小边不超过它的可点区域按 compact 档缩。 */
 val PressScaleCompactThresholdDp = MinInteractiveSize
+
 /** 按压缩放防抖：这段时间内松手不缩（列表快速滑动不闪缩）。 */
 const val PressFeedbackDebounceMillis = 80L
 
@@ -236,22 +263,29 @@ const val PressFeedbackDebounceMillis = 80L
 val DragThresholdPx = 32f
 
 // 非档位类动效 / 编排延迟（不参与应用档位，见 Motion.kt）
+
 /** 内容级反馈（行底色、选中态透明度等）的短过渡。 */
 const val MotionSelection = 150
+
 /** 页面内内容互换的进场。 */
 const val MotionContentIn = 200
+
 /** 页面内内容互换的退场。 */
 const val MotionContentOut = 150
+
 /**
  * 进场等键盘真正出现的兜底上限（ms）：只有等到它才撑掉窗口的 `SOFT_INPUT_STATE_ALWAYS_VISIBLE`，
  * 状态位不能无限留着（留着会在窗口再次获焦点时自己弹键盘）。
  */
 const val ImeBootstrapTimeoutMs = 600L
+
 /** 弹层遮罩不透明度（`scrim` role）：遮罩自己画 + 跟退场动画一起淡出，不用窗口 dim。 */
 const val DialogScrimAlpha = 0.22f
 const val MotionNavTransition = 400
+
 /** 指针光标跟随触点的平滑（属于跟手，不参与档位）。 */
 const val MotionPointerFollow = 45
+
 /** 指针光标点击涟漪（点击反馈，不参与档位）。 */
 const val MotionRipple = 300
 
@@ -271,9 +305,11 @@ val ElevationSmall = 3.dp
 
 // Color picker canvas geometry
 val CanvasThumbRadius = 10.dp
+
 /** 画布拖拽把手的热区半径（大于可视半径，手指好命中；角度盘与取色器共用）。 */
 val CanvasHitRadius = 26.dp
 val CanvasStrokeWidth = 2.dp
+
 /** 透明度/明度滑块的触达高度（轨道可视高度更小，整行是热区）。 */
 val HueBarTouchHeight = 32.dp
 
@@ -298,13 +334,16 @@ const val MotionStatusIn = 220
 const val MotionStatusOut = 140
 const val MotionCellIn = 120
 const val MotionCellOut = 100
+
 /** 面板出现 / 收口的位移距离（dp）：面板走位移而不是整层淡入淡出（ui-guidelines §3「面板」）。 */
 val PanelAppearSlide = 16.dp
+
 /**
  * 面板进退场的缩放起止档：进场 0.25→1，退场 1→0.25；缩放锚点落在触发点，缩放为主、位移为辅
  * （ui-guidelines §5.1）。网格面板 / 快捷启动 / 动作面板共用 `Modifier.panelAppear`，只此一份。
  */
 const val PanelAppearScale = 0.25f
+
 /**
  * 面板进退场 alpha 的收口尾段比例：进度其余部分保持不透明，alpha 只在尾段收掉。
  * 退场以缩放 / 位移为主体，alpha 仅用来避免移窗时的硬切（ui-guidelines §5.1）：
@@ -312,6 +351,7 @@ const val PanelAppearScale = 0.25f
  * 末 30%（标准档 60ms）边缩边淡。取 0.15 时只剩 30ms（~2 帧），真机上看起来就是硬切。
  */
 const val PanelFadeTailFraction = 0.3f
+
 /** 双击确认窗口（ms）：面板内置习惯打卡 / 待办完成的倒计时时长，不随系统动画缩放改变。 */
 const val MotionConfirmCountdown = 1200
 

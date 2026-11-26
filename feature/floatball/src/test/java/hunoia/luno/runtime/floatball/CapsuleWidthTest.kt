@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 class CapsuleWidthTest {
 
     private val density = 3.4f
-    private val centerMargin = 16 * density.roundToInt()  // 中侧余量 = 辉光出血（不撑横滑橡皮筋）
+    private val centerMargin = 16 * density.roundToInt() // 中侧余量 = 辉光出血（不撑横滑橡皮筋）
     private val edgeInset = CapsuleWidths.edgeInsetPx(density)
     private val notifAbsCap = 250 * density.roundToInt()
     private val resultAbsCap = 180 * density.roundToInt()

@@ -4,15 +4,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ClipFloatSettingsTest {
-
     @Test
     fun `coercion clamps size and placement`() {
-        val out = ClipFloatSettings(
-            widthDp = 9f,
-            heightDp = 5000f,
-            portrait = ClipFloatPlacement(x = -1f, y = 2f),
-            landscape = ClipFloatPlacement(x = 0.4f, y = 0.6f),
-        ).coerced()
+        val out =
+            ClipFloatSettings(
+                widthDp = 9f,
+                heightDp = 5000f,
+                portrait = ClipFloatPlacement(x = -1f, y = 2f),
+                landscape = ClipFloatPlacement(x = 0.4f, y = 0.6f),
+            ).coerced()
 
         assertEquals(ClipFloatWidthRange.start, out.widthDp, 0f)
         assertEquals(ClipFloatHeightRange.endInclusive, out.heightDp, 0f)
@@ -33,9 +33,10 @@ class ClipFloatSettingsTest {
         val settings = ClipFloatSettings()
         val portrait = ClipFloatPlacement(0.1f, 0.2f)
         val landscape = ClipFloatPlacement(0.7f, 0.8f, ClipFloatPeekRight)
-        val updated = settings
-            .withPlacement(landscape = false, placement = portrait)
-            .withPlacement(landscape = true, placement = landscape)
+        val updated =
+            settings
+                .withPlacement(landscape = false, placement = portrait)
+                .withPlacement(landscape = true, placement = landscape)
 
         assertEquals(portrait, updated.placement(landscape = false))
         assertEquals(landscape, updated.placement(landscape = true))

@@ -1,5 +1,6 @@
 package hunoia.luno.picker
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.SubGesture
@@ -8,7 +9,6 @@ import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.action.model.Action
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

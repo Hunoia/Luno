@@ -54,12 +54,11 @@ class AnnotateOpsFeatureTest {
 
     // ---- raiseElement / duplicateElement（P2c 图层调整 + 复制） ----
 
-    private fun stateOf(vararg ids: Long): AnnotateState =
-        AnnotateState.of(1000, 1000).copy(
-            elements = ids.map { id ->
-                ShapeElement(id, Pt(0f, 0f), Pt(100f, 100f), 0xFF000000, 4f, ElementKind.RECT)
-            },
-        )
+    private fun stateOf(vararg ids: Long): AnnotateState = AnnotateState.of(1000, 1000).copy(
+        elements = ids.map { id ->
+            ShapeElement(id, Pt(0f, 0f), Pt(100f, 100f), 0xFF000000, 4f, ElementKind.RECT)
+        },
+    )
 
     @Test
     fun `raise moves element up one layer and to top`() {
@@ -144,8 +143,7 @@ class AnnotateOpsFeatureTest {
             as android.graphics.Bitmap
     }
 
-    private fun stickerForTest(rect: PxRect): StickerElement =
-        StickerElement(1, rect = rect, bitmap = fakeBitmap())
+    private fun stickerForTest(rect: PxRect): StickerElement = StickerElement(1, rect = rect, bitmap = fakeBitmap())
 
     @Test
     fun `sticker bounds hit translate and uniform scale`() {

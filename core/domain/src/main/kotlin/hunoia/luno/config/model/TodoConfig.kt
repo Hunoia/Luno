@@ -17,8 +17,7 @@ private const val DayMillis = 86_400_000L
  * 保留天数收敛到允许范围：[withDoneRetentionDays] 写入与 [TodoConfig.pruneDone] /
  * [TodoConfig.countPrunable] 读取共用这一份，避免「存进去的档位」与「按档裁剪」两套口径。
  */
-fun normalizeDoneRetentionDays(days: Int): Int =
-    days.coerceIn(TodoDoneRetentionMinDays, TodoDoneRetentionMaxDays)
+fun normalizeDoneRetentionDays(days: Int): Int = days.coerceIn(TodoDoneRetentionMinDays, TodoDoneRetentionMaxDays)
 
 /**
  * 一个代办。一次性任务：只有文字 + 完成标记（无 streak / interval / 历史点阵）。
@@ -68,11 +67,9 @@ data class TodoConfig(
 
     val doneCount: Int get() = todos.count { it.done }
 
-    fun withReminderSnoozeMinutes(minutes: Int): TodoConfig =
-        copy(reminderSnoozeMinutes = minutes.coerceIn(TodoMinSnoozeMinutes, TodoMaxSnoozeMinutes))
+    fun withReminderSnoozeMinutes(minutes: Int): TodoConfig = copy(reminderSnoozeMinutes = minutes.coerceIn(TodoMinSnoozeMinutes, TodoMaxSnoozeMinutes))
 
-    fun withDoneRetentionDays(days: Int): TodoConfig =
-        copy(doneRetentionDays = normalizeDoneRetentionDays(days))
+    fun withDoneRetentionDays(days: Int): TodoConfig = copy(doneRetentionDays = normalizeDoneRetentionDays(days))
 
     /** 清空全部已完成代办（保留未完成）。 */
     fun clearDone(): TodoConfig = copy(todos = todos.filterNot { it.done })
@@ -81,11 +78,9 @@ data class TodoConfig(
 
     fun addTodo(todo: TodoItem): TodoConfig = copy(todos = todos + todo)
 
-    fun updateTodo(todo: TodoItem): TodoConfig =
-        copy(todos = todos.map { if (it.id == todo.id) todo else it })
+    fun updateTodo(todo: TodoItem): TodoConfig = copy(todos = todos.map { if (it.id == todo.id) todo else it })
 
-    fun deleteTodo(todoId: String): TodoConfig =
-        copy(todos = todos.filterNot { it.id == todoId })
+    fun deleteTodo(todoId: String): TodoConfig = copy(todos = todos.filterNot { it.id == todoId })
 
     /**
      * 切换完成态：done=true 记录完成时刻（供自动清理），取消完成清空 completedAt。
@@ -109,8 +104,7 @@ data class TodoConfig(
      * 按 [retentionDays] 会被裁掉的已完成条数（设置页「将删除 N 项」的预览）。
      * 与 [pruneDone] 共用同一判定，预览数字与真正落盘结果不会分叉。
      */
-    fun countPrunable(nowMillis: Long, retentionDays: Int): Int =
-        todos.count { isPrunable(it, nowMillis, retentionDays) }
+    fun countPrunable(nowMillis: Long, retentionDays: Int): Int = todos.count { isPrunable(it, nowMillis, retentionDays) }
 
     /**
      * 惰性裁剪：移除完成超 `now − retentionDays` 天的代办。无变化原样返回（避免无意义写盘）。

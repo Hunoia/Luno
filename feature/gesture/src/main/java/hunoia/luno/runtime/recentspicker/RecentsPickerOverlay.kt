@@ -18,11 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import hunoia.luno.action.model.RecentsPickerLayout
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.core.Events
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.core.domain.AppLaunchAction
 import hunoia.luno.core.domain.DispatchOrigin
@@ -32,8 +32,8 @@ import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.SideGestureTheme
-import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import hunoia.luno.core.LunoLog as Log
 
 /** 滚轮窗口与屏幕边缘的最小间距：触点贴边时仍留出呼吸空间，不顶到物理边缘。 */
 private val RecentsPickerScreenMargin = 12.dp
@@ -75,11 +75,13 @@ object RecentsPickerOverlay : OverlayPanelHost(
         val current = view
         val windowReady = when {
             current == null -> attach()
+
             !attached -> {
                 wm.safeAddView(current, layoutParamsFor()).also { ok ->
                     if (ok) correctWindowOrigin(current)
                 }
             }
+
             else -> {
                 restore()
                 true

@@ -1,9 +1,9 @@
 package hunoia.luno.runtime.overlay
 
-import hunoia.luno.core.LunoLog as Log
 import android.view.View
 import android.view.WindowManager
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 悬浮窗窗口操作的安全封装（Surface 基础设施）。
@@ -34,5 +34,4 @@ fun WindowManager.safeUpdateViewLayout(view: View, params: WindowManager.LayoutP
  * 逐帧改窗口 LP 会走一次 WindowManager 跨进程调用（拖动跟手、悬浮窗移位都是每帧一次）；
  * 调用方在改动前后各取一次快照，字段全等就跳过。Surface 之间统一用这一份，不各自私藏。
  */
-fun WindowManager.LayoutParams.changeSnapshot(): IntArray =
-    intArrayOf(flags, width, height, x, y)
+fun WindowManager.LayoutParams.changeSnapshot(): IntArray = intArrayOf(flags, width, height, x, y)

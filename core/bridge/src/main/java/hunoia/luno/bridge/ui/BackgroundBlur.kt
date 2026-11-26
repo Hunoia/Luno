@@ -2,9 +2,9 @@ package hunoia.luno.bridge.ui
 
 import android.graphics.drawable.Drawable
 import android.view.View
-import hunoia.luno.core.LunoLog as Log
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.lang.reflect.Method
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 区域背景模糊（Android 12+ 的 `BackgroundBlurDrawable`）。
@@ -16,7 +16,6 @@ import java.lang.reflect.Method
  * 销毁时 detach。drawable 只模糊该 View 的 bounds（带圆角），不影响窗口其它区域。
  */
 object BackgroundBlur {
-
     private const val TAG = "BackgroundBlur"
 
     @Volatile
@@ -37,14 +36,15 @@ object BackgroundBlur {
         if (exemptionState == -1) return false
         synchronized(this) {
             if (exemptionState != 0) return exemptionState == 1
-            val ok = runCatching {
-                HiddenApiBypass.addHiddenApiExemptions(
-                    "Landroid/view/ViewRootImpl",
-                    "Lcom/android/internal/graphics/drawable/BackgroundBlurDrawable",
-                )
-            }.onFailure {
-                Log.w(TAG, "hidden api exemption failed: ${it.message}")
-            }.getOrDefault(false)
+            val ok =
+                runCatching {
+                    HiddenApiBypass.addHiddenApiExemptions(
+                        "Landroid/view/ViewRootImpl",
+                        "Lcom/android/internal/graphics/drawable/BackgroundBlurDrawable",
+                    )
+                }.onFailure {
+                    Log.w(TAG, "hidden api exemption failed: ${it.message}")
+                }.getOrDefault(false)
             exemptionState = if (ok) 1 else -1
             if (!ok) Log.w(TAG, "hidden api exemption rejected, region blur disabled")
             return ok
@@ -66,49 +66,58 @@ object BackgroundBlur {
         val root = runCatching { getViewRootImpl?.invoke(view) }.getOrNull() ?: return null
 
         return runCatching {
-            val create = root.javaClass
-                .getDeclaredMethod("createBackgroundBlurDrawable")
-                .apply { isAccessible = true }
+            val create =
+                root.javaClass
+                    .getDeclaredMethod("createBackgroundBlurDrawable")
+                    .apply { isAccessible = true }
             val drawable = create.invoke(root) as? Drawable ?: return@runCatching null
             val cls = drawable.javaClass
-            val radiusSetter = cls
-                .getDeclaredMethod("setBlurRadius", Integer.TYPE)
-                .apply { isAccessible = true }
-            val corner4 = runCatching {
-                cls.getDeclaredMethod(
-                    "setCornerRadius",
-                    java.lang.Float.TYPE,
-                    java.lang.Float.TYPE,
-                    java.lang.Float.TYPE,
-                    java.lang.Float.TYPE,
-                ).apply { isAccessible = true }
-            }.getOrNull()
-            val corner1 = if (corner4 == null) {
+            val radiusSetter =
+                cls
+                    .getDeclaredMethod("setBlurRadius", Integer.TYPE)
+                    .apply { isAccessible = true }
+            val corner4 =
                 runCatching {
-                    cls.getDeclaredMethod(
-                        "setCornerRadius",
-                        java.lang.Float.TYPE,
-                    ).apply { isAccessible = true }
+                    cls
+                        .getDeclaredMethod(
+                            "setCornerRadius",
+                            java.lang.Float.TYPE,
+                            java.lang.Float.TYPE,
+                            java.lang.Float.TYPE,
+                            java.lang.Float.TYPE,
+                        ).apply { isAccessible = true }
                 }.getOrNull()
-            } else {
-                null
-            }
-            val colorSetter = runCatching {
-                cls.getDeclaredMethod("setColor", Integer.TYPE).apply { isAccessible = true }
-            }.getOrNull()
-            val updatePath = runCatching {
-                cls.getDeclaredMethod("updatePath").apply { isAccessible = true }
-            }.getOrNull()
+            val corner1 =
+                if (corner4 == null) {
+                    runCatching {
+                        cls
+                            .getDeclaredMethod(
+                                "setCornerRadius",
+                                java.lang.Float.TYPE,
+                            ).apply { isAccessible = true }
+                    }.getOrNull()
+                } else {
+                    null
+                }
+            val colorSetter =
+                runCatching {
+                    cls.getDeclaredMethod("setColor", Integer.TYPE).apply { isAccessible = true }
+                }.getOrNull()
+            val updatePath =
+                runCatching {
+                    cls.getDeclaredMethod("updatePath").apply { isAccessible = true }
+                }.getOrNull()
 
-            val handle = BackgroundBlurHandle(
-                view = view,
-                drawable = drawable,
-                radiusSetter = radiusSetter,
-                cornerSetter = corner4 ?: corner1,
-                cornerArity = if (corner4 != null) 4 else 1,
-                colorSetter = colorSetter,
-                updatePath = updatePath,
-            )
+            val handle =
+                BackgroundBlurHandle(
+                    view = view,
+                    drawable = drawable,
+                    radiusSetter = radiusSetter,
+                    cornerSetter = corner4 ?: corner1,
+                    cornerArity = if (corner4 != null) 4 else 1,
+                    colorSetter = colorSetter,
+                    updatePath = updatePath,
+                )
             view.background = drawable
             drawable.setVisible(true, false)
             handle.update(radiusPx, cornerRadiusPx, tint)
@@ -132,7 +141,11 @@ class BackgroundBlurHandle internal constructor(
 ) {
     private var detached = false
 
-    fun update(radiusPx: Int, cornerRadiusPx: Float, tint: Int) {
+    fun update(
+        radiusPx: Int,
+        cornerRadiusPx: Float,
+        tint: Int,
+    ) {
         if (detached) return
         val w = view.width
         val h = view.height
@@ -141,14 +154,19 @@ class BackgroundBlurHandle internal constructor(
             drawable.setBounds(0, 0, w, h)
             radiusSetter.invoke(drawable, radiusPx.coerceAtLeast(0))
             when (cornerArity) {
-                4 -> cornerSetter?.invoke(
-                    drawable,
-                    cornerRadiusPx,
-                    cornerRadiusPx,
-                    cornerRadiusPx,
-                    cornerRadiusPx,
-                )
-                1 -> cornerSetter?.invoke(drawable, cornerRadiusPx)
+                4 -> {
+                    cornerSetter?.invoke(
+                        drawable,
+                        cornerRadiusPx,
+                        cornerRadiusPx,
+                        cornerRadiusPx,
+                        cornerRadiusPx,
+                    )
+                }
+
+                1 -> {
+                    cornerSetter?.invoke(drawable, cornerRadiusPx)
+                }
             }
             colorSetter?.invoke(drawable, tint)
             updatePath?.invoke(drawable)

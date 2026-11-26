@@ -31,12 +31,11 @@ fun pointerFollowPosition(
 }
 
 /** 有触点且开启跟随时落 [pointerFollowPosition]，否则退回配置的初始位置。 */
-fun pointerStartPosition(settings: GestureSettings.Pointer, trigger: Offset?): Offset =
-    if (settings.followTrigger && trigger != null && trigger.x.isFinite() && trigger.y.isFinite()) {
-        pointerFollowPosition(trigger, settings)
-    } else {
-        pointerInitialPosition(settings)
-    }
+fun pointerStartPosition(settings: GestureSettings.Pointer, trigger: Offset?): Offset = if (settings.followTrigger && trigger != null && trigger.x.isFinite() && trigger.y.isFinite()) {
+    pointerFollowPosition(trigger, settings)
+} else {
+    pointerInitialPosition(settings)
+}
 
 /**
  * 指针移动映射：低速精修、高速快移（precisionFactor），叠加灵敏度与加速曲线。
@@ -55,7 +54,7 @@ fun movePointerCursor(
         Offset(
             x = position.x + dragAmount.x * settings.sensitivityX * precisionFactor * factor,
             y = position.y + dragAmount.y * settings.sensitivityY * precisionFactor * factor,
-        )
+        ),
     )
 }
 

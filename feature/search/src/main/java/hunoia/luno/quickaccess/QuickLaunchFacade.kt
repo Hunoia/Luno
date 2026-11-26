@@ -2,28 +2,28 @@ package hunoia.luno.quickaccess
 
 import android.content.Context
 import coil3.request.ImageRequest
-import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.bridge.launcher.DynamicShortcuts
+import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.bridge.launcher.ShortcutQuery
+import hunoia.luno.bridge.launcher.toShortcutInfo
 import hunoia.luno.bridge.system.PackageChangeReceiver
+import hunoia.luno.config.DynamicShortcutRefsStore
+import hunoia.luno.config.model.MiniWindowSettings
+import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.quickaccess.launch.Launcher
+import hunoia.luno.quickaccess.launch.QuickAppLaunch
+import hunoia.luno.quickaccess.query.ActivityOption
 import hunoia.luno.quickaccess.query.AppCatalog
 import hunoia.luno.quickaccess.query.AppListRepository
 import hunoia.luno.quickaccess.query.AppQuery
 import hunoia.luno.quickaccess.query.DisabledAppQuery
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
-import hunoia.luno.bridge.launcher.ShortcutQuery
-import hunoia.luno.bridge.launcher.toShortcutInfo
-import hunoia.luno.quickaccess.query.LauncherIconQuery
-import hunoia.luno.quickaccess.launch.Launcher
-import hunoia.luno.quickaccess.launch.QuickAppLaunch
-import hunoia.luno.config.model.MiniWindowSettings
-import hunoia.luno.config.DynamicShortcutRefsStore
-import hunoia.luno.quickaccess.query.ActivityOption
 import hunoia.luno.quickaccess.query.LauncherAppOption
 import hunoia.luno.quickaccess.query.LauncherEnvironment
+import hunoia.luno.quickaccess.query.LauncherIconQuery
 import hunoia.luno.quickaccess.query.OpenAppOrUrlQuery
+import hunoia.luno.quickaccess.query.SystemAppsVisibility
 import kotlinx.coroutines.CoroutineScope
-import hunoia.luno.core.LOG_TAG
 
 object QuickLaunchFacade {
 
@@ -55,11 +55,9 @@ object QuickLaunchFacade {
         PackageChangeReceiver.notifyLocalPackageChanged(context)
     }
 
-    fun queryShortcutActivities(context: Context, allowRepeatPackage: Boolean = true): List<LauncherInfo> =
-        AppQuery.queryCreateShortcutActivities(context, allowRepeatPackage)
+    fun queryShortcutActivities(context: Context, allowRepeatPackage: Boolean = true): List<LauncherInfo> = AppQuery.queryCreateShortcutActivities(context, allowRepeatPackage)
 
-    fun queryShortcuts(context: Context): List<LauncherInfo> =
-        ShortcutQuery.getAllAppsWithShortcut(context)
+    fun queryShortcuts(context: Context): List<LauncherInfo> = ShortcutQuery.getAllAppsWithShortcut(context)
 
     /**
      * 静态 XML 快捷方式 + 已导入的动态快捷方式，按包名合并成选择器/搜索使用的同一形态。
@@ -123,8 +121,7 @@ object QuickLaunchFacade {
         return merged
     }
 
-    fun resolveShortcutIconResourceId(context: Context, iconResource: android.content.Intent.ShortcutIconResource): Int =
-        LauncherIconQuery.resolveShortcutIconResourceId(context, iconResource)
+    fun resolveShortcutIconResourceId(context: Context, iconResource: android.content.Intent.ShortcutIconResource): Int = LauncherIconQuery.resolveShortcutIconResourceId(context, iconResource)
 
     /**
      * 面板图标的 Coil 请求。图标不自己缓存：`AppIconFetcher` 把原生 Drawable 缩到 [sizePx] 后交给
@@ -144,19 +141,16 @@ object QuickLaunchFacade {
         userId,
     )
 
-    fun queryLauncherAppOptions(context: Context): List<LauncherAppOption> =
-        OpenAppOrUrlQuery.queryLauncherApps(context)
+    fun queryLauncherAppOptions(context: Context): List<LauncherAppOption> = OpenAppOrUrlQuery.queryLauncherApps(context)
 
     fun queryActivityOptions(
         context: Context,
         packageName: String,
         selectedActivityClassName: String,
-        launcherClassName: String?
-    ): List<ActivityOption> =
-        OpenAppOrUrlQuery.queryActivityOptions(context, packageName, selectedActivityClassName, launcherClassName)
+        launcherClassName: String?,
+    ): List<ActivityOption> = OpenAppOrUrlQuery.queryActivityOptions(context, packageName, selectedActivityClassName, launcherClassName)
 
-    fun formatActivityOptionText(option: ActivityOption, packageName: String): String =
-        OpenAppOrUrlQuery.formatActivityOptionText(option, packageName)
+    fun formatActivityOptionText(option: ActivityOption, packageName: String): String = OpenAppOrUrlQuery.formatActivityOptionText(option, packageName)
 
     fun launchApp(
         context: Context,
@@ -176,9 +170,12 @@ object QuickLaunchFacade {
             isDisabled = isDisabled,
             miniWindow = miniWindow,
             requestEnableDisabledPackage = requestEnableDisabledPackage ?: { _, callback -> callback(true) },
-            log = log ?: { message -> hunoia.luno.core.LunoLog.i(LOG_TAG, message); Unit },
+            log = log ?: { message ->
+                hunoia.luno.core.LunoLog.i(LOG_TAG, message)
+                Unit
+            },
             onLaunch = onLaunch ?: { _, _ -> true },
-            onLaunched = onLaunched ?: {}
+            onLaunched = onLaunched ?: {},
         )
     }
 
@@ -206,6 +203,5 @@ object QuickLaunchFacade {
         )
     }
 
-    fun isLauncherPackage(context: Context, packageName: String): Boolean =
-        LauncherEnvironment.isLauncherPackage(context, packageName)
+    fun isLauncherPackage(context: Context, packageName: String): Boolean = LauncherEnvironment.isLauncherPackage(context, packageName)
 }

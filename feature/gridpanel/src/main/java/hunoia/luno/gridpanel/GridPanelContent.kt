@@ -1,7 +1,6 @@
 package hunoia.luno.gridpanel
 
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -34,23 +33,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.gridpanel.ui.PanelDockAnchor
-import hunoia.luno.gridpanel.ui.PanelDockGap
-import hunoia.luno.gridpanel.ui.PanelDockHeight
-import hunoia.luno.gridpanel.ui.PanelDockLayer
-import hunoia.luno.gridpanel.ui.PanelDockPadding
-import hunoia.luno.gridpanel.ui.PanelDockSession
-import hunoia.luno.gridpanel.ui.PanelDockTabMaxWidth
-import hunoia.luno.gridpanel.ui.PanelDockTabMinWidth
-import hunoia.luno.gridpanel.R
-import hunoia.luno.ui.component.panel.awaitPanelExitFrame
-import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.core.domain.gridPanelId
-import hunoia.luno.core.domain.withoutVariantKey
+import hunoia.luno.bridge.ui.hapticLongPress
+import hunoia.luno.bridge.ui.hapticMove
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.bridge.ui.systemBarsSafeArea
 import hunoia.luno.bridge.ui.windowManager
-import hunoia.luno.config.model.coerced
 import hunoia.luno.config.model.EditRowExtra
 import hunoia.luno.config.model.GridCell
 import hunoia.luno.config.model.GridPanel
@@ -60,33 +47,45 @@ import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.config.model.GridPanelItemLayout
 import hunoia.luno.config.model.GridPanelOrientation
 import hunoia.luno.config.model.PanelAppearance
+import hunoia.luno.config.model.coerced
 import hunoia.luno.config.model.withOrientation
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.gridPanelId
+import hunoia.luno.core.domain.withoutVariantKey
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.core.GridPanelState
 import hunoia.luno.gridpanel.geometry.GridMetrics
-import hunoia.luno.gridpanel.geometry.ResizeCorner
 import hunoia.luno.gridpanel.geometry.GridPadding
 import hunoia.luno.gridpanel.geometry.IndicatorHeight
+import hunoia.luno.gridpanel.geometry.ResizeCorner
 import hunoia.luno.gridpanel.geometry.gapFor
 import hunoia.luno.gridpanel.geometry.gridPanelCardHeight
 import hunoia.luno.gridpanel.geometry.keepCardHeightFraction
 import hunoia.luno.gridpanel.geometry.loopAnchorIndex
+import hunoia.luno.gridpanel.geometry.planGridResize
 import hunoia.luno.gridpanel.geometry.rememberCardCornerPx
 import hunoia.luno.gridpanel.geometry.rememberGridMetrics
-import hunoia.luno.gridpanel.geometry.planGridResize
 import hunoia.luno.gridpanel.geometry.resolvePanelDockPlacement
 import hunoia.luno.gridpanel.geometry.resolvePanelResize
-import hunoia.luno.ui.theme.panelSpec
-import hunoia.luno.ui.theme.tween
 import hunoia.luno.gridpanel.ui.GridItemActions
+import hunoia.luno.gridpanel.ui.PanelDockAnchor
+import hunoia.luno.gridpanel.ui.PanelDockGap
+import hunoia.luno.gridpanel.ui.PanelDockHeight
+import hunoia.luno.gridpanel.ui.PanelDockLayer
+import hunoia.luno.gridpanel.ui.PanelDockPadding
+import hunoia.luno.gridpanel.ui.PanelDockSession
+import hunoia.luno.gridpanel.ui.PanelDockTabMaxWidth
+import hunoia.luno.gridpanel.ui.PanelDockTabMinWidth
 import hunoia.luno.gridpanel.widget.WidgetGoneListener
 import hunoia.luno.gridpanel.widget.addWidgetGoneListener
 import hunoia.luno.gridpanel.widget.removeWidgetGoneListener
-import hunoia.luno.bridge.ui.hapticLongPress
-import hunoia.luno.bridge.ui.hapticMove
+import hunoia.luno.ui.component.panel.awaitPanelExitFrame
+import hunoia.luno.ui.theme.panelSpec
+import hunoia.luno.ui.theme.tween
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
-
+import hunoia.luno.core.LunoLog as Log
 
 /** 点空白退出编辑后，这段时间内的项点按不执行（防连点误触）。 */
 private const val ExitEditTapGuardMillis = 150L
@@ -249,6 +248,7 @@ fun GridPanelRoot(
             .filter { it >= 0 }
             .minBy { abs(it - cur) }
     }
+
     // 退出编辑态：只翻 editMode，映射收缩交给上面的 LaunchedEffect 按当前 pageCount
     // 收尾（配置回流前会沿用上次有效页数，避免把新页误判成虚页）。不能在这里按本地
     // pageCount 预 snap：刚在虚页落项时配置回流有延迟，会把「已建的新页」误 snap 回
@@ -325,11 +325,13 @@ fun GridPanelRoot(
     // 否则每切一次卡和底栏都会重新对齐一次。
     // 但「拖缩放手柄」是用户主动改当前卡：这里必须读本地预览 geo，否则宽度被冻结值
     // 挡住，拖拽只移动位置（配合 positionOverride）而尺寸要等落盘重进才变。
-    val cardFraction = (if (panelResizeCorner != null) {
-        geo.cardWidthFraction
-    } else {
-        activeDockSession?.cardWidthFraction ?: geo.cardWidthFraction
-    })
+    val cardFraction = (
+        if (panelResizeCorner != null) {
+            geo.cardWidthFraction
+        } else {
+            activeDockSession?.cardWidthFraction ?: geo.cardWidthFraction
+        }
+        )
         .coerceIn(
             GridPanelDefaults.MinCardWidthFraction,
             GridPanelDefaults.MaxCardWidthFraction,
@@ -434,7 +436,9 @@ fun GridPanelRoot(
     // resolvePanelResize 已经自己减了 insetsBottom，这里只补底栏占掉的那一段。
     val resizeBottomReservePx = when {
         dockEntries.isEmpty() -> 0f
+
         activeDockSession == null -> dockStaticReservePx
+
         else -> (renderScreenH - activeDockSession.placement.topY + dockGapPx - insetsBottom)
             .coerceAtLeast(0f)
     }
@@ -508,7 +512,9 @@ fun GridPanelRoot(
     // 尾行），每页在其上按自身占用上撑。
     val editExtraRows = if (editMode) EditRowExtra else 0
     val metrics = rememberGridMetrics(
-        columns, cardFraction, heightFraction,
+        columns,
+        cardFraction,
+        heightFraction,
         0,
         extraRows = editExtraRows,
         reservedBottomPx = reservedBottomPx,
@@ -534,7 +540,6 @@ fun GridPanelRoot(
     val topGapPx = with(density) { placement.topGapDp.dp.toPx() }
     val bottomGapPx = with(density) { placement.bottomGapDp.dp.toPx() }
     val cornerPx = rememberCardCornerPx(placement.sideMarginDp)
-
 
     // 底栏冻结：只在「第一次拿到卡片实际尺寸」与「用户拖缩放手柄期间」重算。
     // 第一次算完之后就钉住 —— 切换面板不重算（那是「底栏不动」的口径），
@@ -740,11 +745,20 @@ fun GridPanelRoot(
     LaunchedEffect(state) {
         onRegisterBackHandler?.invoke {
             when (panelBackAction(state.draggingId, state.resizingId, editState.value)) {
-                PanelBackAction.CancelDrag -> { state.cancelDrag(); true }
+                PanelBackAction.CancelDrag -> {
+                    state.cancelDrag()
+                    true
+                }
 
-                PanelBackAction.CancelResize -> { state.cancelResize(); true }
+                PanelBackAction.CancelResize -> {
+                    state.cancelResize()
+                    true
+                }
 
-                PanelBackAction.ExitEdit -> { exitEditMode(); true }
+                PanelBackAction.ExitEdit -> {
+                    exitEditMode()
+                    true
+                }
 
                 PanelBackAction.Close -> false
             }
@@ -765,6 +779,7 @@ fun GridPanelRoot(
     val dockBounds = remember { mutableStateOf<Rect?>(null) }
     // 面板 id 也走 rememberUpdatedState：手势节点只装一次，日志要打当前面板而不是首帧那块。
     val currentPanelId by rememberUpdatedState(panel.id)
+
     // 点按 / 长按的动作必须在**每次重组**时刷新：手势节点只装一次，动作走这里取当前值。
     // 注意：分支判断必须**现读** `editState.value`，不能用组合期的 `editMode` 快照。
     // 手势闭包可能来自更早的组合（切换面板后旧节点仍在跑），它的 `editMode` 快照是旧的
@@ -811,143 +826,145 @@ fun GridPanelRoot(
         androidx.compose.runtime.CompositionLocalProvider(
             LocalGridPanelAnchor provides (anchorX to anchorY),
         ) {
-        GridPanelCard(
-            panelId = panel.id,
-            editMode = editMode,
-            pageCount = pageCount,
-            showIndicator = singleContent == null && (pageCount > 1 || editMode),
-            mappingPages = mappingPages,
-            placement = placement,
-            cornerPx = cornerPx,
-            pagerState = pagerState,
-            metrics = metrics,
-            metricsForPage = metricsForPage,
-            anchorX = anchorX,
-            anchorY = anchorY,
-            insetsTop = insetsTop,
-            insetsBottom = insetsBottom,
-            appearance = appearance.value,
-            hiddenForDrag = dragGhost?.chromeHidden == true,
-            cardAlpha = cardAlpha,
-            blurRadiusPx = blurRadiusPx,
-            state = state,
-            itemActions = { pageIndex ->
-                GridItemActions(
-                    onTap = { item, center ->
-                        if (!editMode && !closing &&
-                            SystemClock.elapsedRealtime() >= suppressItemTapUntil
-                        ) {
-                            // 动作在 Kind.Action.items 里（面板项只进不出）；
-                            // 小部件项没有可执行动作，点击由 provider 自己处理。
-                            // 「无」占位项：什么都不做（也不能关面板，否则等于点一下就没了）。
-                            val action = (item.kind as? GridPanelItem.Kind.Action)
-                                ?.items
-                                ?.firstOrNull()
-                            if (action != null && action.typeId != hunoia.luno.action.model.Action.NONE_TYPE_ID) {
-                                execute(action.withoutVariantKey(), center.x, center.y)
-                            }
-                        }
-                    },
-                    onDelete = { item ->
-                        // 删除后由 PanelResources.cleanup() 统一回收 widget id 和图标文件。
-                        commitAllItems(localItems.filterNot { it.id == item.id }, cleanupResources = true)
-                    },
-                    onDragStart = { item -> state.beginDrag(pageIndex, item) },
-                    onDrag = { amount -> state.onDragDelta(amount) },
-                    onDragEnd = { state.endDrag() },
-                    // 边缘滚动由 Card 在页面内接（它有该页的 ScrollState）。
-                    onDragPosition = null,
-                    onResizeStart = { item -> state.beginResize(pageIndex, item) },
-                    onResizeDelta = { delta -> state.onResizeDelta(delta) },
-                    onResizeEnd = { state.endResize() },
-                    onToggleBackground = { item ->
-                        commitAllItems(
-                            localItems.map {
-                                val k = it.kind as? GridPanelItem.Kind.Internal
-                                if (it.id == item.id && k != null) {
-                                    it.copy(kind = k.copy(showBackground = !k.showBackground))
-                                } else it
-                            },
-                        )
-                    },
-                    onReconfigureInternal = { item ->
-                        // 内置部件重新配置（习惯部件删后重选）：打开现有选择页，
-                        // 选中新部件时落盘原位替换本项（位置/span 不变，见 saveGridPanelInternalWidget）。
-                        val started = onPickItem(
-                            GridPanelItemPick(
-                                gridPanelId = panel.id,
-                                pageIndex = item.pageIndex,
-                                replaceItemId = item.id,
-                            ),
-                        )
-                        if (!started) showToast(R.string.toast_select_page_failed)
-                    },
-                    onNudge = { item, dx, dy -> state.nudge(pageIndex, item.id, dx, dy) },
-                )
-            },
-            onSelectPage = { index ->
-                // 指示点给的是真实页；循环模式下滚到就近等价索引，不做跨段长距离动画。
-                scope.launch { pagerState.animateScrollToPage(nearestPageIndexOf(index)) }
-            },
-            positionOverride = panelResizePosition,
-            panelResizing = panelResizeCorner != null,
-            onPanelResizeStart = ::beginPanelResize,
-            onPanelResizeDelta = ::updatePanelResize,
-            onPanelResizeEnd = ::endPanelResize,
-            pinchColumns = pinchColumns,
-            onPinchColumns = if (singleContent != null) {
-                null
-            } else {
-                { target, final ->
-                    if (final) {
-                        commitPinchColumns(target)
-                    } else {
-                        // 回到起始列数时隐藏 HUD，但手势结束仍按 target 收尾。
-                        pinchColumns = target.takeIf { it != baseColumns }
-                    }
-                }
-            },
-            singleContent = singleContent?.let { content ->
-                { cardMetrics -> content(cardMetrics, editMode) }
-            },
-            dockReservePx = resizeBottomReservePx,
-            dockAnchorPlacement = activeDockSession?.placement,
-            dockGapPx = dockGapPx,
-            dockAnchor = dockAnchor.takeIf { dockEntries.isNotEmpty() },
-            onAdd = {
-                // 加项落点交给落盘层决定（首个空位），这里不预选格子。
-                // 循环模式下 pager 索引先换算回真实页/虚页。用 currentPage：连续快滑
-                // 后立刻点 FAB，settledPage 还停在几页之前（实测 settled=1000000
-                // 实际已在第 4 页）；currentPage 随手势过半页即更新。
-                val settled = pagerState.currentPage
-                val realSettled = settled.mod(mappingPages)
-                Log.i(TAG, "onAdd: settled=$settled mapping=$mappingPages -> targetPage=$realSettled")
-                val started = onPickItem(
-                    GridPanelItemPick(
-                        gridPanelId = panel.id,
-                        pageIndex = realSettled,
-                    ),
-                )
-                if (!started) showToast(R.string.toast_select_page_failed)
-            },
-        )
-        // 底栏：位置与外观在打开时冻结，切换面板不动（卡反过来以底栏为锚点）。
-        val frozenDock = activeDockSession
-        if (dockEntries.isNotEmpty() && frozenDock != null) {
-            PanelDockLayer(
-                entries = dockEntries,
-                selectedId = panel.id,
-                onSelect = { id ->
-                    commitBeforeSwitch()
-                    onSwitchPanel(id)
-                },
-                session = frozenDock,
-                anchor = dockAnchor,
+            GridPanelCard(
+                panelId = panel.id,
+                editMode = editMode,
+                pageCount = pageCount,
+                showIndicator = singleContent == null && (pageCount > 1 || editMode),
+                mappingPages = mappingPages,
+                placement = placement,
                 cornerPx = cornerPx,
+                pagerState = pagerState,
+                metrics = metrics,
+                metricsForPage = metricsForPage,
+                anchorX = anchorX,
+                anchorY = anchorY,
+                insetsTop = insetsTop,
+                insetsBottom = insetsBottom,
+                appearance = appearance.value,
                 hiddenForDrag = dragGhost?.chromeHidden == true,
-                onBounds = { dockBounds.value = it },
+                cardAlpha = cardAlpha,
+                blurRadiusPx = blurRadiusPx,
+                state = state,
+                itemActions = { pageIndex ->
+                    GridItemActions(
+                        onTap = { item, center ->
+                            if (!editMode && !closing &&
+                                SystemClock.elapsedRealtime() >= suppressItemTapUntil
+                            ) {
+                                // 动作在 Kind.Action.items 里（面板项只进不出）；
+                                // 小部件项没有可执行动作，点击由 provider 自己处理。
+                                // 「无」占位项：什么都不做（也不能关面板，否则等于点一下就没了）。
+                                val action = (item.kind as? GridPanelItem.Kind.Action)
+                                    ?.items
+                                    ?.firstOrNull()
+                                if (action != null && action.typeId != hunoia.luno.action.model.Action.NONE_TYPE_ID) {
+                                    execute(action.withoutVariantKey(), center.x, center.y)
+                                }
+                            }
+                        },
+                        onDelete = { item ->
+                            // 删除后由 PanelResources.cleanup() 统一回收 widget id 和图标文件。
+                            commitAllItems(localItems.filterNot { it.id == item.id }, cleanupResources = true)
+                        },
+                        onDragStart = { item -> state.beginDrag(pageIndex, item) },
+                        onDrag = { amount -> state.onDragDelta(amount) },
+                        onDragEnd = { state.endDrag() },
+                        // 边缘滚动由 Card 在页面内接（它有该页的 ScrollState）。
+                        onDragPosition = null,
+                        onResizeStart = { item -> state.beginResize(pageIndex, item) },
+                        onResizeDelta = { delta -> state.onResizeDelta(delta) },
+                        onResizeEnd = { state.endResize() },
+                        onToggleBackground = { item ->
+                            commitAllItems(
+                                localItems.map {
+                                    val k = it.kind as? GridPanelItem.Kind.Internal
+                                    if (it.id == item.id && k != null) {
+                                        it.copy(kind = k.copy(showBackground = !k.showBackground))
+                                    } else {
+                                        it
+                                    }
+                                },
+                            )
+                        },
+                        onReconfigureInternal = { item ->
+                            // 内置部件重新配置（习惯部件删后重选）：打开现有选择页，
+                            // 选中新部件时落盘原位替换本项（位置/span 不变，见 saveGridPanelInternalWidget）。
+                            val started = onPickItem(
+                                GridPanelItemPick(
+                                    gridPanelId = panel.id,
+                                    pageIndex = item.pageIndex,
+                                    replaceItemId = item.id,
+                                ),
+                            )
+                            if (!started) showToast(R.string.toast_select_page_failed)
+                        },
+                        onNudge = { item, dx, dy -> state.nudge(pageIndex, item.id, dx, dy) },
+                    )
+                },
+                onSelectPage = { index ->
+                    // 指示点给的是真实页；循环模式下滚到就近等价索引，不做跨段长距离动画。
+                    scope.launch { pagerState.animateScrollToPage(nearestPageIndexOf(index)) }
+                },
+                positionOverride = panelResizePosition,
+                panelResizing = panelResizeCorner != null,
+                onPanelResizeStart = ::beginPanelResize,
+                onPanelResizeDelta = ::updatePanelResize,
+                onPanelResizeEnd = ::endPanelResize,
+                pinchColumns = pinchColumns,
+                onPinchColumns = if (singleContent != null) {
+                    null
+                } else {
+                    { target, final ->
+                        if (final) {
+                            commitPinchColumns(target)
+                        } else {
+                            // 回到起始列数时隐藏 HUD，但手势结束仍按 target 收尾。
+                            pinchColumns = target.takeIf { it != baseColumns }
+                        }
+                    }
+                },
+                singleContent = singleContent?.let { content ->
+                    { cardMetrics -> content(cardMetrics, editMode) }
+                },
+                dockReservePx = resizeBottomReservePx,
+                dockAnchorPlacement = activeDockSession?.placement,
+                dockGapPx = dockGapPx,
+                dockAnchor = dockAnchor.takeIf { dockEntries.isNotEmpty() },
+                onAdd = {
+                    // 加项落点交给落盘层决定（首个空位），这里不预选格子。
+                    // 循环模式下 pager 索引先换算回真实页/虚页。用 currentPage：连续快滑
+                    // 后立刻点 FAB，settledPage 还停在几页之前（实测 settled=1000000
+                    // 实际已在第 4 页）；currentPage 随手势过半页即更新。
+                    val settled = pagerState.currentPage
+                    val realSettled = settled.mod(mappingPages)
+                    Log.i(TAG, "onAdd: settled=$settled mapping=$mappingPages -> targetPage=$realSettled")
+                    val started = onPickItem(
+                        GridPanelItemPick(
+                            gridPanelId = panel.id,
+                            pageIndex = realSettled,
+                        ),
+                    )
+                    if (!started) showToast(R.string.toast_select_page_failed)
+                },
             )
-        }
+            // 底栏：位置与外观在打开时冻结，切换面板不动（卡反过来以底栏为锚点）。
+            val frozenDock = activeDockSession
+            if (dockEntries.isNotEmpty() && frozenDock != null) {
+                PanelDockLayer(
+                    entries = dockEntries,
+                    selectedId = panel.id,
+                    onSelect = { id ->
+                        commitBeforeSwitch()
+                        onSwitchPanel(id)
+                    },
+                    session = frozenDock,
+                    anchor = dockAnchor,
+                    cornerPx = cornerPx,
+                    hiddenForDrag = dragGhost?.chromeHidden == true,
+                    onBounds = { dockBounds.value = it },
+                )
+            }
         }
     }
 }

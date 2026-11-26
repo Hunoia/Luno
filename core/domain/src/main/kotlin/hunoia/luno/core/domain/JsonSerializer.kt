@@ -10,20 +10,18 @@ import kotlinx.serialization.json.Json
  */
 @Keep
 object JsonSerializer {
+    val globalJson =
+        Json {
+            // 多出的字段直接丢弃（旧版本写入、新版本不认识的键）。
+            //
+            // 刻意**不**设 `coerceInputValues`：那会把「非法 / 未知枚举值」也静默换成默认值，
+            // 连真正写坏的数据都一起放过，与 architecture §11.2「严格解析、解析失败则该域重置」
+            // 冲突。未知枚举值导致整域重置是**已接受**的代价——但必须能恢复，所以落盘侧
+            // 在重置前一定会先留 `.bak.<timestamp>`（`DataStore` 的 readFrom）。
+            ignoreUnknownKeys = true
+        }
 
-    val globalJson = Json {
-        // 多出的字段直接丢弃（旧版本写入、新版本不认识的键）。
-        //
-        // 刻意**不**设 `coerceInputValues`：那会把「非法 / 未知枚举值」也静默换成默认值，
-        // 连真正写坏的数据都一起放过，与 architecture §11.2「严格解析、解析失败则该域重置」
-        // 冲突。未知枚举值导致整域重置是**已接受**的代价——但必须能恢复，所以落盘侧
-        // 在重置前一定会先留 `.bak.<timestamp>`（`DataStore` 的 readFrom）。
-        ignoreUnknownKeys = true
-    }
-
-    inline fun <reified T> encodeToString(value: T): String {
-        return globalJson.encodeToString(value)
-    }
+    inline fun <reified T> encodeToString(value: T): String = globalJson.encodeToString(value)
 
     /**
      * 解码。
@@ -36,7 +34,5 @@ object JsonSerializer {
      * 需要容忍未知枚举值的字段，应给该字段写一个带兜底值的自定义 serializer，
      * 而不是放宽全局 —— 全局宽松会让「真正写坏了」的数据也静默通过。
      */
-    inline fun <reified T> decodeFromString(string: String): T {
-        return globalJson.decodeFromString(string)
-    }
+    inline fun <reified T> decodeFromString(string: String): T = globalJson.decodeFromString(string)
 }

@@ -5,19 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.TriggerType
+import hunoia.luno.config.defaults.GestureSettingsDefaults
+import hunoia.luno.config.model.ActionPanelStyle
+import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.longPressVariant
 import hunoia.luno.core.domain.withoutVariantKey
-import hunoia.luno.config.model.ActionPanelStyle
-import hunoia.luno.config.model.ColorSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import hunoia.luno.action.model.Action
-import hunoia.luno.config.defaults.GestureSettingsDefaults
 
 class ActionPanelState(private val coroutineScope: CoroutineScope) : LongSlideState() {
 
@@ -25,6 +25,7 @@ class ActionPanelState(private val coroutineScope: CoroutineScope) : LongSlideSt
         private set
     var actions: List<StoredAction> by mutableStateOf(emptyList())
         private set
+
     /** 面板扇区中心角（度）：由触钮/子手势的方向布局算出来，不再用名义方向枚举。 */
     var centerDegrees: Float by mutableStateOf(0f)
         private set
@@ -42,6 +43,7 @@ class ActionPanelState(private val coroutineScope: CoroutineScope) : LongSlideSt
     val selectedAction: StoredAction
         get() = when (triggerType) {
             TriggerType.Press -> selectedBaseAction.withoutVariantKey()
+
             TriggerType.LongPress -> selectedBaseAction.longPressVariant()?.withoutVariantKey()
                 ?: selectedBaseAction.withoutVariantKey()
         }
@@ -97,9 +99,7 @@ class ActionPanelState(private val coroutineScope: CoroutineScope) : LongSlideSt
         return action
     }
 
-    fun isSelected(action: StoredAction): Boolean {
-        return selectedBaseAction == action
-    }
+    fun isSelected(action: StoredAction): Boolean = selectedBaseAction == action
 
     fun select(index: Int, action: StoredAction) {
         selectedIndex = if (action.typeId == Action.NONE_TYPE_ID) -1 else index

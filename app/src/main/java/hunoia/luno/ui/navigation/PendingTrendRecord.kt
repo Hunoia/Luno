@@ -12,14 +12,19 @@ import kotlinx.coroutines.flow.asStateFlow
  * 用进程内 StateFlow 而不是塞进 SavedState：它是一次性导航意图，不该在进程重建后重放。
  */
 object PendingTrendRecord {
-
     /** [metricId] 非空 = 进该指标详情；空 = 只打开列表页。[openRecord] = 详情页自动弹快速记录。 */
-    data class PendingOpen(val metricId: String? = null, val openRecord: Boolean = false)
+    data class PendingOpen(
+        val metricId: String? = null,
+        val openRecord: Boolean = false,
+    )
 
     private val _open = MutableStateFlow<PendingOpen?>(null)
     val open: StateFlow<PendingOpen?> = _open.asStateFlow()
 
-    fun request(metricId: String?, openRecord: Boolean) {
+    fun request(
+        metricId: String?,
+        openRecord: Boolean,
+    ) {
         _open.value = PendingOpen(metricId?.takeIf { it.isNotBlank() }, openRecord)
     }
 

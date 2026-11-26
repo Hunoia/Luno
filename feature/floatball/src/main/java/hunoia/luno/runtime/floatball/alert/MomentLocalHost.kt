@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.config.model.AlertPlaybackPolicy
@@ -16,6 +15,7 @@ import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.ui.theme.MotionTuning
 import hunoia.luno.ui.theme.toMotionFamily
 import kotlin.random.Random
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 悬浮球服务未运行时的“时刻动效”兜底宿主（同进程一次性舞台）。
@@ -148,6 +148,7 @@ internal object MomentLocalHost {
                     finished?.invoke()
                     return
                 }
+
                 AlertPlaybackPolicy.Queue -> {
                     if (pending != null) {
                         finished?.invoke()
@@ -156,6 +157,7 @@ internal object MomentLocalHost {
                     pending = Pending(plan, provider, finished)
                     return
                 }
+
                 AlertPlaybackPolicy.Replace -> {
                     host.cancel()
                     onFinished?.invoke()

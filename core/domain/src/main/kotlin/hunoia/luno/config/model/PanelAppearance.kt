@@ -23,11 +23,12 @@ data class PanelAppearance(
     val portraitPlacement: SurfacePlacement = SurfacePlacement(),
     val landscapePlacement: SurfacePlacement = SurfacePlacement(),
 ) {
-    fun placement(landscape: Boolean): SurfacePlacement =
-        if (landscape) landscapePlacement else portraitPlacement
+    fun placement(landscape: Boolean): SurfacePlacement = if (landscape) landscapePlacement else portraitPlacement
 
-    fun withPlacement(landscape: Boolean, placement: SurfacePlacement): PanelAppearance =
-        if (landscape) copy(landscapePlacement = placement) else copy(portraitPlacement = placement)
+    fun withPlacement(
+        landscape: Boolean,
+        placement: SurfacePlacement,
+    ): PanelAppearance = if (landscape) copy(landscapePlacement = placement) else copy(portraitPlacement = placement)
 }
 
 /** 面板覆盖为空 = 跟随全局。 */

@@ -5,8 +5,8 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.RecognitionNotifySpec
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.link.Links
-import hunoia.luno.runtime.recognition.RecognitionHost
 import hunoia.luno.runtime.recognition.RecognitionExecutor
+import hunoia.luno.runtime.recognition.RecognitionHost
 import hunoia.luno.runtime.recognition.RecognizedItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,8 +24,7 @@ class AppRecognitionHost(private val context: Context) : RecognitionHost {
 
     override fun pickApp(url: String) = Links.pickApp(context, url)
 
-    override fun openInBrowser(url: String, preferredPackage: String) =
-        Links.openInBrowser(context, url, preferredPackage)
+    override fun openInBrowser(url: String, preferredPackage: String) = Links.openInBrowser(context, url, preferredPackage)
 
     override fun share(text: String) = Links.share(context, text)
 
@@ -36,9 +35,8 @@ class AppRecognitionHost(private val context: Context) : RecognitionHost {
     }
 
     /** 每次都读最新快照：规则改了，长驻浮层不必重启服务也能生效。 */
-    private suspend fun currentSettings(): RecognitionSettings =
-        runCatching { ConfigProvider.getActionSettings().recognition }
-            .getOrDefault(RecognitionSettings())
+    private suspend fun currentSettings(): RecognitionSettings = runCatching { ConfigProvider.getActionSettings().recognition }
+        .getOrDefault(RecognitionSettings())
 
     /** 「通知」：通道 / 完成按钮都归 [RecognitionNotifier]。 */
     override suspend fun notifyRecognition(

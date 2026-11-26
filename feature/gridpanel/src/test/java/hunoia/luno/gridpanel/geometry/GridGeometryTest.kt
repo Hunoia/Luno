@@ -28,8 +28,11 @@ class GridGeometryTest {
         assertEquals(
             9,
             gridPanelVisibleRows(
-                screenWdp = 360f, screenHdp = 800f, columns = 4,
-                cardWidthFraction = 0.9f, cardHeightFraction = 0.9f,
+                screenWdp = 360f,
+                screenHdp = 800f,
+                columns = 4,
+                cardWidthFraction = 0.9f,
+                cardHeightFraction = 0.9f,
             ),
         )
     }
@@ -38,8 +41,11 @@ class GridGeometryTest {
     fun `visible rows never drops below one`() {
         assertTrue(
             gridPanelVisibleRows(
-                screenWdp = 100f, screenHdp = 100f, columns = 6,
-                cardWidthFraction = 0.35f, cardHeightFraction = 0.3f,
+                screenWdp = 100f,
+                screenHdp = 100f,
+                columns = 6,
+                cardWidthFraction = 0.35f,
+                cardHeightFraction = 0.3f,
             ) >= 1,
         )
     }
@@ -49,8 +55,11 @@ class GridGeometryTest {
         var last = 0
         for (tenth in 3..9) {
             val rows = gridPanelVisibleRows(
-                screenWdp = 360f, screenHdp = 800f, columns = 4,
-                cardWidthFraction = 0.9f, cardHeightFraction = tenth / 10f,
+                screenWdp = 360f,
+                screenHdp = 800f,
+                columns = 4,
+                cardWidthFraction = 0.9f,
+                cardHeightFraction = tenth / 10f,
             )
             assertTrue("卡高 $tenth/10 行数应不回退", rows >= last)
             last = rows

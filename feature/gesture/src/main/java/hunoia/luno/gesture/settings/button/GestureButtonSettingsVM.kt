@@ -4,22 +4,20 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.aaron.compose.base.BaseComposeVM
+import hunoia.luno.config.defaults.SettingsUiDefaults.MaxGestureButtonArea
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxLongSlideTriggerDistance
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxSlideTriggerDistance
+import hunoia.luno.config.defaults.SettingsUiDefaults.MinGestureButtonLength
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinGestureSlideDistanceGap
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinLongSlideTriggerDistance
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinSlideTriggerDistance
-import hunoia.luno.config.defaults.SettingsUiDefaults.MinGestureButtonLength
-import hunoia.luno.config.defaults.SettingsUiDefaults.MaxGestureButtonArea
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureButtonAngle
-import hunoia.luno.gesture.settings.GestureButtonSettings
-
 import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.gesture.settings.GestureButtonSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-
 
 data class GestureButtonSettingsUiState(
     val gestureButtonSettings: GestureButtonSettings,
@@ -87,7 +85,7 @@ class GestureButtonSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeV
             }
             it.copy(
                 gestureButtons = l,
-                isGestureButtonAdjusting = true
+                isGestureButtonAdjusting = true,
             )
         }
     }
@@ -114,7 +112,6 @@ class GestureButtonSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeV
         }
         saveSettings()
     }
-
 
     fun updateGestureButtonAngle(angle: GestureButtonAngle) = updateButton {
         if (angle.count != this.angle.count) {

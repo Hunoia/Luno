@@ -8,12 +8,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrendConfigTest {
+    private fun metric(
+        id: String = "m1",
+        name: String = "体重",
+    ) = TrendMetric(id = id, name = name)
 
-    private fun metric(id: String = "m1", name: String = "体重") =
-        TrendMetric(id = id, name = name)
-
-    private fun entry(id: String, at: Long, value: Double) =
-        TrendEntry(id = id, atMillis = at, value = value)
+    private fun entry(
+        id: String,
+        at: Long,
+        value: Double,
+    ) = TrendEntry(id = id, atMillis = at, value = value)
 
     // ---------- 指标 CRUD ----------
 
@@ -35,13 +39,15 @@ class TrendConfigTest {
 
     @Test
     fun `delete metric removes metric and its entries`() {
-        val cfg = TrendConfig(
-            metrics = listOf(metric("a"), metric("b")),
-            entries = mapOf(
-                "a" to listOf(entry("e1", 1L, 1.0)),
-                "b" to listOf(entry("e2", 2L, 2.0)),
-            ),
-        )
+        val cfg =
+            TrendConfig(
+                metrics = listOf(metric("a"), metric("b")),
+                entries =
+                mapOf(
+                    "a" to listOf(entry("e1", 1L, 1.0)),
+                    "b" to listOf(entry("e2", 2L, 2.0)),
+                ),
+            )
         val after = cfg.deleteMetric("a")
         assertEquals(listOf("b"), after.metrics.map { it.id })
         assertTrue(after.entriesOf("a").isEmpty())
@@ -69,23 +75,26 @@ class TrendConfigTest {
 
     @Test
     fun `add entry rejects when metric reached the limit`() {
-        val existing = (0 until TrendMaxEntriesPerMetric).map {
-            entry("e$it", it.toLong(), it.toDouble())
-        }
-        val cfg = TrendConfig(
-            metrics = listOf(metric()),
-            entries = mapOf("m1" to existing),
-        )
+        val existing =
+            (0 until TrendMaxEntriesPerMetric).map {
+                entry("e$it", it.toLong(), it.toDouble())
+            }
+        val cfg =
+            TrendConfig(
+                metrics = listOf(metric()),
+                entries = mapOf("m1" to existing),
+            )
         assertNull(cfg.addEntry("m1", entry("overflow", Long.MAX_VALUE, 0.0)))
         assertEquals(TrendMaxEntriesPerMetric, cfg.entriesOf("m1").size)
     }
 
     @Test
     fun `update entry readings changes values only`() {
-        val cfg = TrendConfig(
-            metrics = listOf(metric()),
-            entries = mapOf("m1" to listOf(entry("e1", 100L, 70.0))),
-        )
+        val cfg =
+            TrendConfig(
+                metrics = listOf(metric()),
+                entries = mapOf("m1" to listOf(entry("e1", 100L, 70.0))),
+            )
         val after = cfg.updateEntryReadings("m1", "e1", listOf(71.5, 72.0))
         val updated = after.entriesOf("m1").single()
         assertEquals(71.5, updated.value, 0.0001)
@@ -96,10 +105,11 @@ class TrendConfigTest {
 
     @Test
     fun `update entry readings on unknown entry is a no-op`() {
-        val cfg = TrendConfig(
-            metrics = listOf(metric()),
-            entries = mapOf("m1" to listOf(entry("e1", 100L, 70.0))),
-        )
+        val cfg =
+            TrendConfig(
+                metrics = listOf(metric()),
+                entries = mapOf("m1" to listOf(entry("e1", 100L, 70.0))),
+            )
         assertEquals(cfg, cfg.updateEntryReadings("m1", "nope", listOf(1.0)))
     }
 
@@ -134,12 +144,14 @@ class TrendConfigTest {
 
     @Test
     fun `delete entry removes one and drops empty bucket`() {
-        val cfg = TrendConfig(
-            metrics = listOf(metric()),
-            entries = mapOf(
-                "m1" to listOf(entry("e1", 100L, 70.0), entry("e2", 200L, 71.0)),
-            ),
-        )
+        val cfg =
+            TrendConfig(
+                metrics = listOf(metric()),
+                entries =
+                mapOf(
+                    "m1" to listOf(entry("e1", 100L, 70.0), entry("e2", 200L, 71.0)),
+                ),
+            )
         val one = cfg.deleteEntry("m1", "e1")
         assertEquals(listOf("e2"), one.entriesOf("m1").map { it.id })
         val none = one.deleteEntry("m1", "e2")

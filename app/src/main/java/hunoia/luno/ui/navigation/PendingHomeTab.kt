@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
  * 用进程内 StateFlow 而不是塞进 SavedState：它是一次性导航意图，不该在进程重建后重放。
  */
 object PendingHomeTab {
-
     private val _requested = MutableStateFlow<MainTab?>(null)
     val requested: StateFlow<MainTab?> = _requested.asStateFlow()
 

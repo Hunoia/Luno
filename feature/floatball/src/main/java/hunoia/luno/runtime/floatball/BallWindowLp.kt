@@ -13,8 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.runtime.overlay.safeUpdateViewLayout
+import hunoia.luno.ui.theme.SideGestureTheme
 import kotlin.math.roundToInt
 
 /** 球窗 / 胶囊窗共用的窗口装配件：参数全是显式传入，不携带状态。 */

@@ -20,9 +20,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.gesture.R
 import hunoia.luno.config.defaults.GestureSettingsDefaults
 import hunoia.luno.config.model.ArcStyle
+import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSwitchRow
@@ -146,8 +146,7 @@ fun ActionPanelStyleConfigContent(
                 },
                 text = stringResource(R.string.action_panel_long_press),
                 valueDisplay = { "${it.roundToInt()}ms" },
-                valueRange = GestureSettingsDefaults.MinActionPanelLongPressMs.toFloat()..
-                    GestureSettingsDefaults.MaxActionPanelLongPressMs.toFloat(),
+                valueRange = GestureSettingsDefaults.MinActionPanelLongPressMs.toFloat()..GestureSettingsDefaults.MaxActionPanelLongPressMs.toFloat(),
                 shape = segmentedShape(8, STYLE_ITEM_COUNT),
             )
             LunoSwitchRow(

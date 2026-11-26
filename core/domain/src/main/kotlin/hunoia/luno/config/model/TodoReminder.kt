@@ -40,15 +40,13 @@ data class TodoReminder(
     val minute: Int get() = safeMinuteOfDay % 60
 
     /** 该墙钟在 [zone] 下的绝对时刻；跨 DST 时仍按「当天该钟点」解释。 */
-    fun toEpochMillis(zone: ZoneId = ZoneId.systemDefault()): Long =
-        LocalDate.ofEpochDay(day)
-            .atStartOfDay(zone)
-            .plusMinutes(safeMinuteOfDay.toLong())
-            .toInstant()
-            .toEpochMilli()
+    fun toEpochMillis(zone: ZoneId = ZoneId.systemDefault()): Long = LocalDate.ofEpochDay(day)
+        .atStartOfDay(zone)
+        .plusMinutes(safeMinuteOfDay.toLong())
+        .toInstant()
+        .toEpochMilli()
 
-    fun isPast(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean =
-        toEpochMillis(zone) <= nowMillis
+    fun isPast(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean = toEpochMillis(zone) <= nowMillis
 
     /** 调度标记的唯一键：`day:minuteOfDay`。 */
     fun key(): String = "$day:$safeMinuteOfDay"

@@ -65,21 +65,25 @@ fun actionsOf(output: RecognitionOutput, urls: List<String>): List<RecognitionAc
         is RecognitionOutput.Builtin -> when (output.kind) {
             RecognitionBuiltin.Copy, RecognitionBuiltin.CopyAndClear ->
                 out += RecognitionAction.Copy
+
             RecognitionBuiltin.OpenLink -> {
                 if (urls.isNotEmpty()) out += RecognitionAction.Open
                 out += RecognitionAction.Copy
             }
+
             RecognitionBuiltin.Share -> {
                 out += RecognitionAction.Share
                 out += RecognitionAction.Copy
             }
         }
+
         is RecognitionOutput.Action -> {
             out += RecognitionAction.Run
             out += RecognitionAction.Copy
             out += RecognitionAction.Share
             if (urls.isNotEmpty()) out += RecognitionAction.Open
         }
+
         is RecognitionOutput.Notify -> {
             out += RecognitionAction.Notify
             out += RecognitionAction.Copy
@@ -148,6 +152,7 @@ class CompiledRecognizer internal constructor(
                     consumedUrls += LinkUrls.extractUrls(value)
                     out += itemOf(rule, value, LinkUrls.extractUrls(value))
                 }
+
                 is RecognitionMatch.Link -> {
                     val allowBare = match.allowBareDomains || LinkUrls.allowsBareDomains(input.source)
                     val urls = LinkUrls.extractUrls(scan, allowBareDomains = allowBare)
@@ -229,6 +234,7 @@ object Recognizer {
             val regex = when (val match = rule.match) {
                 is RecognitionMatch.Text -> runCatching { Regex(match.pattern) }.getOrNull()
                     ?: return@mapNotNull null
+
                 is RecognitionMatch.Link -> null
             }
             CompiledRecognizer.CompiledRule(rule, regex)
@@ -237,6 +243,5 @@ object Recognizer {
     }
 
     /** 便捷入口：一次编译 + 一次匹配。热路径请自己持有编译结果。 */
-    fun match(settings: RecognitionSettings, input: RecognitionInput): List<RecognizedItem> =
-        compile(settings).match(input)
+    fun match(settings: RecognitionSettings, input: RecognitionInput): List<RecognizedItem> = compile(settings).match(input)
 }

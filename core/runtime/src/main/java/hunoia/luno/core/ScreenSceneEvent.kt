@@ -23,7 +23,6 @@ data class ScreenSceneEvent(
     val refinedUrl: String? = null,
 ) {
     /** 防泄露：界面正文不进日志。 */
-    override fun toString(): String =
-        "ScreenSceneEvent(package=$packageName, key=$screenKey, chars=${text.length}, " +
-            "truncated=$truncated, refinedUrl=${refinedUrl != null})"
+    override fun toString(): String = "ScreenSceneEvent(package=$packageName, key=$screenKey, chars=${text.length}, " +
+        "truncated=$truncated, refinedUrl=${refinedUrl != null})"
 }

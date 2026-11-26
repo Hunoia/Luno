@@ -8,23 +8,21 @@ import com.aaron.compose.component.UiBaseEvent
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.ui.navigation.LocalNavController
 
-
-
 class UDFComponentDefaultsImpl : UDFComponentDefaults() {
-
     @Composable
     override fun <UiState : Any, UiEvent : Any> UDFComponent(
         component: UDFComponent<UiState, UiEvent>,
         activeState: Lifecycle.State,
         onBaseEvent: suspend (baseEvent: Any) -> Boolean,
         onEvent: suspend (event: UiEvent) -> Unit,
-        content: @Composable (state: UiState) -> Unit
+        content: @Composable (state: UiState) -> Unit,
     ) {
         val navController = LocalNavController.current
         UDFComponentImpl(
             component = component,
             activeState = activeState,
-            onBaseEvent = onBaseEvent.takeIf {
+            onBaseEvent =
+            onBaseEvent.takeIf {
                 it != this.onBaseEvent
             } ?: { baseEvent ->
                 when (baseEvent) {
@@ -35,7 +33,7 @@ class UDFComponentDefaultsImpl : UDFComponentDefaults() {
                 true
             },
             onEvent = onEvent,
-            content = content
+            content = content,
         )
     }
 }

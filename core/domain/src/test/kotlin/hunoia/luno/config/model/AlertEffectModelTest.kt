@@ -9,98 +9,142 @@ import org.junit.Test
 
 /** 预设 / 层 schema：序列化往返、层自洽、组合约束与旧配置容错。 */
 class AlertEffectModelTest {
-
     private fun layer(
         id: String,
         family: AlertFamily,
         enabled: Boolean = true,
         baseMillis: Int = 1000,
     ): AlertLayer = when (family) {
-        AlertFamily.Edge -> AlertLayer(
-            id = id,
-            enabled = enabled,
-            family = family,
-            timing = AlertTiming(baseMillis = baseMillis),
-            edge = EdgeParams(),
-        )
-        AlertFamily.Ring -> AlertLayer(id, enabled = enabled, family = family, ring = RingParams())
-        AlertFamily.Capsule ->
+        AlertFamily.Edge -> {
+            AlertLayer(
+                id = id,
+                enabled = enabled,
+                family = family,
+                timing = AlertTiming(baseMillis = baseMillis),
+                edge = EdgeParams(),
+            )
+        }
+
+        AlertFamily.Ring -> {
+            AlertLayer(id, enabled = enabled, family = family, ring = RingParams())
+        }
+
+        AlertFamily.Capsule -> {
             AlertLayer(id, enabled = enabled, family = family, capsule = CapsuleParams())
-        AlertFamily.Wash -> AlertLayer(id, enabled = enabled, family = family, wash = WashParams())
-        AlertFamily.Cover -> AlertLayer(id, enabled = enabled, family = family, cover = CoverParams())
-        AlertFamily.Particles -> AlertLayer(
-            id = id,
-            enabled = enabled,
-            family = family,
-            particle = ParticleParams(),
-        )
-        AlertFamily.Reveal ->
+        }
+
+        AlertFamily.Wash -> {
+            AlertLayer(id, enabled = enabled, family = family, wash = WashParams())
+        }
+
+        AlertFamily.Cover -> {
+            AlertLayer(id, enabled = enabled, family = family, cover = CoverParams())
+        }
+
+        AlertFamily.Particles -> {
+            AlertLayer(
+                id = id,
+                enabled = enabled,
+                family = family,
+                particle = ParticleParams(),
+            )
+        }
+
+        AlertFamily.Reveal -> {
             AlertLayer(id, enabled = enabled, family = family, reveal = RevealParams())
+        }
     }
 
     @Test
     fun `preset round trips with new shape switches`() {
-        val preset = AlertPreset(
-            id = "custom_combo",
-            name = "我的组合",
-            kind = AlertPresetKind.Combo,
-            paletteId = "builtin_palette_rainbow",
-            layers = listOf(
-                AlertLayer(
-                    id = "edge",
-                    family = AlertFamily.Edge,
-                    timing = AlertTiming(baseMillis = 1200, cycles = 2, speedPercent = 90),
-                    opacity = 0.8f,
-                    edge = EdgeParams(
-                        shape = EdgeShape.Lightning,
-                        lightning = EdgeLightning(
-                            bolts = 5,
-                            widthDp = 2.2f,
-                            reachPercent = 55,
-                        ),
-                        sweep = EdgeSweep(tailPercent = 22),
-                    ),
-                ),
-                AlertLayer(
-                    id = "capsule",
-                    family = AlertFamily.Capsule,
-                    capsule = CapsuleParams(
-                        shape = CapsuleShape.Flip,
-                        flip = CapsuleFlip(degrees = 270),
-                    ),
-                ),
-                AlertLayer(
-                    id = "particles",
-                    family = AlertFamily.Particles,
-                    particle = ParticleParams(
-                        emitter = ParticleEmitter(
-                            area = ParticleArea.EdgePerimeter,
-                            count = 80,
-                            emission = ParticleEmission.Stream,
-                            direction = ParticleDirection.Inward,
-                        ),
-                        cluster = ParticleCluster(anchors = 3, launchHeight = 0.5f),
-                        look = ParticleLook(
-                            shape = AlertParticleShape.Star,
-                            sizeShrink = 0.4f,
-                            colorPerWave = true,
-                            alphaJitter = 0.3f,
+        val preset =
+            AlertPreset(
+                id = "custom_combo",
+                name = "我的组合",
+                kind = AlertPresetKind.Combo,
+                paletteId = "builtin_palette_rainbow",
+                layers =
+                listOf(
+                    AlertLayer(
+                        id = "edge",
+                        family = AlertFamily.Edge,
+                        timing = AlertTiming(baseMillis = 1200, cycles = 2, speedPercent = 90),
+                        opacity = 0.8f,
+                        edge =
+                        EdgeParams(
+                            shape = EdgeShape.Lightning,
+                            lightning =
+                            EdgeLightning(
+                                bolts = 5,
+                                widthDp = 2.2f,
+                                reachPercent = 55,
+                            ),
+                            sweep = EdgeSweep(tailPercent = 22),
                         ),
                     ),
+                    AlertLayer(
+                        id = "capsule",
+                        family = AlertFamily.Capsule,
+                        capsule =
+                        CapsuleParams(
+                            shape = CapsuleShape.Flip,
+                            flip = CapsuleFlip(degrees = 270),
+                        ),
+                    ),
+                    AlertLayer(
+                        id = "particles",
+                        family = AlertFamily.Particles,
+                        particle =
+                        ParticleParams(
+                            emitter =
+                            ParticleEmitter(
+                                area = ParticleArea.EdgePerimeter,
+                                count = 80,
+                                emission = ParticleEmission.Stream,
+                                direction = ParticleDirection.Inward,
+                            ),
+                            cluster = ParticleCluster(anchors = 3, launchHeight = 0.5f),
+                            look =
+                            ParticleLook(
+                                shape = AlertParticleShape.Star,
+                                sizeShrink = 0.4f,
+                                colorPerWave = true,
+                                alphaJitter = 0.3f,
+                            ),
+                        ),
+                    ),
                 ),
-            ),
-        )
+            )
 
-        val decoded = JsonSerializer.decodeFromString<AlertPreset>(
-            JsonSerializer.encodeToString(preset),
-        )
+        val decoded =
+            JsonSerializer.decodeFromString<AlertPreset>(
+                JsonSerializer.encodeToString(preset),
+            )
 
         assertEquals(preset, decoded)
         assertEquals(EdgeShape.Lightning, decoded.layers[0].edge?.shape)
-        assertEquals(5, decoded.layers[0].edge?.lightning?.bolts)
-        assertEquals(22, decoded.layers[0].edge?.sweep?.tailPercent)
+        assertEquals(
+            5,
+            decoded.layers[0]
+                .edge
+                ?.lightning
+                ?.bolts,
+        )
+        assertEquals(
+            22,
+            decoded.layers[0]
+                .edge
+                ?.sweep
+                ?.tailPercent,
+        )
         assertEquals(CapsuleShape.Flip, decoded.layers[1].capsule?.shape)
-        assertEquals(270, decoded.layers[1].capsule?.flip?.degrees)
+        assertEquals(
+            270,
+            decoded.layers[1]
+                .capsule
+                ?.flip
+                ?.degrees,
+        )
         val particle = decoded.layers[2].particle
         assertEquals(ParticleEmission.Stream, particle?.emitter?.emission)
         assertEquals(3, particle?.cluster?.anchors)
@@ -128,31 +172,34 @@ class AlertEffectModelTest {
 
     @Test
     fun `preset kind becomes combo once it holds more than one layer`() {
-        val multi = AlertPreset(
-            id = "p",
-            name = "P",
-            layers = listOf(layer("a", AlertFamily.Edge), layer("b", AlertFamily.Particles)),
-        )
+        val multi =
+            AlertPreset(
+                id = "p",
+                name = "P",
+                layers = listOf(layer("a", AlertFamily.Edge), layer("b", AlertFamily.Particles)),
+            )
         assertEquals(AlertPresetKind.Combo, multi.resolvedKind)
         assertEquals(AlertPresetKind.Single, AlertPreset(id = "s", name = "S").resolvedKind)
     }
 
     @Test
     fun `renderable layers keep order and drop the over-limit ones`() {
-        val preset = AlertPreset(
-            id = "p",
-            name = "P",
-            layers = listOf(
-                layer("1", AlertFamily.Edge),
-                layer("2", AlertFamily.Particles),
-                layer("3", AlertFamily.Ring),
-                layer("4", AlertFamily.Cover),
-                layer("5", AlertFamily.Edge),
-                layer("6", AlertFamily.Edge),
-                layer("7", AlertFamily.Edge),
-                layer("8", AlertFamily.Capsule),
-            ),
-        )
+        val preset =
+            AlertPreset(
+                id = "p",
+                name = "P",
+                layers =
+                listOf(
+                    layer("1", AlertFamily.Edge),
+                    layer("2", AlertFamily.Particles),
+                    layer("3", AlertFamily.Ring),
+                    layer("4", AlertFamily.Cover),
+                    layer("5", AlertFamily.Edge),
+                    layer("6", AlertFamily.Edge),
+                    layer("7", AlertFamily.Edge),
+                    layer("8", AlertFamily.Capsule),
+                ),
+            )
         val ids = preset.renderableLayers().map { it.id }
         // 上限 5 层、每类 3 层：前五层合法，第四层 Edge（第 4 条边类）被类别上限挤掉。
         assertEquals(listOf("1", "2", "3", "4", "5"), ids)
@@ -160,19 +207,21 @@ class AlertEffectModelTest {
 
     @Test
     fun `capsule screen and reveal are capped to one while disabled layers do not count`() {
-        val preset = AlertPreset(
-            id = "p",
-            name = "P",
-            layers = listOf(
-                layer("cap1", AlertFamily.Capsule),
-                layer("cap2", AlertFamily.Capsule),
-                layer("scr1", AlertFamily.Cover),
-                layer("scr2", AlertFamily.Wash),
-                layer("rev1", AlertFamily.Reveal),
-                layer("rev2", AlertFamily.Reveal),
-                layer("off", AlertFamily.Particles, enabled = false),
-            ),
-        )
+        val preset =
+            AlertPreset(
+                id = "p",
+                name = "P",
+                layers =
+                listOf(
+                    layer("cap1", AlertFamily.Capsule),
+                    layer("cap2", AlertFamily.Capsule),
+                    layer("scr1", AlertFamily.Cover),
+                    layer("scr2", AlertFamily.Wash),
+                    layer("rev1", AlertFamily.Reveal),
+                    layer("rev2", AlertFamily.Reveal),
+                    layer("off", AlertFamily.Particles, enabled = false),
+                ),
+            )
         val ids = preset.renderableLayers().map { it.id }
         assertEquals(listOf("cap1", "scr1", "rev1"), ids)
         assertEquals(6, preset.enabledLayerCount)
@@ -183,13 +232,14 @@ class AlertEffectModelTest {
 
     @Test
     fun `disabled layers keep params but do not occupy the cap`() {
-        val layers = listOf(
-            layer("a", AlertFamily.Edge, enabled = false),
-            layer("b", AlertFamily.Edge, enabled = false),
-            layer("c", AlertFamily.Edge),
-            layer("d", AlertFamily.Edge),
-            layer("e", AlertFamily.Edge),
-        )
+        val layers =
+            listOf(
+                layer("a", AlertFamily.Edge, enabled = false),
+                layer("b", AlertFamily.Edge, enabled = false),
+                layer("c", AlertFamily.Edge),
+                layer("d", AlertFamily.Edge),
+                layer("e", AlertFamily.Edge),
+            )
         val preset = AlertPreset(id = "p", name = "P", layers = layers)
         assertEquals(listOf("c", "d", "e"), preset.renderableLayers().map { it.id })
         assertTrue(preset.validate().isEmpty())
@@ -201,18 +251,20 @@ class AlertEffectModelTest {
         val empty = AlertPreset(id = "p", name = "P")
         assertTrue(AlertLimit.EmptyPreset in empty.validate())
 
-        val tooMany = AlertPreset(
-            id = "p",
-            name = "P",
-            layers = (1..11).map { layer("$it", AlertFamily.Particles) },
-        )
+        val tooMany =
+            AlertPreset(
+                id = "p",
+                name = "P",
+                layers = (1..11).map { layer("$it", AlertFamily.Particles) },
+            )
         assertTrue(AlertLimit.TooManyStoredLayers in tooMany.validate())
     }
 
     @Test
     fun `v3 alert subtree is skipped and library stays independent`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
             {
               "notificationCapsule": {
                 "alert_v3": {
@@ -226,7 +278,7 @@ class AlertEffectModelTest {
               }
             }
             """,
-        )
+            )
 
         val alert = decoded.notificationCapsule.alert
         assertFalse(alert.enabled)
@@ -234,13 +286,19 @@ class AlertEffectModelTest {
         assertEquals(100, alert.intensityPercent)
         // 旧 variants 解成空层预设：保留数据但不参与渲染，等用户重新保存。
         assertEquals(1, decoded.notificationCapsule.alertLibrary.presets.size)
-        assertTrue(decoded.notificationCapsule.alertLibrary.presets.single().layers.isEmpty())
+        assertTrue(
+            decoded.notificationCapsule.alertLibrary.presets
+                .single()
+                .layers
+                .isEmpty(),
+        )
     }
 
     @Test
     fun `v4 alert key decodes master switch preset and global knobs`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """
             {
               "notificationCapsule": {
                 "alert_v4": {
@@ -254,7 +312,7 @@ class AlertEffectModelTest {
               }
             }
             """,
-        )
+            )
         val alert = decoded.notificationCapsule.alert
         assertTrue(alert.enabled)
         assertEquals("user_a", alert.presetId)
@@ -268,11 +326,18 @@ class AlertEffectModelTest {
 
     @Test
     fun `library is empty when absent`() {
-        val decoded = JsonSerializer.decodeFromString<FloatBallSettings>(
-            """{"notificationCapsule":{"enabled":true}}""",
+        val decoded =
+            JsonSerializer.decodeFromString<FloatBallSettings>(
+                """{"notificationCapsule":{"enabled":true}}""",
+            )
+        assertTrue(
+            decoded.notificationCapsule.alertLibrary.presets
+                .isEmpty(),
         )
-        assertTrue(decoded.notificationCapsule.alertLibrary.presets.isEmpty())
-        assertTrue(decoded.notificationCapsule.alertLibrary.palettes.isEmpty())
+        assertTrue(
+            decoded.notificationCapsule.alertLibrary.palettes
+                .isEmpty(),
+        )
     }
 
     @Test

@@ -53,8 +53,7 @@ class GestureRecognizer {
         return result
     }
 
-    fun checkTime(timeMs: Long, config: GestureConfig): GestureDecision =
-        GestureStrategyRegistry.onTick(timeMs, config, session)
+    fun checkTime(timeMs: Long, config: GestureConfig): GestureDecision = GestureStrategyRegistry.onTick(timeMs, config, session)
 
     fun onCancel(): GestureDecision {
         // 取消必须同时结束「双击待定」：否则 pendingButtonId 会活过会话，

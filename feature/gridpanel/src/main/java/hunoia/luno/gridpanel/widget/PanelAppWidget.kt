@@ -1,21 +1,21 @@
 package hunoia.luno.gridpanel.widget
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
-import android.app.PendingIntent
 import android.content.Context
 import android.os.Bundle
-import hunoia.luno.core.LunoLog as Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.RemoteViews
-import hunoia.luno.gridpanel.BuildConfig
 import hunoia.luno.core.AppContext
+import hunoia.luno.gridpanel.BuildConfig
 import kotlin.math.abs
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 面板内第三方小部件的宿主。宿主 id 必须跨进程稳定，故固定写死。
@@ -113,6 +113,7 @@ class PanelAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
+
     /** 按下位置命中的子 View 是否是「会拉起应用的点击」：是则抬手后无需等前台事件。 */
     private var downStartsActivity = false
 
@@ -136,12 +137,14 @@ class PanelAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 }
                 markTapCandidate()
             }
+
             MotionEvent.ACTION_MOVE -> {
                 if (abs(ev.x - downX) > touchSlop || abs(ev.y - downY) > touchSlop) {
                     downStartsActivity = false
                     clearTapCandidate()
                 }
             }
+
             MotionEvent.ACTION_UP -> {
                 // 长按可能超过 1.5s：以抬手时刻重新起算；拖拽（滑部件）不算点击。
                 val cleanTap = abs(ev.x - downX) <= touchSlop && abs(ev.y - downY) <= touchSlop
@@ -160,6 +163,7 @@ class PanelAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
                 downStartsActivity = false
                 return handled
             }
+
             MotionEvent.ACTION_CANCEL -> {
                 downStartsActivity = false
                 clearTapCandidate()
@@ -263,6 +267,7 @@ class PanelAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
 
     companion object {
         private val lastViewsById = java.util.concurrent.ConcurrentHashMap<Int, RemoteViews>()
+
         /** 每个 widget 的可点击 View id → 是否 Activity 型 PendingIntent。 */
         private val clickTargetsById = java.util.concurrent.ConcurrentHashMap<Int, Map<Int, Boolean>>()
 
@@ -381,11 +386,13 @@ private fun parseClickTargets(views: RemoteViews): Map<Int, Boolean> {
                     val pending = fieldValue(action, "pendingIntent") as? PendingIntent
                     if (pending != null) direct[viewId] = pending.isActivity
                 }
+
                 "SetOnClickResponse" -> {
                     val response = fieldValue(action, "mResponse", "response") ?: action
                     val pending = fieldValue(response, "mPendingIntent", "pendingIntent") as? PendingIntent
                     if (pending != null) direct[viewId] = pending.isActivity
                 }
+
                 "SetPendingIntentTemplate" -> {
                     val pending = fieldValue(
                         action,
@@ -395,6 +402,7 @@ private fun parseClickTargets(views: RemoteViews): Map<Int, Boolean> {
                     ) as? PendingIntent
                     template = pending?.isActivity
                 }
+
                 "SetOnClickFillInIntent" -> fillIn += viewId
             }
         }
@@ -409,6 +417,7 @@ private fun parseClickTargets(views: RemoteViews): Map<Int, Boolean> {
 internal fun notifyWidgetGone(appWidgetId: Int) {
     goneListeners.toList().forEach { it.onGone(appWidgetId) }
 }
+
 /** 单个小部件加载态：Loading 与 Failed 在界面上都表现为空底，不区分用户分不清。 */
 enum class WidgetLoadState {
     /** 已 createView 但首帧 RemoteViews 还没到（provider 首帧可能晚 400~800ms）。 */
@@ -441,7 +450,9 @@ fun applyAppWidgetOptions(appWidgetId: Int, maxWidthDp: Int, maxHeightDp: Int) {
     // 下发，宿主视图侧再按「格子 + 2×padding」外扩，padding 落在格子外的 gap 上。
     val pad = runCatching {
         android.appwidget.AppWidgetHostView.getDefaultPaddingForWidget(
-            AppContext.get(), info.provider, null,
+            AppContext.get(),
+            info.provider,
+            null,
         )
     }.getOrDefault(android.graphics.Rect())
     val density = AppContext.get().resources.displayMetrics.density

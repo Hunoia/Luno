@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.floatball
 
 import android.content.Context
-import android.graphics.Color as AndroidColor
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
@@ -16,6 +15,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import android.graphics.Color as AndroidColor
 
 /**
  * 给服务进程浮窗用的最小生命周期宿主：`ComposeView` 在 attach 时会向上找
@@ -30,7 +30,9 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * 状态驱动重组，所以主球与胶囊一律用 active=true。
  */
 class FloatBallLifecycleOwner private constructor() :
-    LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
+    LifecycleOwner,
+    ViewModelStoreOwner,
+    SavedStateRegistryOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = lifecycleRegistry

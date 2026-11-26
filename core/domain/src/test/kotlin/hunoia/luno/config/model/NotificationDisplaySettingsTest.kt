@@ -6,7 +6,6 @@ import org.junit.Test
 
 /** 通用通知设置：按类型覆盖优先，缺省跟随全局（`NotificationKind` 加类型时回归这里）。 */
 class NotificationDisplaySettingsTest {
-
     @Test
     fun `缺省全局标准且无覆盖`() {
         val settings = NotificationDisplaySettings()
@@ -17,10 +16,11 @@ class NotificationDisplaySettingsTest {
 
     @Test
     fun `覆盖优先于全局`() {
-        val settings = NotificationDisplaySettings(
-            mode = NotificationMode.LIVE,
-            overrides = mapOf(NotificationKind.BACKUP to NotificationMode.ISLAND),
-        )
+        val settings =
+            NotificationDisplaySettings(
+                mode = NotificationMode.LIVE,
+                overrides = mapOf(NotificationKind.BACKUP to NotificationMode.ISLAND),
+            )
         assertEquals(NotificationMode.LIVE, settings.modeFor(NotificationKind.HABIT))
         assertEquals(NotificationMode.ISLAND, settings.modeFor(NotificationKind.BACKUP))
     }
@@ -28,9 +28,10 @@ class NotificationDisplaySettingsTest {
     @Test
     fun `每个类型都能独立取到模式`() {
         for (kind in NotificationKind.entries) {
-            val settings = NotificationDisplaySettings(
-                overrides = mapOf(kind to NotificationMode.ISLAND),
-            )
+            val settings =
+                NotificationDisplaySettings(
+                    overrides = mapOf(kind to NotificationMode.ISLAND),
+                )
             assertEquals(NotificationMode.ISLAND, settings.modeFor(kind))
         }
     }

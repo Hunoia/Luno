@@ -1,8 +1,6 @@
 package hunoia.luno.quickaccess.query
 
 import androidx.annotation.StringRes
-import hunoia.luno.search.R
-import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SRC_ACTION
@@ -16,6 +14,8 @@ import hunoia.luno.config.model.SRC_MUSIC
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.effectiveTrigger
+import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.search.R
 
 /**
  * 搜索来源的唯一注册表：标识、开关、匹配与裸标识列表都在这里声明。

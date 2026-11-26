@@ -1,26 +1,25 @@
 package hunoia.luno.picker
 
-import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.core.domain.withoutVariantKey
-import hunoia.luno.core.domain.launchQualifiedName
+import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.shortcutQualifiedName
-import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.SubGesture
+import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.launchQualifiedName
+import hunoia.luno.core.domain.withoutVariantKey
 import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.model.qualifiedNameWithIntents
 import hunoia.luno.quickaccess.query.SystemAppsVisibility
-import hunoia.luno.action.model.Action
 
 /**
  * 动作同一性：比 typeId + params，忽略面板长按变体键。变体是挂在已选动作上的附加项，
  * 参与比较会让带变体的动作显示成未勾选，点一下变成追加副本。
  */
-fun StoredAction.sameAction(other: StoredAction): Boolean =
-    typeId == other.typeId && withoutVariantKey().params == other.withoutVariantKey().params
+fun StoredAction.sameAction(other: StoredAction): Boolean = typeId == other.typeId && withoutVariantKey().params == other.withoutVariantKey().params
 
 data class UiState(
     val title: String = "",
@@ -93,15 +92,13 @@ data class UiState(
          */
         val action: StoredAction? get() = rawSelection?.takeIf { it.typeId != Action.NONE_TYPE_ID }
 
-        fun selectOne(action: StoredAction?): SelectedRecord =
-            copy(list = listOfNotNull(action))
+        fun selectOne(action: StoredAction?): SelectedRecord = copy(list = listOfNotNull(action))
 
         fun selectAction(action: StoredAction): SelectedRecord = selectOne(action)
 
         fun selectAppInfo(app: AppInfo): SelectedRecord = selectOne(app.toStoredAction())
 
-        fun selectShortcutInfo(shortcut: LauncherInfo.ShortcutInfo): SelectedRecord =
-            selectOne(shortcut.toStoredAction())
+        fun selectShortcutInfo(shortcut: LauncherInfo.ShortcutInfo): SelectedRecord = selectOne(shortcut.toStoredAction())
 
         /** 多选切换：在则移除、不在则加（收敛成 StoredAction，与单选同一口径）。 */
         fun toggle(obj: Any): SelectedRecord {
@@ -129,9 +126,12 @@ data class UiState(
             if (current == null) return false
             return when (obj) {
                 is AppInfo -> current.launchQualifiedName() == obj.identity
+
                 is LauncherInfo.ShortcutInfo ->
                     current.shortcutQualifiedName() == obj.qualifiedNameWithIntents
+
                 is StoredAction -> current.sameAction(obj)
+
                 else -> false
             }
         }

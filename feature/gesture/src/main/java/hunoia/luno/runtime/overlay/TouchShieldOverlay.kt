@@ -11,11 +11,11 @@ import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.core.Events
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.runtime.GestureHost
 import hunoia.luno.runtime.overlay.safeAddView
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 全屏触摸盾：触发开了 `GlobalGestureTrigger.consumeTouch` 时，在拖动期间吸掉所有新触摸。
@@ -58,6 +58,7 @@ class TouchShieldOverlay(
         if (view != null) return true
 
         val wm = host.context.windowManager()
+
         // 盾故意不实现点击：它只负责把触摸「吸收掉」不让它穿透到底下应用。
         // 换来的代价是 lint ClickableViewAccessibility 警告——但盾本来就不可点、
         // 也不该进无障碍焦点（importantForAccessibility 已排除），没有可 performClick 的动作。

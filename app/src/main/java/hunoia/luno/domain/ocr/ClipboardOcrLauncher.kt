@@ -22,7 +22,6 @@ import kotlinx.coroutines.withContext
  * 结果页在 `:service` 进程，与本 helper 同进程，经 `OcrResultHandoff` 直接交接。
  */
 object ClipboardOcrLauncher {
-
     /** 解码长边上限：够看清内容，又不把几十 MB 位图塞进结果页（与识屏裁剪同口径）。 */
     private const val MAX_DECODE_PX = 1600
 
@@ -30,8 +29,10 @@ object ClipboardOcrLauncher {
      * 分词：把文本送进结果页分词视图。调用方已校验非空。
      * 返回是否成功弹起。
      */
-    fun launchSegmentText(context: Context, text: String): Boolean =
-        OcrResultActivity.start(context, OcrResultPayload(ocrText = text))
+    fun launchSegmentText(
+        context: Context,
+        text: String,
+    ): Boolean = OcrResultActivity.start(context, OcrResultPayload(ocrText = text))
 
     /**
      * 剪贴板 OCR：解码 → 懒加载 OCR → 拉起结果页。
@@ -40,7 +41,11 @@ object ClipboardOcrLauncher {
      * （[OcrResultPayload.ocrLoader]），不阻塞开页。图片解码是文件 IO，切
      * `Dispatchers.IO` 不占主线程。
      */
-    suspend fun launchImage(context: Context, uri: Uri, mimeType: String): ActionResult {
+    suspend fun launchImage(
+        context: Context,
+        uri: Uri,
+        mimeType: String,
+    ): ActionResult {
         val bitmap = withContext(Dispatchers.IO) { decode(context, uri) }
         if (bitmap == null) {
             return ActionResult.Failed(
@@ -50,11 +55,12 @@ object ClipboardOcrLauncher {
         }
         val engine = OcrEngineHolder.get(context)
         val loader: suspend (Bitmap) -> String? = { input ->
-            val source = withContext(Dispatchers.IO) {
-                runCatching {
-                    if (input.isRecycled) null else input.copy(Bitmap.Config.ARGB_8888, false)
-                }.getOrNull()
-            }
+            val source =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        if (input.isRecycled) null else input.copy(Bitmap.Config.ARGB_8888, false)
+                    }.getOrNull()
+                }
             if (source == null) {
                 null
             } else {
@@ -70,15 +76,16 @@ object ClipboardOcrLauncher {
         }
         // 启动失败时 OcrResultActivity.start 已经 OcrResultHandoff.discard 回收图片，
         // 这里不再重复回收；返回失败由动作三态反馈提示。
-        val opened = OcrResultActivity.start(
-            context,
-            OcrResultPayload(
-                image = bitmap,
-                ocrLoader = loader,
-                preferOcr = true,
-                preferImage = true,
-            ),
-        )
+        val opened =
+            OcrResultActivity.start(
+                context,
+                OcrResultPayload(
+                    image = bitmap,
+                    ocrLoader = loader,
+                    preferOcr = true,
+                    preferImage = true,
+                ),
+            )
         return if (opened) {
             ActionResult.Success()
         } else {
@@ -87,7 +94,10 @@ object ClipboardOcrLauncher {
     }
 
     /** 按长边上限解码剪贴板图片；失败返回 null（URI 失效 / 解码异常）。 */
-    private fun decode(context: Context, uri: Uri): Bitmap? = runCatching {
+    private fun decode(
+        context: Context,
+        uri: Uri,
+    ): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, bounds)

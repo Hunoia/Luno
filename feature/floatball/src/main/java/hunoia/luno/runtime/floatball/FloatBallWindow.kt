@@ -3,11 +3,9 @@ package hunoia.luno.runtime.floatball
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
-import android.graphics.Color as AndroidColor
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import hunoia.luno.core.LunoLog as Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -44,28 +42,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.bridge.ui.SystemBarsSafeArea
 import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
-import hunoia.luno.bridge.ui.SystemBarsSafeArea
-import java.io.File
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
-import hunoia.luno.ui.theme.toMarkColor
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.MotionPress
 import hunoia.luno.ui.theme.MotionSettle
 import hunoia.luno.ui.theme.motionMillis
+import hunoia.luno.ui.theme.toMarkColor
+import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
-import hunoia.luno.core.LOG_TAG
+import android.graphics.Color as AndroidColor
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 悬浮球窗口：按住即拖，松手吸附最近边缘且球完整在屏内；静置变暗并移出一半，触摸恢复。
@@ -180,6 +180,7 @@ class FloatBallWindow(
 
     private var dragging = false
     private var pressed = false
+
     // Compose 快照状态：球面里的静置暂停（动图切首帧）要跟着它重组。
     private var idled by mutableStateOf(false)
 
@@ -799,8 +800,7 @@ class FloatBallWindow(
     fun isOnLeft(): Boolean = BallPlacement.isOnLeft(posX, screenWidthPx, ballPx)
 
     /** 该朝向落盘落点对应的贴边 x（侧别按目标朝向自己的归一值判，不做跨朝向像素比较）。 */
-    private fun savedEdgeX(landscape: Boolean): Float =
-        BallPlacement.edgeX(settings.position(landscape).x, screenWidthPx, ballPx)
+    private fun savedEdgeX(landscape: Boolean): Float = BallPlacement.edgeX(settings.position(landscape).x, screenWidthPx, ballPx)
 
     /** 贴边重吸附：x 吸到 [left] 侧安全区边缘（完整球在屏内），y 不动。 */
     private fun snapToNearestEdge(left: Boolean = isOnLeft()) {
@@ -897,8 +897,7 @@ class FloatBallWindow(
     // ---- 外观（View 层） ----
 
     /** 静置姿态的横向外移量（按当前贴边方向）。 */
-    private fun idleShiftPx(): Float =
-        BallPlacement.idleShiftPx(isOnLeft(), ballPx, FloatBallDefaults.IdleOutRatio)
+    private fun idleShiftPx(): Float = BallPlacement.idleShiftPx(isOnLeft(), ballPx, FloatBallDefaults.IdleOutRatio)
 
     /** 当前该有的不透明度：软隐藏/胶囊态全隐，静置半暗，否则全亮。 */
     private fun visualAlpha(): Float = when {
@@ -1034,8 +1033,11 @@ class FloatBallWindow(
                     .background(accent.copy(alpha = 0.92f), CircleShape)
                     .border(
                         2.dp,
-                        if (dropHint) accent
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
+                        if (dropHint) {
+                            accent
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+                        },
                         CircleShape,
                     ),
                 contentAlignment = Alignment.Center,

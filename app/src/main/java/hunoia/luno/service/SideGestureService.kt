@@ -1,9 +1,9 @@
 package hunoia.luno.service
 
-import android.content.res.Configuration
 import android.content.BroadcastReceiver
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import com.aaron.composeaccessibility.ComponentAccessibilityService
@@ -15,29 +15,32 @@ import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.MiniWindowSettings
 import hunoia.luno.config.model.miniWindowSettings
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.gridpanel.LastMediaApp
+import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.quickaccess.launch.Launcher
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.runtime.GestureCoordinator
 import hunoia.luno.runtime.GestureHost
 import hunoia.luno.runtime.overlay.RuntimePanelOverlay
 import hunoia.luno.runtime.overlay.ScreenPickOverlay
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.MainScope
-import hunoia.luno.core.LOG_TAG
 
-class SideGestureService : ComponentAccessibilityService(), GestureHost {
-
+class SideGestureService :
+    ComponentAccessibilityService(),
+    GestureHost {
     companion object {
         private var currentRef: java.lang.ref.WeakReference<SideGestureService>? = null
         var current: SideGestureService?
             get() = currentRef?.get()
-            private set(value) { currentRef = if (value != null) java.lang.ref.WeakReference(value) else null }
+            private set(value) {
+                currentRef = if (value != null) java.lang.ref.WeakReference(value) else null
+            }
     }
 
     override val context: android.content.Context get() = this
@@ -45,23 +48,30 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
     override val coroutineScope = MainScope()
 
     private lateinit var gestureCoordinator: GestureCoordinator
-    private val speechResultReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: android.content.Context, intent: Intent) {
-            val text = intent.getStringExtra("text")?.takeIf { it.isNotEmpty() } ?: return
-            val result = TextInserter.insertFocused(this@SideGestureService, text)
-            if (result != TextInserter.Result.Inserted &&
-                result != TextInserter.Result.InsertedViaClipboard
+    private val speechResultReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: android.content.Context,
+                intent: Intent,
             ) {
-                ClipboardCenter.writeTextImmediate(text, "speech_recognition")
+                val text = intent.getStringExtra("text")?.takeIf { it.isNotEmpty() } ?: return
+                val result = TextInserter.insertFocused(this@SideGestureService, text)
+                if (result != TextInserter.Result.Inserted &&
+                    result != TextInserter.Result.InsertedViaClipboard
+                ) {
+                    ClipboardCenter.writeTextImmediate(text, "speech_recognition")
+                }
             }
         }
-    }
     private var speechReceiverRegistered = false
     private val disabledPackageEnabler by lazy {
         DisabledPackageEnabler(
             context = this,
             scopeProvider = { coroutineScope },
-            log = { message -> hunoia.luno.core.LunoLog.i(LOG_TAG, message) }
+            log = { message ->
+                hunoia.luno.core.LunoLog
+                    .i(LOG_TAG, message)
+            },
         )
     }
 
@@ -73,59 +83,74 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
      *  非 lazy：构造时就要订阅面板开关事件，否则第一次从面板触发时会错过 Shown。
      *  引擎走进程内单例，SurfaceActionRuntime（悬浮球/网格面板）共享同一实例。 */
     private val ocrEngine: hunoia.luno.capability.ocr.PpOcrEngine =
-        hunoia.luno.domain.ocr.OcrEngineHolder.get(this)
+        hunoia.luno.domain.ocr.OcrEngineHolder
+            .get(this)
 
     /** 条码识别引擎：与 OCR 同源注入 ScreenPickOverlay，进程内单例。 */
     private val qrEngine: hunoia.luno.capability.qr.ZxingQrEngine =
-        hunoia.luno.domain.qr.QrEngineHolder.get()
+        hunoia.luno.domain.qr.QrEngineHolder
+            .get()
 
     /** 识别结果执行口：识屏与建议胶囊共用（+ 与 :app 的宿主实现同一份）。 */
     private val recognitionExecutor by lazy {
-        hunoia.luno.recognition.AppRecognitionHost(this).executor()
+        hunoia.luno.recognition
+            .AppRecognitionHost(this)
+            .executor()
     }
 
-    private val screenPickOverlay = ScreenPickOverlay(
-        this,
-        ocrEngine = ocrEngine,
-        qrEngine = qrEngine,
-        onSearch = { query ->
-            hunoia.luno.quickaccess.QuickSearchActivity.start(this, query)
-        },
-        onOcrResult = { ocr, a11y, image, ocrLoader, preferOcr ->
-            hunoia.luno.ui.ocr.OcrResultActivity.start(
-                this,
-                hunoia.luno.ui.ocr.OcrResultPayload(
-                    ocrText = ocr,
-                    a11yText = a11y,
-                    image = image,
-                    ocrLoader = ocrLoader,
-                    preferOcr = preferOcr,
-                ),
-            )
-        },
-        onAnnotate = { bitmap ->
-            hunoia.luno.annotate.ImageAnnotateActivity.startWithBitmap(this, bitmap)
-        },
-        // 悬浮显示：识屏层只提交内容，窗口归浮球宿主（同一 :service 进程，直接进程内调用）。
-        onFloatText = { text -> hunoia.luno.runtime.floatball.FloatBallService.showTransientText(this, text) },
-        onFloatImage = { jpeg -> hunoia.luno.runtime.floatball.FloatBallService.showTransientImage(this, jpeg) },
-        screenPickSettings = {
-            if (::gestureCoordinator.isInitialized) {
-                gestureCoordinator.currentScreenPickSettings()
-            } else {
-                hunoia.luno.config.model.ScreenPickSettings()
-            }
-        },
-        // 工具条建议槽与建议胶囊同一份规则：只读运行时快照，不在这里编译缓存。
-        recognitionSettings = {
-            if (::gestureCoordinator.isInitialized) {
-                gestureCoordinator.currentRecognitionSettings()
-            } else {
-                hunoia.luno.config.model.RecognitionSettings()
-            }
-        },
-        recognition = { recognitionExecutor },
-    )
+    private val screenPickOverlay =
+        ScreenPickOverlay(
+            this,
+            ocrEngine = ocrEngine,
+            qrEngine = qrEngine,
+            onSearch = { query ->
+                hunoia.luno.quickaccess.QuickSearchActivity
+                    .start(this, query)
+            },
+            onOcrResult = { ocr, a11y, image, ocrLoader, preferOcr ->
+                hunoia.luno.ui.ocr.OcrResultActivity.start(
+                    this,
+                    hunoia.luno.ui.ocr.OcrResultPayload(
+                        ocrText = ocr,
+                        a11yText = a11y,
+                        image = image,
+                        ocrLoader = ocrLoader,
+                        preferOcr = preferOcr,
+                    ),
+                )
+            },
+            onAnnotate = { bitmap ->
+                hunoia.luno.annotate.ImageAnnotateActivity
+                    .startWithBitmap(this, bitmap)
+            },
+            // 悬浮显示：识屏层只提交内容，窗口归浮球宿主（同一 :service 进程，直接进程内调用）。
+            onFloatText = { text ->
+                hunoia.luno.runtime.floatball.FloatBallService
+                    .showTransientText(this, text)
+            },
+            onFloatImage = { jpeg ->
+                hunoia.luno.runtime.floatball.FloatBallService
+                    .showTransientImage(this, jpeg)
+            },
+            screenPickSettings = {
+                if (::gestureCoordinator.isInitialized) {
+                    gestureCoordinator.currentScreenPickSettings()
+                } else {
+                    hunoia.luno.config.model
+                        .ScreenPickSettings()
+                }
+            },
+            // 工具条建议槽与建议胶囊同一份规则：只读运行时快照，不在这里编译缓存。
+            recognitionSettings = {
+                if (::gestureCoordinator.isInitialized) {
+                    gestureCoordinator.currentRecognitionSettings()
+                } else {
+                    hunoia.luno.config.model
+                        .RecognitionSettings()
+                }
+            },
+            recognition = { recognitionExecutor },
+        )
 
     /** 屏幕标注浮层实例；onClosed 时置空。 */
     private var annotateOverlay: hunoia.luno.annotate.ui.AnnotateOverlay? = null
@@ -154,66 +179,74 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
         // 残留的旧浮层（open 失败 / 已 close 但宿主没清引用）必须先拆掉：
         // 直接新建会把它挂在屏幕上的窗口漏掉，还会多一层抢触摸的画布。
         annotateOverlay?.let {
-            hunoia.luno.core.LunoLog.i(LOG_TAG, "annotate open: closing stale overlay")
+            hunoia.luno.core.LunoLog
+                .i(LOG_TAG, "annotate open: closing stale overlay")
             it.close("stale")
         }
         annotateOverlay = null
         annotateOpening = true
         // 整段标注期间收起自家球/面板：一来不进截图，二来不会盖在画布上抢触摸。
-        hunoia.luno.runtime.surface.SurfaceController.softHideAll()
+        hunoia.luno.runtime.surface.SurfaceController
+            .softHideAll()
         annotateSurfacesHidden = true
-        hunoia.luno.core.LunoLog.i(LOG_TAG, "annotate open: softHideAll→surfacesHidden=true")
-        annotateOpenJob = coroutineScope.launch {
-            kotlinx.coroutines.delay(64)
-            // 等一下自家浮层软隐藏完成，避免挂窗时抢触摸；不截屏了，尺寸只用来占位。
-            // 期间可能已经锁屏：此时不能再把标注层挂到 keyguard 上面。
-            if (isKeyguardLocked()) {
+        hunoia.luno.core.LunoLog
+            .i(LOG_TAG, "annotate open: softHideAll→surfacesHidden=true")
+        annotateOpenJob =
+            coroutineScope.launch {
+                kotlinx.coroutines.delay(64)
+                // 等一下自家浮层软隐藏完成，避免挂窗时抢触摸；不截屏了，尺寸只用来占位。
+                // 期间可能已经锁屏：此时不能再把标注层挂到 keyguard 上面。
+                if (isKeyguardLocked()) {
+                    annotateOpening = false
+                    restoreAnnotateSurfaces()
+                    return@launch
+                }
+                val overlay =
+                    hunoia.luno.annotate.ui.AnnotateOverlay(
+                        service = this@SideGestureService,
+                        // 浮层重截前会先隐藏自己两窗；自家 Surface 已在打开时收起，这里只负责抓图。
+                        captureScreenshot = {
+                            hunoia.luno.annotate.screenshot.AnnotateScreenshot
+                                .capture(this@SideGestureService)
+                        },
+                        onClosed = {
+                            annotateOverlay = null
+                            restoreAnnotateSurfaces()
+                        },
+                    )
+                annotateOverlay = overlay
+                // open() 现在是 suspend（先读偏好再挂窗）：保持 annotateOpening 到真正挂完，
+                // 否则读盘这几毫秒内再触发动作会建出第二个浮层。
+                val opened =
+                    overlay.open(
+                        imageWidth = resources.displayMetrics.widthPixels,
+                        imageHeight = resources.displayMetrics.heightPixels,
+                    )
                 annotateOpening = false
-                restoreAnnotateSurfaces()
-                return@launch
-            }
-            val overlay = hunoia.luno.annotate.ui.AnnotateOverlay(
-                service = this@SideGestureService,
-                // 浮层重截前会先隐藏自己两窗；自家 Surface 已在打开时收起，这里只负责抓图。
-                captureScreenshot = {
-                    hunoia.luno.annotate.screenshot.AnnotateScreenshot.capture(this@SideGestureService)
-                },
-                onClosed = {
+                if (!opened) {
                     annotateOverlay = null
                     restoreAnnotateSurfaces()
-                },
-            )
-            annotateOverlay = overlay
-            // open() 现在是 suspend（先读偏好再挂窗）：保持 annotateOpening 到真正挂完，
-            // 否则读盘这几毫秒内再触发动作会建出第二个浮层。
-            val opened = overlay.open(
-                imageWidth = resources.displayMetrics.widthPixels,
-                imageHeight = resources.displayMetrics.heightPixels,
-            )
-            annotateOpening = false
-            if (!opened) {
-                annotateOverlay = null
-                restoreAnnotateSurfaces()
-                hunoia.luno.core.LunoLog.w(
-                    LOG_TAG,
-                    "annotate overlay open failed",
-                )
+                    hunoia.luno.core.LunoLog.w(
+                        LOG_TAG,
+                        "annotate overlay open failed",
+                    )
+                }
             }
-        }
         return true
     }
 
     private fun restoreAnnotateSurfaces() {
         if (!annotateSurfacesHidden) return
         annotateSurfacesHidden = false
-        hunoia.luno.runtime.surface.SurfaceController.restoreAll()
-        hunoia.luno.core.LunoLog.i(LOG_TAG, "annotate restore: surfacesHidden cleared→restoreAll")
+        hunoia.luno.runtime.surface.SurfaceController
+            .restoreAll()
+        hunoia.luno.core.LunoLog
+            .i(LOG_TAG, "annotate restore: surfacesHidden cleared→restoreAll")
     }
 
-    private fun isKeyguardLocked(): Boolean =
-        runCatching {
-            getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
-        }.getOrDefault(false)
+    private fun isKeyguardLocked(): Boolean = runCatching {
+        getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+    }.getOrDefault(false)
 
     /**
      * 锁屏收口：无障碍 overlay 会盖在 keyguard 上，锁屏时全部关闭、在途任务作废。
@@ -239,25 +272,36 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
         sessionId: String?,
     ): Boolean {
         if (!isDispatchReady()) {
-            hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry.cancel(sessionId)
+            hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry
+                .cancel(sessionId)
             return false
         }
-        val preCapture = hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry.consume(sessionId)
+        val preCapture =
+            hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry
+                .consume(sessionId)
         val shown = screenPickOverlay.showPortalAt(x, y, preCapture)
         if (!shown) {
-            hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry.cancel(sessionId)
+            hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry
+                .cancel(sessionId)
         }
         if (hunoia.luno.gesture.BuildConfig.DEBUG) {
-            hunoia.luno.core.LunoLog.i(LOG_TAG, "screen pick portal at ($x,$y) shown=$shown")
+            hunoia.luno.core.LunoLog
+                .i(LOG_TAG, "screen pick portal at ($x,$y) shown=$shown")
         }
         return shown
     }
 
-    fun moveScreenPickPortal(x: Int, y: Int) {
+    fun moveScreenPickPortal(
+        x: Int,
+        y: Int,
+    ) {
         screenPickOverlay.movePortal(x, y)
     }
 
-    fun releaseScreenPickPortal(x: Int, y: Int) {
+    fun releaseScreenPickPortal(
+        x: Int,
+        y: Int,
+    ) {
         screenPickOverlay.releasePortal(x, y)
     }
 
@@ -268,15 +312,17 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
     fun isScreenPickVisible(): Boolean = screenPickOverlay.isShown
 
     /** 前台 Activity 是否 Luno 自身界面（设置/搜索/链接选择等）。 */
-    fun isOwnUiForeground(): Boolean =
-        runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() == packageName
+    fun isOwnUiForeground(): Boolean = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull() == packageName
 
     /**
      * 触点是否落在 Luno 自家窗口上（浮球/面板/识屏层）：按 layer 从高到低找第一个
      * 包含触点的窗口，取它的包名。自家 overlay 的 root 偶发为空时继续往下找，
      * 交由调用方的面板/Surface 状态兜底。
      */
-    fun isOwnWindowAt(x: Int, y: Int): Boolean {
+    fun isOwnWindowAt(
+        x: Int,
+        y: Int,
+    ): Boolean {
         val own = packageName
         val currentWindows = runCatching { windows }.getOrNull() ?: return false
         for (window in currentWindows.sortedByDescending { it.layer }) {
@@ -293,37 +339,63 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
      * 剪贴板拖拽落点输入：在屏幕 (x,y) 下的输入框里直接写入文本（仅个别编辑器才用剪贴板粘贴兜底）。
      * 面板浮窗自己吞掉系统拖放事件，跨应用输入只能走无障碍节点（见 TextInserter）。
      */
-    fun insertTextAt(text: String, x: Int, y: Int): TextInserter.Result =
-        TextInserter.insertAt(this, text, x, y)
+    fun insertTextAt(
+        text: String,
+        x: Int,
+        y: Int,
+    ): TextInserter.Result = TextInserter.insertAt(this, text, x, y)
 
     /**
      * 图片拖拽落点粘贴：先把本地副本写回剪贴板（拿到共享 URI），再粘进落点输入框。
      * 目标编辑器不支持图片粘贴时返回 Failed，由调用方静默收口。
      */
-    suspend fun pasteImageAt(imagePath: String, mime: String?, x: Int, y: Int): ImageInserter.Result {
-        if (!hunoia.luno.clipboard.ClipboardCenter.copyImageFileToClipboard(imagePath, mime)) {
+    suspend fun pasteImageAt(
+        imagePath: String,
+        mime: String?,
+        x: Int,
+        y: Int,
+    ): ImageInserter.Result {
+        if (!hunoia.luno.clipboard.ClipboardCenter
+                .copyImageFileToClipboard(imagePath, mime)
+        ) {
             return ImageInserter.Result.Failed
         }
         return ImageInserter.pasteAt(this, x, y)
     }
 
     override val advancedSettings: AdvancedSettings?
-        get() = if (::gestureCoordinator.isInitialized)
-            gestureCoordinator.runtimeSettingsStore.snapshot().advancedSettings
-        else null
+        get() =
+            if (::gestureCoordinator.isInitialized) {
+                gestureCoordinator.runtimeSettingsStore.snapshot().advancedSettings
+            } else {
+                null
+            }
 
     /** 球直发网格面板：悬空引用（面板被删）静默收口，空面板照常弹（本体是编辑入口）。
      *  实现在 service 侧，避免 runtime 包直接依赖 gridpanel。 */
-    fun showGridPanelDirect(action: StoredAction, anchorX: Int, anchorY: Int) {
+    fun showGridPanelDirect(
+        action: StoredAction,
+        anchorX: Int,
+        anchorY: Int,
+    ) {
         coroutineScope.launch {
             val panelId = action.gridPanelId() ?: return@launch
-            val actionSettings = runCatching { hunoia.luno.domain.tune.TuneConfig.getAction() }
-                .onFailure {
-                    hunoia.luno.core.LunoLog.w(LOG_TAG, "grid panel direct config read failed: ${it.message}")
-                }
-                .getOrDefault(hunoia.luno.config.model.ActionSettings())
+            val actionSettings =
+                runCatching {
+                    hunoia.luno.domain.tune.TuneConfig
+                        .getAction()
+                }.onFailure {
+                    hunoia.luno.core.LunoLog
+                        .w(LOG_TAG, "grid panel direct config read failed: ${it.message}")
+                }.getOrDefault(
+                    hunoia.luno.config.model
+                        .ActionSettings(),
+                )
             hunoia.luno.gridpanel.GridPanelOverlay.showIfExists(
-                actionSettings, panelId, anchorX, anchorY,
+                actionSettings,
+                panelId,
+                anchorX,
+                anchorY,
             )
         }
     }
@@ -363,7 +435,8 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
 
     override fun onSetOverlay() {
         current = this
-        hunoia.luno.runtime.overlay.AccessibilityOverlayHost.attach(this)
+        hunoia.luno.runtime.overlay.AccessibilityOverlayHost
+            .attach(this)
         ensureReportViewIds()
         if (!speechReceiverRegistered) {
             registerReceiver(
@@ -419,15 +492,20 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
         hunoia.luno.gridpanel.GridPanelCommand.openItemPicker = { pick ->
             // 横屏用 freeform 小窗打开选择页（复用现有小窗几何，含 MIUI 合成补偿）；
             // 竖屏维持全屏透明 Activity。面板让位/回显行为不变。
-            val landscape = resources.configuration.orientation ==
-                Configuration.ORIENTATION_LANDSCAPE
-            val options = if (landscape) {
-                Launcher.miniWindowActivityOptions(
-                    context = this,
-                    miniWindowSettings = advancedSettings?.miniWindowSettings()
-                        ?: MiniWindowSettings(),
-                )
-            } else null
+            val landscape =
+                resources.configuration.orientation ==
+                    Configuration.ORIENTATION_LANDSCAPE
+            val options =
+                if (landscape) {
+                    Launcher.miniWindowActivityOptions(
+                        context = this,
+                        miniWindowSettings =
+                        advancedSettings?.miniWindowSettings()
+                            ?: MiniWindowSettings(),
+                    )
+                } else {
+                    null
+                }
             hunoia.luno.picker.ActionSelectHostActivity.start(
                 this,
                 hunoia.luno.picker.ActionSelect(
@@ -442,36 +520,52 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
     }
 
     /** debug 探测：在指定屏幕坐标跑一次快照+命中，把结果打到 logcat（tag 同 LOG_TAG）。 */
-    private fun probeCapture(x: Int, y: Int) {
+    private fun probeCapture(
+        x: Int,
+        y: Int,
+    ) {
         coroutineScope.launch {
-            val snapshot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                runCatching {
-                    hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader(
-                        this@SideGestureService,
-                        packageName,
-                    ).capture(x, y)
-                }.onFailure { hunoia.luno.core.LunoLog.w(LOG_TAG, "probe capture failed: ${it.message}") }
-                    .getOrNull()
-            } ?: return@launch
+            val snapshot =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    runCatching {
+                        hunoia.luno.runtime.overlay.text
+                            .A11yTextSnapshotReader(
+                                this@SideGestureService,
+                                packageName,
+                            ).capture(x, y)
+                    }.onFailure {
+                        hunoia.luno.core.LunoLog
+                            .w(LOG_TAG, "probe capture failed: ${it.message}")
+                    }.getOrNull()
+                } ?: return@launch
             val tolerance = 8
-            val hit = hunoia.luno.runtime.overlay.text.TextSnapshotOps.hitText(snapshot, x, y, tolerance)
-            val sb = StringBuilder(
-                "probe@($x,$y): leaves=${snapshot.leaves.size} " +
-                    "charLeaves=${snapshot.leaves.count { it.hasCharGeometry }} " +
-                    "images=${snapshot.images.size} layouts=${snapshot.layouts.size} complete=${snapshot.complete} " +
-                    "pkg=${snapshot.targetPackage} hit=${hit?.text?.take(40)}",
-            )
+            val hit =
+                hunoia.luno.runtime.overlay.text.TextSnapshotOps
+                    .hitText(snapshot, x, y, tolerance)
+            val sb =
+                StringBuilder(
+                    "probe@($x,$y): leaves=${snapshot.leaves.size} " +
+                        "charLeaves=${snapshot.leaves.count { it.hasCharGeometry }} " +
+                        "images=${snapshot.images.size} layouts=${snapshot.layouts.size} complete=${snapshot.complete} " +
+                        "pkg=${snapshot.targetPackage} hit=${hit?.text?.take(40)}",
+                )
             snapshot.layouts.take(3).forEach { rect ->
                 sb.append("\n  lay ").append(rect)
             }
             snapshot.leaves.forEach { leaf ->
-                sb.append("\n  leaf ").append(leaf.bounds).append(" cd=").append(leaf.fromContentDescription)
-                    .append(' ').append(leaf.text.take(30))
+                sb
+                    .append("\n  leaf ")
+                    .append(leaf.bounds)
+                    .append(" cd=")
+                    .append(leaf.fromContentDescription)
+                    .append(' ')
+                    .append(leaf.text.take(30))
             }
             snapshot.images.take(10).forEach { img ->
                 sb.append("\n  img ").append(img.bounds)
             }
-            hunoia.luno.core.LunoLog.i(LOG_TAG, sb.toString())
+            hunoia.luno.core.LunoLog
+                .i(LOG_TAG, sb.toString())
         }
     }
 
@@ -526,7 +620,8 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
             speechReceiverRegistered = false
         }
         super.onDestroy()
-        hunoia.luno.runtime.overlay.AccessibilityOverlayHost.detach()
+        hunoia.luno.runtime.overlay.AccessibilityOverlayHost
+            .detach()
         if (current === this) currentRef = null
         ClipboardCapture.stop()
         disabledPackageEnabler.release()
@@ -545,14 +640,14 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
         coroutineScope.cancel()
     }
 
-    override fun nowInLauncher(): Boolean {
-        return QuickLaunchFacade.isLauncherPackage(this, getCurrentPackageName())
-    }
+    override fun nowInLauncher(): Boolean = QuickLaunchFacade.isLauncherPackage(this, getCurrentPackageName())
 
-    override fun isLauncherPackage(packageName: String): Boolean =
-        QuickLaunchFacade.isLauncherPackage(this, packageName)
+    override fun isLauncherPackage(packageName: String): Boolean = QuickLaunchFacade.isLauncherPackage(this, packageName)
 
-    override fun requestEnableDisabledPackage(packageName: String, onResult: (Boolean) -> Unit) {
+    override fun requestEnableDisabledPackage(
+        packageName: String,
+        onResult: (Boolean) -> Unit,
+    ) {
         disabledPackageEnabler.request(packageName, onResult)
     }
 
@@ -565,19 +660,23 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
         // 从窗口列表按层级找第一个非自身应用窗口（面板下的真实应用）；
         // 扫不到（如停在 Luno 主页、底层应用窗口已停止）再退回最近应用历史
         // （PreviousAppTracker 维护，已过滤自身 + 黑名单 + 不可启动）。
-        val fromWindows = runCatching {
-            windows
-                .sortedByDescending { it.layer }
-                .firstOrNull { w ->
-                    w.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
-                        runCatching { w.root?.packageName?.toString() }.getOrNull()
-                            ?.let { it != packageName && it != "com.android.systemui" } == true
-                }
-                ?.root?.packageName?.toString()
-        }.getOrNull()
+        val fromWindows =
+            runCatching {
+                windows
+                    .sortedByDescending { it.layer }
+                    .firstOrNull { w ->
+                        w.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
+                            runCatching { w.root?.packageName?.toString() }
+                                .getOrNull()
+                                ?.let { it != packageName && it != "com.android.systemui" } == true
+                    }?.root
+                    ?.packageName
+                    ?.toString()
+            }.getOrNull()
         if (!fromWindows.isNullOrBlank()) {
             if (hunoia.luno.gesture.BuildConfig.DEBUG) {
-                hunoia.luno.core.LunoLog.i(LOG_TAG, "currentPackage: window fallback=$fromWindows")
+                hunoia.luno.core.LunoLog
+                    .i(LOG_TAG, "currentPackage: window fallback=$fromWindows")
             }
             return fromWindows
         }
@@ -585,7 +684,8 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
         // 不再回退最近应用历史：面板盖在桌面上/没有应用窗口时就是「无目标」，
         // 交给调用方决定提示；环境跟踪只吃上面的窗口扫描结果。
         if (hunoia.luno.gesture.BuildConfig.DEBUG) {
-            hunoia.luno.core.LunoLog.i(LOG_TAG, "currentPackage: no non-self application window")
+            hunoia.luno.core.LunoLog
+                .i(LOG_TAG, "currentPackage: no non-self application window")
         }
         return ""
     }
@@ -597,23 +697,26 @@ class SideGestureService : ComponentAccessibilityService(), GestureHost {
      * 会正常返回自身包名，允许小窗 Luno 自己。桌面或无应用窗口返回空串。
      */
     override fun getCurrentAppForWindow(): String {
-        val appWindows = runCatching {
-            windows.mapNotNull { window ->
-                // AccessibilityService.windows 只给出当前屏上的窗口；API 37 已移除
-                // isVisibleToUser()，这里用窗口类型 + 层级即可。
-                if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) {
-                    return@mapNotNull null
+        val appWindows =
+            runCatching {
+                windows.mapNotNull { window ->
+                    // AccessibilityService.windows 只给出当前屏上的窗口；API 37 已移除
+                    // isVisibleToUser()，这里用窗口类型 + 层级即可。
+                    if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) {
+                        return@mapNotNull null
+                    }
+                    val packageName =
+                        runCatching { window.root?.packageName?.toString() }
+                            .getOrNull()
+                            ?.takeIf { it.isNotBlank() }
+                    ForegroundAppResolver.AppWindow(packageName = packageName, layer = window.layer)
                 }
-                val packageName = runCatching { window.root?.packageName?.toString() }
-                    .getOrNull()
-                    ?.takeIf { it.isNotBlank() }
-                ForegroundAppResolver.AppWindow(packageName = packageName, layer = window.layer)
-            }
-        }.getOrDefault(emptyList())
+            }.getOrDefault(emptyList())
 
-        val resolved = ForegroundAppResolver.resolve(appWindows) { packageName ->
-            QuickLaunchFacade.isLauncherPackage(this, packageName)
-        }
+        val resolved =
+            ForegroundAppResolver.resolve(appWindows) { packageName ->
+                QuickLaunchFacade.isLauncherPackage(this, packageName)
+            }
         if (hunoia.luno.gesture.BuildConfig.DEBUG) {
             hunoia.luno.core.LunoLog.i(
                 LOG_TAG,

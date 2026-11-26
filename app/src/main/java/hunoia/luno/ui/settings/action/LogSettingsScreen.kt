@@ -22,29 +22,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.BuildConfig
 import hunoia.luno.R
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.LogLevel
 import hunoia.luno.facade.IncidentStats
 import hunoia.luno.facade.LogStats
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.facade.LocalFacades
-import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetListMaxHeight
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private const val PREVIEW_LINES = 200
 private const val INCIDENT_PREVIEW_ENTRIES = 50
@@ -336,10 +336,9 @@ private fun incidentSummary(stats: IncidentStats): String {
 
 private val incidentTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm")
 
-private fun formatIncidentTime(timeMs: Long): String =
-    runCatching {
-        Instant.ofEpochMilli(timeMs).atZone(ZoneId.systemDefault()).format(incidentTimeFormatter)
-    }.getOrDefault("")
+private fun formatIncidentTime(timeMs: Long): String = runCatching {
+    Instant.ofEpochMilli(timeMs).atZone(ZoneId.systemDefault()).format(incidentTimeFormatter)
+}.getOrDefault("")
 
 private fun LogLevel.labelRes(): Int = when (this) {
     LogLevel.VERBOSE -> R.string.log_settings_level_verbose

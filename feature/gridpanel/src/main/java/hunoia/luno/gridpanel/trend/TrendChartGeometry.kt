@@ -89,8 +89,7 @@ data class TrendChartData(
 }
 
 /** 只截取视窗内的记录（输入按时间升序）。 */
-fun entriesInWindow(entries: List<TrendEntry>, window: LongRange): List<TrendEntry> =
-    entries.filter { it.atMillis in window.first..window.last }
+fun entriesInWindow(entries: List<TrendEntry>, window: LongRange): List<TrendEntry> = entries.filter { it.atMillis in window.first..window.last }
 
 /**
  * 按像素桶做 min/max 降采样：每个桶保留最早的最小值点与最大值点（按时间排序）。

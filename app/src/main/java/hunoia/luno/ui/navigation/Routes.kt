@@ -3,8 +3,6 @@ package hunoia.luno.ui.navigation
 import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 
-
-
 @Keep
 @Serializable
 data object Home
@@ -177,7 +175,9 @@ data object AppearanceSettings
 /** 指针位置调整页：[follow] 为 true 编辑跟随偏移，否则编辑初始落点。 */
 @Keep
 @Serializable
-data class PointerAdjust(val follow: Boolean)
+data class PointerAdjust(
+    val follow: Boolean,
+)
 
 @Keep
 @Serializable
@@ -219,7 +219,9 @@ data object FloatBallLockAlert
 /** 触钮动画：预设动效绑定 + 滑动指示；可带 buttonId 定位。 */
 @Keep
 @Serializable
-data class FloatBallButtonAlert(val buttonId: String? = null)
+data class FloatBallButtonAlert(
+    val buttonId: String? = null,
+)
 
 /** 到达提示·预设库（设置页根目录独立入口）：素材 / 组合 / 导入导出。 */
 @Keep
@@ -229,17 +231,24 @@ data object FloatBallAlertPresetLibrary
 /** 预设编辑器：结构（名称 / 调色板 / 层列表）。 */
 @Keep
 @Serializable
-data class FloatBallAlertPresetEditor(val presetId: String)
+data class FloatBallAlertPresetEditor(
+    val presetId: String,
+)
 
 /** 单层编辑器：全参数。 */
 @Keep
 @Serializable
-data class FloatBallAlertLayerEditor(val presetId: String, val layerId: String)
+data class FloatBallAlertLayerEditor(
+    val presetId: String,
+    val layerId: String,
+)
 
 /** 添加层：空白层 + 内置素材。 */
 @Keep
 @Serializable
-data class FloatBallAlertLayerAdd(val presetId: String)
+data class FloatBallAlertLayerAdd(
+    val presetId: String,
+)
 
 /** 到达提示·动效独立黑名单（不复用通知胶囊黑名单）。 */
 @Keep
@@ -254,7 +263,9 @@ data object FloatBallAlertPaletteManager
 /** 到达提示·调色板编辑页（自定义）：按 [paletteId] 编辑。 */
 @Keep
 @Serializable
-data class FloatBallAlertPaletteEdit(val paletteId: String)
+data class FloatBallAlertPaletteEdit(
+    val paletteId: String,
+)
 
 /** 运行日志：开关、最近日志预览、清空与导出。 */
 @Keep
@@ -294,6 +305,5 @@ data class ActionLibraryEdit(
     val entryId: String,
     val typeId: String? = null,
 )
-
 
 const val ACTION_LIBRARY_ENTRY_ID = hunoia.luno.actions.library.ACTION_LIBRARY_NEW_ENTRY_ID

@@ -1,12 +1,12 @@
 package hunoia.luno.ui.component.input
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerColors
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimePickerState
 import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,5 +47,4 @@ fun LunoTimePicker(
  * 不用按 AM/PM 归一。原来滚轮的两位数字显示同样是 00–23，制式观感不变。
  */
 @Composable
-fun rememberLunoTimePickerState(hour: Int, minute: Int): TimePickerState =
-    rememberTimePickerState(hour, minute, true)
+fun rememberLunoTimePickerState(hour: Int, minute: Int): TimePickerState = rememberTimePickerState(hour, minute, true)

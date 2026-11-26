@@ -1,11 +1,11 @@
 package hunoia.luno.action.model
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import java.io.File
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.longPressVariant
 import hunoia.luno.core.sanitizeFileNameSegment
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import java.io.File
 
 /**
  * 快捷方式位图图标的落盘与清理。图标必须存文件（`iconPath` 会被序列化进动作），
@@ -16,8 +16,7 @@ object ShortcutIconFiles {
     private const val SHORTCUT_TYPE = "app.launchShortcut"
     private const val ICON_DIR = "shortcut_icons"
 
-    fun directory(context: android.content.Context): File =
-        File(context.filesDir, ICON_DIR)
+    fun directory(context: android.content.Context): File = File(context.filesDir, ICON_DIR)
 
     fun iconPathOf(action: StoredAction?): String? {
         if (action == null || action.typeId != SHORTCUT_TYPE) return null

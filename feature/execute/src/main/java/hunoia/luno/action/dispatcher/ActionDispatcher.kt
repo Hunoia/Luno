@@ -1,6 +1,5 @@
 package hunoia.luno.action.dispatcher
 
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.action.capability.CapabilityGate
 import hunoia.luno.action.execution.ActionExecutor
 import hunoia.luno.action.execution.ActionExecutorRegistry
@@ -24,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 统一分发口（单 Dispatcher）：找定义 → 校验参数 → 查能力闸 → 调执行，同步返回三态。
@@ -75,16 +75,14 @@ class ActionDispatcher(
         }
     }
 
-    private suspend fun dispatchAwait(call: ExecuteCall): ExecuteSettlement =
-        idempotency.run(call.request.idempotencyKey) { dispatchOnce(call) }
+    private suspend fun dispatchAwait(call: ExecuteCall): ExecuteSettlement = idempotency.run(call.request.idempotencyKey) { dispatchOnce(call) }
 
     /** 落定 + 通知观察口（幂等命中不会走到这里，重复投递不会重播附加反馈）。 */
     private fun settle(
         call: ExecuteCall,
         typeId: String,
         result: ActionResult,
-    ): ExecuteSettlement =
-        ExecuteSettlement(call.request, typeId, result).also(settlementObserver)
+    ): ExecuteSettlement = ExecuteSettlement(call.request, typeId, result).also(settlementObserver)
 
     private suspend fun dispatchOnce(call: ExecuteCall): ExecuteSettlement {
         val stored = call.request.stored
@@ -121,7 +119,9 @@ class ActionDispatcher(
                 is ActionResult.Failed -> messages.showToast(
                     result.userMessage ?: messages.failureText(result.reason),
                 )
+
                 is ActionResult.RequiresCapability -> messages.showToast(messages.capabilityText(result.capability))
+
                 is ActionResult.Success -> result.message?.let { msg -> messages.showToast(msg) }
             }
             return settle(call, effective.typeId, result)
@@ -138,16 +138,15 @@ class ActionDispatcher(
         }
     }
 
-    private fun buildContext(call: ExecuteCall, effective: StoredAction): ExecutorContext =
-        ExecutorContext(
-            environment = environment,
-            surfaces = surfaces,
-            messages = messages,
-            scope = scope,
-            touchPosition = call.touchPosition,
-            launchAnchor = call.launchAnchor,
-            foregroundHint = call.foregroundHint,
-            sourceButtonId = call.sourceButtonId,
-            triggerContext = call.request.triggerContext,
-        )
+    private fun buildContext(call: ExecuteCall, effective: StoredAction): ExecutorContext = ExecutorContext(
+        environment = environment,
+        surfaces = surfaces,
+        messages = messages,
+        scope = scope,
+        touchPosition = call.touchPosition,
+        launchAnchor = call.launchAnchor,
+        foregroundHint = call.foregroundHint,
+        sourceButtonId = call.sourceButtonId,
+        triggerContext = call.request.triggerContext,
+    )
 }

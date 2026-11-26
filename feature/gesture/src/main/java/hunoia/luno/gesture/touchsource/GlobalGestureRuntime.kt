@@ -287,7 +287,9 @@ class GlobalGestureRuntime(
     ) {
         when (decision) {
             GestureDecision.Noop -> Unit
+
             GestureDecision.Cancel -> candidate.expired = true
+
             is GestureDecision.PendingDoubleTap -> {
                 // 第一击待定：等第二击或超时清掉，避免下一次单击被当成双击。
                 // 定时器按触发保留，不能被 endSession 收掉（会话已经结束）。
@@ -298,6 +300,7 @@ class GlobalGestureRuntime(
                     doubleTapTimers.remove(triggerId)
                 }
             }
+
             is GestureDecision.Trigger -> {
                 val trigger = candidate.trigger
                 if (trigger.kind.isArmedDrag && !trigger.fireOnHold) {

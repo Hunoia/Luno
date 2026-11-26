@@ -17,17 +17,16 @@ import org.junit.Test
  */
 class PanelDockGeometryTest {
 
-    private fun height(fraction: Float, maxCardHeightPx: Float = Float.POSITIVE_INFINITY) =
-        gridPanelCardHeight(
-            columns = 4,
-            cardW = 720f,
-            cardHeightFraction = fraction,
-            screenH = 1000f,
-            gridPad = 10f,
-            indicator = 24f,
-            gap = 8f,
-            maxCardHeightPx = maxCardHeightPx,
-        )
+    private fun height(fraction: Float, maxCardHeightPx: Float = Float.POSITIVE_INFINITY) = gridPanelCardHeight(
+        columns = 4,
+        cardW = 720f,
+        cardHeightFraction = fraction,
+        screenH = 1000f,
+        gridPad = 10f,
+        indicator = 24f,
+        gap = 8f,
+        maxCardHeightPx = maxCardHeightPx,
+    )
 
     @Test
     fun `card height only shrinks when it would not fit`() {

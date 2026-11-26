@@ -8,7 +8,6 @@ import org.junit.Test
 
 /** 选择页与快速搜索共用的文本匹配语义。 */
 class SearchTextTest {
-
     private fun search(query: String): SearchText {
         val compiled = SearchText.compile(query)
         assertNotNull("query=$query", compiled)

@@ -9,9 +9,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.floor
 import hunoia.luno.config.model.DynamicRowExtra
 import hunoia.luno.config.model.GridPanelDefaults
+import kotlin.math.floor
 
 /** 圆角下限：边距拉满后卡片圆角不能小到变成直角。 */
 val MinCardCorner = 8.dp
@@ -169,11 +169,9 @@ data class GridMetrics(
      * 落不到第 0 列）；左上格与整数 span 严格对齐，直接夹格就够。也不用左上角：
      * 左上格中心有半格迟滞，不会贴着格界来回跳。
      */
-    fun dropCellX(left: Float, span: Int): Int =
-        cellX(left + cellW / 2f).coerceIn(0, (columns - span).coerceAtLeast(0))
+    fun dropCellX(left: Float, span: Int): Int = cellX(left + cellW / 2f).coerceIn(0, (columns - span).coerceAtLeast(0))
 
-    fun dropCellY(top: Float, span: Int): Int =
-        cellY(top + cellH / 2f).coerceIn(0, (rows - span).coerceAtLeast(0))
+    fun dropCellY(top: Float, span: Int): Int = cellY(top + cellH / 2f).coerceIn(0, (rows - span).coerceAtLeast(0))
 }
 
 /**
@@ -209,11 +207,10 @@ fun gridPanelCardHeight(
  * 调列数后保持视觉卡高：卡高连续后反推退化为直接除法，列数变化只影响行数派生，
  * 不会顺带改变面板高度。
  */
-fun keepCardHeightFraction(currentCardH: Float, screenH: Float): Float =
-    (currentCardH / screenH).coerceIn(
-        GridPanelDefaults.MinCardHeightFraction,
-        GridPanelDefaults.MaxCardHeightFraction,
-    )
+fun keepCardHeightFraction(currentCardH: Float, screenH: Float): Float = (currentCardH / screenH).coerceIn(
+    GridPanelDefaults.MinCardHeightFraction,
+    GridPanelDefaults.MaxCardHeightFraction,
+)
 
 @Composable
 fun rememberGridMetrics(

@@ -13,7 +13,6 @@ import android.provider.Settings
  * 没有权限时 [write] 返回 false，不抛异常。
  */
 object StatusBarIcons {
-
     /** `Settings.Secure.ICON_BLACKLIST` 是 @hide 常量，这里写字面量。 */
     private const val ICON_BLACKLIST = "icon_blacklist"
 
@@ -31,7 +30,10 @@ object StatusBarIcons {
         .orEmpty()
 
     /** 写入隐藏列表（空集合写空串 = 全部显示）；无权限返回 false。 */
-    fun write(context: Context, slots: Collection<String>): Boolean = runCatching {
+    fun write(
+        context: Context,
+        slots: Collection<String>,
+    ): Boolean = runCatching {
         Settings.Secure.putString(
             context.contentResolver,
             ICON_BLACKLIST,
@@ -41,9 +43,10 @@ object StatusBarIcons {
 
     /** 系统调节工具入口；组件解析不到时返回 null。 */
     fun tunerIntent(context: Context): Intent? {
-        val intent = Intent()
-            .setComponent(TUNER_COMPONENT)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent =
+            Intent()
+                .setComponent(TUNER_COMPONENT)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return intent.takeIf { context.packageManager.resolveActivity(it, 0) != null }
     }
 }

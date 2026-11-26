@@ -6,12 +6,23 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.twotone.LibraryBooks
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddChart
+import androidx.compose.material.icons.filled.AddTask
+import androidx.compose.material.icons.filled.PlaylistAdd
+import androidx.compose.material.icons.twotone.CheckCircle
+import androidx.compose.material.icons.twotone.Checklist
+import androidx.compose.material.icons.twotone.Home
+import androidx.compose.material.icons.twotone.Settings
+import androidx.compose.material.icons.twotone.ShowChart
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,58 +43,47 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaron.compose.component.UDFComponent
 import hunoia.luno.R
-import hunoia.luno.ui.theme.BottomBarPadding
-import hunoia.luno.ui.theme.DockBallSize
-import hunoia.luno.ui.theme.DockCapsuleHeight
-import hunoia.luno.ui.theme.DockOverlayGap
+import hunoia.luno.actions.library.ActionLibraryScreen
+import hunoia.luno.actions.library.libraryCategoryOf
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.SubGesture
-import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.domain.action.ActionCatalog
+import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.facade.missingHomePermissions
+import hunoia.luno.gridpanel.habit.HabitListContent
+import hunoia.luno.gridpanel.todo.TodoListContent
+import hunoia.luno.gridpanel.trend.TrendListContent
+import hunoia.luno.ui.component.DefaultHomeDockSide
+import hunoia.luno.ui.component.FloatingBottomBarDefaults
+import hunoia.luno.ui.component.HomeDock
+import hunoia.luno.ui.component.HomeDockSide
+import hunoia.luno.ui.component.HomeDockTab
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.LunoTabPager
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
-import hunoia.luno.actions.library.ActionLibraryScreen
-import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.DefaultHomeDockSide
-import hunoia.luno.ui.component.HomeDock
-import hunoia.luno.ui.component.HomeDockSide
-import hunoia.luno.ui.component.HomeDockTab
-import hunoia.luno.ui.component.FloatingBottomBarDefaults
-import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.gridpanel.habit.HabitListContent
-import hunoia.luno.gridpanel.todo.TodoListContent
-import hunoia.luno.gridpanel.trend.TrendListContent
-import hunoia.luno.ui.navigation.PendingHomeTab
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddChart
-import androidx.compose.material.icons.filled.AddTask
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.twotone.CheckCircle
-import androidx.compose.material.icons.twotone.Checklist
-import androidx.compose.material.icons.twotone.ShowChart
-import hunoia.luno.actions.library.libraryCategoryOf
-import hunoia.luno.domain.action.ActionCatalog
+import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.navigation.ACTION_LIBRARY_ENTRY_ID
-import hunoia.luno.domain.system.PermissionStateUseCase
+import hunoia.luno.ui.navigation.PendingHomeTab
+import hunoia.luno.ui.settings.action.ActionSettingsTab
+import hunoia.luno.ui.theme.BottomBarPadding
+import hunoia.luno.ui.theme.DockBallSize
+import hunoia.luno.ui.theme.DockCapsuleHeight
+import hunoia.luno.ui.theme.DockOverlayGap
 import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.twotone.LibraryBooks
-import androidx.compose.material.icons.twotone.Home
-import androidx.compose.material.icons.twotone.Settings
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.page.LunoTabPager
-import hunoia.luno.ui.settings.action.ActionSettingsTab
 
 enum class MainTab(
     val icon: ImageVector,
@@ -217,7 +217,7 @@ fun HomeScreen(
         stateSaver = Saver(
             save = { it?.name ?: "" },
             restore = { name -> if (name.isEmpty()) null else GesturePanelSection.valueOf(name) },
-        )
+        ),
     ) { mutableStateOf<GesturePanelSection?>(GesturePanelSection.TouchButton) }
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
     val context = LocalContext.current
@@ -255,7 +255,7 @@ fun HomeScreen(
                     }
                 }
             }
-        }
+        },
     ) { uiState ->
         val lifecycleOwner = LocalLifecycleOwner.current
         LaunchedEffect(key1 = lifecycleOwner) {
@@ -308,32 +308,34 @@ fun HomeScreen(
             },
             sheets = {
                 if (colorPickerTarget != null) {
-                val scheme = MaterialTheme.colorScheme
-                ColorPickerBottomSheet(
-                    onDismissRequest = { colorPickerTarget = null },
-                    onCopyColor = { hex ->
-                        hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
-                    },
-                    onColorSelected = { selection ->
-                        val colorSpec = selection.toColorSpec(scheme)
-                        when (val target = colorPickerTarget) {
-                            is GestureButton -> vm.updateGestureButtonColor(target, colorSpec)
-                            is SubGesture -> vm.updateSubGestureColor(target, colorSpec)
-                        }
-                        colorPickerTarget = null
-                    },
-                    initialSelection = when (val target = colorPickerTarget) {
-                        is GestureButton -> target.colorSpec.toInitialSelection(
-                            scheme = scheme,
-                            primaryFallback = true,
-                        )
-                        is SubGesture -> target.colorSpec.toInitialSelection(
-                            scheme = scheme,
-                            primaryFallback = true,
-                        )
-                        else -> ColorSelection.Custom(MaterialTheme.colorScheme.primary)
-                    },
-                )
+                    val scheme = MaterialTheme.colorScheme
+                    ColorPickerBottomSheet(
+                        onDismissRequest = { colorPickerTarget = null },
+                        onCopyColor = { hex ->
+                            hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
+                        },
+                        onColorSelected = { selection ->
+                            val colorSpec = selection.toColorSpec(scheme)
+                            when (val target = colorPickerTarget) {
+                                is GestureButton -> vm.updateGestureButtonColor(target, colorSpec)
+                                is SubGesture -> vm.updateSubGestureColor(target, colorSpec)
+                            }
+                            colorPickerTarget = null
+                        },
+                        initialSelection = when (val target = colorPickerTarget) {
+                            is GestureButton -> target.colorSpec.toInitialSelection(
+                                scheme = scheme,
+                                primaryFallback = true,
+                            )
+
+                            is SubGesture -> target.colorSpec.toInitialSelection(
+                                scheme = scheme,
+                                primaryFallback = true,
+                            )
+
+                            else -> ColorSelection.Custom(MaterialTheme.colorScheme.primary)
+                        },
+                    )
                 }
             },
             dialogs = {
@@ -460,162 +462,162 @@ fun HomeScreen(
         ) {
             LunoTabPager(tabs = MainTab.entries, selected = mainTab) { tab ->
                 when (tab) {
-                        MainTab.Home -> list(state = homeListState) {
-                            item(key = "runtime_status") {
-                                HomeRuntimeStatusCard(
-                                    runtimeStatus = uiState.runtimeStatus,
-                                    isGestureSwitchEnabled = uiState.isGestureSwitchEnabled,
-                                    onGestureSwitchEnabledChange = { enabled ->
-                                        vm.onGestureSwitchChange(enabled) { context.gotoAccessibilitySettings() }
-                                    },
-                                )
-                            }
-
-                            item(key = "permission_status") {
-                                // 权限状态卡：一行摘要 + 一键授权；无缺失时不组合（不占空间）。
-                                val missing = uiState.privilegedPermissionStatus.missingHomePermissions()
-                                if (missing.isNotEmpty()) {
-                                    HomePermissionStatusCard(
-                                        missingCount = missing.size,
-                                        shizukuReady = uiState.shizukuStatus.isReady,
-                                        isGranting = uiState.isGrantingPermissions,
-                                        onOpen = onNavToPrivilegedPermissions,
-                                        onGrant = {
-                                            // Shizuku 不可用时跳授权页：修 Shizuku 的入口在那里。
-                                            if (uiState.shizukuStatus.isReady) {
-                                                vm.grantMissingHomePermissions()
-                                            } else {
-                                                onNavToPrivilegedPermissions()
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-
-                            item(key = "settings_group") {
-                                HomeSettingsGroup(
-                                    onClipboardClick = onNavToClipboard,
-                                    onAppControlClick = onNavToAppControl,
-                                )
-                            }
-
-                            item(key = "gesture_panel") {
-                                GesturePanel(
-                                    gestureButtons = uiState.gestureButtons,
-                                    subGestures = uiState.subGestures,
-                                    globalZones = uiState.globalZones,
-                                    expandedSection = expandedGestureSection,
-                                    onExpandedChange = { expandedGestureSection = it },
-                                    onGestureButtonClick = onNavToGestureButtonSettings,
-                                    onSubGestureClick = onNavToSubGestureEditor,
-                                    onGlobalZoneClick = onNavToGlobalZoneEditor,
-                                    onGestureCheckedChange = { button, enabled -> vm.onGestureButtonEnabledChange(button, enabled) },
-                                    onSubCheckedChange = { gesture, enabled -> vm.onSubGestureEnabledChange(gesture, enabled) },
-                                    onGlobalZoneCheckedChange = { zone, enabled ->
-                                        vm.onGlobalZoneEnabledChange(zone, enabled)
-                                    },
-                                    onGlobalZoneRename = { zone ->
-                                        vm.showRenameDialog(RenameTarget.GlobalZone(zone = zone))
-                                    },
-                                    onAddGesture = {
-                                        // 点「+」添加后展开当前列，让新触钮立即可见。
-                                        expandedGestureSection = GesturePanelSection.TouchButton
-                                        vm.addGestureButton()
-                                    },
-                                    onAddSub = {
-                                        val id = java.util.UUID.randomUUID().toString()
-                                        // 点「+」添加后展开当前列，让新子手势立即可见。
-                                        expandedGestureSection = GesturePanelSection.SubGesture
-                                        vm.addSubGesture(id)
-                                    },
-                                    onAddGlobalZone = {
-                                        // 点「+」添加后展开当前列，让新识别区立即可见。
-                                        expandedGestureSection = GesturePanelSection.GlobalZone
-                                        vm.addGlobalZone()
-                                    },
-                                    onMarkColorClick = { target ->
-                                        colorPickerTarget = target
-                                    },
-                                    onGestureButtonRename = { button ->
-                                        vm.showRenameDialog(RenameTarget.GestureButton(button = button))
-                                    },
-                                    onSubGestureRename = { gesture ->
-                                        vm.showRenameDialog(RenameTarget.SubGesture(gesture = gesture))
-                                    },
-                                )
-                            }
-
-                item(key = "data_transfer") {
-                    DataTransferGroup(
-                        onBackupSettingsClick = onNavToAutoBackup,
-                        onActionSelectClick = onNavToActionSelect,
-                        onLogSettingsClick = onNavToLogSettings,
-                    )
-                }
-                        }
-
-                        MainTab.Habits -> HabitListContent(
-                            onOpenHabit = onNavToHabitDetail,
-                            onNewHabit = { onNavToHabitEdit(null) },
-                            state = habitListState,
-                        )
-
-                        MainTab.Todos -> {
-                            // 内容画在 Scaffold body 里，底栏是叠在上面的兄弟节点：
-                            // 列表底部留白与撤销条都要自己让开「导航栏 + 停靠栏」。
-                            // 停靠栏高度恒为 DockBallSize（展开成胶囊也不变）。
-                            val navBottom = navigationWindowInsets.asPaddingValues()
-                                .calculateBottomPadding()
-                            TodoListContent(
-                                addRequest = todoAddRequest,
-                                onAddRequestHandled = { todoAddRequest = 0 },
-                                onNewTodo = { todoAddRequest++ },
-                                state = todoListState,
-                                bottomContentPadding = hunoia.luno.ui.theme.ContentBottom,
-                                undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
+                    MainTab.Home -> list(state = homeListState) {
+                        item(key = "runtime_status") {
+                            HomeRuntimeStatusCard(
+                                runtimeStatus = uiState.runtimeStatus,
+                                isGestureSwitchEnabled = uiState.isGestureSwitchEnabled,
+                                onGestureSwitchEnabledChange = { enabled ->
+                                    vm.onGestureSwitchChange(enabled) { context.gotoAccessibilitySettings() }
+                                },
                             )
                         }
 
-                        MainTab.Trends -> TrendListContent(
-                            onOpenMetric = onNavToTrendDetail,
-                            onNewMetric = { onNavToTrendEdit(null) },
-                            state = trendListState,
-                        )
+                        item(key = "permission_status") {
+                            // 权限状态卡：一行摘要 + 一键授权；无缺失时不组合（不占空间）。
+                            val missing = uiState.privilegedPermissionStatus.missingHomePermissions()
+                            if (missing.isNotEmpty()) {
+                                HomePermissionStatusCard(
+                                    missingCount = missing.size,
+                                    shizukuReady = uiState.shizukuStatus.isReady,
+                                    isGranting = uiState.isGrantingPermissions,
+                                    onOpen = onNavToPrivilegedPermissions,
+                                    onGrant = {
+                                        // Shizuku 不可用时跳授权页：修 Shizuku 的入口在那里。
+                                        if (uiState.shizukuStatus.isReady) {
+                                            vm.grantMissingHomePermissions()
+                                        } else {
+                                            onNavToPrivilegedPermissions()
+                                        }
+                                    },
+                                )
+                            }
+                        }
 
-                        MainTab.ActionLibrary -> ActionLibraryScreen(
-                            listState = libraryListState,
-                            onNavToEdit = onNavToActionLibraryEdit,
-                        )
+                        item(key = "settings_group") {
+                            HomeSettingsGroup(
+                                onClipboardClick = onNavToClipboard,
+                                onAppControlClick = onNavToAppControl,
+                            )
+                        }
 
-                        MainTab.Settings -> ActionSettingsTab(
-                            onNavToActionPanels = onNavToActionPanels,
-                            onNavToSearchEngines = onNavToSearchEngines,
-                            onNavToFloatBallSettings = onNavToFloatBallSettings,
-                            onNavToNotificationCapsuleSettings = onNavToNotificationCapsuleSettings,
-                            onNavToAlertPresetLibrary = onNavToAlertPresetLibrary,
-                            onNavToAlertPaletteManager = onNavToAlertPaletteManager,
-                            onNavToActionAlert = onNavToActionAlert,
-                            onNavToLockAlert = onNavToLockAlert,
-                            onNavToButtonAlert = onNavToButtonAlert,
-                            onNavToRecognition = onNavToRecognition,
-                            onNavToButtonVisibility = onNavToButtonVisibility,
-                            onNavToMiniWindowSettings = onNavToMiniWindowSettings,
-                            onNavToPointerSettings = onNavToPointerSettings,
-                            onNavToDynamicShortcuts = onNavToDynamicShortcuts,
-                            onNavToRecentsGestureSettings = onNavToRecentsGestureSettings,
-                            onNavToScreenPickSettings = onNavToScreenPickSettings,
-                            onNavToPrivilegedPermissions = onNavToPrivilegedPermissions,
-                            onNavToAccessibilityManager = onNavToAccessibilityManager,
-                            onNavToPersistentNotificationSettings = onNavToPersistentNotificationSettings,
-                            onNavToNotificationSettings = onNavToNotificationSettings,
-                            onNavToStatusBarIconSettings = onNavToStatusBarIconSettings,
-                            onNavToAppearanceSettings = onNavToAppearanceSettings,
+                        item(key = "gesture_panel") {
+                            GesturePanel(
+                                gestureButtons = uiState.gestureButtons,
+                                subGestures = uiState.subGestures,
+                                globalZones = uiState.globalZones,
+                                expandedSection = expandedGestureSection,
+                                onExpandedChange = { expandedGestureSection = it },
+                                onGestureButtonClick = onNavToGestureButtonSettings,
+                                onSubGestureClick = onNavToSubGestureEditor,
+                                onGlobalZoneClick = onNavToGlobalZoneEditor,
+                                onGestureCheckedChange = { button, enabled -> vm.onGestureButtonEnabledChange(button, enabled) },
+                                onSubCheckedChange = { gesture, enabled -> vm.onSubGestureEnabledChange(gesture, enabled) },
+                                onGlobalZoneCheckedChange = { zone, enabled ->
+                                    vm.onGlobalZoneEnabledChange(zone, enabled)
+                                },
+                                onGlobalZoneRename = { zone ->
+                                    vm.showRenameDialog(RenameTarget.GlobalZone(zone = zone))
+                                },
+                                onAddGesture = {
+                                    // 点「+」添加后展开当前列，让新触钮立即可见。
+                                    expandedGestureSection = GesturePanelSection.TouchButton
+                                    vm.addGestureButton()
+                                },
+                                onAddSub = {
+                                    val id = java.util.UUID.randomUUID().toString()
+                                    // 点「+」添加后展开当前列，让新子手势立即可见。
+                                    expandedGestureSection = GesturePanelSection.SubGesture
+                                    vm.addSubGesture(id)
+                                },
+                                onAddGlobalZone = {
+                                    // 点「+」添加后展开当前列，让新识别区立即可见。
+                                    expandedGestureSection = GesturePanelSection.GlobalZone
+                                    vm.addGlobalZone()
+                                },
+                                onMarkColorClick = { target ->
+                                    colorPickerTarget = target
+                                },
+                                onGestureButtonRename = { button ->
+                                    vm.showRenameDialog(RenameTarget.GestureButton(button = button))
+                                },
+                                onSubGestureRename = { gesture ->
+                                    vm.showRenameDialog(RenameTarget.SubGesture(gesture = gesture))
+                                },
+                            )
+                        }
+
+                        item(key = "data_transfer") {
+                            DataTransferGroup(
+                                onBackupSettingsClick = onNavToAutoBackup,
+                                onActionSelectClick = onNavToActionSelect,
+                                onLogSettingsClick = onNavToLogSettings,
+                            )
+                        }
+                    }
+
+                    MainTab.Habits -> HabitListContent(
+                        onOpenHabit = onNavToHabitDetail,
+                        onNewHabit = { onNavToHabitEdit(null) },
+                        state = habitListState,
+                    )
+
+                    MainTab.Todos -> {
+                        // 内容画在 Scaffold body 里，底栏是叠在上面的兄弟节点：
+                        // 列表底部留白与撤销条都要自己让开「导航栏 + 停靠栏」。
+                        // 停靠栏高度恒为 DockBallSize（展开成胶囊也不变）。
+                        val navBottom = navigationWindowInsets.asPaddingValues()
+                            .calculateBottomPadding()
+                        TodoListContent(
+                            addRequest = todoAddRequest,
+                            onAddRequestHandled = { todoAddRequest = 0 },
+                            onNewTodo = { todoAddRequest++ },
+                            state = todoListState,
+                            bottomContentPadding = hunoia.luno.ui.theme.ContentBottom,
+                            undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
                         )
                     }
+
+                    MainTab.Trends -> TrendListContent(
+                        onOpenMetric = onNavToTrendDetail,
+                        onNewMetric = { onNavToTrendEdit(null) },
+                        state = trendListState,
+                    )
+
+                    MainTab.ActionLibrary -> ActionLibraryScreen(
+                        listState = libraryListState,
+                        onNavToEdit = onNavToActionLibraryEdit,
+                    )
+
+                    MainTab.Settings -> ActionSettingsTab(
+                        onNavToActionPanels = onNavToActionPanels,
+                        onNavToSearchEngines = onNavToSearchEngines,
+                        onNavToFloatBallSettings = onNavToFloatBallSettings,
+                        onNavToNotificationCapsuleSettings = onNavToNotificationCapsuleSettings,
+                        onNavToAlertPresetLibrary = onNavToAlertPresetLibrary,
+                        onNavToAlertPaletteManager = onNavToAlertPaletteManager,
+                        onNavToActionAlert = onNavToActionAlert,
+                        onNavToLockAlert = onNavToLockAlert,
+                        onNavToButtonAlert = onNavToButtonAlert,
+                        onNavToRecognition = onNavToRecognition,
+                        onNavToButtonVisibility = onNavToButtonVisibility,
+                        onNavToMiniWindowSettings = onNavToMiniWindowSettings,
+                        onNavToPointerSettings = onNavToPointerSettings,
+                        onNavToDynamicShortcuts = onNavToDynamicShortcuts,
+                        onNavToRecentsGestureSettings = onNavToRecentsGestureSettings,
+                        onNavToScreenPickSettings = onNavToScreenPickSettings,
+                        onNavToPrivilegedPermissions = onNavToPrivilegedPermissions,
+                        onNavToAccessibilityManager = onNavToAccessibilityManager,
+                        onNavToPersistentNotificationSettings = onNavToPersistentNotificationSettings,
+                        onNavToNotificationSettings = onNavToNotificationSettings,
+                        onNavToStatusBarIconSettings = onNavToStatusBarIconSettings,
+                        onNavToAppearanceSettings = onNavToAppearanceSettings,
+                    )
                 }
+            }
         }
     }
-    }
+}
 
 /** 底栏功能球：当前页的「添加」动作；没有可添加内容的页面为 null（整颗球隐藏）。 */
 private class DockFunctionBall(

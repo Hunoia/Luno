@@ -12,13 +12,28 @@ sealed interface AnnotationElement {
 }
 
 enum class ElementKind {
-    STROKE, ERASER, RECT, LINE, ARROW, TEXT, MOSAIC,
+    STROKE,
+    ERASER,
+    RECT,
+    LINE,
+    ARROW,
+    TEXT,
+    MOSAIC,
+
     // 快速标注器扩展形状 + 序号。
-    ELLIPSE, TRIANGLE, CHECK, CROSS, ROUND_RECT, NUMBER,
+    ELLIPSE,
+    TRIANGLE,
+    CHECK,
+    CROSS,
+    ROUND_RECT,
+    NUMBER,
+
     // 虚线直线（与 moting DASHED_LINE 对齐）。
     DASHED_LINE,
+
     // 局部模糊（真模糊，非马赛克）。
     BLUR,
+
     // 图片贴纸。
     STICKER,
 }
@@ -158,17 +173,24 @@ data class StickerElement(
  */
 fun AnnotationElement.bounds(): PxRect = when (this) {
     is StrokeElement -> pointsBounds(points, width / 2f)
+
     is ShapeElement -> bounds.let { it.inset(-width / 2f) }
+
     is TextElement -> PxRect(position.x, position.y, position.x + textSize * text.length, position.y + textSize)
+
     is NumberElement -> badgeBounds
+
     is StickerElement -> rect.normalized()
+
     else -> {
         // MosaicElement / BlurElement：轨迹包围盒 ∪ 选区填充矩形。
         val stroke = pointsBoundsOf(this)
         val fill = fillRectOf(this)?.normalized()
         when {
             fill == null -> stroke
+
             stroke.isEmptyRaw() -> fill
+
             else -> PxRect(
                 left = minOf(stroke.left, fill.left),
                 top = minOf(stroke.top, fill.top),
@@ -235,14 +257,18 @@ fun AnnotationElement.erasedBy(rect: PxRect): Boolean = when (this) {
         // 旋转元素先绕中心旋转回实际位置再判。
         val center = bounds.center
         val rot = rotationRad
-        fun seg(a: Pt, b: Pt): Boolean =
-            segmentIntersectsRect(rotateAround(a, center, rot), rotateAround(b, center, rot), rect)
+        fun seg(a: Pt, b: Pt): Boolean = segmentIntersectsRect(rotateAround(a, center, rot), rotateAround(b, center, rot), rect)
         shapeSegments(kind, start, end).any { (a, b) -> seg(a, b) }
     }
+
     is TextElement -> false
+
     is NumberElement -> false
+
     is MosaicElement -> false
+
     is BlurElement -> false
+
     is StickerElement -> false
 }
 
@@ -262,9 +288,13 @@ fun AnnotationElement.transformed(from: PxRect, to: PxRect): AnnotationElement {
     )
     return when (this) {
         is StrokeElement -> copy(points = points.map(::map), width = (width * s).coerceAtLeast(0.5f))
+
         is ShapeElement -> copy(start = map(start), end = map(end), width = (width * s).coerceAtLeast(0.5f))
+
         is TextElement -> copy(position = map(position), textSize = (textSize * s).coerceAtLeast(4f))
+
         is NumberElement -> copy(position = map(position), textSize = (textSize * s).coerceAtLeast(4f))
+
         is MosaicElement -> copy(
             points = points.map(::map),
             width = (width * s).coerceAtLeast(2f),
@@ -275,6 +305,7 @@ fun AnnotationElement.transformed(from: PxRect, to: PxRect): AnnotationElement {
                 PxRect(a.x, a.y, b.x, b.y).normalized()
             },
         )
+
         is BlurElement -> copy(
             points = points.map(::map),
             width = (width * s).coerceAtLeast(2f),
@@ -285,6 +316,7 @@ fun AnnotationElement.transformed(from: PxRect, to: PxRect): AnnotationElement {
                 PxRect(a.x, a.y, b.x, b.y).normalized()
             },
         )
+
         // 贴纸位图不重采样，缩放由绘制侧按目标矩形承担；矩形按两轴平均比例
         // 等比缩放（保纵横比，不把贴纸拉变形）。
         is StickerElement -> {
@@ -297,26 +329,34 @@ fun AnnotationElement.transformed(from: PxRect, to: PxRect): AnnotationElement {
 }
 
 /** 平移元素（元素拖动）。 */
-fun AnnotationElement.translated(dx: Float, dy: Float): AnnotationElement =
-    when (this) {
-        is StrokeElement -> copy(points = points.map { Pt(it.x + dx, it.y + dy) })
-        is ShapeElement -> copy(start = Pt(start.x + dx, start.y + dy), end = Pt(end.x + dx, end.y + dy))
-        is TextElement -> copy(position = Pt(position.x + dx, position.y + dy))
-        is NumberElement -> copy(position = Pt(position.x + dx, position.y + dy))
-        is MosaicElement -> copy(
-            points = points.map { Pt(it.x + dx, it.y + dy) },
-            rect = rect?.let { PxRect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) },
-        )
-        is BlurElement -> copy(
-            points = points.map { Pt(it.x + dx, it.y + dy) },
-            rect = rect?.let { PxRect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) },
-        )
-        is StickerElement -> copy(
-            rect = PxRect(
-                rect.left + dx, rect.top + dy, rect.right + dx, rect.bottom + dy,
-            ),
-        )
-    }
+fun AnnotationElement.translated(dx: Float, dy: Float): AnnotationElement = when (this) {
+    is StrokeElement -> copy(points = points.map { Pt(it.x + dx, it.y + dy) })
+
+    is ShapeElement -> copy(start = Pt(start.x + dx, start.y + dy), end = Pt(end.x + dx, end.y + dy))
+
+    is TextElement -> copy(position = Pt(position.x + dx, position.y + dy))
+
+    is NumberElement -> copy(position = Pt(position.x + dx, position.y + dy))
+
+    is MosaicElement -> copy(
+        points = points.map { Pt(it.x + dx, it.y + dy) },
+        rect = rect?.let { PxRect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) },
+    )
+
+    is BlurElement -> copy(
+        points = points.map { Pt(it.x + dx, it.y + dy) },
+        rect = rect?.let { PxRect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) },
+    )
+
+    is StickerElement -> copy(
+        rect = PxRect(
+            rect.left + dx,
+            rect.top + dy,
+            rect.right + dx,
+            rect.bottom + dy,
+        ),
+    )
+}
 
 /** 副本 / 提交草稿时改 id（几何不变）。 */
 fun AnnotationElement.withElementId(id: Long): AnnotationElement = when (this) {

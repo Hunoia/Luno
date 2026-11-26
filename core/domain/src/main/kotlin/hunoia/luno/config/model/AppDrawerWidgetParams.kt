@@ -16,9 +16,10 @@ data class AppDrawerWidgetParams(
     val landscapeColumns: Int? = null,
 ) {
     /** 当前方向记忆的列数；`null` = 还没手动调过，由宿主给的默认列数兜底。 */
-    fun columns(landscape: Boolean): Int? =
-        if (landscape) landscapeColumns else portraitColumns
+    fun columns(landscape: Boolean): Int? = if (landscape) landscapeColumns else portraitColumns
 
-    fun withColumns(landscape: Boolean, columns: Int): AppDrawerWidgetParams =
-        if (landscape) copy(landscapeColumns = columns) else copy(portraitColumns = columns)
+    fun withColumns(
+        landscape: Boolean,
+        columns: Int,
+    ): AppDrawerWidgetParams = if (landscape) copy(landscapeColumns = columns) else copy(portraitColumns = columns)
 }

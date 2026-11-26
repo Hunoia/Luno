@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.map
 
 /** 识别器配置门面的实现：唯一写入口仍是 `TuneConfig` / 配置存储。 */
 object RecognitionSettingsActions : RecognitionSettingsFacade {
-
     override val actionSettings: Flow<ActionSettings> = TuneConfig.action
 
     /** 识屏参数仍存在手势域（`InitialSettings.screenPick`），这里只投影出来给识别器页。 */

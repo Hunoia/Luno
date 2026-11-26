@@ -54,6 +54,7 @@ fun HabitDayState.visual(): HabitDayVisual = when (this) {
         mark = HabitDayMark.CHECK,
         markTint = HabitDayMarkTint.WHITE,
     )
+
     HabitDayState.DUE -> HabitDayVisual(
         fillRole = null,
         fillAlpha = 0f,
@@ -62,6 +63,7 @@ fun HabitDayState.visual(): HabitDayVisual = when (this) {
         mark = HabitDayMark.NONE,
         markTint = HabitDayMarkTint.NONE,
     )
+
     HabitDayState.SKIPPED -> HabitDayVisual(
         fillRole = HabitDayRole.PRIMARY,
         fillAlpha = 0.3f,
@@ -70,6 +72,7 @@ fun HabitDayState.visual(): HabitDayVisual = when (this) {
         mark = HabitDayMark.MINUS,
         markTint = HabitDayMarkTint.PRIMARY,
     )
+
     HabitDayState.OVERDUE -> HabitDayVisual(
         fillRole = HabitDayRole.NEUTRAL,
         fillAlpha = 0.12f,
@@ -78,6 +81,7 @@ fun HabitDayState.visual(): HabitDayVisual = when (this) {
         mark = HabitDayMark.NONE,
         markTint = HabitDayMarkTint.NONE,
     )
+
     HabitDayState.INACTIVE -> HabitDayVisual(
         fillRole = HabitDayRole.NEUTRAL,
         fillAlpha = 0.12f,
@@ -92,14 +96,11 @@ fun HabitDayState.visual(): HabitDayVisual = when (this) {
 internal data class HabitDayPalette(val primary: Color, val neutral: Color, val error: Color)
 
 @Composable
-internal fun habitDayPalette(primary: Color, neutral: Color): HabitDayPalette =
-    HabitDayPalette(primary, neutral, MaterialTheme.colorScheme.error)
+internal fun habitDayPalette(primary: Color, neutral: Color): HabitDayPalette = HabitDayPalette(primary, neutral, MaterialTheme.colorScheme.error)
 
-internal fun HabitDayVisual.fillColor(palette: HabitDayPalette): Color =
-    fillRole?.color(palette)?.copy(alpha = fillAlpha) ?: Color.Transparent
+internal fun HabitDayVisual.fillColor(palette: HabitDayPalette): Color = fillRole?.color(palette)?.copy(alpha = fillAlpha) ?: Color.Transparent
 
-internal fun HabitDayVisual.borderColor(palette: HabitDayPalette): Color =
-    borderRole?.color(palette)?.copy(alpha = borderAlpha) ?: Color.Transparent
+internal fun HabitDayVisual.borderColor(palette: HabitDayPalette): Color = borderRole?.color(palette)?.copy(alpha = borderAlpha) ?: Color.Transparent
 
 /** 标记色：勾压在实心主色上用白色；横杠压在半透明主色上用不透明主色，保证对比度（§6）。 */
 internal fun HabitDayVisual.markTint(palette: HabitDayPalette): Color = when (markTint) {
@@ -130,10 +131,12 @@ internal fun HabitDayMarkIcon(
                     lineTo(w * 0.43f, h * 0.74f)
                     lineTo(w * 0.80f, h * 0.27f)
                 }
+
                 HabitDayMark.MINUS -> {
                     moveTo(w * 0.22f, h * 0.50f)
                     lineTo(w * 0.78f, h * 0.50f)
                 }
+
                 HabitDayMark.NONE -> Unit
             }
         }

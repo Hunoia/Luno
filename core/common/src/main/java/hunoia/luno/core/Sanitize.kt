@@ -6,8 +6,7 @@ package hunoia.luno.core
  * 用于拼进文件名 / 缓存键的片段（日志进程标签、快捷方式图标缓存键），防路径分隔符
  * 与平台不允许的字符混进去。调用方按需自行截断长度。
  */
-fun sanitizeFileNameSegment(raw: String): String =
-    raw.replace(Regex("[^A-Za-z0-9._-]"), "_")
+fun sanitizeFileNameSegment(raw: String): String = raw.replace(Regex("[^A-Za-z0-9._-]"), "_")
 
 /**
  * 进程标签：主进程 `main`，私有进程取 `:` 后缀并消毒（`unknown` = 取不到进程名）。

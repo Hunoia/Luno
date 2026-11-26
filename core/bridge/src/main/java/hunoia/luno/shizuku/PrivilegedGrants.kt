@@ -16,19 +16,25 @@ import hunoia.luno.core.LunoLog
  * 全部幂等：已授权的项不发命令，直接返回成功。
  */
 object PrivilegedGrants {
-
     private const val LOG_TAG = "PrivilegedGrants"
 
     sealed interface Item {
         data object Overlay : Item
+
         data object WriteSecureSettings : Item
+
         data object AccessibilityService : Item
+
         data object NotificationListener : Item
+
         data object BatteryWhitelist : Item
+
         data object Notifications : Item
 
         /** Android 运行期权限（`pm grant`）。 */
-        data class Permission(val name: String) : Item
+        data class Permission(
+            val name: String,
+        ) : Item
     }
 
     data class Result(
@@ -60,9 +66,10 @@ object PrivilegedGrants {
         if (Settings.canDrawOverlays(context)) {
             return Result(Item.Overlay, true, "已授权")
         }
-        val result = ShizukuManager.executeShell(
-            "appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow",
-        )
+        val result =
+            ShizukuManager.executeShell(
+                "appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow",
+            )
         return Result(
             Item.Overlay,
             Settings.canDrawOverlays(context),
@@ -76,26 +83,32 @@ object PrivilegedGrants {
         ) {
             return Result(Item.WriteSecureSettings, true, "已授权")
         }
-        val result = ShizukuManager.executeShell(
-            "pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS",
-        )
+        val result =
+            ShizukuManager.executeShell(
+                "pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS",
+            )
         return Result(Item.WriteSecureSettings, result.isSuccess, result.errorMessage)
     }
 
     /** 无障碍服务启用：直写 secure 设置，shell 持有 WRITE_SECURE_SETTINGS。 */
-    suspend fun ensureAccessibilityService(context: Context, component: String): Result {
+    suspend fun ensureAccessibilityService(
+        context: Context,
+        component: String,
+    ): Result {
         val enabled = readEnabledServices(context)
         val alreadyOn = enabled.contains(component)
         if (alreadyOn && isAccessibilityEnabled(context)) {
             return Result(Item.AccessibilityService, true, "已启用")
         }
         val next = if (alreadyOn) enabled else listOf(component) + enabled
-        val putServices = ShizukuManager.executeShell(
-            "settings put secure enabled_accessibility_services '${next.joinToString(":")}'",
-        )
+        val putServices =
+            ShizukuManager.executeShell(
+                "settings put secure enabled_accessibility_services '${next.joinToString(":")}'",
+            )
         val putEnabled = ShizukuManager.executeShell("settings put secure accessibility_enabled 1")
-        val ok = putServices.isSuccess && putEnabled.isSuccess &&
-            readEnabledServices(context).contains(component)
+        val ok =
+            putServices.isSuccess && putEnabled.isSuccess &&
+                readEnabledServices(context).contains(component)
         return Result(
             Item.AccessibilityService,
             ok,
@@ -104,34 +117,44 @@ object PrivilegedGrants {
     }
 
     /** 通知监听：同样落在 secure 设置里，启用后系统会自己拉起绑定。 */
-    suspend fun ensureNotificationListener(context: Context, component: String): Result {
-        val current = runCatching {
-            Settings.Secure.getString(
-                context.contentResolver,
-                "enabled_notification_listeners",
-            )
-        }.getOrNull().orEmpty()
+    suspend fun ensureNotificationListener(
+        context: Context,
+        component: String,
+    ): Result {
+        val current =
+            runCatching {
+                Settings.Secure.getString(
+                    context.contentResolver,
+                    "enabled_notification_listeners",
+                )
+            }.getOrNull().orEmpty()
         LunoLog.i(LOG_TAG, "notification before pkg=${context.packageName} expected=$component enabled=$current")
         // 写 secure setting alone only changes the preference text on some ROMs;
         // the notification manager's approved-list is what actually enables the listener.
-        val result = ShizukuManager.executeShell(
-            "cmd notification allow_listener '$component'",
-        )
-        val updated = runCatching {
-            Settings.Secure.getString(
-                context.contentResolver,
-                "enabled_notification_listeners",
+        val result =
+            ShizukuManager.executeShell(
+                "cmd notification allow_listener '$component'",
             )
-        }.getOrNull()
+        val updated =
+            runCatching {
+                Settings.Secure.getString(
+                    context.contentResolver,
+                    "enabled_notification_listeners",
+                )
+            }.getOrNull()
         val ok = result.isSuccess && NotificationAccess.isListenerEnabled(updated, component)
         LunoLog.i(
             LOG_TAG,
             "notification grant exit=${result.exitCode} success=${result.isSuccess} " +
                 "after=$updated verified=$ok error=${result.errorMessage}",
         )
-        return Result(Item.NotificationListener, ok, result.errorMessage.ifBlank {
-            if (ok) "已启用" else "系统未接受该通知监听组件"
-        })
+        return Result(
+            Item.NotificationListener,
+            ok,
+            result.errorMessage.ifBlank {
+                if (ok) "已启用" else "系统未接受该通知监听组件"
+            },
+        )
     }
 
     /** 通知权限（13+ 的 POST_NOTIFICATIONS，用 `pm grant` 走 Shizuku）。 */
@@ -145,35 +168,53 @@ object PrivilegedGrants {
         }
         val result = ShizukuManager.executeShell("pm grant ${context.packageName} $permission")
         val granted = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-        return Result(Item.Notifications, granted, result.errorMessage.ifBlank {
-            if (granted) "已授权" else "系统未授予通知权限"
-        })
+        return Result(
+            Item.Notifications,
+            granted,
+            result.errorMessage.ifBlank {
+                if (granted) "已授权" else "系统未授予通知权限"
+            },
+        )
     }
 
     /** 电池优化白名单：`deviceidle whitelist +pkg` 幂等，重复执行无副作用。 */
     suspend fun ensureBatteryWhitelist(context: Context): Result {
-        val result = ShizukuManager.executeShell(
-            "dumpsys deviceidle whitelist +${context.packageName}",
+        val result =
+            ShizukuManager.executeShell(
+                "dumpsys deviceidle whitelist +${context.packageName}",
+            )
+        val granted =
+            runCatching {
+                context
+                    .getSystemService(android.os.PowerManager::class.java)
+                    ?.isIgnoringBatteryOptimizations(context.packageName) == true
+            }.getOrDefault(false)
+        return Result(
+            Item.BatteryWhitelist,
+            granted,
+            result.errorMessage.ifBlank {
+                if (granted) "已授权" else "系统未加入电池白名单"
+            },
         )
-        val granted = runCatching {
-            context.getSystemService(android.os.PowerManager::class.java)
-                ?.isIgnoringBatteryOptimizations(context.packageName) == true
-        }.getOrDefault(false)
-        return Result(Item.BatteryWhitelist, granted, result.errorMessage.ifBlank {
-            if (granted) "已授权" else "系统未加入电池白名单"
-        })
     }
 
     /** 授予单个标准运行期权限（`pm grant`）；已授权直接返回成功。 */
-    suspend fun ensurePermission(context: Context, name: String): Result {
+    suspend fun ensurePermission(
+        context: Context,
+        name: String,
+    ): Result {
         if (context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED) {
             return Result(Item.Permission(name), true, "已授权")
         }
         val result = ShizukuManager.executeShell("pm grant ${context.packageName} $name")
         val granted = context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
-        return Result(Item.Permission(name), granted, result.errorMessage.ifBlank {
-            if (granted) "已授权" else "系统未授予该权限"
-        })
+        return Result(
+            Item.Permission(name),
+            granted,
+            result.errorMessage.ifBlank {
+                if (granted) "已授权" else "系统未授予该权限"
+            },
+        )
     }
 
     /**
@@ -181,15 +222,17 @@ object PrivilegedGrants {
      * 只在用户显式点「自动补齐授权」时调用，不在启动路径上跑。
      */
     suspend fun grantDeclaredRuntimePermissions(context: Context): List<Result> = with(context.packageManager) {
-        val declared = runCatching {
-            getPackageInfo(
-                context.packageName,
-                PackageManager.GET_PERMISSIONS or PackageManager.GET_CONFIGURATIONS,
-            ).requestedPermissions?.toList().orEmpty()
-        }.getOrDefault(emptyList())
-        val targetSdk = runCatching {
-            getPackageInfo(context.packageName, 0).applicationInfo?.targetSdkVersion ?: 0
-        }.getOrDefault(0)
+        val declared =
+            runCatching {
+                getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_PERMISSIONS or PackageManager.GET_CONFIGURATIONS,
+                ).requestedPermissions?.toList().orEmpty()
+            }.getOrDefault(emptyList())
+        val targetSdk =
+            runCatching {
+                getPackageInfo(context.packageName, 0).applicationInfo?.targetSdkVersion ?: 0
+            }.getOrDefault(0)
         if (targetSdk >= android.os.Build.VERSION_CODES.M && declared.isEmpty()) {
             return emptyList()
         }
@@ -202,14 +245,13 @@ object PrivilegedGrants {
                     getPermissionInfo(permission, 0).protection and
                         PermissionInfo.PROTECTION_MASK_BASE == PermissionInfo.PROTECTION_DANGEROUS
                 }.getOrDefault(false)
-            }
-            .filter { permission ->
+            }.filter { permission ->
                 context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
-            }
-            .map { permission ->
-                val result = ShizukuManager.executeShell(
-                    "pm grant ${context.packageName} $permission",
-                )
+            }.map { permission ->
+                val result =
+                    ShizukuManager.executeShell(
+                        "pm grant ${context.packageName} $permission",
+                    )
                 Result(Item.Permission(permission), result.isSuccess, result.errorMessage)
             }
     }

@@ -121,38 +121,44 @@ fun TouchButtonAlertSettingsScreen(
     }
 
     val orderedButtons = remember(buttons, focusButtonId) {
-        if (focusButtonId == null) buttons
-        else buttons.sortedBy { if (it.id == focusButtonId) 0 else 1 }
+        if (focusButtonId == null) {
+            buttons
+        } else {
+            buttons.sortedBy { if (it.id == focusButtonId) 0 else 1 }
+        }
     }
     val previewPreset: AlertPreset? = (
         previewPresetId?.let { library.presetById(it) }
             ?: alert.bindings.values.firstOrNull()?.let { library.presetById(it) }
         )
 
-    LunoPage(title = stringResource(R.string.button_alert_title),
-onBack = onBack,
-bottomBar = { hazeState ->
-    LunoActionBar(hazeState) {
-        LunoActionBarItem(
-            onClick = {
-                when {
-                    !alert.enabled -> toast(resources.getString(R.string.button_alert_preview_disabled))
-                    previewPreset == null || !previewPreset.isPlayable() ->
-                        toast(resources.getString(R.string.button_alert_preview_none))
-                    else -> facades.system.previewFloatBallAlertPreset(
-                        context,
-                        previewPreset,
-                        intensityPercent = alert.intensityPercent,
-                        speedPercent = alert.speedPercent,
-                    )
-                }
-            },
-            icon = Icons.Default.PlayArrow,
-            contentDescription = stringResource(R.string.button_alert_preview),
-        )
-    }
-},
-sheets = {
+    LunoPage(
+        title = stringResource(R.string.button_alert_title),
+        onBack = onBack,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = {
+                        when {
+                            !alert.enabled -> toast(resources.getString(R.string.button_alert_preview_disabled))
+
+                            previewPreset == null || !previewPreset.isPlayable() ->
+                                toast(resources.getString(R.string.button_alert_preview_none))
+
+                            else -> facades.system.previewFloatBallAlertPreset(
+                                context,
+                                previewPreset,
+                                intensityPercent = alert.intensityPercent,
+                                speedPercent = alert.speedPercent,
+                            )
+                        }
+                    },
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.button_alert_preview),
+                )
+            }
+        },
+        sheets = {
             pickButtonId?.let { buttonId ->
                 AlertPresetSelectSheet(
                     library = library,
@@ -194,213 +200,208 @@ sheets = {
                     },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        item(key = "effect") {
-            val rows = segmentedRows {
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.button_alert_enabled),
-                        subtitle = stringResource(R.string.button_alert_enabled_subtitle),
-                        checked = alert.enabled,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            updateAlert { it.copy(enabled = checked) }
-                        },
-                    )
-                }
-                item { shape ->
-                    AlertKnobSlider(
-                        label = stringResource(R.string.button_alert_intensity),
-                        value = alert.intensityPercent,
-                        range = ButtonIntensityRange,
-                        display = { "${it.toInt()}%" },
-                        shape = shape,
-                        onCommit = { value ->
-                            updateAlert { it.copy(intensityPercent = value) }
-                        },
-                    )
-                }
-                item { shape ->
-                    AlertKnobSlider(
-                        label = stringResource(R.string.button_alert_speed),
-                        value = alert.speedPercent,
-                        range = ButtonSpeedRange,
-                        display = { "${it.toInt()}%" },
-                        shape = shape,
-                        onCommit = { value -> updateAlert { it.copy(speedPercent = value) } },
-                    )
-                }
-            }
-            LunoGroup(
-                title = stringResource(R.string.button_alert_effect_group),
-                subtitle = stringResource(R.string.button_alert_effect_hint),
-            ) {
-                SegmentedRows(rows)
-            }
-        }
-        item(key = "indicator") {
-            val rows = segmentedRows {
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.button_alert_indicator_enabled),
-                        subtitle = stringResource(R.string.button_alert_indicator_hint),
-                        checked = indicator.enabled,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            updateIndicator { it.copy(enabled = checked) }
-                        },
-                    )
-                }
-                item { shape ->
-                    LayerDropdownRow(
-                        title = stringResource(R.string.button_alert_indicator_style),
-                        options = SwipeIndicatorStyle.entries,
-                        selected = indicator.style,
-                        shape = shape,
-                        optionLabel = { stringResource(it.labelRes()) },
-                        onSelect = { style -> updateIndicator { it.copy(style = style) } },
-                    )
-                }
-                item { shape ->
-                    LayerIntSlider(
-                        label = stringResource(R.string.button_alert_indicator_size),
-                        value = indicator.effectiveSizePercent,
-                        range = GestureSettingsDefaults.SwipeIndicatorSizeMinPercent..
-                            GestureSettingsDefaults.SwipeIndicatorSizeMaxPercent,
-                        suffix = "%",
-                        shape = shape,
-                        onCommit = { value -> updateIndicator { it.copy(sizePercent = value) } },
-                    )
-                }
-                item { shape ->
-                    LayerIntSlider(
-                        label = stringResource(R.string.button_alert_indicator_stroke),
-                        value = indicator.effectiveStrokeWidthDp,
-                        range = GestureSettingsDefaults.SwipeIndicatorStrokeMinDp..
-                            GestureSettingsDefaults.SwipeIndicatorStrokeMaxDp,
-                        suffix = " dp",
-                        shape = shape,
-                        onCommit = { value -> updateIndicator { it.copy(strokeWidthDp = value) } },
-                    )
-                }
-                if (indicator.effectiveStrokeWidthDp > 0) {
-                    item { shape ->
-                        LunoSettingsRow(
-                            title = stringResource(R.string.button_alert_indicator_stroke_color),
-                            subtitle = stringResource(R.string.button_alert_indicator_stroke_color_hint),
-                            shape = shape,
-                            leading = {
-                                androidx.compose.foundation.layout.Box(
-                                    modifier = Modifier
-                                        .size(MarkColorSize)
-                                        .background(
-                                            color = indicator.strokeColor.toMarkColor(),
-                                            shape = CircleShape,
-                                        ),
-                                )
-                            },
-                            onClick = { showStrokeColorPicker = true },
-                        )
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "effect") {
+                    val rows = segmentedRows {
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.button_alert_enabled),
+                                subtitle = stringResource(R.string.button_alert_enabled_subtitle),
+                                checked = alert.enabled,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    updateAlert { it.copy(enabled = checked) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            AlertKnobSlider(
+                                label = stringResource(R.string.button_alert_intensity),
+                                value = alert.intensityPercent,
+                                range = ButtonIntensityRange,
+                                display = { "${it.toInt()}%" },
+                                shape = shape,
+                                onCommit = { value ->
+                                    updateAlert { it.copy(intensityPercent = value) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            AlertKnobSlider(
+                                label = stringResource(R.string.button_alert_speed),
+                                value = alert.speedPercent,
+                                range = ButtonSpeedRange,
+                                display = { "${it.toInt()}%" },
+                                shape = shape,
+                                onCommit = { value -> updateAlert { it.copy(speedPercent = value) } },
+                            )
+                        }
+                    }
+                    LunoGroup(
+                        title = stringResource(R.string.button_alert_effect_group),
+                        subtitle = stringResource(R.string.button_alert_effect_hint),
+                    ) {
+                        SegmentedRows(rows)
                     }
                 }
-                item { shape ->
-                    LayerIntSlider(
-                        label = stringResource(R.string.button_alert_indicator_max_drag),
-                        value = indicator.effectiveMaxDragDp,
-                        range = GestureSettingsDefaults.SwipeIndicatorMaxDragMinDp..
-                            GestureSettingsDefaults.SwipeIndicatorMaxDragMaxDp,
-                        suffix = " dp",
-                        shape = shape,
-                        onCommit = { value -> updateIndicator { it.copy(maxDragDp = value) } },
-                    )
-                }
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.button_alert_indicator_follow_button),
-                        checked = indicator.followButtonColor,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            updateIndicator { it.copy(followButtonColor = checked) }
-                        },
-                    )
-                }
-                if (!indicator.followButtonColor) {
-                    item { shape ->
-                        LunoSettingsRow(
-                            title = stringResource(R.string.button_alert_indicator_color),
-                            subtitle = stringResource(R.string.button_alert_indicator_color_hint),
-                            shape = shape,
-                            leading = {
-                                androidx.compose.foundation.layout.Box(
-                                    modifier = Modifier
-                                        .size(MarkColorSize)
-                                        .background(
-                                            color = indicator.color.toMarkColor(),
-                                            shape = CircleShape,
-                                        ),
-                                )
-                            },
-                            onClick = { showColorPicker = true },
-                        )
-                    }
-                }
-            }
-            LunoGroup(
-                title = stringResource(R.string.button_alert_indicator_group),
-                subtitle = stringResource(R.string.button_alert_indicator_group_hint),
-            ) {
-                SegmentedRows(rows)
-            }
-        }
-        item(key = "bindings") {
-            LunoGroup(
-                title = stringResource(R.string.button_alert_bindings_group),
-                subtitle = stringResource(R.string.button_alert_bindings_hint),
-                badgeText = "${buttons.count { alert.presetFor(it.id) != null }}",
-            ) {
-                if (orderedButtons.isEmpty()) {
-                    SegmentedRows(
-                        segmentedRows {
+                item(key = "indicator") {
+                    val rows = segmentedRows {
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.button_alert_indicator_enabled),
+                                subtitle = stringResource(R.string.button_alert_indicator_hint),
+                                checked = indicator.enabled,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    updateIndicator { it.copy(enabled = checked) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            LayerDropdownRow(
+                                title = stringResource(R.string.button_alert_indicator_style),
+                                options = SwipeIndicatorStyle.entries,
+                                selected = indicator.style,
+                                shape = shape,
+                                optionLabel = { stringResource(it.labelRes()) },
+                                onSelect = { style -> updateIndicator { it.copy(style = style) } },
+                            )
+                        }
+                        item { shape ->
+                            LayerIntSlider(
+                                label = stringResource(R.string.button_alert_indicator_size),
+                                value = indicator.effectiveSizePercent,
+                                range = GestureSettingsDefaults.SwipeIndicatorSizeMinPercent..GestureSettingsDefaults.SwipeIndicatorSizeMaxPercent,
+                                suffix = "%",
+                                shape = shape,
+                                onCommit = { value -> updateIndicator { it.copy(sizePercent = value) } },
+                            )
+                        }
+                        item { shape ->
+                            LayerIntSlider(
+                                label = stringResource(R.string.button_alert_indicator_stroke),
+                                value = indicator.effectiveStrokeWidthDp,
+                                range = GestureSettingsDefaults.SwipeIndicatorStrokeMinDp..GestureSettingsDefaults.SwipeIndicatorStrokeMaxDp,
+                                suffix = " dp",
+                                shape = shape,
+                                onCommit = { value -> updateIndicator { it.copy(strokeWidthDp = value) } },
+                            )
+                        }
+                        if (indicator.effectiveStrokeWidthDp > 0) {
                             item { shape ->
                                 LunoSettingsRow(
-                                    title = stringResource(R.string.button_alert_no_buttons),
-                                    subtitle = stringResource(R.string.button_alert_no_buttons_hint),
+                                    title = stringResource(R.string.button_alert_indicator_stroke_color),
+                                    subtitle = stringResource(R.string.button_alert_indicator_stroke_color_hint),
                                     shape = shape,
+                                    leading = {
+                                        androidx.compose.foundation.layout.Box(
+                                            modifier = Modifier
+                                                .size(MarkColorSize)
+                                                .background(
+                                                    color = indicator.strokeColor.toMarkColor(),
+                                                    shape = CircleShape,
+                                                ),
+                                        )
+                                    },
+                                    onClick = { showStrokeColorPicker = true },
                                 )
                             }
-                        },
-                    )
-                } else {
-                    SegmentedRows(
-                        segmentedRows {
-                            orderedButtons.forEach { button ->
-                                item { shape ->
-                                    LunoSettingsRow(
-                                        title = button.displayTitle(),
-                                        subtitle = presetName(alert.presetFor(button.id)),
-                                        icon = Icons.Default.PlayArrow,
-                                        shape = shape,
-                                        onClick = { pickButtonId = button.id },
-                                    )
-                                }
+                        }
+                        item { shape ->
+                            LayerIntSlider(
+                                label = stringResource(R.string.button_alert_indicator_max_drag),
+                                value = indicator.effectiveMaxDragDp,
+                                range = GestureSettingsDefaults.SwipeIndicatorMaxDragMinDp..GestureSettingsDefaults.SwipeIndicatorMaxDragMaxDp,
+                                suffix = " dp",
+                                shape = shape,
+                                onCommit = { value -> updateIndicator { it.copy(maxDragDp = value) } },
+                            )
+                        }
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.button_alert_indicator_follow_button),
+                                checked = indicator.followButtonColor,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    updateIndicator { it.copy(followButtonColor = checked) }
+                                },
+                            )
+                        }
+                        if (!indicator.followButtonColor) {
+                            item { shape ->
+                                LunoSettingsRow(
+                                    title = stringResource(R.string.button_alert_indicator_color),
+                                    subtitle = stringResource(R.string.button_alert_indicator_color_hint),
+                                    shape = shape,
+                                    leading = {
+                                        androidx.compose.foundation.layout.Box(
+                                            modifier = Modifier
+                                                .size(MarkColorSize)
+                                                .background(
+                                                    color = indicator.color.toMarkColor(),
+                                                    shape = CircleShape,
+                                                ),
+                                        )
+                                    },
+                                    onClick = { showColorPicker = true },
+                                )
                             }
-                        },
-                    )
+                        }
+                    }
+                    LunoGroup(
+                        title = stringResource(R.string.button_alert_indicator_group),
+                        subtitle = stringResource(R.string.button_alert_indicator_group_hint),
+                    ) {
+                        SegmentedRows(rows)
+                    }
+                }
+                item(key = "bindings") {
+                    LunoGroup(
+                        title = stringResource(R.string.button_alert_bindings_group),
+                        subtitle = stringResource(R.string.button_alert_bindings_hint),
+                        badgeText = "${buttons.count { alert.presetFor(it.id) != null }}",
+                    ) {
+                        if (orderedButtons.isEmpty()) {
+                            SegmentedRows(
+                                segmentedRows {
+                                    item { shape ->
+                                        LunoSettingsRow(
+                                            title = stringResource(R.string.button_alert_no_buttons),
+                                            subtitle = stringResource(R.string.button_alert_no_buttons_hint),
+                                            shape = shape,
+                                        )
+                                    }
+                                },
+                            )
+                        } else {
+                            SegmentedRows(
+                                segmentedRows {
+                                    orderedButtons.forEach { button ->
+                                        item { shape ->
+                                            LunoSettingsRow(
+                                                title = button.displayTitle(),
+                                                subtitle = presetName(alert.presetFor(button.id)),
+                                                icon = Icons.Default.PlayArrow,
+                                                shape = shape,
+                                                onClick = { pickButtonId = button.id },
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
             }
-        }
-
         }
     }
 }
-}
 
 @Composable
-private fun GestureButton.displayTitle(): String =
-    name.ifBlank { stringResource(R.string.button_alert_default_button_name) }
+private fun GestureButton.displayTitle(): String = name.ifBlank { stringResource(R.string.button_alert_default_button_name) }
 
 private val ButtonIntensityRange =
     AlertLimits.IntensityMin..AlertLimits.IntensityMax

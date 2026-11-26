@@ -14,7 +14,6 @@ import android.os.UserHandle
  * MIUI 自带的「分身角标」图标（getBadgedIcon），这也是系统选择器里看到的样式。
  */
 object AppIcons {
-
     fun drawable(
         context: Context,
         packageName: String,
@@ -32,15 +31,19 @@ object AppIcons {
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
             val user = userHandle(userId) ?: return null
             val activities = launcherApps.getActivityList(packageName, user)
-            val activity = activities.firstOrNull {
-                className.isEmpty() || it.componentName.className == className
-            } ?: activities.firstOrNull() ?: return null
+            val activity =
+                activities.firstOrNull {
+                    className.isEmpty() || it.componentName.className == className
+                } ?: activities.firstOrNull() ?: return null
             activity.getBadgedIcon(0)
         }
     }.getOrNull()
 
     /** 该包在其它用户（分身/工作资料）里是否有可启动入口。 */
-    fun hasClone(context: Context, packageName: String): Boolean = runCatching {
+    fun hasClone(
+        context: Context,
+        packageName: String,
+    ): Boolean = runCatching {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val mainUser = Process.myUserHandle()
         launcherApps.profiles.any { profile ->

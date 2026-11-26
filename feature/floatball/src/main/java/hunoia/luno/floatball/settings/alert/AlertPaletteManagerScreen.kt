@@ -38,8 +38,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageGutter
-import java.util.UUID
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * 到达提示·调色板管理页：单列卡片 + 底部「新建」FAB。
@@ -146,9 +146,10 @@ fun AlertPaletteManagerScreen(
         }
     }
 
-    LunoPage(title = stringResource(R.string.float_ball_capsule_alert_palette_manage),
-onBack = onBack,
-bottomBar = { hazeState ->
+    LunoPage(
+        title = stringResource(R.string.float_ball_capsule_alert_palette_manage),
+        onBack = onBack,
+        bottomBar = { hazeState ->
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = ::createNew,
@@ -157,7 +158,7 @@ bottomBar = { hazeState ->
                 )
             }
         },
-dialogs = {
+        dialogs = {
             val target = deleteTarget
             if (target != null) {
                 ConfirmDialog(
@@ -177,69 +178,68 @@ dialogs = {
                     },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        // 自定义在上：用户自己的调色板是常用项，内置只作模板来源。
-        item(key = "custom_title") {
-            SectionLabel(stringResource(R.string.float_ball_capsule_alert_palette_custom))
-        }
-        val custom = editor.library.palettes
-        if (custom.isEmpty()) {
-            item(key = "empty") {
-                Text(
-                    text = stringResource(R.string.float_ball_capsule_alert_palette_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-                )
-            }
-        } else {
-            items(custom, key = { it.id }) { palette ->
-                PaletteCard(
-                    palette = palette,
-                    trailing = {
-                        PaletteCardMenu(
-                            opened = menuId == palette.id,
-                            onOpen = { menuId = palette.id },
-                            onDismiss = { menuId = null },
-                            builtin = false,
-                            onDuplicate = { copyInPlace(palette) },
-                            onCopyHex = { copyHex(palette) },
-                            onDelete = { deleteTarget = palette },
+        },
+    ) {
+        list {
+            lazy {
+                // 自定义在上：用户自己的调色板是常用项，内置只作模板来源。
+                item(key = "custom_title") {
+                    SectionLabel(stringResource(R.string.float_ball_capsule_alert_palette_custom))
+                }
+                val custom = editor.library.palettes
+                if (custom.isEmpty()) {
+                    item(key = "empty") {
+                        Text(
+                            text = stringResource(R.string.float_ball_capsule_alert_palette_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = PageGutter, vertical = CardInnerSpacing),
                         )
-                    },
-                    onClick = { onEditPalette(palette.id) },
-                )
-            }
-        }
+                    }
+                } else {
+                    items(custom, key = { it.id }) { palette ->
+                        PaletteCard(
+                            palette = palette,
+                            trailing = {
+                                PaletteCardMenu(
+                                    opened = menuId == palette.id,
+                                    onOpen = { menuId = palette.id },
+                                    onDismiss = { menuId = null },
+                                    builtin = false,
+                                    onDuplicate = { copyInPlace(palette) },
+                                    onCopyHex = { copyHex(palette) },
+                                    onDelete = { deleteTarget = palette },
+                                )
+                            },
+                            onClick = { onEditPalette(palette.id) },
+                        )
+                    }
+                }
 
-        item(key = "builtin_title") {
-            SectionLabel(stringResource(R.string.float_ball_capsule_alert_palette_builtin))
-        }
-        items(BuiltinAlertPalettes.all, key = { it.id }) { palette ->
-            PaletteCard(
-                palette = palette,
-                trailing = {
-                    PaletteCardMenu(
-                        opened = menuId == palette.id,
-                        onOpen = { menuId = palette.id },
-                        onDismiss = { menuId = null },
-                        builtin = true,
-                        onDuplicate = { duplicateFrom(palette) },
-                        onCopyHex = { copyHex(palette) },
-                        onDelete = {},
+                item(key = "builtin_title") {
+                    SectionLabel(stringResource(R.string.float_ball_capsule_alert_palette_builtin))
+                }
+                items(BuiltinAlertPalettes.all, key = { it.id }) { palette ->
+                    PaletteCard(
+                        palette = palette,
+                        trailing = {
+                            PaletteCardMenu(
+                                opened = menuId == palette.id,
+                                onOpen = { menuId = palette.id },
+                                onDismiss = { menuId = null },
+                                builtin = true,
+                                onDuplicate = { duplicateFrom(palette) },
+                                onCopyHex = { copyHex(palette) },
+                                onDelete = {},
+                            )
+                        },
+                        // 内置卡主体不响应：不可编辑，入口只有溢出菜单，防误触复制。
+                        onClick = null,
                     )
-                },
-                // 内置卡主体不响应：不可编辑，入口只有溢出菜单，防误触复制。
-                onClick = null,
-            )
-        }
-
+                }
+            }
         }
     }
-}
 }
 
 /** 分组标签（内置 / 自定义）。 */
@@ -272,8 +272,11 @@ private fun PaletteCardMenu(
 ) {
     val scheme = MaterialTheme.colorScheme
     val duplicateLabel = stringResource(
-        if (builtin) R.string.float_ball_capsule_alert_palette_duplicate
-        else R.string.float_ball_capsule_alert_palette_copy,
+        if (builtin) {
+            R.string.float_ball_capsule_alert_palette_duplicate
+        } else {
+            R.string.float_ball_capsule_alert_palette_copy
+        },
     )
     val copyHexLabel = stringResource(R.string.float_ball_capsule_alert_palette_copy_hex)
     val deleteLabel = stringResource(R.string.float_ball_capsule_alert_palette_delete)

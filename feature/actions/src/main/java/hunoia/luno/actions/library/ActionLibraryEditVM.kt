@@ -65,10 +65,9 @@ class ActionLibraryEditVM : ViewModel() {
         )
     }
 
-    private fun defaultParams(definition: ActionDefinition?): Map<String, JsonElement> =
-        definition?.parameters.orEmpty()
-            .mapNotNull { p -> p.defaultValue?.let { p.key to JsonPrimitive(it) } }
-            .toMap()
+    private fun defaultParams(definition: ActionDefinition?): Map<String, JsonElement> = definition?.parameters.orEmpty()
+        .mapNotNull { p -> p.defaultValue?.let { p.key to JsonPrimitive(it) } }
+        .toMap()
 
     fun updateParam(key: String, value: String) {
         _uiState.update { state ->
@@ -158,13 +157,10 @@ data class NewEditDraft(
             name.isNotBlank() &&
             definition?.parameters?.all { p -> !p.required || paramText(p).isNotBlank() } == true
 
-    private fun paramText(p: ParameterDefinition): String =
-        params[p.key]?.scalarText() ?: p.defaultValue ?: ""
+    private fun paramText(p: ParameterDefinition): String = params[p.key]?.scalarText() ?: p.defaultValue ?: ""
 }
 
-private fun Map<String, JsonElement>.toJsonObject(): JsonObject =
-    buildJsonObject { for ((key, value) in this@toJsonObject) put(key, value) }
+private fun Map<String, JsonElement>.toJsonObject(): JsonObject = buildJsonObject { for ((key, value) in this@toJsonObject) put(key, value) }
 
 /** 测试按钮用：把当前草稿拼成可分发动作（不改草稿状态）。 */
-internal fun NewEditDraft.toStoredAction(): StoredAction =
-    StoredAction(typeId, params.toJsonObject())
+internal fun NewEditDraft.toStoredAction(): StoredAction = StoredAction(typeId, params.toJsonObject())

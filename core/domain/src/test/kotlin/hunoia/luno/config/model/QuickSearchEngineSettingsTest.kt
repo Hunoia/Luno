@@ -6,8 +6,10 @@ import org.junit.Test
 
 /** 引擎顺序/主引擎/首装 seed 与归一化杂项。 */
 class QuickSearchEngineSettingsTest {
-
-    private fun engine(id: String, trigger: String = "") = SearchEngine(
+    private fun engine(
+        id: String,
+        trigger: String = "",
+    ) = SearchEngine(
         id = id,
         name = id,
         urlTemplate = "https://$id/?q=%s",
@@ -16,10 +18,11 @@ class QuickSearchEngineSettingsTest {
 
     @Test
     fun `engine order applies and appends unknown ids`() {
-        val settings = QuickSearchSettings(
-            customEngines = listOf(engine("a"), engine("b"), engine("c")),
-            engineOrder = listOf("b", "c"),
-        )
+        val settings =
+            QuickSearchSettings(
+                customEngines = listOf(engine("a"), engine("b"), engine("c")),
+                engineOrder = listOf("b", "c"),
+            )
         assertEquals(listOf("b", "c", "a"), settings.allEngines().map { it.id })
     }
 
@@ -47,6 +50,13 @@ class QuickSearchEngineSettingsTest {
         // 主引擎 = 排序第一位 = seed 首条；再归一化一次 id 不变。
         val id = normalized.customEngines.first().id
         assertTrue(id.isNotBlank())
-        assertEquals(id, normalized.withUniqueEngineTriggers().customEngines.first().id)
+        assertEquals(
+            id,
+            normalized
+                .withUniqueEngineTriggers()
+                .customEngines
+                .first()
+                .id,
+        )
     }
 }

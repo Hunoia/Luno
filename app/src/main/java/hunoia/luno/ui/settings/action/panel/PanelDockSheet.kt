@@ -28,6 +28,7 @@ import hunoia.luno.config.model.PanelDockSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.PanelDockEntry
+import hunoia.luno.gridpanel.ui.PanelDockGlyph
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -35,7 +36,6 @@ import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.OptimizedScrollState
-import hunoia.luno.gridpanel.ui.PanelDockGlyph
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize

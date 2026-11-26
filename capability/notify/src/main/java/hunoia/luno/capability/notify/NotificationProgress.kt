@@ -14,9 +14,11 @@ import android.os.Build
  * 时原样返回，调用方继续用普通卡片。
  */
 object NotificationProgress {
-
     /** 进度百分比（0..100）：四舍五入，保证 1/3 不会一直在 33 与 34 之间跳。 */
-    fun percent(count: Int, target: Int): Int {
+    fun percent(
+        count: Int,
+        target: Int,
+    ): Int {
         val safeTarget = target.coerceAtLeast(1)
         return ((count.coerceIn(0, safeTarget) * 100f) / safeTarget).toInt().coerceIn(0, 100)
     }
@@ -33,10 +35,12 @@ object NotificationProgress {
     ): Notification.Builder {
         if (Build.VERSION.SDK_INT < 36 || target <= 1) return builder
         val percent = percent(count, target)
-        val style = Notification.ProgressStyle()
-            .setProgress(percent)
-            .setProgressIndeterminate(false)
-            .setStyledByProgress(false)
+        val style =
+            Notification
+                .ProgressStyle()
+                .setProgress(percent)
+                .setProgressIndeterminate(false)
+                .setStyledByProgress(false)
         val points = target.coerceAtMost(MAX_POINTS)
         for (step in 1 until points) {
             val position = (step * 100) / points

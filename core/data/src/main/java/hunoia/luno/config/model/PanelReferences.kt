@@ -15,7 +15,6 @@ import hunoia.luno.core.domain.longPressVariant
  * 纯函数，只读快照；真正改配置的清理在 `PanelCleaner`（要连变体一起摘）。
  */
 object PanelReferences {
-
     /** 引用处数：每个动作槽算一处，长按变体单独算一处。 */
     fun count(
         panelId: String,
@@ -25,6 +24,7 @@ object PanelReferences {
         globalGesture: GlobalGestureSettings,
     ): Int {
         var total = 0
+
         fun tally(action: StoredAction?) {
             if (action == null) return
             if (action.isPanelRef(panelId)) total++
@@ -44,23 +44,19 @@ object PanelReferences {
 }
 
 /** 触钮的全部动作槽：四个方向类 + 点按/双击/长按。 */
-fun GestureButton.actionList(): List<StoredAction> =
-    slideActions.actions.values +
-        slideHoldActions.actions.values +
-        longSlideActions.actions.values +
-        longSlideHoldActions.actions.values +
-        listOfNotNull(tapActions, doubleTapActions, longPressActions)
+fun GestureButton.actionList(): List<StoredAction> = slideActions.actions.values +
+    slideHoldActions.actions.values +
+    longSlideActions.actions.values +
+    longSlideHoldActions.actions.values +
+    listOfNotNull(tapActions, doubleTapActions, longPressActions)
 
 /** 子手势的四个方向类动作槽。 */
-fun SubGesture.actionList(): List<StoredAction> =
-    slideActions.actions.values +
-        slideHoldActions.actions.values +
-        longSlideActions.actions.values +
-        longSlideHoldActions.actions.values
+fun SubGesture.actionList(): List<StoredAction> = slideActions.actions.values +
+    slideHoldActions.actions.values +
+    longSlideActions.actions.values +
+    longSlideHoldActions.actions.values
 
-private fun StoredAction.isPanelRef(panelId: String): Boolean =
-    actionPanelId() == panelId || gridPanelId() == panelId
+private fun StoredAction.isPanelRef(panelId: String): Boolean = actionPanelId() == panelId || gridPanelId() == panelId
 
 /** 网格项承载的动作（小部件/内置部件没有动作）。 */
-internal fun GridPanelItem.actionItems(): List<StoredAction> =
-    (kind as? GridPanelItem.Kind.Action)?.items.orEmpty()
+internal fun GridPanelItem.actionItems(): List<StoredAction> = (kind as? GridPanelItem.Kind.Action)?.items.orEmpty()

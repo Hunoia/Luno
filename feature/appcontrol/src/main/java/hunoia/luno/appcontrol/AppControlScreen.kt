@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
@@ -38,8 +38,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +67,6 @@ import hunoia.luno.quickaccess.query.AppAvailability
 import hunoia.luno.quickaccess.query.AppDrawerSections
 import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
@@ -75,13 +74,14 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.segmentedShape
-import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.AppPickerRequest
+import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.DockCapsuleHeight
@@ -141,9 +141,10 @@ fun AppControlScreen(
     // 保留分节结构供按节发 item（见列表 content）；平铺视图供空态 / 使能态判断。
     val visible = sections.flatMap { it.items }
 
-    LunoPage(title = stringResource(R.string.app_control_title),
-onBack = onBack,
-actions = {
+    LunoPage(
+        title = stringResource(R.string.app_control_title),
+        onBack = onBack,
+        actions = {
             // 常态：显示系统应用（图标开关态）+ 选择入口；选择态：顶栏放退出。
             if (state.selectionMode) {
                 PressIconButton(onClick = { vm.toggleSelectionMode() }) {
@@ -174,7 +175,7 @@ actions = {
                 }
             }
         },
-bottomBar = { hazeState ->
+        bottomBar = { hazeState ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
                 AppControlToolbar(
                     hazeState = hazeState,
@@ -196,7 +197,7 @@ bottomBar = { hazeState ->
                 )
             }
         },
-dialogs = {
+        dialogs = {
             if (state.pendingFreezeCount > 0) {
                 ConfirmDialog(
                     title = stringResource(
@@ -209,147 +210,146 @@ dialogs = {
                     onConfirm = { vm.confirmFreezeSelected() },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        if (state.failures.isNotEmpty()) {
-            item {
-                LunoGroup(title = stringResource(R.string.app_control_failures_title)) {
-                    state.failures.forEachIndexed { index, (packageName, reason) ->
-                        LunoSettingsRow(
-                            title = packageName,
-                            subtitle = reason,
-                            shape = segmentedShape(index, state.failures.size + 1),
+        },
+    ) {
+        list {
+            lazy {
+                if (state.failures.isNotEmpty()) {
+                    item {
+                        LunoGroup(title = stringResource(R.string.app_control_failures_title)) {
+                            state.failures.forEachIndexed { index, (packageName, reason) ->
+                                LunoSettingsRow(
+                                    title = packageName,
+                                    subtitle = reason,
+                                    shape = segmentedShape(index, state.failures.size + 1),
+                                )
+                            }
+                            LunoSettingsRow(
+                                title = stringResource(R.string.app_control_clear_failures),
+                                shape = segmentedShape(state.failures.size, state.failures.size + 1),
+                                onClick = { vm.clearFailures() },
+                            )
+                        }
+                    }
+                }
+                if (state.loading) {
+                    item {
+                        LoadingState(message = stringResource(R.string.app_control_loading))
+                    }
+                } else if (visible.isEmpty()) {
+                    item {
+                        EmptyState(
+                            message = stringResource(R.string.app_control_empty),
+                            modifier = Modifier.padding(vertical = ListSpacing),
                         )
                     }
-                    LunoSettingsRow(
-                        title = stringResource(R.string.app_control_clear_failures),
-                        shape = segmentedShape(state.failures.size, state.failures.size + 1),
-                        onClick = { vm.clearFailures() },
-                    )
-                }
-            }
-        }
-        if (state.loading) {
-            item {
-                LoadingState(message = stringResource(R.string.app_control_loading))
-            }
-        } else if (visible.isEmpty()) {
-            item {
-                EmptyState(
-                    message = stringResource(R.string.app_control_empty),
-                    modifier = Modifier.padding(vertical = ListSpacing),
-                )
-            }
-        } else {
-            // 按拼音分节各发一个 item（同 RecentAppsBlocklistScreen），节内再按 [MaxRowsPerLazyItem]
-            // 分块：单个 item 只承载少量行，节点高度远低于设备合成上限。计数摘要仍为全量，放首节首块。
-            sections.forEachIndexed { sectionIndex, section ->
-                // 字母节头吸顶（同 RecentAppsBlocklistScreen）：分组可扫读，节间留白有了着落。
-                // 冻结计数徽标只放首字母节（A）标题右侧（≥0 始终显示，含 0）。
-                stickyHeader(key = "app_header_${section.letter}") {
-                    LunoSectionTitle(
-                        title = section.letter.toString(),
-                        trailing = {
-                            if (sectionIndex == 0) {
-                                SectionBadge(text = state.frozenCount.toString())
-                            }
-                        },
-                    )
-                }
-                chunkedGroup(
-                    section.items,
-                    "app_${section.letter}",
-                ) { shape, _, app ->
-                    val stateText = statusText(app)
-                    if (state.selectionMode) {
-                        LunoSelectableRow(
-                            title = app.label,
-                            subtitle = stateText.ifEmpty { app.packageName },
-                            selected = app.packageName in state.selected,
-                            onSelectedChange = { vm.toggleSelected(app.packageName) },
-                            iconModel = AppIconRequests.request(
-                                context,
-                                app.packageName,
-                                iconSizePx,
-                            ),
-                            shape = shape,
-                        )
-                    } else {
-                        key(app.packageName) {
-                            val frozen = app.availability == AppAvailability.DISABLED
-                            val freezeEnabled = !app.protected &&
-                                app.availability != AppAvailability.SUSPENDED
-                            var menuExpanded by remember { mutableStateOf(false) }
-                            LunoSettingsRow(
-                                title = app.label,
-                                subtitle = stateText.ifEmpty { app.packageName },
-                                iconModel = AppIconRequests.request(
-                                    context,
-                                    app.packageName,
-                                    iconSizePx,
-                                ),
-                                // 冻结行图标灰度（#3）；只作用于 AsyncImage(iconModel) 路径。
-                                iconColorFilter = if (frozen) FrozenIconFilter else null,
-                                // 长按行冻结/解冻（#2）；单击不做事（保持既有行为）。
-                                onLongClick = { vm.toggleFreeze(app) },
-                                shape = shape,
+                } else {
+                    // 按拼音分节各发一个 item（同 RecentAppsBlocklistScreen），节内再按 [MaxRowsPerLazyItem]
+                    // 分块：单个 item 只承载少量行，节点高度远低于设备合成上限。计数摘要仍为全量，放首节首块。
+                    sections.forEachIndexed { sectionIndex, section ->
+                        // 字母节头吸顶（同 RecentAppsBlocklistScreen）：分组可扫读，节间留白有了着落。
+                        // 冻结计数徽标只放首字母节（A）标题右侧（≥0 始终显示，含 0）。
+                        stickyHeader(key = "app_header_${section.letter}") {
+                            LunoSectionTitle(
+                                title = section.letter.toString(),
                                 trailing = {
-                                    Box {
-                                        PressIconButton(onClick = { menuExpanded = true }) {
-                                            Icon(
-                                                Icons.Default.MoreVert,
-                                                contentDescription = stringResource(
-                                                    R.string.app_control_more_actions,
-                                                ),
-                                            )
-                                        }
-                                        LunoDropdownMenu(
-                                            expanded = menuExpanded,
-                                            onDismissRequest = { menuExpanded = false },
-                                        ) {
-                                            LunoDropdownMenuItem(
-                                                text = stringResource(
-                                                    if (app.inOneKey) {
-                                                        R.string.app_control_one_key_remove
-                                                    } else {
-                                                        R.string.app_control_one_key_add
-                                                    },
-                                                ),
-                                                onClick = {
-                                                    menuExpanded = false
-                                                    vm.toggleOneKey(app)
-                                                },
-                                            )
-                                            // 冻结 / 解冻（#1）；SUSPENDED / 保护应用禁用该项。
-                                            LunoDropdownMenuItem(
-                                                text = stringResource(
-                                                    if (frozen) {
-                                                        R.string.app_control_unfreeze
-                                                    } else {
-                                                        R.string.app_control_freeze
-                                                    },
-                                                ),
-                                                enabled = freezeEnabled,
-                                                onClick = {
-                                                    menuExpanded = false
-                                                    vm.toggleFreeze(app)
-                                                },
-                                            )
-                                        }
+                                    if (sectionIndex == 0) {
+                                        SectionBadge(text = state.frozenCount.toString())
                                     }
                                 },
                             )
+                        }
+                        chunkedGroup(
+                            section.items,
+                            "app_${section.letter}",
+                        ) { shape, _, app ->
+                            val stateText = statusText(app)
+                            if (state.selectionMode) {
+                                LunoSelectableRow(
+                                    title = app.label,
+                                    subtitle = stateText.ifEmpty { app.packageName },
+                                    selected = app.packageName in state.selected,
+                                    onSelectedChange = { vm.toggleSelected(app.packageName) },
+                                    iconModel = AppIconRequests.request(
+                                        context,
+                                        app.packageName,
+                                        iconSizePx,
+                                    ),
+                                    shape = shape,
+                                )
+                            } else {
+                                key(app.packageName) {
+                                    val frozen = app.availability == AppAvailability.DISABLED
+                                    val freezeEnabled = !app.protected &&
+                                        app.availability != AppAvailability.SUSPENDED
+                                    var menuExpanded by remember { mutableStateOf(false) }
+                                    LunoSettingsRow(
+                                        title = app.label,
+                                        subtitle = stateText.ifEmpty { app.packageName },
+                                        iconModel = AppIconRequests.request(
+                                            context,
+                                            app.packageName,
+                                            iconSizePx,
+                                        ),
+                                        // 冻结行图标灰度（#3）；只作用于 AsyncImage(iconModel) 路径。
+                                        iconColorFilter = if (frozen) FrozenIconFilter else null,
+                                        // 长按行冻结/解冻（#2）；单击不做事（保持既有行为）。
+                                        onLongClick = { vm.toggleFreeze(app) },
+                                        shape = shape,
+                                        trailing = {
+                                            Box {
+                                                PressIconButton(onClick = { menuExpanded = true }) {
+                                                    Icon(
+                                                        Icons.Default.MoreVert,
+                                                        contentDescription = stringResource(
+                                                            R.string.app_control_more_actions,
+                                                        ),
+                                                    )
+                                                }
+                                                LunoDropdownMenu(
+                                                    expanded = menuExpanded,
+                                                    onDismissRequest = { menuExpanded = false },
+                                                ) {
+                                                    LunoDropdownMenuItem(
+                                                        text = stringResource(
+                                                            if (app.inOneKey) {
+                                                                R.string.app_control_one_key_remove
+                                                            } else {
+                                                                R.string.app_control_one_key_add
+                                                            },
+                                                        ),
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            vm.toggleOneKey(app)
+                                                        },
+                                                    )
+                                                    // 冻结 / 解冻（#1）；SUSPENDED / 保护应用禁用该项。
+                                                    LunoDropdownMenuItem(
+                                                        text = stringResource(
+                                                            if (frozen) {
+                                                                R.string.app_control_unfreeze
+                                                            } else {
+                                                                R.string.app_control_freeze
+                                                            },
+                                                        ),
+                                                        enabled = freezeEnabled,
+                                                        onClick = {
+                                                            menuExpanded = false
+                                                            vm.toggleFreeze(app)
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-
-        }
     }
-}
 
     if (showPicker && appPicker != null) {
         appPicker(
@@ -403,6 +403,7 @@ private fun AppControlToolbar(
     val imeVisible by remember(density, imeInsets) {
         derivedStateOf { imeInsets.getBottom(density) > 0 }
     }
+
     // 收起：hide 键盘 + 清 query + 关搜索态**立即**（收起动画立即播）；输入框节点由叠层保留到
     // 键盘滑完（`imeVisible=false`）才移除，不在下滑途中销毁 → 焦点/InputConnection 不断 →
     // 键盘有完整下滑动画、不回弹。动画与键盘是两条独立驱动源、互不等待（FlClash 同款）。
@@ -478,11 +479,13 @@ private fun AppControlToolbar(
                                     onRemoveOneKey = onRemoveOneKey,
                                     onExitSelection = onExitSelection,
                                 )
+
                                 ToolbarMode.Normal -> ToolbarNormalContent(
                                     showAdd = showAdd,
                                     onAdd = onAdd,
                                     onToggleSearch = onToggleSearch,
                                 )
+
                                 // 搜索态在另一层，这里不会出现。
                                 ToolbarMode.Search -> Unit
                             }
@@ -621,7 +624,9 @@ private fun statusText(app: ManagedApp): String {
     val parts = buildList {
         when (app.availability) {
             AppAvailability.DISABLED -> add(stringResource(R.string.app_control_state_frozen))
+
             AppAvailability.SUSPENDED -> add(stringResource(R.string.app_control_state_suspended))
+
             AppAvailability.ENABLED -> {
                 if (app.protected) add(stringResource(R.string.app_control_state_protected))
             }

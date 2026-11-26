@@ -37,19 +37,24 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 val habitId = intent.getStringExtra(HabitReminderScheduler.EXTRA_HABIT_ID) ?: return
                 onReminder(app, habitId, intent)
             }
+
             HabitReminderScheduler.ACTION_MARK_DONE -> {
                 val habitId = intent.getStringExtra(HabitReminderScheduler.EXTRA_HABIT_ID) ?: return
                 onMarkDone(app, habitId, intent)
             }
+
             HabitReminderScheduler.ACTION_SNOOZE -> {
                 val habitId = intent.getStringExtra(HabitReminderScheduler.EXTRA_HABIT_ID) ?: return
                 onSnooze(app, habitId, intent)
             }
+
             HabitReminderScheduler.ACTION_SNOOZE_FIRE -> {
                 val habitId = intent.getStringExtra(HabitReminderScheduler.EXTRA_HABIT_ID) ?: return
                 onSnoozeFire(app, habitId, intent)
             }
+
             HabitReminderScheduler.ACTION_EXPIRE -> onExpire(app)
+
             else -> Unit
         }
     }
@@ -262,6 +267,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
     private companion object {
         /** 一次物理点击只记一次的窗口；足够盖住连点与 ROM 的重复投递。 */
         const val INCREMENT_DEBOUNCE_MS = 600L
+
         /** 习惯 id → 上次计数时刻（elapsedRealtime）：仅进程内，进程重建后自然失效。 */
         val lastIncrementAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
     }

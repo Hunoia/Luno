@@ -47,22 +47,25 @@ data class SwipeIndicator(
     val color: ColorSpec = ColorSpec.Unset,
 ) {
     val effectiveSizePercent: Int
-        get() = sizePercent.coerceIn(
-            GestureSettingsDefaults.SwipeIndicatorSizeMinPercent,
-            GestureSettingsDefaults.SwipeIndicatorSizeMaxPercent,
-        )
+        get() =
+            sizePercent.coerceIn(
+                GestureSettingsDefaults.SwipeIndicatorSizeMinPercent,
+                GestureSettingsDefaults.SwipeIndicatorSizeMaxPercent,
+            )
 
     val effectiveStrokeWidthDp: Int
-        get() = strokeWidthDp.coerceIn(
-            GestureSettingsDefaults.SwipeIndicatorStrokeMinDp,
-            GestureSettingsDefaults.SwipeIndicatorStrokeMaxDp,
-        )
+        get() =
+            strokeWidthDp.coerceIn(
+                GestureSettingsDefaults.SwipeIndicatorStrokeMinDp,
+                GestureSettingsDefaults.SwipeIndicatorStrokeMaxDp,
+            )
 
     val effectiveMaxDragDp: Int
-        get() = maxDragDp.coerceIn(
-            GestureSettingsDefaults.SwipeIndicatorMaxDragMinDp,
-            GestureSettingsDefaults.SwipeIndicatorMaxDragMaxDp,
-        )
+        get() =
+            maxDragDp.coerceIn(
+                GestureSettingsDefaults.SwipeIndicatorMaxDragMinDp,
+                GestureSettingsDefaults.SwipeIndicatorMaxDragMaxDp,
+            )
 }
 
 @Serializable

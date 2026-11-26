@@ -96,16 +96,15 @@ class WidgetConfirmDialogActivity : ComponentActivity() {
             label: String,
             count: Int = 0,
             target: Int = 1,
-        ): Intent =
-            Intent().apply {
-                component = ComponentName(context, WidgetConfirmDialogActivity::class.java)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra(EXTRA_KIND, kind.value)
-                putExtra(EXTRA_ID, targetId)
-                putExtra(EXTRA_LABEL, label)
-                putExtra(EXTRA_COUNT, count)
-                putExtra(EXTRA_TARGET, target)
-            }
+        ): Intent = Intent().apply {
+            component = ComponentName(context, WidgetConfirmDialogActivity::class.java)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(EXTRA_KIND, kind.value)
+            putExtra(EXTRA_ID, targetId)
+            putExtra(EXTRA_LABEL, label)
+            putExtra(EXTRA_COUNT, count)
+            putExtra(EXTRA_TARGET, target)
+        }
     }
 }
 
@@ -140,6 +139,7 @@ private fun ConfirmScreen(
                 stringResource(R.string.widget_habit_check_message, label)
             }
         }
+
         WidgetConfirmDialogActivity.ConfirmKind.TODO_COMPLETE ->
             stringResource(R.string.widget_todo_complete_message, label)
     }

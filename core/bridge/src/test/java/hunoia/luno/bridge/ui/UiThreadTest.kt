@@ -5,7 +5,6 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class UiThreadTest {
-
     @Test
     fun `非主线程通过断言`() {
         requireNotMainThread(isMain = false, tag = "test")

@@ -3,6 +3,7 @@
 // and from weishu/KernelSU (https://github.com/tiann/KernelSU) — Licensed under GPL-3.0
 package hunoia.luno.ui.animation
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
@@ -12,14 +13,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
-import android.os.SystemClock
 import hunoia.luno.ui.animation.inspectDragGestures
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 class DampedDragAnimation(
     private val animationScope: CoroutineScope,

@@ -2,18 +2,18 @@ package hunoia.luno.quickaccess.query
 
 import android.content.Context
 import android.content.Intent
-import hunoia.luno.search.R
 import hunoia.luno.config.model.EngineContentMode
 import hunoia.luno.config.model.EngineIconType
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
+import hunoia.luno.config.model.SearchLaunch.Chooser
 import hunoia.luno.config.model.badgeText
 import hunoia.luno.config.model.copyUrl
 import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.config.model.fillSearchQuery
+import hunoia.luno.search.R
 import hunoia.luno.config.model.SearchLaunch.Action as SearchLaunchAction
 import hunoia.luno.config.model.SearchLaunch.Activity as SearchLaunchActivity
-import hunoia.luno.config.model.SearchLaunch.Chooser
 import hunoia.luno.config.model.SearchLaunch.Share as SearchLaunchShare
 import hunoia.luno.config.model.SearchLaunch.ShareImage as SearchLaunchShareImage
 import hunoia.luno.config.model.SearchLaunch.Url as SearchLaunchUrl
@@ -141,10 +141,12 @@ fun enginePrimaryAction(engine: SearchEngine, query: String): SearchAction {
     if (imageTarget.isBlank()) return textAction
     return when (engine.contentMode) {
         EngineContentMode.Image -> SearchAction.PickImage(imageTarget)
+
         EngineContentMode.Ask -> SearchAction.AskContent(
             textAction = textAction,
             imagePackageName = imageTarget,
         )
+
         EngineContentMode.Text -> textAction
     }
 }
@@ -153,7 +155,9 @@ fun enginePrimaryAction(engine: SearchEngine, query: String): SearchAction {
 fun engineRowIcon(engine: SearchEngine): SearchIcon = when (engine.iconType) {
     EngineIconType.App ->
         if (engine.icon.isNotBlank()) SearchIcon.AppIcon(engine.icon) else SearchIcon.Text(engine.badgeText)
+
     EngineIconType.Image ->
         if (engine.icon.isNotBlank()) SearchIcon.Request(engine.icon) else SearchIcon.Text(engine.badgeText)
+
     EngineIconType.Text -> SearchIcon.Text(engine.badgeText)
 }

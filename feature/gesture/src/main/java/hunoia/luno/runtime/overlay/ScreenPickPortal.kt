@@ -16,8 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Notifications
@@ -49,9 +49,9 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.RecognitionBuiltin
+import hunoia.luno.gesture.R
 import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.runtime.recognition.RecognizedItem
-import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.overlay.EdgeActionBar
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.overlay.EdgeBar
@@ -146,6 +146,7 @@ internal fun portalActionsFor(content: PortalContent): List<PortalAction> {
  *   （「打开链接」只留一个槽）；
  * - 建议之间出现完全相同的「动作 + 值」（同一条链接配了两条规则）只保留第一条。
  */
+
 /**
  * 工具条格子 = 识别器给出的建议槽（在前）+ 内容类型动作（在后）。
  *
@@ -281,20 +282,20 @@ private fun PortalAction.label(): String = stringResource(
  * 动作集首位就是这条结果的主语义：复制类给复制、链接给打开、动作输出给动作、
  * 岛给通知。`null`（老数据没有 output 派生）退回「打开」，与内置链接规则一致。
  */
-private fun PortalSlot.Suggestion.iconOf(): ImageVector =
-    when (suggested.actions.firstOrNull()) {
-        RecognitionAction.Copy -> Icons.Default.ContentCopy
-        RecognitionAction.Open -> Icons.AutoMirrored.Filled.OpenInNew
-        RecognitionAction.Share -> Icons.Default.Share
-        RecognitionAction.Run -> Icons.Default.Android
-        RecognitionAction.Notify -> Icons.Default.Notifications
-        null -> Icons.AutoMirrored.Filled.OpenInNew
-    }
+private fun PortalSlot.Suggestion.iconOf(): ImageVector = when (suggested.actions.firstOrNull()) {
+    RecognitionAction.Copy -> Icons.Default.ContentCopy
+    RecognitionAction.Open -> Icons.AutoMirrored.Filled.OpenInNew
+    RecognitionAction.Share -> Icons.Default.Share
+    RecognitionAction.Run -> Icons.Default.Android
+    RecognitionAction.Notify -> Icons.Default.Notifications
+    null -> Icons.AutoMirrored.Filled.OpenInNew
+}
 
 /** 格子的可读标签：内容动作取本地化动作名，建议槽取规则名（空则兜底「建议」）。 */
 @Composable
 private fun PortalSlot.label(): String = when (this) {
     is PortalSlot.Action -> action.label()
+
     is PortalSlot.Suggestion -> suggested.ruleName.ifBlank {
         stringResource(R.string.screen_pick_portal_suggestion)
     }
@@ -369,7 +370,9 @@ internal fun PortalLayer(
                     color = cardContent.copy(alpha = 0.75f),
                     style = MaterialTheme.typography.labelMedium,
                 )
+
                 content.isQr -> QrCardContent(content, cardContent)
+
                 content.isImage -> if (content.preview != null) {
                     Image(
                         bitmap = content.preview,
@@ -406,11 +409,13 @@ internal fun PortalLayer(
                         )
                     }
                 }
+
                 content.isEmpty -> Text(
                     text = stringResource(R.string.screen_pick_no_content),
                     color = cardContent.copy(alpha = 0.75f),
                     style = MaterialTheme.typography.bodySmall,
                 )
+
                 // 文字最多两行，超出省略；全文仍保留在 content.text，复制/搜索不受影响。
                 else -> Text(
                     text = content.text.orEmpty(),
@@ -449,8 +454,11 @@ private fun QrCardContent(content: PortalContent, cardContent: Color) {
             )
             Text(
                 text = stringResource(
-                    if (content.qrIsBarcode) R.string.screen_pick_barcode_label
-                    else R.string.screen_pick_qr_label,
+                    if (content.qrIsBarcode) {
+                        R.string.screen_pick_barcode_label
+                    } else {
+                        R.string.screen_pick_qr_label
+                    },
                 ),
                 color = cardContent.copy(alpha = 0.7f),
                 style = MaterialTheme.typography.labelSmall,
@@ -467,5 +475,4 @@ private fun QrCardContent(content: PortalContent, cardContent: Color) {
 }
 
 /** 绝对定位（px）：幽灵卡与工具条都按屏幕像素算几何，这里只做一次换算。 */
-private fun Modifier.offsetPx(x: Float, y: Float): Modifier =
-    this.then(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) })
+private fun Modifier.offsetPx(x: Float, y: Float): Modifier = this.then(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) })

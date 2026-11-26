@@ -10,7 +10,6 @@ import org.junit.Test
  * 判不准（实例未知）一律不动——乱重绑会打断正在使用的手势。
  */
 class AccessibilityRecoveryDecisionTest {
-
     private fun decide(
         masterSwitchOn: Boolean = true,
         tokenPresent: Boolean = true,

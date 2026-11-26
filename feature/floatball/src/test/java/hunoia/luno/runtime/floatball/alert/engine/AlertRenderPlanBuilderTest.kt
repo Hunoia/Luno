@@ -180,7 +180,10 @@ class AlertRenderPlanBuilderTest {
         AlertRenderPlanBuilder.build(
             preset = preset,
             presetId = preset.id,
-            paletteFor = { received = it; null },
+            paletteFor = {
+                received = it
+                null
+            },
         )
         assertEquals("shared", received?.paletteId)
     }

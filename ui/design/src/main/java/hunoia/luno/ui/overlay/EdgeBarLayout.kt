@@ -138,18 +138,21 @@ object EdgeBarLayout {
                 insets.left + margin + depth,
                 axisPos + total,
             )
+
             EdgeBarEdge.RIGHT -> Rect(
                 screenWidth - insets.right - margin - depth,
                 axisPos,
                 screenWidth - insets.right - margin,
                 axisPos + total,
             )
+
             EdgeBarEdge.TOP -> Rect(
                 axisPos,
                 insets.top + margin,
                 axisPos + total,
                 insets.top + margin + depth,
             )
+
             EdgeBarEdge.BOTTOM -> Rect(
                 axisPos,
                 screenHeight - insets.bottom - margin - depth,
@@ -167,6 +170,7 @@ object EdgeBarLayout {
                     bounds.right - pad,
                     bounds.top + shift + main,
                 )
+
                 EdgeBarEdge.TOP, EdgeBarEdge.BOTTOM -> Rect(
                     bounds.left + shift,
                     bounds.top + pad,

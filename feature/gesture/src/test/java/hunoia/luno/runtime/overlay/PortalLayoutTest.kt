@@ -136,7 +136,10 @@ class PortalLayoutTest {
         )
         assertEquals(
             listOf(
-                PortalAction.Copy, PortalAction.Search, PortalAction.Share, PortalAction.Float,
+                PortalAction.Copy,
+                PortalAction.Search,
+                PortalAction.Share,
+                PortalAction.Float,
                 PortalAction.OpenLink,
             ),
             actions,

@@ -7,7 +7,9 @@ import hunoia.luno.runtime.overlay.RuntimePanelOverlay
 import hunoia.luno.runtime.pointer.PointerOverlayHost
 
 /** 指针窗口宿主是 [GestureHost] 的子集（context + 生命周期三件套），直接继承。 */
-interface GestureHost : hunoia.luno.runtime.RuntimeHost, PointerOverlayHost {
+interface GestureHost :
+    hunoia.luno.runtime.RuntimeHost,
+    PointerOverlayHost {
 
     val runtimePanelOverlay: RuntimePanelOverlay
 
@@ -23,7 +25,6 @@ interface GestureHost : hunoia.luno.runtime.RuntimeHost, PointerOverlayHost {
      * 桌面 / 无应用窗口返回空串（不兜底最近应用）；Luno 自己的 Activity 算 Luno。
      */
     fun getCurrentAppForWindow(): String
-
 
     /** 供 overlay 等场景直接执行一个已构造好的动作；key 由意图产生方提供，转发层不补键。 */
     fun dispatchAction(

@@ -9,13 +9,14 @@ package hunoia.luno.launch
  * 不误伤系统里手动禁用的应用：解冻永远由名单收窄。
  */
 object AppControlTargets {
-
     fun freezeTargets(
         oneKey: Set<String>,
         installed: Set<String>,
         frozen: Set<String>,
     ): Set<String> = oneKey.intersect(installed).subtract(frozen)
 
-    fun unfreezeTargets(oneKey: Set<String>, disabled: Set<String>): Set<String> =
-        oneKey.intersect(disabled)
+    fun unfreezeTargets(
+        oneKey: Set<String>,
+        disabled: Set<String>,
+    ): Set<String> = oneKey.intersect(disabled)
 }

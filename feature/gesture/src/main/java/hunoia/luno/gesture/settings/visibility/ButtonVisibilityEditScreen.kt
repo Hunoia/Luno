@@ -39,6 +39,7 @@ import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.gesture.R
 import hunoia.luno.gesture.settings.global.globalZoneLabel
+import hunoia.luno.gesture.settings.visibility.ButtonVisibilityText.label
 import hunoia.luno.ui.component.actionText
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
@@ -46,13 +47,12 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.gesture.settings.visibility.ButtonVisibilityText.label
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
@@ -115,23 +115,23 @@ fun ButtonVisibilityEditScreen(
     val current = draft
     if (current == null) {
         // 配置未加载完靠上面 LaunchedEffect 的「继续等」规避；真正落到这里说明场景已被删。
-        LunoPage(title = stringResource(
+        LunoPage(
+            title = stringResource(
                 if (isNew) R.string.button_visibility_new else R.string.button_visibility_edit,
             ),
-onBack = onBack) {
-    list(state = rememberLazyListState()) {
-        lazy {
-
-            item(key = "missing") {
-                EmptyState(
-                    message = stringResource(R.string.button_visibility_missing),
-                    icon = Icons.TwoTone.Visibility,
-                )
+            onBack = onBack,
+        ) {
+            list(state = rememberLazyListState()) {
+                lazy {
+                    item(key = "missing") {
+                        EmptyState(
+                            message = stringResource(R.string.button_visibility_missing),
+                            icon = Icons.TwoTone.Visibility,
+                        )
+                    }
+                }
             }
-
         }
-    }
-}
         return
     }
 
@@ -185,11 +185,12 @@ onBack = onBack) {
         )
     }
 
-    LunoPage(title = stringResource(
+    LunoPage(
+        title = stringResource(
             if (isNew) R.string.button_visibility_new else R.string.button_visibility_edit,
         ),
-onBack = onBack,
-actions = {
+        onBack = onBack,
+        actions = {
             if (!isNew || persisted) {
                 LunoIconButton(
                     icon = Icons.Default.Delete,
@@ -204,7 +205,7 @@ actions = {
                 onClick = { save() },
             )
         },
-sheets = {
+        sheets = {
             if (showAppPicker) {
                 val picker = appPicker
                 if (picker == null) {
@@ -247,8 +248,11 @@ sheets = {
                                     shape = segmentedShape(index, screens.size),
                                     onSelectedChange = { checked ->
                                         draft = current.copy(
-                                            screens = if (checked) current.screens + screen
-                                            else current.screens - screen,
+                                            screens = if (checked) {
+                                                current.screens + screen
+                                            } else {
+                                                current.screens - screen
+                                            },
                                         )
                                     },
                                 )
@@ -301,8 +305,11 @@ sheets = {
                     onModeChange = { draft = current.copy(mode = it) },
                     onTargetToggle = { id, checked ->
                         draft = current.copy(
-                            targetIds = if (checked) current.targetIds + id
-                            else current.targetIds - id,
+                            targetIds = if (checked) {
+                                current.targetIds + id
+                            } else {
+                                current.targetIds - id
+                            },
                         )
                     },
                 )
@@ -337,95 +344,94 @@ sheets = {
                     }
                 }
             }
-        }) {
-    list(state = rememberLazyListState()) {
-        lazy {
-
-        item(key = "name") {
-            group {
-                inputRow(
-                    label = stringResource(R.string.button_visibility_name),
-                    value = current.name,
-                    placeholder = stringResource(R.string.button_visibility_name_hint),
-                    onValueChange = { draft = current.copy(name = it) },
-                )
-            }
-        }
-        item(key = "match") {
-            group(title = stringResource(R.string.button_visibility)) {
-                row(
-                    title = stringResource(R.string.button_visibility_apps),
-                    subtitle = if (current.packageNames.isEmpty()) {
-                        stringResource(R.string.button_visibility_any_app)
-                    } else {
-                        stringResource(R.string.button_visibility_apps_count, current.packageNames.size)
-                    },
-                    onClick = { showAppPicker = true },
-                )
-                row(
-                    title = stringResource(R.string.button_visibility_screens),
-                    subtitle = if (current.screens.isEmpty()) {
-                        stringResource(R.string.button_visibility_any_screen)
-                    } else {
-                        current.screens.map { it.label() }.joinToString(" / ")
-                    },
-                    onClick = { showScreenPicker = true },
-                )
-            }
-        }
-        item(key = "effect") {
-            group(title = stringResource(R.string.button_visibility_target)) {
-                row(
-                    title = stringResource(R.string.button_visibility_visible),
-                    subtitle = current.visible.label(),
-                    onClick = { showEffectPicker = true },
-                )
-                row(
-                    title = stringResource(R.string.button_visibility_target),
-                    subtitle = ButtonVisibilityText.targetSummary(current),
-                    onClick = { showTargetPicker = true },
-                )
-            }
-        }
-        item(key = "trigger_enter") {
-            TriggerActionsGroup(
-                title = stringResource(R.string.button_visibility_trigger_enter),
-                actions = current.enterActions,
-                libraryEntries = librarySettings.entries,
-                onAdd = { persistDraft { onPickTriggerAction(current.id, true) } },
-                onDelete = { index ->
-                    draft = current.copy(
-                        enterActions = current.enterActions.filterIndexed { i, _ -> i != index },
+        },
+    ) {
+        list(state = rememberLazyListState()) {
+            lazy {
+                item(key = "name") {
+                    group {
+                        inputRow(
+                            label = stringResource(R.string.button_visibility_name),
+                            value = current.name,
+                            placeholder = stringResource(R.string.button_visibility_name_hint),
+                            onValueChange = { draft = current.copy(name = it) },
+                        )
+                    }
+                }
+                item(key = "match") {
+                    group(title = stringResource(R.string.button_visibility)) {
+                        row(
+                            title = stringResource(R.string.button_visibility_apps),
+                            subtitle = if (current.packageNames.isEmpty()) {
+                                stringResource(R.string.button_visibility_any_app)
+                            } else {
+                                stringResource(R.string.button_visibility_apps_count, current.packageNames.size)
+                            },
+                            onClick = { showAppPicker = true },
+                        )
+                        row(
+                            title = stringResource(R.string.button_visibility_screens),
+                            subtitle = if (current.screens.isEmpty()) {
+                                stringResource(R.string.button_visibility_any_screen)
+                            } else {
+                                current.screens.map { it.label() }.joinToString(" / ")
+                            },
+                            onClick = { showScreenPicker = true },
+                        )
+                    }
+                }
+                item(key = "effect") {
+                    group(title = stringResource(R.string.button_visibility_target)) {
+                        row(
+                            title = stringResource(R.string.button_visibility_visible),
+                            subtitle = current.visible.label(),
+                            onClick = { showEffectPicker = true },
+                        )
+                        row(
+                            title = stringResource(R.string.button_visibility_target),
+                            subtitle = ButtonVisibilityText.targetSummary(current),
+                            onClick = { showTargetPicker = true },
+                        )
+                    }
+                }
+                item(key = "trigger_enter") {
+                    TriggerActionsGroup(
+                        title = stringResource(R.string.button_visibility_trigger_enter),
+                        actions = current.enterActions,
+                        libraryEntries = librarySettings.entries,
+                        onAdd = { persistDraft { onPickTriggerAction(current.id, true) } },
+                        onDelete = { index ->
+                            draft = current.copy(
+                                enterActions = current.enterActions.filterIndexed { i, _ -> i != index },
+                            )
+                        },
                     )
-                },
-            )
-        }
-        item(key = "trigger_exit") {
-            TriggerActionsGroup(
-                title = stringResource(R.string.button_visibility_trigger_exit),
-                actions = current.exitActions,
-                libraryEntries = librarySettings.entries,
-                onAdd = { persistDraft { onPickTriggerAction(current.id, false) } },
-                onDelete = { index ->
-                    draft = current.copy(
-                        exitActions = current.exitActions.filterIndexed { i, _ -> i != index },
+                }
+                item(key = "trigger_exit") {
+                    TriggerActionsGroup(
+                        title = stringResource(R.string.button_visibility_trigger_exit),
+                        actions = current.exitActions,
+                        libraryEntries = librarySettings.entries,
+                        onAdd = { persistDraft { onPickTriggerAction(current.id, false) } },
+                        onDelete = { index ->
+                            draft = current.copy(
+                                exitActions = current.exitActions.filterIndexed { i, _ -> i != index },
+                            )
+                        },
                     )
-                },
-            )
-        }
-        item(key = "trigger_cooldown") {
-            group(title = stringResource(R.string.button_visibility_trigger)) {
-                row(
-                    title = stringResource(R.string.button_visibility_trigger_cooldown),
-                    subtitle = cooldownLabel(current.cooldownSeconds),
-                    onClick = { showCooldownPicker = true },
-                )
+                }
+                item(key = "trigger_cooldown") {
+                    group(title = stringResource(R.string.button_visibility_trigger)) {
+                        row(
+                            title = stringResource(R.string.button_visibility_trigger_cooldown),
+                            subtitle = cooldownLabel(current.cooldownSeconds),
+                            onClick = { showCooldownPicker = true },
+                        )
+                    }
+                }
             }
-        }
-
         }
     }
-}
 }
 
 /** 触发动作组：已配动作行（行尾删除）+ 添加动作行；列表只进不出换动作 = 删了重加。 */

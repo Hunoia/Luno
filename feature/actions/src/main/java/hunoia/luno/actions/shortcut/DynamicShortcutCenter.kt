@@ -11,8 +11,8 @@ import hunoia.luno.config.HomeSwitchSnapshotStore
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.DynamicShortcutRef
 import hunoia.luno.core.domain.HomeSwitchSnapshot
-import hunoia.luno.core.domain.SHORTCUT_SOURCE_PIN
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.SHORTCUT_SOURCE_PIN
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +38,7 @@ object DynamicShortcutCenter {
     fun homeSettingsIntent() = DynamicShortcuts.homeSettingsIntent()
 
     /** 已导入入口（选择器 / 搜索合并用）。 */
-    suspend fun imported(): List<DynamicShortcutRef> =
-        DynamicShortcutRefsStore.imported()
+    suspend fun imported(): List<DynamicShortcutRef> = DynamicShortcutRefsStore.imported()
 
     /**
      * 采集全部（需默认桌面权限）：读系统全部动态 / 已固定入口，pin 全部并标为已导入。
@@ -57,7 +56,9 @@ object DynamicShortcutCenter {
                 DynamicShortcuts.pinnedIds(context, packageName, userSerial)
             }
             DynamicShortcuts.pin(
-                context, packageName, userSerial,
+                context,
+                packageName,
+                userSerial,
                 existing + group.map { it.shortcutId },
             )
         }
@@ -70,7 +71,9 @@ object DynamicShortcutCenter {
                     userSerial = entry.userSerial,
                 )
                 val saved = ShortcutIconFiles.saveBitmap(
-                    context, bitmap, iconKey(entry.packageName, entry.shortcutId, entry.userSerial),
+                    context,
+                    bitmap,
+                    iconKey(entry.packageName, entry.shortcutId, entry.userSerial),
                 )
                 DynamicShortcutRef(
                     packageName = entry.packageName,
@@ -165,8 +168,7 @@ object DynamicShortcutCenter {
     }
 
     /** 已导入的 pin 拦截入口（管理列表用）：采集进来的不在此列。 */
-    suspend fun importedPins(): List<DynamicShortcutRef> =
-        DynamicShortcutRefsStore.imported().filter { it.source == SHORTCUT_SOURCE_PIN }
+    suspend fun importedPins(): List<DynamicShortcutRef> = DynamicShortcutRefsStore.imported().filter { it.source == SHORTCUT_SOURCE_PIN }
 
     /**
      * 删除一条导入记录：只移除引用与本地图标文件，不动系统 pin（无公开 unpin API）。
@@ -190,6 +192,5 @@ object DynamicShortcutCenter {
         )
     }
 
-    private fun iconKey(packageName: String, shortcutId: String, userSerial: Long): String =
-        "dyn_${packageName}_${shortcutId}_${userSerial}"
+    private fun iconKey(packageName: String, shortcutId: String, userSerial: Long): String = "dyn_${packageName}_${shortcutId}_$userSerial"
 }

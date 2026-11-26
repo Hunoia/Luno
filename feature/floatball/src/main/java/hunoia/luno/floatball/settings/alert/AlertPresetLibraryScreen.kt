@@ -129,8 +129,11 @@ fun AlertPresetLibraryScreen(
             busy = false
             toast(
                 resources.getString(
-                    if (ok) R.string.float_ball_preset_export_done
-                    else R.string.float_ball_preset_export_failed,
+                    if (ok) {
+                        R.string.float_ball_preset_export_done
+                    } else {
+                        R.string.float_ball_preset_export_failed
+                    },
                 ),
             )
         }
@@ -166,9 +169,10 @@ fun AlertPresetLibraryScreen(
         }
     }
 
-    LunoPage(title = stringResource(R.string.float_ball_preset_library_title),
-onBack = onBack,
-bottomBar = { hazeState ->
+    LunoPage(
+        title = stringResource(R.string.float_ball_preset_library_title),
+        onBack = onBack,
+        bottomBar = { hazeState ->
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = ::createPreset,
@@ -177,7 +181,7 @@ bottomBar = { hazeState ->
                 )
             }
         },
-actions = {
+        actions = {
             PressIconButton(onClick = { menuOpen = true }) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
@@ -216,77 +220,76 @@ actions = {
                     },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        item(key = "filter") {
-            AlertCategoryFilter(
-                selected = categoryFilter,
-                onSelect = { categoryFilter = it },
-            )
-        }
-        item(key = "singles") {
-            LunoGroup(
-                title = stringResource(R.string.float_ball_preset_group_single),
-                subtitle = stringResource(R.string.float_ball_preset_group_single_hint),
-                badgeText = "${singles.size}",
-            ) {
-                val rows = segmentedRows {
-                    if (singles.isEmpty()) {
-                        item { shape ->
-                            LunoSettingsRow(
-                                title = stringResource(R.string.float_ball_preset_empty),
-                                subtitle = stringResource(R.string.float_ball_preset_empty_hint),
-                                shape = shape,
-                            )
-                        }
-                    }
-                    singles.forEach { preset ->
-                        item { shape ->
-                            LunoSettingsRow(
-                                title = preset.displayName(),
-                                subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
-                                shape = shape,
-                                leading = { PresetSwatch(library.swatchFor(preset)) },
-                                enabled = !busy,
-                                onClick = { onEditPreset(preset.id) },
-                            )
-                        }
-                    }
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "filter") {
+                    AlertCategoryFilter(
+                        selected = categoryFilter,
+                        onSelect = { categoryFilter = it },
+                    )
                 }
-                SegmentedRows(rows)
-            }
-        }
-        if (combos.isNotEmpty()) {
-            item(key = "combos") {
-                LunoGroup(
-                    title = stringResource(R.string.float_ball_preset_group_combo),
-                    subtitle = stringResource(R.string.float_ball_preset_group_combo_hint),
-                    badgeText = "${combos.size}",
-                ) {
-                    val rows = segmentedRows {
-                        combos.forEach { preset ->
-                            item { shape ->
-                                LunoSettingsRow(
-                                    title = preset.displayName(),
-                                    subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
-                                    shape = shape,
-                                    leading = { PresetSwatch(library.swatchFor(preset)) },
-                                    enabled = !busy,
-                                    onClick = { onEditPreset(preset.id) },
-                                )
+                item(key = "singles") {
+                    LunoGroup(
+                        title = stringResource(R.string.float_ball_preset_group_single),
+                        subtitle = stringResource(R.string.float_ball_preset_group_single_hint),
+                        badgeText = "${singles.size}",
+                    ) {
+                        val rows = segmentedRows {
+                            if (singles.isEmpty()) {
+                                item { shape ->
+                                    LunoSettingsRow(
+                                        title = stringResource(R.string.float_ball_preset_empty),
+                                        subtitle = stringResource(R.string.float_ball_preset_empty_hint),
+                                        shape = shape,
+                                    )
+                                }
+                            }
+                            singles.forEach { preset ->
+                                item { shape ->
+                                    LunoSettingsRow(
+                                        title = preset.displayName(),
+                                        subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
+                                        shape = shape,
+                                        leading = { PresetSwatch(library.swatchFor(preset)) },
+                                        enabled = !busy,
+                                        onClick = { onEditPreset(preset.id) },
+                                    )
+                                }
                             }
                         }
+                        SegmentedRows(rows)
                     }
-                    SegmentedRows(rows)
+                }
+                if (combos.isNotEmpty()) {
+                    item(key = "combos") {
+                        LunoGroup(
+                            title = stringResource(R.string.float_ball_preset_group_combo),
+                            subtitle = stringResource(R.string.float_ball_preset_group_combo_hint),
+                            badgeText = "${combos.size}",
+                        ) {
+                            val rows = segmentedRows {
+                                combos.forEach { preset ->
+                                    item { shape ->
+                                        LunoSettingsRow(
+                                            title = preset.displayName(),
+                                            subtitle = "${preset.layerSummary()}  ${preset.categorySummary()}",
+                                            shape = shape,
+                                            leading = { PresetSwatch(library.swatchFor(preset)) },
+                                            enabled = !busy,
+                                            onClick = { onEditPreset(preset.id) },
+                                        )
+                                    }
+                                }
+                            }
+                            SegmentedRows(rows)
+                        }
+                    }
                 }
             }
         }
-
-        }
     }
-}
 }
 
 /** 预设卡片左侧的小色块（调色板首色）；没有颜色时用主题主色。 */
@@ -306,8 +309,7 @@ private fun PresetSwatch(colors: List<androidx.compose.ui.graphics.Color>) {
 @Composable
 private fun hunoia.luno.config.model.AlertLibrary.swatchFor(
     preset: AlertPreset,
-): List<androidx.compose.ui.graphics.Color> =
-    preset.swatchColors(this, MaterialTheme.colorScheme.primary)
+): List<androidx.compose.ui.graphics.Color> = preset.swatchColors(this, MaterialTheme.colorScheme.primary)
 
 /** 卡片副标题的类别串（不依赖 Composable 上下文时用）。 */
 @Composable

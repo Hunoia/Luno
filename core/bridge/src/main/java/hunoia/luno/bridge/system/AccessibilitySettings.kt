@@ -21,17 +21,21 @@ data class InstalledAccessibilityService(
 }
 
 object AccessibilitySettings {
+    fun serviceId(
+        context: Context,
+        clazz: Class<out AccessibilityService>,
+    ): String = serviceComponentName(context, clazz).flattenToShortString()
 
-    fun serviceId(context: Context, clazz: Class<out AccessibilityService>): String {
-        return serviceComponentName(context, clazz).flattenToShortString()
-    }
-
-    private fun serviceComponentName(context: Context, clazz: Class<out AccessibilityService>): ComponentName {
-        return ComponentName(context.packageName, clazz.name)
-    }
+    private fun serviceComponentName(
+        context: Context,
+        clazz: Class<out AccessibilityService>,
+    ): ComponentName = ComponentName(context.packageName, clazz.name)
 
     /** `ENABLED_ACCESSIBILITY_SERVICES` 的冒号分隔串里是否含指定组件。 */
-    fun tokenContains(value: String, componentName: ComponentName): Boolean {
+    fun tokenContains(
+        value: String,
+        componentName: ComponentName,
+    ): Boolean {
         val splitter = TextUtils.SimpleStringSplitter(':')
         splitter.setString(value)
         while (splitter.hasNext()) {
@@ -55,20 +59,23 @@ object AccessibilitySettings {
      * （token 可能仍残留，但系统不会绑定服务，对用户而言即未启用）。
      */
     fun enabledComponents(context: Context): Set<ComponentName> {
-        val accessibilityEnabled = runCatching {
-            Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED) == 1
-        }.getOrDefault(false)
+        val accessibilityEnabled =
+            runCatching {
+                Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED) == 1
+            }.getOrDefault(false)
         if (!accessibilityEnabled) return emptySet()
 
-        val value = runCatching {
-            Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        }.getOrNull() ?: return emptySet()
+        val value =
+            runCatching {
+                Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            }.getOrNull() ?: return emptySet()
         return parseComponents(value)
     }
 
-    fun isEnabled(context: Context, clazz: Class<out AccessibilityService>): Boolean {
-        return serviceComponentName(context, clazz) in enabledComponents(context)
-    }
+    fun isEnabled(
+        context: Context,
+        clazz: Class<out AccessibilityService>,
+    ): Boolean = serviceComponentName(context, clazz) in enabledComponents(context)
 
     /**
      * 设备上已安装的全部无障碍服务（含未启用），供管理页枚举。
@@ -77,19 +84,32 @@ object AccessibilitySettings {
     fun installedServices(context: Context): List<InstalledAccessibilityService> {
         val pm = context.packageManager
         val manager = context.getSystemService(AccessibilityManager::class.java) ?: return emptyList()
-        return runCatching { manager.installedAccessibilityServiceList }.getOrDefault(emptyList())
+        return runCatching { manager.installedAccessibilityServiceList }
+            .getOrDefault(emptyList())
             .mapNotNull { info ->
                 val resolveInfo = info.resolveInfo ?: return@mapNotNull null
                 val serviceInfo = resolveInfo.serviceInfo ?: return@mapNotNull null
                 InstalledAccessibilityService(
                     component = ComponentName(serviceInfo.packageName, serviceInfo.name),
-                    label = resolveInfo.loadLabel(pm)?.toString()?.trim().orEmpty()
+                    label =
+                    resolveInfo
+                        .loadLabel(pm)
+                        ?.toString()
+                        ?.trim()
+                        .orEmpty()
                         .ifBlank { serviceInfo.packageName },
-                    description = runCatching { info.loadDescription(pm) }.getOrNull()
-                        ?.toString()?.trim().orEmpty()
+                    description =
+                    runCatching { info.loadDescription(pm) }
+                        .getOrNull()
+                        ?.toString()
+                        ?.trim()
+                        .orEmpty()
                         .ifBlank {
-                            runCatching { info.loadSummary(pm) }.getOrNull()
-                                ?.toString()?.trim().orEmpty()
+                            runCatching { info.loadSummary(pm) }
+                                .getOrNull()
+                                ?.toString()
+                                ?.trim()
+                                .orEmpty()
                         },
                     packageName = serviceInfo.packageName,
                 )
@@ -103,13 +123,18 @@ object AccessibilitySettings {
      * 幂等：已处于目标状态时不做写入，返回 true。需要 `WRITE_SECURE_SETTINGS`。
      * 本写入会被 `DaemonService` 的 ContentObserver 看见（它自带 5s 节流与回声抑制）。
      */
-    fun setEnabled(context: Context, component: ComponentName, enable: Boolean): Boolean {
+    fun setEnabled(
+        context: Context,
+        component: ComponentName,
+        enable: Boolean,
+    ): Boolean {
         if (!hasWriteSecureSettings(context)) return false
         val resolver = context.contentResolver
 
-        val current = runCatching {
-            Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        }.getOrNull() ?: ""
+        val current =
+            runCatching {
+                Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            }.getOrNull() ?: ""
         val components = parseComponents(current)
         val present = component in components
 
@@ -117,17 +142,19 @@ object AccessibilitySettings {
             if (!present) {
                 components += component
                 val next = components.joinToString(":") { it.flattenToString() }
-                val ok = runCatching {
-                    Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, next)
-                }.getOrDefault(false)
+                val ok =
+                    runCatching {
+                        Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, next)
+                    }.getOrDefault(false)
                 if (!ok) return false
             }
             // token 就位后再开总闸：避免总闸先开、系统按空/旧列表绑定一轮。
             return runCatching {
                 Settings.Secure.getInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED) == 1
-            }.getOrDefault(false) || runCatching {
-                Settings.Secure.putString(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, "1")
-            }.getOrDefault(false)
+            }.getOrDefault(false) ||
+                runCatching {
+                    Settings.Secure.putString(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, "1")
+                }.getOrDefault(false)
         }
 
         if (!present) return true
@@ -138,8 +165,6 @@ object AccessibilitySettings {
         }.getOrDefault(false)
     }
 
-    fun hasWriteSecureSettings(context: Context): Boolean {
-        return context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
+    fun hasWriteSecureSettings(context: Context): Boolean = context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
 }

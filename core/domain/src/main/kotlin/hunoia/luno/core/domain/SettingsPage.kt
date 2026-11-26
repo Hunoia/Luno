@@ -7,7 +7,14 @@ package hunoia.luno.core.domain
  * `:feature:actions`（展示知识）。
  */
 enum class SettingsPage {
-    WIFI, BLUETOOTH, DISPLAY, BATTERY, APPS, NETWORK, ACCESSIBILITY, MAIN,
+    WIFI,
+    BLUETOOTH,
+    DISPLAY,
+    BATTERY,
+    APPS,
+    NETWORK,
+    ACCESSIBILITY,
+    MAIN,
     ;
 
     companion object {

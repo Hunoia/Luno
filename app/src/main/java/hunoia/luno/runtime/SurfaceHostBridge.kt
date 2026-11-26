@@ -23,23 +23,30 @@ internal abstract class SurfaceHostBridge(
     /** 启动能力入口；两个上下文的构造方式不同（见各自实现），用 provider 保持其原有惰性。 */
     private val launcher: () -> AppLauncher,
 ) : SurfaceHost {
-
     override fun showQuickSearch() {
-        hunoia.luno.quickaccess.QuickSearchActivity.start(context)
+        hunoia.luno.quickaccess.QuickSearchActivity
+            .start(context)
     }
 
     /** 锁屏动画：配置关 / 播不出时立即返回；上限由 AlertMoments 兜底。 */
     override suspend fun playScreenOffEffect() {
-        hunoia.luno.runtime.floatball.alert.AlertMoments.playScreenOff(context)
+        hunoia.luno.runtime.floatball.alert.AlertMoments
+            .playScreenOff(context)
     }
 
     override fun showSpeechRecognition(): Boolean {
-        hunoia.luno.quickaccess.SpeechRecognitionActivity.start(context)
+        hunoia.luno.quickaccess.SpeechRecognitionActivity
+            .start(context)
         return true
     }
 
-    override fun showGridPanel(panelId: String, anchorX: Int, anchorY: Int) {
-        hunoia.luno.gridpanel.GridPanelOverlay.show(panelId, anchorX, anchorY)
+    override fun showGridPanel(
+        panelId: String,
+        anchorX: Int,
+        anchorY: Int,
+    ) {
+        hunoia.luno.gridpanel.GridPanelOverlay
+            .show(panelId, anchorX, anchorY)
     }
 
     override suspend fun launchApp(spec: LaunchSpec): Boolean = launcher().launch(spec)
@@ -51,41 +58,53 @@ internal abstract class SurfaceHostBridge(
         anchor: Pair<Int, Int>?,
     ): Boolean = launcher().openUrl(url, miniWindow, queryParameters, anchor)
 
-    override suspend fun launchShortcut(dataJson: String): Boolean =
-        launcher().launchShortcut(dataJson)
+    override suspend fun launchShortcut(dataJson: String): Boolean = launcher().launchShortcut(dataJson)
 
-    override suspend fun openAppDetails(packageName: String, userId: Int): ActionResult =
-        launcher().openAppDetails(packageName, userId)
+    override suspend fun openAppDetails(
+        packageName: String,
+        userId: Int,
+    ): ActionResult = launcher().openAppDetails(packageName, userId)
 
-    override suspend fun launchInPopup(packageName: String, anchor: Pair<Int, Int>?): ActionResult =
-        launcher().launchInPopup(packageName, anchor)
+    override suspend fun launchInPopup(
+        packageName: String,
+        anchor: Pair<Int, Int>?,
+    ): ActionResult = launcher().launchInPopup(packageName, anchor)
 
-    override suspend fun launchMiniWindow(packageName: String, anchor: Pair<Int, Int>?): ActionResult =
-        launcher().launchMiniWindow(packageName, anchor)
+    override suspend fun launchMiniWindow(
+        packageName: String,
+        anchor: Pair<Int, Int>?,
+    ): ActionResult = launcher().launchMiniWindow(packageName, anchor)
 
-    override fun showScreenPick(): Boolean =
-        hunoia.luno.service.SideGestureService.current?.showScreenPick() == true
+    override fun showScreenPick(): Boolean = hunoia.luno.service.SideGestureService.current
+        ?.showScreenPick() == true
 
-    override fun showScreenPickPortal(x: Int, y: Int, sessionId: String?): Boolean =
-        hunoia.luno.service.SideGestureService.current?.showScreenPickPortal(x, y, sessionId) == true
+    override fun showScreenPickPortal(
+        x: Int,
+        y: Int,
+        sessionId: String?,
+    ): Boolean = hunoia.luno.service.SideGestureService.current
+        ?.showScreenPickPortal(x, y, sessionId) == true
 
-    override fun showScreenAnnotate(): Boolean =
-        hunoia.luno.service.SideGestureService.current?.showScreenAnnotate() == true
+    override fun showScreenAnnotate(): Boolean = hunoia.luno.service.SideGestureService.current
+        ?.showScreenAnnotate() == true
 
-    override fun openImageAnnotate(): Boolean =
-        hunoia.luno.annotate.ImageAnnotateActivity.startPicker(context)
+    override fun openImageAnnotate(): Boolean = hunoia.luno.annotate.ImageAnnotateActivity
+        .startPicker(context)
 
-    override fun openPhotoRecognize(): Boolean =
-        hunoia.luno.ui.photo.PhotoRecognizeActivity.start(context)
+    override fun openPhotoRecognize(): Boolean = hunoia.luno.ui.photo.PhotoRecognizeActivity
+        .start(context)
 
-    override fun openGalleryRecognize(): Boolean =
-        hunoia.luno.ui.photo.PhotoRecognizeActivity.startGallery(context)
+    override fun openGalleryRecognize(): Boolean = hunoia.luno.ui.photo.PhotoRecognizeActivity
+        .startGallery(context)
 
-    override fun showOcrSegmentText(text: String): Boolean =
-        hunoia.luno.domain.ocr.ClipboardOcrLauncher.launchSegmentText(context, text)
+    override fun showOcrSegmentText(text: String): Boolean = hunoia.luno.domain.ocr.ClipboardOcrLauncher
+        .launchSegmentText(context, text)
 
-    override suspend fun showClipboardOcr(uri: Uri, mimeType: String): ActionResult =
-        hunoia.luno.domain.ocr.ClipboardOcrLauncher.launchImage(context, uri, mimeType)
+    override suspend fun showClipboardOcr(
+        uri: Uri,
+        mimeType: String,
+    ): ActionResult = hunoia.luno.domain.ocr.ClipboardOcrLauncher
+        .launchImage(context, uri, mimeType)
 
     override fun shareFile(): ActionResult = runCatching {
         context.startActivity(

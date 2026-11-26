@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastForEachIndexed
@@ -29,14 +30,13 @@ import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.ui.theme.panelSpec
 import hunoia.luno.ui.theme.tween
-import androidx.compose.ui.platform.LocalDensity
 
 @Composable
 internal fun AnimatedVisibilityScope.ArcActionPanel(
     actionPanelStyle: ArcStyle,
     actionPanelState: ActionPanelState,
     modifier: Modifier = Modifier,
-    gestureSettings: GestureSettings? = null
+    gestureSettings: GestureSettings? = null,
 ) {
     val itemSize = actionPanelStyle.itemSize.toDp()
     val actionCount = actionPanelState.actions.size
@@ -53,7 +53,7 @@ internal fun AnimatedVisibilityScope.ArcActionPanel(
                 .onGloballyPositioned {
                     parentSize = it.size.toSize()
                 }
-                .fillMaxSize()
+                .fillMaxSize(),
         )
 
         Box(
@@ -73,7 +73,7 @@ internal fun AnimatedVisibilityScope.ArcActionPanel(
                     translationX = panelOrigin.x - itemSizeHalf
                     translationY = panelOrigin.y - itemSizeHalf
                 }
-                .size(itemSize)
+                .size(itemSize),
         ) {
             val transition = transition
             // 面板家族 spec：item 进出同长同曲线（几何相反，时长对称）。
@@ -118,17 +118,17 @@ internal fun AnimatedVisibilityScope.ArcActionPanel(
                                 )
                                 animateEnterExit(
                                     enter = scaleIn(enter) +
-                                            slideIn(animationSpec = slide) {
-                                                IntOffset(-targetAnimOffset.x.toInt(), -targetAnimOffset.y.toInt())
-                                            },
+                                        slideIn(animationSpec = slide) {
+                                            IntOffset(-targetAnimOffset.x.toInt(), -targetAnimOffset.y.toInt())
+                                        },
                                     exit = scaleOut(exit) +
-                                            slideOut(animationSpec = slide) {
-                                                IntOffset(-targetAnimOffset.x.toInt(), -targetAnimOffset.y.toInt())
-                                            }
+                                        slideOut(animationSpec = slide) {
+                                            IntOffset(-targetAnimOffset.x.toInt(), -targetAnimOffset.y.toInt())
+                                        },
                                 )
                             }
                             .fillMaxSize(),
-                        shape = CircleShape
+                        shape = CircleShape,
                     ) {
                         val iconScale = if (actionPanelState.isSelected(action)) 1.15f else 1f
                         ActionPanelIcon(

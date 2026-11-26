@@ -1,28 +1,29 @@
 package hunoia.luno.ui.component
 
 import android.content.Context
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import hunoia.luno.action.definitions.ActionDefinitions
+import hunoia.luno.action.model.Action
+import hunoia.luno.action.model.shortcutInfo
 import hunoia.luno.actions.R
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.SwapHoriz
 import hunoia.luno.actions.resolvedIcon
+import hunoia.luno.config.model.DirectionActions
+import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.gridPanelId
-import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
-import hunoia.luno.core.domain.libraryEntryId
 import hunoia.luno.core.domain.launchPackageName
-import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.action.definitions.ActionDefinitions
-import hunoia.luno.config.model.DirectionActions
+import hunoia.luno.core.domain.libraryEntryId
 import hunoia.luno.ui.icon.icon
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
-import hunoia.luno.action.model.shortcutInfo
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
@@ -30,12 +31,11 @@ import hunoia.luno.ui.navigation.LocalPanelRefIcon
 import hunoia.luno.ui.navigation.LocalSubGestures
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import hunoia.luno.action.model.Action
 
 fun Context.actionText(
     action: StoredAction,
     emptyIfNone: Boolean = true,
-    actionLibraryEntries: List<ActionLibraryEntry> = emptyList()
+    actionLibraryEntries: List<ActionLibraryEntry> = emptyList(),
 ): String {
     action.libraryEntryId()?.let { refId ->
         actionLibraryEntries.firstOrNull { it.id == refId }?.name?.takeIf { it.isNotBlank() }?.let { return it }
@@ -68,7 +68,7 @@ private fun Context.appLabel(action: StoredAction): String? {
 fun actionText(
     action: StoredAction,
     emptyIfNone: Boolean = true,
-    actionLibraryEntries: List<ActionLibraryEntry> = emptyList()
+    actionLibraryEntries: List<ActionLibraryEntry> = emptyList(),
 ): String {
     action.libraryEntryId()?.let { refId ->
         actionLibraryEntries.firstOrNull { it.id == refId }?.name?.takeIf { it.isNotBlank() }?.let { return it }
@@ -117,7 +117,6 @@ fun actionText(
         ?: if (emptyIfNone) "" else stringResource(R.string.action_none)
 }
 
-
 @Composable
 fun actionIcon(action: StoredAction): Any? {
     // internal.libraryRef 在定义表里没有条目，不能落到 byTypeId，只能查动作库。
@@ -132,7 +131,7 @@ fun actionIcon(action: StoredAction): Any? {
         return rememberAppDrawable("launch/$packageName/$className") {
             if (className.isNotEmpty()) {
                 context.packageManager.getActivityIcon(
-                    android.content.ComponentName.createRelative(packageName!!, className)
+                    android.content.ComponentName.createRelative(packageName!!, className),
                 )
             } else {
                 context.packageManager.getApplicationIcon(packageName!!)
@@ -173,11 +172,10 @@ fun actionIcon(action: StoredAction): Any? {
 }
 
 @Composable
-fun DirectionActions.actionTextCompose(): String =
-    actions.values
-        .map { it.actionTextCompose(true) }
-        .filter { it.isNotEmpty() }
-        .joinToString(separator = ",")
+fun DirectionActions.actionTextCompose(): String = actions.values
+    .map { it.actionTextCompose(true) }
+    .filter { it.isNotEmpty() }
+    .joinToString(separator = ",")
 
 /** 单值展示：空槽落 `internal.none` 的显示名（「无」）。 */
 @Composable

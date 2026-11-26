@@ -56,37 +56,38 @@ fun AlertSettingsScreen(
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     }
 
-    LunoPage(title = stringResource(R.string.float_ball_alert_settings_title),
-onBack = onBack,
-bottomBar = { hazeState ->
-    LunoActionBar(hazeState) {
-        LunoActionBarItem(
-            onClick = {
-                if (playable) {
-                    facades.system.previewFloatBallAlert(context)
-                } else {
-                    toast(
-                        resources.getString(
-                            if (!alert.enabled) {
-                                R.string.float_ball_alert_preview_disabled
-                            } else {
-                                R.string.float_ball_alert_preview_none
-                            },
-                        ),
-                    )
-                }
-            },
-            icon = Icons.Default.PlayArrow,
-            contentDescription = stringResource(R.string.float_ball_capsule_alert_preview_all),
-            containerColor = if (playable) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                trackSurfaceColor()
-            },
-        )
-    }
-},
-sheets = {
+    LunoPage(
+        title = stringResource(R.string.float_ball_alert_settings_title),
+        onBack = onBack,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = {
+                        if (playable) {
+                            facades.system.previewFloatBallAlert(context)
+                        } else {
+                            toast(
+                                resources.getString(
+                                    if (!alert.enabled) {
+                                        R.string.float_ball_alert_preview_disabled
+                                    } else {
+                                        R.string.float_ball_alert_preview_none
+                                    },
+                                ),
+                            )
+                        }
+                    },
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.float_ball_capsule_alert_preview_all),
+                    containerColor = if (playable) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        trackSurfaceColor()
+                    },
+                )
+            }
+        },
+        sheets = {
             if (showPresetSheet) {
                 AlertPresetSelectSheet(
                     library = library,
@@ -98,124 +99,125 @@ sheets = {
                     },
                 )
             }
-        }) {
-    list() {
-        lazy {
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "alert") {
+                    val rows = segmentedRows {
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.float_ball_capsule_alert_enabled),
+                                subtitle = stringResource(R.string.float_ball_capsule_alert_enabled_subtitle),
+                                checked = alert.enabled,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    editor.update { it.copy(enabled = checked) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            LunoSettingsRow(
+                                title = stringResource(R.string.float_ball_alert_preset),
+                                subtitle = when {
+                                    selected != null -> selected.displayName()
 
-        item(key = "alert") {
-            val rows = segmentedRows {
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.float_ball_capsule_alert_enabled),
-                        subtitle = stringResource(R.string.float_ball_capsule_alert_enabled_subtitle),
-                        checked = alert.enabled,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            editor.update { it.copy(enabled = checked) }
-                        },
-                    )
-                }
-                item { shape ->
-                    LunoSettingsRow(
-                        title = stringResource(R.string.float_ball_alert_preset),
-                        subtitle = when {
-                            selected != null -> selected.displayName()
-                            alert.presetId == null ->
-                                stringResource(R.string.float_ball_alert_preset_none)
-                            else -> stringResource(R.string.float_ball_alert_preset_missing)
-                        },
-                        shape = shape,
-                        onClick = { showPresetSheet = true },
-                    )
-                }
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.float_ball_alert_randomize),
-                        subtitle = stringResource(R.string.float_ball_alert_randomize_hint),
-                        checked = alert.randomize,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            editor.update { it.copy(randomize = checked) }
-                        },
-                    )
-                }
-                item { shape ->
-                    AlertKnobSlider(
-                        label = stringResource(R.string.float_ball_alert_intensity),
-                        value = alert.intensityPercent,
-                        range = AlertIntensityRange,
-                        display = { "${it.toInt()}%" },
-                        shape = shape,
-                        onCommit = { value ->
-                            editor.update { it.copy(intensityPercent = value) }
-                        },
-                    )
-                }
-                item { shape ->
-                    AlertKnobSlider(
-                        label = stringResource(R.string.float_ball_alert_speed),
-                        value = alert.speedPercent,
-                        range = AlertSpeedRange,
-                        display = { "${it.toInt()}%" },
-                        shape = shape,
-                        onCommit = { value ->
-                            editor.update { it.copy(speedPercent = value) }
-                        },
-                    )
-                }
-            }
-            LunoGroup(title = stringResource(R.string.float_ball_alert_basic_group)) {
-                SegmentedRows(rows)
-            }
-        }
-        item(key = "behavior") {
-            val rows = segmentedRows {
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.float_ball_capsule_alert_play_every),
-                        subtitle = stringResource(R.string.float_ball_capsule_alert_play_every_subtitle),
-                        checked = alert.playOnEveryNotification,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            editor.update { it.copy(playOnEveryNotification = checked) }
-                        },
-                    )
-                }
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.float_ball_alert_read_text),
-                        subtitle = stringResource(R.string.float_ball_alert_read_text_subtitle),
-                        checked = alert.readNotificationText,
-                        shape = shape,
-                        onCheckedChange = { checked ->
-                            editor.update { it.copy(readNotificationText = checked) }
-                        },
-                    )
-                }
-                item { shape ->
-                    LunoSettingsRow(
-                        title = stringResource(R.string.float_ball_capsule_alert_blocklist),
-                        icon = Icons.Default.Block,
-                        subtitle = stringResource(
-                            R.string.float_ball_capsule_alert_blocklist_count,
-                            alert.appBlocklist.size,
-                        ),
-                        shape = shape,
-                        onClick = onNavToAlertBlocklist,
-                    )
-                }
-            }
-            LunoGroup(
-                title = stringResource(R.string.float_ball_alert_behavior_group),
-                subtitle = stringResource(R.string.float_ball_alert_behavior_hint),
-            ) {
-                SegmentedRows(rows)
-            }
-        }
+                                    alert.presetId == null ->
+                                        stringResource(R.string.float_ball_alert_preset_none)
 
+                                    else -> stringResource(R.string.float_ball_alert_preset_missing)
+                                },
+                                shape = shape,
+                                onClick = { showPresetSheet = true },
+                            )
+                        }
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.float_ball_alert_randomize),
+                                subtitle = stringResource(R.string.float_ball_alert_randomize_hint),
+                                checked = alert.randomize,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    editor.update { it.copy(randomize = checked) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            AlertKnobSlider(
+                                label = stringResource(R.string.float_ball_alert_intensity),
+                                value = alert.intensityPercent,
+                                range = AlertIntensityRange,
+                                display = { "${it.toInt()}%" },
+                                shape = shape,
+                                onCommit = { value ->
+                                    editor.update { it.copy(intensityPercent = value) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            AlertKnobSlider(
+                                label = stringResource(R.string.float_ball_alert_speed),
+                                value = alert.speedPercent,
+                                range = AlertSpeedRange,
+                                display = { "${it.toInt()}%" },
+                                shape = shape,
+                                onCommit = { value ->
+                                    editor.update { it.copy(speedPercent = value) }
+                                },
+                            )
+                        }
+                    }
+                    LunoGroup(title = stringResource(R.string.float_ball_alert_basic_group)) {
+                        SegmentedRows(rows)
+                    }
+                }
+                item(key = "behavior") {
+                    val rows = segmentedRows {
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.float_ball_capsule_alert_play_every),
+                                subtitle = stringResource(R.string.float_ball_capsule_alert_play_every_subtitle),
+                                checked = alert.playOnEveryNotification,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    editor.update { it.copy(playOnEveryNotification = checked) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            LunoSwitchRow(
+                                title = stringResource(R.string.float_ball_alert_read_text),
+                                subtitle = stringResource(R.string.float_ball_alert_read_text_subtitle),
+                                checked = alert.readNotificationText,
+                                shape = shape,
+                                onCheckedChange = { checked ->
+                                    editor.update { it.copy(readNotificationText = checked) }
+                                },
+                            )
+                        }
+                        item { shape ->
+                            LunoSettingsRow(
+                                title = stringResource(R.string.float_ball_capsule_alert_blocklist),
+                                icon = Icons.Default.Block,
+                                subtitle = stringResource(
+                                    R.string.float_ball_capsule_alert_blocklist_count,
+                                    alert.appBlocklist.size,
+                                ),
+                                shape = shape,
+                                onClick = onNavToAlertBlocklist,
+                            )
+                        }
+                    }
+                    LunoGroup(
+                        title = stringResource(R.string.float_ball_alert_behavior_group),
+                        subtitle = stringResource(R.string.float_ball_alert_behavior_hint),
+                    ) {
+                        SegmentedRows(rows)
+                    }
+                }
+            }
         }
     }
-}
 }
 
 private val AlertIntensityRange =

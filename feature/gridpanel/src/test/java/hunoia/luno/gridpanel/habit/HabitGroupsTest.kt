@@ -26,8 +26,8 @@ class HabitGroupsTest {
     fun `due checked and skipped are split into three groups`() {
         val cfg = HabitConfig(
             habits = listOf(
-                habit("daily"),        // 今天没打 → 待打卡
-                habit("checked"),      // 今天已打 → 已完成
+                habit("daily"), // 今天没打 → 待打卡
+                habit("checked"), // 今天已打 → 已完成
                 habit("skip", interval = 3), // 2 天前打过 → 今天跳过日
             ),
             checks = mapOf(

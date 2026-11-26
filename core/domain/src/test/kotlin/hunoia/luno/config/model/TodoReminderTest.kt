@@ -10,15 +10,16 @@ import java.time.ZoneId
 
 /** 待办提醒：墙钟换算、过期判定与展示分类。 */
 class TodoReminderTest {
-
     private val zone: ZoneId = ZoneId.of("Asia/Shanghai")
     private val today: LocalDate = LocalDate.of(2026, 11, 10)
 
-    private fun reminder(day: LocalDate, hour: Int, minute: Int): TodoReminder =
-        TodoReminder(day = day.toEpochDay(), minuteOfDay = hour * 60 + minute)
+    private fun reminder(
+        day: LocalDate,
+        hour: Int,
+        minute: Int,
+    ): TodoReminder = TodoReminder(day = day.toEpochDay(), minuteOfDay = hour * 60 + minute)
 
-    private fun millisAt(dateTime: LocalDateTime): Long =
-        dateTime.atZone(zone).toInstant().toEpochMilli()
+    private fun millisAt(dateTime: LocalDateTime): Long = dateTime.atZone(zone).toInstant().toEpochMilli()
 
     @Test
     fun `wall clock converts to epoch in the given zone`() {

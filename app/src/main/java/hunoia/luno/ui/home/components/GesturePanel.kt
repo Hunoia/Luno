@@ -2,6 +2,8 @@ package hunoia.luno.ui.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,18 +39,16 @@ import hunoia.luno.config.model.SubGesture
 import hunoia.luno.gesture.settings.global.globalZoneLabel
 import hunoia.luno.ui.component.buttonTextCompose
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.theme.MarkColorSize
-import hunoia.luno.ui.component.row.groupItemSpacing
-import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.BadgeIconSize
-import hunoia.luno.ui.theme.toMarkColor
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
+import hunoia.luno.ui.component.row.groupItemSpacing
 import hunoia.luno.ui.component.row.segmentedShape
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import hunoia.luno.ui.theme.BadgeIconSize
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.MarkColorSize
+import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.toMarkColor
 enum class GesturePanelSection {
     TouchButton,
     SubGesture,
@@ -279,6 +279,7 @@ private fun RenameIcon(onClick: () -> Unit) {
         onClick = onClick,
     )
 }
+
 @Composable
 private fun SmallIconAction(
     imageVector: ImageVector,

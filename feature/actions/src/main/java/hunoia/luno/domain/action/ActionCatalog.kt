@@ -11,9 +11,7 @@ import hunoia.luno.action.definitions.ActionDefinitions
 object ActionCatalog {
 
     /** 动作库可新建的类型：再藏掉严格无参动作（选择页已有免配置入口）。 */
-    fun libraryDefinitions(): List<ActionDefinition> =
-        ActionDefinitions.libraryDefinitions().filter { it.parameters.isNotEmpty() }
+    fun libraryDefinitions(): List<ActionDefinition> = ActionDefinitions.libraryDefinitions().filter { it.parameters.isNotEmpty() }
 
-    fun pickerDefinitions(excluded: Set<String> = ActionDefinitions.pickerExcludedTypeIds()): List<ActionDefinition> =
-        ActionDefinitions.pickerDefinitions(excluded)
+    fun pickerDefinitions(excluded: Set<String> = ActionDefinitions.pickerExcludedTypeIds()): List<ActionDefinition> = ActionDefinitions.pickerDefinitions(excluded)
 }

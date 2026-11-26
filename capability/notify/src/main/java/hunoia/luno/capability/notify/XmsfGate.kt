@@ -26,7 +26,6 @@ import kotlinx.coroutines.runBlocking
 internal class XmsfGate(
     private val probe: IslandProbe,
 ) {
-
     private var chainWasEnabled: Boolean? = null
     private var degraded = false
 
@@ -46,8 +45,9 @@ internal class XmsfGate(
             LunoLog.w(LOG_TAG, "xmsf gate block failed: shizuku not ready")
             return false
         }
-        val wasEnabled = shell("cmd connectivity get-chain3-enabled")
-            ?.contains("true") ?: return false
+        val wasEnabled =
+            shell("cmd connectivity get-chain3-enabled")
+                ?.contains("true") ?: return false
         if (!wasEnabled) {
             val enabled = shell("cmd connectivity set-chain3-enabled true")
             if (enabled == null) {
@@ -75,13 +75,15 @@ internal class XmsfGate(
     @Synchronized
     fun restore(): Boolean {
         val pkg = probe.xmsfPackage ?: return false
-        val allow = shell("cmd connectivity set-package-networking-enabled true $pkg")
-            ?.contains("Enabled") == true
-        val chainOk = if (chainWasEnabled == false) {
-            shell("cmd connectivity set-chain3-enabled false") != null
-        } else {
-            true
-        }
+        val allow =
+            shell("cmd connectivity set-package-networking-enabled true $pkg")
+                ?.contains("Enabled") == true
+        val chainOk =
+            if (chainWasEnabled == false) {
+                shell("cmd connectivity set-chain3-enabled false") != null
+            } else {
+                true
+            }
         val ok = allow && chainOk
         if (ok) {
             chainWasEnabled = null
@@ -97,7 +99,11 @@ internal class XmsfGate(
     /** shell 执行；null = Shizuku 不可用或命令失败。 */
     private fun shell(command: String): String? = runCatching {
         runBlocking {
-            ShizukuManager.executeShell(command).takeIf { it.isSuccess }?.stdout?.trim()
+            ShizukuManager
+                .executeShell(command)
+                .takeIf { it.isSuccess }
+                ?.stdout
+                ?.trim()
         }
     }.getOrNull()
 

@@ -1,12 +1,4 @@
 package hunoia.luno.ui.component.input
-import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.LargeShape
-import hunoia.luno.ui.theme.ListItemVerticalPadding
-import hunoia.luno.ui.theme.SliderRowMinHeight
-import hunoia.luno.ui.theme.SliderInnerPadding
-import hunoia.luno.ui.theme.SliderThumbWidth
-import hunoia.luno.ui.component.row.LunoGroupItem
-
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.DragInteraction
@@ -42,9 +34,15 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
+import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.SliderInnerPadding
+import hunoia.luno.ui.theme.SliderRowMinHeight
+import hunoia.luno.ui.theme.SliderThumbWidth
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
 
 @Composable
 private fun SliderSurface(
@@ -62,18 +60,18 @@ private fun SliderSurface(
                 .fillMaxWidth()
                 .heightIn(min = SliderRowMinHeight)
                 .padding(vertical = ListItemVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing)
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
             Row(
                 modifier = Modifier
                     .padding(horizontal = SliderInnerPadding)
                     .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = text,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1
+                    maxLines = 1,
                 )
                 if (valueDisplay != null) {
                     Spacer(modifier = Modifier.width(CardInnerSpacing))
@@ -81,7 +79,7 @@ private fun SliderSurface(
                         text = valueDisplay,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1
+                        maxLines = 1,
                     )
                 }
             }
@@ -89,21 +87,21 @@ private fun SliderSurface(
                 Box(
                     modifier = Modifier
                         .padding(horizontal = SliderInnerPadding)
-                        .fillMaxWidth()
+                        .fillMaxWidth(),
                 ) {
                     Text(
                         modifier = Modifier.align(Alignment.CenterStart),
                         text = sliderValueHint.first,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1
+                        maxLines = 1,
                     )
                     Text(
                         modifier = Modifier.align(Alignment.CenterEnd),
                         text = sliderValueHint.second,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1
+                        maxLines = 1,
                     )
                 }
             }
@@ -150,7 +148,6 @@ fun LunoTextSlider(
         )
     }
 }
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

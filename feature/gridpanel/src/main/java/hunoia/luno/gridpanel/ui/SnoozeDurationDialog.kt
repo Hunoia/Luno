@@ -30,15 +30,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.TodoReminderFormat
+import hunoia.luno.ui.component.PressFilterChip
+import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.sheet.AnchoredDialog
+import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import hunoia.luno.ui.component.PressFilterChip
-import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.sheet.AnchoredDialog
-import hunoia.luno.ui.theme.ListSpacing
 
 /** 推迟时长下限（分钟）。 */
 internal const val SnoozeMinMinutes = 1
@@ -48,8 +48,7 @@ internal const val SnoozeMaxMinutes = 6 * 60
 
 /** 「推迟时长」文案（分钟 → 中文），通知按钮与编辑页共用。 */
 @Composable
-internal fun snoozeDurationLabel(minutes: Int): String =
-    TodoReminderFormat.snoozeDurationLabel(LocalContext.current, minutes)
+internal fun snoozeDurationLabel(minutes: Int): String = TodoReminderFormat.snoozeDurationLabel(LocalContext.current, minutes)
 
 /**
  * 推迟时长选择：圆形分钟表盘（0–59 分、60 刻度、拖动 / 点按）+ 0–6 小时快捷档。

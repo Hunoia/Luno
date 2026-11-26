@@ -4,11 +4,11 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.bridge.system.ScreenScreenshot
 import hunoia.luno.core.LOG_TAG
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 标注专用截图链（计划 D5）——纯无障碍，不用 Shizuku：

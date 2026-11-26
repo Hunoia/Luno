@@ -23,12 +23,12 @@ import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.size.Precision
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.InputStream
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * 自定义球面图标（GIF / PNG / WebP，全球面渲染）。
@@ -118,12 +118,11 @@ private fun Dp.isBounded(): Boolean = this != Dp.Infinity && this != Dp.Unspecif
  * `EXACT` 对单帧图生效（按 targetPx 解码）；动图实测仍按源尺寸解（见 [CustomBallIcon] 注释），
  * 保留 `EXACT` 是为了静态图标不吃源图尺寸。
  */
-private fun decodeRequest(context: Context, model: Any, targetPx: Int): ImageRequest =
-    ImageRequest.Builder(context)
-        .data(model)
-        .apply { if (targetPx > 0) size(targetPx) }
-        .precision(Precision.EXACT)
-        .build()
+private fun decodeRequest(context: Context, model: Any, targetPx: Int): ImageRequest = ImageRequest.Builder(context)
+    .data(model)
+    .apply { if (targetPx > 0) size(targetPx) }
+    .precision(Precision.EXACT)
+    .build()
 
 /**
  * 解码并缓存 [model] 的首帧静态位图。
@@ -155,8 +154,14 @@ private fun decodeFirstFrame(context: Context, model: Any, targetPx: Int): Bitma
     // 回退默认图标」的契约（球面渲染 [FloatBallWindow.BallFace] 与编辑页预览共用本组合）。
     // GIF 首帧要读两次（尺寸 + 像素），这里保留「重开流」的写法，不整体读进 ByteArray。
     val open: () -> InputStream? = when (model) {
-        is File -> { { runCatching { model.inputStream() }.getOrNull() } }
-        is Uri -> { { runCatching { context.contentResolver.openInputStream(model) }.getOrNull() } }
+        is File -> {
+            { runCatching { model.inputStream() }.getOrNull() }
+        }
+
+        is Uri -> {
+            { runCatching { context.contentResolver.openInputStream(model) }.getOrNull() }
+        }
+
         else -> return null
     }
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

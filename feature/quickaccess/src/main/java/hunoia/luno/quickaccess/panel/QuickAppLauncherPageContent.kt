@@ -1,5 +1,4 @@
 package hunoia.luno.quickaccess.panel
-import hunoia.luno.ui.theme.*
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +17,12 @@ internal fun SettingsPageContent(
     onNavigateToApp: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.height(contentHeight)
+        modifier = Modifier.height(contentHeight),
     ) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
         ) {
             QuickAppLauncherAdjustPanel(
                 onSettingsChanged = { onUpdateLayout?.invoke(it) },
@@ -36,4 +35,3 @@ internal fun SettingsPageContent(
         )
     }
 }
-

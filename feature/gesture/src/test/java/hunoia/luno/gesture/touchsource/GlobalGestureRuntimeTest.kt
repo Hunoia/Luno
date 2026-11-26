@@ -347,8 +347,7 @@ class GlobalGestureRuntimeTest {
         assertTrue(hits.isEmpty())
     }
 
-    private fun trigger(id: String, fingers: Int = 1): GlobalGestureTrigger =
-        trigger(fingers = fingers).copy(id = id)
+    private fun trigger(id: String, fingers: Int = 1): GlobalGestureTrigger = trigger(fingers = fingers).copy(id = id)
 
     // ---- 接管（consumeTouch 开关，与 kind / 动作都无关） ----
 

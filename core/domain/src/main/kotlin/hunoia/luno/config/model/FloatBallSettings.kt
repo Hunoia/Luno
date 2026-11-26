@@ -43,17 +43,18 @@ data class CapsuleBallPosition(
     /** 横屏落点；null = 尚未写过。 */
     val landscape: FloatBallPosition? = null,
 ) {
-    fun position(landscape: Boolean): FloatBallPosition? =
-        if (landscape) this.landscape else portrait
+    fun position(landscape: Boolean): FloatBallPosition? = if (landscape) this.landscape else portrait
 
     /** 只改当前朝向那份落点；未写过时用 [base] 起手。 */
     fun withPosition(
         landscape: Boolean,
         base: FloatBallPosition,
         transform: (FloatBallPosition) -> FloatBallPosition,
-    ): CapsuleBallPosition =
-        if (landscape) copy(landscape = transform(this.landscape ?: base))
-        else copy(portrait = transform(this.portrait ?: base))
+    ): CapsuleBallPosition = if (landscape) {
+        copy(landscape = transform(this.landscape ?: base))
+    } else {
+        copy(portrait = transform(this.portrait ?: base))
+    }
 }
 
 /**
@@ -154,45 +155,42 @@ data class FloatBallSettings(
     /** 触钮动效：按下即播，每个触钮单独绑预设（默认关）。 */
     val buttonAlert: TouchButtonAlertSettings = TouchButtonAlertSettings(),
 ) {
-    fun position(landscape: Boolean): FloatBallPosition =
-        if (landscape) this.landscape else portrait
+    fun position(landscape: Boolean): FloatBallPosition = if (landscape) this.landscape else portrait
 
     /** 当前朝向的判定区；未自定义时用默认居中矩形（竖横同一组占比）。 */
-    fun dropZone(landscape: Boolean): WindowBounds =
-        (if (landscape) dropZoneLandscape else dropZonePortrait)
-            ?: FloatBallDefaults.defaultDropZone()
+    fun dropZone(landscape: Boolean): WindowBounds = (if (landscape) dropZoneLandscape else dropZonePortrait)
+        ?: FloatBallDefaults.defaultDropZone()
 
     val colorSpec: ColorSpec
         get() = ColorSpec(colorSource, colorThemeKey, color)
 
     /** 通知球落点：没写过用右缘 y=0.30。 */
-    fun notificationBall(landscape: Boolean): FloatBallPosition =
-        notificationBallPosition.position(landscape)
-            ?: FloatBallPosition(x = FloatBallDefaults.X, y = FloatBallDefaults.NotificationBallY)
+    fun notificationBall(landscape: Boolean): FloatBallPosition = notificationBallPosition.position(landscape)
+        ?: FloatBallPosition(x = FloatBallDefaults.X, y = FloatBallDefaults.NotificationBallY)
 
     /**
      * 结果球落点：新字段没写过时从旧 `resultCapsule.x/y` 推导，
      * 旧值也为空才用右缘 y=0.54。
      */
-    fun resultBall(landscape: Boolean): FloatBallPosition =
-        resultBallPosition.position(landscape)
-            ?: FloatBallPosition(
-                x = resultCapsule.x ?: FloatBallDefaults.X,
-                y = resultCapsule.y ?: FloatBallDefaults.ResultBallY,
-            )
+    fun resultBall(landscape: Boolean): FloatBallPosition = resultBallPosition.position(landscape)
+        ?: FloatBallPosition(
+            x = resultCapsule.x ?: FloatBallDefaults.X,
+            y = resultCapsule.y ?: FloatBallDefaults.ResultBallY,
+        )
 }
 
 /** 只改当前朝向那份落点。 */
 fun FloatBallSettings.withPosition(
     landscape: Boolean,
     transform: (FloatBallPosition) -> FloatBallPosition,
-): FloatBallSettings =
-    if (landscape) copy(landscape = transform(this.landscape))
-    else copy(portrait = transform(portrait))
+): FloatBallSettings = if (landscape) {
+    copy(landscape = transform(this.landscape))
+} else {
+    copy(portrait = transform(portrait))
+}
 
 /** 只写当前朝向那份判定区（判定区调整页确认时用）。 */
-fun FloatBallSettings.withDropZone(landscape: Boolean, zone: WindowBounds): FloatBallSettings =
-    if (landscape) copy(dropZoneLandscape = zone) else copy(dropZonePortrait = zone)
+fun FloatBallSettings.withDropZone(landscape: Boolean, zone: WindowBounds): FloatBallSettings = if (landscape) copy(dropZoneLandscape = zone) else copy(dropZonePortrait = zone)
 
 /**
  * 胶囊手势槽绑定的内置行为（仅互选，不接动作库）。
@@ -455,9 +453,11 @@ object FloatBallDefaults {
     const val X = 0.92f
     const val Y = 0.42f
     const val SizeDp = 48f
+
     /** 视觉尺寸下限 = 命中区硬下限（ui-guidelines §4.6：窗口/命中区 ≥ 48dp）。 */
     const val MinSizeDp = 48f
     const val MaxSizeDp = 96f
+
     /** 0 = 透明（与 `android.graphics.Color.TRANSPARENT` 同值）。 */
     val Color: Int = 0
 
@@ -500,6 +500,7 @@ object FloatBallDefaults {
     )
 
     /** 键盘弹出时球与键盘顶边的间距（dp）。 */
+
     /** 键盘让位额外抬升：键盘顶上一般还有应用自己的输入栏/发送按钮，只留 ImeMargin 会挡住它。 */
     const val ImeExtraLiftDp = 48f
 
@@ -653,6 +654,7 @@ object FloatBallDefaults {
     const val AlertShimmerBandWidth = 25
     const val AlertShimmerBandWidthMin = 10
     const val AlertShimmerBandWidthMax = 60
+
     /** 描边宽度（0.1dp 存储）：默认 15 = 1.5dp，滑杆 5–40（同脉冲 / 呼吸描边）。 */
     const val AlertShimmerStrokeWidthTenths = 15
     const val AlertShimmerStrokeWidthTenthsMin = 5
@@ -759,5 +761,4 @@ object FloatBallDefaults {
     /** 自定义图标透明度滑杆上下限（下限 0.1：全透明会让球找不着）。 */
     const val CustomIconAlphaMin = 0.1f
     const val CustomIconAlphaMax = 1f
-
 }

@@ -1,10 +1,10 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.HabitConfig
 import hunoia.luno.config.model.TodoConfig
+import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.serialization.Serializable
 
 /** 备份格式版本与各域 Schema 版本（改某域模型只升对应域版本，不动备份格式）。 */
@@ -12,6 +12,7 @@ object BackupVersions {
     const val FORMAT = 3
     const val GESTURE = 1
     const val TUNE = 1
+
     /**
      * 3：`linkDispatch` 与 `floatBall.clipboardBall.rules` 两张规则表并入 `recognition`。
      * 旧备份里的规则会被丢弃（不做迁移），因此必须拒绝旧版本，否则导入后规则静默消失。
@@ -22,9 +23,11 @@ object BackupVersions {
     const val ACTION = 4
     const val SEARCH = 1
     const val HABIT = 2
+
     /** 2：待办提醒（`TodoItem.reminder`）与全局推迟时长（`TodoConfig.reminderSnoozeMinutes`）。 */
     const val TODO = 2
     const val ANNOTATE = 1
+
     /** 2：剪贴板设置增加悬浮窗（位置 / 缩放 / 透明度）。 */
     const val CLIPBOARD = 2
     const val APP_CONTROL = 1
@@ -90,6 +93,8 @@ data class Backup(
  * 必须在 precheck 阶段拒绝，而不是恢复完才发现丢数据。
  */
 fun Backup.isSupported(): Boolean {
-    hunoia.luno.config.backup.BuiltinBackupDomains.ensure()
-    return hunoia.luno.config.backup.BackupDomainRegistry.isSupported(this)
+    hunoia.luno.config.backup.BuiltinBackupDomains
+        .ensure()
+    return hunoia.luno.config.backup.BackupDomainRegistry
+        .isSupported(this)
 }

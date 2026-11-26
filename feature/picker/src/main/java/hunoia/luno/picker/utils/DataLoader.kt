@@ -1,32 +1,33 @@
 package hunoia.luno.picker
 
-
 import hunoia.luno.action.definitions.ActionDefinitions
-import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ShortcutIconFiles
+import hunoia.luno.action.model.shortcutInfo
+import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.GridCell
+import hunoia.luno.config.model.GridPanel
+import hunoia.luno.config.model.GridPanelDefaults
+import hunoia.luno.config.model.GridPanelItem
+import hunoia.luno.config.model.GridPanelItemLayout
+import hunoia.luno.config.model.isArmedDrag
+import hunoia.luno.config.model.isDirectional
+import hunoia.luno.config.model.withOrientation
+import hunoia.luno.core.AppContext
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.launchAppRef
 import hunoia.luno.core.domain.longPressVariant
-import hunoia.luno.core.domain.withoutVariantKey
 import hunoia.luno.core.domain.withLongPressVariant
+import hunoia.luno.core.domain.withoutVariantKey
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GestureTriggerType
-import hunoia.luno.config.model.isArmedDrag
-import hunoia.luno.config.model.isDirectional
-import hunoia.luno.config.model.GridPanelDefaults
-import hunoia.luno.config.model.GridCell
-import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.GridPanelItem
-import hunoia.luno.config.model.GridPanelItemLayout
-import hunoia.luno.config.model.withOrientation
-import hunoia.luno.core.AppContext
-import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
 import hunoia.luno.gridpanel.SinglePanelCatalog
+import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHost
 import hunoia.luno.gridpanel.widget.WidgetSpan
-import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.model.qualifiedName
@@ -34,8 +35,6 @@ import hunoia.luno.quickaccess.model.qualifiedNameWithIntents
 import hunoia.luno.quickaccess.query.SystemAppsVisibility
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.shortcutInfo
 
 internal fun StoredAction.shortcutIconPaths(): List<String> = ShortcutIconFiles.iconPathsOf(this)
 
@@ -56,7 +55,7 @@ internal enum class SaveOutcome { Saved, PageFull, TargetMissing }
 internal suspend fun saveSettingsAction(
     actionSelect: ActionSelect,
     getUiState: () -> UiState,
-    updateUiState: ((UiState) -> UiState) -> Unit
+    updateUiState: ((UiState) -> UiState) -> Unit,
 ): SaveOutcome {
     // 单值语义：面板项把「无」当占位项，「没选」才是 null；其余槽位两者等价（归一成 null）。
     val selection = getUiState().selectedRecord.rawSelection
@@ -121,7 +120,7 @@ internal suspend fun saveSettingsAction(
                     val oldAction = gesture.actionFor(actionSelect.triggerType, actionSelect.slot)
                     tryDeleteShortcutIcons(oldAction, picked)
                     gesture.withAction(actionSelect.triggerType, actionSelect.slot, picked)
-                }
+                },
             )
         }
         return SaveOutcome.Saved
@@ -166,11 +165,12 @@ private suspend fun saveActionPanelItem(actionSelect: ActionSelect, selection: S
                     item.withLongPressVariant(selection.withoutVariantKey())
                 }
             }
+
             // 新增：「无」作为占位项落盘（面板里留一个什么都不做的扇区），否则就是那个动作。
             else -> panel.items + selection.withoutVariantKey()
         }
         settings.copy(
-            actionPanels = settings.actionPanels.withPanel(panel.copy(items = items))
+            actionPanels = settings.actionPanels.withPanel(panel.copy(items = items)),
         )
     }
     return outcome
@@ -410,8 +410,11 @@ internal suspend fun saveGridPanelWidget(
     var result = GridPanelSaveResult.NoPanel
     TuneConfig.updateAction { settings ->
         val panel = settings.actionGridPanels.panelById(actionSelect.gridPanelId) ?: run {
-            hunoia.luno.core.LunoLog.w("GridPanelSave", "widget: panel not found requested=${actionSelect.gridPanelId} " +
-            "available=${settings.actionGridPanels.panels.map { it.id to it.name }} select=${actionSelect}")
+            hunoia.luno.core.LunoLog.w(
+                "GridPanelSave",
+                "widget: panel not found requested=${actionSelect.gridPanelId} " +
+                    "available=${settings.actionGridPanels.panels.map { it.id to it.name }} select=$actionSelect",
+            )
             return@updateAction settings
         }
         val ctx = gridContext(panel, actionSelect.gridPanelPageIndex)
@@ -522,7 +525,9 @@ internal suspend fun saveGridPanelInternalWidget(
                                             params = params,
                                         ),
                                     )
-                                } else item
+                                } else {
+                                    item
+                                }
                             },
                         )
                     },
@@ -628,7 +633,7 @@ private suspend fun saveVisibilityTriggerAction(
 internal suspend fun updateShortcutInfosBody(
     getUiState: () -> UiState,
     updateUiState: ((UiState) -> UiState) -> Unit,
-    addNewShortcut: (LauncherInfo, LauncherInfo.ShortcutInfo) -> Unit
+    addNewShortcut: (LauncherInfo, LauncherInfo.ShortcutInfo) -> Unit,
 ) {
     val createLauncherInfos = withContext(Dispatchers.IO) {
         QuickLaunchFacade.queryShortcutActivities(AppContext.get())
@@ -644,9 +649,9 @@ internal suspend fun updateShortcutInfosBody(
                 record
             } else {
                 val stillThere = createLauncherInfos.any { it.qualifiedName == selected.qualifiedName } ||
-                        launchLauncherInfos.any { launcher ->
-                            launcher.shortcuts.any { it.qualifiedNameWithIntents == selected.qualifiedNameWithIntents }
-                        }
+                    launchLauncherInfos.any { launcher ->
+                        launcher.shortcuts.any { it.qualifiedNameWithIntents == selected.qualifiedNameWithIntents }
+                    }
                 if (stillThere) record else UiState.SelectedRecord()
             }
         }
@@ -675,7 +680,7 @@ internal suspend fun updateShortcutInfosBody(
         it.copy(
             createShortcuts = finalCreateList,
             launchShortcuts = finalLaunchList,
-            selectedRecord = selectedRecord
+            selectedRecord = selectedRecord,
         )
     }
     // 补偿：queryShortcutActivities 只返回支持快捷方式创建的应用行（不带 shortcuts），
@@ -710,7 +715,7 @@ internal suspend fun updateAppInfosBody(
             } else if (mergedApps.any { it.identity == selectedApp.identity }) {
                 record
             } else {
-                UiState.SelectedRecord()   // 已卸载：槽清空
+                UiState.SelectedRecord() // 已卸载：槽清空
             }
         }
     }
@@ -725,14 +730,14 @@ internal suspend fun updateAppInfosBody(
     updateUiState {
         it.copy(
             apps = finalList,
-            selectedRecord = selectedRecord
+            selectedRecord = selectedRecord,
         )
     }
 }
 
 internal suspend fun loadDataBody(
     actionSelect: ActionSelect,
-    onUpdateState: (update: (UiState) -> UiState) -> Unit
+    onUpdateState: (update: (UiState) -> UiState) -> Unit,
 ) {
     val buttons = GestureConfig.getButtons()
     val gestureSettings = TuneConfig.getGesture()
@@ -769,16 +774,20 @@ internal suspend fun loadDataBody(
             val item = if (index >= 0) panel?.items?.getOrNull(index) else null
             item?.longPressVariant() ?: item
         }
+
         // 网格面板只进不出：进选择页只会是加项，没有可预选的旧动作。
         actionSelect.gridPanelId.isNotBlank() -> null
+
         // 显隐场景触发动作：同款追加语义，无可预选的旧动作。
         actionSelect.visibilityProfileId.isNotBlank() -> null
+
         // 悬浮球槽：与触钮路径互斥，先判它，否则会掉进 button/subGesture 的 null 分支。
         actionSelect.floatBallSlot.isNotBlank() -> when (actionSelect.floatBallSlot) {
             FloatBallSlot.TAP -> actionSettings.floatBall.tapAction
             FloatBallSlot.LONG_PRESS -> actionSettings.floatBall.longPressAction
             else -> actionSettings.floatBall.dropAction
         }
+
         // 识别区触发：先判 id，否则会掉进下面的 null 分支。
         actionSelect.globalGestureTriggerId.isNotBlank() -> {
             val trigger = GestureConfig.getGlobalGesture().zones
@@ -787,14 +796,19 @@ internal suspend fun loadDataBody(
                 .firstOrNull { it.id == actionSelect.globalGestureTriggerId }
             when {
                 trigger == null -> null
+
                 trigger.kind.isDirectional ||
                     (trigger.kind.isArmedDrag && !trigger.fireOnHold) ->
                     trigger.directionActions.actionBy(actionSelect.slot)
+
                 else -> trigger.action
             }
         }
+
         subGesture != null -> subGesture.actionFor(actionSelect.triggerType, actionSelect.slot)
+
         button != null -> button.actionFor(actionSelect.triggerType, actionSelect.slot)
+
         else -> null
     }
     onUpdateState { state ->
@@ -802,57 +816,49 @@ internal suspend fun loadDataBody(
     }
 }
 
-private fun GestureButton.actionFor(triggerType: GestureTriggerType, slot: Int): StoredAction? {
-    return when (triggerType) {
-        GestureTriggerType.Tap -> tapActions
-        GestureTriggerType.DoubleTap -> doubleTapActions
-        GestureTriggerType.LongPress -> longPressActions
-        GestureTriggerType.Slide -> slideActions.actionBy(slot)
-        GestureTriggerType.SlideHold -> slideHoldActions.actionBy(slot)
-        GestureTriggerType.LongSlide -> longSlideActions.actionBy(slot)
-        GestureTriggerType.LongSlideHold -> longSlideHoldActions.actionBy(slot)
-    }
+private fun GestureButton.actionFor(triggerType: GestureTriggerType, slot: Int): StoredAction? = when (triggerType) {
+    GestureTriggerType.Tap -> tapActions
+    GestureTriggerType.DoubleTap -> doubleTapActions
+    GestureTriggerType.LongPress -> longPressActions
+    GestureTriggerType.Slide -> slideActions.actionBy(slot)
+    GestureTriggerType.SlideHold -> slideHoldActions.actionBy(slot)
+    GestureTriggerType.LongSlide -> longSlideActions.actionBy(slot)
+    GestureTriggerType.LongSlideHold -> longSlideHoldActions.actionBy(slot)
 }
 
 private fun GestureButton.withAction(
     triggerType: GestureTriggerType,
     slot: Int,
-    action: StoredAction?
-): GestureButton {
-    return when (triggerType) {
-        GestureTriggerType.Tap -> copy(tapActions = action)
-        GestureTriggerType.DoubleTap -> copy(doubleTapActions = action)
-        GestureTriggerType.LongPress -> copy(longPressActions = action)
-        GestureTriggerType.Slide -> copy(slideActions = slideActions.withAction(slot, action))
-        GestureTriggerType.SlideHold -> copy(slideHoldActions = slideHoldActions.withAction(slot, action))
-        GestureTriggerType.LongSlide -> copy(longSlideActions = longSlideActions.withAction(slot, action))
-        GestureTriggerType.LongSlideHold -> copy(longSlideHoldActions = longSlideHoldActions.withAction(slot, action))
-    }
+    action: StoredAction?,
+): GestureButton = when (triggerType) {
+    GestureTriggerType.Tap -> copy(tapActions = action)
+    GestureTriggerType.DoubleTap -> copy(doubleTapActions = action)
+    GestureTriggerType.LongPress -> copy(longPressActions = action)
+    GestureTriggerType.Slide -> copy(slideActions = slideActions.withAction(slot, action))
+    GestureTriggerType.SlideHold -> copy(slideHoldActions = slideHoldActions.withAction(slot, action))
+    GestureTriggerType.LongSlide -> copy(longSlideActions = longSlideActions.withAction(slot, action))
+    GestureTriggerType.LongSlideHold -> copy(longSlideHoldActions = longSlideHoldActions.withAction(slot, action))
 }
 
 private fun hunoia.luno.config.model.SubGesture.actionFor(
     triggerType: GestureTriggerType,
-    slot: Int
-): StoredAction? {
-    return when (triggerType) {
-        GestureTriggerType.Slide -> slideActionFor(slot)
-        GestureTriggerType.SlideHold -> slideHoldActionFor(slot)
-        GestureTriggerType.LongSlide -> longSlideActionFor(slot)
-        GestureTriggerType.LongSlideHold -> longSlideHoldActionFor(slot)
-        else -> null
-    }
+    slot: Int,
+): StoredAction? = when (triggerType) {
+    GestureTriggerType.Slide -> slideActionFor(slot)
+    GestureTriggerType.SlideHold -> slideHoldActionFor(slot)
+    GestureTriggerType.LongSlide -> longSlideActionFor(slot)
+    GestureTriggerType.LongSlideHold -> longSlideHoldActionFor(slot)
+    else -> null
 }
 
 private fun hunoia.luno.config.model.SubGesture.withAction(
     triggerType: GestureTriggerType,
     slot: Int,
-    action: StoredAction?
-): hunoia.luno.config.model.SubGesture {
-    return when (triggerType) {
-        GestureTriggerType.Slide -> withSlideAction(slot, action)
-        GestureTriggerType.SlideHold -> withSlideHoldAction(slot, action)
-        GestureTriggerType.LongSlide -> withLongSlideAction(slot, action)
-        GestureTriggerType.LongSlideHold -> withLongSlideHoldAction(slot, action)
-        else -> this
-    }
+    action: StoredAction?,
+): hunoia.luno.config.model.SubGesture = when (triggerType) {
+    GestureTriggerType.Slide -> withSlideAction(slot, action)
+    GestureTriggerType.SlideHold -> withSlideHoldAction(slot, action)
+    GestureTriggerType.LongSlide -> withLongSlideAction(slot, action)
+    GestureTriggerType.LongSlideHold -> withLongSlideHoldAction(slot, action)
+    else -> this
 }

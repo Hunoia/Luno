@@ -1,5 +1,4 @@
 package hunoia.luno.ui.component.feedback
-import hunoia.luno.ui.theme.*
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,9 +18,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.ContentBottom
+import hunoia.luno.ui.theme.EmptyStateIconSize
+import hunoia.luno.ui.theme.EmptyStatePaddingVertical
+import hunoia.luno.ui.theme.IconEmptyAlpha
+import hunoia.luno.ui.theme.LargeGutter
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.cardSurfaceColor
 
 @Composable
 fun EmptyState(
@@ -37,18 +42,18 @@ fun EmptyState(
             .fillMaxWidth()
             .padding(vertical = ContentBottom, horizontal = PageGutter),
         shape = LargeShape,
-        color = containerColor
+        color = containerColor,
     ) {
         Column(
             modifier = Modifier.padding(vertical = EmptyStatePaddingVertical, horizontal = LargeGutter),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(ListSpacing)
+            verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(EmptyStateIconSize),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = IconEmptyAlpha)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = IconEmptyAlpha),
             )
             Text(
                 text = message,

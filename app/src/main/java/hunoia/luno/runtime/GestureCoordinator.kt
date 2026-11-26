@@ -3,71 +3,71 @@ package hunoia.luno.runtime
 import android.app.KeyguardManager
 import android.app.WallpaperManager
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.graphics.Rect
-import hunoia.luno.core.LunoLog as Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.BuildConfig
+import hunoia.luno.action.dispatcher.ActionDispatcher
+import hunoia.luno.bridge.system.isAccessibilitySettingsOn
+import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.QuickAppSnapshot
 import hunoia.luno.core.Events
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.core.TouchButtonSideEvent
-import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.withoutVariantKey
-import hunoia.luno.runtime.gesturepanel.ACTION_PANEL_FADE_OUT_MS
-import kotlin.math.roundToInt
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import hunoia.luno.bridge.system.isAccessibilitySettingsOn
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.QuickAppSnapshot
-import hunoia.luno.quickaccess.query.AppSearch
-import hunoia.luno.quickaccess.query.DisabledAppQuery
-import java.util.Locale
-import hunoia.luno.action.dispatcher.ActionDispatcher
-import hunoia.luno.runtime.environment.PreviousAppTracker
-import hunoia.luno.runtime.button.shouldShowSurface
-import hunoia.luno.runtime.RuntimeStateHub
-import hunoia.luno.runtime.button.ButtonHideRuntime
-import hunoia.luno.runtime.button.ButtonRefreshCoordinator
-import hunoia.luno.runtime.environment.BroadcastObserver
-import hunoia.luno.runtime.environment.EnvironmentTracker
-import hunoia.luno.runtime.environment.ForegroundActivityHub
-import hunoia.luno.runtime.overlay.GestureOverlayCallbacks
-import hunoia.luno.runtime.overlay.ButtonWindowController
-import hunoia.luno.runtime.overlay.MainOverlayController
-import hunoia.luno.runtime.overlay.TransientOverlayController
-import hunoia.luno.runtime.settings.SettingsStore
-import hunoia.luno.runtime.volume.VolumeScrubRuntime
-import hunoia.luno.runtime.pointer.PointerRuntime
-import hunoia.luno.runtime.recentspicker.RecentsPickerRuntime
-import hunoia.luno.runtime.recentspicker.RecentsPickerState
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.time.Duration.Companion.milliseconds
 import hunoia.luno.gesture.touchsource.GlobalGestureRuntime
 import hunoia.luno.gesture.touchsource.TakeoverPlan
 import hunoia.luno.gesture.touchsource.WindowBox
 import hunoia.luno.gesture.touchsource.planTakeover
-import hunoia.luno.core.LOG_TAG
+import hunoia.luno.quickaccess.query.AppSearch
+import hunoia.luno.quickaccess.query.DisabledAppQuery
+import hunoia.luno.runtime.RuntimeStateHub
+import hunoia.luno.runtime.button.ButtonHideRuntime
+import hunoia.luno.runtime.button.ButtonRefreshCoordinator
+import hunoia.luno.runtime.button.shouldShowSurface
+import hunoia.luno.runtime.environment.BroadcastObserver
+import hunoia.luno.runtime.environment.EnvironmentTracker
+import hunoia.luno.runtime.environment.ForegroundActivityHub
+import hunoia.luno.runtime.environment.PreviousAppTracker
+import hunoia.luno.runtime.gesturepanel.ACTION_PANEL_FADE_OUT_MS
+import hunoia.luno.runtime.overlay.ButtonWindowController
+import hunoia.luno.runtime.overlay.GestureOverlayCallbacks
+import hunoia.luno.runtime.overlay.MainOverlayController
+import hunoia.luno.runtime.overlay.TransientOverlayController
+import hunoia.luno.runtime.pointer.PointerRuntime
+import hunoia.luno.runtime.recentspicker.RecentsPickerRuntime
+import hunoia.luno.runtime.recentspicker.RecentsPickerState
+import hunoia.luno.runtime.settings.SettingsStore
+import hunoia.luno.runtime.volume.VolumeScrubRuntime
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.resume
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
+import hunoia.luno.core.LunoLog as Log
 
 /** 冷启动/悬浮窗重建期间容器的面板列表未灌满时，揭示事件的等待重试参数。 */
 private const val BALL_PANEL_REVEAL_MAX_ATTEMPTS = 40
@@ -95,22 +95,26 @@ class GestureCoordinator(
     val runtimeSettingsStore = SettingsStore(host.coroutineScope)
 
     /** 用户意图序号：同一进程内保证幂等键唯一，重放同一请求时由调用方复用原键。 */
-    private val intentSeq = java.util.concurrent.atomic.AtomicLong()
-    val environmentTracker = EnvironmentTracker(
-        getCurrentPackageName = { host.getCurrentPackageName() },
-        nowInLauncher = { host.nowInLauncher() },
-        findFocusedNode = {
-            host.accessibilityService.rootInActiveWindow?.findFocus(
-                android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT
-            )
-        },
-        // 键盘状态以真实 IME 窗口为准；拿不到窗口列表（null）时追踪器退回焦点兜底。
-        imeWindowVisible = {
-            runCatching { host.accessibilityService.windows }.getOrNull()
-                ?.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
-        },
-        onKeyboardStateChanged = { active -> onKeyboardStateChanged(active) },
-    )
+    private val intentSeq =
+        java.util.concurrent.atomic
+            .AtomicLong()
+    val environmentTracker =
+        EnvironmentTracker(
+            getCurrentPackageName = { host.getCurrentPackageName() },
+            nowInLauncher = { host.nowInLauncher() },
+            findFocusedNode = {
+                host.accessibilityService.rootInActiveWindow?.findFocus(
+                    android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT,
+                )
+            },
+            // 键盘状态以真实 IME 窗口为准；拿不到窗口列表（null）时追踪器退回焦点兜底。
+            imeWindowVisible = {
+                runCatching { host.accessibilityService.windows }
+                    .getOrNull()
+                    ?.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            },
+            onKeyboardStateChanged = { active -> onKeyboardStateChanged(active) },
+        )
 
     init {
         // 播种真实环境：服务重绑（应用更新/崩溃恢复）时进程全新，追踪器的默认值（竖屏/未锁屏）
@@ -121,12 +125,15 @@ class GestureCoordinator(
         val keyguard = host.context.getSystemService(KeyguardManager::class.java)
         environmentTracker.isNowInLockScreenPage = keyguard?.isKeyguardLocked == true
     }
+
     val mainOverlayController = MainOverlayController(host)
     val buttonWindowController = ButtonWindowController(host.context)
     val transientOverlayController = TransientOverlayController(host)
 
     /** 接管触摸（触发开了 `consumeTouch`）时用的触摸盾：只在一次接管会话里存在。 */
-    private val touchShield = hunoia.luno.runtime.overlay.TouchShieldOverlay(host)
+    private val touchShield =
+        hunoia.luno.runtime.overlay
+            .TouchShieldOverlay(host)
 
     /**
      * 每次接管的注入守卫令牌：`cancel` 之后立即让在飞的注入放弃。
@@ -134,7 +141,9 @@ class GestureCoordinator(
      * 注入在 IO 线程跑，`DOWN` 放行过之后必须补 `CANCEL`；这个令牌只负责让**还没发出**的
      * 事件不再发出，避免用户已经抬手切走后，我们仍在往旧坐标注入。
      */
-    private val takeoverToken = java.util.concurrent.atomic.AtomicLong(0)
+    private val takeoverToken =
+        java.util.concurrent.atomic
+            .AtomicLong(0)
 
     /** 当前接管会话的 id；非空 = 正在接管。 */
     private var takeoverSessionId: String? = null
@@ -149,25 +158,28 @@ class GestureCoordinator(
     private val takeoverInjectSignals = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
 
     /** 当前接管的注入守卫：接管的会话号 + 屏幕状态仍然有效。 */
-    private fun takeoverGuard(sessionId: String, token: Long): Boolean =
-        takeoverToken.get() == token && takeoverSessionId == sessionId
+    private fun takeoverGuard(
+        sessionId: String,
+        token: Long,
+    ): Boolean = takeoverToken.get() == token && takeoverSessionId == sessionId
 
     /**
      * 识别区（全屏手势）配置：跟随手势总开关。总开关关闭时视作没有任何区，
      * 内核触摸流也不启动（与侧边手势保持一致）。
      */
     private val globalGestureConfig: hunoia.luno.config.model.GlobalGestureSettings
-        get() = runtimeSettingsStore.snapshot().let { state ->
-            if (!state.initialSettings.gestureEnabled) {
-                hunoia.luno.config.model.GlobalGestureSettings(zones = emptyList())
-            } else {
-                state.globalGesture
+        get() =
+            runtimeSettingsStore.snapshot().let { state ->
+                if (!state.initialSettings.gestureEnabled) {
+                    hunoia.luno.config.model
+                        .GlobalGestureSettings(zones = emptyList())
+                } else {
+                    state.globalGesture
+                }
             }
-        }
 
     /** 供识屏层读取 OCR 文字体系等自身参数。 */
-    fun currentScreenPickSettings(): hunoia.luno.config.model.ScreenPickSettings =
-        runtimeSettingsStore.snapshot().initialSettings.screenPick
+    fun currentScreenPickSettings(): hunoia.luno.config.model.ScreenPickSettings = runtimeSettingsStore.snapshot().initialSettings.screenPick
 
     /**
      * 供识屏幽灵卡读取识别器配置（与建议胶囊同一份规则表）。
@@ -175,8 +187,7 @@ class GestureCoordinator(
      * 只读快照、不编译不缓存：幽灵卡每次识别成形时取一次，规则表很小，编译成本低于
      * 跨模块共享可变缓存的复杂度。
      */
-    fun currentRecognitionSettings(): hunoia.luno.config.model.RecognitionSettings =
-        runtimeSettingsStore.snapshot().actionSettings.recognition
+    fun currentRecognitionSettings(): hunoia.luno.config.model.RecognitionSettings = runtimeSettingsStore.snapshot().actionSettings.recognition
 
     /** DOWN 后 100ms 抓一次 a11y 快照，避免应用自己的长按菜单污染取词结果。 */
     private val screenTextPreCapture by lazy {
@@ -198,22 +209,26 @@ class GestureCoordinator(
 
     /** 场景扫描器在 [onSetOverlay] 里建：无障碍连接之后才有窗口可扫。 */
     private fun sceneScannerImpl(): hunoia.luno.runtime.scene.ScreenSceneScanner? = sceneScanner
-        ?: hunoia.luno.runtime.scene.ScreenSceneScanner(
-            service = host.accessibilityService,
-            ownPackage = host.context.packageName,
-            scope = host.coroutineScope,
-            contextOf = ::sceneScanContext,
-            // 自家全屏浮层（动作面板/网格面板/识屏层）在屏时，读到的不是用户在看的界面。
-            surfaceBusy = {
-                val service = hunoia.luno.service.SideGestureService.current
-                openPanels.hasOpenPanels ||
-                    service == null ||
-                    service.isScreenPickVisible() ||
-                    service.isScreenPickPortalVisible() ||
-                    service.isOwnUiForeground()
-            },
-            publish = { event -> hunoia.luno.core.Events.post(event) },
-        ).also { sceneScanner = it }
+        ?: hunoia.luno.runtime.scene
+            .ScreenSceneScanner(
+                service = host.accessibilityService,
+                ownPackage = host.context.packageName,
+                scope = host.coroutineScope,
+                contextOf = ::sceneScanContext,
+                // 自家全屏浮层（动作面板/网格面板/识屏层）在屏时，读到的不是用户在看的界面。
+                surfaceBusy = {
+                    val service = hunoia.luno.service.SideGestureService.current
+                    openPanels.hasOpenPanels ||
+                        service == null ||
+                        service.isScreenPickVisible() ||
+                        service.isScreenPickPortalVisible() ||
+                        service.isOwnUiForeground()
+                },
+                publish = { event ->
+                    hunoia.luno.core.Events
+                        .post(event)
+                },
+            ).also { sceneScanner = it }
 
     /**
      * 情景识别的判定上下文：开关 + 规则 + 锁屏/息屏 + 桌面（桌面没有可分发的界面内容）。
@@ -228,13 +243,15 @@ class GestureCoordinator(
         // 情景识别的开关与名单都归识别器（它是第五个输入源）。
         val recognition = state.actionSettings.recognition
         // 有没有规则：识别器是唯一规则源（情景识别没有可命中的规则就不必扫）。
-        val hasRules = recognition.rules.any { rule ->
-            rule.enabled && rule.isValid &&
-                hunoia.luno.config.model.RecognitionSource.Scene in rule.sources
-        }
+        val hasRules =
+            recognition.rules.any { rule ->
+                rule.enabled && rule.isValid &&
+                    hunoia.luno.config.model.RecognitionSource.Scene in rule.sources
+            }
         // 「读不读这个来源」是规则侧的开关；结果胶囊没有自己的开关（它只是结果的呈现面）。
         return hunoia.luno.runtime.scene.SceneScanContext(
-            enabled = state.initialSettings.gestureEnabled &&
+            enabled =
+            state.initialSettings.gestureEnabled &&
                 floatBall.enabled &&
                 recognition.sceneEnabled,
             locked = locked,
@@ -251,90 +268,97 @@ class GestureCoordinator(
      * 识别区手势运行时：复用 architecture §2.3 内核触摸流（需 Shizuku），不消费触摸。
      * 识别、起点保护、区命中都在运行时空；命中后仍走 `ActionRequest → Dispatcher`。
      */
-    private val globalGestureRuntime = GlobalGestureRuntime(
-        config = { globalGestureConfig },
-        shouldIgnoreStart = { x, y ->
-            val service = hunoia.luno.service.SideGestureService.current
-            // Luno 自己的界面不参与全屏手势：识屏层/幽灵卡在屏、面板在屏、
-            // 前台是自家 Activity，或触点落在自家窗口（浮球/面板）上。
-            service == null ||
-                service.isScreenPickVisible() ||
-                service.isScreenPickPortalVisible() ||
-                openPanels.hasOpenPanels ||
-                service.isOwnUiForeground() ||
-                service.isOwnWindowAt(x, y)
-        },
-        zoneVisible = { zoneId ->
-            shouldShowSurface(
-                zoneId,
-                runtimeSettingsStore.snapshot().initialSettings,
-                RuntimeStateHub.current(),
-            )
-        },
-        wantsPreCapture = ::zoneWantsScreenPickCapture,
-        onTakeover = ::beginTouchTakeover,
-        onTakeoverEnd = { sessionId -> endTouchTakeover(sessionId) },
-        onFire = { hit ->
-            val touch = hit.anchor.x.roundToInt() to hit.anchor.y.roundToInt()
-            val context = hunoia.luno.core.domain.TriggerContext(
-                position = touch,
-                sessionId = hit.sessionId,
-            )
-            if (hit.action.typeId == SCREEN_PICK_TYPE_ID) {
-                // 预捕获必须在点火瞬间取：之后应用自己的长按菜单会污染快照。
-                hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry.offer(
-                    hit.sessionId,
-                    screenTextPreCapture.peek(),
+    private val globalGestureRuntime =
+        GlobalGestureRuntime(
+            config = { globalGestureConfig },
+            shouldIgnoreStart = { x, y ->
+                val service = hunoia.luno.service.SideGestureService.current
+                // Luno 自己的界面不参与全屏手势：识屏层/幽灵卡在屏、面板在屏、
+                // 前台是自家 Activity，或触点落在自家窗口（浮球/面板）上。
+                service == null ||
+                    service.isScreenPickVisible() ||
+                    service.isScreenPickPortalVisible() ||
+                    openPanels.hasOpenPanels ||
+                    service.isOwnUiForeground() ||
+                    service.isOwnWindowAt(x, y)
+            },
+            zoneVisible = { zoneId ->
+                shouldShowSurface(
+                    zoneId,
+                    runtimeSettingsStore.snapshot().initialSettings,
+                    RuntimeStateHub.current(),
                 )
-            }
-            val call = hunoia.luno.execute.ExecuteCall(
-                request = hunoia.luno.core.domain.ActionRequest(
-                    stored = hit.action.withoutVariantKey(),
-                    origin = hunoia.luno.core.domain.DispatchOrigin.GESTURE,
-                    idempotencyKey = "global:${hit.sessionId}",
-                    triggerContext = context,
-                ),
-                touchPosition = touch,
-            )
-            if (hit.trigger.consumeTouch) {
-                // 接管会话：识屏层/面板等覆盖层 z 在源应用之上，必须等注入完成再挂
-                // （architecture §7.4「先注入、后挂盾」）。
-                //
-                // 等待有上限（[TAKEOVER_INJECT_WAIT_MS]）：注入被取消 / 卡在 binder 上时不能
-                // 把动作一起拖死——那会表现成「长按完全没反应」，比晚挂几十毫秒糟得多。
-                host.coroutineScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
-                    awaitTakeoverInject(hit.sessionId)
+            },
+            wantsPreCapture = ::zoneWantsScreenPickCapture,
+            onTakeover = ::beginTouchTakeover,
+            onTakeoverEnd = { sessionId -> endTouchTakeover(sessionId) },
+            onFire = { hit ->
+                val touch = hit.anchor.x.roundToInt() to hit.anchor.y.roundToInt()
+                val context =
+                    hunoia.luno.core.domain.TriggerContext(
+                        position = touch,
+                        sessionId = hit.sessionId,
+                    )
+                if (hit.action.typeId == SCREEN_PICK_TYPE_ID) {
+                    // 预捕获必须在点火瞬间取：之后应用自己的长按菜单会污染快照。
+                    hunoia.luno.runtime.overlay.text.ScreenPickSessionRegistry.offer(
+                        hit.sessionId,
+                        screenTextPreCapture.peek(),
+                    )
+                }
+                val call =
+                    hunoia.luno.execute.ExecuteCall(
+                        request =
+                        hunoia.luno.core.domain.ActionRequest(
+                            stored = hit.action.withoutVariantKey(),
+                            origin = hunoia.luno.core.domain.DispatchOrigin.GESTURE,
+                            idempotencyKey = "global:${hit.sessionId}",
+                            triggerContext = context,
+                        ),
+                        touchPosition = touch,
+                    )
+                if (hit.trigger.consumeTouch) {
+                    // 接管会话：识屏层/面板等覆盖层 z 在源应用之上，必须等注入完成再挂
+                    // （architecture §7.4「先注入、后挂盾」）。
+                    //
+                    // 等待有上限（[TAKEOVER_INJECT_WAIT_MS]）：注入被取消 / 卡在 binder 上时不能
+                    // 把动作一起拖死——那会表现成「长按完全没反应」，比晚挂几十毫秒糟得多。
+                    host.coroutineScope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                        awaitTakeoverInject(hit.sessionId)
+                        actionDispatcher.submit(call)
+                    }
+                } else {
                     actionDispatcher.submit(call)
                 }
-            } else {
-                actionDispatcher.submit(call)
-            }
-            // 识屏幽灵卡要继续跟随手指；其余动作点火即结束。
-            hit.action.typeId == SCREEN_PICK_TYPE_ID
-        },
-        onDrag = { x, y ->
-            hunoia.luno.service.SideGestureService.current?.moveScreenPickPortal(x, y)
-        },
-        onRelease = { x, y ->
-            hunoia.luno.service.SideGestureService.current?.releaseScreenPickPortal(x, y)
-        },
-        onPreCapture = { x, y, _ -> screenTextPreCapture.start(x, y) },
-        onPreCaptureCancel = { screenTextPreCapture.cancel() },
-        onVibrate = { trigger ->
-            if (trigger.vibrate) {
-                hunoia.luno.bridge.vibration.appContext?.let { ctx ->
-                    hunoia.luno.bridge.vibration.vibrate(ctx)
+                // 识屏幽灵卡要继续跟随手指；其余动作点火即结束。
+                hit.action.typeId == SCREEN_PICK_TYPE_ID
+            },
+            onDrag = { x, y ->
+                hunoia.luno.service.SideGestureService.current
+                    ?.moveScreenPickPortal(x, y)
+            },
+            onRelease = { x, y ->
+                hunoia.luno.service.SideGestureService.current
+                    ?.releaseScreenPickPortal(x, y)
+            },
+            onPreCapture = { x, y, _ -> screenTextPreCapture.start(x, y) },
+            onPreCaptureCancel = { screenTextPreCapture.cancel() },
+            onVibrate = { trigger ->
+                if (trigger.vibrate) {
+                    hunoia.luno.bridge.vibration.appContext?.let { ctx ->
+                        hunoia.luno.bridge.vibration
+                            .vibrate(ctx)
+                    }
                 }
-            }
-        },
-    )
+            },
+        )
 
     /** 该区是否有任何触发直接绑定识屏动作（只有这类区需要按下时预捕获）。 */
-    private fun zoneWantsScreenPickCapture(zone: hunoia.luno.config.model.GlobalGestureZone): Boolean =
-        zone.triggers.any { trigger ->
-            trigger.action?.typeId == SCREEN_PICK_TYPE_ID ||
-                trigger.directionActions.actions.values.any { it.typeId == SCREEN_PICK_TYPE_ID }
-        }
+    private fun zoneWantsScreenPickCapture(zone: hunoia.luno.config.model.GlobalGestureZone): Boolean = zone.triggers.any { trigger ->
+        trigger.action?.typeId == SCREEN_PICK_TYPE_ID ||
+            trigger.directionActions.actions.values
+                .any { it.typeId == SCREEN_PICK_TYPE_ID }
+    }
 
     /**
      * 触发开了 `consumeTouch` 时点火：打断源应用手势 + 挂盾（architecture §7.4「触发接管触摸」）。
@@ -353,7 +377,11 @@ class GestureCoordinator(
      * 返回值语义是「是否需要在会话结束时收口」，不是「是否完全成功」：只要盾挂上了就必须
      * 返回 true，否则会话结束时不会撤盾，屏幕会被一块透明窗口永久吸掉触摸。
      */
-    private fun beginTouchTakeover(x: Int, y: Int, sessionId: String): Boolean {
+    private fun beginTouchTakeover(
+        x: Int,
+        y: Int,
+        sessionId: String,
+    ): Boolean {
         // 上一条接管的会话若还挂着（它的抬手没到、或动作面板吃掉了抬手），必须先收口：
         // 直接 return 会让新会话既不注入也不注册信号，却让调用方记成「已接管」，
         // 抬手时又因会话号不匹配而撤不掉盾——盾留在屏上就是「整个屏幕点不动」。
@@ -373,20 +401,21 @@ class GestureCoordinator(
         host.coroutineScope.launch(kotlinx.coroutines.Dispatchers.Main) {
             try {
                 // 顺序用纯函数钉住（§7.4「先注入、后挂盾」，门禁 TouchInterruptionSequenceTest）。
-                val result = hunoia.luno.shizuku.TouchTakeoverOrder.run(
-                    inject = {
-                        takeoverInjection(
-                            sessionId = sessionId,
-                            token = token,
-                            pressX = x,
-                            pressY = y,
-                            displayId = displayId,
-                        )
-                    },
-                    attachShield = {
-                        if (takeoverGuard(sessionId, token)) touchShield.show()
-                    },
-                )
+                val result =
+                    hunoia.luno.shizuku.TouchTakeoverOrder.run(
+                        inject = {
+                            takeoverInjection(
+                                sessionId = sessionId,
+                                token = token,
+                                pressX = x,
+                                pressY = y,
+                                displayId = displayId,
+                            )
+                        },
+                        attachShield = {
+                            if (takeoverGuard(sessionId, token)) touchShield.show()
+                        },
+                    )
                 Log.i(
                     LOG_TAG,
                     "takeover done session=$sessionId result=$result shield=${touchShield.isShown}",
@@ -425,12 +454,13 @@ class GestureCoordinator(
         runCatching {
             val before = runCatching { takeoverPlanAt(pressX, pressY) }.getOrNull()
             // 阶段 1：按下点（关掉盖住它的菜单/弹窗）。
-            val closeMenu = hunoia.luno.shizuku.ShizukuMotionInjector.interruptTouch(
-                x = pressX,
-                y = pressY,
-                displayId = displayId,
-                isCurrent = { takeoverGuard(sessionId, token) },
-            )
+            val closeMenu =
+                hunoia.luno.shizuku.ShizukuMotionInjector.interruptTouch(
+                    x = pressX,
+                    y = pressY,
+                    displayId = displayId,
+                    isCurrent = { takeoverGuard(sessionId, token) },
+                )
             // 阶段 2 的落点：优先用阶段 1 之后重取的快照（菜单可能已经退出窗口树）。
             val after = runCatching { takeoverPlanAt(pressX, pressY) }.getOrNull() ?: before
             val appWindow = after?.appWindow ?: before?.appWindow
@@ -444,11 +474,12 @@ class GestureCoordinator(
                 return@runCatching closeMenu
             }
             val clear = after?.safe ?: before?.safe
-            val point = clear ?: hunoia.luno.gesture.touchsource.takeoverFallbackPoint(
-                pressX = pressX,
-                pressY = pressY,
-                appWindow = appWindow,
-            )
+            val point =
+                clear ?: hunoia.luno.gesture.touchsource.takeoverFallbackPoint(
+                    pressX = pressX,
+                    pressY = pressY,
+                    appWindow = appWindow,
+                )
             if (point == null) {
                 Log.i(
                     LOG_TAG,
@@ -458,12 +489,13 @@ class GestureCoordinator(
                 return@runCatching closeMenu
             }
             // 阶段 2：取消真实流。
-            val cancelReal = hunoia.luno.shizuku.ShizukuMotionInjector.interruptTouch(
-                x = point.first,
-                y = point.second,
-                displayId = displayId,
-                isCurrent = { takeoverGuard(sessionId, token) },
-            )
+            val cancelReal =
+                hunoia.luno.shizuku.ShizukuMotionInjector.interruptTouch(
+                    x = point.first,
+                    y = point.second,
+                    displayId = displayId,
+                    isCurrent = { takeoverGuard(sessionId, token) },
+                )
             Log.i(
                 LOG_TAG,
                 "takeover inject closeMenu=$closeMenu cancelReal=$cancelReal " +
@@ -484,20 +516,25 @@ class GestureCoordinator(
      * 只读系统事实（`flagRetrieveInteractiveWindows` 已在服务配置里开），不改任何状态：
      * 选点逻辑本身在 [planTakeover]，是纯几何、可在 JVM 单测里固定。
      */
-    private fun takeoverPlanAt(pressX: Int, pressY: Int): TakeoverPlan? = runCatching {
+    private fun takeoverPlanAt(
+        pressX: Int,
+        pressY: Int,
+    ): TakeoverPlan? = runCatching {
         val bounds = Rect()
-        val boxes = host.accessibilityService.windows.mapNotNull { window ->
-            window.getBoundsInScreen(bounds)
-            WindowBox(
-                id = window.id,
-                layer = window.layer,
-                type = window.type,
-                left = bounds.left,
-                top = bounds.top,
-                right = bounds.right,
-                bottom = bounds.bottom,
-            )
-        }.filter { it.width > 0 && it.height > 0 }
+        val boxes =
+            host.accessibilityService.windows
+                .mapNotNull { window ->
+                    window.getBoundsInScreen(bounds)
+                    WindowBox(
+                        id = window.id,
+                        layer = window.layer,
+                        type = window.type,
+                        left = bounds.left,
+                        top = bounds.top,
+                        right = bounds.right,
+                        bottom = bounds.bottom,
+                    )
+                }.filter { it.width > 0 && it.height > 0 }
         planTakeover(pressX, pressY, boxes)
     }.getOrNull()
 
@@ -535,13 +572,16 @@ class GestureCoordinator(
     }
 
     @Suppress("DEPRECATION")
-    private fun currentDisplayId(): Int =
-        runCatching {
-            host.context.getSystemService(android.view.WindowManager::class.java)
-                .defaultDisplay.displayId
-        }.getOrDefault(0)
+    private fun currentDisplayId(): Int = runCatching {
+        host.context
+            .getSystemService(android.view.WindowManager::class.java)
+            .defaultDisplay.displayId
+    }.getOrDefault(0)
+
     /** 自家面板（搜索/网格/动作面板）在屏计数：面板上的按下不能当全屏手势。 */
-    private val openPanels = hunoia.luno.runtime.overlay.OpenPanelCounter()
+    private val openPanels =
+        hunoia.luno.runtime.overlay
+            .OpenPanelCounter()
 
     private var refreshJob: Job? = null
 
@@ -570,42 +610,45 @@ class GestureCoordinator(
 
     private val scopeJobs = mutableListOf<Job>()
 
-    private val broadcastObserver = BroadcastObserver(
-        context = host.context,
-        onScreenOff = {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "screen off")
-            environmentTracker.isNowInLockScreenPage = true
-            environmentTracker.isScreenOff = true
-            // 锁屏收口：无障碍 overlay 会盖在 keyguard 上。动作面板的内容画在主 a11y overlay
-            // （MainOverlayController）里，只 closeImmediately 面板窗不够 —— 必须同时取消会话
-            // 并把主窗收回 1x1。解锁不自动恢复，需用户重新触发。
-            closeTransientSurfaces()
-            hunoia.luno.service.SideGestureService.current?.closeOverlaysForLock()
-            host.runtimePanelOverlay.closeImmediately()
-            touchInputSuspendedByScreenOff = true
-            // 惰性创建过的才停；没建过就不为息屏专门建一个再停。
-            shizukuTouchInputRef?.stop()
-            refreshGestureButtons()
-        },
-        onScreenOn = {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "screen on")
-            environmentTracker.isScreenOff = false
-            touchInputSuspendedByScreenOff = false
-            syncTouchInputSources()
-            refreshGestureButtons()
-        },
-        onUserPresent = {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "user present")
-            environmentTracker.isNowInLockScreenPage = false
-            refreshGestureButtons()
-        }
-    )
+    private val broadcastObserver =
+        BroadcastObserver(
+            context = host.context,
+            onScreenOff = {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "screen off")
+                environmentTracker.isNowInLockScreenPage = true
+                environmentTracker.isScreenOff = true
+                // 锁屏收口：无障碍 overlay 会盖在 keyguard 上。动作面板的内容画在主 a11y overlay
+                // （MainOverlayController）里，只 closeImmediately 面板窗不够 —— 必须同时取消会话
+                // 并把主窗收回 1x1。解锁不自动恢复，需用户重新触发。
+                closeTransientSurfaces()
+                hunoia.luno.service.SideGestureService.current
+                    ?.closeOverlaysForLock()
+                host.runtimePanelOverlay.closeImmediately()
+                touchInputSuspendedByScreenOff = true
+                // 惰性创建过的才停；没建过就不为息屏专门建一个再停。
+                shizukuTouchInputRef?.stop()
+                refreshGestureButtons()
+            },
+            onScreenOn = {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "screen on")
+                environmentTracker.isScreenOff = false
+                touchInputSuspendedByScreenOff = false
+                syncTouchInputSources()
+                refreshGestureButtons()
+            },
+            onUserPresent = {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "user present")
+                environmentTracker.isNowInLockScreenPage = false
+                refreshGestureButtons()
+            },
+        )
 
-    private val buttonHideRuntime = ButtonHideRuntime(
-        scope = host.coroutineScope,
-        // 显式动作路径不吃 a11y 事件的 100ms 防抖。
-        onStateChanged = { refreshGestureButtons(delayMs = 0L) },
-    )
+    private val buttonHideRuntime =
+        ButtonHideRuntime(
+            scope = host.coroutineScope,
+            // 显式动作路径不吃 a11y 事件的 100ms 防抖。
+            onStateChanged = { refreshGestureButtons(delayMs = 0L) },
+        )
 
     /** 启动能力库的默认实现（`:capability:launch`）：解冻与小窗设置由这里注入。 */
     private val appLauncher: hunoia.luno.core.domain.AppLauncher =
@@ -619,36 +662,42 @@ class GestureCoordinator(
             },
         )
 
-    private val previousAppTracker = PreviousAppTracker(
-        context = host.context,
-        packageManager = host.context.packageManager,
-        scope = host.coroutineScope,
-        // 走统一启动口：历史里已带上前台实例的 userId，Shizuku 直达分身，
-        // 不再被 MIUI XSpace 拦成「主应用 / 分身」选择器。
-        launchPackage = { app ->
-            appLauncher.launch(
-                hunoia.luno.core.domain.LaunchSpec(
-                    packageName = app.packageName,
-                    userId = app.userId,
-                ),
-            )
-        },
-        // a11y 只给包名：成为前台时解析一次实际实例（仅分身包会查任务栈）。
-        resolveUserId = { packageName ->
-            hunoia.luno.quickaccess.launch.Launcher
-                .currentUserIdForPackage(host.context, packageName)
-        },
-        rootInActiveWindowPackageName = { host.accessibilityService.rootInActiveWindow?.packageName?.toString() },
-        ownPackageName = host.context.packageName,
-    )
+    private val previousAppTracker =
+        PreviousAppTracker(
+            context = host.context,
+            packageManager = host.context.packageManager,
+            scope = host.coroutineScope,
+            // 走统一启动口：历史里已带上前台实例的 userId，Shizuku 直达分身，
+            // 不再被 MIUI XSpace 拦成「主应用 / 分身」选择器。
+            launchPackage = { app ->
+                appLauncher.launch(
+                    hunoia.luno.core.domain.LaunchSpec(
+                        packageName = app.packageName,
+                        userId = app.userId,
+                    ),
+                )
+            },
+            // a11y 只给包名：成为前台时解析一次实际实例（仅分身包会查任务栈）。
+            resolveUserId = { packageName ->
+                hunoia.luno.quickaccess.launch.Launcher
+                    .currentUserIdForPackage(host.context, packageName)
+            },
+            rootInActiveWindowPackageName = {
+                host.accessibilityService.rootInActiveWindow
+                    ?.packageName
+                    ?.toString()
+            },
+            ownPackageName = host.context.packageName,
+        )
 
     // 最近应用黑名单变更时立即修剪历史并重算 RecentAppsHub，改设置当下生效。
-    private val recentAppsBlocklistObserver = host.coroutineScope.launch {
-        runtimeSettingsStore.state
-            .map { it.actionSettings.recentAppsBlocklist.toSet() }
-            .distinctUntilChanged()
-            .collect { previousAppTracker.onBlocklistChanged(it) }
-    }
+    private val recentAppsBlocklistObserver =
+        host.coroutineScope.launch {
+            runtimeSettingsStore.state
+                .map { it.actionSettings.recentAppsBlocklist.toSet() }
+                .distinctUntilChanged()
+                .collect { previousAppTracker.onBlocklistChanged(it) }
+        }
 
     private val executeEnvironment: hunoia.luno.execute.ExecuteEnvironment = LunoExecuteEnvironment(host)
     private val executeMessages = LunoExecuteMessages(host.context)
@@ -658,40 +707,53 @@ class GestureCoordinator(
      * 启动 / 跳页 / 分享 / OCR 等与直派发上下文一致的转发在 [SurfaceHostBridge]；
      * 这里只覆写本上下文的差异面（面板存在性、音量刮擦、指针、触钮与球的显隐、切回上个应用）。
      */
-    private val executeSurfaces = object : SurfaceHostBridge(host.context, { appLauncher }) {
-        override fun gridPanelExists(panelId: String): Boolean =
-            hunoia.luno.config.model.singlePanelWidgetId(panelId) != null ||
-                runtimeSettingsStore.snapshot().actionSettings.actionGridPanels.panelById(panelId) != null
+    private val executeSurfaces =
+        object : SurfaceHostBridge(host.context, { appLauncher }) {
+            override fun gridPanelExists(panelId: String): Boolean = hunoia.luno.config.model
+                .singlePanelWidgetId(panelId) != null ||
+                runtimeSettingsStore
+                    .snapshot()
+                    .actionSettings.actionGridPanels
+                    .panelById(panelId) != null
 
-        override fun showVolumeScrub(stepThresholdDp: Int?): Boolean = volumeScrubRuntime.show(
-            hunoia.luno.config.model.VolumeScrubConfig(
-                stepThresholdDp = runtimeSettingsStore.snapshot().actionSettings.gestureTools
-                    .volumeScrubStepThresholdDp,
-            ),
-        )
-
-        override fun showPointer(): Boolean = pointerRuntime.show()
-
-        override fun hideGestureButton(buttonId: String, delayMs: Long) {
-            buttonHideRuntime.hideTemporarily(listOf(buttonId), delayMs)
-        }
-
-        override suspend fun previousApp() {
-            previousAppTracker.previousApp()
-        }
-
-        override fun hideTriggerButton(buttonId: String) {
-            buttonHideRuntime.hideTemporarily(
-                listOf(buttonId),
-                runtimeSettingsStore.snapshot().actionSettings.gestureTools.triggerButtonHideMs,
+            override fun showVolumeScrub(stepThresholdDp: Int?): Boolean = volumeScrubRuntime.show(
+                hunoia.luno.config.model.VolumeScrubConfig(
+                    stepThresholdDp =
+                    runtimeSettingsStore
+                        .snapshot()
+                        .actionSettings.gestureTools
+                        .volumeScrubStepThresholdDp,
+                ),
             )
-        }
 
-        override fun toggleFloatBallHide() {
-            // 球未运行（命令未注册）时静默：显隐动作对不可用的 Surface 无失败语义。
-            hunoia.luno.runtime.floatball.FloatBallCommand.toggleScreenHide?.invoke()
+            override fun showPointer(): Boolean = pointerRuntime.show()
+
+            override fun hideGestureButton(
+                buttonId: String,
+                delayMs: Long,
+            ) {
+                buttonHideRuntime.hideTemporarily(listOf(buttonId), delayMs)
+            }
+
+            override suspend fun previousApp() {
+                previousAppTracker.previousApp()
+            }
+
+            override fun hideTriggerButton(buttonId: String) {
+                buttonHideRuntime.hideTemporarily(
+                    listOf(buttonId),
+                    runtimeSettingsStore
+                        .snapshot()
+                        .actionSettings.gestureTools.triggerButtonHideMs,
+                )
+            }
+
+            override fun toggleFloatBallHide() {
+                // 球未运行（命令未注册）时静默：显隐动作对不可用的 Surface 无失败语义。
+                hunoia.luno.runtime.floatball.FloatBallCommand.toggleScreenHide
+                    ?.invoke()
+            }
         }
-    }
 
     /**
      * 执行口实例。`by lazy`：嵌套规则运行器（runRule）要回指分发口，
@@ -706,27 +768,41 @@ class GestureCoordinator(
             factory = hunoia.luno.actions.LunoActionFactory,
             scope = host.coroutineScope,
             libraryEntry = { entryId ->
-                runtimeSettingsStore.snapshot().actionLibrarySettings.entries
-                    .find { it.id == entryId }?.storedAction
+                runtimeSettingsStore
+                    .snapshot()
+                    .actionLibrarySettings.entries
+                    .find { it.id == entryId }
+                    ?.storedAction
             },
-            executors = listOf(
-                hunoia.luno.action.executor.AppExecutors(),
+            executors =
+            listOf(
+                hunoia.luno.action.executor
+                    .AppExecutors(),
                 hunoia.luno.action.executor.IntentExecutors(
-                    hunoia.luno.action.controller.IntentController(host.context.applicationContext),
+                    hunoia.luno.action.controller
+                        .IntentController(host.context.applicationContext),
                 ),
                 hunoia.luno.action.executor.SystemExecutors(
-                    hunoia.luno.action.controller.AudioController(host.context.applicationContext),
-                    hunoia.luno.action.controller.ClipboardController(host.context.applicationContext),
+                    hunoia.luno.action.controller
+                        .AudioController(host.context.applicationContext),
+                    hunoia.luno.action.controller
+                        .ClipboardController(host.context.applicationContext),
                 ),
                 hunoia.luno.action.executor.AccessibilityExecutors(
-                    hunoia.luno.action.controller.AccessibilityController(host.accessibilityService),
+                    hunoia.luno.action.controller
+                        .AccessibilityController(host.accessibilityService),
                 ),
-                hunoia.luno.action.executor.ShellExecutor(),
-                hunoia.luno.action.executor.MiscActionExecutors(),
-                hunoia.luno.action.executor.AppControlExecutors(),
-                hunoia.luno.action.executor.InternalExecutors(),
+                hunoia.luno.action.executor
+                    .ShellExecutor(),
+                hunoia.luno.action.executor
+                    .MiscActionExecutors(),
+                hunoia.luno.action.executor
+                    .AppControlExecutors(),
+                hunoia.luno.action.executor
+                    .InternalExecutors(),
             ),
-            capabilityGate = hunoia.luno.action.capability.CapabilityGate(
+            capabilityGate =
+            hunoia.luno.action.capability.CapabilityGate(
                 isAccessibilityAvailable = {
                     runCatching {
                         host.context.isAccessibilitySettingsOn(hunoia.luno.service.SideGestureService::class.java)
@@ -737,51 +813,56 @@ class GestureCoordinator(
         )
     }
 
-    private val buttonRefreshCoordinator = ButtonRefreshCoordinator(
-        runtimeSettingsStore = runtimeSettingsStore,
-        buttonWindowController = buttonWindowController,
-        onVisibilityTrigger = { profile, enter, action ->
-            dispatchVisibilityTrigger(profile, enter, action)
-        },
-    )
+    private val buttonRefreshCoordinator =
+        ButtonRefreshCoordinator(
+            runtimeSettingsStore = runtimeSettingsStore,
+            buttonWindowController = buttonWindowController,
+            onVisibilityTrigger = { profile, enter, action ->
+                dispatchVisibilityTrigger(profile, enter, action)
+            },
+        )
 
     /** 触钮 Surface：软隐藏只改输入位，恢复按真实显隐策略重算，长态统一 release。 */
-    private val buttonSurfaceHandle = object : hunoia.luno.runtime.surface.SurfaceHandle {
-        override val surfaceId: String = "gesture-buttons"
-        override val surfaceKind: hunoia.luno.runtime.surface.SurfaceKind =
-            hunoia.luno.runtime.surface.SurfaceKind.BUTTON
+    private val buttonSurfaceHandle =
+        object : hunoia.luno.runtime.surface.SurfaceHandle {
+            override val surfaceId: String = "gesture-buttons"
+            override val surfaceKind: hunoia.luno.runtime.surface.SurfaceKind =
+                hunoia.luno.runtime.surface.SurfaceKind.BUTTON
 
-        override fun softHide() {
-            buttonWindowController.setSoftHidden(true)
+            override fun softHide() {
+                buttonWindowController.setSoftHidden(true)
+            }
+
+            override fun restore() {
+                buttonWindowController.setSoftHidden(false)
+                buttonRefreshCoordinator.refresh(buildRuntimeState())
+            }
+
+            override fun detach() {
+                hunoia.luno.runtime.surface.SurfaceController
+                    .unregister(surfaceId)
+                buttonWindowController.release()
+            }
         }
 
-        override fun restore() {
-            buttonWindowController.setSoftHidden(false)
-            buttonRefreshCoordinator.refresh(buildRuntimeState())
-        }
+    private val volumeScrubRuntime =
+        VolumeScrubRuntime(
+            context = host.context,
+            onStateChanged = { refreshGestureButtons() },
+        )
 
-        override fun detach() {
-            hunoia.luno.runtime.surface.SurfaceController.unregister(surfaceId)
-            buttonWindowController.release()
-        }
-    }
+    private val pointerRuntime =
+        PointerRuntime(
+            host = host,
+            scope = host.coroutineScope,
+            gestureSettingsProvider = { runtimeSettingsStore.snapshot().gestureSettings },
+            onStateChanged = { refreshGestureButtons() },
+        )
 
-
-    private val volumeScrubRuntime = VolumeScrubRuntime(
-        context = host.context,
-        onStateChanged = { refreshGestureButtons() },
-    )
-
-    private val pointerRuntime = PointerRuntime(
-        host = host,
-        scope = host.coroutineScope,
-        gestureSettingsProvider = { runtimeSettingsStore.snapshot().gestureSettings },
-        onStateChanged = { refreshGestureButtons() },
-    )
-
-    private val recentsPickerRuntime = RecentsPickerRuntime(
-        onStateChanged = { refreshGestureButtons() },
-    )
+    private val recentsPickerRuntime =
+        RecentsPickerRuntime(
+            onStateChanged = { refreshGestureButtons() },
+        )
 
     private var started = false
 
@@ -820,29 +901,34 @@ class GestureCoordinator(
     private var gesturePipelineRef: hunoia.luno.runtime.gesturepanel.GestureSessionPipeline? = null
 
     private val gesturePipeline: hunoia.luno.runtime.gesturepanel.GestureSessionPipeline
-        get() = gesturePipelineRef ?: hunoia.luno.runtime.gesturepanel.GestureSessionPipeline(
-            host.coroutineScope,
-            callbacks,
-        ).also { gesturePipelineRef = it }
+        get() =
+            gesturePipelineRef ?: hunoia.luno.runtime.gesturepanel
+                .GestureSessionPipeline(
+                    host.coroutineScope,
+                    callbacks,
+                ).also { gesturePipelineRef = it }
 
     /** 触钮的唯一触摸路径：无障碍按钮窗投递的 `MotionEvent`。 */
     private var motionEventInputRef: hunoia.luno.gesture.touchsource.MotionEventInputSource? = null
 
     private val motionEventInput: hunoia.luno.gesture.touchsource.MotionEventInputSource
-        get() = motionEventInputRef ?: hunoia.luno.gesture.touchsource.MotionEventInputSource(
-            pipeline = gesturePipeline,
-            onButtonDown = { buttonId, x, y ->
-                hunoia.luno.runtime.floatball.alert.AlertMoments.playTouch(
-                    host.context,
-                    buttonId,
-                    x,
-                    y,
-                )
-            },
-            onButtonMove = { x, y ->
-                hunoia.luno.runtime.floatball.alert.AlertMoments.moveTouch(x, y)
-            },
-        ).also { motionEventInputRef = it }
+        get() =
+            motionEventInputRef ?: hunoia.luno.gesture.touchsource
+                .MotionEventInputSource(
+                    pipeline = gesturePipeline,
+                    onButtonDown = { buttonId, x, y ->
+                        hunoia.luno.runtime.floatball.alert.AlertMoments.playTouch(
+                            host.context,
+                            buttonId,
+                            x,
+                            y,
+                        )
+                    },
+                    onButtonMove = { x, y ->
+                        hunoia.luno.runtime.floatball.alert.AlertMoments
+                            .moveTouch(x, y)
+                    },
+                ).also { motionEventInputRef = it }
 
     private var shizukuTouchInputRef: hunoia.luno.gesture.touchsource.ShizukuTouchInputSource? = null
 
@@ -851,25 +937,28 @@ class GestureCoordinator(
      * 宿主就是无障碍服务本身：手势管线与面板都依赖无障碍窗口。
      */
     private val shizukuTouchInput: hunoia.luno.gesture.touchsource.ShizukuTouchInputSource
-        get() = shizukuTouchInputRef ?: hunoia.luno.gesture.touchsource.ShizukuTouchInputSource(
-            context = host.context,
-            scope = host.coroutineScope,
-        ).also { shizukuTouchInputRef = it }
+        get() =
+            shizukuTouchInputRef ?: hunoia.luno.gesture.touchsource
+                .ShizukuTouchInputSource(
+                    context = host.context,
+                    scope = host.coroutineScope,
+                ).also { shizukuTouchInputRef = it }
 
     /** 把配置快照推给管线；按钮/手势参数变化会重建识别状态，此时旧会话作废。 */
     private fun syncGesturePipeline() {
         val state = runtimeSettingsStore.snapshot()
-        val recreated = gesturePipeline.update(
-            hunoia.luno.runtime.gesturepanel.GesturePipelineSettings(
-                buttons = state.gestureButtons,
-                actionPanels = state.actionSettings.actionPanels.panels,
-                advancedSettings = state.advancedSettings,
-                gestureSettings = state.gestureSettings,
-                subGestureSettings = state.subGestureSettings,
-                actionPanelStyle = state.actionSettings.actionPanelStyle,
-                gestureTools = state.actionSettings.gestureTools,
-            ),
-        )
+        val recreated =
+            gesturePipeline.update(
+                hunoia.luno.runtime.gesturepanel.GesturePipelineSettings(
+                    buttons = state.gestureButtons,
+                    actionPanels = state.actionSettings.actionPanels.panels,
+                    advancedSettings = state.advancedSettings,
+                    gestureSettings = state.gestureSettings,
+                    subGestureSettings = state.subGestureSettings,
+                    actionPanelStyle = state.actionSettings.actionPanelStyle,
+                    gestureTools = state.actionSettings.gestureTools,
+                ),
+            )
         if (recreated) motionEventInput.reset()
     }
 
@@ -885,7 +974,8 @@ class GestureCoordinator(
         shizukuTouchInput.globalFrameListener = listener@{ points, action ->
             globalGestureRuntime.onFrame(points, action)
         }
-        if (!touchInputSuspendedByScreenOff && gestureEnabled && globalGestureConfig.zones.any { zone ->
+        if (!touchInputSuspendedByScreenOff && gestureEnabled &&
+            globalGestureConfig.zones.any { zone ->
                 zone.enabled && zone.triggers.any { it.enabled && it.hasAnyAction }
             }
         ) {
@@ -896,130 +986,132 @@ class GestureCoordinator(
         }
     }
 
-    private val callbacks: GestureOverlayCallbacks = object : GestureOverlayCallbacks {
-        override fun onSubGestureModeChanged(
-            inSubGesture: Boolean,
-            center: Offset,
-            subGesture: hunoia.luno.config.model.SubGesture?,
-            releaseEntry: Boolean,
-        ) {
-            if (inSubGesture) {
-                transientOverlayController.attachSubGestureOverlay(center, subGesture, releaseEntry)
-                Events.post(PanelShownEvent())
-            } else {
-                transientOverlayController.detachSubGestureOverlay()
-                Events.post(PanelDismissedEvent())
-                // 面板项长按点火直接进子手势：那时面板视觉已收但交互窗还挂着，它是这段手势的
-                // 触摸源。子手势会话一结束必须把它拆掉（否则全屏不可见窗会一直挡在应用上），
-                // 并把面板路的 Shown 配平。取消 / 超时 / 出方向都经过这里。
-                if (actionPanelOverlayEventPosted) {
-                    actionPanelOverlayEventPosted = false
-                    transientOverlayController.detachActionPanelOverlay()
+    private val callbacks: GestureOverlayCallbacks =
+        object : GestureOverlayCallbacks {
+            override fun onSubGestureModeChanged(
+                inSubGesture: Boolean,
+                center: Offset,
+                subGesture: hunoia.luno.config.model.SubGesture?,
+                releaseEntry: Boolean,
+            ) {
+                if (inSubGesture) {
+                    transientOverlayController.attachSubGestureOverlay(center, subGesture, releaseEntry)
+                    Events.post(PanelShownEvent())
+                } else {
+                    transientOverlayController.detachSubGestureOverlay()
                     Events.post(PanelDismissedEvent())
-                }
-            }
-        }
-
-        override fun onSubGestureCenterChanged(center: Offset) {
-            transientOverlayController.updateSubGestureCenter(center)
-        }
-
-        override fun onVolumeScrubOverlayRequested(config: hunoia.luno.config.model.VolumeScrubConfig) {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "volume scrub overlay requested")
-            volumeScrubRuntime.show(config)
-        }
-
-        override fun onRecentsPickerOverlayRequested(state: RecentsPickerState) {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "recents picker overlay requested")
-            recentsPickerRuntime.show(state)
-        }
-
-        override fun onRecentsPickerOverlayDismissed() {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "recents picker overlay dismissed")
-            recentsPickerRuntime.end()
-        }
-
-        override fun onPointerStart(settings: hunoia.luno.config.model.GestureSettings.Pointer): Boolean {
-            val started = pointerRuntime.beginBridge()
-            // 已在会话中（start=false）时不要收回宿主窗：光标还在画。
-            if (started) pointerCursorHosted = true
-            syncMainOverlayFullscreen()
-            return started
-        }
-
-        override fun onPointerShow(settings: hunoia.luno.config.model.GestureSettings.Pointer): Boolean {
-            return pointerRuntime.showBridge(settings)
-        }
-
-        override fun onPointerEnd() {
-            pointerRuntime.end()
-            pointerCursorHosted = false
-            syncMainOverlayFullscreen()
-        }
-
-        override fun onPointerActionAtPosition(x: Int, y: Int) {
-            pointerRuntime.performBridgeActionAt(x, y)
-            // 松手后点击由无障碍延迟派发，光标不必再留着，宿主窗可以收回。
-            pointerCursorHosted = false
-            syncMainOverlayFullscreen()
-        }
-
-        override fun onActionPanelOverlayChanged(show: Boolean) {
-            if (show) {
-                actionPanelDismissGeneration++
-                actionPanelOverlayEventPosted = true
-                transientOverlayController.attachActionPanelOverlay()
-                Events.post(PanelShownEvent())
-            } else {
-                actionPanelOverlayEventPosted = false
-                // 交互窗立即拆（不挡住底下），但面板本体还在 a11y overlay 里淡出 400ms；
-                // Dismissed 延到淡出结束再发，否则识屏截屏/悬浮球恢复会看到正在消失的面板。
-                transientOverlayController.detachActionPanelOverlay()
-                val generation = ++actionPanelDismissGeneration
-                host.coroutineScope.launch {
-                    delay(ACTION_PANEL_FADE_OUT_MS)
-                    if (generation == actionPanelDismissGeneration) {
+                    // 面板项长按点火直接进子手势：那时面板视觉已收但交互窗还挂着，它是这段手势的
+                    // 触摸源。子手势会话一结束必须把它拆掉（否则全屏不可见窗会一直挡在应用上），
+                    // 并把面板路的 Shown 配平。取消 / 超时 / 出方向都经过这里。
+                    if (actionPanelOverlayEventPosted) {
+                        actionPanelOverlayEventPosted = false
+                        transientOverlayController.detachActionPanelOverlay()
                         Events.post(PanelDismissedEvent())
                     }
                 }
             }
-        }
 
-        override fun onSwipeIndicatorVisibilityChanged(visible: Boolean) {
-            if (swipeIndicatorHosted == visible) return
-            swipeIndicatorHosted = visible
-            syncMainOverlayFullscreen()
-        }
+            override fun onSubGestureCenterChanged(center: Offset) {
+                transientOverlayController.updateSubGestureCenter(center)
+            }
 
-        override fun onActionPanelVisibilityChanged(visible: Boolean) {
-            if (BuildConfig.DEBUG) Log.i(LOG_TAG, "action panel visible=$visible")
-            actionPanelFullscreen = visible
-            syncMainOverlayFullscreen()
-            // 触钮直发动作面板时 needsPanelOverlay=false，交互窗不会发事件；用这里的
-            // visible 配对补上，保证识屏截图能看到「面板已真正退场」。
-            // false 回调本身已经延后 400ms（淡出结束），所以立即发 Dismissed 即可。
-            if (visible) {
-                if (!actionPanelOverlayEventPosted && !actionPanelVisibilityEventPosted) {
-                    actionPanelVisibilityEventPosted = true
+            override fun onVolumeScrubOverlayRequested(config: hunoia.luno.config.model.VolumeScrubConfig) {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "volume scrub overlay requested")
+                volumeScrubRuntime.show(config)
+            }
+
+            override fun onRecentsPickerOverlayRequested(state: RecentsPickerState) {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "recents picker overlay requested")
+                recentsPickerRuntime.show(state)
+            }
+
+            override fun onRecentsPickerOverlayDismissed() {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "recents picker overlay dismissed")
+                recentsPickerRuntime.end()
+            }
+
+            override fun onPointerStart(settings: hunoia.luno.config.model.GestureSettings.Pointer): Boolean {
+                val started = pointerRuntime.beginBridge()
+                // 已在会话中（start=false）时不要收回宿主窗：光标还在画。
+                if (started) pointerCursorHosted = true
+                syncMainOverlayFullscreen()
+                return started
+            }
+
+            override fun onPointerShow(settings: hunoia.luno.config.model.GestureSettings.Pointer): Boolean = pointerRuntime.showBridge(settings)
+
+            override fun onPointerEnd() {
+                pointerRuntime.end()
+                pointerCursorHosted = false
+                syncMainOverlayFullscreen()
+            }
+
+            override fun onPointerActionAtPosition(
+                x: Int,
+                y: Int,
+            ) {
+                pointerRuntime.performBridgeActionAt(x, y)
+                // 松手后点击由无障碍延迟派发，光标不必再留着，宿主窗可以收回。
+                pointerCursorHosted = false
+                syncMainOverlayFullscreen()
+            }
+
+            override fun onActionPanelOverlayChanged(show: Boolean) {
+                if (show) {
+                    actionPanelDismissGeneration++
+                    actionPanelOverlayEventPosted = true
+                    transientOverlayController.attachActionPanelOverlay()
                     Events.post(PanelShownEvent())
+                } else {
+                    actionPanelOverlayEventPosted = false
+                    // 交互窗立即拆（不挡住底下），但面板本体还在 a11y overlay 里淡出 400ms；
+                    // Dismissed 延到淡出结束再发，否则识屏截屏/悬浮球恢复会看到正在消失的面板。
+                    transientOverlayController.detachActionPanelOverlay()
+                    val generation = ++actionPanelDismissGeneration
+                    host.coroutineScope.launch {
+                        delay(ACTION_PANEL_FADE_OUT_MS)
+                        if (generation == actionPanelDismissGeneration) {
+                            Events.post(PanelDismissedEvent())
+                        }
+                    }
                 }
-            } else if (actionPanelVisibilityEventPosted) {
-                actionPanelVisibilityEventPosted = false
-                Events.post(PanelDismissedEvent())
+            }
+
+            override fun onSwipeIndicatorVisibilityChanged(visible: Boolean) {
+                if (swipeIndicatorHosted == visible) return
+                swipeIndicatorHosted = visible
+                syncMainOverlayFullscreen()
+            }
+
+            override fun onActionPanelVisibilityChanged(visible: Boolean) {
+                if (BuildConfig.DEBUG) Log.i(LOG_TAG, "action panel visible=$visible")
+                actionPanelFullscreen = visible
+                syncMainOverlayFullscreen()
+                // 触钮直发动作面板时 needsPanelOverlay=false，交互窗不会发事件；用这里的
+                // visible 配对补上，保证识屏截图能看到「面板已真正退场」。
+                // false 回调本身已经延后 400ms（淡出结束），所以立即发 Dismissed 即可。
+                if (visible) {
+                    if (!actionPanelOverlayEventPosted && !actionPanelVisibilityEventPosted) {
+                        actionPanelVisibilityEventPosted = true
+                        Events.post(PanelShownEvent())
+                    }
+                } else if (actionPanelVisibilityEventPosted) {
+                    actionPanelVisibilityEventPosted = false
+                    Events.post(PanelDismissedEvent())
+                }
+            }
+
+            override fun onAction(
+                action: hunoia.luno.core.domain.StoredAction,
+                sourceButton: GestureButton?,
+                touchPosition: Offset,
+                decision: hunoia.luno.gesture.GestureDecision.Trigger?,
+                launchAnchor: Offset,
+                foregroundHint: String?,
+            ) {
+                onGestureDecision(decision, action, sourceButton, touchPosition, launchAnchor, foregroundHint)
             }
         }
-
-        override fun onAction(
-            action: hunoia.luno.core.domain.StoredAction,
-            sourceButton: GestureButton?,
-            touchPosition: Offset,
-            decision: hunoia.luno.gesture.GestureDecision.Trigger?,
-            launchAnchor: Offset,
-            foregroundHint: String?,
-        ) {
-            onGestureDecision(decision, action, sourceButton, touchPosition, launchAnchor, foregroundHint)
-        }
-    }
 
     /**
      * 「需要看见底下真实屏幕」的动作前置：先把自家全屏面板收掉。
@@ -1085,28 +1177,32 @@ class GestureCoordinator(
         if (touchPosition.x.isFinite()) {
             val leftSide = touchPosition.x < DensityProvider.screenWidthPx / 2f
             if (sourceButton != null) {
-                hunoia.luno.runtime.floatball.FloatBallCommand.requestFollowHandSwap?.invoke(leftSide)
+                hunoia.luno.runtime.floatball.FloatBallCommand.requestFollowHandSwap
+                    ?.invoke(leftSide)
             } else if (decision != null) {
                 Events.post(TouchButtonSideEvent(leftSide = leftSide))
             }
         }
-        val touch = if (touchPosition.x.isFinite() && touchPosition.y.isFinite()) {
-            touchPosition.x.roundToInt() to touchPosition.y.roundToInt()
-        } else {
-            null
-        }
+        val touch =
+            if (touchPosition.x.isFinite() && touchPosition.y.isFinite()) {
+                touchPosition.x.roundToInt() to touchPosition.y.roundToInt()
+            } else {
+                null
+            }
         // 启动落点与「点击落点」分开传：面板/子手势可以把启动锚点换成面板打开时的触点，
         // 而 accessibility.tap 仍用真实手指位置。
-        val anchor = if (launchAnchor.x.isFinite() && launchAnchor.y.isFinite()) {
-            launchAnchor.x.roundToInt() to launchAnchor.y.roundToInt()
-        } else {
-            touch
-        }
+        val anchor =
+            if (launchAnchor.x.isFinite() && launchAnchor.y.isFinite()) {
+                launchAnchor.x.roundToInt() to launchAnchor.y.roundToInt()
+            } else {
+                touch
+            }
         // 只提交 ActionRequest；触发源专属状态（按钮/触点/手势类型）随调用传入，
         // 落定回执在这里发事件，执行口不碰事件总线。
         actionDispatcher.submit(
             hunoia.luno.execute.ExecuteCall(
-                request = hunoia.luno.core.domain.ActionRequest(
+                request =
+                hunoia.luno.core.domain.ActionRequest(
                     stored = action.withoutVariantKey(),
                     origin = hunoia.luno.core.domain.DispatchOrigin.GESTURE,
                     idempotencyKey = nextIntentKey("gesture:${sourceButton?.id ?: "surface"}"),
@@ -1139,7 +1235,8 @@ class GestureCoordinator(
     ) {
         actionDispatcher.submit(
             hunoia.luno.execute.ExecuteCall(
-                request = hunoia.luno.core.domain.ActionRequest(
+                request =
+                hunoia.luno.core.domain.ActionRequest(
                     stored = action.withoutVariantKey(),
                     origin = origin,
                     idempotencyKey = idempotencyKey ?: nextIntentKey("panel"),
@@ -1169,18 +1266,29 @@ class GestureCoordinator(
         if (panelId == null) {
             hunoia.luno.core.Events.post(
                 hunoia.luno.core.BallTapActionEvent(
-                    action, anchorX, anchorY, colorSpec, foregroundHint,
+                    action,
+                    anchorX,
+                    anchorY,
+                    colorSpec,
+                    foregroundHint,
                 ),
             )
             return
         }
         host.coroutineScope.launch {
             for (attempt in 1..BALL_PANEL_REVEAL_MAX_ATTEMPTS) {
-                val panels = runtimeSettingsStore.snapshot().actionSettings.actionPanels.panels
+                val panels =
+                    runtimeSettingsStore
+                        .snapshot()
+                        .actionSettings.actionPanels.panels
                 if (panels.any { it.id == panelId } || attempt == BALL_PANEL_REVEAL_MAX_ATTEMPTS) {
                     hunoia.luno.core.Events.post(
                         hunoia.luno.core.BallTapActionEvent(
-                            action, anchorX, anchorY, colorSpec, foregroundHint,
+                            action,
+                            anchorX,
+                            anchorY,
+                            colorSpec,
+                            foregroundHint,
                         ),
                     )
                     return@launch
@@ -1216,35 +1324,37 @@ class GestureCoordinator(
         // 只要它带的 windowId 不在这个集合里，就能立刻收口。
         widgetLaunchWindowIds = currentWindowIds()
         widgetLaunchDeadline = now + 1_200L
-        val poll = object : Runnable {
-            override fun run() {
-                if (!started) {
-                    stopWidgetLaunchPoll()
-                    return
-                }
-                val current = currentAppWindowPackages()
-                val added = current - widgetLaunchPackages
-                val target = added.firstOrNull {
-                    it != host.context.packageName && !hunoia.luno.gridpanel.isSystemOverlayPackage(it)
-                }
-                if (target != null) {
-                    if (BuildConfig.DEBUG) {
-                        Log.i(LOG_TAG, "widget launch window added: $target (added=$added)")
+        val poll =
+            object : Runnable {
+                override fun run() {
+                    if (!started) {
+                        stopWidgetLaunchPoll()
+                        return
                     }
-                    hunoia.luno.gridpanel.GridPanelOverlay.onForegroundPackageChanged(
-                        fromPackage = environmentTracker.currentPackageName.ifEmpty { target },
-                        toPackage = target,
-                    )
-                    stopWidgetLaunchPoll()
-                    return
+                    val current = currentAppWindowPackages()
+                    val added = current - widgetLaunchPackages
+                    val target =
+                        added.firstOrNull {
+                            it != host.context.packageName && !hunoia.luno.gridpanel.isSystemOverlayPackage(it)
+                        }
+                    if (target != null) {
+                        if (BuildConfig.DEBUG) {
+                            Log.i(LOG_TAG, "widget launch window added: $target (added=$added)")
+                        }
+                        hunoia.luno.gridpanel.GridPanelOverlay.onForegroundPackageChanged(
+                            fromPackage = environmentTracker.currentPackageName.ifEmpty { target },
+                            toPackage = target,
+                        )
+                        stopWidgetLaunchPoll()
+                        return
+                    }
+                    if (SystemClock.elapsedRealtime() >= widgetLaunchDeadline) {
+                        stopWidgetLaunchPoll()
+                        return
+                    }
+                    mainHandler.postDelayed(this, 40L)
                 }
-                if (SystemClock.elapsedRealtime() >= widgetLaunchDeadline) {
-                    stopWidgetLaunchPoll()
-                    return
-                }
-                mainHandler.postDelayed(this, 40L)
             }
-        }
         widgetLaunchPoll = poll
         mainHandler.postDelayed(poll, 40L)
     }
@@ -1264,13 +1374,14 @@ class GestureCoordinator(
 
     private fun startKeyboardWatch() {
         if (keyboardWatchJob?.isActive == true) return
-        keyboardWatchJob = host.coroutineScope.launch {
-            while (isActive) {
-                delay(KEYBOARD_WATCH_MS)
-                environmentTracker.pollKeyboardVisibility()
-                if (!environmentTracker.isKeyboardInputActive) break
+        keyboardWatchJob =
+            host.coroutineScope.launch {
+                while (isActive) {
+                    delay(KEYBOARD_WATCH_MS)
+                    environmentTracker.pollKeyboardVisibility()
+                    if (!environmentTracker.isKeyboardInputActive) break
+                }
             }
-        }
     }
 
     private fun stopKeyboardWatch() {
@@ -1283,8 +1394,10 @@ class GestureCoordinator(
         started = true
         sceneScannerImpl()
         if (BuildConfig.DEBUG) Log.i(LOG_TAG, "GestureCoordinator start")
-        hunoia.luno.runtime.surface.SurfaceController.register(buttonSurfaceHandle)
-        hunoia.luno.gridpanel.widget.PanelAppWidgetHostView.setTapListener { startWidgetLaunchPoll() }
+        hunoia.luno.runtime.surface.SurfaceController
+            .register(buttonSurfaceHandle)
+        hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
+            .setTapListener { startWidgetLaunchPoll() }
         hunoia.luno.core.Events.subscribe(
             hunoia.luno.gesture.event.GestureDispatchEvent::class,
             gestureDispatchSubscriber,
@@ -1292,11 +1405,12 @@ class GestureCoordinator(
         // 链接分发经执行口启动：本进程内可等待，主进程走 IPC 回退。
         hunoia.luno.runtime.dispatch.ActionDispatch.installAwaitable(
             hunoia.luno.core.domain.AwaitableActionDispatch { request ->
-                actionDispatcher.execute(
-                    hunoia.luno.execute.ExecuteCall(
-                        request = request.copy(stored = request.stored.withoutVariantKey()),
-                    ),
-                ).succeeded
+                actionDispatcher
+                    .execute(
+                        hunoia.luno.execute.ExecuteCall(
+                            request = request.copy(stored = request.stored.withoutVariantKey()),
+                        ),
+                    ).succeeded
             },
         )
         runtimeSettingsStore.start()
@@ -1308,73 +1422,83 @@ class GestureCoordinator(
         // 键盘状态无法像 orientation/锁屏那样在构造期播种（rootInActiveWindow 需服务连接后才有），
         // 放这里：早于首评的设置收集器，此刻 root 已可查询。
         environmentTracker.seedKeyboardInputActive()
-        val listener = WallpaperManager.OnColorsChangedListener { _, _ ->
-            hunoia.luno.core.Events.post(hunoia.luno.core.WallpaperChangedEvent())
-        }
+        val listener =
+            WallpaperManager.OnColorsChangedListener { _, _ ->
+                hunoia.luno.core.Events
+                    .post(hunoia.luno.core.WallpaperChangedEvent())
+            }
         wallpaperColorsListener = listener
         WallpaperManager.getInstance(host.context).addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
 
         mainOverlayController.replaceContent { renderMainOverlay() }
 
-        scopeJobs += host.coroutineScope.launch {
-            runtimeSettingsStore.state
-                .distinctUntilChangedBy { it.gestureButtons }
-                .collectLatest { state ->
-                    if (BuildConfig.DEBUG) Log.i(LOG_TAG, "gesture buttons changed: count=${state.gestureButtons.size}")
-                    buttonWindowController.replaceGestureButtons(state.gestureButtons)
-                    // 按钮集合变了（窗口增删）：旧会话不可能再收到 UP，先作废再重算。
-                    motionEventInputRef?.reset()
-                    refreshGestureButtons(delayMs = 0L)
-                }
-        }
+        scopeJobs +=
+            host.coroutineScope.launch {
+                runtimeSettingsStore.state
+                    .distinctUntilChangedBy { it.gestureButtons }
+                    .collectLatest { state ->
+                        if (BuildConfig.DEBUG) Log.i(LOG_TAG, "gesture buttons changed: count=${state.gestureButtons.size}")
+                        buttonWindowController.replaceGestureButtons(state.gestureButtons)
+                        // 按钮集合变了（窗口增删）：旧会话不可能再收到 UP，先作废再重算。
+                        motionEventInputRef?.reset()
+                        refreshGestureButtons(delayMs = 0L)
+                    }
+            }
 
         // 总开关（initialSettings.gestureEnabled）翻转时 gestureButtons 不变，
         // 上面两个 distinctUntilChangedBy 会过滤掉这次变更、不触发刷新；这里单独订阅兜底。
-        scopeJobs += host.coroutineScope.launch {
-            runtimeSettingsStore.state
-                .distinctUntilChangedBy { it.initialSettings }
-                .collect { refreshGestureButtons(delayMs = 0L) }
-        }
+        scopeJobs +=
+            host.coroutineScope.launch {
+                runtimeSettingsStore.state
+                    .distinctUntilChangedBy { it.initialSettings }
+                    .collect { refreshGestureButtons(delayMs = 0L) }
+            }
 
         // 手势会话管线与输入源跟随配置：按钮、面板、参数、输入模式任一变化都走同一条同步。
         // 先同步配置再决定输入源，避免用旧快照建拦截窗。
-        scopeJobs += host.coroutineScope.launch {
-            runtimeSettingsStore.state.collect { state ->
-                syncGesturePipeline()
-                syncTouchInputSources()
-                if (!state.initialSettings.gestureEnabled) closeTransientSurfaces()
+        scopeJobs +=
+            host.coroutineScope.launch {
+                runtimeSettingsStore.state.collect { state ->
+                    syncGesturePipeline()
+                    syncTouchInputSources()
+                    if (!state.initialSettings.gestureEnabled) closeTransientSurfaces()
+                }
             }
-        }
 
-        scopeJobs += host.coroutineScope.launch(Dispatchers.IO) {
-            // 用面板真正展示的那份查询（allowRepeatPackage=false，含禁用应用/分身/系统包开关），
-            // 而不是 queryApps —— 后者列表不同，预热出来的索引对不上。
-            hunoia.luno.quickaccess.query.AppCatalog.refreshSystemSetting()
-            val list = DisabledAppQuery.queryQuickAppLauncherApps(host.context)
-            ConfigProvider.writeQuickAppSnapshot(
-                QuickAppSnapshot(
-                    apps = list.apps,
-                    disabledPkgs = list.disabledPkgs,
-                    labelLocale = Locale.getDefault().toLanguageTag(),
+        scopeJobs +=
+            host.coroutineScope.launch(Dispatchers.IO) {
+                // 用面板真正展示的那份查询（allowRepeatPackage=false，含禁用应用/分身/系统包开关），
+                // 而不是 queryApps —— 后者列表不同，预热出来的索引对不上。
+                hunoia.luno.quickaccess.query.AppCatalog
+                    .refreshSystemSetting()
+                val list = DisabledAppQuery.queryQuickAppLauncherApps(host.context)
+                ConfigProvider.writeQuickAppSnapshot(
+                    QuickAppSnapshot(
+                        apps = list.apps,
+                        disabledPkgs = list.disabledPkgs,
+                        labelLocale = Locale.getDefault().toLanguageTag(),
+                    ),
                 )
-            )
-            AppSearch.warmIndexes(list.apps)
-        }
-
+                AppSearch.warmIndexes(list.apps)
+            }
     }
 
     /** 无障碍窗口列表里的应用窗口包名；需要 flagRetrieveInteractiveWindows，失败时返回空集。 */
     private fun currentAppWindowPackages(): Set<String> = runCatching {
-        host.accessibilityService.windows.asSequence()
+        host.accessibilityService.windows
+            .asSequence()
             .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             .mapNotNull { window ->
-                window.root?.packageName?.toString()?.takeIf { it.isNotEmpty() }
-            }
-            .toSet()
+                window.root
+                    ?.packageName
+                    ?.toString()
+                    ?.takeIf { it.isNotEmpty() }
+            }.toSet()
     }.getOrDefault(emptySet())
 
     private fun currentWindowIds(): Set<Int> = runCatching {
-        host.accessibilityService.windows.asSequence()
+        host.accessibilityService.windows
+            .asSequence()
             .map { it.id }
             .filter { it > 0 }
             .toSet()
@@ -1397,7 +1521,8 @@ class GestureCoordinator(
                 eventPackage !in widgetLaunchPackages &&
                 eventPackage != host.context.packageName &&
                 !hunoia.luno.gridpanel.isSystemOverlayPackage(eventPackage) &&
-                hunoia.luno.gridpanel.widget.PanelAppWidgetHostView.hasRecentTap()
+                hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
+                    .hasRecentTap()
             ) {
                 if (BuildConfig.DEBUG) {
                     Log.i(
@@ -1419,14 +1544,17 @@ class GestureCoordinator(
             // 无部件点击在跟踪时整段跳过：currentAppWindowPackages 是全量窗口扫描
             // （每窗口 root 一次 Binder），动画/弹窗/IME 引起的窗口变化不该白付；基线已由
             // startWidgetLaunchPoll 在点击时播种。
-            if (hunoia.luno.gridpanel.widget.PanelAppWidgetHostView.hasRecentTap()) {
+            if (hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
+                    .hasRecentTap()
+            ) {
                 val current = currentAppWindowPackages()
                 val added = current - appWindowPackages
                 appWindowPackages = current
                 if (added.isNotEmpty()) {
-                    val target = added.firstOrNull {
-                        it != host.context.packageName && !hunoia.luno.gridpanel.isSystemOverlayPackage(it)
-                    }
+                    val target =
+                        added.firstOrNull {
+                            it != host.context.packageName && !hunoia.luno.gridpanel.isSystemOverlayPackage(it)
+                        }
                     if (target != null) {
                         if (BuildConfig.DEBUG) {
                             Log.i(LOG_TAG, "window added after widget tap: $target (added=$added)")
@@ -1463,7 +1591,9 @@ class GestureCoordinator(
                 )
             }
             // 部件点击跟踪期间才维持差集基线（无点击不扫，见上方 WINDOWS_CHANGED 分支）。
-            if (hunoia.luno.gridpanel.widget.PanelAppWidgetHostView.hasRecentTap()) {
+            if (hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
+                    .hasRecentTap()
+            ) {
                 appWindowPackages = currentAppWindowPackages()
             }
             refreshGestureButtons()
@@ -1487,14 +1617,16 @@ class GestureCoordinator(
         if (!started) return
         started = false
         if (BuildConfig.DEBUG) Log.i(LOG_TAG, "GestureCoordinator destroy")
-        hunoia.luno.gridpanel.widget.PanelAppWidgetHostView.setTapListener(null)
+        hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
+            .setTapListener(null)
         stopWidgetLaunchPoll()
         stopKeyboardWatch()
         hunoia.luno.core.Events.unsubscribe(
             hunoia.luno.gesture.event.GestureDispatchEvent::class,
             gestureDispatchSubscriber,
         )
-        hunoia.luno.runtime.dispatch.ActionDispatch.installAwaitable(null)
+        hunoia.luno.runtime.dispatch.ActionDispatch
+            .installAwaitable(null)
         openPanels.close()
         runtimeSettingsStore.stop()
         // 惰性创建：没建过就不为释放而创建。
@@ -1544,10 +1676,9 @@ class GestureCoordinator(
         }
     }
 
-    private fun buildRuntimeState(): GestureRuntimeState =
-        environmentTracker.buildRuntimeState(
-            hiddenGestureButtons = buttonHideRuntime.getSnapshot(),
-        )
+    private fun buildRuntimeState(): GestureRuntimeState = environmentTracker.buildRuntimeState(
+        hiddenGestureButtons = buttonHideRuntime.getSnapshot(),
+    )
 
     /**
      * 显隐场景触发：进入/退出边缘的动作统一走执行口（architecture §5.3/§5.4）。
@@ -1562,7 +1693,8 @@ class GestureCoordinator(
         val fireMs = SystemClock.uptimeMillis()
         actionDispatcher.submit(
             hunoia.luno.execute.ExecuteCall(
-                request = hunoia.luno.core.domain.ActionRequest(
+                request =
+                hunoia.luno.core.domain.ActionRequest(
                     stored = action,
                     origin = hunoia.luno.core.domain.DispatchOrigin.SCENE,
                     idempotencyKey = "scene:${profile.id}:${if (enter) "enter" else "exit"}:$fireMs",
@@ -1573,10 +1705,11 @@ class GestureCoordinator(
 
     private fun refreshGestureButtons(delayMs: Long = 100L) {
         refreshJob?.cancel()
-        refreshJob = host.coroutineScope.launch {
-            if (delayMs > 0L) delay(delayMs)
-            buttonRefreshCoordinator.refresh(buildRuntimeState())
-        }
+        refreshJob =
+            host.coroutineScope.launch {
+                if (delayMs > 0L) delay(delayMs)
+                buttonRefreshCoordinator.refresh(buildRuntimeState())
+            }
     }
 
     @Composable

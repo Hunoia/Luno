@@ -1,22 +1,22 @@
 package hunoia.luno.domain
 
 import hunoia.luno.domain.backup.BackupCenter
-import hunoia.luno.facade.Facades
-import hunoia.luno.facade.BackupFacade
-import hunoia.luno.facade.ClipboardFacade
-import hunoia.luno.facade.ClipFloatFacade
 import hunoia.luno.domain.clipboard.ClipboardUseCases
-import hunoia.luno.domain.system.ClipFloatUseCase
 import hunoia.luno.domain.log.LogCenter
-import hunoia.luno.facade.LogFacade
-import hunoia.luno.domain.recognition.RecognitionSettingsActions
-import hunoia.luno.facade.RecognitionSettingsFacade
 import hunoia.luno.domain.ocr.OcrModelCenter
-import hunoia.luno.facade.OcrModelFacade
-import hunoia.luno.facade.SystemFacade
+import hunoia.luno.domain.recognition.RecognitionSettingsActions
 import hunoia.luno.domain.runtime.RuntimeActions
-import hunoia.luno.facade.RuntimeFacade
+import hunoia.luno.domain.system.ClipFloatUseCase
 import hunoia.luno.domain.system.SystemUseCases
+import hunoia.luno.facade.BackupFacade
+import hunoia.luno.facade.ClipFloatFacade
+import hunoia.luno.facade.ClipboardFacade
+import hunoia.luno.facade.Facades
+import hunoia.luno.facade.LogFacade
+import hunoia.luno.facade.OcrModelFacade
+import hunoia.luno.facade.RecognitionSettingsFacade
+import hunoia.luno.facade.RuntimeFacade
+import hunoia.luno.facade.SystemFacade
 
 /**
  * 轻量组装根：UI 只认门面接口，实现可在测试或后续拆分时替换。
@@ -25,7 +25,6 @@ import hunoia.luno.domain.system.SystemUseCases
  * DataStore / 运行态。测试当前只替换 system 门面（见 AppGraphTest）。
  */
 object AppGraph : Facades {
-
     private var systemOverride: SystemFacade? = null
 
     override val backup: BackupFacade

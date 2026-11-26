@@ -19,8 +19,8 @@ import hunoia.luno.gridpanel.ui.SnoozeDurationDialog
 import hunoia.luno.gridpanel.ui.snoozeDurationLabel
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.ContentBottom

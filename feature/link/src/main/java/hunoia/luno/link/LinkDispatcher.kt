@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.link.R
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.RecognitionMatch
@@ -16,9 +14,11 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.AppLaunchAction
 import hunoia.luno.core.domain.DispatchOrigin
+import hunoia.luno.link.R
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.recognition.LinkShortLinkResolver
 import hunoia.luno.runtime.recognition.LinkUrls
+import hunoia.luno.core.LunoLog as Log
 
 /** 规则解析出的分发目标（胶囊上显示用）。 */
 data class LinkTarget(
@@ -276,9 +276,8 @@ class LinkDispatcher(private val ports: AppLinkPorts) {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrDefault(pkg)
 
-    private fun viewIntent(url: String): Intent =
-        Intent(Intent.ACTION_VIEW, url.toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun viewIntent(url: String): Intent = Intent(Intent.ACTION_VIEW, url.toUri())
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun startExternalIntent(context: Context, intent: Intent) {
         val chooser = intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

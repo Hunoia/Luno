@@ -63,13 +63,32 @@ private val STEP_GAP = 4.dp
 private val STEP_MARGIN = 6.dp
 
 private enum class HitKind {
-    None, Move, TopLeft, TopRight, BottomLeft, BottomRight, Top, Bottom, Left, Right
+    None,
+    Move,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+    Top,
+    Bottom,
+    Left,
+    Right,
 }
 
 /** 微调方向：移动整框，或把某条边往外/往里推。 */
 private enum class StepKind {
-    MoveLeft, MoveRight, MoveUp, MoveDown,
-    LeftOut, LeftIn, RightOut, RightIn, TopOut, TopIn, BottomOut, BottomIn,
+    MoveLeft,
+    MoveRight,
+    MoveUp,
+    MoveDown,
+    LeftOut,
+    LeftIn,
+    RightOut,
+    RightIn,
+    TopOut,
+    TopIn,
+    BottomOut,
+    BottomIn,
 }
 
 private data class StepSpec(val kind: StepKind, val center: Offset)
@@ -228,7 +247,9 @@ fun BoundsAdjustCanvas(
         for ((point, kind) in handles) {
             if (offset.x in (point.x - hit)..(point.x + hit) &&
                 offset.y in (point.y - hit)..(point.y + hit)
-            ) return kind
+            ) {
+                return kind
+            }
         }
         if (px.contains(offset)) return HitKind.Move
         return HitKind.None
@@ -239,6 +260,7 @@ fun BoundsAdjustCanvas(
         fun clampV(v: Float) = v.coerceIn(0f, 1f)
         return when (kind) {
             HitKind.None -> start
+
             HitKind.Move -> {
                 val visibleW = start.width.coerceAtLeast(minSize)
                 val visibleH = start.height.coerceAtLeast(minSize)
@@ -248,6 +270,7 @@ fun BoundsAdjustCanvas(
                 val y = (start.y + dy).coerceIn(0f, max(0f, 1f - visibleH))
                 start.copy(x = x, y = y)
             }
+
             HitKind.TopLeft -> {
                 var l = norm.x
                 var t = norm.y
@@ -257,6 +280,7 @@ fun BoundsAdjustCanvas(
                 t = clampV(t)
                 start.copy(x = l, y = t, width = start.x + start.width - l, height = start.y + start.height - t)
             }
+
             HitKind.TopRight -> {
                 var r = norm.x
                 var t = norm.y
@@ -266,6 +290,7 @@ fun BoundsAdjustCanvas(
                 t = clampV(t)
                 start.copy(x = start.x, y = t, width = r - start.x, height = start.y + start.height - t)
             }
+
             HitKind.BottomLeft -> {
                 var l = norm.x
                 var b = norm.y
@@ -275,6 +300,7 @@ fun BoundsAdjustCanvas(
                 b = b.coerceAtLeast(0f)
                 start.copy(x = l, y = start.y, width = start.x + start.width - l, height = b - start.y)
             }
+
             HitKind.BottomRight -> {
                 var r = norm.x
                 var b = norm.y
@@ -284,22 +310,26 @@ fun BoundsAdjustCanvas(
                 b = b.coerceAtLeast(0f)
                 start.copy(x = start.x, y = start.y, width = r - start.x, height = b - start.y)
             }
+
             HitKind.Top -> {
                 var t = norm.y
                 if (start.y + start.height - t < minSize) t = start.y + start.height - minSize
                 t = clampV(t)
                 start.copy(y = t, height = start.y + start.height - t)
             }
+
             HitKind.Bottom -> {
                 val b = (norm.y.coerceAtLeast(start.y + minSize)).coerceAtLeast(0f)
                 start.copy(height = b - start.y)
             }
+
             HitKind.Left -> {
                 var l = norm.x
                 if (start.x + start.width - l < minSize) l = start.x + start.width - minSize
                 l = clampV(l)
                 start.copy(x = l, width = start.x + start.width - l)
             }
+
             HitKind.Right -> {
                 val r = (norm.x.coerceAtLeast(start.x + minSize)).coerceAtLeast(0f)
                 start.copy(width = r - start.x)
@@ -318,51 +348,62 @@ fun BoundsAdjustCanvas(
     fun stepBy(kind: StepKind) {
         when (kind) {
             StepKind.MoveLeft -> moveBy(-STEP, 0f)
+
             StepKind.MoveRight -> moveBy(STEP, 0f)
+
             StepKind.MoveUp -> moveBy(0f, -STEP)
+
             StepKind.MoveDown -> moveBy(0f, STEP)
+
             StepKind.LeftOut -> pending = applyDrag(
                 pending,
                 HitKind.Left,
                 Offset(pending.x - STEP, 0f),
                 Offset.Zero,
             )
+
             StepKind.LeftIn -> pending = applyDrag(
                 pending,
                 HitKind.Left,
                 Offset(pending.x + STEP, 0f),
                 Offset.Zero,
             )
+
             StepKind.RightOut -> pending = applyDrag(
                 pending,
                 HitKind.Right,
                 Offset(pending.x + pending.width + STEP, 0f),
                 Offset.Zero,
             )
+
             StepKind.RightIn -> pending = applyDrag(
                 pending,
                 HitKind.Right,
                 Offset(pending.x + pending.width - STEP, 0f),
                 Offset.Zero,
             )
+
             StepKind.TopOut -> pending = applyDrag(
                 pending,
                 HitKind.Top,
                 Offset(0f, pending.y - STEP),
                 Offset.Zero,
             )
+
             StepKind.TopIn -> pending = applyDrag(
                 pending,
                 HitKind.Top,
                 Offset(0f, pending.y + STEP),
                 Offset.Zero,
             )
+
             StepKind.BottomOut -> pending = applyDrag(
                 pending,
                 HitKind.Bottom,
                 Offset(0f, pending.y + pending.height + STEP),
                 Offset.Zero,
             )
+
             StepKind.BottomIn -> pending = applyDrag(
                 pending,
                 HitKind.Bottom,
@@ -458,10 +499,14 @@ fun BoundsAdjustCanvas(
             )
             overlay?.invoke(this, px)
             val handles = listOf(
-                Offset(px.left, px.top), Offset(px.right, px.top),
-                Offset(px.left, px.bottom), Offset(px.right, px.bottom),
-                Offset((px.left + px.right) / 2f, px.top), Offset((px.left + px.right) / 2f, px.bottom),
-                Offset(px.left, (px.top + px.bottom) / 2f), Offset(px.right, (px.top + px.bottom) / 2f),
+                Offset(px.left, px.top),
+                Offset(px.right, px.top),
+                Offset(px.left, px.bottom),
+                Offset(px.right, px.bottom),
+                Offset((px.left + px.right) / 2f, px.top),
+                Offset((px.left + px.right) / 2f, px.bottom),
+                Offset(px.left, (px.top + px.bottom) / 2f),
+                Offset(px.right, (px.top + px.bottom) / 2f),
             )
             for (h in handles) {
                 drawCircle(color = Color.White, radius = HANDLE_RADIUS.toPx() + 2.dp.toPx(), center = h)

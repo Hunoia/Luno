@@ -1,7 +1,5 @@
 package hunoia.luno.quickaccess.panel
 
-import hunoia.luno.ui.theme.*
-
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -35,6 +33,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import hunoia.luno.ui.theme.AppIconDecodeSize
+import hunoia.luno.ui.theme.CandidateMinHeight
+import hunoia.luno.ui.theme.DragThresholdPx
+import hunoia.luno.ui.theme.KeyboardGap
+import hunoia.luno.ui.theme.KeyboardRowCount
+import hunoia.luno.ui.theme.MotionContentIn
+import hunoia.luno.ui.theme.MotionContentOut
+import hunoia.luno.ui.theme.PanelPaddingHorizontal
+import hunoia.luno.ui.theme.PanelPaddingVertical
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -127,7 +134,7 @@ fun QuickLaunchBody(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (currentPage == Page.App) Modifier.nestedScroll(expandFromTopConnection) else Modifier
+                    if (currentPage == Page.App) Modifier.nestedScroll(expandFromTopConnection) else Modifier,
                 )
                 .pointerInput(currentPage, state.keyboardExpanded, gridAtTop) {
                     if (currentPage != Page.App) return@pointerInput
@@ -139,7 +146,7 @@ fun QuickLaunchBody(
                             totalDrag += dragAmount
                             if (state.keyboardExpanded && totalDrag < -DragThresholdPx) state.toggleKeyboard()
                             if (!state.keyboardExpanded && gridAtTop && totalDrag > DragThresholdPx) state.expandKeyboard()
-                        }
+                        },
                     )
                 },
         ) {
@@ -149,7 +156,7 @@ fun QuickLaunchBody(
                     fadeIn(animationSpec = tween(MotionContentIn)) togetherWith
                         fadeOut(animationSpec = tween(MotionContentOut))
                 },
-                label = "pageSwitch"
+                label = "pageSwitch",
             ) { page ->
                 when (page) {
                     Page.App -> AnimatedContent(
@@ -159,7 +166,7 @@ fun QuickLaunchBody(
                                 fadeOut(animationSpec = tween(MotionContentOut)) using
                                 SizeTransform(clip = false)
                         },
-                        label = "keyboardExpand"
+                        label = "keyboardExpand",
                     ) { expanded ->
                         if (expanded) {
                             Column {
@@ -185,7 +192,7 @@ fun QuickLaunchBody(
                                         KeyboardKey.Letter("UI", "ui", longPressDigit = "4"),
                                         KeyboardKey.Letter("OP", "op", longPressDigit = "5"),
                                     ),
-                                    keyHeight = keyHeight
+                                    keyHeight = keyHeight,
                                 ) { token -> state.addToken(token) }
                                 Spacer(modifier = Modifier.height(KeyboardGap))
                                 KeyboardRow(
@@ -197,7 +204,7 @@ fun QuickLaunchBody(
                                         KeyboardKey.Letter("JK", "jk", longPressDigit = "9"),
                                         KeyboardKey.Letter("L", "l", longPressDigit = "0"),
                                     ),
-                                    keyHeight = keyHeight
+                                    keyHeight = keyHeight,
                                 ) { token -> state.addToken(token) }
                                 Spacer(modifier = Modifier.height(KeyboardGap))
                                 KeyboardRow(
@@ -212,7 +219,7 @@ fun QuickLaunchBody(
                                     ),
                                     onClear = { state.clearTokens() },
                                     onAdjust = { currentPage = Page.Settings },
-                                    keyHeight = keyHeight
+                                    keyHeight = keyHeight,
                                 ) { token -> state.addToken(token) }
                             }
                         } else {
@@ -240,7 +247,10 @@ fun QuickLaunchBody(
                     Page.Settings -> SettingsPageContent(
                         contentHeight = contentHeight,
                         onUpdateLayout = { state.setPreviewLayout(it) },
-                        onNavigateToApp = { currentPage = Page.App; state.keyboardExpanded = true },
+                        onNavigateToApp = {
+                            currentPage = Page.App
+                            state.keyboardExpanded = true
+                        },
                     )
                 }
             }

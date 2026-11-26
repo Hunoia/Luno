@@ -10,7 +10,6 @@ import android.icu.util.ULocale
  * 日文/韩文也可能被标成中文，按标签选 locale 会拿错词典。
  */
 object IcuWordBreaker : WordBreaker {
-
     override fun boundaries(text: String): List<Int> {
         if (text.isEmpty()) return listOf(0)
         val iterator = BreakIterator.getWordInstance(localeFor(text))

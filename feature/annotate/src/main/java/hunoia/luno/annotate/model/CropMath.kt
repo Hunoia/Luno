@@ -12,8 +12,14 @@ import kotlin.math.abs
 
 /** 裁剪窗口的可拖拽部位：四边 + 四角。 */
 internal enum class CropHandle {
-    LEFT, RIGHT, TOP, BOTTOM,
-    TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT,
+    LEFT,
+    RIGHT,
+    TOP,
+    BOTTOM,
+    TOP_LEFT,
+    TOP_RIGHT,
+    BOTTOM_LEFT,
+    BOTTOM_RIGHT,
 }
 
 /** 视图坐标 [point] 命中裁剪窗 [rect] 的哪个手柄（[radius] 为命中半径，视图像素）。 */
@@ -51,15 +57,19 @@ internal fun adjustCropWindow(
     when (handle) {
         CropHandle.LEFT, CropHandle.TOP_LEFT, CropHandle.BOTTOM_LEFT ->
             left = point.x.coerceIn(bounds.left, right - minWidth)
+
         CropHandle.RIGHT, CropHandle.TOP_RIGHT, CropHandle.BOTTOM_RIGHT ->
             right = point.x.coerceIn(left + minWidth, bounds.right)
+
         else -> Unit
     }
     when (handle) {
         CropHandle.TOP, CropHandle.TOP_LEFT, CropHandle.TOP_RIGHT ->
             top = point.y.coerceIn(bounds.top, bottom - minHeight)
+
         CropHandle.BOTTOM, CropHandle.BOTTOM_LEFT, CropHandle.BOTTOM_RIGHT ->
             bottom = point.y.coerceIn(top + minHeight, bounds.bottom)
+
         else -> Unit
     }
     return PxRect(left, top, right, bottom)

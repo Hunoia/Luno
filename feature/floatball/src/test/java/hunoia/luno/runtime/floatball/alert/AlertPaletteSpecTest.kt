@@ -1,9 +1,9 @@
 package hunoia.luno.runtime.floatball.alert
 
+import hunoia.luno.config.model.rainbowRing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import hunoia.luno.config.model.rainbowRing
 
 /**
  * 多色取色的口径：周长 / 角度采样必须**环形插值**（相邻两色过渡、末色接回首色），

@@ -6,20 +6,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IncidentFormatTest {
-
-    private val base = Incident(
-        timeMs = 1_760_000_000_123L,
-        kind = IncidentKind.CRASH,
-        process = "main",
-        thread = "main",
-        tag = "Crash",
-        message = "java.lang.IllegalStateException: boom\nsecond line",
-        stackTrace = """
-            java.lang.IllegalStateException: boom
-                at com.example.Foo.bar(Foo.kt:12)
-                at com.example.Baz.qux(Baz.kt:34)
-        """.trimIndent(),
-    )
+    private val base =
+        Incident(
+            timeMs = 1_760_000_000_123L,
+            kind = IncidentKind.CRASH,
+            process = "main",
+            thread = "main",
+            tag = "Crash",
+            message = "java.lang.IllegalStateException: boom\nsecond line",
+            stackTrace =
+            """
+                java.lang.IllegalStateException: boom
+                    at com.example.Foo.bar(Foo.kt:12)
+                    at com.example.Baz.qux(Baz.kt:34)
+            """.trimIndent(),
+        )
 
     @Test
     fun `format and parse round trip keeps fields and stack`() {
@@ -49,11 +50,12 @@ class IncidentFormatTest {
 
     @Test
     fun `parse multiple blocks in order`() {
-        val second = base.copy(
-            timeMs = base.timeMs + 1,
-            kind = IncidentKind.ERROR,
-            tag = "Other",
-        )
+        val second =
+            base.copy(
+                timeMs = base.timeMs + 1,
+                kind = IncidentKind.ERROR,
+                tag = "Other",
+            )
         val text = IncidentFormat.format(base) + IncidentFormat.format(second)
         val parsed = IncidentFormat.parse(text)
 
@@ -65,9 +67,10 @@ class IncidentFormatTest {
     @Test
     fun `fingerprint is stable for same tag message and top frame`() {
         val same = base.copy(timeMs = base.timeMs + 10_000)
-        val differentFrame = base.copy(
-            stackTrace = base.stackTrace.replace("Foo.kt:12", "Foo.kt:99"),
-        )
+        val differentFrame =
+            base.copy(
+                stackTrace = base.stackTrace.replace("Foo.kt:12", "Foo.kt:99"),
+            )
         val differentMessage = base.copy(message = "another error")
 
         assertEquals(IncidentFormat.fingerprint(base), IncidentFormat.fingerprint(same))

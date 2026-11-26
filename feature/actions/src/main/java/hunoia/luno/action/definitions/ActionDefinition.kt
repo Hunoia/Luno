@@ -3,8 +3,8 @@ package hunoia.luno.action.definitions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.ui.graphics.vector.ImageVector
-import hunoia.luno.core.domain.Capability
 import hunoia.luno.action.definitions.ActionCategory
+import hunoia.luno.core.domain.Capability
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -105,10 +105,9 @@ data class ActionVariant(
     val matchParams: ((JsonObject) -> Boolean)? = null,
 ) {
     /** 已存参数是否属于本变体。 */
-    fun matches(params: JsonObject): Boolean =
-        matchParams?.invoke(params) ?: this.params.all { (key, value) ->
-            (params[key] as? JsonPrimitive)?.contentOrNull == value
-        }
+    fun matches(params: JsonObject): Boolean = matchParams?.invoke(params) ?: this.params.all { (key, value) ->
+        (params[key] as? JsonPrimitive)?.contentOrNull == value
+    }
 }
 
 /**
@@ -143,8 +142,7 @@ data class ActionDefinition(
         get() = requiredTextKeyCache
 
     /** 按已存参数匹配变体；未命中/无变体返回 null。 */
-    fun variantOf(params: JsonObject): ActionVariant? =
-        variants.firstOrNull { variant -> variant.matches(params) }
+    fun variantOf(params: JsonObject): ActionVariant? = variants.firstOrNull { variant -> variant.matches(params) }
 
     /** 缺省变体：变体表的第一个。定义时把缺省项放最前，展示与执行才不会口径不一。 */
     val defaultVariant: ActionVariant? get() = variants.firstOrNull()
@@ -155,4 +153,3 @@ data class ActionDefinition(
      */
     fun resolvedVariant(params: JsonObject): ActionVariant? = variantOf(params) ?: defaultVariant
 }
-

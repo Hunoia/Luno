@@ -66,11 +66,9 @@ data class ClipFloatSettings(
     val portrait: ClipFloatPlacement = ClipFloatPlacement(),
     val landscape: ClipFloatPlacement = ClipFloatPlacement(),
 ) {
-    fun placement(landscape: Boolean): ClipFloatPlacement =
-        if (landscape) this.landscape else this.portrait
+    fun placement(landscape: Boolean): ClipFloatPlacement = if (landscape) this.landscape else this.portrait
 
-    fun withPlacement(landscape: Boolean, placement: ClipFloatPlacement): ClipFloatSettings =
-        if (landscape) copy(landscape = placement) else copy(portrait = placement)
+    fun withPlacement(landscape: Boolean, placement: ClipFloatPlacement): ClipFloatSettings = if (landscape) copy(landscape = placement) else copy(portrait = placement)
 
     fun coerced(): ClipFloatSettings {
         val safeWidth = widthDp.coerceIn(ClipFloatWidthRange.start, ClipFloatWidthRange.endInclusive)

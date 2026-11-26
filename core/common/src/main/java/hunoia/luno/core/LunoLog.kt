@@ -1,6 +1,5 @@
 package hunoia.luno.core
 
-import android.util.Log as AndroidLog
 import hunoia.luno.core.common.BuildConfig
 import java.io.File
 import java.time.LocalDateTime
@@ -8,6 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import android.util.Log as AndroidLog
 
 /**
  * 统一日志入口：仍写 logcat，同时把「当前级别及以上」异步落盘，供设置页长期回看与导出。
@@ -30,7 +30,6 @@ import java.util.concurrent.TimeUnit
  * 页面不要直接使用本对象：UI 通过 `AppGraph.logs` 门面读取/导出。
  */
 object LunoLog {
-
     private const val MAX_BYTES = 1024 * 1024
     private const val MAX_BACKUPS = 3
     private const val QUEUE_CAPACITY = 2048
@@ -39,15 +38,16 @@ object LunoLog {
 
     private val timeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
 
-    private val writer = ThreadPoolExecutor(
-        1,
-        1,
-        0L,
-        TimeUnit.MILLISECONDS,
-        ArrayBlockingQueue(QUEUE_CAPACITY),
-        { runnable -> Thread(runnable, "luno-log-writer").apply { isDaemon = true } },
-        ThreadPoolExecutor.DiscardOldestPolicy(),
-    )
+    private val writer =
+        ThreadPoolExecutor(
+            1,
+            1,
+            0L,
+            TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue(QUEUE_CAPACITY),
+            { runnable -> Thread(runnable, "luno-log-writer").apply { isDaemon = true } },
+            ThreadPoolExecutor.DiscardOldestPolicy(),
+        )
 
     private val processLabel: String by lazy(::resolveProcessLabel)
 
@@ -65,35 +65,84 @@ object LunoLog {
 
     // ---- android.util.Log 兼容入口 ----
 
-    fun v(tag: String, msg: String): Int = log(AndroidLog.VERBOSE, tag, msg, null)
+    fun v(
+        tag: String,
+        msg: String,
+    ): Int = log(AndroidLog.VERBOSE, tag, msg, null)
 
-    fun v(tag: String, msg: String, tr: Throwable): Int = log(AndroidLog.VERBOSE, tag, msg, tr)
+    fun v(
+        tag: String,
+        msg: String,
+        tr: Throwable,
+    ): Int = log(AndroidLog.VERBOSE, tag, msg, tr)
 
-    fun d(tag: String, msg: String): Int = log(AndroidLog.DEBUG, tag, msg, null)
+    fun d(
+        tag: String,
+        msg: String,
+    ): Int = log(AndroidLog.DEBUG, tag, msg, null)
 
-    fun d(tag: String, msg: String, tr: Throwable): Int = log(AndroidLog.DEBUG, tag, msg, tr)
+    fun d(
+        tag: String,
+        msg: String,
+        tr: Throwable,
+    ): Int = log(AndroidLog.DEBUG, tag, msg, tr)
 
-    fun i(tag: String, msg: String): Int = log(AndroidLog.INFO, tag, msg, null)
+    fun i(
+        tag: String,
+        msg: String,
+    ): Int = log(AndroidLog.INFO, tag, msg, null)
 
-    fun i(tag: String, msg: String, tr: Throwable): Int = log(AndroidLog.INFO, tag, msg, tr)
+    fun i(
+        tag: String,
+        msg: String,
+        tr: Throwable,
+    ): Int = log(AndroidLog.INFO, tag, msg, tr)
 
-    fun w(tag: String, msg: String): Int = log(AndroidLog.WARN, tag, msg, null)
+    fun w(
+        tag: String,
+        msg: String,
+    ): Int = log(AndroidLog.WARN, tag, msg, null)
 
-    fun w(tag: String, msg: String, tr: Throwable): Int = log(AndroidLog.WARN, tag, msg, tr)
+    fun w(
+        tag: String,
+        msg: String,
+        tr: Throwable,
+    ): Int = log(AndroidLog.WARN, tag, msg, tr)
 
-    fun e(tag: String, msg: String): Int = log(AndroidLog.ERROR, tag, msg, null)
+    fun e(
+        tag: String,
+        msg: String,
+    ): Int = log(AndroidLog.ERROR, tag, msg, null)
 
-    fun e(tag: String, msg: String, tr: Throwable): Int = log(AndroidLog.ERROR, tag, msg, tr)
+    fun e(
+        tag: String,
+        msg: String,
+        tr: Throwable,
+    ): Int = log(AndroidLog.ERROR, tag, msg, tr)
 
-    fun wtf(tag: String, msg: String): Int = log(AndroidLog.ASSERT, tag, msg, null)
+    fun wtf(
+        tag: String,
+        msg: String,
+    ): Int = log(AndroidLog.ASSERT, tag, msg, null)
 
-    fun wtf(tag: String, msg: String, tr: Throwable): Int = log(AndroidLog.ASSERT, tag, msg, tr)
+    fun wtf(
+        tag: String,
+        msg: String,
+        tr: Throwable,
+    ): Int = log(AndroidLog.ASSERT, tag, msg, tr)
 
-    fun isLoggable(tag: String, level: Int): Boolean = AndroidLog.isLoggable(tag, level)
+    fun isLoggable(
+        tag: String,
+        level: Int,
+    ): Boolean = AndroidLog.isLoggable(tag, level)
 
     fun getStackTraceString(tr: Throwable): String = AndroidLog.getStackTraceString(tr)
 
-    fun println(priority: Int, tag: String, msg: String): Int = log(priority, tag, msg, null)
+    fun println(
+        priority: Int,
+        tag: String,
+        msg: String,
+    ): Int = log(priority, tag, msg, null)
 
     // ---- 日志文件管理（供 domain 门面使用）----
 
@@ -105,7 +154,8 @@ object LunoLog {
     /** 当前进程与历史轮转文件。 */
     fun files(): List<File> {
         val dir = directory() ?: return emptyList()
-        return dir.listFiles()
+        return dir
+            .listFiles()
             ?.filter { it.isFile && it.name.startsWith("luno-") }
             ?.sortedBy { it.name }
             .orEmpty()
@@ -136,12 +186,13 @@ object LunoLog {
         val now = System.currentTimeMillis()
         if (now - levelCheckedAt < 1_000L) return levelCached
         val dir = directory()
-        val stored = if (dir == null) {
-            null
-        } else {
-            runCatching { LogLevel.fromNameOrNull(File(dir, LEVEL_MARKER).readText()) }
-                .getOrNull()
-        }
+        val stored =
+            if (dir == null) {
+                null
+            } else {
+                runCatching { LogLevel.fromNameOrNull(File(dir, LEVEL_MARKER).readText()) }
+                    .getOrNull()
+            }
         levelCached = coerceSupported(stored ?: defaultLevel())
         levelCheckedAt = now
         return levelCached
@@ -159,19 +210,18 @@ object LunoLog {
     }
 
     /** release 下低级别日志已从调用点裁掉，UI/标记文件里的更低级别统一抬到 WARN。 */
-    private fun coerceSupported(level: LogLevel): LogLevel =
-        if (!BuildConfig.DEBUG && level.priority < LogLevel.WARN.priority) {
-            LogLevel.WARN
-        } else {
-            level
-        }
+    private fun coerceSupported(level: LogLevel): LogLevel = if (!BuildConfig.DEBUG && level.priority < LogLevel.WARN.priority) {
+        LogLevel.WARN
+    } else {
+        level
+    }
 
-    private fun defaultLevel(): LogLevel =
-        if (BuildConfig.DEBUG) LogLevel.DEFAULT else LogLevel.WARN
+    private fun defaultLevel(): LogLevel = if (BuildConfig.DEBUG) LogLevel.DEFAULT else LogLevel.WARN
 
     /** 等待当前进程已入队日志写完；导出/查看前调用。 */
     fun flush(timeoutMs: Long = 800L) {
-        runCatching { writer.submit {} }.getOrNull()
+        runCatching { writer.submit {} }
+            .getOrNull()
             ?.let { runCatching { it.get(timeoutMs, TimeUnit.MILLISECONDS) } }
     }
 
@@ -202,7 +252,12 @@ object LunoLog {
 
     // ---- 实现 ----
 
-    private fun log(priority: Int, tag: String, msg: String, tr: Throwable?): Int {
+    private fun log(
+        priority: Int,
+        tag: String,
+        msg: String,
+        tr: Throwable?,
+    ): Int {
         // release 只保留 WARN 及以上；v/d/i 的调用点已由 R8 裁掉，这里兜底动态级别，
         // 同时保证早退发生在堆栈抓取 / 时间格式化 / 入队之前。
         if (!BuildConfig.DEBUG && priority < AndroidLog.WARN) return 0
@@ -220,20 +275,21 @@ object LunoLog {
             runCatching { IncidentLog.recordError(tag, msg, tr) }
         }
         if (recordToFile) {
-            val line = buildString {
-                append(LocalDateTime.now().format(timeFormatter))
-                append(' ')
-                append(levelOf(priority))
-                append('/')
-                append(tag)
-                append(": ")
-                append(msg)
-                if (tr != null) {
+            val line =
+                buildString {
+                    append(LocalDateTime.now().format(timeFormatter))
+                    append(' ')
+                    append(levelOf(priority))
+                    append('/')
+                    append(tag)
+                    append(": ")
+                    append(msg)
+                    if (tr != null) {
+                        append('\n')
+                        append(stack.orEmpty().trimEnd())
+                    }
                     append('\n')
-                    append(stack.orEmpty().trimEnd())
                 }
-                append('\n')
-            }
             enqueue(line)
         }
         return result

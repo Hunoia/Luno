@@ -33,12 +33,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SideGestureTheme
@@ -93,16 +93,14 @@ class LinkSelectionActivity : ComponentActivity() {
 
     companion object {
         /** 多链接模式；调用方可能是 Service，必须带 NEW_TASK。 */
-        fun intent(context: Context, urls: List<String>): Intent =
-            Intent(context, LinkSelectionActivity::class.java)
-                .putStringArrayListExtra(LinkExtras.EXTRA_URLS, ArrayList(urls))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun intent(context: Context, urls: List<String>): Intent = Intent(context, LinkSelectionActivity::class.java)
+            .putStringArrayListExtra(LinkExtras.EXTRA_URLS, ArrayList(urls))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         /** 选应用模式：列出能打开该链接的应用。 */
-        fun pickIntent(context: Context, url: String): Intent =
-            Intent(context, LinkSelectionActivity::class.java)
-                .putExtra(LinkExtras.EXTRA_PICK_URL, url)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun pickIntent(context: Context, url: String): Intent = Intent(context, LinkSelectionActivity::class.java)
+            .putExtra(LinkExtras.EXTRA_PICK_URL, url)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 

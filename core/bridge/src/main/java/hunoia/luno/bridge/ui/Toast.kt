@@ -23,7 +23,10 @@ fun interface ToastPresenter {
      * 呈现一条提示；[mode] 非空 = 强制该呈现方式，null = 读全局配置分派
      * （toast / 标准 / 实时 / 岛 / 胶囊）。实现由组装根注入。
      */
-    fun present(text: String, mode: ToastPresentation?)
+    fun present(
+        text: String,
+        mode: ToastPresentation?,
+    )
 }
 
 /** 注入点：组装根启动时设置；null = 保持系统 Toast。 */
@@ -38,7 +41,10 @@ fun setToastPresenter(presenter: ToastPresenter?) {
  * presenter 的 TOAST 分支用：直接弹系统 Toast（悬浮窗 / 无障碍 overlay 收起时也能显示）。
  * 供 [ConfigurableToastPresenter] 在配置为系统 Toast 时回退。
  */
-fun showSystemToastCompat(text: String, long: Boolean = false) {
+fun showSystemToastCompat(
+    text: String,
+    long: Boolean = false,
+) {
     showSystemToast(text, long)
 }
 
@@ -51,19 +57,24 @@ fun showSystemToastCompat(text: String, long: Boolean = false) {
  * 语义早已过期。所以非交互态（熄屏 / AOD）直接丢弃，不进队列。
  * 岛 / 胶囊 / 通知呈现不走这里，不受影响。
  */
-private fun showSystemToast(text: String, long: Boolean) {
+private fun showSystemToast(
+    text: String,
+    long: Boolean,
+) {
     handler.post {
         val context = runCatching { AppContext.get() }.getOrNull() ?: return@post
-        val interactive = runCatching {
-            context.getSystemService(PowerManager::class.java)?.isInteractive
-        }.getOrNull() ?: true
+        val interactive =
+            runCatching {
+                context.getSystemService(PowerManager::class.java)?.isInteractive
+            }.getOrNull() ?: true
         if (!interactive) return@post
         runCatching {
-            Toast.makeText(
-                context,
-                text,
-                if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
-            ).show()
+            Toast
+                .makeText(
+                    context,
+                    text,
+                    if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+                ).show()
         }
     }
 }
@@ -72,7 +83,11 @@ private fun showSystemToast(text: String, long: Boolean) {
  * 优先走可配置呈现器（用户把 toast 设为其它通知方式时）；
  * 未注入 / 未设置时回退系统 Toast。
  */
-private fun presentToast(text: String, long: Boolean, presentation: ToastPresentation? = null) {
+private fun presentToast(
+    text: String,
+    long: Boolean,
+    presentation: ToastPresentation? = null,
+) {
     val presenter = toastPresenter
     if (presenter != null) {
         presenter.present(text, presentation)
@@ -81,10 +96,12 @@ private fun presentToast(text: String, long: Boolean, presentation: ToastPresent
     showSystemToast(text, long)
 }
 
-private fun @receiver:StringRes Int.resolveText(): String? =
-    runCatching { AppContext.get().getString(this) }.getOrNull()
+private fun @receiver:StringRes Int.resolveText(): String? = runCatching { AppContext.get().getString(this) }.getOrNull()
 
-private fun scheduleContinue(delayMs: Long, continueBlock: (() -> Unit)?) {
+private fun scheduleContinue(
+    delayMs: Long,
+    continueBlock: (() -> Unit)?,
+) {
     if (delayMs > 0 && continueBlock != null) {
         handler.postDelayed(continueBlock, delayMs)
     }
@@ -110,12 +127,20 @@ fun showToastLong(
     scheduleContinue(delayMs, continueBlock)
 }
 
-fun showToast(@StringRes resId: Int, delayMs: Long = 0, continueBlock: (() -> Unit)? = null) {
+fun showToast(
+    @StringRes resId: Int,
+    delayMs: Long = 0,
+    continueBlock: (() -> Unit)? = null,
+) {
     resId.resolveText()?.let { presentToast(it, long = false) }
     scheduleContinue(delayMs, continueBlock)
 }
 
-fun showToastLong(@StringRes resId: Int, delayMs: Long = 0, continueBlock: (() -> Unit)? = null) {
+fun showToastLong(
+    @StringRes resId: Int,
+    delayMs: Long = 0,
+    continueBlock: (() -> Unit)? = null,
+) {
     resId.resolveText()?.let { presentToast(it, long = true) }
     scheduleContinue(delayMs, continueBlock)
 }

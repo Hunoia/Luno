@@ -68,13 +68,18 @@ class MotionEventInputSource(
     private fun onEvent(event: MotionEvent, source: TouchWindowHint?) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> onDown(event, source)
+
             // 多指：只认起手指针，其余 pointer 的按下/抬起不参与会话。
             MotionEvent.ACTION_POINTER_DOWN -> Unit
+
             MotionEvent.ACTION_MOVE -> onMove(event)
+
             MotionEvent.ACTION_POINTER_UP -> {
                 if (event.getPointerId(event.actionIndex) == activePointerId) finishUp()
             }
+
             MotionEvent.ACTION_UP -> finishUp()
+
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_OUTSIDE -> finishCancel()
         }
     }

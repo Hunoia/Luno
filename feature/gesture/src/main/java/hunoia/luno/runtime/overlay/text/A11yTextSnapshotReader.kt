@@ -5,13 +5,13 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Bundle
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.gesture.BuildConfig
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 把当前窗口树抓成 [TextSnapshot]。
@@ -136,8 +136,11 @@ class A11yTextSnapshotReader(
                 // 用 isSceneFullscreenMain（排除 MIUI freeform 放大 frame）而非裸 isSceneFullscreen。
                 val geometry = appWindows.mapNotNull { entry ->
                     val r = Rect()
-                    if (!runCatching { entry.window.getBoundsInScreen(r) }.isSuccess) null
-                    else entry.layer to SnapshotRect(r.left, r.top, r.right, r.bottom)
+                    if (!runCatching { entry.window.getBoundsInScreen(r) }.isSuccess) {
+                        null
+                    } else {
+                        entry.layer to SnapshotRect(r.left, r.top, r.right, r.bottom)
+                    }
                 }
                 val sw = DensityProvider.screenWidthPx
                 val sh = DensityProvider.screenHeightPx
@@ -155,13 +158,18 @@ class A11yTextSnapshotReader(
                 // 有全屏主窗口只认它（排除小窗）；无全屏（分屏/纯小窗）回退事件应用窗口。
                 fullscreen.ifEmpty { pkgWindows }
             }
-        } else null
+        } else {
+            null
+        }
 
         if (BuildConfig.DEBUG) {
             val geometry = appWindows.mapNotNull { entry ->
                 val r = Rect()
-                if (!runCatching { entry.window.getBoundsInScreen(r) }.isSuccess) null
-                else entry.layer to SnapshotRect(r.left, r.top, r.right, r.bottom)
+                if (!runCatching { entry.window.getBoundsInScreen(r) }.isSuccess) {
+                    null
+                } else {
+                    entry.layer to SnapshotRect(r.left, r.top, r.right, r.bottom)
+                }
             }
             val sw = DensityProvider.screenWidthPx
             val sh = DensityProvider.screenHeightPx
@@ -175,7 +183,7 @@ class A11yTextSnapshotReader(
             Log.i(
                 TAG,
                 "scene targets: expected=$sceneExpectedPackage " +
-                    "fullscreen=${fullscreenPkgs} " +
+                    "fullscreen=$fullscreenPkgs " +
                     "chosen=${sceneTargets?.map { it.packageName }}",
             )
         }
@@ -196,8 +204,11 @@ class A11yTextSnapshotReader(
         // 定为小窗，且小窗节点树还先吃预算。按下点决定目标，避免「识别不到」。按下点不在任何
         // 应用窗口（状态栏/导航栏/空隙）时 target 为 null，回退遍历全部窗口。
         val target = sceneTargets?.firstOrNull()
-            ?: if (downX < 0 && downY < 0) null
-            else appWindows.firstOrNull { it.window.containsPoint(downX, downY) }
+            ?: if (downX < 0 && downY < 0) {
+                null
+            } else {
+                appWindows.firstOrNull { it.window.containsPoint(downX, downY) }
+            }
 
         val targetPackage = sceneTargets?.first()?.packageName
             ?: target?.packageName
@@ -222,11 +233,14 @@ class A11yTextSnapshotReader(
         val occluders = appWindows.mapNotNull { w ->
             val r = Rect()
             runCatching { w.window.getBoundsInScreen(r) }.getOrNull() ?: return@mapNotNull null
-            if (r.width() <= 0 || r.height() <= 0) null
-            else WindowOccluder(
-                SnapshotRect(r.left, r.top, r.right, r.bottom),
-                w.window.layer,
-            )
+            if (r.width() <= 0 || r.height() <= 0) {
+                null
+            } else {
+                WindowOccluder(
+                    SnapshotRect(r.left, r.top, r.right, r.bottom),
+                    w.window.layer,
+                )
+            }
         }
 
         // 目标窗口独占遍历预算：目标层先被完整读入，避免无关小窗（浮在上层、节点又多）把
@@ -344,8 +358,11 @@ class A11yTextSnapshotReader(
         // 一次取全窗口几何（id → (layer, bounds)）供 isSceneFullscreenMain 复用（bounds 是 IPC）。
         val geometry = appWindows.mapNotNull { w ->
             val r = Rect()
-            if (!runCatching { w.getBoundsInScreen(r) }.isSuccess) null
-            else w.id to (w.layer to SnapshotRect(r.left, r.top, r.right, r.bottom))
+            if (!runCatching { w.getBoundsInScreen(r) }.isSuccess) {
+                null
+            } else {
+                w.id to (w.layer to SnapshotRect(r.left, r.top, r.right, r.bottom))
+            }
         }.toMap()
         val pairs = geometry.values.toList()
         val eventGeom = geometry[windowId] ?: return false
@@ -583,12 +600,14 @@ class A11yTextSnapshotReader(
         for (item in rects) {
             val r = when (item) {
                 is Rect -> SnapshotRect(item.left, item.top, item.right, item.bottom)
+
                 is RectF -> SnapshotRect(
                     item.left.toInt(),
                     item.top.toInt(),
                     item.right.toInt(),
                     item.bottom.toInt(),
                 )
+
                 else -> SnapshotRect(0, 0, 0, 0)
             }
             out += TextChar("", r)
@@ -612,8 +631,7 @@ class A11yTextSnapshotReader(
             x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
     }
 
-    private fun isImageLike(className: String): Boolean =
-        IMAGE_CLASS_HINTS.any { className.contains(it, ignoreCase = true) }
+    private fun isImageLike(className: String): Boolean = IMAGE_CLASS_HINTS.any { className.contains(it, ignoreCase = true) }
 
     private class IntRef(var value: Int = 0)
 }

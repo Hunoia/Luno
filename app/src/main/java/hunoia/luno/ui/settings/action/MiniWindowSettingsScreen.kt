@@ -17,8 +17,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import kotlinx.coroutines.launch
 
 /** 小窗设置列表：跟随触发位置 + 三个边距（当前朝向）、固定位置与大小入口。 */
@@ -29,7 +29,7 @@ fun MiniWindowSettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(
-        initialValue = TuneConfig.latestAdvanced()
+        initialValue = TuneConfig.latestAdvanced(),
     )
     val settings = advanced.miniWindowSettings()
     // 三个边距横竖屏各一份：这里编辑当前朝向那份（与网格面板编辑页同口径）。
@@ -51,7 +51,7 @@ fun MiniWindowSettingsScreen(
                             scope.launch {
                                 TuneConfig.updateAdvanced { current ->
                                     current.withMiniWindowSettings(
-                                        current.miniWindowSettings().copy(followTrigger = enabled)
+                                        current.miniWindowSettings().copy(followTrigger = enabled),
                                     )
                                 }
                             }
@@ -66,7 +66,7 @@ fun MiniWindowSettingsScreen(
                             scope.launch {
                                 TuneConfig.updateAdvanced { current ->
                                     current.withMiniWindowSettings(
-                                        current.miniWindowSettings().withPlacement(landscape, next)
+                                        current.miniWindowSettings().withPlacement(landscape, next),
                                     )
                                 }
                             }
@@ -89,7 +89,7 @@ fun MiniWindowSettingsScreen(
                         scope.launch {
                             TuneConfig.updateAdvanced { current ->
                                 current.withMiniWindowSettings(
-                                    current.miniWindowSettings().copy(swapExisting = enabled)
+                                    current.miniWindowSettings().copy(swapExisting = enabled),
                                 )
                             }
                         }
@@ -114,7 +114,7 @@ fun MiniWindowSettingsScreen(
                                 current.withMiniWindowSettings(
                                     currentSettings.copy(
                                         miniFreeform = currentSettings.miniFreeform.copy(position = position),
-                                    )
+                                    ),
                                 )
                             }
                         }
@@ -131,7 +131,7 @@ fun MiniWindowSettingsScreen(
                                 current.withMiniWindowSettings(
                                     currentSettings.copy(
                                         miniFreeform = currentSettings.miniFreeform.copy(autoSwap = enabled),
-                                    )
+                                    ),
                                 )
                             }
                         }

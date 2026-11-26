@@ -6,15 +6,15 @@ import hunoia.luno.bridge.system.AccessibilitySettings
 import hunoia.luno.bridge.system.ProcessPresence
 import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
 import hunoia.luno.core.AppContext
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.Paths
 import hunoia.luno.domain.system.EnableAccessibilityUseCase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 无障碍服务掉线后的自动恢复（写回 token 强制系统重绑）。
@@ -35,7 +35,6 @@ import kotlinx.coroutines.launch
  * `Application.onCreate` 天然每进程一次，即本类的节流。
  */
 object AccessibilityRecovery {
-
     private const val TAG = "AccessibilityRecovery"
 
     /** 无障碍服务宿主进程后缀（见 AndroidManifest `android:process=":service"`）。 */
@@ -55,8 +54,9 @@ object AccessibilityRecovery {
      */
     fun tryRecover(context: Context) {
         val app = context.applicationContext
-        val processName = runCatching { Application.getProcessName() }
-            .getOrNull() ?: return
+        val processName =
+            runCatching { Application.getProcessName() }
+                .getOrNull() ?: return
         val isServiceProcess = processName.endsWith(SERVICE_PROCESS_SUFFIX)
         val isMainProcess = processName == app.packageName
         if (!isServiceProcess && !isMainProcess) return
@@ -66,13 +66,14 @@ object AccessibilityRecovery {
             val masterSwitchOn = ServiceAutoStart.readMasterSwitchEnabled(app)
             val tokenPresent = isTokenPresent(app)
             val instanceOnline = instanceOnline(app, isServiceProcess)
-            val action = decideRecovery(
-                masterSwitchOn = masterSwitchOn,
-                tokenPresent = tokenPresent,
-                instanceOnline = instanceOnline,
-                recentCrash = recentCrashTimestampMs() != null,
-                hasWriteSecureSettings = app.hasWriteSecureSettingsPermission(),
-            )
+            val action =
+                decideRecovery(
+                    masterSwitchOn = masterSwitchOn,
+                    tokenPresent = tokenPresent,
+                    instanceOnline = instanceOnline,
+                    recentCrash = recentCrashTimestampMs() != null,
+                    hasWriteSecureSettings = app.hasWriteSecureSettingsPermission(),
+                )
             if (action == RecoveryAction.None) {
                 Log.i(
                     TAG,
@@ -82,8 +83,9 @@ object AccessibilityRecovery {
             }
             // 用 Shizuku 授予的 WRITE_SECURE_SETTINGS 把 token 补回（Reattach），或摘除再写回
             // （ForceRebind）让系统走一遍 unbind → bind，免去用户手动重开开关。
-            val ok = EnableAccessibilityUseCase
-                .enable(app, forceRebind = action == RecoveryAction.ForceRebind)
+            val ok =
+                EnableAccessibilityUseCase
+                    .enable(app, forceRebind = action == RecoveryAction.ForceRebind)
             Log.w(
                 TAG,
                 "recovery: process=$processName action=$action token=$tokenPresent " +
@@ -118,12 +120,13 @@ object AccessibilityRecovery {
 
     /** 本服务的 token 是否还在 `ENABLED_ACCESSIBILITY_SERVICES` 里（含全局总闸关闭的残留）。 */
     private fun isTokenPresent(app: Context): Boolean {
-        val current = runCatching {
-            android.provider.Settings.Secure.getString(
-                app.contentResolver,
-                android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-            )
-        }.getOrNull() ?: return false
+        val current =
+            runCatching {
+                android.provider.Settings.Secure.getString(
+                    app.contentResolver,
+                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                )
+            }.getOrNull() ?: return false
         return AccessibilitySettings.tokenContains(
             current,
             android.content.ComponentName(app, SideGestureService::class.java),
@@ -134,12 +137,14 @@ object AccessibilityRecovery {
      * 无障碍实例是否在线。`:service` 进程内读自己的服务引用（权威）；主进程只能看进程在不在
      * （进程在但服务未 onCreate 的窗口极短，且那时不重绑是无副作用的）。
      */
-    private fun instanceOnline(app: Context, isServiceProcess: Boolean): Boolean? =
-        if (isServiceProcess) {
-            SideGestureService.current != null
-        } else {
-            ProcessPresence.isRunning(app, SERVICE_PROCESS_SUFFIX)
-        }
+    private fun instanceOnline(
+        app: Context,
+        isServiceProcess: Boolean,
+    ): Boolean? = if (isServiceProcess) {
+        SideGestureService.current != null
+    } else {
+        ProcessPresence.isRunning(app, SERVICE_PROCESS_SUFFIX)
+    }
 
     /** 最近 [RECENT_WINDOW_MS] 内有崩溃记录则返回其时间戳，否则 null。 */
     private fun recentCrashTimestampMs(): Long? {
@@ -155,7 +160,8 @@ object AccessibilityRecovery {
         val timeLine = text.lineSequence().firstOrNull { it.startsWith(TIME_PREFIX) } ?: return null
         val raw = timeLine.removePrefix(TIME_PREFIX).trim()
         return runCatching {
-            LocalDateTime.parse(raw, DateTimeFormatter.ofPattern(TIME_FORMAT))
+            LocalDateTime
+                .parse(raw, DateTimeFormatter.ofPattern(TIME_FORMAT))
                 .atZone(ZoneId.systemDefault())
                 .toInstant()
                 .toEpochMilli()

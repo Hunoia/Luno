@@ -11,14 +11,14 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -56,17 +57,20 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.zIndex
+import hunoia.luno.bridge.ui.hapticTick
+import hunoia.luno.config.model.SurfacePlacement
+import hunoia.luno.config.model.coerced
+import hunoia.luno.config.model.resolveTopLeft
 import hunoia.luno.gridpanel.R
-import hunoia.luno.gridpanel.ui.pinchToColumns
 import hunoia.luno.gridpanel.core.EdgeAutoScroll
 import hunoia.luno.gridpanel.core.GridPanelState
 import hunoia.luno.gridpanel.core.PageDrop
 import hunoia.luno.gridpanel.geometry.GridMetrics
+import hunoia.luno.gridpanel.geometry.GridPadding
 import hunoia.luno.gridpanel.geometry.IndicatorHeight
 import hunoia.luno.gridpanel.geometry.PanelDockPlacement
 import hunoia.luno.gridpanel.geometry.ResizeCorner
@@ -74,37 +78,32 @@ import hunoia.luno.gridpanel.geometry.choosePanelResizeCorner
 import hunoia.luno.gridpanel.geometry.isLeft
 import hunoia.luno.gridpanel.geometry.isTop
 import hunoia.luno.gridpanel.geometry.resolveDockAnchoredCard
-import hunoia.luno.gridpanel.geometry.GridPadding
+import hunoia.luno.gridpanel.ui.BlurFallbackAlpha
+import hunoia.luno.gridpanel.ui.BlurState
 import hunoia.luno.gridpanel.ui.GridItemActions
 import hunoia.luno.gridpanel.ui.GridPageIndicator
 import hunoia.luno.gridpanel.ui.GridPanelLayer
-import hunoia.luno.gridpanel.ui.PanelBlurHost
-import hunoia.luno.gridpanel.ui.BlurFallbackAlpha
-import hunoia.luno.gridpanel.ui.BlurState
-import hunoia.luno.gridpanel.ui.PanelDockAnchor
-import hunoia.luno.gridpanel.ui.PageDotSlot
-import hunoia.luno.config.model.SurfacePlacement
-import hunoia.luno.config.model.coerced
-import hunoia.luno.config.model.resolveTopLeft
 import hunoia.luno.gridpanel.ui.ItemResizeHandle
+import hunoia.luno.gridpanel.ui.PageDotSlot
 import hunoia.luno.gridpanel.ui.PageEllipsisDots
 import hunoia.luno.gridpanel.ui.PageEllipsisSize
+import hunoia.luno.gridpanel.ui.PanelBlurHost
+import hunoia.luno.gridpanel.ui.PanelDockAnchor
+import hunoia.luno.gridpanel.ui.gridPanelCardColor
 import hunoia.luno.gridpanel.ui.pageDotCentersPx
 import hunoia.luno.gridpanel.ui.pageDotSlots
-import hunoia.luno.gridpanel.ui.gridPanelCardColor
-import hunoia.luno.bridge.ui.hapticTick
+import hunoia.luno.gridpanel.ui.pinchToColumns
+import hunoia.luno.ui.component.panel.panelAppear
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.PanelAppearSlide
+import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.trackSurfaceColor
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import hunoia.luno.ui.component.panel.panelAppear
-import hunoia.luno.ui.theme.PanelAppearSlide
-import hunoia.luno.ui.theme.containerShape
-
 
 /** 拖拽到距可视区上下沿这么多 dp 内开始自动滚动。 */
 private val EdgeScrollBand = 56.dp
@@ -326,8 +325,7 @@ fun GridPanelCard(
     val indicatorHitDistance = with(density) { 10.dp.toPx() }
 
     /** 手指是否在顶部指示条热区（允许上下各 8dp 手措误差）。 */
-    fun inIndicatorBand(cardY: Float): Boolean =
-        cardY >= -indicatorHitSlop && cardY <= indicatorPx + indicatorHitSlop
+    fun inIndicatorBand(cardY: Float): Boolean = cardY >= -indicatorHitSlop && cardY <= indicatorPx + indicatorHitSlop
 
     /** 拖拽位置（卡片坐标，原点在卡左上角）命中的页点：null = 不在页点热区。 */
     fun pageDropAt(cardX: Float, cardY: Float): PageDrop? {
@@ -409,215 +407,215 @@ fun GridPanelCard(
                 .background(cardColor.copy(alpha = cardBackgroundAlpha), cardShape)
                 .clip(cardShape),
         ) {
-        if (singleContent != null) {
-            Box(Modifier.fillMaxSize()) {
-                singleContent.invoke(metrics)
-            }
-        } else {
-        // 多页指示点固定在顶部，高度预算 IndicatorHeight 在 metrics 里；页切换靠点/横滑。
-        Column(Modifier.fillMaxSize()) {
-            // 顶部预留区恒存在（高度 = IndicatorHeight），单页运行态为空白，
-            // 与底部等高预留对称：进编辑态指示点出现时卡面不跳动。
-            if (showIndicator) {
-                GridPageIndicator(
-                    slots = indicatorSlots,
-                    pageCount = pageCount,
-                    activePage = activePage,
-                    onSelectPage = onSelectPage,
-                    // 拖拽到点上时高亮目标页（包括末页的虚页点 = 新建页）。
-                    pendingPage = state.dragPageDrop?.dotIndex,
-                    // 拾取浮层浮出时把原指示条压淡，避免两排点抢注意力。
-                    modifier = Modifier.fillMaxWidth().alpha(if (pickerVisible) 0.25f else 1f),
-                )
+            if (singleContent != null) {
+                Box(Modifier.fillMaxSize()) {
+                    singleContent.invoke(metrics)
+                }
             } else {
-                Spacer(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(IndicatorHeight),
-                )
-            }
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = GridPadding)
-                    // 底部与顶部预留块等高（IndicatorHeight）：进编辑态卡高不跳变，
-                    // 卡面上下对称。
-                    .padding(bottom = IndicatorHeight),
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    // 单映射（单页运行态）禁手势滑动：页数仍恒为极大值以保住循环索引，
-                    // 只是不让用户滑（见 GridPanelContent 的注释）。
-                    // 拖拽中先锁住翻页：第二根手指滑页时拖拽态还留在旧页，松手会落在
-                    // 看不见的那页。等跨页迁移做完再放开（见后续计划）。
-                    userScrollEnabled = mappingPages > 1 && state.draggingId == null,
-                    modifier = Modifier.fillMaxSize(),
-                ) { pagerIndex ->
-                    // 循环模式下 pager 索引 ≠ 真实页；滚动状态等按真实页共享，
-                    // 同一页的多个循环副本共用同一个 ScrollState。
-                    val pageIndex = realPage(pagerIndex)
-                    val vScroll = remember(pageIndex, panelId) {
-                        pageScrolls.getOrPut(pageIndex) { ScrollState(0) }
-                    }
-                    val edge = remember(pageIndex, panelId, bandPx, stepPx) {
-                        EdgeAutoScroll(scope, state, bandPx, stepPx)
-                    }
-                    DisposableEffect(pageIndex) {
-                        onDispose { edge.stop() }
-                    }
-                    val pageMetrics = metricsForPage(pageIndex)
-                    LaunchedEffect(editMode, pageIndex) {
-                        if (!editMode) edge.stop()
-                    }
-                    // baseActions 每次重组都是新实例（lambda 不稳定），不能直接当
-                    // remember 的 key —— 否则等于白记。这里用 rememberUpdatedState
-                    // 存最新值，actions 本体只按页建一次，闭包里读到的永远是新的。
-                    val baseActionsState = rememberUpdatedState(itemActions(pageIndex))
-                    val actions = remember(pageIndex) {
-                        GridItemActions(
-                            onTap = { item, center ->
-                                baseActionsState.value.onTap(item, center)
-                            },
-                            onDelete = { item -> baseActionsState.value.onDelete(item) },
-                            onDragStart = { item ->
-                                dragPointer = null
-                                edge.stop()
-                                baseActionsState.value.onDragStart(item)
-                            },
-                            onDrag = { amount -> baseActionsState.value.onDrag(amount) },
-                            onDragEnd = {
-                                dragPointer = null
-                                edge.stop()
-                                baseActionsState.value.onDragEnd()
-                            },
-                            onDragPosition = { item, contentX, contentY ->
-                                // contentY 已是网格内容坐标（层根 = 滚动内容），
-                                // 减去已滚量才是可视区坐标。
-                                val viewportY = contentY - vScroll.value
-                                edge.update(vScroll, viewportY, pageIndex)
-                                // 层在卡内偏移 (gridPad, IndicatorHeight)：换算到卡片坐标后
-                                // 看手指是否落在顶部页指示点上。拖到点上 = 松手把项挪到那一页，
-                                // 页内重排永远不会误触（热区在网格上方，和内容不重叠）。
-                                val cardX = contentX + gridPadPx
-                                val cardY = viewportY + indicatorPx
-                                dragPointer = Offset(cardX, cardY)
-                                state.onDragPageDrop(pageDropAt(cardX, cardY))
-                                baseActionsState.value.onDragPosition?.invoke(item, contentX, contentY)
-                            },
-                            onResizeStart = { item ->
-                                baseActionsState.value.onResizeStart(item)
-                            },
-                            onResizeDelta = { delta ->
-                                baseActionsState.value.onResizeDelta(delta)
-                            },
-                            onResizeEnd = { baseActionsState.value.onResizeEnd() },
-                            onToggleBackground = { item -> baseActionsState.value.onToggleBackground(item) },
-                            onReconfigureInternal = { item -> baseActionsState.value.onReconfigureInternal(item) },
+                // 多页指示点固定在顶部，高度预算 IndicatorHeight 在 metrics 里；页切换靠点/横滑。
+                Column(Modifier.fillMaxSize()) {
+                    // 顶部预留区恒存在（高度 = IndicatorHeight），单页运行态为空白，
+                    // 与底部等高预留对称：进编辑态指示点出现时卡面不跳动。
+                    if (showIndicator) {
+                        GridPageIndicator(
+                            slots = indicatorSlots,
+                            pageCount = pageCount,
+                            activePage = activePage,
+                            onSelectPage = onSelectPage,
+                            // 拖拽到点上时高亮目标页（包括末页的虚页点 = 新建页）。
+                            pendingPage = state.dragPageDrop?.dotIndex,
+                            // 拾取浮层浮出时把原指示条压淡，避免两排点抢注意力。
+                            modifier = Modifier.fillMaxWidth().alpha(if (pickerVisible) 0.25f else 1f),
+                        )
+                    } else {
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(IndicatorHeight),
                         )
                     }
-                    // pager 会同时组合相邻页：拖拽视觉/落点预览只属于正在拖的那一页，
-                    // 否则翻到隔壁也能看到半透明的落位框。
-                    val dragOnThisPage = state.dragPage == pageIndex
                     Box(
                         Modifier
-                            .fillMaxSize()
-                            .verticalScroll(vScroll),
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = GridPadding)
+                            // 底部与顶部预留块等高（IndicatorHeight）：进编辑态卡高不跳变，
+                            // 卡面上下对称。
+                            .padding(bottom = IndicatorHeight),
                     ) {
-                        GridPanelLayer(
-                            items = state.renderItems(pageIndex),
-                            metrics = pageMetrics,
-                            editMode = editMode,
-                            draggingId = if (dragOnThisPage) state.draggingId else null,
-                            hoverCell = if (dragOnThisPage) state.hoverCell else null,
-                            dragVisual = if (dragOnThisPage) state.dragVisual else androidx.compose.ui.geometry.Offset.Zero,
-                            glideFrom = state.glideFrom,
-                            resizingId = state.resizingId,
-                            resizeSpanF = state.resizeSpanF,
-                            actions = actions,
-                            onWidgetScroll = { dy -> vScroll.dispatchRawDelta(dy) },
-                            onWidgetFling = { velocity ->
-                                scope.launch {
-                                    var v = velocity
-                                    while (abs(v) > 60f) {
-                                        val consumed = vScroll.dispatchRawDelta(v * 0.016f)
-                                        if (consumed == 0f) break
-                                        v *= 0.93f
-                                        delay(16L)
-                                    }
-                                }
+                        HorizontalPager(
+                            state = pagerState,
+                            // 单映射（单页运行态）禁手势滑动：页数仍恒为极大值以保住循环索引，
+                            // 只是不让用户滑（见 GridPanelContent 的注释）。
+                            // 拖拽中先锁住翻页：第二根手指滑页时拖拽态还留在旧页，松手会落在
+                            // 看不见的那页。等跨页迁移做完再放开（见后续计划）。
+                            userScrollEnabled = mappingPages > 1 && state.draggingId == null,
+                            modifier = Modifier.fillMaxSize(),
+                        ) { pagerIndex ->
+                            // 循环模式下 pager 索引 ≠ 真实页；滚动状态等按真实页共享，
+                            // 同一页的多个循环副本共用同一个 ScrollState。
+                            val pageIndex = realPage(pagerIndex)
+                            val vScroll = remember(pageIndex, panelId) {
+                                pageScrolls.getOrPut(pageIndex) { ScrollState(0) }
+                            }
+                            val edge = remember(pageIndex, panelId, bandPx, stepPx) {
+                                EdgeAutoScroll(scope, state, bandPx, stepPx)
+                            }
+                            DisposableEffect(pageIndex) {
+                                onDispose { edge.stop() }
+                            }
+                            val pageMetrics = metricsForPage(pageIndex)
+                            LaunchedEffect(editMode, pageIndex) {
+                                if (!editMode) edge.stop()
+                            }
+                            // baseActions 每次重组都是新实例（lambda 不稳定），不能直接当
+                            // remember 的 key —— 否则等于白记。这里用 rememberUpdatedState
+                            // 存最新值，actions 本体只按页建一次，闭包里读到的永远是新的。
+                            val baseActionsState = rememberUpdatedState(itemActions(pageIndex))
+                            val actions = remember(pageIndex) {
+                                GridItemActions(
+                                    onTap = { item, center ->
+                                        baseActionsState.value.onTap(item, center)
+                                    },
+                                    onDelete = { item -> baseActionsState.value.onDelete(item) },
+                                    onDragStart = { item ->
+                                        dragPointer = null
+                                        edge.stop()
+                                        baseActionsState.value.onDragStart(item)
+                                    },
+                                    onDrag = { amount -> baseActionsState.value.onDrag(amount) },
+                                    onDragEnd = {
+                                        dragPointer = null
+                                        edge.stop()
+                                        baseActionsState.value.onDragEnd()
+                                    },
+                                    onDragPosition = { item, contentX, contentY ->
+                                        // contentY 已是网格内容坐标（层根 = 滚动内容），
+                                        // 减去已滚量才是可视区坐标。
+                                        val viewportY = contentY - vScroll.value
+                                        edge.update(vScroll, viewportY, pageIndex)
+                                        // 层在卡内偏移 (gridPad, IndicatorHeight)：换算到卡片坐标后
+                                        // 看手指是否落在顶部页指示点上。拖到点上 = 松手把项挪到那一页，
+                                        // 页内重排永远不会误触（热区在网格上方，和内容不重叠）。
+                                        val cardX = contentX + gridPadPx
+                                        val cardY = viewportY + indicatorPx
+                                        dragPointer = Offset(cardX, cardY)
+                                        state.onDragPageDrop(pageDropAt(cardX, cardY))
+                                        baseActionsState.value.onDragPosition?.invoke(item, contentX, contentY)
+                                    },
+                                    onResizeStart = { item ->
+                                        baseActionsState.value.onResizeStart(item)
+                                    },
+                                    onResizeDelta = { delta ->
+                                        baseActionsState.value.onResizeDelta(delta)
+                                    },
+                                    onResizeEnd = { baseActionsState.value.onResizeEnd() },
+                                    onToggleBackground = { item -> baseActionsState.value.onToggleBackground(item) },
+                                    onReconfigureInternal = { item -> baseActionsState.value.onReconfigureInternal(item) },
+                                )
+                            }
+                            // pager 会同时组合相邻页：拖拽视觉/落点预览只属于正在拖的那一页，
+                            // 否则翻到隔壁也能看到半透明的落位框。
+                            val dragOnThisPage = state.dragPage == pageIndex
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(vScroll),
+                            ) {
+                                GridPanelLayer(
+                                    items = state.renderItems(pageIndex),
+                                    metrics = pageMetrics,
+                                    editMode = editMode,
+                                    draggingId = if (dragOnThisPage) state.draggingId else null,
+                                    hoverCell = if (dragOnThisPage) state.hoverCell else null,
+                                    dragVisual = if (dragOnThisPage) state.dragVisual else androidx.compose.ui.geometry.Offset.Zero,
+                                    glideFrom = state.glideFrom,
+                                    resizingId = state.resizingId,
+                                    resizeSpanF = state.resizeSpanF,
+                                    actions = actions,
+                                    onWidgetScroll = { dy -> vScroll.dispatchRawDelta(dy) },
+                                    onWidgetFling = { velocity ->
+                                        scope.launch {
+                                            var v = velocity
+                                            while (abs(v) > 60f) {
+                                                val consumed = vScroll.dispatchRawDelta(v * 0.016f)
+                                                if (consumed == 0f) break
+                                                v *= 0.93f
+                                                delay(16L)
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                // 拖拽进入顶部指示条热区时：在卡片底部固定显示放大版页点（离开即隐藏）。
+                if (pickerVisible) {
+                    PageDropPicker(
+                        slots = indicatorSlots,
+                        pageCount = pageCount,
+                        activePage = activePage,
+                        target = state.dragPageDrop,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 16.dp),
+                    )
+                }
+                // 双指调列数：列的实时数值浮在卡面中央，松手后按该值重排并落盘。
+                if (pinchColumns != null) {
+                    val shape = CircleShape
+                    Box(
+                        Modifier
+                            .align(Alignment.Center)
+                            .zIndex(3f)
+                            .clip(shape)
+                            .background(trackSurfaceColor().copy(alpha = 0.95f))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), shape)
+                            .padding(horizontal = 14.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.grid_panel_pinch_columns, pinchColumns),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+                // 编辑态加项入口：默认右下角；面板手柄占右下角时让到左下，两个抓手不叠。
+                // 拖拽中隐藏：此时加项没有意义，而且它会挡住底部的页拾取浮层。
+                AnimatedVisibility(
+                    visible = editMode && singleContent == null && state.draggingId == null,
+                    modifier = Modifier
+                        .align(
+                            if (editMode && resizeCorner == ResizeCorner.BOTTOM_END) {
+                                Alignment.BottomStart
+                            } else {
+                                Alignment.BottomEnd
                             },
+                        )
+                        .padding(16.dp),
+                    enter = fadeIn(tween(hunoia.luno.ui.theme.MotionCellIn)) + scaleIn(tween(hunoia.luno.ui.theme.MotionCellIn), initialScale = 0.8f),
+                    exit = fadeOut(tween(hunoia.luno.ui.theme.MotionCellOut)) + scaleOut(tween(hunoia.luno.ui.theme.MotionCellOut), targetScale = 0.8f),
+                ) {
+                    // 加项是全卡唯一主操作：40dp 胶囊按钮（不是 M3 FAB），
+                    // 用 primary 底色 + onPrimary 图标，深色方案下黑卡上看得见。
+                    Box(
+                        modifier = Modifier
+                            .height(40.dp)
+                            .clip(CapsuleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .pressClickable(onClick = onAdd)
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = stringResource(R.string.grid_panel_add_item),
+                            tint = MaterialTheme.colorScheme.onPrimary,
                         )
                     }
                 }
             }
-        }
-        // 拖拽进入顶部指示条热区时：在卡片底部固定显示放大版页点（离开即隐藏）。
-        if (pickerVisible) {
-            PageDropPicker(
-                slots = indicatorSlots,
-                pageCount = pageCount,
-                activePage = activePage,
-                target = state.dragPageDrop,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 16.dp),
-            )
-        }
-        // 双指调列数：列的实时数值浮在卡面中央，松手后按该值重排并落盘。
-        if (pinchColumns != null) {
-            val shape = CircleShape
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .zIndex(3f)
-                    .clip(shape)
-                    .background(trackSurfaceColor().copy(alpha = 0.95f))
-                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), shape)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.grid_panel_pinch_columns, pinchColumns),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        // 编辑态加项入口：默认右下角；面板手柄占右下角时让到左下，两个抓手不叠。
-        // 拖拽中隐藏：此时加项没有意义，而且它会挡住底部的页拾取浮层。
-        AnimatedVisibility(
-            visible = editMode && singleContent == null && state.draggingId == null,
-            modifier = Modifier
-                .align(
-                    if (editMode && resizeCorner == ResizeCorner.BOTTOM_END) {
-                        Alignment.BottomStart
-                    } else {
-                        Alignment.BottomEnd
-                    },
-                )
-                .padding(16.dp),
-            enter = fadeIn(tween(hunoia.luno.ui.theme.MotionCellIn)) + scaleIn(tween(hunoia.luno.ui.theme.MotionCellIn), initialScale = 0.8f),
-            exit = fadeOut(tween(hunoia.luno.ui.theme.MotionCellOut)) + scaleOut(tween(hunoia.luno.ui.theme.MotionCellOut), targetScale = 0.8f),
-        ) {
-            // 加项是全卡唯一主操作：40dp 胶囊按钮（不是 M3 FAB），
-            // 用 primary 底色 + onPrimary 图标，深色方案下黑卡上看得见。
-            Box(
-                modifier = Modifier
-                    .height(40.dp)
-                    .clip(CapsuleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .pressClickable(onClick = onAdd)
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = stringResource(R.string.grid_panel_add_item),
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-        }
-        }
         }
         // 整块面板缩放手柄：编辑态显示在离屏边最远的角，视觉与项手柄一致。
         // 放外层（卡面 clip 之外）：命中盒一半伸出面板外，面板边缘也能抓到。
@@ -702,8 +700,7 @@ private fun PanelResizeHandle(
                         down.consume()
                         // 手柄会跟着卡片移动：位移必须换算到不动的根坐标，
                         // 否则每帧都把布局位移算进拖动量，卡片会来回抽动。
-                        fun toRoot(position: Offset): Offset =
-                            handleCoords?.localToRoot(position) ?: position
+                        fun toRoot(position: Offset): Offset = handleCoords?.localToRoot(position) ?: position
                         val start = toRoot(down.position)
                         view.hapticTick()
                         currentOnStart()

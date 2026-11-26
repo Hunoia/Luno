@@ -1,13 +1,13 @@
 package hunoia.luno.annotate.render
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import hunoia.luno.annotate.model.AnnotateOps
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.ContainFit
-import androidx.compose.ui.geometry.Size
 import kotlin.math.ceil
 
 /**

@@ -17,8 +17,7 @@ data class SysMonitorWidgetParams(
     val sort: String = SORT_MEM,
     val includeSystem: Boolean = false,
 ) {
-    fun normalized(): SysMonitorWidgetParams =
-        if (sort in Sorts) this else copy(sort = SORT_MEM)
+    fun normalized(): SysMonitorWidgetParams = if (sort in Sorts) this else copy(sort = SORT_MEM)
 
     companion object {
         const val SORT_MEM = "mem"

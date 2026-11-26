@@ -13,7 +13,6 @@ import org.junit.Test
 
 /** 动作落定 → 动效触发：只认成功，动作库引用只传条目 id。 */
 class ActionAlertTriggerTest {
-
     private var observed: Pair<String?, String?>? = null
 
     init {
@@ -28,12 +27,14 @@ class ActionAlertTriggerTest {
         observed = null
     }
 
-    private fun settlement(stored: StoredAction, result: ActionResult): ExecuteSettlement =
-        ExecuteSettlement(
-            ActionRequest(stored = stored, origin = DispatchOrigin.GESTURE),
-            stored.typeId,
-            result,
-        )
+    private fun settlement(
+        stored: StoredAction,
+        result: ActionResult,
+    ): ExecuteSettlement = ExecuteSettlement(
+        ActionRequest(stored = stored, origin = DispatchOrigin.GESTURE),
+        stored.typeId,
+        result,
+    )
 
     @Test
     fun `successful type action passes its type id`() {

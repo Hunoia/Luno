@@ -62,8 +62,7 @@ object ActionDefinitions {
      * 面板引用（`internal.actionPanel` / `internal.gridPanel`）同样不在列表里：
      * 选择页按全局面板列表合成「一行一个具名面板」。
      */
-    fun pickerDefinitions(excluded: Set<String> = libraryExcluded): List<ActionDefinition> =
-        definitions.filter { it.typeId !in excluded && it.parameters.none { p -> p.required } }
+    fun pickerDefinitions(excluded: Set<String> = libraryExcluded): List<ActionDefinition> = definitions.filter { it.typeId !in excluded && it.parameters.none { p -> p.required } }
 
     /** 显式分组顺序：与定义表声明顺序解耦，动作库与选择页共用。 */
     private val categoryOrder: Map<ActionCategory, Int> = listOf(

@@ -46,7 +46,9 @@ class ElementHitTest {
     @Test
     fun `closed shapes include closing segment`() {
         for (kind in listOf(
-            ElementKind.ELLIPSE, ElementKind.TRIANGLE, ElementKind.ROUND_RECT,
+            ElementKind.ELLIPSE,
+            ElementKind.TRIANGLE,
+            ElementKind.ROUND_RECT,
         )) {
             val segs = shapeSegments(kind, Pt(0f, 0f), Pt(100f, 100f))
             assertTrue("$kind 至少 3 段", segs.size >= 3)

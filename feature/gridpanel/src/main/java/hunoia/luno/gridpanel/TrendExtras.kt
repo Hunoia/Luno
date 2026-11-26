@@ -37,12 +37,11 @@ object TrendExtras {
      * 打开指定指标详情；[openRecord] = true 时详情页自动弹出快速记录。
      * 内置部件标题 / 主体、提醒通知点击共用同一个 Intent 口径。
      */
-    fun openDetailIntent(context: Context, metricId: String, openRecord: Boolean): Intent =
-        Intent().apply {
-            component = ComponentName(context.packageName, ACTIVITY_MAIN)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            putExtra(EXTRA_OPEN_TREND, true)
-            putExtra(EXTRA_TREND_METRIC_ID, metricId)
-            putExtra(EXTRA_TREND_OPEN_RECORD, openRecord)
-        }
+    fun openDetailIntent(context: Context, metricId: String, openRecord: Boolean): Intent = Intent().apply {
+        component = ComponentName(context.packageName, ACTIVITY_MAIN)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        putExtra(EXTRA_OPEN_TREND, true)
+        putExtra(EXTRA_TREND_METRIC_ID, metricId)
+        putExtra(EXTRA_TREND_OPEN_RECORD, openRecord)
+    }
 }

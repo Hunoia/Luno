@@ -120,7 +120,6 @@ fun LunoSearchField(
     }
 }
 
-
 /** 搜索胶囊与取消胶囊的间隙。 */
 private val SearchCapsuleGap = 8.dp
 
@@ -204,4 +203,3 @@ fun LunoCapsuleSearch(
         }
     }
 }
-

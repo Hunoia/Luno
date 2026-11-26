@@ -1,5 +1,4 @@
 package hunoia.luno.quickaccess.panel
-import hunoia.luno.ui.theme.*
 
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,13 +20,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +37,16 @@ import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.AppDrawerLayout
 import hunoia.luno.quickaccess.query.AppSearch.key
+import hunoia.luno.ui.theme.AppItemPadding
+import hunoia.luno.ui.theme.AppSectionHeaderBottomPadding
+import hunoia.luno.ui.theme.AppSectionHeaderIconSize
+import hunoia.luno.ui.theme.AppSectionHeaderTopPadding
+import hunoia.luno.ui.theme.CandidateColumnWidth
+import hunoia.luno.ui.theme.CandidateRowSpacing
+import hunoia.luno.ui.theme.ContentBottom
+import hunoia.luno.ui.theme.DragThresholdPx
+import hunoia.luno.ui.theme.EmptyStateHeight
+import hunoia.luno.ui.theme.GridCellSpacing
 
 @Composable
 internal fun CandidateAppRows(
@@ -56,12 +65,12 @@ internal fun CandidateAppRows(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(candidateHeight)
+            .height(candidateHeight),
     ) {
         LazyRow(
             state = rowState,
             horizontalArrangement = Arrangement.spacedBy(CandidateRowSpacing),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         ) {
             val columns = (apps.size + rows - 1) / rows
             items(columns, key = { i -> apps.getOrNull(i * rows)?.key() ?: "empty" }) { i ->
@@ -70,7 +79,7 @@ internal fun CandidateAppRows(
                 val columnApps = apps.subList(start, end)
                 Column(
                     verticalArrangement = Arrangement.spacedBy(CandidateRowSpacing),
-                    modifier = Modifier.width(CandidateColumnWidth)
+                    modifier = Modifier.width(CandidateColumnWidth),
                 ) {
                     columnApps.forEach { app ->
                         key(app.key()) {
@@ -79,7 +88,7 @@ internal fun CandidateAppRows(
                                 app = app,
                                 iconHeight = iconHeight,
                                 onClick = { onClick(app, isDisabled) },
-                                onLongPress = { onLongPress(app, isDisabled) }
+                                onLongPress = { onLongPress(app, isDisabled) },
                             )
                         }
                     }
@@ -116,9 +125,9 @@ internal fun AppGrid(
                             totalDrag += dragAmount
                             if (totalDrag > DragThresholdPx) onExpandKeyboard()
                         }
-                    }
+                    },
                 )
-            }
+            },
     ) {
         AppGridContent(
             apps = apps,

@@ -21,7 +21,6 @@ import java.util.concurrent.TimeUnit
  *   （平台行为，任何库都绕不过）。
  */
 object AutoBackupScheduler {
-
     private const val PERIODIC_WORK = "luno_auto_backup_periodic"
     private const val ONCE_WORK = "luno_auto_backup_once"
 
@@ -29,8 +28,9 @@ object AutoBackupScheduler {
 
     /** 开启自动备份：入队周期任务（首次尽快执行）。已入队时用 UPDATE 换成新参数。 */
     fun schedule(context: Context) {
-        val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(PERIOD_HOURS, TimeUnit.HOURS)
-            .build()
+        val request =
+            PeriodicWorkRequestBuilder<AutoBackupWorker>(PERIOD_HOURS, TimeUnit.HOURS)
+                .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC_WORK,
             ExistingPeriodicWorkPolicy.UPDATE,

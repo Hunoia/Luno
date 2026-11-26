@@ -11,7 +11,6 @@ import android.os.SystemClock
  * 不持久化，也不阻塞用户随后手动复制同样内容（窗口外即可再次入库）。
  */
 object SelfWriteGuard {
-
     private const val WINDOW_MS = 2_000L
 
     private data class Mark(
@@ -27,10 +26,11 @@ object SelfWriteGuard {
 
     fun matches(content: ClipboardContent): Boolean = synchronized(marks) {
         purgeExpired()
-        val key = when (content) {
-            is ClipboardContent.Text -> "text:${content.text}"
-            is ClipboardContent.Image -> "image:${content.uri}"
-        }
+        val key =
+            when (content) {
+                is ClipboardContent.Text -> "text:${content.text}"
+                is ClipboardContent.Image -> "image:${content.uri}"
+            }
         marks.any { it.key == key }
     }
 

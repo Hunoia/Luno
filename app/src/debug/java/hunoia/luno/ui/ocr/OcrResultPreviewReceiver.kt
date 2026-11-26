@@ -18,29 +18,35 @@ import kotlinx.coroutines.delay
  *   切到「OCR」分段时才走 [OcrResultPayload.ocrLoader]（模拟真实按需识别）。
  */
 class OcrResultPreviewReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val text = intent.getStringExtra("text")?.takeIf { it.isNotBlank() }
         val a11y = intent.getStringExtra("a11y")?.takeIf { it.isNotBlank() }
         if (text == null && a11y == null) return
         val lazy = intent.getBooleanExtra("lazy", false)
-        val payload = OcrResultPayload(
-            ocrText = if (lazy) "" else text.orEmpty(),
-            a11yText = a11y,
-            ocrLoader = if (lazy && text != null) {
-                {
-                    // 留一段等待，肉眼确认加载态没有阻塞无障碍文本。
-                    delay(600)
-                    text
-                }
-            } else {
-                null
-            },
-        )
+        val payload =
+            OcrResultPayload(
+                ocrText = if (lazy) "" else text.orEmpty(),
+                a11yText = a11y,
+                ocrLoader =
+                if (lazy && text != null) {
+                    {
+                        // 留一段等待，肉眼确认加载态没有阻塞无障碍文本。
+                        delay(600)
+                        text
+                    }
+                } else {
+                    null
+                },
+            )
         val session = OcrResultHandoff.put(payload)
-        val launch = Intent(context, OcrResultActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            putExtra(OcrResultActivity.EXTRA_SESSION, session)
-        }
+        val launch =
+            Intent(context, OcrResultActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(OcrResultActivity.EXTRA_SESSION, session)
+            }
         runCatching { context.startActivity(launch) }
     }
 }

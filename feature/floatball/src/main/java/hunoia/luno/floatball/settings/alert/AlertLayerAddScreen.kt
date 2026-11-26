@@ -56,38 +56,38 @@ fun AlertLayerAddScreen(
         }
     }
 
-    LunoPage(title = stringResource(R.string.float_ball_layer_add_title),
-onBack = onBack) {
-    list() {
-        lazy {
-
-        item(key = "blank") {
-            LunoGroup(subtitle = stringResource(R.string.float_ball_layer_add_blank_hint)) {
-                val rows = segmentedRows {
-                    AlertFamilyOrder.forEach { family ->
-                        item { shape ->
-                            val blocked = current.addBlockedBy(family)
-                            LunoSettingsRow(
-                                title = stringResource(
-                                    R.string.float_ball_layer_add_blank,
-                                    stringResource(family.labelRes()),
-                                ),
-                                subtitle = blocked?.let { resources.getString(it.reasonRes()) }
-                                    ?: stringResource(familyHint(family)),
-                                shape = shape,
-                                enabled = blocked == null,
-                                onClick = { add(blankLayer(family)) },
-                            )
+    LunoPage(
+        title = stringResource(R.string.float_ball_layer_add_title),
+        onBack = onBack,
+    ) {
+        list {
+            lazy {
+                item(key = "blank") {
+                    LunoGroup(subtitle = stringResource(R.string.float_ball_layer_add_blank_hint)) {
+                        val rows = segmentedRows {
+                            AlertFamilyOrder.forEach { family ->
+                                item { shape ->
+                                    val blocked = current.addBlockedBy(family)
+                                    LunoSettingsRow(
+                                        title = stringResource(
+                                            R.string.float_ball_layer_add_blank,
+                                            stringResource(family.labelRes()),
+                                        ),
+                                        subtitle = blocked?.let { resources.getString(it.reasonRes()) }
+                                            ?: stringResource(familyHint(family)),
+                                        shape = shape,
+                                        enabled = blocked == null,
+                                        onClick = { add(blankLayer(family)) },
+                                    )
+                                }
+                            }
                         }
+                        SegmentedRows(rows)
                     }
                 }
-                SegmentedRows(rows)
             }
         }
-
-        }
     }
-}
 }
 
 /** 添加层的排列顺序（先宿主后族，胶囊三族相邻）。 */
@@ -104,9 +104,13 @@ private val AlertFamilyOrder = listOf(
 /** 族 → 参数说明（空白层的副标题），按宿主给出「它会画在哪」。 */
 private fun familyHint(family: AlertFamily): Int = when (family.host) {
     AlertHost.Edge -> R.string.float_ball_layer_hint_edge
+
     AlertHost.Ball -> R.string.float_ball_layer_hint_ball
+
     AlertHost.Capsule -> R.string.float_ball_layer_hint_capsule
+
     AlertHost.Screen -> R.string.float_ball_layer_hint_screen
+
     AlertHost.Stage -> if (family == AlertFamily.Reveal) {
         R.string.float_ball_layer_hint_reveal
     } else {

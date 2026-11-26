@@ -46,8 +46,7 @@ data class DynamicShortcutIdentity(
 data class DynamicShortcutRefs(
     val items: List<DynamicShortcutRef> = emptyList(),
 ) {
-    fun find(identity: DynamicShortcutIdentity): DynamicShortcutRef? =
-        items.firstOrNull { it.identity == identity }
+    fun find(identity: DynamicShortcutIdentity): DynamicShortcutRef? = items.firstOrNull { it.identity == identity }
 
     /** 仅保留可启动记录（导入列表与选择器使用）。 */
     fun imported(): List<DynamicShortcutRef> = items.filter { it.imported }
@@ -63,9 +62,10 @@ data class DynamicShortcutRefs(
         if (snapshot.isEmpty()) return this
         val incoming = snapshot.associateBy { it.identity }
         val existing = items.associateBy { it.identity }
-        val refreshed = snapshot.map {
-            it.copy(imported = true, source = existing[it.identity]?.source ?: SHORTCUT_SOURCE_COLLECT)
-        }
+        val refreshed =
+            snapshot.map {
+                it.copy(imported = true, source = existing[it.identity]?.source ?: SHORTCUT_SOURCE_COLLECT)
+            }
         val orphanImported = items.filter { it.imported && incoming[it.identity] == null }
         return copy(items = refreshed + orphanImported)
     }
@@ -79,17 +79,17 @@ data class DynamicShortcutRefs(
     fun upsertImported(ref: DynamicShortcutRef): DynamicShortcutRefs {
         val incoming = ref.copy(imported = true)
         val index = items.indexOfFirst { it.identity == incoming.identity }
-        val refreshed = if (index >= 0) {
-            items.toMutableList().also { it[index] = incoming }
-        } else {
-            items + incoming
-        }
+        val refreshed =
+            if (index >= 0) {
+                items.toMutableList().also { it[index] = incoming }
+            } else {
+                items + incoming
+            }
         return copy(items = refreshed)
     }
 
     /** 移除一条记录（已导入管理里的删除）：只删引用，不动系统 pin。 */
-    fun remove(identity: DynamicShortcutIdentity): DynamicShortcutRefs =
-        copy(items = items.filterNot { it.identity == identity })
+    fun remove(identity: DynamicShortcutIdentity): DynamicShortcutRefs = copy(items = items.filterNot { it.identity == identity })
 }
 
 /**

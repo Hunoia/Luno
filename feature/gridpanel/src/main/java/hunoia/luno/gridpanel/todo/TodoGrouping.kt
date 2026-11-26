@@ -31,7 +31,9 @@ fun TodoItem.urgency(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): To
     val reminder = reminder ?: return TodoUrgency.NoReminder
     return when (reminder.label(nowMillis, zone).kind) {
         TodoReminderLabelKind.OVERDUE -> TodoUrgency.Overdue
+
         TodoReminderLabelKind.TODAY -> TodoUrgency.Today
+
         TodoReminderLabelKind.TOMORROW,
         TodoReminderLabelKind.DATE,
         -> TodoUrgency.Upcoming
@@ -46,10 +48,9 @@ fun groupPending(
     todos: List<TodoItem>,
     nowMillis: Long,
     zone: ZoneId = ZoneId.systemDefault(),
-): List<TodoGroup> =
-    TodoUrgency.entries
-        .map { urgency -> TodoGroup(urgency, todos.filter { it.urgency(nowMillis, zone) == urgency }) }
-        .filter { it.todos.isNotEmpty() }
+): List<TodoGroup> = TodoUrgency.entries
+    .map { urgency -> TodoGroup(urgency, todos.filter { it.urgency(nowMillis, zone) == urgency }) }
+    .filter { it.todos.isNotEmpty() }
 
 /**
  * 未完成分区是否要画标题：只有一个非空分区时省掉标题。
@@ -67,11 +68,12 @@ enum class ReminderTone {
     Neutral,
 }
 
-fun TodoReminder.tone(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderTone =
-    when (label(nowMillis, zone).kind) {
-        TodoReminderLabelKind.OVERDUE -> ReminderTone.Overdue
-        TodoReminderLabelKind.TODAY,
-        TodoReminderLabelKind.TOMORROW,
-        -> ReminderTone.Soon
-        TodoReminderLabelKind.DATE -> ReminderTone.Neutral
-    }
+fun TodoReminder.tone(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): ReminderTone = when (label(nowMillis, zone).kind) {
+    TodoReminderLabelKind.OVERDUE -> ReminderTone.Overdue
+
+    TodoReminderLabelKind.TODAY,
+    TodoReminderLabelKind.TOMORROW,
+    -> ReminderTone.Soon
+
+    TodoReminderLabelKind.DATE -> ReminderTone.Neutral
+}

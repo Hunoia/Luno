@@ -9,17 +9,17 @@ import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.memory.MemoryCache
 import com.aaron.compose.component.UDFComponentDefaults
-import hunoia.luno.ui.UDFComponentDefaultsImpl
-import hunoia.luno.core.AppContext
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.bridge.ui.isMainThread
+import hunoia.luno.bridge.vibration.initVibrationContext
+import hunoia.luno.core.AppContext
 import hunoia.luno.core.CrashHandler
 import hunoia.luno.core.Events
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.bridge.ui.isMainThread
-import hunoia.luno.bridge.vibration.initVibrationContext
 import hunoia.luno.quickaccess.icon.AppIconFetcherFactory
 import hunoia.luno.quickaccess.icon.AppIconKeyer
+import hunoia.luno.ui.UDFComponentDefaultsImpl
 import hunoia.luno.ui.theme.toProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,30 +31,29 @@ import kotlinx.coroutines.launch
 import me.weishu.reflection.Reflection
 import rikka.shizuku.ShizukuProvider
 
-class App : Application(), SingletonImageLoader.Factory {
-
-    override fun newImageLoader(context: android.content.Context): ImageLoader {
-        return ImageLoader.Builder(context)
-            // Coil 3 去掉了 ImageLoader 级别的全局 crossfade（改成按请求配置）；
-            // 应用图标本来就是同步命中内存缓存，淡入收益不大，这里不再全局开。
-            // 应用图标交给 Coil 缓存，不另设常驻 Drawable 缓存。
-            .components {
-                add(AppIconFetcherFactory())
-                add(AppIconKeyer)
-                // 悬浮球自定义动图：走 ImageDecoder（AnimatedImageDrawable），帧推进与解码在
-                // 后台 / RenderThread，主线程每帧只做一次位图绘制。旧的 GifDecoder 走
-                // android.graphics.Movie，每次 invalidate 都在主线程软件解码 + 缩放整帧：
-                // 实测球面动图按屏幕刷新率（121fps）重绘，恒烧 ~15% CPU。
-                add(AnimatedImageDecoder.Factory())
-            }
-            .memoryCache {
-                MemoryCache.Builder()
-                    // 暂无图标位图常驻缓存，先留 10%，待 meminfo 实测调整。
-                    .maxSizePercent(context, 0.10)
-                    .build()
-            }
-            .build()
-    }
+class App :
+    Application(),
+    SingletonImageLoader.Factory {
+    override fun newImageLoader(context: android.content.Context): ImageLoader = ImageLoader
+        .Builder(context)
+        // Coil 3 去掉了 ImageLoader 级别的全局 crossfade（改成按请求配置）；
+        // 应用图标本来就是同步命中内存缓存，淡入收益不大，这里不再全局开。
+        // 应用图标交给 Coil 缓存，不另设常驻 Drawable 缓存。
+        .components {
+            add(AppIconFetcherFactory())
+            add(AppIconKeyer)
+            // 悬浮球自定义动图：走 ImageDecoder（AnimatedImageDrawable），帧推进与解码在
+            // 后台 / RenderThread，主线程每帧只做一次位图绘制。旧的 GifDecoder 走
+            // android.graphics.Movie，每次 invalidate 都在主线程软件解码 + 缩放整帧：
+            // 实测球面动图按屏幕刷新率（121fps）重绘，恒烧 ~15% CPU。
+            add(AnimatedImageDecoder.Factory())
+        }.memoryCache {
+            MemoryCache
+                .Builder()
+                // 暂无图标位图常驻缓存，先留 10%，待 meminfo 实测调整。
+                .maxSizePercent(context, 0.10)
+                .build()
+        }.build()
 
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -81,7 +80,8 @@ class App : Application(), SingletonImageLoader.Factory {
         if (BuildConfig.DEBUG) enableStrictMode()
         AppContext.init(applicationContext, scope)
         // 故障通知先注入，后面任何 LunoLog.e / 崩溃都能走同一条通知链；无权限时只落盘。
-        hunoia.luno.domain.log.IncidentNotifier.install(applicationContext)
+        hunoia.luno.domain.log.IncidentNotifier
+            .install(applicationContext)
         LunoLog.i(
             LOG_TAG,
             "app: onCreate process=${Application.getProcessName()} pid=${android.os.Process.myPid()}",
@@ -89,26 +89,34 @@ class App : Application(), SingletonImageLoader.Factory {
         val appScope = AppContext.applicationScope ?: error("ApplicationScope not initialized")
         // 剪贴板历史上次进程崩溃可能留下无条目引用的图片副本：启动时清一次。
         appScope.launch(Dispatchers.IO) {
-            runCatching { hunoia.luno.clipboard.ClipboardCenter.onProcessStart() }
+            runCatching {
+                hunoia.luno.clipboard.ClipboardCenter
+                    .onProcessStart()
+            }
         }
         hunoia.luno.runtime.surface.ClipFloatDispatch.show = { context, id ->
-            hunoia.luno.runtime.floatball.FloatBallService.showClipFloat(context, id)
+            hunoia.luno.runtime.floatball.FloatBallService
+                .showClipFloat(context, id)
         }
         hunoia.luno.runtime.surface.ActivityFloatDispatch.show = { context ->
-            hunoia.luno.runtime.floatball.FloatBallService.showActivityFloat(context)
+            hunoia.luno.runtime.floatball.FloatBallService
+                .showActivityFloat(context)
         }
         hunoia.luno.runtime.surface.WebCardDispatch.show = { context, url ->
-            hunoia.luno.runtime.floatball.FloatBallService.showWebCard(context, url)
+            hunoia.luno.runtime.floatball.FloatBallService
+                .showWebCard(context, url)
         }
         // 系统 Toast 可配置呈现：全局开关（Toast / 标准 / 实时 / 岛 / 胶囊）注入；
         // 未注入（或配置为 Toast）时保持系统 Toast。
         hunoia.luno.bridge.ui.setToastPresenter(
-            hunoia.luno.domain.system.ConfigurableToastPresenter(),
+            hunoia.luno.domain.system
+                .ConfigurableToastPresenter(),
         )
         Events.initScope(appScope) { isMainThread() }
         // 桌面小部件实时同步（architecture §7.5）：进程启动即订阅配置流。
         // receiver onUpdate 只在放置/周期更新触发，进程重启后不保证重发，故在此兜底。
-        hunoia.luno.widget.WidgetSync.ensureStarted(applicationContext)
+        hunoia.luno.widget.WidgetSync
+            .ensureStarted(applicationContext)
         // 习惯提醒：闹钟 / 部件打卡等入口可能在 MainActivity 未打开时拉起主进程，
         // 在这里订阅配置流才能保证「关提醒 / 打卡 / 删习惯」后立即撤销在屏通知与闹钟。
         //
@@ -126,7 +134,9 @@ class App : Application(), SingletonImageLoader.Factory {
                         applicationContext,
                         current = {
                             hunoia.luno.domain.recognition.RecognitionSettingsActions
-                                .actionSettings.first().recognition
+                                .actionSettings
+                                .first()
+                                .recognition
                         },
                         update = {
                             hunoia.luno.domain.recognition.RecognitionSettingsActions
@@ -135,15 +145,19 @@ class App : Application(), SingletonImageLoader.Factory {
                     )
                 }
             }
-            hunoia.luno.gridpanel.reminder.habit.HabitReminderScheduler.startObserving(applicationContext)
+            hunoia.luno.gridpanel.reminder.habit.HabitReminderScheduler
+                .startObserving(applicationContext)
             // 待办提醒同理：配置流一变更（设 / 改 / 删 / 完成 / 撤销）就重排，
             // 首次订阅同时负责「应用打开时补弹错过提醒」。
-            hunoia.luno.gridpanel.reminder.todo.TodoReminderScheduler.startObserving(applicationContext)
+            hunoia.luno.gridpanel.reminder.todo.TodoReminderScheduler
+                .startObserving(applicationContext)
             // 趋势提醒只按「每指标每天一次」调度，配置变更（开关 / 时间 / 删除）即时重排。
-            hunoia.luno.gridpanel.reminder.trend.TrendReminderScheduler.startObserving(applicationContext)
+            hunoia.luno.gridpanel.reminder.trend.TrendReminderScheduler
+                .startObserving(applicationContext)
         }
         // Surface 动作统一进 Dispatcher：进程级门面不依赖无障碍服务生命周期。
-        hunoia.luno.runtime.SurfaceActionRuntime.install(applicationContext)
+        hunoia.luno.runtime.SurfaceActionRuntime
+            .install(applicationContext)
         // 动作编辑页的 Activity 选择器：契约在 :core:domain，实现在 :app。
         hunoia.luno.runtime.dispatch.ActivityOptions.install(
             hunoia.luno.runtime.QuickLaunchActivityOptionsSource(applicationContext),
@@ -151,24 +165,31 @@ class App : Application(), SingletonImageLoader.Factory {
         // 手势/子手势删除后的孤儿资源回收：实现在 :feature:gridpanel，调用点在 :feature:gesture，
         // 直接依赖会成环，经 :core:runtime 的钩子注入。
         hunoia.luno.runtime.maintenance.PanelMaintenance.cleanupOrphanResources = {
-            hunoia.luno.gridpanel.PanelResources.cleanup()
+            hunoia.luno.gridpanel.PanelResources
+                .cleanup()
             // 删掉的触钮不再保留动效绑定：绑定按 buttonId 存，孤儿只会让页面多一行死配置。
             // 用挂起读取拿落盘后的真实快照：latest* 兜底缓存不一定已跟上这次删除。
-            val buttonIds = hunoia.luno.domain.gesture.GestureConfig.getButtons()
-                .map { it.id }
-                .toSet()
+            val buttonIds =
+                hunoia.luno.domain.gesture.GestureConfig
+                    .getButtons()
+                    .map { it.id }
+                    .toSet()
             run {
-                val current = hunoia.luno.domain.tune.TuneConfig.getAction()
-                    .floatBall.buttonAlert
+                val current =
+                    hunoia.luno.domain.tune.TuneConfig
+                        .getAction()
+                        .floatBall.buttonAlert
                 if (current.bindings.keys.all { it in buttonIds }) return@run
                 hunoia.luno.domain.tune.TuneConfig.updateAction { config ->
                     config.copy(
-                        floatBall = config.floatBall.copy(
+                        floatBall =
+                        config.floatBall.copy(
                             buttonAlert = config.floatBall.buttonAlert.retainButtons(buttonIds),
                         ),
                     )
                 }
-                hunoia.luno.domain.tune.TuneConfig.syncActionSnapshot()
+                hunoia.luno.domain.tune.TuneConfig
+                    .syncActionSnapshot()
             }
         }
         initVibrationContext(applicationContext)
@@ -186,15 +207,13 @@ class App : Application(), SingletonImageLoader.Factory {
             .onEach {
                 hunoia.luno.ui.theme.MotionTuning.profile = it.motion.toProfile()
                 hunoia.luno.ui.theme.UiAppearance.settings = it.ui
-            }
-            .launchIn(appScope)
+            }.launchIn(appScope)
         // 主题可选到达提示素材库里的用户自定义色板：定义仍只有一处，这里只同步只读列表。
         hunoia.luno.domain.tune.TuneConfig.action
             .onEach {
                 hunoia.luno.ui.theme.UiAppearance.customPalettes =
                     it.floatBall.notificationCapsule.alertLibrary.palettes
-            }
-            .launchIn(appScope)
+            }.launchIn(appScope)
 
         UDFComponentDefaults.set(UDFComponentDefaultsImpl())
 
@@ -203,9 +222,11 @@ class App : Application(), SingletonImageLoader.Factory {
         hunoia.luno.service.DispatchClient.serviceClass =
             hunoia.luno.service.DispatchService::class.java
         hunoia.luno.service.DispatchClient.localReady = {
-            hunoia.luno.service.SideGestureService.current?.isDispatchReady() == true
+            hunoia.luno.service.SideGestureService.current
+                ?.isDispatchReady() == true
         }
-        hunoia.luno.service.DispatchClient.bind(applicationContext)
+        hunoia.luno.service.DispatchClient
+            .bind(applicationContext)
         // 链接的应用内导航（选择页 / 选应用页）需要 context。
         hunoia.luno.link.AppLinkPorts.context = applicationContext
         // 识别器宿主：胶囊与识屏共用同一个实现，两进程各装一次。
@@ -213,22 +234,26 @@ class App : Application(), SingletonImageLoader.Factory {
             hunoia.luno.recognition.AppRecognitionHost(applicationContext),
         )
         // OCR 模型随 APK 打包（资产直载）；init 只探测内置包大小填充设置页展示态。
-        hunoia.luno.domain.ocr.OcrModelCenter.init(applicationContext)
+        hunoia.luno.domain.ocr.OcrModelCenter
+            .init(applicationContext)
 
         // 启动能力库的协作者注入（architecture §9.4）：能力库自己不认识配置流与查询层。
         hunoia.luno.search.SearchCapabilities.actionSearch = hunoia.luno.actions.LunoActionSearchSource
         hunoia.luno.launch.LaunchCapability.telemetry = hunoia.luno.config.DataLaunchTelemetry
         // 冻结/解冻写入成功后显式重扫应用清单：包广播是兜底，部分 ROM 对 pm disable 不发。
         hunoia.luno.launch.LaunchCapability.onPackageStateChanged = {
-            hunoia.luno.quickaccess.query.AppListRepository.refresh()
+            hunoia.luno.quickaccess.query.AppListRepository
+                .refresh()
         }
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler)
         // 无障碍服务掉线（进程崩溃后系统不重连连接 / 应用被划掉后实例被杀）后，
         // 主进程/:service 进程启动时检测，用 Shizuku 权限写回 token 强制重绑（免手动重开）。
-        hunoia.luno.service.AccessibilityRecovery.tryRecover(applicationContext)
+        hunoia.luno.service.AccessibilityRecovery
+            .tryRecover(applicationContext)
         // ANR / native crash 不会走 UncaughtExceptionHandler，启动时从系统历史退出原因补记。
         appScope.launch(Dispatchers.IO) {
-            hunoia.luno.domain.log.IncidentExitScanner.scan(applicationContext)
+            hunoia.luno.domain.log.IncidentExitScanner
+                .scan(applicationContext)
         }
     }
 
@@ -243,7 +268,8 @@ class App : Application(), SingletonImageLoader.Factory {
         if (nightMode == lastNightMode) return
         lastNightMode = nightMode
         if (isProviderProcess) {
-            hunoia.luno.widget.WidgetSync.refreshAll(applicationContext)
+            hunoia.luno.widget.WidgetSync
+                .refreshAll(applicationContext)
         }
     }
 
@@ -253,21 +279,25 @@ class App : Application(), SingletonImageLoader.Factory {
             // 进程级搜索索引保留，但拼音索引/图标位图是大头；内存吃紧时退回小上限。
             // 会话原始列表不在这里清：面板可能正开着，清了数据源不会自动重装；
             // 它们按 TTL 在下次打开时回收。
-            hunoia.luno.quickaccess.query.AppSearch.trimPinyinCache(1_000)
-            hunoia.luno.ui.icon.SearchIconCache.clear()
+            hunoia.luno.quickaccess.query.AppSearch
+                .trimPinyinCache(1_000)
+            hunoia.luno.ui.icon.SearchIconCache
+                .clear()
         }
     }
 
     /** Debug 主线程看门狗：penaltyLog 只记日志，用于曝光主线程 IO/慢调用。 */
     private fun enableStrictMode() {
         StrictMode.setThreadPolicy(
-            StrictMode.ThreadPolicy.Builder()
+            StrictMode.ThreadPolicy
+                .Builder()
                 .detectAll()
                 .penaltyLog()
                 .build(),
         )
         StrictMode.setVmPolicy(
-            StrictMode.VmPolicy.Builder()
+            StrictMode.VmPolicy
+                .Builder()
                 .detectLeakedSqlLiteObjects()
                 .detectLeakedClosableObjects()
                 .penaltyLog()

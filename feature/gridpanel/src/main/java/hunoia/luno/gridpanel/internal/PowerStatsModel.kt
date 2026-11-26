@@ -231,14 +231,12 @@ internal fun parseBatteryStatsPower(text: String): PowerStatsSnapshot? {
 }
 
 /** 取 UID 行里的某个 mAh 字段（`fg: 0.0977` / `bg: 6.72`）。 */
-private fun fieldPower(text: String, key: String): Float =
-    Regex("""\b${Regex.escape(key)}:\s*([0-9.]+)""")
-        .find(text)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
+private fun fieldPower(text: String, key: String): Float = Regex("""\b${Regex.escape(key)}:\s*([0-9.]+)""")
+    .find(text)?.groupValues?.get(1)?.toFloatOrNull() ?: 0f
 
 /** 取 UID 行里某个字段括号中的时长（`fg: 0.0977 (3s 119ms)`）。 */
-private fun fieldDuration(text: String, key: String): Long =
-    Regex("""\b${Regex.escape(key)}:\s*[0-9.]+\s*\(([^)]*)\)""")
-        .find(text)?.groupValues?.get(1)?.let(::parseDurationMs) ?: 0L
+private fun fieldDuration(text: String, key: String): Long = Regex("""\b${Regex.escape(key)}:\s*[0-9.]+\s*\(([^)]*)\)""")
+    .find(text)?.groupValues?.get(1)?.let(::parseDurationMs) ?: 0L
 
 /** 解析 batterystats 的时长串为毫秒；无法解析的 token 忽略，非负。 */
 internal fun parseDurationMs(text: String?): Long {
@@ -276,11 +274,10 @@ private fun isSectionBoundary(line: String): Boolean {
 }
 
 /** 每实例参数。 */
-internal fun parsePowerStatsParams(params: String?): PowerStatsWidgetParams =
-    params?.takeIf { it.isNotBlank() }
-        ?.let { runCatching { JsonSerializer.decodeFromString<PowerStatsWidgetParams>(it) }.getOrNull() }
-        ?.normalized()
-        ?: PowerStatsWidgetParams()
+internal fun parsePowerStatsParams(params: String?): PowerStatsWidgetParams = params?.takeIf { it.isNotBlank() }
+    ?.let { runCatching { JsonSerializer.decodeFromString<PowerStatsWidgetParams>(it) }.getOrNull() }
+    ?.normalized()
+    ?: PowerStatsWidgetParams()
 
 internal fun encodePowerStatsParams(
     sort: PowerSort,
@@ -352,6 +349,7 @@ internal fun sortPowerRows(
     PowerSort.NAME -> rows.sortedWith(
         compareBy<PowerRow> { it.label.lowercase(Locale.ROOT) }.thenBy { it.packageName },
     )
+
     PowerSort.POWER -> rows.sortedWith(
         compareByDescending<PowerRow> { powerBucket(it) }
             .thenBy { previousOrder[it.stableKey] ?: Int.MAX_VALUE }
@@ -371,8 +369,7 @@ internal fun formatMah(mah: Float): String = when {
 }
 
 /** 百分比 → `33%`；分母为 0 时返回 `—`。 */
-internal fun formatSharePct(sharePct: Float): String =
-    if (!sharePct.isFinite() || sharePct <= 0f) "—" else "${sharePct.roundToInt()}%"
+internal fun formatSharePct(sharePct: Float): String = if (!sharePct.isFinite() || sharePct <= 0f) "—" else "${sharePct.roundToInt()}%"
 
 /** 功率（mW）→ `2.1 W` / `850 mW`；读不到返回 `—`。 */
 internal fun formatPowerMw(mw: Float?): String = when {

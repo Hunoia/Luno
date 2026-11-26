@@ -11,7 +11,9 @@ package hunoia.luno.config.model
  */
 sealed interface TrendFormulaResult {
     /** 算出结果。 */
-    data class Ok(val value: Double) : TrendFormulaResult
+    data class Ok(
+        val value: Double,
+    ) : TrendFormulaResult
 
     /**
      * 公式合法，但这条记录算不出：引用的读数槽位在这条记录里不存在，或除零。
@@ -53,7 +55,10 @@ fun evaluateTrendFormula(
 }
 
 /** 只校验语法与占位符编号（不代入数据），供指标编辑页保存前即时反馈；合法返回 null。 */
-fun checkTrendFormula(formula: String, slotCount: Int): TrendFormulaIssue? {
+fun checkTrendFormula(
+    formula: String,
+    slotCount: Int,
+): TrendFormulaIssue? {
     val text = formula.trim()
     if (text.isEmpty()) return null
     return try {
@@ -69,7 +74,9 @@ fun checkTrendFormula(formula: String, slotCount: Int): TrendFormulaIssue? {
 }
 
 private class TrendFormulaSyntax : Exception()
+
 private class TrendFormulaBadPlaceholder : Exception()
+
 private class TrendFormulaNotApplicable : Exception()
 
 /** 递归下降解析器：expression → term → factor → primary。 */
@@ -94,9 +101,19 @@ private class TrendFormulaParser(
         while (true) {
             val c = peek()
             when (c) {
-                '+' -> { pos++; left = left + parseTerm() }
-                '-' -> { pos++; left = left - parseTerm() }
-                else -> return left
+                '+' -> {
+                    pos++
+                    left = left + parseTerm()
+                }
+
+                '-' -> {
+                    pos++
+                    left = left - parseTerm()
+                }
+
+                else -> {
+                    return left
+                }
             }
         }
     }
@@ -106,7 +123,11 @@ private class TrendFormulaParser(
         while (true) {
             val c = peek()
             when (c) {
-                '*' -> { pos++; left = left * parseFactor() }
+                '*' -> {
+                    pos++
+                    left = left * parseFactor()
+                }
+
                 '/' -> {
                     pos++
                     val right = parseFactor()
@@ -114,7 +135,9 @@ private class TrendFormulaParser(
                     left = left / right
                 }
 
-                else -> return left
+                else -> {
+                    return left
+                }
             }
         }
     }
@@ -122,9 +145,19 @@ private class TrendFormulaParser(
     private fun parseFactor(): Double {
         val c = peek()
         return when (c) {
-            '-' -> { pos++; -parseFactor() }
-            '+' -> { pos++; parseFactor() }
-            else -> parsePrimary()
+            '-' -> {
+                pos++
+                -parseFactor()
+            }
+
+            '+' -> {
+                pos++
+                parseFactor()
+            }
+
+            else -> {
+                parsePrimary()
+            }
         }
     }
 
@@ -139,8 +172,13 @@ private class TrendFormulaParser(
                 inner
             }
 
-            '#' -> placeholder()
-            else -> if (c.isDigit()) number() else throw TrendFormulaSyntax()
+            '#' -> {
+                placeholder()
+            }
+
+            else -> {
+                if (c.isDigit()) number() else throw TrendFormulaSyntax()
+            }
         }
     }
 

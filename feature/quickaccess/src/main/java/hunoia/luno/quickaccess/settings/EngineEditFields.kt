@@ -43,7 +43,6 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.containerShape
 
-
 /**
  * 引擎编辑字段：分段卡片行式排版（与设置页同一套），滚动由页面容器提供。
  * [appLabel] 是 [targetPackage] 解析出的应用名，null 时目标应用行回退显示包名；
@@ -84,11 +83,13 @@ internal fun EngineEditFields(
                 placeholder = "bb",
                 subtitle = when (val conflict = state.triggerConflict) {
                     is TriggerConflict.Engine ->
-                    stringResource(R.string.search_engine_trigger_conflict, conflict.name)
+                        stringResource(R.string.search_engine_trigger_conflict, conflict.name)
+
                     is TriggerConflict.Source -> stringResource(
                         R.string.search_engine_trigger_conflict,
                         stringResource(SearchSourceRegistry.titleRes(conflict.key)),
                     )
+
                     else -> state.triggerError?.let { stringResource(it) }.orEmpty()
                 },
                 isError = state.triggerError != null || state.triggerConflict != null,
@@ -273,6 +274,7 @@ private fun EngineIconFields(state: EngineEditState) {
     }
     when (state.iconType) {
         EngineIconType.Text -> Unit
+
         EngineIconType.App -> group(title = stringResource(R.string.search_engine_icon_app_source)) {
             inputRow(
                 label = stringResource(R.string.search_engine_icon_package),
@@ -281,6 +283,7 @@ private fun EngineIconFields(state: EngineEditState) {
                 placeholder = "com.example.app",
             )
         }
+
         EngineIconType.Image -> group(title = stringResource(R.string.search_engine_icon_image_source)) {
             inputRow(
                 label = stringResource(R.string.search_engine_icon_uri),

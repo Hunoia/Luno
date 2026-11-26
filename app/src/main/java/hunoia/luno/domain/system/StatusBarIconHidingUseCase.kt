@@ -17,7 +17,6 @@ import kotlinx.coroutines.withContext
  * 电量百分比与通知图标不在这条路径上，页面里不提供开关。
  */
 object StatusBarIconHidingUseCase {
-
     data class PageState(
         val hidden: Set<String> = emptySet(),
         val canWrite: Boolean = false,
@@ -29,12 +28,15 @@ object StatusBarIconHidingUseCase {
     )
 
     /** 单个 slot 开关；读写之间不留窗口，直接以最新系统值为基线。 */
-    suspend fun setHidden(context: Context, slot: String, hidden: Boolean): Boolean =
-        withContext(Dispatchers.IO) {
-            val current = linkedSetOf<String>().apply { addAll(StatusBarIcons.read(context)) }
-            if (hidden) current.add(slot) else current.remove(slot)
-            StatusBarIcons.write(context, current)
-        }
+    suspend fun setHidden(
+        context: Context,
+        slot: String,
+        hidden: Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val current = linkedSetOf<String>().apply { addAll(StatusBarIcons.read(context)) }
+        if (hidden) current.add(slot) else current.remove(slot)
+        StatusBarIcons.write(context, current)
+    }
 
     /** 清空隐藏列表（等价于系统调节工具里把开关全部打开）。 */
     suspend fun showAll(context: Context): Boolean = withContext(Dispatchers.IO) {

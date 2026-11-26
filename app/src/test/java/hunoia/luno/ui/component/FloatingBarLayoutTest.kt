@@ -13,17 +13,18 @@ import org.junit.Test
  * 剩下按 chip 数均分并夹在 48..76dp，极窄屏按可用宽兜底压缩。
  */
 class FloatingBarLayoutTest {
-
     private val gutter = 16.dp
     private val innerPadding = 4.dp
     private val searchSlot = 52.dp
     private val maxTabWidth = 76.dp
     private val minTabWidth = 48.dp
 
-    private fun barWidthFor(screenWidth: Float) =
-        FloatingBarLayout.barWidth((screenWidth - gutter.value * 2).dp)
+    private fun barWidthFor(screenWidth: Float) = FloatingBarLayout.barWidth((screenWidth - gutter.value * 2).dp)
 
-    private fun chipWidthFor(screenWidth: Float, chipCount: Int): Dp {
+    private fun chipWidthFor(
+        screenWidth: Float,
+        chipCount: Int,
+    ): Dp {
         val barWidth = barWidthFor(screenWidth)
         val raw = (barWidth - searchSlot - innerPadding * 2) / chipCount
         return min(
@@ -39,13 +40,15 @@ class FloatingBarLayoutTest {
         )
     }
 
-    private fun capsuleWidthFor(screenWidth: Float, chipCount: Int): Dp =
-        FloatingBarLayout.capsuleWidth(
-            tabWidth = chipWidthFor(screenWidth, chipCount),
-            tabCount = chipCount,
-            innerPadding = innerPadding,
-            trailingSlot = searchSlot,
-        )
+    private fun capsuleWidthFor(
+        screenWidth: Float,
+        chipCount: Int,
+    ): Dp = FloatingBarLayout.capsuleWidth(
+        tabWidth = chipWidthFor(screenWidth, chipCount),
+        tabCount = chipCount,
+        innerPadding = innerPadding,
+        trailingSlot = searchSlot,
+    )
 
     @Test
     fun `本机 351_6dp 普通路径 3 chip 封顶 76dp、胶囊 288dp 居中`() {

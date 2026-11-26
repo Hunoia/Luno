@@ -10,7 +10,10 @@ import android.view.WindowManager
  * 水平贴物理屏边 —— 横屏的挖孔 / 侧边系统区不参与避让。全应用浮层（悬浮球、胶囊、
  * 网格面板、快捷启动）共用这一份口径，不各写一套。
  */
-data class SystemBarsSafeArea(val top: Int = 0, val bottom: Int = 0) {
+data class SystemBarsSafeArea(
+    val top: Int = 0,
+    val bottom: Int = 0,
+) {
     companion object {
         val None = SystemBarsSafeArea()
     }
@@ -27,5 +30,4 @@ fun WindowManager.systemBarsSafeAreaOrNull(): SystemBarsSafeArea? = runCatching 
 }.getOrNull()
 
 /** [systemBarsSafeAreaOrNull] 的非空版本：拿不到按 0 处理（等价于「没有系统栏」）。 */
-fun WindowManager.systemBarsSafeArea(): SystemBarsSafeArea =
-    systemBarsSafeAreaOrNull() ?: SystemBarsSafeArea.None
+fun WindowManager.systemBarsSafeArea(): SystemBarsSafeArea = systemBarsSafeAreaOrNull() ?: SystemBarsSafeArea.None

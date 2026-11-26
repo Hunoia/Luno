@@ -62,8 +62,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
-import hunoia.luno.runtime.surface.ClipFloatDispatch
-import hunoia.luno.gridpanel.R
 import hunoia.luno.bridge.system.FileOutput
 import hunoia.luno.bridge.system.shareText
 import hunoia.luno.bridge.ui.showToast
@@ -73,10 +71,10 @@ import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.LocalGridPanelDragGhost
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import hunoia.luno.runtime.surface.ClipFloatDispatch
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
@@ -91,6 +89,8 @@ import hunoia.luno.ui.theme.MotionSelection
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.panelTileContainer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * 与 `InternalSysMonitorWidget` 同一口径：部件自有几何，不进主题 token（ui-guidelines §2.1）。
@@ -191,6 +191,7 @@ fun ClipboardPageCell(
         scope.launch(Dispatchers.IO) {
             val ok = when (entry.kind) {
                 ClipKind.TEXT -> shareText(context, entry.text)
+
                 ClipKind.IMAGE -> {
                     val file = ClipboardCenter.imageFile(entry.imagePath)
                     file != null &&
@@ -276,8 +277,11 @@ fun ClipboardPageCell(
                     item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
                         EmptyClipboardHint(
                             message = stringResource(
-                                if (tab == ClipKind.TEXT) R.string.grid_panel_clipboard_empty_text
-                                else R.string.grid_panel_clipboard_empty_image,
+                                if (tab == ClipKind.TEXT) {
+                                    R.string.grid_panel_clipboard_empty_text
+                                } else {
+                                    R.string.grid_panel_clipboard_empty_image
+                                },
                             ),
                             vertical = spanY > spanX,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -312,6 +316,7 @@ fun ClipboardPageCell(
                                     when {
                                         entry.kind == ClipKind.TEXT && entry.text.isNotBlank() ->
                                             ghost?.begin(entry.text, windowPos)
+
                                         entry.kind == ClipKind.IMAGE && !entry.imagePath.isNullOrBlank() ->
                                             ghost?.begin(imageLabel, windowPos)
                                     }
@@ -334,25 +339,31 @@ fun ClipboardPageCell(
                                             ghost.showChrome()
                                             ghost.end()
                                         }
+
                                         null -> when {
                                             entry.kind == ClipKind.TEXT && entry.text.isNotBlank() ->
                                                 dropToInput(entry.text, screenPos)
-                                            entry.kind == ClipKind.IMAGE -> entry.imagePath
-                                                ?.takeIf { it.isNotBlank() }
-                                                ?.let { path ->
-                                                    ghost?.end()
-                                                    dropImageToInput(path, entry.mime, screenPos, closePanel)
-                                                }
+
+                                            entry.kind == ClipKind.IMAGE ->
+                                                entry.imagePath
+                                                    ?.takeIf { it.isNotBlank() }
+                                                    ?.let { path ->
+                                                        ghost?.end()
+                                                        dropImageToInput(path, entry.mime, screenPos, closePanel)
+                                                    }
                                         }
+
                                         ClipDragAction.COPY -> {
                                             ghost.end()
                                             copyAndClose(entry)
                                         }
+
                                         ClipDragAction.FLOAT -> {
                                             ghost.end()
                                             ClipFloatDispatch.show?.invoke(context, entry.id)
                                             closePanel()
                                         }
+
                                         ClipDragAction.SHARE -> {
                                             ghost.end()
                                             share(entry)
@@ -482,7 +493,10 @@ private fun HistoryCell(
             .semantics {
                 if (entry.kind == ClipKind.IMAGE) contentDescription = imageDesc
                 if (entry.pinned) stateDescription = pinnedState
-                onClick(label = copyLabel) { onCopy(); true }
+                onClick(label = copyLabel) {
+                    onCopy()
+                    true
+                }
             },
     ) {
         when (entry.kind) {
@@ -506,6 +520,7 @@ private fun HistoryCell(
                         bottom = CardInnerSpacing,
                     ),
             )
+
             ClipKind.IMAGE -> {
                 val file = remember(entry.imagePath) { ClipboardCenter.imageFile(entry.imagePath) }
                 AsyncImage(
@@ -561,26 +576,44 @@ private fun HistoryCell(
                 LunoDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_copy),
-                        onClick = { menuOpen = false; onCopy() },
+                        onClick = {
+                            menuOpen = false
+                            onCopy()
+                        },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(
-                            if (entry.pinned) R.string.grid_panel_clipboard_unpin
-                            else R.string.grid_panel_clipboard_pin,
+                            if (entry.pinned) {
+                                R.string.grid_panel_clipboard_unpin
+                            } else {
+                                R.string.grid_panel_clipboard_pin
+                            },
                         ),
-                        onClick = { menuOpen = false; onPin() },
+                        onClick = {
+                            menuOpen = false
+                            onPin()
+                        },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_float),
-                        onClick = { menuOpen = false; onFloat() },
+                        onClick = {
+                            menuOpen = false
+                            onFloat()
+                        },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_share),
-                        onClick = { menuOpen = false; onShare() },
+                        onClick = {
+                            menuOpen = false
+                            onShare()
+                        },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_delete),
-                        onClick = { menuOpen = false; onDelete() },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
                         isError = true,
                     )
                 }
@@ -647,8 +680,11 @@ private fun ClipboardTabItem(
     val primary = MaterialTheme.colorScheme.primary
     val icon = if (kind == ClipKind.TEXT) Icons.Default.TextFields else Icons.Default.Image
     val desc = stringResource(
-        if (kind == ClipKind.TEXT) R.string.grid_panel_clipboard_text
-        else R.string.grid_panel_clipboard_image,
+        if (kind == ClipKind.TEXT) {
+            R.string.grid_panel_clipboard_text
+        } else {
+            R.string.grid_panel_clipboard_image
+        },
     )
     // 选中态用 15% primary 底 + primary 图标（同面板其它选中态口径，SysMonitor 12% 那一档），
     // 不用整块实心 primary——面板里最重的一块会跳出来；颜色过渡走 MotionSelection（§5.1）。

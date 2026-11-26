@@ -1,12 +1,12 @@
 package hunoia.luno.runtime.gesturepanel
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterExitState.Visible
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -46,48 +46,45 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import com.aaron.compose.ktx.clipToBackground
 import com.aaron.compose.ktx.toPx
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.ui.component.panel.panelAppear
-import hunoia.luno.ui.component.panel.panelFadeIn
-import hunoia.luno.ui.component.panel.panelFadeOut
-import hunoia.luno.ui.theme.PanelAppearSlide
-import hunoia.luno.core.domain.launchMiniWindow
-import hunoia.luno.domain.action.ActionLibrary
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.ActionPanelStyle
 import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.GestureSettings
-import hunoia.luno.ui.theme.MiniWindowDefaultHeight
-import hunoia.luno.ui.theme.MiniWindowWidth
-import hunoia.luno.ui.theme.LargeShape
-import hunoia.luno.ui.theme.MotionSelection
-import hunoia.luno.ui.theme.panelSpec
-import hunoia.luno.ui.theme.subtleSurfaceColor
-import hunoia.luno.ui.theme.tween
-import kotlin.math.hypot
-import kotlinx.coroutines.flow.filter
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.launchMiniWindow
+import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.gesture.vibrateForActionPanel
-import hunoia.luno.ui.theme.toMarkColor
-import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.TextIcon
+import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.component.actionText
-import hunoia.luno.action.model.Action
-
-
+import hunoia.luno.ui.component.panel.panelAppear
+import hunoia.luno.ui.component.panel.panelFadeIn
+import hunoia.luno.ui.component.panel.panelFadeOut
+import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.MiniWindowDefaultHeight
+import hunoia.luno.ui.theme.MiniWindowWidth
+import hunoia.luno.ui.theme.MotionSelection
+import hunoia.luno.ui.theme.PanelAppearSlide
+import hunoia.luno.ui.theme.panelSpec
+import hunoia.luno.ui.theme.subtleSurfaceColor
+import hunoia.luno.ui.theme.toMarkColor
+import hunoia.luno.ui.theme.tween
+import kotlinx.coroutines.flow.filter
+import kotlin.math.hypot
 
 @Composable
 fun ActionPanelMenu(
     actionPanelStyle: ActionPanelStyle,
     actionPanelState: ActionPanelState,
     modifier: Modifier = Modifier,
-    gestureSettings: GestureSettings? = null
+    gestureSettings: GestureSettings? = null,
 ) {
     // 面板家族 spec：外层显隐与内部项/尺寸动画共用同一时长（下次打开生效）。
     val panelMotion = panelSpec()
@@ -169,7 +166,6 @@ fun ActionPanelMenu(
             val enter = fadeIn(animationSpec) + scaleIn(animationSpec, 0.9f)
             val exit = fadeOut(animationSpec) + scaleOut(animationSpec, 0.9f)
 
-
             AnimatedVisibility(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -177,9 +173,9 @@ fun ActionPanelMenu(
                     .padding(12.dp),
                 visible = selectedAction.typeId == hunoia.luno.core.domain.AppLaunchAction.TYPE_ID,
                 enter = enter,
-                exit = ExitTransition.None
+                exit = ExitTransition.None,
             ) {
-                    BoxWithConstraints {
+                BoxWithConstraints {
                     Box(
                         modifier = Modifier
                             .let { thisModifier ->
@@ -192,18 +188,18 @@ fun ActionPanelMenu(
                                 )
                                 val width by animateDpAsState(
                                     targetValue = if (miniWindow) MiniWindowWidth else boxMaxWidth,
-                                    animationSpec = spec
+                                    animationSpec = spec,
                                 )
                                 val height by animateDpAsState(
                                     targetValue = if (miniWindow) MiniWindowDefaultHeight else boxMaxHeight,
-                                    animationSpec = spec
+                                    animationSpec = spec,
                                 )
                                 thisModifier.size(width = width, height = height)
                             }
                             .background(
                                 color = subtleSurfaceColor().copy(alpha = 0.5f),
-                                shape = LargeShape
-                            )
+                                shape = LargeShape,
+                            ),
                     )
                 }
             }
@@ -214,7 +210,7 @@ fun ActionPanelMenu(
                         modifier = Modifier.fillMaxSize(),
                         actionPanelStyle = style,
                         actionPanelState = actionPanelState,
-                        gestureSettings = gestureSettings
+                        gestureSettings = gestureSettings,
                     )
                 }
             }
@@ -222,9 +218,9 @@ fun ActionPanelMenu(
             // 不用 `visible` 做门控：退场期间环与光晕还在，标签也得跟着退场一起淡，
             // 否则一关就“唯标签先消失”。真正结束由 release() 清 origin / actions。
             val canShowPill = selectedLabel.isNotEmpty() &&
-                    actionPanelState.selectedIndex >= 0 &&
-                    actionPanelState.origin.isSpecified &&
-                    !parentSize.isEmpty()
+                actionPanelState.selectedIndex >= 0 &&
+                actionPanelState.origin.isSpecified &&
+                !parentSize.isEmpty()
             if (canShowPill) {
                 val origin = actionPanelOrigin(parentSize, actionPanelState.origin, itemSizePx, insets)
                 val sector = actionPanelSector(parentSize, origin, actionPanelState.centerDegrees, itemSizePx)
@@ -258,12 +254,6 @@ fun ActionPanelMenu(
     }
 }
 
-
-
-
-
-
-
 @Composable
 internal fun AnimatedVisibilityScope.ActionPanelSelectableItem(
     actionPanelState: ActionPanelState,
@@ -275,7 +265,7 @@ internal fun AnimatedVisibilityScope.ActionPanelSelectableItem(
     gestureSettings: GestureSettings?,
     modifier: Modifier,
     shape: androidx.compose.ui.graphics.Shape,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val transition = transition
     val selected = actionPanelState.isSelected(action)
@@ -313,7 +303,7 @@ internal fun AnimatedVisibilityScope.ActionPanelSelectableItem(
                 color = if (selected) accentColor.copy(alpha = 0.88f) else Color.Transparent,
                 shape = shape,
             ),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
         content()
     }
@@ -337,14 +327,16 @@ internal fun ActionPanelIcon(
             modifier = iconModifier.size(iconSize),
             imageVector = actionIcon,
             contentDescription = null,
-            colorFilter = ColorFilter.tint(tint)
+            colorFilter = ColorFilter.tint(tint),
         )
+
         is TextIcon -> TextIconGlyph(
             text = actionIcon.text,
             size = iconSize,
             color = tint,
             modifier = iconModifier,
         )
+
         else -> AsyncImage(
             modifier = iconModifier
                 .size(bitmapIconSize),
@@ -355,10 +347,9 @@ internal fun ActionPanelIcon(
     }
 }
 
-internal fun isApplicationIconAction(action: StoredAction): Boolean =
-    action.typeId == hunoia.luno.core.domain.AppLaunchAction.TYPE_ID ||
-        action.typeId == "app.launchShortcut" ||
-        action.typeId == "internal.previousApp"
+internal fun isApplicationIconAction(action: StoredAction): Boolean = action.typeId == hunoia.luno.core.domain.AppLaunchAction.TYPE_ID ||
+    action.typeId == "app.launchShortcut" ||
+    action.typeId == "internal.previousApp"
 
 @Composable
 internal fun actionPanelItemColor(accentColor: Color): Color = accentColor

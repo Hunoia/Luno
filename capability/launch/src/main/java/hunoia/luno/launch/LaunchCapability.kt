@@ -1,9 +1,9 @@
 package hunoia.luno.launch
 
+import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.LaunchTarget
 import hunoia.luno.core.domain.LaunchTargetResolver
 import hunoia.luno.core.domain.LaunchTelemetry
-import hunoia.luno.core.AppContext
 import hunoia.luno.quickaccess.query.AppQuery
 import hunoia.luno.quickaccess.query.DisabledAppQuery
 
@@ -18,10 +18,13 @@ import hunoia.luno.quickaccess.query.DisabledAppQuery
  */
 object LaunchCapability {
     var telemetry: LaunchTelemetry = LaunchTelemetry { _ -> }
-    var targetResolver: LaunchTargetResolver = LaunchTargetResolver { packageName ->
-        AppQuery.findLauncherActivity(AppContext.get(), packageName)
-            ?.let { LaunchTarget(it.packageName, it.className) }
-    }
+    var targetResolver: LaunchTargetResolver =
+        LaunchTargetResolver { packageName ->
+            AppQuery
+                .findLauncherActivity(AppContext.get(), packageName)
+                ?.let { LaunchTarget(it.packageName, it.className) }
+        }
+
     /**
      * 写入成功后通知上层「应用清单/搜索索引该重扫了」。
      *
@@ -31,8 +34,7 @@ object LaunchCapability {
      */
     var onPackageStateChanged: () -> Unit = {}
 
-    suspend fun resolveLauncherActivity(packageName: String): LaunchTarget? =
-        targetResolver.launcherActivity(packageName)
+    suspend fun resolveLauncherActivity(packageName: String): LaunchTarget? = targetResolver.launcherActivity(packageName)
 
     fun recordLaunch(packageName: String) {
         telemetry.recordLaunch(packageName)
@@ -47,12 +49,10 @@ object LaunchCapability {
  */
 object DisabledApps {
     /** enabled 位被禁用（Luno 可解冻）。 */
-    fun isDisabled(packageName: String): Boolean =
-        DisabledAppQuery.isDisabled(AppContext.get(), packageName)
+    fun isDisabled(packageName: String): Boolean = DisabledAppQuery.isDisabled(AppContext.get(), packageName)
 
     /** 厂商/系统 suspend：Luno 无法通过 enablePackage 解除。 */
-    fun isSuspended(packageName: String): Boolean =
-        DisabledAppQuery.isSuspended(AppContext.get(), packageName)
+    fun isSuspended(packageName: String): Boolean = DisabledAppQuery.isSuspended(AppContext.get(), packageName)
 
     /** 解冻成功后标记为可用（含缓存失效）。 */
     fun markEnabled(packageName: String) {

@@ -33,8 +33,7 @@ class ResultFactoryTest {
         key = "k1",
     )
 
-    private fun recognizer(vararg rules: RecognitionRule) =
-        Recognizer.compile(RecognitionSettings(rules = rules.toList()))
+    private fun recognizer(vararg rules: RecognitionRule) = Recognizer.compile(RecognitionSettings(rules = rules.toList()))
 
     private fun textRule(
         id: String = "custom",

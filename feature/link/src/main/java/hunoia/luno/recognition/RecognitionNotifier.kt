@@ -61,8 +61,7 @@ internal object RecognitionNotifier {
     }
 
     /** 通知 id 由规则 id + 值的哈希派生：同一条规则抓到同一个值不会堆两条通知。 */
-    private fun notificationId(item: RecognizedItem): Int =
-        ("${item.ruleId}:${item.value}").hashCode() and 0x7FFFFFFF
+    private fun notificationId(item: RecognizedItem): Int = ("${item.ruleId}:${item.value}").hashCode() and 0x7FFFFFFF
 
     suspend fun post(
         context: Context,
@@ -214,9 +213,8 @@ internal object RecognitionNotifier {
         builder.setShortCriticalText(capsule.take(SHORT_CRITICAL_TEXT_MAX))
     }
 
-    private suspend fun currentDisplay(): NotificationDisplaySettings =
-        runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
-            .getOrDefault(NotificationDisplaySettings())
+    private suspend fun currentDisplay(): NotificationDisplaySettings = runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
+        .getOrDefault(NotificationDisplaySettings())
 
     private fun ensureChannel(app: Context) {
         val manager = app.getSystemService(NotificationManager::class.java) ?: return
@@ -230,14 +228,12 @@ internal object RecognitionNotifier {
         )
     }
 
-    private fun dismissIntent(app: Context, id: Int): Intent =
-        Intent(app, RecognitionNotifyReceiver::class.java).apply {
-            action = ACTION_DISMISS
-            putExtra(EXTRA_NOTIFICATION_ID, id)
-        }
+    private fun dismissIntent(app: Context, id: Int): Intent = Intent(app, RecognitionNotifyReceiver::class.java).apply {
+        action = ACTION_DISMISS
+        putExtra(EXTRA_NOTIFICATION_ID, id)
+    }
 
-    private fun dismissIntentUri(app: Context, id: Int): String? =
-        runCatching { dismissIntent(app, id).toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
+    private fun dismissIntentUri(app: Context, id: Int): String? = runCatching { dismissIntent(app, id).toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
 
     /** 模板占位：`{value}` / `{rule}` / `{host}`。 */
     private fun String.resolve(item: RecognizedItem): String = this

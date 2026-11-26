@@ -7,8 +7,6 @@ import kotlin.math.cos
 import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * 快速标注器扩展形状的轮廓顶点（图片像素坐标，由 [start]/[end] 定义的外接盒派生）。
@@ -50,6 +48,7 @@ fun shapeOutlinePoints(kind: ElementKind, start: Pt, end: Pt): List<Pt> {
             // 圆角矩形：圆角半径 = min(w,h) × 0.25，每角 4 段采样。
             val rCorner = (minOf(w, h) * 0.25f).coerceAtLeast(0f)
             val pts = ArrayList<Pt>(16)
+
             // 4 个圆角：TR(0→90°) BR(90→180) BL(180→270) TL(270→360)。
             fun arc(ccx: Float, ccy: Float, startDeg: Double) {
                 for (k in 0..3) {

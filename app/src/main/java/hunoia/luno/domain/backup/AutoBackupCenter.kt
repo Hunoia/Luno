@@ -20,13 +20,15 @@ import kotlinx.coroutines.withContext
  * 只在主进程被调用（WorkManager 见 [AutoBackupScheduler] 的进程约束）。
  */
 object AutoBackupCenter {
-
     /** 设置子页订阅的实时状态。 */
     val settings: Flow<AutoBackupSettings> = ConfigProvider.autoBackup
 
     /** 当前配置里存的备份目录；空串 = 还没选过。 */
-    suspend fun treeUri(): Uri? = ConfigProvider.getAutoBackup().treeUri
-        .takeIf { it.isNotBlank() }?.let(Uri::parse)
+    suspend fun treeUri(): Uri? = ConfigProvider
+        .getAutoBackup()
+        .treeUri
+        .takeIf { it.isNotBlank() }
+        ?.let(Uri::parse)
 
     /** 存量目录的持久化授权是否还在（被系统回收时返回 false，需要重新选目录）。 */
     suspend fun hasStoredTree(context: Context): Boolean {
@@ -39,30 +41,37 @@ object AutoBackupCenter {
      *
      * [enable] = true 表示这是「开开关」触发的选目录，选完直接进入开启态。
      */
-    suspend fun adoptTree(context: Context, treeUri: Uri, enable: Boolean) =
-        withContext(Dispatchers.IO) {
-            val resolver = context.contentResolver
-            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+    suspend fun adoptTree(
+        context: Context,
+        treeUri: Uri,
+        enable: Boolean,
+    ) = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val flags =
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            resolver.takePersistableUriPermission(treeUri, flags)
+        resolver.takePersistableUriPermission(treeUri, flags)
 
-            val previous = ConfigProvider.getAutoBackup().treeUri
-            ConfigProvider.updateAutoBackup {
-                it.copy(treeUri = treeUri.toString(), enabled = it.enabled || enable)
-            }
-            // 旧目录不再归我们管：释放授权，别让系统权限列表无限堆积。
-            if (previous.isNotBlank() && previous != treeUri.toString()) {
-                runCatching {
-                    resolver.releasePersistableUriPermission(Uri.parse(previous), flags)
-                }
-            }
-            if (ConfigProvider.getAutoBackup().enabled) {
-                AutoBackupScheduler.schedule(context)
+        val previous = ConfigProvider.getAutoBackup().treeUri
+        ConfigProvider.updateAutoBackup {
+            it.copy(treeUri = treeUri.toString(), enabled = it.enabled || enable)
+        }
+        // 旧目录不再归我们管：释放授权，别让系统权限列表无限堆积。
+        if (previous.isNotBlank() && previous != treeUri.toString()) {
+            runCatching {
+                resolver.releasePersistableUriPermission(Uri.parse(previous), flags)
             }
         }
+        if (ConfigProvider.getAutoBackup().enabled) {
+            AutoBackupScheduler.schedule(context)
+        }
+    }
 
     /** 开关切换（只改开关；目录无效时由 UI 先走 [adoptTree]）。 */
-    suspend fun setEnabled(context: Context, enabled: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) = withContext(Dispatchers.IO) {
         ConfigProvider.updateAutoBackup { it.copy(enabled = enabled) }
         if (enabled) AutoBackupScheduler.schedule(context) else AutoBackupScheduler.cancel(context)
     }
@@ -71,14 +80,15 @@ object AutoBackupCenter {
     fun runNow(context: Context) = AutoBackupScheduler.runNow(context)
 
     /** 当前目录里的自动备份（新 → 旧）；未选目录返回空列表。 */
-    suspend fun listBackups(context: Context): List<AutoBackupFile> =
-        withContext(Dispatchers.IO) {
-            val uri = treeUri() ?: return@withContext emptyList()
-            runCatching { AutoBackupRepository.listBackups(context, uri) }
-                .getOrElse { emptyList() }
-        }
+    suspend fun listBackups(context: Context): List<AutoBackupFile> = withContext(Dispatchers.IO) {
+        val uri = treeUri() ?: return@withContext emptyList()
+        runCatching { AutoBackupRepository.listBackups(context, uri) }
+            .getOrElse { emptyList() }
+    }
 
     /** 目录显示名；拿不到返回 null（UI 退回「未选择」或原始路径）。 */
-    fun treeDisplayName(context: Context, treeUri: Uri): String? =
-        AutoBackupRepository.treeDisplayName(context, treeUri)
+    fun treeDisplayName(
+        context: Context,
+        treeUri: Uri,
+    ): String? = AutoBackupRepository.treeDisplayName(context, treeUri)
 }

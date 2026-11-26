@@ -34,7 +34,7 @@ class GetEventParserTest {
     @Test
     fun `parse event line reads labeled type code and hex value`() {
         val event = GetEventParser.parseEvent(
-            "[   75100.752262] EV_ABS       ABS_MT_POSITION_X    00000123"
+            "[   75100.752262] EV_ABS       ABS_MT_POSITION_X    00000123",
         )
         assertNotNull(event)
         assertEquals(75100.752262, event!!.timestamp, 0.000001)
@@ -46,7 +46,7 @@ class GetEventParserTest {
     @Test
     fun `parse event line converts ffffffff to minus one`() {
         val event = GetEventParser.parseEvent(
-            "[   75100.752262] EV_ABS       ABS_MT_TRACKING_ID   ffffffff"
+            "[   75100.752262] EV_ABS       ABS_MT_TRACKING_ID   ffffffff",
         )
         assertEquals(-1, event!!.value)
     }
@@ -54,7 +54,7 @@ class GetEventParserTest {
     @Test
     fun `parse event line tolerates device path prefix`() {
         val event = GetEventParser.parseEvent(
-            "/dev/input/event2: [   75100.752262] EV_ABS       ABS_MT_POSITION_X    00000123"
+            "/dev/input/event2: [   75100.752262] EV_ABS       ABS_MT_POSITION_X    00000123",
         )
         assertNotNull(event)
         assertEquals("EV_ABS", event!!.type)
@@ -105,8 +105,7 @@ class GetEventParserTest {
         assertEquals(TouchAction.Up, up!!.action)
     }
 
-    private fun event(type: String, code: String, value: Int) =
-        RawInputEvent(timestamp = 1.0, type = type, code = code, value = value)
+    private fun event(type: String, code: String, value: Int) = RawInputEvent(timestamp = 1.0, type = type, code = code, value = value)
 
     private companion object {
         val SAMPLE_DEVICES = """

@@ -27,7 +27,6 @@ import kotlinx.coroutines.launch
  * 谁先启动谁注册，最后一个停止才真正注销，避免重复 receiver 与漏注销。
  */
 object BatteryHistoryRecorder {
-
     private const val LOG_TAG = "BatteryHistory"
 
     private var refCount = 0
@@ -44,26 +43,30 @@ object BatteryHistoryRecorder {
         val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope = writeScope
 
-        val next = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                val sample = runCatching { reader.readSample() }.getOrNull() ?: return
-                // goAsync 让广播在写盘期间保持存活；10s 上限对一次 DataStore 写入足够。
-                val pending = goAsync()
-                val workScope = scope
-                if (workScope == null || !workScope.isActive) {
-                    runCatching { pending.finish() }
-                    return
-                }
-                workScope.launch {
-                    try {
-                        // 历史是辅助数据：写盘失败不能影响采集器 / 服务本身。
-                        runCatching { ConfigProvider.appendBatterySample(sample) }
-                    } finally {
+        val next =
+            object : BroadcastReceiver() {
+                override fun onReceive(
+                    ctx: Context?,
+                    intent: Intent?,
+                ) {
+                    val sample = runCatching { reader.readSample() }.getOrNull() ?: return
+                    // goAsync 让广播在写盘期间保持存活；10s 上限对一次 DataStore 写入足够。
+                    val pending = goAsync()
+                    val workScope = scope
+                    if (workScope == null || !workScope.isActive) {
                         runCatching { pending.finish() }
+                        return
+                    }
+                    workScope.launch {
+                        try {
+                            // 历史是辅助数据：写盘失败不能影响采集器 / 服务本身。
+                            runCatching { ConfigProvider.appendBatterySample(sample) }
+                        } finally {
+                            runCatching { pending.finish() }
+                        }
                     }
                 }
             }
-        }
         runCatching {
             app.registerReceiver(
                 next,

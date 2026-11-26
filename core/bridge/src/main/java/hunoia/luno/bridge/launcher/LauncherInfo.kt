@@ -7,7 +7,7 @@ import kotlinx.serialization.Transient
 
 @Serializable
 @Keep
-data class LauncherInfo (
+data class LauncherInfo(
     val packageName: String,
     val className: String,
     val label: String,
@@ -36,20 +36,19 @@ data class LauncherInfo (
          */
         val userId: Int = -1,
         @Transient
-        val iconBitmap: Bitmap? = null
+        val iconBitmap: Bitmap? = null,
     )
 }
 
 /** 动态导入的引用 → 选择器/搜索共用的启动信息形态。 */
-fun hunoia.luno.core.domain.DynamicShortcutRef.toShortcutInfo(): LauncherInfo.ShortcutInfo =
-    LauncherInfo.ShortcutInfo(
-        packageName = packageName,
-        // 动态快捷方式没有可启动的 Activity 类名，启动一律走 LauncherApps。
-        className = "",
-        intents = emptyList(),
-        label = label,
-        iconPath = iconPath,
-        shortcutId = shortcutId,
-        userSerial = userSerial,
-        userId = userId,
-    )
+fun hunoia.luno.core.domain.DynamicShortcutRef.toShortcutInfo(): LauncherInfo.ShortcutInfo = LauncherInfo.ShortcutInfo(
+    packageName = packageName,
+    // 动态快捷方式没有可启动的 Activity 类名，启动一律走 LauncherApps。
+    className = "",
+    intents = emptyList(),
+    label = label,
+    iconPath = iconPath,
+    shortcutId = shortcutId,
+    userSerial = userSerial,
+    userId = userId,
+)

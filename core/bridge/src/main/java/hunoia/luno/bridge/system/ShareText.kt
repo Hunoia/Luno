@@ -12,15 +12,21 @@ import hunoia.luno.core.LunoLog
  * 必须先写 `clipData`：部分接收方只给 `EXTRA_TEXT` 时拿不到内容（与图片分享同口径）。
  * 平台 Intent 收口在 bridge，业务页不自己拼。
  */
-fun shareText(context: Context, text: String, label: String = "Luno"): Boolean = runCatching {
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-        clipData = ClipData.newPlainText(label, text)
-    }
-    val chooser = Intent.createChooser(send, null).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    }
+fun shareText(
+    context: Context,
+    text: String,
+    label: String = "Luno",
+): Boolean = runCatching {
+    val send =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            clipData = ClipData.newPlainText(label, text)
+        }
+    val chooser =
+        Intent.createChooser(send, null).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
     context.startActivity(chooser)
 }.onFailure {
     LunoLog.w(LOG_TAG, "share text failed: ${it.message}")

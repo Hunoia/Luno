@@ -33,12 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
-import hunoia.luno.quickaccess.R
 import hunoia.luno.bridge.system.ClipboardContent
-import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.core.domain.JsonSerializer
-import hunoia.luno.domain.search.SearchCenter
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.QuickSearchListStyle
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SearchEngine
@@ -47,20 +44,21 @@ import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.badgeText
 import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.config.model.effectiveTrigger
+import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.domain.search.SearchCenter
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
+import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.page.LunoPage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import hunoia.luno.ui.component.DragReorderHandle
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.dragReorderPlacement
-import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.chunkedGroup
@@ -69,7 +67,9 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.component.PressIconButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 导入预览：解析好待并入的引擎 + 标识冲突条数，确认后才写库。 */
 private data class ImportPreview(
@@ -210,10 +210,11 @@ fun SearchEngineSettingsScreen(
             )
         }
     }
-    LunoPage(title = stringResource(R.string.search_engine_settings),
-onBack = onBack,
-bottomBar = actionBar,
-actions = {
+    LunoPage(
+        title = stringResource(R.string.search_engine_settings),
+        onBack = onBack,
+        bottomBar = actionBar,
+        actions = {
             var menuOpen by remember { mutableStateOf(false) }
             PressIconButton(onClick = { menuOpen = true }) {
                 Icon(
@@ -231,7 +232,7 @@ actions = {
                     onClick = {
                         menuOpen = false
                         fileExportLauncher.launch("search-engines.json")
-    },
+                    },
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_import_file),
@@ -266,7 +267,7 @@ actions = {
                 )
             }
         },
-dialogs = {
+        dialogs = {
             importPreview?.let { preview ->
                 ConfirmDialog(
                     title = stringResource(R.string.search_import_confirm_title),
@@ -319,109 +320,115 @@ dialogs = {
                     },
                 )
             }
-        }) {
-    list(state = listState,
-contentSpacing = SegmentedGap) {
-        lazy {
-
-        chunkedGroup(
-            engines,
-            "engines",
-            title = { stringResource(R.string.search_engine_group_title) },
-            emptyContent = {
-                LunoGroup(title = stringResource(R.string.search_engine_group_title)) {
-                    EmptyState(message = stringResource(R.string.search_engine_empty_hint))
-                }
-            },
-        ) { shape, position, engine ->
-            val launch = engine.effectiveLaunch()
-            val template = when (launch) {
-                is SearchLaunch.Url -> launch.template
-                is SearchLaunch.Chooser -> launch.template
-                is SearchLaunch.Share -> launch.textTemplate
-                is SearchLaunch.Action -> launch.copyTemplate
-                is SearchLaunch.ShareImage -> ""
-                is SearchLaunch.Activity -> ""
-            }
-            val launchLabel = when (launch) {
-                is SearchLaunch.Chooser -> stringResource(R.string.search_engine_open_chooser)
-                is SearchLaunch.Url -> if (launch.packageName.isNotBlank()) {
-                    stringResource(R.string.search_engine_open_app)
-                } else {
-                    ""
-                }
-                is SearchLaunch.Share -> stringResource(R.string.search_engine_open_share)
-                is SearchLaunch.ShareImage -> stringResource(R.string.search_engine_open_share_image)
-                is SearchLaunch.Activity -> stringResource(R.string.search_engine_open_activity)
-                is SearchLaunch.Action -> ""
-            }
-            LunoSettingsRow(
-                title = engine.name,
-                textIcon = TextIcon(engine.badgeText),
-                subtitle = listOfNotNull(
-                    // 首位即主引擎：给个视觉锚点，拖拽换位就是换主引擎。
-                    if (position == 0) stringResource(R.string.search_engine_primary) else null,
-                    engine.trigger.takeIf { it.isNotBlank() },
-                    launchLabel.takeIf { it.isNotBlank() },
-                    template.takeIf { it.isNotBlank() },
-                ).joinToString(" · "),
-                modifier = Modifier.dragReorderPlacement(reorder, position),
-                onClick = { onNavToEdit(engine.id) },
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PressIconButton(onClick = { deleteTarget = engine }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = stringResource(hunoia.luno.design.R.string.delete),
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(RowIconSize),
-                            )
+        },
+    ) {
+        list(
+            state = listState,
+            contentSpacing = SegmentedGap,
+        ) {
+            lazy {
+                chunkedGroup(
+                    engines,
+                    "engines",
+                    title = { stringResource(R.string.search_engine_group_title) },
+                    emptyContent = {
+                        LunoGroup(title = stringResource(R.string.search_engine_group_title)) {
+                            EmptyState(message = stringResource(R.string.search_engine_empty_hint))
                         }
-                        DragReorderHandle(
-                            reorder,
-                            position,
-                            stringResource(R.string.search_engine_drag),
-                            configEngines,
+                    },
+                ) { shape, position, engine ->
+                    val launch = engine.effectiveLaunch()
+                    val template = when (launch) {
+                        is SearchLaunch.Url -> launch.template
+                        is SearchLaunch.Chooser -> launch.template
+                        is SearchLaunch.Share -> launch.textTemplate
+                        is SearchLaunch.Action -> launch.copyTemplate
+                        is SearchLaunch.ShareImage -> ""
+                        is SearchLaunch.Activity -> ""
+                    }
+                    val launchLabel = when (launch) {
+                        is SearchLaunch.Chooser -> stringResource(R.string.search_engine_open_chooser)
+
+                        is SearchLaunch.Url -> if (launch.packageName.isNotBlank()) {
+                            stringResource(R.string.search_engine_open_app)
+                        } else {
+                            ""
+                        }
+
+                        is SearchLaunch.Share -> stringResource(R.string.search_engine_open_share)
+
+                        is SearchLaunch.ShareImage -> stringResource(R.string.search_engine_open_share_image)
+
+                        is SearchLaunch.Activity -> stringResource(R.string.search_engine_open_activity)
+
+                        is SearchLaunch.Action -> ""
+                    }
+                    LunoSettingsRow(
+                        title = engine.name,
+                        textIcon = TextIcon(engine.badgeText),
+                        subtitle = listOfNotNull(
+                            // 首位即主引擎：给个视觉锚点，拖拽换位就是换主引擎。
+                            if (position == 0) stringResource(R.string.search_engine_primary) else null,
+                            engine.trigger.takeIf { it.isNotBlank() },
+                            launchLabel.takeIf { it.isNotBlank() },
+                            template.takeIf { it.isNotBlank() },
+                        ).joinToString(" · "),
+                        modifier = Modifier.dragReorderPlacement(reorder, position),
+                        onClick = { onNavToEdit(engine.id) },
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PressIconButton(onClick = { deleteTarget = engine }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(hunoia.luno.design.R.string.delete),
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(RowIconSize),
+                                    )
+                                }
+                                DragReorderHandle(
+                                    reorder,
+                                    position,
+                                    stringResource(R.string.search_engine_drag),
+                                    configEngines,
+                                )
+                            }
+                        },
+                        shape = shape,
+                    )
+                }
+                item(key = "gap-general") { GroupGap() }
+                // 通用组：内容源入口 + 列表样式 + 输入行为开关。
+                item(key = "general") {
+                    group(title = stringResource(R.string.search_general_group)) {
+                        row(
+                            title = stringResource(R.string.search_source_settings),
+                            trailing = { ArrowHint() },
+                            onClick = onNavToSources,
+                        )
+                        dropdownRow(
+                            title = stringResource(R.string.search_list_style),
+                            options = listOf(
+                                stringResource(R.string.search_list_style_flat),
+                                stringResource(R.string.search_list_style_cards),
+                            ),
+                            selectedIndex = settings.listStyle.ordinal,
+                            onSelect = { index ->
+                                update { it.copy(listStyle = QuickSearchListStyle.entries[index]) }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.search_ascii_enter),
+                            subtitle = stringResource(R.string.search_ascii_enter_subtitle),
+                            checked = settings.asciiEnterSearch,
+                            onCheckedChange = { v ->
+                                update { it.copy(asciiEnterSearch = v) }
+                            },
                         )
                     }
-                },
-                shape = shape,
-            )
-        }
-        item(key = "gap-general") { GroupGap() }
-        // 通用组：内容源入口 + 列表样式 + 输入行为开关。
-        item(key = "general") {
-            group(title = stringResource(R.string.search_general_group)) {
-                row(
-                    title = stringResource(R.string.search_source_settings),
-                    trailing = { ArrowHint() },
-                    onClick = onNavToSources,
-                )
-                dropdownRow(
-                    title = stringResource(R.string.search_list_style),
-                    options = listOf(
-                        stringResource(R.string.search_list_style_flat),
-                        stringResource(R.string.search_list_style_cards),
-                    ),
-                    selectedIndex = settings.listStyle.ordinal,
-                    onSelect = { index ->
-                        update { it.copy(listStyle = QuickSearchListStyle.entries[index]) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.search_ascii_enter),
-                    subtitle = stringResource(R.string.search_ascii_enter_subtitle),
-                    checked = settings.asciiEnterSearch,
-                    onCheckedChange = { v ->
-                        update { it.copy(asciiEnterSearch = v) }
-                    },
-                )
+                }
             }
         }
-
-        }
     }
-}
 }
 
 /** 组间距补偿：LazyColumn 项间距是 SegmentedGap，组间再补到 ListSpacing。 */

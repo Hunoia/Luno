@@ -5,7 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PersistentNotificationHidingTest {
-
     private val own = "hunoia.luno"
 
     @Test
@@ -42,11 +41,13 @@ class PersistentNotificationHidingTest {
 
     @Test
     fun `target matches package id and tag`() {
-        val settings = PersistentNotificationHidingSettings(
-            hiddenTargets = listOf(
-                HiddenNotificationTarget("com.example", 42, tag = "sync"),
-            ),
-        )
+        val settings =
+            PersistentNotificationHidingSettings(
+                hiddenTargets =
+                listOf(
+                    HiddenNotificationTarget("com.example", 42, tag = "sync"),
+                ),
+            )
         assertTrue(settings.shouldHide(own, "com.example", 42, "sync", true))
         assertFalse(settings.shouldHide(own, "com.example", 42, null, true))
         assertFalse(settings.shouldHide(own, "com.example", 43, "sync", true))
@@ -55,11 +56,13 @@ class PersistentNotificationHidingTest {
 
     @Test
     fun `channel does not participate in matching`() {
-        val settings = PersistentNotificationHidingSettings(
-            hiddenTargets = listOf(
-                HiddenNotificationTarget("com.example", 7, tag = null, channelId = "old"),
-            ),
-        )
+        val settings =
+            PersistentNotificationHidingSettings(
+                hiddenTargets =
+                listOf(
+                    HiddenNotificationTarget("com.example", 7, tag = null, channelId = "old"),
+                ),
+            )
         assertTrue(settings.shouldHide(own, "com.example", 7, null, true))
         assertTrue(settings.isTargetHidden("com.example", 7, null))
     }

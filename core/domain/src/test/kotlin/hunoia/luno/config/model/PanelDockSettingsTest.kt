@@ -9,7 +9,6 @@ import org.junit.Test
  * 重新加入已存在的成员不能把它挪到末尾。
  */
 class PanelDockSettingsTest {
-
     @Test
     fun `with member appends only when absent`() {
         val dock = PanelDockSettings().withMember("a").withMember("b")

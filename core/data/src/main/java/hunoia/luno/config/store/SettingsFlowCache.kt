@@ -16,8 +16,9 @@ import kotlinx.coroutines.flow.onEach
  * 用法：门面把流包进 [observe]，页面兜底改用 [latest]。冷启动首帧仍是空默认，那时列表在顶部，
  * 不会被钳住。
  */
-class SettingsFlowCache<T : Any>(private val fallback: () -> T) {
-
+class SettingsFlowCache<T : Any>(
+    private val fallback: () -> T,
+) {
     private val latest = MutableStateFlow<T?>(null)
 
     /** 挂在门面暴露的流上；同一流只包一次。 */

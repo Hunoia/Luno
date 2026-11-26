@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shortcut
 import androidx.compose.material3.Icon
@@ -52,9 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.imageLoader
 import coil3.compose.AsyncImage
-import hunoia.luno.quickaccess.R
+import coil3.imageLoader
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
 import hunoia.luno.config.model.SRC_CALENDAR
@@ -66,22 +66,21 @@ import hunoia.luno.config.model.SRC_MUSIC
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.quickaccess.QuickLaunchFacade
-import hunoia.luno.ui.icon.SearchIconCache
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchIcon
-import hunoia.luno.quickaccess.query.SearchResult
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SOURCE_CALC
 import hunoia.luno.quickaccess.query.SOURCE_ENGINE
 import hunoia.luno.quickaccess.query.SOURCE_URL
+import hunoia.luno.quickaccess.query.SearchAction
+import hunoia.luno.quickaccess.query.SearchIcon
+import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.ui.component.TextIconGlyph
-
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressCombinedClickable
+import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.containerShape
-import androidx.compose.material.icons.filled.PushPin
-import hunoia.luno.ui.component.pressClickable
 
 /** 卡内条数上限：排序靠前的胜出（Pin 已被置顶排在桶首）。 */
 private const val CardItemLimit = 8
@@ -91,7 +90,11 @@ private val GroupedCardGap = 10.dp
 
 /** 有图标的结果用竖版磁贴（图标上名字下）；其余源与历史用文本胶囊。 */
 private val TileSources = setOf(
-    SRC_APP, SRC_SHORTCUT, SRC_ACTION, SRC_CONTACT, SRC_MUSIC,
+    SRC_APP,
+    SRC_SHORTCUT,
+    SRC_ACTION,
+    SRC_CONTACT,
+    SRC_MUSIC,
 )
 
 private fun sourceIcon(key: String): ImageVector = when (key) {
@@ -160,7 +163,8 @@ internal fun QuickSearchGroupedCards(
     val listState = rememberLazyListState()
     // 受控滚动与平铺同口径：内容签名变化即钉回第 0 项（reverseLayout 下 = 最贴输入框）。
     val contentSig = signatureOf(
-        results.firstOrNull()?.key, results.lastOrNull()?.key,
+        results.firstOrNull()?.key,
+        results.lastOrNull()?.key,
         buckets.size * 31 + matches.size,
     )
     LaunchedEffect(contentSig) { listState.scrollToItem(0) }
@@ -494,12 +498,14 @@ internal fun SearchIconView(
             modifier = modifier.size(size),
             tint = tint,
         )
+
         is SearchIcon.Bitmap -> Image(
             bitmap = icon.image,
             contentDescription = null,
             modifier = modifier.size(size).clip(SmallShape),
             contentScale = ContentScale.Crop,
         )
+
         is SearchIcon.AppIcon -> {
             val sizePx = with(LocalDensity.current) { size.toPx().toInt() }
             val cached = icon.bitmap ?: SearchIconCache.get(icon.packageName, sizePx, icon.userId)
@@ -520,6 +526,7 @@ internal fun SearchIconView(
                 )
             }
         }
+
         is SearchIcon.Request -> AsyncImage(
             model = icon.model,
             contentDescription = null,
@@ -527,7 +534,9 @@ internal fun SearchIconView(
             imageLoader = context.imageLoader,
             contentScale = ContentScale.Crop,
         )
+
         is SearchIcon.Text -> TextIconGlyph(text = icon.text, size = size, color = tint)
+
         SearchIcon.None -> Icon(
             imageVector = Icons.Default.Search,
             contentDescription = null,

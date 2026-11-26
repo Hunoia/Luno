@@ -1,7 +1,6 @@
 package hunoia.luno.gridpanel
 
 import hunoia.luno.action.model.ShortcutIconFiles
-import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.DirectionActions
@@ -9,6 +8,7 @@ import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.service.DispatchClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -95,5 +95,4 @@ object PanelResources {
         addAll(longSlideActions.storedActions())
         addAll(longSlideHoldActions.storedActions())
     }
-
 }

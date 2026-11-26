@@ -20,5 +20,4 @@ const val PanelTileAlpha: Float = 0.55f
  * 不各自写一份 `surfaceVariant.copy(alpha = …)`（写两份就会各自漂移）。
  */
 @Composable
-fun panelTileContainer(): Color =
-    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = PanelTileAlpha)
+fun panelTileContainer(): Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = PanelTileAlpha)

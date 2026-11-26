@@ -5,7 +5,6 @@ package hunoia.luno.config.defaults
 import hunoia.luno.bridge.ui.DensityProvider
 
 object SettingsUiDefaults {
-
     val MinSlideTriggerDistance = DensityProvider.dp2px(16f)
     val MaxSlideTriggerDistance = DensityProvider.dp2px(80f)
     val MinLongSlideTriggerDistance = DensityProvider.dp2px(48f)

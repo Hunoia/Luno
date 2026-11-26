@@ -2,12 +2,12 @@ package hunoia.luno.gesture
 
 import android.Manifest.permission.VIBRATE
 import androidx.annotation.RequiresPermission
+import hunoia.luno.bridge.vibration.appContext
+import hunoia.luno.bridge.vibration.vibrate
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.config.model.SubGesture
-import hunoia.luno.bridge.vibration.appContext
-import hunoia.luno.bridge.vibration.vibrate
 
 /** 按触发类型取震动开关。 */
 private fun GestureButton.vibrateEnabledFor(type: GestureTriggerType): Boolean = when (type) {

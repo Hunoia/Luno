@@ -31,7 +31,9 @@ data class GridPanelItem(
         /** 存库用：按 tag 分发，避开 sealed 的多态序列化开销。 */
         @Serializable
         @Keep
-        data class Action(val items: List<StoredAction>) : Kind
+        data class Action(
+            val items: List<StoredAction>,
+        ) : Kind
 
         /** 第三方桌面小部件：[appWidgetId] 由 [AppWidgetHost] 分配，宿主被删会失效。 */
         @Serializable
@@ -78,11 +80,13 @@ data class GridPanelItem(
      * 两项是否矩形相交。[spanX] / [spanY] 在 [normalized] 后已 ≥1，这里不防 0：
      * 防了反而会把退化项悄悄挪走，不如让它显式重叠。
      */
-    fun overlaps(other: GridPanelItem): Boolean =
-        x < other.right && other.x < right && y < other.bottom && other.y < bottom
+    fun overlaps(other: GridPanelItem): Boolean = x < other.right && other.x < right && y < other.bottom && other.y < bottom
 
     /** 夹进 [columns] × [rows]：左/上越界平移回 0，右/下溢出收缩 span（至少 1 格）。 */
-    fun normalized(columns: Int, rows: Int): GridPanelItem {
+    fun normalized(
+        columns: Int,
+        rows: Int,
+    ): GridPanelItem {
         val cols = columns.coerceAtLeast(1)
         val maxRows = rows.coerceAtLeast(1)
         val nx = x.coerceIn(0, cols - 1)
@@ -94,10 +98,8 @@ data class GridPanelItem(
             spanY = spanY.coerceIn(1, maxRows - ny),
         )
     }
-
 }
 
 /** 首个动作。[AppWidget] 项没有变体概念（点击由 provider 自己处理）。 */
 val GridPanelItem.action: StoredAction?
     get() = (kind as? GridPanelItem.Kind.Action)?.items?.firstOrNull()
-

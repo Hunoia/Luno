@@ -19,11 +19,14 @@ import kotlinx.serialization.encoding.Encoder
 @Serializable(with = DirectionActionsSerializer::class)
 @Keep
 data class DirectionActions(
-    val actions: Map<Int, StoredAction> = emptyMap()
+    val actions: Map<Int, StoredAction> = emptyMap(),
 ) {
     fun actionBy(slot: Int): StoredAction? = actions[slot]
 
-    fun withAction(slot: Int, action: StoredAction?): DirectionActions {
+    fun withAction(
+        slot: Int,
+        action: StoredAction?,
+    ): DirectionActions {
         if (action == null) return copy(actions = actions - slot)
         return copy(actions = actions + (slot to action))
     }
@@ -39,7 +42,9 @@ data class DirectionActions(
 }
 
 @Serializable
-private class DirectionActionsSurrogate(val actions: Map<String, StoredAction> = emptyMap())
+private class DirectionActionsSurrogate(
+    val actions: Map<String, StoredAction> = emptyMap(),
+)
 
 /**
  * 以「数字字符串」写盘，读取时兼容旧版四向枚举名。
@@ -52,7 +57,10 @@ object DirectionActionsSerializer : KSerializer<DirectionActions> {
 
     override val descriptor: SerialDescriptor = surrogate.descriptor
 
-    override fun serialize(encoder: Encoder, value: DirectionActions) {
+    override fun serialize(
+        encoder: Encoder,
+        value: DirectionActions,
+    ) {
         encoder.encodeSerializableValue(
             surrogate,
             DirectionActionsSurrogate(value.actions.mapKeys { it.key.toString() }),
@@ -71,9 +79,10 @@ object DirectionActionsSerializer : KSerializer<DirectionActions> {
 }
 
 /** 旧四向枚举名 → 默认四扇区顺序（Up, Left, Down, Right）里的槽位。 */
-private val LegacyDirectionSlots = mapOf(
-    "Up" to 0,
-    "Left" to 1,
-    "Down" to 2,
-    "Right" to 3,
-)
+private val LegacyDirectionSlots =
+    mapOf(
+        "Up" to 0,
+        "Left" to 1,
+        "Down" to 2,
+        "Right" to 3,
+    )

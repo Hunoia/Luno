@@ -1,11 +1,11 @@
 package hunoia.luno.runtime.recognition
 
+import hunoia.luno.config.model.LinkMatchType
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionMatch
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSource
-import hunoia.luno.config.model.LinkMatchType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -99,7 +99,7 @@ class LinkUrlsTest {
             "r",
             LinkUrls.firstMatch("https://b23.tv/x", listOf(rule(pattern = "  ")))?.id,
         )
-        assertNull(LinkUrls.firstMatch("https://b23.tv/x", listOf(rule(pattern = "(bad"))) )
+        assertNull(LinkUrls.firstMatch("https://b23.tv/x", listOf(rule(pattern = "(bad"))))
     }
 
     @Test

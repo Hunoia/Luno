@@ -64,18 +64,12 @@ object ActionRowSettingsRegistry {
     val typeIds: Set<String> get() = descriptors.keys.toSet()
 }
 
-internal fun JsonObject.str(key: String, default: String): String =
-    (this[key] as? JsonPrimitive)?.contentOrNull ?: default
+internal fun JsonObject.str(key: String, default: String): String = (this[key] as? JsonPrimitive)?.contentOrNull ?: default
 
-internal fun JsonObject.int(key: String, default: Int): Int =
-    str(key, "").toIntOrNull() ?: default
+internal fun JsonObject.int(key: String, default: Int): Int = str(key, "").toIntOrNull() ?: default
 
-internal fun JsonObject.long(key: String, default: Long): Long =
-    str(key, "").toLongOrNull() ?: default
+internal fun JsonObject.long(key: String, default: Long): Long = str(key, "").toLongOrNull() ?: default
 
-internal fun JsonObject.bool(key: String, default: Boolean): Boolean =
-    str(key, "").toBooleanStrictOrNull() ?: default
+internal fun JsonObject.bool(key: String, default: Boolean): Boolean = str(key, "").toBooleanStrictOrNull() ?: default
 
-internal fun JsonObject.ids(key: String): List<String> =
-    (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
-
+internal fun JsonObject.ids(key: String): List<String> = (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()

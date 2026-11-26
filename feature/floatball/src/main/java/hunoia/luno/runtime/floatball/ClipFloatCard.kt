@@ -34,8 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
@@ -52,9 +52,9 @@ import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
-import hunoia.luno.ui.theme.overlaySpec
 import hunoia.luno.ui.theme.ShapeExtraSmall
 import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.theme.overlaySpec
 import hunoia.luno.ui.theme.raisedSurfaceColor
 
 /**
@@ -159,6 +159,7 @@ internal fun ClipFloatCard(
                             maxLines = CONTENT_MAX_LINES,
                             overflow = TextOverflow.Ellipsis,
                         )
+
                         ClipKind.IMAGE -> AsyncImage(
                             model = content.imageFile,
                             contentDescription = typeLabel,

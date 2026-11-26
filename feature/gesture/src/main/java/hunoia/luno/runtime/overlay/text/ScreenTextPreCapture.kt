@@ -4,7 +4,6 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
 import android.view.accessibility.AccessibilityWindowInfo
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.runtime.overlay.PickCapture
@@ -16,6 +15,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 一次按下时预捕获的句柄：a11y 文本快照 + 菜单前截图。
@@ -61,11 +61,9 @@ class ScreenPreCapture internal constructor() {
         captureDeferred.complete(accepted)
     }
 
-    suspend fun awaitText(timeoutMs: Long): TextSnapshot? =
-        textValue ?: withTimeoutOrNull(timeoutMs) { textDeferred.await() }
+    suspend fun awaitText(timeoutMs: Long): TextSnapshot? = textValue ?: withTimeoutOrNull(timeoutMs) { textDeferred.await() }
 
-    suspend fun awaitCapture(timeoutMs: Long): PickCapture? =
-        captureValue ?: withTimeoutOrNull(timeoutMs) { captureDeferred.await() }
+    suspend fun awaitCapture(timeoutMs: Long): PickCapture? = captureValue ?: withTimeoutOrNull(timeoutMs) { captureDeferred.await() }
 
     /** 注册表丢弃未消费的预捕获：位图可能还在异步路上，到了直接回收。 */
     fun discard() {

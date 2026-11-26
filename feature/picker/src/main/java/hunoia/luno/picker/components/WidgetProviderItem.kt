@@ -13,10 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,9 +37,9 @@ import hunoia.luno.gridpanel.widget.WidgetProviderGroup
 import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.applicationIconOf
 import hunoia.luno.gridpanel.widget.widgetPreviewOf
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.SmallShape
-import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.subtleSurfaceColor
 
 /**
@@ -122,8 +122,11 @@ internal fun InternalWidgetCard(
             Icon(
                 imageVector = when (def.id) {
                     hunoia.luno.gridpanel.internal.InternalWidgetIds.MEDIA -> Icons.Filled.MusicNote
+
                     hunoia.luno.gridpanel.internal.InternalWidgetIds.CLIPBOARD -> Icons.Filled.ContentPaste
+
                     hunoia.luno.gridpanel.internal.InternalWidgetIds.APP_DRAWER -> Icons.Filled.Apps
+
                     else -> hunoia.luno.gridpanel.internal.PanelWidgetRegistry.byId(def.id)?.icon
                         ?: Icons.AutoMirrored.Filled.VolumeUp
                 },
@@ -189,6 +192,7 @@ internal fun WidgetPreviewCard(
                         .clip(SmallShape),
                     imageLoader = context.imageLoader,
                 )
+
                 appIcon != null -> AsyncImage(
                     model = appIcon,
                     contentDescription = null,

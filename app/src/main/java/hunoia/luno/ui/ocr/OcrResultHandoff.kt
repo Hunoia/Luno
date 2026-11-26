@@ -51,8 +51,10 @@ data class OcrResultPayload(
  * 避免 Binder 事务上限和多余序列化。只保留最后一次结果，进程死亡即丢失。
  */
 object OcrResultHandoff {
-
-    private data class Session(val id: Long, val payload: OcrResultPayload)
+    private data class Session(
+        val id: Long,
+        val payload: OcrResultPayload,
+    )
 
     private var nextId = 1L
     private var session: Session? = null

@@ -19,6 +19,7 @@ internal enum class SceneScanDecision {
     InputMethod,
     Launcher,
     BlockedList,
+
     /**
      * 事件来自「无全屏窗口的小窗应用」且屏幕上有全屏主窗口（另一应用）。这类事件与主窗口
      * 无关却高频（悬浮窗时钟/动画），放行会把防抖 burst 一直推迟到 maxDeferMs（识别变慢），
@@ -65,8 +66,7 @@ internal object SceneScanGate {
      * 「经常不识别」）。与下方 `inputmethod` 的 contains 判定同风格；无合法应用包名含
      * "systemui"，误伤风险可忽略。
      */
-    private fun isSystemUiPackage(packageName: String): Boolean =
-        packageName.contains("systemui", ignoreCase = true)
+    private fun isSystemUiPackage(packageName: String): Boolean = packageName.contains("systemui", ignoreCase = true)
 
     fun decide(
         eventType: Int,
@@ -93,12 +93,11 @@ internal object SceneScanGate {
      * 应用名单判定：黑名单 = 排除命中；白名单 = 只允许命中（空表 = 全部允许）。
      * 白名单空表放行，避免「切了白名单模式却没选应用」时什么都不识别。
      */
-    internal fun isAllowed(context: SceneScanContext, packageName: String): Boolean =
-        if (context.sceneAllowlist) {
-            context.sceneBlocklist.isEmpty() || packageName in context.sceneBlocklist
-        } else {
-            packageName !in context.sceneBlocklist
-        }
+    internal fun isAllowed(context: SceneScanContext, packageName: String): Boolean = if (context.sceneAllowlist) {
+        context.sceneBlocklist.isEmpty() || packageName in context.sceneBlocklist
+    } else {
+        packageName !in context.sceneBlocklist
+    }
 
     /**
      * 界面内容变化 + 窗口状态变化 + 文本变化。桌面/系统栏的窗口变化事件不进来，

@@ -80,7 +80,6 @@ class SettingsStore(
     }
 
     fun snapshot(): SettingsState = _state.value
-
 }
 
 private data class RuntimeSettingsCore(

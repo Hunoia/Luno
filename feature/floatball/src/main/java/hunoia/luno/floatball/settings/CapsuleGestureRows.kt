@@ -1,7 +1,7 @@
 package hunoia.luno.floatball.settings
 
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.floatball.R

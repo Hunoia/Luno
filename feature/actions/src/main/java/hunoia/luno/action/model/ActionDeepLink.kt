@@ -42,6 +42,5 @@ object ActionDeepLink {
         }.getOrNull()
     }
 
-    private fun isActionUri(uri: Uri?): Boolean =
-        uri != null && uri.scheme == SCHEME && uri.host == HOST_ACTION
+    private fun isActionUri(uri: Uri?): Boolean = uri != null && uri.scheme == SCHEME && uri.host == HOST_ACTION
 }

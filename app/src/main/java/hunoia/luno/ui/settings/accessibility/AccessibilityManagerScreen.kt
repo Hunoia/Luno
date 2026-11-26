@@ -26,19 +26,19 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.R
 import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.shizuku.ShizukuManager
-import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.NoticeBanner
+import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
@@ -136,7 +136,7 @@ fun AccessibilityManagerScreen(
             }
         },
     ) {
-        column() {
+        column {
             block {
                 when {
                     // 文案只写原因，动作只写动词：句子里不再复述按钮要做什么。
@@ -145,6 +145,7 @@ fun AccessibilityManagerScreen(
                         actionLabel = stringResource(R.string.perm_fix_shizuku),
                         onAction = ::fixShizuku,
                     )
+
                     !hasWriteSecure -> NoticeBanner(
                         message = stringResource(R.string.perm_write_secure_missing),
                         actionLabel = stringResource(R.string.perm_grant_one),
@@ -169,8 +170,10 @@ fun AccessibilityManagerScreen(
                         // 本服务行优先给「关了会被保活写回」的警示，其次才是服务描述。
                         val subtitle = when {
                             entry.isOwnService && keepAliveOn ->
-                            stringResource(R.string.a11y_own_service_warning)
+                                stringResource(R.string.a11y_own_service_warning)
+
                             entry.description.isNotBlank() -> entry.description
+
                             else -> stringResource(R.string.a11y_detail_no_description)
                         }
                         LunoSwitchRow(

@@ -9,7 +9,6 @@ import org.junit.Test
  * - CTC 贪心解码（去重复 + 去 blank）
  */
 class PpOcrPipelineTest {
-
     @Test
     fun ctcDropsBlankAndConsecutiveRepeatsButKeepsSeparatedRepeats() {
         val chars = arrayOf("", "A", "B", " ")

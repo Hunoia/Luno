@@ -7,7 +7,6 @@ import org.junit.Test
 
 /** 彩虹色相环参数化与 HSV 转换（纯 JVM，无 Compose / android 依赖）。 */
 class AlertPaletteRainbowTest {
-
     @Test
     fun `default rainbow ring has max palette colors`() {
         val ring = BuiltinAlertPalettes.Rainbow.rainbowRing()
@@ -33,12 +32,13 @@ class AlertPaletteRainbowTest {
 
     @Test
     fun `saturation and value ranges shrink toward a tint`() {
-        val palette = BuiltinAlertPalettes.Rainbow.copy(
-            rainbowSatMin = 0,
-            rainbowSatMax = 0,
-            rainbowValMin = 100,
-            rainbowValMax = 100,
-        )
+        val palette =
+            BuiltinAlertPalettes.Rainbow.copy(
+                rainbowSatMin = 0,
+                rainbowSatMax = 0,
+                rainbowValMin = 100,
+                rainbowValMax = 100,
+            )
         val ring = palette.rainbowRing()
         // s=0 → 全灰（等通道），不可能是饱和的纯色相。
         ring.forEach { argb ->
@@ -59,12 +59,13 @@ class AlertPaletteRainbowTest {
 
     @Test
     fun `hsv round trips through argb`() {
-        val cases = listOf(
-            Triple(0f, 1f, 1f) to 0xFFFF0000.toInt(),
-            Triple(120f, 1f, 1f) to 0xFF00FF00.toInt(),
-            Triple(240f, 1f, 1f) to 0xFF0000FF.toInt(),
-            Triple(0f, 0f, 1f) to 0xFFFFFFFF.toInt(),
-        )
+        val cases =
+            listOf(
+                Triple(0f, 1f, 1f) to 0xFFFF0000.toInt(),
+                Triple(120f, 1f, 1f) to 0xFF00FF00.toInt(),
+                Triple(240f, 1f, 1f) to 0xFF0000FF.toInt(),
+                Triple(0f, 0f, 1f) to 0xFFFFFFFF.toInt(),
+            )
         cases.forEach { (hsv, argb) ->
             val roundTrip = argbToHsv(argb)
             assertEquals(hsv.first, roundTrip.first, 0.5f)
@@ -78,5 +79,8 @@ class AlertPaletteRainbowTest {
         }
     }
 
-    private fun channelDiff(a: Int, b: Int): Int = kotlin.math.abs(a - b)
+    private fun channelDiff(
+        a: Int,
+        b: Int,
+    ): Int = kotlin.math.abs(a - b)
 }

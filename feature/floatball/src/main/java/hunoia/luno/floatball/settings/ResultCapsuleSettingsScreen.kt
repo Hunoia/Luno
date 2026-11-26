@@ -28,8 +28,8 @@ import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
@@ -102,9 +102,10 @@ fun ResultCapsuleSettingsScreen(
         }
     }
 
-    LunoPage(title = stringResource(R.string.float_ball_result_group),
-onBack = onBack,
-sheets = {
+    LunoPage(
+        title = stringResource(R.string.float_ball_result_group),
+        onBack = onBack,
+        sheets = {
             BallCustomIconSheet(
                 context = context,
                 picker = iconPicker,
@@ -159,236 +160,229 @@ sheets = {
                     },
                 )
             }
-        }) {
-    list(state = listState) {
-        lazy {
+        },
+    ) {
+        list(state = listState) {
+            lazy {
+                if (!overlayGranted) {
+                    item(key = "permission") {
+                        LunoGroup {
+                            LunoSettingsRow(
+                                title = stringResource(R.string.float_ball_permission_required),
+                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                shape = segmentedShape(0, 1),
+                                onClick = {
+                                    context.gotoOverlaySettings()
+                                    overlayGranted = context.canDrawOverlays()
+                                },
+                            )
+                        }
+                    }
+                }
 
-        if (!overlayGranted) {
-            item(key = "permission") {
-                LunoGroup {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.float_ball_permission_required),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                        shape = segmentedShape(0, 1),
-                        onClick = {
-                            context.gotoOverlaySettings()
-                            overlayGranted = context.canDrawOverlays()
-                        },
-                    )
+                item(key = "behavior") {
+                    group(title = stringResource(R.string.float_ball_result_group)) {
+                        switchRow(
+                            title = stringResource(R.string.float_ball_result_follow_hand),
+                            subtitle = stringResource(R.string.float_ball_result_follow_hand_subtitle),
+                            checked = capsule.followHand,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(followHand = checked))
+                                }
+                            },
+                        )
+                        sliderRow(
+                            value = localIdleDim,
+                            onValueChange = { value -> localIdleDim = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        resultCapsule = it.resultCapsule.copy(
+                                            idleDimDelayMs = localIdleDim.toLong(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_idle_dim_delay),
+                            valueDisplay = { if (it <= 0f) stringResource(R.string.float_ball_off) else "${it.toInt()} ms" },
+                            valueRange = FloatBallDefaults.IdleDimDelayMsMin.toFloat()..FloatBallDefaults.IdleDimDelayMsMax.toFloat(),
+                        )
+                        sliderRow(
+                            value = localAutoHide,
+                            onValueChange = { value -> localAutoHide = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        resultCapsule = it.resultCapsule.copy(
+                                            autoHideMs = localAutoHide.toLong(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_auto_hide),
+                            valueDisplay = { "${(it / 1000).toInt()} s" },
+                            valueRange = FloatBallDefaults.ClipboardBallAutoHideMsMin.toFloat()..FloatBallDefaults.ClipboardBallAutoHideMsMax.toFloat(),
+                        )
+                        sliderRow(
+                            value = localVisibleRows,
+                            onValueChange = { value -> localVisibleRows = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        resultCapsule = it.resultCapsule.copy(
+                                            visibleRows = localVisibleRows.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_visible_rows),
+                            valueDisplay = { "${it.toInt()}" },
+                            valueRange = FloatBallDefaults.CapsuleVisibleRowsMin.toFloat()..FloatBallDefaults.CapsuleVisibleRowsMax.toFloat(),
+                        )
+                        sliderRow(
+                            value = localRowHeight,
+                            onValueChange = { value -> localRowHeight = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        resultCapsule = it.resultCapsule.copy(
+                                            rowHeightDp = localRowHeight.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_row_height),
+                            valueDisplay = { "${it.toInt()} dp" },
+                            valueRange = FloatBallDefaults.CapsuleRowHeightDpMin.toFloat()..FloatBallDefaults.CapsuleRowHeightDpMax.toFloat(),
+                        )
+                        sliderRow(
+                            value = localTtl,
+                            onValueChange = { value -> localTtl = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(inbox = it.inbox.copy(resultTtlMs = localTtl.toLong()))
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_result_ttl),
+                            valueDisplay = { "${(it / 1000).toInt()} s" },
+                            valueRange = FloatBallDefaults.InboxResultTtlMsMin.toFloat()..FloatBallDefaults.InboxResultTtlMsMax.toFloat(),
+                        )
+                        sliderRow(
+                            value = localCapacity,
+                            onValueChange = { value -> localCapacity = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        inbox = it.inbox.copy(
+                                            resultCapacity = localCapacity.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_result_capacity),
+                            valueDisplay = { "${it.toInt()}" },
+                            valueRange = FloatBallDefaults.InboxCapacityMin.toFloat()..FloatBallDefaults.InboxCapacityMax.toFloat(),
+                        )
+                    }
+                }
+
+                // 手势：球长按与行级手势仅在内置行为间互选；行长按默认保留操作菜单（现行为）。
+                item(key = "gestures") {
+                    val rows = 4
+                    LunoGroup(title = stringResource(R.string.float_ball_capsule_gestures)) {
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_ball_long_press),
+                            current = capsule.ballLongPressBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.NONE,
+                                CapsuleGestureBehavior.CLEAR_QUEUE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(ballLongPress = value))
+                                }
+                            },
+                            shape = segmentedShape(0, rows),
+                        )
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_row_long_press),
+                            current = capsule.rowLongPressBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.MENU,
+                                CapsuleGestureBehavior.IGNORE_ROW,
+                                CapsuleGestureBehavior.NONE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(rowLongPress = value))
+                                }
+                            },
+                            shape = segmentedShape(1, rows),
+                        )
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_row_swipe_away),
+                            current = capsule.rowSwipeAwayBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.IGNORE_ROW,
+                                CapsuleGestureBehavior.COLLAPSE,
+                                CapsuleGestureBehavior.NONE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(rowSwipeAway = value))
+                                }
+                            },
+                            shape = segmentedShape(2, rows),
+                        )
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_row_swipe_toward),
+                            current = capsule.rowSwipeTowardBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.COLLAPSE,
+                                CapsuleGestureBehavior.IGNORE_ROW,
+                                CapsuleGestureBehavior.NONE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(rowSwipeToward = value))
+                                }
+                            },
+                            shape = segmentedShape(3, rows),
+                        )
+                    }
+                }
+
+                item(key = "icon") {
+                    val hasIcon = capsule.customIcon.path != null
+                    // 外观组行数 = 图标行（1–2）+ 颜色行（球色 / 背景色各 1 行），段形随之。
+                    val iconRows = if (hasIcon) 2 else 1
+                    val colorRows = capsuleColorRowCount()
+                    LunoGroup(title = stringResource(R.string.float_ball_appearance)) {
+                        BallCustomIconRows(
+                            context = context,
+                            icon = capsule.customIcon,
+                            startIndex = 0,
+                            rowCount = iconRows + colorRows,
+                            onPick = iconPicker::pick,
+                            onReset = {
+                                resetBallIcon(scope, capsule.customIcon) { icon ->
+                                    update { it.copy(resultCapsule = it.resultCapsule.copy(customIcon = icon)) }
+                                }
+                            },
+                        )
+                        CapsuleColorRows(
+                            ballSpec = capsule.ballColor,
+                            backgroundSpec = capsule.backgroundColor,
+                            defaultColor = MaterialTheme.colorScheme.primary,
+                            startIndex = iconRows,
+                            rowCount = iconRows + colorRows,
+                            onBallClick = { showBallColorPicker = true },
+                            onBackgroundClick = { showBackgroundColorPicker = true },
+                        )
+                    }
                 }
             }
         }
-
-        item(key = "behavior") {
-            group(title = stringResource(R.string.float_ball_result_group)) {
-                switchRow(
-                    title = stringResource(R.string.float_ball_result_follow_hand),
-                    subtitle = stringResource(R.string.float_ball_result_follow_hand_subtitle),
-                    checked = capsule.followHand,
-                    onCheckedChange = { checked ->
-                        update {
-                            it.copy(resultCapsule = it.resultCapsule.copy(followHand = checked))
-                        }
-                    },
-                )
-                sliderRow(
-                    value = localIdleDim,
-                    onValueChange = { value -> localIdleDim = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                resultCapsule = it.resultCapsule.copy(
-                                    idleDimDelayMs = localIdleDim.toLong(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_idle_dim_delay),
-                    valueDisplay = { if (it <= 0f) stringResource(R.string.float_ball_off) else "${it.toInt()} ms" },
-                    valueRange = FloatBallDefaults.IdleDimDelayMsMin.toFloat()..
-                    FloatBallDefaults.IdleDimDelayMsMax.toFloat(),
-                )
-                sliderRow(
-                    value = localAutoHide,
-                    onValueChange = { value -> localAutoHide = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                resultCapsule = it.resultCapsule.copy(
-                                    autoHideMs = localAutoHide.toLong(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_capsule_auto_hide),
-                    valueDisplay = { "${(it / 1000).toInt()} s" },
-                    valueRange = FloatBallDefaults.ClipboardBallAutoHideMsMin.toFloat()..
-                    FloatBallDefaults.ClipboardBallAutoHideMsMax.toFloat(),
-                )
-                sliderRow(
-                    value = localVisibleRows,
-                    onValueChange = { value -> localVisibleRows = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                resultCapsule = it.resultCapsule.copy(
-                                    visibleRows = localVisibleRows.toInt(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_capsule_visible_rows),
-                    valueDisplay = { "${it.toInt()}" },
-                    valueRange = FloatBallDefaults.CapsuleVisibleRowsMin.toFloat()..
-                    FloatBallDefaults.CapsuleVisibleRowsMax.toFloat(),
-                )
-                sliderRow(
-                    value = localRowHeight,
-                    onValueChange = { value -> localRowHeight = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                resultCapsule = it.resultCapsule.copy(
-                                    rowHeightDp = localRowHeight.toInt(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_capsule_row_height),
-                    valueDisplay = { "${it.toInt()} dp" },
-                    valueRange = FloatBallDefaults.CapsuleRowHeightDpMin.toFloat()..
-                    FloatBallDefaults.CapsuleRowHeightDpMax.toFloat(),
-                )
-                sliderRow(
-                    value = localTtl,
-                    onValueChange = { value -> localTtl = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(inbox = it.inbox.copy(resultTtlMs = localTtl.toLong()))
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_result_ttl),
-                    valueDisplay = { "${(it / 1000).toInt()} s" },
-                    valueRange = FloatBallDefaults.InboxResultTtlMsMin.toFloat()..
-                    FloatBallDefaults.InboxResultTtlMsMax.toFloat(),
-                )
-                sliderRow(
-                    value = localCapacity,
-                    onValueChange = { value -> localCapacity = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                inbox = it.inbox.copy(
-                                    resultCapacity = localCapacity.toInt(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_result_capacity),
-                    valueDisplay = { "${it.toInt()}" },
-                    valueRange = FloatBallDefaults.InboxCapacityMin.toFloat()..
-                    FloatBallDefaults.InboxCapacityMax.toFloat(),
-                )
-            }
-        }
-
-        // 手势：球长按与行级手势仅在内置行为间互选；行长按默认保留操作菜单（现行为）。
-        item(key = "gestures") {
-            val rows = 4
-            LunoGroup(title = stringResource(R.string.float_ball_capsule_gestures)) {
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_ball_long_press),
-                    current = capsule.ballLongPressBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.NONE,
-                        CapsuleGestureBehavior.CLEAR_QUEUE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(resultCapsule = it.resultCapsule.copy(ballLongPress = value))
-                        }
-                    },
-                    shape = segmentedShape(0, rows),
-                )
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_row_long_press),
-                    current = capsule.rowLongPressBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.MENU,
-                        CapsuleGestureBehavior.IGNORE_ROW,
-                        CapsuleGestureBehavior.NONE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(resultCapsule = it.resultCapsule.copy(rowLongPress = value))
-                        }
-                    },
-                    shape = segmentedShape(1, rows),
-                )
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_row_swipe_away),
-                    current = capsule.rowSwipeAwayBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.IGNORE_ROW,
-                        CapsuleGestureBehavior.COLLAPSE,
-                        CapsuleGestureBehavior.NONE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(resultCapsule = it.resultCapsule.copy(rowSwipeAway = value))
-                        }
-                    },
-                    shape = segmentedShape(2, rows),
-                )
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_row_swipe_toward),
-                    current = capsule.rowSwipeTowardBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.COLLAPSE,
-                        CapsuleGestureBehavior.IGNORE_ROW,
-                        CapsuleGestureBehavior.NONE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(resultCapsule = it.resultCapsule.copy(rowSwipeToward = value))
-                        }
-                    },
-                    shape = segmentedShape(3, rows),
-                )
-            }
-        }
-
-        item(key = "icon") {
-            val hasIcon = capsule.customIcon.path != null
-            // 外观组行数 = 图标行（1–2）+ 颜色行（球色 / 背景色各 1 行），段形随之。
-            val iconRows = if (hasIcon) 2 else 1
-            val colorRows = capsuleColorRowCount()
-            LunoGroup(title = stringResource(R.string.float_ball_appearance)) {
-                BallCustomIconRows(
-                    context = context,
-                    icon = capsule.customIcon,
-                    startIndex = 0,
-                    rowCount = iconRows + colorRows,
-                    onPick = iconPicker::pick,
-                    onReset = {
-                        resetBallIcon(scope, capsule.customIcon) { icon ->
-                            update { it.copy(resultCapsule = it.resultCapsule.copy(customIcon = icon)) }
-                        }
-                    },
-                )
-                CapsuleColorRows(
-                    ballSpec = capsule.ballColor,
-                    backgroundSpec = capsule.backgroundColor,
-                    defaultColor = MaterialTheme.colorScheme.primary,
-                    startIndex = iconRows,
-                    rowCount = iconRows + colorRows,
-                    onBallClick = { showBallColorPicker = true },
-                    onBackgroundClick = { showBackgroundColorPicker = true },
-                )
-            }
-        }
-
-        }
     }
-}
 }

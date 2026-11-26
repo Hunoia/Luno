@@ -21,27 +21,27 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.R
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.backup.AutoBackupFile
 import hunoia.luno.config.backup.AutoBackupRepository
 import hunoia.luno.config.backup.RestorePrecheckResult
 import hunoia.luno.domain.backup.AutoBackupCenter
 import hunoia.luno.domain.backup.labelRes
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private val statusFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
@@ -63,6 +63,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     var treeName by remember { mutableStateOf<String?>(null) }
     var backups by remember { mutableStateOf<List<AutoBackupFile>>(emptyList()) }
     var listFailed by remember { mutableStateOf(false) }
+
     /** 选目录的意图：true = 用户正在开开关，选完直接进开启态。 */
     var pendingEnable by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
@@ -98,6 +99,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     pendingRestore = uri
                     showRestoreConfirm = true
                 }
+
                 is RestorePrecheckResult.Failed -> showToast(result.reason.stringRes)
             }
         }
@@ -147,14 +149,17 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     val current = settings
     val statusText = when {
         current == null -> ""
+
         failure != null && current.lastFailureAtMs >= current.lastSuccessAtMs ->
             stringResource(
                 R.string.auto_backup_status_failed,
                 formatStatusTime(current.lastFailureAtMs),
                 reasonText,
             )
+
         current.lastSuccessAtMs > 0 ->
             stringResource(R.string.auto_backup_status_success, formatStatusTime(current.lastSuccessAtMs))
+
         else -> stringResource(R.string.auto_backup_status_never)
     }
 
@@ -238,8 +243,11 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     if (backups.isEmpty()) {
                         LunoSettingsRow(
                             title = stringResource(
-                                if (listFailed) R.string.auto_backup_restore_list_failed
-                                else R.string.auto_backup_restore_empty,
+                                if (listFailed) {
+                                    R.string.auto_backup_restore_list_failed
+                                } else {
+                                    R.string.auto_backup_restore_empty
+                                },
                             ),
                             subtitle = stringResource(R.string.auto_backup_restore_hint),
                             shape = segmentedShape(0, 1),
@@ -264,6 +272,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                                                 pendingRestore = file.uri
                                                 showRestoreConfirm = true
                                             }
+
                                             is RestorePrecheckResult.Failed -> showToast(result.reason.stringRes)
                                         }
                                     }
@@ -320,5 +329,4 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-private fun formatStatusTime(epochMs: Long): String =
-    statusFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+private fun formatStatusTime(epochMs: Long): String = statusFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))

@@ -5,10 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import hunoia.luno.config.model.SearchEngine
-import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.EngineContentMode
 import hunoia.luno.config.model.EngineIconType
+import hunoia.luno.config.model.SearchEngine
+import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.quickaccess.R
 
@@ -56,32 +56,42 @@ internal class EngineEditState(
     var mode by mutableStateOf(
         when (val launch = initial?.effectiveLaunch()) {
             is SearchLaunch.Chooser -> EngineOpenMode.Chooser
+
             is SearchLaunch.Share -> EngineOpenMode.Share
+
             is SearchLaunch.ShareImage -> EngineOpenMode.ShareImage
+
             is SearchLaunch.Activity -> EngineOpenMode.Activity
+
             is SearchLaunch.Url ->
                 if (launch.packageName.isNotBlank()) EngineOpenMode.App else EngineOpenMode.Default
+
             else -> EngineOpenMode.Default
         },
     )
     var fallback by mutableStateOf(
         (initial?.effectiveLaunch() as? SearchLaunch.Url)?.fallbackTemplate.orEmpty(),
     )
+
     // 引擎图标（参考 GestureEVO IconType）。
     var iconType by mutableStateOf(initial?.iconType ?: EngineIconType.Text)
     var icon by mutableStateOf(initial?.icon.orEmpty())
+
     // 图片双模式（参考 GestureEVO imageShareEnabled / imageTargetPackage / contentMode）。
     var imageShareEnabled by mutableStateOf(initial?.imageShareEnabled ?: false)
     var imageTargetPackage by mutableStateOf(initial?.imageTargetPackage.orEmpty())
     var contentMode by mutableStateOf(initial?.contentMode ?: EngineContentMode.Text)
+
     // URL 打开方式：Custom Tabs（参考 GestureEVO useCustomTabs）。
     var useCustomTabs by mutableStateOf(
         (initial?.effectiveLaunch() as? SearchLaunch.Url)?.useCustomTabs ?: false,
     )
+
     // URL 打开方式：Luno 小窗卡片（优先级高于 Custom Tabs）。
     var useSmallWindow by mutableStateOf(
         (initial?.effectiveLaunch() as? SearchLaunch.Url)?.useSmallWindow ?: false,
     )
+
     // 跳转并注入查询词（参考 GestureEVO JUMP_TO_ACTIVITY / EXTERN_JUMP_LINK + autoInputEnter）。
     var targetActivity by mutableStateOf(
         (initial?.effectiveLaunch() as? SearchLaunch.Activity)?.targetActivity.orEmpty(),
@@ -164,6 +174,7 @@ internal class EngineEditState(
     val triggerConflict: TriggerConflict?
         get() = when {
             triggerClean.isEmpty() || triggerError != null -> null
+
             else -> existing.firstOrNull { it.trigger.trim().equals(triggerClean, ignoreCase = true) }
                 ?.let { TriggerConflict.Engine(it.name) }
                 ?: sourceTriggers[triggerClean.lowercase()]?.let { TriggerConflict.Source(it) }
@@ -175,8 +186,7 @@ internal class EngineEditState(
             template.isNotBlank() &&
             existing.any { it.editableTemplate().trim() == template.trim() }
 
-    fun targetMissing(targetPackage: String): Boolean =
-        (mode == EngineOpenMode.App || isShare || isShareImage || isActivity) && targetPackage.isBlank()
+    fun targetMissing(targetPackage: String): Boolean = (mode == EngineOpenMode.App || isShare || isShareImage || isActivity) && targetPackage.isBlank()
 
     /** 跳转模式要求目标 Activity 或外部链接至少给一个。 */
     val activityTargetMissing: Boolean
@@ -194,9 +204,8 @@ internal class EngineEditState(
             else -> name.isNotBlank() && template.contains("%s")
         }
 
-    fun valid(targetPackage: String): Boolean =
-        templateValid && triggerError == null && triggerConflict == null && !templateDuplicate &&
-            !targetMissing(targetPackage) && !imageTargetMissing
+    fun valid(targetPackage: String): Boolean = templateValid && triggerError == null && triggerConflict == null && !templateDuplicate &&
+        !targetMissing(targetPackage) && !imageTargetMissing
 
     fun buildLaunch(targetPackage: String): SearchLaunch = when (mode) {
         EngineOpenMode.Default -> SearchLaunch.Url(
@@ -204,6 +213,7 @@ internal class EngineEditState(
             useCustomTabs = useCustomTabs,
             useSmallWindow = useSmallWindow,
         )
+
         EngineOpenMode.App -> SearchLaunch.Url(
             template = template.trim(),
             packageName = targetPackage,
@@ -211,12 +221,16 @@ internal class EngineEditState(
             useCustomTabs = useCustomTabs,
             useSmallWindow = useSmallWindow,
         )
+
         EngineOpenMode.Chooser -> SearchLaunch.Chooser(template.trim())
+
         EngineOpenMode.Share -> SearchLaunch.Share(
             textTemplate = template.trim(),
             packageName = targetPackage,
         )
+
         EngineOpenMode.ShareImage -> SearchLaunch.ShareImage(targetPackage)
+
         EngineOpenMode.Activity -> SearchLaunch.Activity(
             targetPackage = targetPackage,
             targetActivity = targetActivity.trim(),
@@ -226,9 +240,8 @@ internal class EngineEditState(
     }
 
     /** 测试可用：非图片引擎且模板已可替换（测试按钮用固定词 Luno）。 */
-    fun testable(targetPackage: String): Boolean =
-        !isShareImage && !targetMissing(targetPackage) &&
-            (isShare || isActivity || template.contains("%s"))
+    fun testable(targetPackage: String): Boolean = !isShareImage && !targetMissing(targetPackage) &&
+        (isShare || isActivity || template.contains("%s"))
 
     /** 确认时输出：name/template/trigger/launch/iconText + 图标/图片双模式字段。 */
     fun result(targetPackage: String) = EngineEditResult(

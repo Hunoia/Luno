@@ -1,23 +1,24 @@
 package hunoia.luno.action.executor
 
-import hunoia.luno.actions.R
+import android.view.Choreographer
 import hunoia.luno.action.controller.AccessibilityController
 import hunoia.luno.action.controller.IntentController
 import hunoia.luno.action.execution.ActionExecutor
 import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
+import hunoia.luno.actions.R
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
-import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.shizuku.ShizukuFacade
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import android.view.Choreographer
 import kotlin.coroutines.resume
 
 /** 注入触点前隐藏触钮的时长：要盖住整段注入（tap 100ms）之后再让触钮回来。 */
 private const val BUTTON_HIDE_MS = 250L
+
 /** 隐藏触钮后等它真正不可触的帧数（WM 事务要等一次 traversal 才落到输入分发）。 */
 private const val BUTTON_HIDE_SETTLE_FRAMES = 2
 
@@ -39,7 +40,7 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
         "screen.annotate",
         "accessibility.splitScreen",
         "accessibility.powerButton", "accessibility.notificationPanel",
-        "accessibility.quickPanel", "accessibility.lockScreen"
+        "accessibility.quickPanel", "accessibility.lockScreen",
     )
 
     override suspend fun execute(action: Action, context: ExecutorContext): ActionResult {
@@ -47,12 +48,15 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
             is Action.Back -> withShellFallback(controller.back()) {
                 hunoia.luno.shizuku.ShizukuInputInjection.keyEvent(KEYCODE_BACK)
             }
+
             is Action.Home -> withShellFallback(controller.home()) {
                 hunoia.luno.shizuku.ShizukuInputInjection.keyEvent(KEYCODE_HOME)
             }
+
             is Action.Recents -> withShellFallback(controller.recents()) {
                 hunoia.luno.shizuku.ShizukuInputInjection.keyEvent(KEYCODE_APP_SWITCH)
             }
+
             is Action.Tap -> {
                 val (x, y) = context.touchPosition
                     ?: return ActionResult.Failed(ActionFailure.InvalidParameter)
@@ -61,10 +65,15 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
                     hunoia.luno.shizuku.ShizukuInputInjection.tap(x, y)
                 }
             }
+
             is Action.ScrollForward -> executionResult(controller.scrollFocused(true))
+
             is Action.ScrollBackward -> executionResult(controller.scrollFocused(false))
+
             is Action.ScrollToTop -> executionResult(controller.scrollToTop())
+
             is Action.ScrollToBottom -> executionResult(controller.scrollToBottom())
+
             is Action.Screenshot -> {
                 // fire-and-forget：takeScreenshot 的回调是异步且无失败语义，
                 // 这里拿不到真实成败，统一按成功收口（失败静默）。
@@ -74,6 +83,7 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
                 }
                 ActionResult.Success()
             }
+
             is Action.ScreenPick -> {
                 // 拾取层必须挂在无障碍服务窗口上（TYPE_ACCESSIBILITY_OVERLAY 规则，
                 // 与屏幕取点同款）；执行能走到这里就说明 a11y 侧活着。
@@ -90,22 +100,28 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
                 }
                 if (shown) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
             }
+
             is Action.ScreenAnnotate -> {
                 // 截屏是异步的：这里只确认「已接管」，失败由宿主 toast，不打开空画布。
                 val shown = context.surfaces.showScreenAnnotate()
                 if (shown) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
             }
+
             is Action.SplitScreen -> executionResult(controller.toggleSplitScreen())
+
             is Action.PowerButton -> withShellFallback(controller.powerDialog()) {
                 // 短按电源键只会熄屏；电源菜单是长按语义。
                 hunoia.luno.shizuku.ShizukuInputInjection.keyEvent(KEYCODE_POWER, longPress = true)
             }
+
             is Action.NotificationPanel -> withShellFallback(controller.notificationPanel()) {
                 hunoia.luno.shizuku.ShizukuInputInjection.expandNotifications()
             }
+
             is Action.QuickPanel -> withShellFallback(controller.quickPanel()) {
                 hunoia.luno.shizuku.ShizukuInputInjection.expandQuickSettings()
             }
+
             is Action.LockScreen -> {
                 // 先播到压黑（最长 2.3s，失败/未配置立即返回）再真正锁屏；
                 // 返回时黑幕仍保持在屏，息屏广播会拆除，避免动画先摘窗造成的亮帧。
@@ -114,12 +130,12 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
                     hunoia.luno.shizuku.ShizukuInputInjection.keyEvent(KEYCODE_SLEEP)
                 }
             }
+
             else -> ActionResult.Failed(ActionFailure.Unsupported)
         }
     }
 
-    private fun executionResult(performed: Boolean): ActionResult =
-        if (performed) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
+    private fun executionResult(performed: Boolean): ActionResult = if (performed) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
 
     /**
      * 先试无障碍，失败再试 shell。能力闸已放行「无障碍或 Shizuku 任一」，
@@ -161,35 +177,40 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
 class IntentExecutors(private val intentController: IntentController) : ActionExecutor {
 
     override val supportedTypes: Set<String> = setOf(
-        "intent.openUrl", "intent.shareText", "intent.shareFile", "intent.assist"
+        "intent.openUrl",
+        "intent.shareText",
+        "intent.shareFile",
+        "intent.assist",
     )
 
-    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult {
-        return when (action) {
-            is Action.OpenUrl -> {
-                val ok = context.surfaces.openUrl(
-                    action.url,
-                    action.miniWindow,
-                    action.queryParameters,
-                    context.launchAnchor,
-                )
-                if (ok) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
-            }
-            is Action.ShareText -> {
-                // 空参数 = 选择页直接选的「分享剪贴板文本」；非空 = 搜索「分享」打开方式带入的查询文本。
-                val text = action.text.ifBlank {
-                    (ClipboardCenter.read() as? hunoia.luno.bridge.system.ClipboardContent.Text)?.text.orEmpty()
-                }
-                if (text.isBlank()) {
-                    ActionResult.Failed(ActionFailure.InvalidParameter)
-                } else {
-                    intentController.shareText(text)
-                }
-            }
-            is Action.ShareFile -> context.surfaces.shareFile()
-            is Action.Assist -> intentController.launchAssist()
-            else -> ActionResult.Failed(ActionFailure.Unsupported)
+    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult = when (action) {
+        is Action.OpenUrl -> {
+            val ok = context.surfaces.openUrl(
+                action.url,
+                action.miniWindow,
+                action.queryParameters,
+                context.launchAnchor,
+            )
+            if (ok) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
         }
+
+        is Action.ShareText -> {
+            // 空参数 = 选择页直接选的「分享剪贴板文本」；非空 = 搜索「分享」打开方式带入的查询文本。
+            val text = action.text.ifBlank {
+                (ClipboardCenter.read() as? hunoia.luno.bridge.system.ClipboardContent.Text)?.text.orEmpty()
+            }
+            if (text.isBlank()) {
+                ActionResult.Failed(ActionFailure.InvalidParameter)
+            } else {
+                intentController.shareText(text)
+            }
+        }
+
+        is Action.ShareFile -> context.surfaces.shareFile()
+
+        is Action.Assist -> intentController.launchAssist()
+
+        else -> ActionResult.Failed(ActionFailure.Unsupported)
     }
 }
 
@@ -205,43 +226,50 @@ class InternalExecutors : ActionExecutor {
         "internal.previousApp",
     )
 
-    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult {
-        return when (action) {
-            is Action.None -> ActionResult.Success()
-            is Action.SubGesture -> ActionResult.Success()
-            is Action.HideTriggerButton -> {
-                // 只作用于触发本次动作的触钮；没有来源按钮（浮球/面板等）时静默跳过。
-                context.hideTriggerButton()
-                ActionResult.Success()
-            }
-            is Action.HideFloatBall -> {
-                // toggle：隐藏中再触发 = 恢复。球未运行时命令未注册，静默成功。
-                context.surfaces.toggleFloatBallHide()
-                ActionResult.Success()
-            }
-            is Action.QuickSearch -> {
-                context.surfaces.showQuickSearch()
-                ActionResult.Success()
-            }
-            is Action.GridPanel -> executeGridPanel(action, context)
-            is Action.VolumeScrub -> {
-                if (context.surfaces.showVolumeScrub(action.stepThresholdDp)) {
-                    ActionResult.Success()
-                } else {
-                    ActionResult.Failed(ActionFailure.ExecutionFailed)
-                }
-            }
-            is Action.Pointer -> {
-                // 已有会话时 begin 拒绝重复开启，按幂等成功收口。
-                context.surfaces.showPointer()
-                ActionResult.Success()
-            }
-            is Action.PreviousApp -> {
-                context.surfaces.previousApp()
-                ActionResult.Success()
-            }
-            else -> ActionResult.Failed(ActionFailure.Unsupported)
+    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult = when (action) {
+        is Action.None -> ActionResult.Success()
+
+        is Action.SubGesture -> ActionResult.Success()
+
+        is Action.HideTriggerButton -> {
+            // 只作用于触发本次动作的触钮；没有来源按钮（浮球/面板等）时静默跳过。
+            context.hideTriggerButton()
+            ActionResult.Success()
         }
+
+        is Action.HideFloatBall -> {
+            // toggle：隐藏中再触发 = 恢复。球未运行时命令未注册，静默成功。
+            context.surfaces.toggleFloatBallHide()
+            ActionResult.Success()
+        }
+
+        is Action.QuickSearch -> {
+            context.surfaces.showQuickSearch()
+            ActionResult.Success()
+        }
+
+        is Action.GridPanel -> executeGridPanel(action, context)
+
+        is Action.VolumeScrub -> {
+            if (context.surfaces.showVolumeScrub(action.stepThresholdDp)) {
+                ActionResult.Success()
+            } else {
+                ActionResult.Failed(ActionFailure.ExecutionFailed)
+            }
+        }
+
+        is Action.Pointer -> {
+            // 已有会话时 begin 拒绝重复开启，按幂等成功收口。
+            context.surfaces.showPointer()
+            ActionResult.Success()
+        }
+
+        is Action.PreviousApp -> {
+            context.surfaces.previousApp()
+            ActionResult.Success()
+        }
+
+        else -> ActionResult.Failed(ActionFailure.Unsupported)
     }
 
     /**
@@ -267,29 +295,28 @@ class ShellExecutor : ActionExecutor {
 
     override val supportedTypes: Set<String> = setOf("shell.custom")
 
-    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult {
-        return when (action) {
-            is Action.CustomCommand -> {
-                val command = action.command.trim()
-                val result = ShizukuFacade.runShellCommand(command)
-                if (action.copyOutput && result.stdout.isNotBlank()) {
-                    ClipboardCenter.copy(
-                        result.stdout,
-                        label = context.environment.appContext.getString(R.string.action_shell_clipboard_label),
-                    )
-                }
-                val message = if (action.showToast) {
-                    if (result.isSuccess) {
-                        result.stdout.ifBlank { "No output" }
-                    } else {
-                        result.errorMessage.ifBlank { result.stdout.ifBlank { "Unknown error" } }
-                    }.take(500)
-                } else {
-                    null
-                }
-                if (result.isSuccess) ActionResult.Success(message) else ActionResult.Failed(ActionFailure.ExecutionFailed, message)
+    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult = when (action) {
+        is Action.CustomCommand -> {
+            val command = action.command.trim()
+            val result = ShizukuFacade.runShellCommand(command)
+            if (action.copyOutput && result.stdout.isNotBlank()) {
+                ClipboardCenter.copy(
+                    result.stdout,
+                    label = context.environment.appContext.getString(R.string.action_shell_clipboard_label),
+                )
             }
-            else -> ActionResult.Failed(ActionFailure.Unsupported)
+            val message = if (action.showToast) {
+                if (result.isSuccess) {
+                    result.stdout.ifBlank { "No output" }
+                } else {
+                    result.errorMessage.ifBlank { result.stdout.ifBlank { "Unknown error" } }
+                }.take(500)
+            } else {
+                null
+            }
+            if (result.isSuccess) ActionResult.Success(message) else ActionResult.Failed(ActionFailure.ExecutionFailed, message)
         }
+
+        else -> ActionResult.Failed(ActionFailure.Unsupported)
     }
 }

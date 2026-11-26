@@ -19,7 +19,6 @@ import hunoia.luno.capability.ocr.PpOcrEngine
  * 模型随 APK 打包（资产直载），无导入/删除事件，实例创建后不需要 `reload()`。
  */
 object OcrEngineHolder {
-
     @Volatile
     private var instance: PpOcrEngine? = null
 

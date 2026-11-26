@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
-import hunoia.luno.gridpanel.R
 import hunoia.luno.capability.notify.DefaultNotificationPresenter
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.NotificationDisplaySettings
@@ -27,6 +26,7 @@ import hunoia.luno.core.domain.IslandNotificationSpec
 import hunoia.luno.core.domain.IslandPublishResult
 import hunoia.luno.core.domain.IslandShareSpec
 import hunoia.luno.core.domain.NotificationPresenter
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.TodoExtras
 import hunoia.luno.gridpanel.TodoReminderFormat
 
@@ -103,28 +103,45 @@ object TodoReminderNotifier {
                     else -> {
                         LunoLog.w(LOG_TAG, "todo reminder island fallback to LIVE: id=$notificationId reason=$result")
                         postNotification(
-                            app, todo, title, body, snoozeMinutes, notificationId,
-                            wantLive = true, silent = silent,
+                            app,
+                            todo,
+                            title,
+                            body,
+                            snoozeMinutes,
+                            notificationId,
+                            wantLive = true,
+                            silent = silent,
                         )
                     }
                 }
             }
 
             NotificationMode.LIVE -> postNotification(
-                app, todo, title, body, snoozeMinutes, notificationId,
-                wantLive = true, silent = silent,
+                app,
+                todo,
+                title,
+                body,
+                snoozeMinutes,
+                notificationId,
+                wantLive = true,
+                silent = silent,
             )
 
             NotificationMode.STANDARD -> postNotification(
-                app, todo, title, body, snoozeMinutes, notificationId,
-                wantLive = false, silent = silent,
+                app,
+                todo,
+                title,
+                body,
+                snoozeMinutes,
+                notificationId,
+                wantLive = false,
+                silent = silent,
             )
         }
     }
 
     /** 当前是否已有该待办的通知在通知栏（避免配置流重排时重复补弹 / 覆盖在屏通知）。 */
-    fun isShowing(context: Context, todoId: String): Boolean =
-        isActive(context, TodoReminderScheduler.notificationId(todoId))
+    fun isShowing(context: Context, todoId: String): Boolean = isActive(context, TodoReminderScheduler.notificationId(todoId))
 
     /** 收起通知（完成 / 删除 / 提醒被清除时）。 */
     fun cancel(context: Context, todoId: String) {
@@ -210,11 +227,15 @@ object TodoReminderNotifier {
     ): Boolean {
         val contentIntent = editPendingIntent(app, todo.id)
         val doneIntent = actionPendingIntent(
-            app, todo.id, TodoReminderScheduler.completeRequestCode(todo.id),
+            app,
+            todo.id,
+            TodoReminderScheduler.completeRequestCode(todo.id),
             TodoReminderScheduler.ACTION_COMPLETE,
         )
         val snoozeIntent = actionPendingIntent(
-            app, todo.id, TodoReminderScheduler.snoozeActionRequestCode(todo.id),
+            app,
+            todo.id,
+            TodoReminderScheduler.snoozeActionRequestCode(todo.id),
             TodoReminderScheduler.ACTION_SNOOZE,
         )
         val builder = Notification.Builder(app, CHANNEL_ID)
@@ -254,8 +275,7 @@ object TodoReminderNotifier {
             .getOrDefault(false)
     }
 
-    private fun editIntentUri(app: Context, todoId: String): String? =
-        runCatching { TodoExtras.editIntent(app, todoId).toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
+    private fun editIntentUri(app: Context, todoId: String): String? = runCatching { TodoExtras.editIntent(app, todoId).toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
 
     private fun actionIntentUri(app: Context, todoId: String, action: String): String? {
         val intent = Intent(app, TodoReminderReceiver::class.java).apply {
@@ -265,13 +285,12 @@ object TodoReminderNotifier {
         return runCatching { intent.toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
     }
 
-    private fun editPendingIntent(app: Context, todoId: String): PendingIntent =
-        PendingIntent.getActivity(
-            app,
-            TodoReminderScheduler.editRequestCode(todoId),
-            TodoExtras.editIntent(app, todoId),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+    private fun editPendingIntent(app: Context, todoId: String): PendingIntent = PendingIntent.getActivity(
+        app,
+        TodoReminderScheduler.editRequestCode(todoId),
+        TodoExtras.editIntent(app, todoId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     private fun actionPendingIntent(
         app: Context,
@@ -305,9 +324,8 @@ object TodoReminderNotifier {
         builder.setShortCriticalText(title.take(SHORT_CRITICAL_TEXT_MAX))
     }
 
-    private suspend fun currentDisplay(): NotificationDisplaySettings =
-        runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
-            .getOrDefault(NotificationDisplaySettings())
+    private suspend fun currentDisplay(): NotificationDisplaySettings = runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
+        .getOrDefault(NotificationDisplaySettings())
 
     private fun createChannel(app: Context) {
         notificationManager(app).createNotificationChannel(
@@ -319,18 +337,15 @@ object TodoReminderNotifier {
         )
     }
 
-    private fun notificationManager(context: Context) =
-        context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private fun notificationManager(context: Context) = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    private fun isActive(context: Context, notificationId: Int): Boolean =
-        runCatching {
-            notificationManager(context).activeNotifications?.any { it.id == notificationId } == true
-        }.getOrDefault(false)
+    private fun isActive(context: Context, notificationId: Int): Boolean = runCatching {
+        notificationManager(context).activeNotifications?.any { it.id == notificationId } == true
+    }.getOrDefault(false)
 
     private const val ACTION_KEY_DONE = "todo_done"
     private const val ACTION_KEY_SNOOZE = "todo_snooze"
 }
 
 /** 配置里的推迟时长安全值。 */
-internal fun TodoConfig.safeReminderSnoozeMinutes(): Int =
-    reminderSnoozeMinutes.coerceIn(1, TodoMaxSnoozeMinutes)
+internal fun TodoConfig.safeReminderSnoozeMinutes(): Int = reminderSnoozeMinutes.coerceIn(1, TodoMaxSnoozeMinutes)

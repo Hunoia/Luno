@@ -59,13 +59,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import coil3.imageLoader
+import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.bridge.system.AppProcessUsage
 import hunoia.luno.bridge.system.DeviceStats
 import hunoia.luno.bridge.system.MemoryStats
 import hunoia.luno.bridge.system.ProcessStats
 import hunoia.luno.bridge.system.ProcessStatsSampler
 import hunoia.luno.bridge.system.SystemStatsReader
-import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gridpanel.R
@@ -427,6 +427,7 @@ internal fun SysMonitorCell(
                 when {
                     // 首帧还在等第一次 shell 采样：不先闪一下「暂无应用」。
                     loading -> Unit
+
                     sortedRows.isEmpty() -> {
                         Box(Modifier.fillMaxWidth().heightIn(min = SysRowH), contentAlignment = Alignment.Center) {
                             Text(
@@ -436,6 +437,7 @@ internal fun SysMonitorCell(
                             )
                         }
                     }
+
                     else -> sortedRows.forEach { app ->
                         AppRow(
                             app = app,

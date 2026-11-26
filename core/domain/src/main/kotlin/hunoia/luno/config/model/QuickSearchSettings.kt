@@ -104,8 +104,10 @@ data class QuickSearchSettings(
 /** 历史缓存上限；空输入只展最近 [BLANK_RECENT_LIMIT] 条，搜索时匹配的全部参展。 */
 const val MAX_RECENT_QUERIES = 50
 const val BLANK_RECENT_LIMIT = 3
+
 /** 历史只记 trim 后长度达标的：短词（指令缩写/单字）不进历史，展示侧同样过滤。 */
 const val MIN_HISTORY_CHARS = 6
+
 /**
  * 搜索框/历史入库上限：MB 级文本进 TextField 会在主线程量数秒（ANR）。
  * 输入框超长直接拦，回填截断到此，历史超长丢弃。
@@ -139,8 +141,8 @@ fun QuickSearchSettings.allEngines(): List<SearchEngine> {
  * 引擎 id 缺失时按内容派生稳定 id：同一条引擎每次解码都得到同一个 id，
  * 顺序/覆盖的引用才不会因为一次解码就全失效。已落库的非空 id 永不改动。
  */
-private fun derivedEngineId(engine: SearchEngine): String =
-    "ce-" + UUID.nameUUIDFromBytes(
+private fun derivedEngineId(engine: SearchEngine): String = "ce-" +
+    UUID.nameUUIDFromBytes(
         "${engine.name}\u0001${engine.trigger}\u0001${engine.urlTemplate}".toByteArray(Charsets.UTF_8),
     )
 
@@ -188,25 +190,33 @@ fun QuickSearchSettings.withUniqueEngineTriggers(): QuickSearchSettings {
     val normalizedOrder = engineOrder.filter { it in knownIds }.distinct()
     if (normalizedOrder.size != engineOrder.size) changed = true
 
-    val normalizedPinOrder = run {
-        val keys = pinnedResults.filterValues { it.isNotEmpty() }.keys
-        // pinnedQueryOrder 是「新的在前」（写侧前插），所以淘汰丢尾部，
-        // 取 take(MAX) 而不是 takeLast——否则刚 pin 的 query 会被立刻淘汰。
-        val ordered = pinnedQueryOrder.filter { it in keys }.distinct() +
-            keys.filterNot { it in pinnedQueryOrder }
-        ordered.take(MAX_PINNED_QUERIES)
-    }
-    val normalizedPins = normalizedPinOrder.associateWith { query ->
-        pinnedResults[query].orEmpty().distinct().take(MAX_PINS_PER_QUERY)
-    }.filterValues { it.isNotEmpty() }
+    val normalizedPinOrder =
+        run {
+            val keys = pinnedResults.filterValues { it.isNotEmpty() }.keys
+            // pinnedQueryOrder 是「新的在前」（写侧前插），所以淘汰丢尾部，
+            // 取 take(MAX) 而不是 takeLast——否则刚 pin 的 query 会被立刻淘汰。
+            val ordered =
+                pinnedQueryOrder.filter { it in keys }.distinct() +
+                    keys.filterNot { it in pinnedQueryOrder }
+            ordered.take(MAX_PINNED_QUERIES)
+        }
+    val normalizedPins =
+        normalizedPinOrder
+            .associateWith { query ->
+                pinnedResults[query].orEmpty().distinct().take(MAX_PINS_PER_QUERY)
+            }.filterValues { it.isNotEmpty() }
     if (normalizedPins != pinnedResults || normalizedPinOrder != pinnedQueryOrder) changed = true
 
-    return if (!changed) this else copy(
-        customEngines = normalizedCustom,
-        engineOrder = normalizedOrder,
-        pinnedResults = normalizedPins,
-        pinnedQueryOrder = normalizedPinOrder,
-    )
+    return if (!changed) {
+        this
+    } else {
+        copy(
+            customEngines = normalizedCustom,
+            engineOrder = normalizedOrder,
+            pinnedResults = normalizedPins,
+            pinnedQueryOrder = normalizedPinOrder,
+        )
+    }
 }
 
 /** 来源 key（稳定，存 sourceTriggers 用）：跟 typeRank/设置开关一一对应。 */
@@ -222,19 +232,19 @@ const val SRC_CALL = "call"
 const val SRC_CLIP = "clp"
 
 /** 来源内置默认标识：统一全英文短缩写。 */
-val DefaultSourceTriggers: Map<String, String> = mapOf(
-    SRC_APP to "app",
-    SRC_SHORTCUT to "sc",
-    SRC_ACTION to "act",
-    SRC_CONTACT to "con",
-    SRC_MUSIC to "mus",
-    SRC_FILE to "fil",
-    SRC_CALENDAR to "cal",
-    SRC_SMS to "sms",
-    SRC_CALL to "call",
-    SRC_CLIP to "clp",
-)
+val DefaultSourceTriggers: Map<String, String> =
+    mapOf(
+        SRC_APP to "app",
+        SRC_SHORTCUT to "sc",
+        SRC_ACTION to "act",
+        SRC_CONTACT to "con",
+        SRC_MUSIC to "mus",
+        SRC_FILE to "fil",
+        SRC_CALENDAR to "cal",
+        SRC_SMS to "sms",
+        SRC_CALL to "call",
+        SRC_CLIP to "clp",
+    )
 
 /** 生效标识：自定义优先，缺 key 用默认，空串表示关闭（调用方跳过空串）。 */
-fun QuickSearchSettings.effectiveTrigger(source: String): String =
-    sourceTriggers[source] ?: DefaultSourceTriggers[source].orEmpty()
+fun QuickSearchSettings.effectiveTrigger(source: String): String = sourceTriggers[source] ?: DefaultSourceTriggers[source].orEmpty()

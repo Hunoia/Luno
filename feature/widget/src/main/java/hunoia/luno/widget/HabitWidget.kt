@@ -2,12 +2,12 @@ package hunoia.luno.widget
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.TypedValue
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -163,17 +163,29 @@ internal fun habitColor(habit: Habit, colors: ColorProviders): ColorProvider = w
 /** 主题角色 → Glance 色；Glance 1.2 无 surfaceContainer* / outlineVariant，回退 surfaceVariant / outline。 */
 private fun themeColor(key: ThemeColorKey, colors: ColorProviders): ColorProvider = when (key) {
     ThemeColorKey.Primary -> colors.primary
+
     ThemeColorKey.PrimaryContainer -> colors.primaryContainer
+
     ThemeColorKey.Secondary -> colors.secondary
+
     ThemeColorKey.SecondaryContainer -> colors.secondaryContainer
+
     ThemeColorKey.Tertiary -> colors.tertiary
+
     ThemeColorKey.TertiaryContainer -> colors.tertiaryContainer
+
     ThemeColorKey.Surface -> colors.surface
+
     ThemeColorKey.SurfaceVariant -> colors.surfaceVariant
+
     ThemeColorKey.OnSurface -> colors.onSurface
+
     ThemeColorKey.OnSurfaceVariant -> colors.onSurfaceVariant
+
     ThemeColorKey.Outline -> colors.outline
+
     ThemeColorKey.OutlineVariant -> colors.outline
+
     ThemeColorKey.SurfaceContainerLow,
     ThemeColorKey.SurfaceContainer,
     ThemeColorKey.SurfaceContainerHigh,

@@ -1,15 +1,15 @@
 package hunoia.luno.runtime.button
 
 import android.os.SystemClock
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.gesture.BuildConfig
+import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.InitialSettings
-import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
+import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.runtime.GestureRuntimeState
 import hunoia.luno.runtime.RuntimeStateHub
 import hunoia.luno.runtime.overlay.ButtonWindowController
@@ -17,8 +17,8 @@ import hunoia.luno.runtime.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import hunoia.luno.core.LOG_TAG
 import java.util.concurrent.ConcurrentHashMap
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 触钮临时隐藏（`internal.hideTriggerButton` / `hideGestureButton`）。
@@ -100,6 +100,7 @@ class VisibilityTriggerRuntime(
 ) {
     private var lastProfiles: List<VisibilityProfile>? = null
     private var lastMatched: Set<String>? = null
+
     /** 上次实际触发批次的时间；-1 = 从未触发过（不能拿 Long.MIN_VALUE 做哨兵：减法溢出）。 */
     private var lastFireBatchMs = -1L
     private val lastFireMs = mutableMapOf<String, Long>()

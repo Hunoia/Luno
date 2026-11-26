@@ -57,8 +57,7 @@ data class TakeoverPlan(
     val pressCovered: Boolean get() = pressWindow.id != appWindow.id
 
     /** 日志用：这一次注入到底打算打给谁。 */
-    fun describe(): String =
-        "press=${pressWindow.describe()} app=${appWindow.describe()} covered=$pressCovered"
+    fun describe(): String = "press=${pressWindow.describe()} app=${appWindow.describe()} covered=$pressCovered"
 }
 
 /**

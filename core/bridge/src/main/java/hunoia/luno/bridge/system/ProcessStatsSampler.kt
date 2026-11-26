@@ -183,7 +183,7 @@ class ProcessStatsSampler(context: Context) {
                     isSystem = meta.isSystem,
                     cpuPct = agg.cpuPct.coerceIn(0f, 100f),
                     memKb = agg.memKb,
-                )
+                ),
             )
         }
 
@@ -214,9 +214,11 @@ class ProcessStatsSampler(context: Context) {
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
                 ?: pkg
-            val systemFlag = (info.flags and (
-                ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
-                )) != 0
+            val systemFlag = (
+                info.flags and (
+                    ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+                    )
+                ) != 0
             AppMeta(
                 packageName = pkg,
                 label = label,
@@ -289,13 +291,16 @@ class ProcessStatsSampler(context: Context) {
                         totalTicks = parts.getOrNull(1)?.toLongOrNull() ?: -1L
                         idleTicks = parts.getOrNull(2)?.toLongOrNull() ?: -1L
                     }
+
                     "CORE" -> {
                         val index = parts.getOrNull(1)?.toIntOrNull() ?: continue
                         val total = parts.getOrNull(2)?.toLongOrNull() ?: continue
                         val idle = parts.getOrNull(3)?.toLongOrNull() ?: continue
                         cores.add(ParsedCore(index, total, idle))
                     }
+
                     "" -> Unit
+
                     else -> {
                         val pid = parts[0].toIntOrNull() ?: continue
                         val uid = parts.getOrNull(1)?.toIntOrNull() ?: continue
@@ -354,7 +359,7 @@ for p in /proc/[0-9]*; do
   start=§{20}
   echo "§pid §uid §cpu §rss §start"
 done
-""".trimIndent().replace("§", "$")
+        """.trimIndent().replace("§", "$")
     }
 
     /** 上一帧的应用列表：采样失败 / 无 tick 进展时原样返回，避免列表闪空。 */

@@ -115,7 +115,6 @@ class RecognitionDelivery(
         const val MaxEntries = 16
 
         /** 去重键：同一规则 + 同一来源 + 同一段命中值 = 同一次落地。 */
-        fun directKey(item: RecognizedItem, sourceKey: String): String =
-            "direct|${item.ruleId}|$sourceKey|${item.value}"
+        fun directKey(item: RecognizedItem, sourceKey: String): String = "direct|${item.ruleId}|$sourceKey|${item.value}"
     }
 }

@@ -3,7 +3,10 @@ package hunoia.luno.config.model
 import hunoia.luno.config.defaults.GestureSettingsDefaults
 
 /** 指针落点（屏幕绝对坐标，光标中心）。 */
-data class PointerPoint(val x: Float, val y: Float)
+data class PointerPoint(
+    val x: Float,
+    val y: Float,
+)
 
 /**
  * 指针起始点：
@@ -46,14 +49,16 @@ fun GestureSettings.Pointer.followPoint(
     screenHeightPx: Int,
 ): PointerPoint {
     val sign = pointerMirrorSign(triggerX, triggerY, screenWidthPx, screenHeightPx)
-    val offsetX = followOffsetXRatio.coerceIn(
-        GestureSettingsDefaults.PointerFollowOffsetMinRatio,
-        GestureSettingsDefaults.PointerFollowOffsetMaxRatio,
-    ) * screenWidthPx
-    val offsetY = followOffsetYRatio.coerceIn(
-        GestureSettingsDefaults.PointerFollowOffsetMinRatio,
-        GestureSettingsDefaults.PointerFollowOffsetMaxRatio,
-    ) * screenHeightPx
+    val offsetX =
+        followOffsetXRatio.coerceIn(
+            GestureSettingsDefaults.PointerFollowOffsetMinRatio,
+            GestureSettingsDefaults.PointerFollowOffsetMaxRatio,
+        ) * screenWidthPx
+    val offsetY =
+        followOffsetYRatio.coerceIn(
+            GestureSettingsDefaults.PointerFollowOffsetMinRatio,
+            GestureSettingsDefaults.PointerFollowOffsetMaxRatio,
+        ) * screenHeightPx
     return clampPointerPoint(
         x = triggerX + sign.x * offsetX,
         y = triggerY + sign.y * offsetY,
@@ -63,11 +68,15 @@ fun GestureSettings.Pointer.followPoint(
 }
 
 /** 光标中心夹进屏幕，不做半径夹取（允许贴边时半颗光标在屏外）。 */
-fun clampPointerPoint(x: Float, y: Float, screenWidthPx: Int, screenHeightPx: Int): PointerPoint =
-    PointerPoint(
-        x = x.coerceIn(0f, screenWidthPx.toFloat()),
-        y = y.coerceIn(0f, screenHeightPx.toFloat()),
-    )
+fun clampPointerPoint(
+    x: Float,
+    y: Float,
+    screenWidthPx: Int,
+    screenHeightPx: Int,
+): PointerPoint = PointerPoint(
+    x = x.coerceIn(0f, screenWidthPx.toFloat()),
+    y = y.coerceIn(0f, screenHeightPx.toFloat()),
+)
 
 /**
  * 调整页反算：把屏幕上的显示位置还原成「以左下分区为基准」的偏移比例。
@@ -82,11 +91,13 @@ fun pointerCanonicalOffset(
     if (screenWidthPx <= 0 || screenHeightPx <= 0) return PointerPoint(0f, 0f)
     val sign = pointerMirrorSign(trigger.x, trigger.y, screenWidthPx, screenHeightPx)
     return PointerPoint(
-        x = ((display.x - trigger.x) / screenWidthPx * sign.x).coerceIn(
+        x =
+        ((display.x - trigger.x) / screenWidthPx * sign.x).coerceIn(
             GestureSettingsDefaults.PointerFollowOffsetMinRatio,
             GestureSettingsDefaults.PointerFollowOffsetMaxRatio,
         ),
-        y = ((display.y - trigger.y) / screenHeightPx * sign.y).coerceIn(
+        y =
+        ((display.y - trigger.y) / screenHeightPx * sign.y).coerceIn(
             GestureSettingsDefaults.PointerFollowOffsetMinRatio,
             GestureSettingsDefaults.PointerFollowOffsetMaxRatio,
         ),

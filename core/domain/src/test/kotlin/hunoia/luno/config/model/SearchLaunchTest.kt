@@ -1,7 +1,7 @@
 package hunoia.luno.config.model
 
-import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.StoredAction
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -9,7 +9,6 @@ import org.junit.Test
 
 /** 搜索引擎打开方式：旧数据回退、模板填词与长按可复制链接。 */
 class SearchLaunchTest {
-
     @Test
     fun `legacy engine falls back to urlTemplate`() {
         val engine = SearchEngine(urlTemplate = "https://example.com/?q=%s")
@@ -18,10 +17,11 @@ class SearchLaunchTest {
 
     @Test
     fun `explicit launch wins over legacy template`() {
-        val engine = SearchEngine(
-            urlTemplate = "https://old.example/?q=%s",
-            launch = SearchLaunch.Chooser("https://new.example/?q=%s"),
-        )
+        val engine =
+            SearchEngine(
+                urlTemplate = "https://old.example/?q=%s",
+                launch = SearchLaunch.Chooser("https://new.example/?q=%s"),
+            )
         assertEquals(SearchLaunch.Chooser("https://new.example/?q=%s"), engine.effectiveLaunch())
     }
 
@@ -46,15 +46,17 @@ class SearchLaunchTest {
 
     @Test
     fun `copyUrl prefers copyTemplate then action url for action launches`() {
-        val withCopy = SearchLaunch.Action(
-            action = StoredAction.of("app.launch", "packageName" to "com.example"),
-            copyTemplate = "https://copy/?q=%s",
-        )
+        val withCopy =
+            SearchLaunch.Action(
+                action = StoredAction.of("app.launch", "packageName" to "com.example"),
+                copyTemplate = "https://copy/?q=%s",
+            )
         assertEquals("https://copy/?q=a+b", withCopy.copyUrl("a b"))
 
-        val withUrlParam = SearchLaunch.Action(
-            action = StoredAction.of("intent.openUrl", "url" to "https://param/?q=%s"),
-        )
+        val withUrlParam =
+            SearchLaunch.Action(
+                action = StoredAction.of("intent.openUrl", "url" to "https://param/?q=%s"),
+            )
         assertEquals("https://param/?q=a+b", withUrlParam.copyUrl("a b"))
 
         assertNull(SearchLaunch.Action(StoredAction.of("app.launch")).copyUrl("a b"))
@@ -67,38 +69,44 @@ class SearchLaunchTest {
 
     @Test
     fun `SearchEngine serializes launch and reads legacy json`() {
-        val engine = SearchEngine(
-            id = "e1",
-            name = "Example",
-            urlTemplate = "https://example.com/?q=%s",
-            launch = SearchLaunch.Url(
-                template = "https://example.com/?q=%s",
-                packageName = "com.example.browser",
-                fallbackTemplate = "https://fallback/?q=%s",
-            ),
-        )
-        val decoded = JsonSerializer.decodeFromString<SearchEngine>(
-            JsonSerializer.encodeToString(engine),
-        )
+        val engine =
+            SearchEngine(
+                id = "e1",
+                name = "Example",
+                urlTemplate = "https://example.com/?q=%s",
+                launch =
+                SearchLaunch.Url(
+                    template = "https://example.com/?q=%s",
+                    packageName = "com.example.browser",
+                    fallbackTemplate = "https://fallback/?q=%s",
+                ),
+            )
+        val decoded =
+            JsonSerializer.decodeFromString<SearchEngine>(
+                JsonSerializer.encodeToString(engine),
+            )
         assertEquals(engine, decoded)
 
-        val legacy = JsonSerializer.decodeFromString<SearchEngine>(
-            """{"id":"old","name":"Old","urlTemplate":"https://old/?q=%s"}""",
-        )
+        val legacy =
+            JsonSerializer.decodeFromString<SearchEngine>(
+                """{"id":"old","name":"Old","urlTemplate":"https://old/?q=%s"}""",
+            )
         assertEquals(null, legacy.launch)
         assertEquals("https://old/?q=%s", legacy.effectiveLaunch().let { (it as SearchLaunch.Url).template })
     }
 
     @Test
     fun `StoredAction fillSearchQuery replaces nested string params only`() {
-        val action = StoredAction(
-            typeId = "test",
-            params = kotlinx.serialization.json.buildJsonObject {
-                put("url", JsonPrimitive("https://x/?q=%s"))
-                put("count", JsonPrimitive(3))
-                put("raw", JsonPrimitive("%s"))
-            },
-        )
+        val action =
+            StoredAction(
+                typeId = "test",
+                params =
+                kotlinx.serialization.json.buildJsonObject {
+                    put("url", JsonPrimitive("https://x/?q=%s"))
+                    put("count", JsonPrimitive(3))
+                    put("raw", JsonPrimitive("%s"))
+                },
+            )
         val filled = action.fillSearchQuery("a b")
         assertEquals("https://x/?q=a+b", (filled.params["url"] as JsonPrimitive).content)
         assertEquals("3", (filled.params["count"] as JsonPrimitive).content)

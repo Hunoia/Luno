@@ -50,7 +50,6 @@ import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
-import kotlinx.coroutines.launch
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.HabitCalendarCellGap
 import hunoia.luno.ui.theme.HabitCalendarHeaderGap
@@ -66,6 +65,7 @@ import hunoia.luno.ui.theme.HabitWeekdayAlpha
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.toColor
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**

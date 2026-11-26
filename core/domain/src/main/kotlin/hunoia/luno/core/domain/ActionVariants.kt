@@ -12,25 +12,32 @@ const val LONG_PRESS_VARIANT_KEY = "__longPress"
 
 fun StoredAction.withLongPressVariant(variant: StoredAction): StoredAction {
     val encoded = JsonSerializer.encodeToString(variant)
-    return copy(params = buildJsonObject {
-        for ((k, v) in this@withLongPressVariant.params) put(k, v)
-        put(LONG_PRESS_VARIANT_KEY, JsonPrimitive(encoded))
-    })
+    return copy(
+        params =
+        buildJsonObject {
+            for ((k, v) in this@withLongPressVariant.params) put(k, v)
+            put(LONG_PRESS_VARIANT_KEY, JsonPrimitive(encoded))
+        },
+    )
 }
 
 fun StoredAction.longPressVariant(): StoredAction? {
-    val encoded = (params[LONG_PRESS_VARIANT_KEY] as? JsonPrimitive)?.contentOrNull
-        ?: return null
+    val encoded =
+        (params[LONG_PRESS_VARIANT_KEY] as? JsonPrimitive)?.contentOrNull
+            ?: return null
     return runCatching { JsonSerializer.decodeFromString<StoredAction>(encoded) }.getOrNull()
 }
 
 fun StoredAction.withoutVariantKey(): StoredAction {
     if (LONG_PRESS_VARIANT_KEY !in params) return this
-    return copy(params = buildJsonObject {
-        for ((k, v) in this@withoutVariantKey.params) {
-            if (k != LONG_PRESS_VARIANT_KEY) put(k, v)
-        }
-    })
+    return copy(
+        params =
+        buildJsonObject {
+            for ((k, v) in this@withoutVariantKey.params) {
+                if (k != LONG_PRESS_VARIANT_KEY) put(k, v)
+            }
+        },
+    )
 }
 
 /** app.launch 的应用标识（免 PackageManager 查询，用于去重与比对）。 */
@@ -43,8 +50,7 @@ fun StoredAction.launchQualifiedName(): String? {
     return if (userId == 0) "$pkg/$cls" else "$pkg/$cls#$userId"
 }
 
-fun StoredAction.launchMiniWindow(): Boolean =
-    (params["miniWindow"] as? JsonPrimitive)?.contentOrNull.toBoolean()
+fun StoredAction.launchMiniWindow(): Boolean = (params["miniWindow"] as? JsonPrimitive)?.contentOrNull.toBoolean()
 
 /** 动作库引用 entryId（internal.libraryRef），非引用返回 null。 */
 fun StoredAction.libraryEntryId(): String? {
@@ -97,8 +103,11 @@ fun StoredAction.launchAppRef(): AppInfo? {
 
 fun StoredAction.withLaunchMiniWindow(miniWindow: Boolean): StoredAction {
     if (typeId != AppLaunchAction.TYPE_ID) return this
-    return copy(params = buildJsonObject {
-        for ((k, v) in this@withLaunchMiniWindow.params) put(k, v)
-        put("miniWindow", JsonPrimitive(miniWindow))
-    })
+    return copy(
+        params =
+        buildJsonObject {
+            for ((k, v) in this@withLaunchMiniWindow.params) put(k, v)
+            put("miniWindow", JsonPrimitive(miniWindow))
+        },
+    )
 }

@@ -1,11 +1,11 @@
 package hunoia.luno.gridpanel.todo
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -156,69 +156,69 @@ fun TodoListContent(
             bottomContentPadding = bottomContentPadding,
         ) {
             lazy {
-            if (config.todos.isEmpty()) {
-                item(key = "empty") {
-                    EmptyState(
-                        message = stringResource(R.string.todo_empty),
-                        action = {
-                            PressTextButton(onClick = onNewTodo) {
-                                Text(stringResource(R.string.todo_add))
+                if (config.todos.isEmpty()) {
+                    item(key = "empty") {
+                        EmptyState(
+                            message = stringResource(R.string.todo_empty),
+                            action = {
+                                PressTextButton(onClick = onNewTodo) {
+                                    Text(stringResource(R.string.todo_add))
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    item(key = "summary") {
+                        TodoProgressHeader(
+                            pending = pendingCount,
+                            done = done.size,
+                            overdue = overdueCount,
+                        )
+                    }
+                    groups.forEach { group ->
+                        if (sectionHeadersVisible) {
+                            stickyHeader(key = "section_${group.urgency}") {
+                                TodoSectionHeader(
+                                    title = urgencyTitle(group.urgency),
+                                    count = group.todos.size,
+                                    error = group.urgency == TodoUrgency.Overdue,
+                                )
                             }
-                        },
-                    )
-                }
-            } else {
-                item(key = "summary") {
-                    TodoProgressHeader(
-                        pending = pendingCount,
-                        done = done.size,
-                        overdue = overdueCount,
-                    )
-                }
-                groups.forEach { group ->
-                    if (sectionHeadersVisible) {
-                        stickyHeader(key = "section_${group.urgency}") {
-                            TodoSectionHeader(
-                                title = urgencyTitle(group.urgency),
-                                count = group.todos.size,
-                                error = group.urgency == TodoUrgency.Overdue,
+                        }
+                        items(group.todos, key = { "pending_${it.id}" }) { todo ->
+                            TodoCard(
+                                todo = todo,
+                                nowMillis = now,
+                                onToggle = { onToggle(todo) },
+                                onEdit = { editingId = todo.id },
+                                onComplete = { complete(todo) },
+                                onDelete = { delete(todo) },
+                                modifier = Modifier.animateItem(),
                             )
                         }
                     }
-                    items(group.todos, key = { "pending_${it.id}" }) { todo ->
-                        TodoCard(
-                            todo = todo,
-                            nowMillis = now,
-                            onToggle = { onToggle(todo) },
-                            onEdit = { editingId = todo.id },
-                            onComplete = { complete(todo) },
-                            onDelete = { delete(todo) },
-                            modifier = Modifier.animateItem(),
-                        )
+                    if (done.isNotEmpty()) {
+                        item(key = "done_header") {
+                            TodoSectionHeader(
+                                title = stringResource(R.string.todo_group_done_plain),
+                                count = done.size,
+                            )
+                        }
+                        items(done, key = { "done_${it.id}" }) { todo ->
+                            TodoCard(
+                                todo = todo,
+                                nowMillis = now,
+                                onToggle = { onToggle(todo) },
+                                onDelete = { delete(todo) },
+                                expanded = expandedDoneId == todo.id,
+                                onToggleExpanded = {
+                                    expandedDoneId = if (expandedDoneId == todo.id) null else todo.id
+                                },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                     }
                 }
-                if (done.isNotEmpty()) {
-                    item(key = "done_header") {
-                        TodoSectionHeader(
-                            title = stringResource(R.string.todo_group_done_plain),
-                            count = done.size,
-                        )
-                    }
-                    items(done, key = { "done_${it.id}" }) { todo ->
-                        TodoCard(
-                            todo = todo,
-                            nowMillis = now,
-                            onToggle = { onToggle(todo) },
-                            onDelete = { delete(todo) },
-                            expanded = expandedDoneId == todo.id,
-                            onToggleExpanded = {
-                                expandedDoneId = if (expandedDoneId == todo.id) null else todo.id
-                            },
-                            modifier = Modifier.animateItem(),
-                        )
-                    }
-                }
-            }
             }
         }
 

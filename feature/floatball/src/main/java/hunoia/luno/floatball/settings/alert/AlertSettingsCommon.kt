@@ -1,13 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,21 +13,23 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.OptimizedScrollState
-import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.LargeShape
-import hunoia.luno.ui.theme.PageGutter
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hunoia.luno.config.model.AlertFamily
 import hunoia.luno.config.model.AlertLayer
@@ -43,21 +37,27 @@ import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertLimit
 import hunoia.luno.config.model.AlertParticleShape
+import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.ParticleArea
 import hunoia.luno.config.model.ParticleHaloStyle
 import hunoia.luno.config.model.ParticlePath
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.RevealPattern
 import hunoia.luno.config.model.category
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
+import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.OptimizedScrollState
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.Color
 
 /**
  * 到达提示 v4 设置页（单选）与预设库 / 编辑器共用的展示件、落盘与编辑状态。
@@ -69,8 +69,10 @@ import androidx.compose.ui.graphics.Color
 internal fun hunoia.luno.config.model.AlertPlaybackPolicy.labelRes(): Int = when (this) {
     hunoia.luno.config.model.AlertPlaybackPolicy.Skip ->
         R.string.float_ball_preset_policy_skip
+
     hunoia.luno.config.model.AlertPlaybackPolicy.Replace ->
         R.string.float_ball_preset_policy_replace
+
     hunoia.luno.config.model.AlertPlaybackPolicy.Queue ->
         R.string.float_ball_preset_policy_queue
 }
@@ -86,13 +88,11 @@ internal fun AlertLayerCategory.titleRes(): Int = when (this) {
 }
 
 /** 非 Composable 场景（搜索 / Toast / 对话框）里的展示名。 */
-internal fun AlertPreset.displayNameString(context: android.content.Context): String =
-    name.ifBlank { id }
+internal fun AlertPreset.displayNameString(context: android.content.Context): String = name.ifBlank { id }
 
 /** 预设展示名（选择页 / 预设库 / 编辑共用）。 */
 @Composable
-internal fun AlertPreset.displayName(): String =
-    name.takeIf { it.isNotBlank() } ?: stringResource(R.string.float_ball_preset_unnamed)
+internal fun AlertPreset.displayName(): String = name.takeIf { it.isNotBlank() } ?: stringResource(R.string.float_ball_preset_unnamed)
 
 /** 预设总层数展示：0 层 = 待补素材的空草稿，1 层 = 素材，多层 = 组合。 */
 @Composable
@@ -112,8 +112,7 @@ internal fun NotificationAlertSettings.selectedPreset(library: AlertLibrary): Al
 }
 
 /** 可选预设：素材库里的单层 / 组合。 */
-internal fun AlertLibrary.pickerPresets(): List<AlertPreset> =
-    AlertPlanFactory.presetsForPicker(this)
+internal fun AlertLibrary.pickerPresets(): List<AlertPreset> = AlertPlanFactory.presetsForPicker(this)
 
 /** 素材库里的全部预设（v5 没有内置素材了）。 */
 internal fun AlertLibrary.userPresets(): List<AlertPreset> = presets
@@ -214,12 +213,16 @@ internal fun hunoia.luno.config.model.CoverMask.labelRes(): Int = when (this) {
 internal fun hunoia.luno.config.model.SwipeIndicatorStyle.labelRes(): Int = when (this) {
     hunoia.luno.config.model.SwipeIndicatorStyle.Pill ->
         R.string.swipe_indicator_style_pill
+
     hunoia.luno.config.model.SwipeIndicatorStyle.Droplet ->
         R.string.swipe_indicator_style_droplet
+
     hunoia.luno.config.model.SwipeIndicatorStyle.Wave ->
         R.string.swipe_indicator_style_wave
+
     hunoia.luno.config.model.SwipeIndicatorStyle.Glow ->
         R.string.swipe_indicator_style_glow
+
     hunoia.luno.config.model.SwipeIndicatorStyle.Ripple ->
         R.string.swipe_indicator_style_ripple
 }
@@ -423,8 +426,7 @@ private fun FollowPaletteCard(
 }
 
 /** 预设卡片上的类别集合（按顺序去重）。 */
-internal fun AlertPreset.categories(): List<AlertLayerCategory> =
-    layers.map { it.family.category }.distinct()
+internal fun AlertPreset.categories(): List<AlertLayerCategory> = layers.map { it.family.category }.distinct()
 
 // ---------------------------------------------------------------- 落盘
 
@@ -589,6 +591,7 @@ internal fun AlertPreset.swatchColors(library: AlertLibrary, fallback: Color): L
 
 /** 编辑器里给新层用的稳定 id（时间戳 + 计数，避免同一预设内重复）。 */
 internal fun newLayerId(seed: Long = System.nanoTime()): String = "layer_$seed"
+
 /** 上限原因 → 提示文案（添加层 / 组合编辑器共用）。 */
 internal fun AlertLimit.reasonRes(): Int = when (this) {
     AlertLimit.TooManyEnabledLayers -> R.string.float_ball_preset_limit_layers

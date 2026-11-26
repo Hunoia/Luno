@@ -9,17 +9,17 @@ import org.junit.Test
 
 /** `app.launch` 参数只允许从 [AppLaunchAction] 生成，避免各处手拼漂移。 */
 class AppLaunchActionTest {
-
     @Test
     fun `stored keeps canonical launch parameters`() {
-        val action = AppLaunchAction.stored(
-            packageName = "com.example.app",
-            className = "com.example.app.MainActivity",
-            miniWindow = true,
-            intentAction = "android.intent.action.VIEW",
-            data = "https://example.com/a",
-            extras = mapOf("source" to "luno"),
-        )
+        val action =
+            AppLaunchAction.stored(
+                packageName = "com.example.app",
+                className = "com.example.app.MainActivity",
+                miniWindow = true,
+                intentAction = "android.intent.action.VIEW",
+                data = "https://example.com/a",
+                extras = mapOf("source" to "luno"),
+            )
 
         assertEquals(AppLaunchAction.TYPE_ID, action.typeId)
         assertEquals("com.example.app", action.params.string("packageName"))
@@ -27,7 +27,14 @@ class AppLaunchActionTest {
         assertEquals("true", action.params.string("miniWindow"))
         assertEquals("android.intent.action.VIEW", action.params.string("intentAction"))
         assertEquals("https://example.com/a", action.params.string("data"))
-        assertEquals("luno", action.params["extras"]?.jsonObject?.get("source")?.jsonPrimitive?.content)
+        assertEquals(
+            "luno",
+            action.params["extras"]
+                ?.jsonObject
+                ?.get("source")
+                ?.jsonPrimitive
+                ?.content,
+        )
     }
 
     @Test
@@ -52,11 +59,12 @@ class AppLaunchActionTest {
 
     @Test
     fun `clone user survives storage and identity comparison`() {
-        val clone = AppLaunchAction.stored(
-            packageName = "com.example.app",
-            className = "com.example.app.MainActivity",
-            userId = 999,
-        )
+        val clone =
+            AppLaunchAction.stored(
+                packageName = "com.example.app",
+                className = "com.example.app.MainActivity",
+                userId = 999,
+            )
 
         assertEquals("999", clone.params.string("userId"))
         assertEquals("com.example.app/com.example.app.MainActivity#999", clone.launchQualifiedName())
@@ -67,6 +75,5 @@ class AppLaunchActionTest {
         )
     }
 
-    private fun kotlinx.serialization.json.JsonObject.string(key: String): String? =
-        this[key]?.jsonPrimitive?.content
+    private fun kotlinx.serialization.json.JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.content
 }

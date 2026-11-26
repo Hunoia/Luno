@@ -19,10 +19,10 @@ const val SINGLE_PANEL_REF_PREFIX = "single:"
 
 fun singlePanelRefId(widgetId: String): String = SINGLE_PANEL_REF_PREFIX + widgetId
 
-fun singlePanelWidgetId(panelId: String): String? =
-    panelId.takeIf { it.startsWith(SINGLE_PANEL_REF_PREFIX) }
-        ?.removePrefix(SINGLE_PANEL_REF_PREFIX)
-        ?.takeIf { it.isNotBlank() }
+fun singlePanelWidgetId(panelId: String): String? = panelId
+    .takeIf { it.startsWith(SINGLE_PANEL_REF_PREFIX) }
+    ?.removePrefix(SINGLE_PANEL_REF_PREFIX)
+    ?.takeIf { it.isNotBlank() }
 
 /**
  * 单功能面板：每个支持整页的功能一块，固定存在、不可新建、不可删除、不可改名。
@@ -44,8 +44,7 @@ data class SinglePanel(
     /** 功能自己的参数（JSON 串，口径同 `GridPanelItem.Kind.Internal.params`）。 */
     val params: String? = null,
 ) {
-    fun geometry(landscape: Boolean): GridPanelGeometry =
-        if (landscape) this.landscape else this.portrait
+    fun geometry(landscape: Boolean): GridPanelGeometry = if (landscape) this.landscape else this.portrait
 
     fun effectiveAppearance(global: PanelAppearance): PanelAppearance = appearance.orGlobal(global)
 
@@ -57,12 +56,12 @@ data class SinglePanel(
 data class SinglePanelSettings(
     val panels: List<SinglePanel> = emptyList(),
 ) {
-    fun panelByWidgetId(widgetId: String): SinglePanel? =
-        panels.firstOrNull { it.widgetId == widgetId }
+    fun panelByWidgetId(widgetId: String): SinglePanel? = panels.firstOrNull { it.widgetId == widgetId }
 
     /** 按 widgetId 更新/新增：一功能只保留一条。 */
     fun withPanel(panel: SinglePanel): SinglePanelSettings = copy(
-        panels = if (panels.any { it.widgetId == panel.widgetId }) {
+        panels =
+        if (panels.any { it.widgetId == panel.widgetId }) {
             panels.map { if (it.widgetId == panel.widgetId) panel else it }
         } else {
             panels + panel

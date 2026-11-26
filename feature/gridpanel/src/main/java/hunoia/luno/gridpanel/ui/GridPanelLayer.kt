@@ -35,8 +35,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
@@ -47,33 +48,31 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.pointerInput
-import hunoia.luno.gridpanel.R
+import hunoia.luno.bridge.ui.hapticLongPress
 import hunoia.luno.config.model.GridCell
 import hunoia.luno.config.model.GridPanelItem
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.GridMetrics
 import hunoia.luno.gridpanel.geometry.ItemCorner
-import hunoia.luno.ui.theme.containerShape
-import hunoia.luno.ui.theme.panelTileContainer
 import hunoia.luno.gridpanel.gesture.gridItemPressFeedback
 import hunoia.luno.gridpanel.gesture.gridLayerGestures
 import hunoia.luno.gridpanel.internal.PanelWidgetContentScope
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry
+import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.gridpanel.widget.PanelAppWidgetView
 import hunoia.luno.gridpanel.widget.WidgetLoadState
-import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
-import hunoia.luno.ui.component.pressScale
-import kotlin.math.roundToInt
-import hunoia.luno.bridge.ui.hapticLongPress
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.pressScale
+import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.theme.panelTileContainer
+import kotlin.math.roundToInt
 
 /** 手柄命中区上限；小格按边长比例再缩小，避免盖住半个项。 */
 private val ResizeHandleHit = 32.dp
-
 
 /** 项的屏幕中心（点按执行时用）。用普通引用而不是 State：滚动时
  *  onGloballyPositioned 每帧触发，写 State 会让整个 Layer 每帧重组。 */
@@ -222,7 +221,13 @@ fun GridPanelLayer(
 
                 // 长按等待期先浮起一半，拖起后到顶：有过渡，不是硬跳。
                 val lift = animateFloatAsState(
-                    targetValue = if (dragging) 1f else if (item.id == pressingItemId) 0.55f else 0f,
+                    targetValue = if (dragging) {
+                        1f
+                    } else if (item.id == pressingItemId) {
+                        0.55f
+                    } else {
+                        0f
+                    },
                     animationSpec = tween(
                         durationMillis = if (dragging || item.id == pressingItemId) 240 else 140,
                     ),
@@ -237,10 +242,22 @@ fun GridPanelLayer(
                 val nudgeSemantics = if (editMode) {
                     Modifier.semantics {
                         customActions = listOf(
-                            CustomAccessibilityAction(moveLeftLabel) { actions.onNudge(item, -1, 0); true },
-                            CustomAccessibilityAction(moveRightLabel) { actions.onNudge(item, 1, 0); true },
-                            CustomAccessibilityAction(moveUpLabel) { actions.onNudge(item, 0, -1); true },
-                            CustomAccessibilityAction(moveDownLabel) { actions.onNudge(item, 0, 1); true },
+                            CustomAccessibilityAction(moveLeftLabel) {
+                                actions.onNudge(item, -1, 0)
+                                true
+                            },
+                            CustomAccessibilityAction(moveRightLabel) {
+                                actions.onNudge(item, 1, 0)
+                                true
+                            },
+                            CustomAccessibilityAction(moveUpLabel) {
+                                actions.onNudge(item, 0, -1)
+                                true
+                            },
+                            CustomAccessibilityAction(moveDownLabel) {
+                                actions.onNudge(item, 0, 1)
+                                true
+                            },
                         )
                     }
                 } else {
@@ -504,11 +521,13 @@ private fun GridBackground(items: List<GridPanelItem>, metrics: GridMetrics) {
     // 空位占位与卡片同族形状：连续曲率，和格子里的 squircle 对齐（§2.1.1）。
     val cellShape = remember { containerShape(ItemCorner) }
     val cellPath = remember(metrics.cellW, metrics.cellH, cellShape) {
-        when (val outline = cellShape.createOutline(
-            Size(metrics.cellW, metrics.cellH),
-            LayoutDirection.Ltr,
-            density,
-        )) {
+        when (
+            val outline = cellShape.createOutline(
+                Size(metrics.cellW, metrics.cellH),
+                LayoutDirection.Ltr,
+                density,
+            )
+        ) {
             is Outline.Generic -> outline.path
             is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
             is Outline.Rectangle -> Path().apply { addRect(outline.rect) }

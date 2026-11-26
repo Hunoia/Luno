@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import hunoia.luno.quickaccess.R
 import hunoia.luno.config.model.BLANK_RECENT_LIMIT
 import hunoia.luno.config.model.MIN_HISTORY_CHARS
 import hunoia.luno.config.model.QuickSearchSettings
@@ -48,18 +47,18 @@ import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.effectiveTrigger
+import hunoia.luno.core.domain.TextIcon
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.ClipPools
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import hunoia.luno.quickaccess.query.clipResult
-import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.ui.component.row.segmentedShape
-
+import hunoia.luno.ui.permission.PermissionState
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.permission.PermissionState
 
 /**
  * 空输入态：剪贴板历史最贴胶囊（首条=当前剪贴），其次搜索历史（最近 3）、常用应用，
@@ -201,16 +200,16 @@ internal fun QuickSearchEmptyList(
                     onLongClick = { onDeleteHistory(h) },
                 )
             }
-                itemsIndexed(used, key = { idx, _ -> usedKeys[idx] }) { idx, app ->
-                    val pos = clipSlotCount + history.size + idx
-                    // 空态应用行没有菜单内容：引擎项已下线，Pin 只在非空 query 下出现，
-                    // 三点与长按开菜单一并去掉。
-                    ResultRow(
-                        result = app,
-                        shape = segmentedShape(total - 1 - pos, total),
-                        onClick = { onResultClick(app, "") },
-                    )
-                }
+            itemsIndexed(used, key = { idx, _ -> usedKeys[idx] }) { idx, app ->
+                val pos = clipSlotCount + history.size + idx
+                // 空态应用行没有菜单内容：引擎项已下线，Pin 只在非空 query 下出现，
+                // 三点与长按开菜单一并去掉。
+                ResultRow(
+                    result = app,
+                    shape = segmentedShape(total - 1 - pos, total),
+                    onClick = { onResultClick(app, "") },
+                )
+            }
             if (showGrant) {
                 item(key = "grant-contacts") {
                     val pos = clipSlotCount + history.size + used.size
@@ -219,8 +218,11 @@ internal fun QuickSearchEmptyList(
                         shape = segmentedShape(total - 1 - pos, total),
                         icon = Icons.Default.Person,
                         onClick = {
-                            if (contactsPerm.deniedForever) onOpenAppSettings()
-                            else contactsPerm.launchPermissionRequest()
+                            if (contactsPerm.deniedForever) {
+                                onOpenAppSettings()
+                            } else {
+                                contactsPerm.launchPermissionRequest()
+                            }
                         },
                     )
                 }
@@ -278,8 +280,11 @@ internal fun QuickSearchEmptyList(
                         shape = segmentedShape(total - 1 - pos, total),
                         icon = Icons.Default.DateRange,
                         onClick = {
-                            if (calendarPerm.deniedForever) onOpenAppSettings()
-                            else calendarPerm.launchPermissionRequest()
+                            if (calendarPerm.deniedForever) {
+                                onOpenAppSettings()
+                            } else {
+                                calendarPerm.launchPermissionRequest()
+                            }
                         },
                     )
                 }
@@ -293,8 +298,11 @@ internal fun QuickSearchEmptyList(
                         shape = segmentedShape(total - 1 - pos, total),
                         icon = Icons.AutoMirrored.Filled.Message,
                         onClick = {
-                            if (smsPerm.deniedForever) onOpenAppSettings()
-                            else smsPerm.launchPermissionRequest()
+                            if (smsPerm.deniedForever) {
+                                onOpenAppSettings()
+                            } else {
+                                smsPerm.launchPermissionRequest()
+                            }
                         },
                     )
                 }
@@ -309,8 +317,11 @@ internal fun QuickSearchEmptyList(
                         shape = segmentedShape(total - 1 - pos, total),
                         icon = Icons.Default.Call,
                         onClick = {
-                            if (callsPerm.deniedForever) onOpenAppSettings()
-                            else callsPerm.launchPermissionRequest()
+                            if (callsPerm.deniedForever) {
+                                onOpenAppSettings()
+                            } else {
+                                callsPerm.launchPermissionRequest()
+                            }
                         },
                     )
                 }
@@ -346,11 +357,15 @@ internal fun QuickSearchTriggerHints(
         )
         SearchSourceRegistry.all.mapNotNull { source ->
             val trigger = settings.effectiveTrigger(source.key)
-            if (trigger.isBlank()) null else Triple(
-                source.key,
-                trigger,
-                icons[source.key] ?: Icons.Default.Search,
-            )
+            if (trigger.isBlank()) {
+                null
+            } else {
+                Triple(
+                    source.key,
+                    trigger,
+                    icons[source.key] ?: Icons.Default.Search,
+                )
+            }
         }
     }
     val hintEngines = remember(settings) {

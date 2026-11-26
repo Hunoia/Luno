@@ -27,11 +27,12 @@ interface ActionMetadata {
 
     /** 完整能力集合（含主能力与其他候选），供能力闸按「任一可用」判定。 */
     val capabilities: Set<Capability>
-        get() = if (alternativeCapabilities.isEmpty()) {
-            setOf(capability)
-        } else {
-            setOf(capability) + alternativeCapabilities
-        }
+        get() =
+            if (alternativeCapabilities.isEmpty()) {
+                setOf(capability)
+            } else {
+                setOf(capability) + alternativeCapabilities
+            }
 
     /** 必填文本参数键：为空即判参数无效。 */
     val requiredTextKeys: Set<String>

@@ -18,9 +18,10 @@ data class ActionLibraryEntry(
     val storedAction: StoredAction get() = StoredAction(typeId, params)
 
     companion object {
-        fun create(typeId: String, name: String = ""): ActionLibraryEntry {
-            return ActionLibraryEntry(typeId = typeId, name = name)
-        }
+        fun create(
+            typeId: String,
+            name: String = "",
+        ): ActionLibraryEntry = ActionLibraryEntry(typeId = typeId, name = name)
     }
 }
 

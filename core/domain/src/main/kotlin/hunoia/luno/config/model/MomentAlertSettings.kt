@@ -20,18 +20,18 @@ data class MomentAlertSettings(
     val speedPercent: Int = 100,
 ) {
     val intensityScale: Float
-        get() = intensityPercent.coerceIn(
-            AlertLimits.IntensityMin,
-            AlertLimits.IntensityMax,
-        ) / 100f
+        get() =
+            intensityPercent.coerceIn(
+                AlertLimits.IntensityMin,
+                AlertLimits.IntensityMax,
+            ) / 100f
 
     val speedScale: Float
         get() = speedPercent.coerceIn(AlertLimits.SpeedMin, AlertLimits.SpeedMax) / 100f
 
     val playable: Boolean get() = enabled && (randomize || !presetId.isNullOrBlank())
 
-    fun withoutPreset(presetId: String): MomentAlertSettings =
-        if (this.presetId == presetId) copy(presetId = null) else this
+    fun withoutPreset(presetId: String): MomentAlertSettings = if (this.presetId == presetId) copy(presetId = null) else this
 }
 
 /**
@@ -48,26 +48,28 @@ data class TouchButtonAlertSettings(
     val bindings: Map<String, String> = emptyMap(),
 ) {
     val intensityScale: Float
-        get() = intensityPercent.coerceIn(
-            AlertLimits.IntensityMin,
-            AlertLimits.IntensityMax,
-        ) / 100f
+        get() =
+            intensityPercent.coerceIn(
+                AlertLimits.IntensityMin,
+                AlertLimits.IntensityMax,
+            ) / 100f
 
     val speedScale: Float
         get() = speedPercent.coerceIn(AlertLimits.SpeedMin, AlertLimits.SpeedMax) / 100f
 
     fun presetFor(buttonId: String): String? = bindings[buttonId]
 
-    fun withBinding(buttonId: String, presetId: String?): TouchButtonAlertSettings {
+    fun withBinding(
+        buttonId: String,
+        presetId: String?,
+    ): TouchButtonAlertSettings {
         val next = bindings.toMutableMap()
         if (presetId == null) next.remove(buttonId) else next[buttonId] = presetId
         return copy(bindings = next)
     }
 
-    fun withoutPreset(presetId: String): TouchButtonAlertSettings =
-        copy(bindings = bindings.filterValues { it != presetId })
+    fun withoutPreset(presetId: String): TouchButtonAlertSettings = copy(bindings = bindings.filterValues { it != presetId })
 
     /** 删触钮 / 清理孤儿时摘掉不再存在的按钮绑定。 */
-    fun retainButtons(buttonIds: Set<String>): TouchButtonAlertSettings =
-        copy(bindings = bindings.filterKeys { it in buttonIds })
+    fun retainButtons(buttonIds: Set<String>): TouchButtonAlertSettings = copy(bindings = bindings.filterKeys { it in buttonIds })
 }

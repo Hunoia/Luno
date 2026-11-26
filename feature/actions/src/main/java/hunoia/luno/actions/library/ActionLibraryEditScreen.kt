@@ -1,37 +1,24 @@
 package hunoia.luno.actions.library
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import hunoia.luno.runtime.dispatch.ActionDispatch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import hunoia.luno.ui.component.LunoActionBar
-import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.page.LunoPage
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import hunoia.luno.ui.theme.BottomBarHeight
-import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.ElevationSmall
-import hunoia.luno.ui.theme.LargeShape
-import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.theme.SheetListMaxHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -40,45 +27,58 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import hunoia.luno.actions.R
-import hunoia.luno.ui.component.sheet.AppPickerRequest
-import hunoia.luno.ui.component.sheet.AppPickerSlot
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.action.definitions.ParameterDefinition
-import hunoia.luno.runtime.dispatch.ActivityOptions
+import hunoia.luno.actions.R
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.domain.ActivityOptionItem
+import hunoia.luno.runtime.dispatch.ActionDispatch
+import hunoia.luno.runtime.dispatch.ActivityOptions
+import hunoia.luno.shizuku.ShellResult
+import hunoia.luno.shizuku.ShizukuFacade
 import hunoia.luno.ui.component.AppSearchBar
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
-import hunoia.luno.shizuku.ShizukuFacade
-import hunoia.luno.shizuku.ShellResult
+import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoGroup
+import hunoia.luno.ui.component.row.LunoSelectableRow
+import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.component.row.selectedSegmentedShape
+import hunoia.luno.ui.component.sheet.AppPickerRequest
+import hunoia.luno.ui.component.sheet.AppPickerSlot
+import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.theme.BottomBarHeight
+import hunoia.luno.ui.theme.BottomBarPadding
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ElevationSmall
+import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetListMaxHeight
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.component.row.LunoGroup
-import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.segmentedShape
-import hunoia.luno.ui.component.row.selectedSegmentedShape
-import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.feedback.LunoIconButton
-import hunoia.luno.ui.theme.BottomBarPadding
-import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.TileInnerPadding
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionLibraryEditScreen(
@@ -122,7 +122,9 @@ fun ActionLibraryEditScreen(
                                 val command = draft.params["command"]?.scalarText().orEmpty().trim()
                                 when {
                                     command.isBlank() -> showToast(R.string.action_library_invalid_hint)
+
                                     !ShizukuFacade.isReady() -> showToast(R.string.toast_shizuku_required)
+
                                     else -> {
                                         shellRunning = true
                                         scope.launch {
@@ -156,7 +158,7 @@ fun ActionLibraryEditScreen(
                     )
                 }
             }
-            },
+        },
         floatingContent = { hazeState ->
             if (draft != null) {
                 if (draft.typeId == "shell.custom" && (shellResult != null || shellRunning)) {
@@ -167,13 +169,13 @@ fun ActionLibraryEditScreen(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                        // 底部抬到动作底栏上方：底栏高 = BottomBarHeight + 玻璃胶囊内边距，加一段间隙。
-                        .padding(
-                            start = PageGutter,
-                            end = PageGutter,
-                            bottom = BottomBarPadding + BottomBarHeight + TileInnerPadding * 2 + ListSpacing,
-                        )
-                        .fillMaxWidth(),
+                            // 底部抬到动作底栏上方：底栏高 = BottomBarHeight + 玻璃胶囊内边距，加一段间隙。
+                            .padding(
+                                start = PageGutter,
+                                end = PageGutter,
+                                bottom = BottomBarPadding + BottomBarHeight + TileInnerPadding * 2 + ListSpacing,
+                            )
+                            .fillMaxWidth(),
                     )
                 }
             }
@@ -220,10 +222,10 @@ fun ActionLibraryEditScreen(
                                 draft?.params?.get(paramDef.key)?.scalarText()?.takeIf(String::isNotBlank),
                             ),
                             selectedUserId = (paramDef as? ParameterDefinition.AppSelector)
-                            ?.takeIf { it.userIdKey != null }
-                            ?.let {
-                                draft?.params?.get("userId")?.scalarText()?.toIntOrNull() ?: 0
-                            },
+                                ?.takeIf { it.userIdKey != null }
+                                ?.let {
+                                    draft?.params?.get("userId")?.scalarText()?.toIntOrNull() ?: 0
+                                },
                             onDismiss = { showAppPicker = null },
                             onConfirm = { selected ->
                                 val current = draft?.params?.get(paramDef.key)?.scalarText()
@@ -235,16 +237,16 @@ fun ActionLibraryEditScreen(
                                 showAppPicker = null
                             },
                             onSelect = (paramDef as? ParameterDefinition.AppSelector)
-                            ?.takeIf { it.userIdKey != null }
-                            ?.let { selector ->
-                                { packageName, userId ->
-                                    vm.updateParam(selector.key, packageName)
-                                    selector.userIdKey?.let {
-                                        vm.updateParam(it, if (userId == 0) "" else userId.toString())
+                                ?.takeIf { it.userIdKey != null }
+                                ?.let { selector ->
+                                    { packageName, userId ->
+                                        vm.updateParam(selector.key, packageName)
+                                        selector.userIdKey?.let {
+                                            vm.updateParam(it, if (userId == 0) "" else userId.toString())
+                                        }
+                                        showAppPicker = null
                                     }
-                                    showAppPicker = null
-                                }
-                            },
+                                },
                         ),
                     )
                 }
@@ -263,12 +265,14 @@ fun ActionLibraryEditScreen(
             }
         },
     ) {
-        column() {
+        column {
             block {
                 when {
                     state.notFound -> EmptyState(stringResource(R.string.action_library_entry_not_found))
+
                     draft == null || definition == null ->
-                    LoadingState(message = stringResource(R.string.action_library_loading))
+                        LoadingState(message = stringResource(R.string.action_library_loading))
+
                     else -> {
                         // 名称：页首浮空组，行内形式（标签「名称」+ 值右对齐）。
                         group {
@@ -332,6 +336,7 @@ fun ActionLibraryEditScreen(
         }
     }
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActivityPickerSheet(
@@ -357,10 +362,13 @@ private fun ActivityPickerSheet(
         }
     }
     var query by remember { mutableStateOf("") }
-    val filtered = if (query.isBlank()) activities
-    else activities.filter {
-        it.className.contains(query, ignoreCase = true) ||
-            it.label.contains(query, ignoreCase = true)
+    val filtered = if (query.isBlank()) {
+        activities
+    } else {
+        activities.filter {
+            it.className.contains(query, ignoreCase = true) ||
+                it.label.contains(query, ignoreCase = true)
+        }
     }
     LunoSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = PageGutter)) {

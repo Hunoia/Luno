@@ -13,14 +13,11 @@ import org.junit.Test
  */
 class TouchTrackerTest {
 
-    private fun abs(code: String, value: Int, time: Double = 1.0) =
-        RawInputEvent(time, "EV_ABS", code, value)
+    private fun abs(code: String, value: Int, time: Double = 1.0) = RawInputEvent(time, "EV_ABS", code, value)
 
-    private fun syn(time: Double = 1.0) =
-        RawInputEvent(time, "EV_SYN", "SYN_REPORT", 0)
+    private fun syn(time: Double = 1.0) = RawInputEvent(time, "EV_SYN", "SYN_REPORT", 0)
 
-    private fun dropped(time: Double = 1.0) =
-        RawInputEvent(time, "EV_SYN", "SYN_DROPPED", 0)
+    private fun dropped(time: Double = 1.0) = RawInputEvent(time, "EV_SYN", "SYN_DROPPED", 0)
 
     private fun down(slot: Int, id: Int, x: Int, y: Int): List<RawInputEvent> = listOf(
         abs("ABS_MT_SLOT", slot),

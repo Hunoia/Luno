@@ -6,7 +6,6 @@ import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.provider.Settings
-import hunoia.luno.core.LunoLog as Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,22 +49,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
-import hunoia.luno.gridpanel.LastMediaApp
-import hunoia.luno.gridpanel.R
-import hunoia.luno.gridpanel.LocalGridPanelClose
-import hunoia.luno.gridpanel.geometry.ItemCorner
-import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.bridge.system.NotificationAccess
 import hunoia.luno.core.domain.AppLaunchAction
 import hunoia.luno.core.domain.DispatchOrigin
+import hunoia.luno.gridpanel.LastMediaApp
+import hunoia.luno.gridpanel.LocalGridPanelClose
+import hunoia.luno.gridpanel.R
+import hunoia.luno.gridpanel.geometry.ItemCorner
+import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.SurfaceDispatch
-import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
+import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.core.LunoLog as Log
 
 private const val TAG = "InternalMedia"
 
@@ -131,13 +131,12 @@ fun MediaControlCell(
                 .sortedWith(
                     compareByDescending<android.media.session.MediaController> {
                         it.playbackState?.state == PlaybackState.STATE_PLAYING
-                    }
+                    },
                 )
             Log.i(TAG, "sessions=${picked.size} pkgs=${picked.map { it.packageName }}")
             // media.session.MediaController 不暴露 sessionId（那是 MediaSession 的）。
             // 用包名 + 实例身份做 key：同一进程内稳定，重绑后旧 key 自然被 retainAll 清掉。
-            fun keyOf(c: android.media.session.MediaController) =
-                "${c.packageName}@${System.identityHashCode(c)}"
+            fun keyOf(c: android.media.session.MediaController) = "${c.packageName}@${System.identityHashCode(c)}"
             val alive = picked.map { keyOf(it) }.toHashSet()
             // 会话消失时先注销 callback：entries 被 retainAll 清掉后，onDispose 再也找不到它，
             // 每换一次播放器就会泄漏一份 callback + SessionUiState。
@@ -151,10 +150,8 @@ fun MediaControlCell(
                 if (existing != null) continue
                 val state = SessionUiState()
                 val callback = object : android.media.session.MediaController.Callback() {
-                    override fun onMetadataChanged(metadata: MediaMetadata?) =
-                        applyMetadata(state, metadata)
-                    override fun onPlaybackStateChanged(pb: PlaybackState?) =
-                        applyPlayback(state, pb)
+                    override fun onMetadataChanged(metadata: MediaMetadata?) = applyMetadata(state, metadata)
+                    override fun onPlaybackStateChanged(pb: PlaybackState?) = applyPlayback(state, pb)
                 }
                 state.callbackRef = callback
                 controller.registerCallback(callback)
@@ -265,8 +262,7 @@ fun MediaControlCell(
 }
 
 /** 正方封面边长：[longSide] 为主依据（不低于 [min]），[limit] 是另一边越不得的上限。 */
-private fun artworkSide(longSide: Dp, limit: Dp, min: Dp = 48.dp): Dp =
-    longSide.coerceAtLeast(min).coerceAtMost(limit)
+private fun artworkSide(longSide: Dp, limit: Dp, min: Dp = 48.dp): Dp = longSide.coerceAtLeast(min).coerceAtMost(limit)
 
 /**
  * 媒体部件排版参数，全部由内区尺寸推出（2×2 自动降级、4×2 自动放大）。
@@ -287,8 +283,10 @@ private data class MediaMetrics(
 /** 三键尺寸区间：小于下限点不准，大于上限抢戏。 */
 private val KeySizeMin = 24.dp
 private val KeySizeMax = 44.dp
+
 /** 键尺寸上限：铺满（4×2）与 2×2 块统一用更高上限，宽面板按钮能再大一点。 */
 private val KeySizeMaxThumb = 50.dp
+
 /** 图标占按钮的比例：按钮是透明 M3 IconButton，图标是唯一可见部分，统一放大。 */
 private val KeyIconScaleThumb = 0.80f
 
@@ -306,13 +304,15 @@ private val ThumbSize = 30.dp
 private val TextMinWidth = 56.dp
 
 private val MediaGap = 6.dp
+
 /** 2×2 块内间距：比铺满更紧，把垂直空间让给三键。 */
 private val MediaGapThumb = 4.dp
+
 /** 2×2 块内边距：比通用部件更小，三键能拿到更多宽。 */
 private val MediaThumbPadding = 2.dp
+
 /** 三键容器固定高度：Column 按整列高测量非 weight 子件，键尺寸须自己钉死，文字侧用 weight 吸收压力。 */
-private fun keysHeight(m: MediaMetrics): Dp =
-    if (m.keysVertical) m.keySize * 3 + 4.dp else m.keySize
+private fun keysHeight(m: MediaMetrics): Dp = if (m.keysVertical) m.keySize * 3 + 4.dp else m.keySize
 
 /**
  * 按内区尺寸算媒体排版参数。
@@ -396,7 +396,9 @@ private fun SessionArtworkBox(
                 when {
                     onClick != null && onLongClick != null ->
                         Modifier.pressCombinedClickable(onClick = onClick, onLongClick = onLongClick)
+
                     onClick != null -> Modifier.pressClickable(onClick = onClick)
+
                     else -> Modifier
                 },
             ),
@@ -523,6 +525,7 @@ private fun SessionTexts(
         }
     }
 }
+
 /** 2×2 会话块：小缩略图 + 歌名/歌手 + 三键。封面压到 [ThumbSize]，避免挤掉歌名。 */
 @Composable
 private fun SessionBlock(
@@ -673,6 +676,7 @@ private fun SingleSessionCell(
         }
     }
 }
+
 /**
  * 「点此授权」提示态。竖向格只有一格宽，横排放不下文案 —— 按部件方向切 Column。
  * 媒体（通知访问）与亮度（WRITE_SETTINGS）共用。

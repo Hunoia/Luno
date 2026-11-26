@@ -24,7 +24,6 @@ import java.util.Locale
  * 调 [reloadIfLocaleChanged] 重扫 —— `loadLabel` 的结果跟着系统语言走。
  */
 object AppListRepository {
-
     private val _state = MutableStateFlow(QuickAppLauncherAppList(emptyList(), emptySet()))
     val state: StateFlow<QuickAppLauncherAppList> = _state.asStateFlow()
 
@@ -73,17 +72,18 @@ object AppListRepository {
                 PackageChangeReceiver.register(AppContext.get(), onPackageChanged)
                 // 系统应用开关是清单的一部分：真正变化时才重扫；首次 emission 只同步缓存，
                 // 否则每次打开面板都会因为「重新订阅」白扫一遍系统包。
-                systemAppsJob = scope.launch {
-                    SearchCenter.showSystemApps.collect { visibility ->
-                        val changed = lastSystemVisibility != null && lastSystemVisibility != visibility
-                        lastSystemVisibility = visibility
-                        AppCatalog.setSystemAppsVisibility(visibility)
-                        if (changed) {
-                            stale = true
-                            reload()
+                systemAppsJob =
+                    scope.launch {
+                        SearchCenter.showSystemApps.collect { visibility ->
+                            val changed = lastSystemVisibility != null && lastSystemVisibility != visibility
+                            lastSystemVisibility = visibility
+                            AppCatalog.setSystemAppsVisibility(visibility)
+                            if (changed) {
+                                stale = true
+                                reload()
+                            }
                         }
                     }
-                }
                 if (stale || _state.value.apps.isEmpty() ||
                     loadedLocaleTag != currentLocaleTag()
                 ) {
@@ -127,31 +127,37 @@ object AppListRepository {
         synchronized(this) {
             if (refCount == 0) return
             reloadJob?.cancel()
-            reloadJob = scope.launch {
-                val locale = currentLocaleTag()
-                // 先记下语言：扫描期间 UI 再问一次不该判成「变了」而重扫第二遍。
-                loadedLocaleTag = locale
-                stale = false
-                val snapshot = runCatching { hunoia.luno.domain.search.SearchCenter.getSnapshot() }.getOrNull()
-                if (snapshot != null && snapshot.apps.isNotEmpty() && snapshot.labelLocale == locale) {
-                    _state.value = QuickAppLauncherAppList(snapshot.apps, snapshot.disabledPkgs)
+            reloadJob =
+                scope.launch {
+                    val locale = currentLocaleTag()
+                    // 先记下语言：扫描期间 UI 再问一次不该判成「变了」而重扫第二遍。
+                    loadedLocaleTag = locale
+                    stale = false
+                    val snapshot =
+                        runCatching {
+                            hunoia.luno.domain.search.SearchCenter
+                                .getSnapshot()
+                        }.getOrNull()
+                    if (snapshot != null && snapshot.apps.isNotEmpty() && snapshot.labelLocale == locale) {
+                        _state.value = QuickAppLauncherAppList(snapshot.apps, snapshot.disabledPkgs)
+                    }
+                    val fresh =
+                        runCatching {
+                            // 先异步刷新开关再显式传值，避免 query 的默认参数走 runBlocking 读配置。
+                            AppCatalog.refreshSystemSetting()
+                            AppCatalog.query(
+                                AppContext.get(),
+                                includeDisabled = true,
+                                systemVisibility = AppCatalog.systemAppsVisibility(),
+                            )
+                        }.getOrNull()
+                    if (fresh != null) {
+                        _state.value = fresh
+                    } else {
+                        // 查询失败：保持旧列表，并让下次打开重试。
+                        stale = true
+                    }
                 }
-                val fresh = runCatching {
-                    // 先异步刷新开关再显式传值，避免 query 的默认参数走 runBlocking 读配置。
-                    AppCatalog.refreshSystemSetting()
-                    AppCatalog.query(
-                        AppContext.get(),
-                        includeDisabled = true,
-                        systemVisibility = AppCatalog.systemAppsVisibility(),
-                    )
-                }.getOrNull()
-                if (fresh != null) {
-                    _state.value = fresh
-                } else {
-                    // 查询失败：保持旧列表，并让下次打开重试。
-                    stale = true
-                }
-            }
         }
     }
 

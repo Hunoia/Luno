@@ -1,22 +1,20 @@
 package hunoia.luno.gridpanel.trend
 
 import hunoia.luno.config.model.TrendEntry
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class TrendChartGeometryTest {
 
     private val zone: ZoneId = ZoneId.of("UTC")
     private val day = 86_400_000L
 
-    private fun at(day: Int, hour: Int = 9): Long =
-        LocalDate.of(2026, 1, day).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+    private fun at(day: Int, hour: Int = 9): Long = LocalDate.of(2026, 1, day).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private fun entry(id: String, day: Int, value: Double, hour: Int = 9) =
-        TrendEntry(id = id, atMillis = at(day, hour), value = value)
+    private fun entry(id: String, day: Int, value: Double, hour: Int = 9) = TrendEntry(id = id, atMillis = at(day, hour), value = value)
 
     @Test
     fun `fixed range ends at now`() {

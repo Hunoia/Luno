@@ -208,7 +208,9 @@ internal object BallInboxReducer {
         val currentRemoved = removed.any { it.id == state.currentId }
         val newCurrentId = when {
             !currentRemoved -> state.currentId
+
             remaining.isEmpty() -> null
+
             else -> selectAfterRemoval(
                 remaining = remaining,
                 removedIndex = state.items.indexOfFirst { it.id == state.currentId },
@@ -233,7 +235,9 @@ internal object BallInboxReducer {
         val currentRemoved = currentId != null && currentId in removedIds
         val newCurrentId = when {
             !currentRemoved -> currentId
+
             remaining.isEmpty() -> null
+
             else -> selectAfterRemoval(
                 remaining = remaining,
                 removedIndex = state.items.indexOfFirst { it.id == currentId },
@@ -305,8 +309,11 @@ internal object BallInboxReducer {
         val nextIndex = if (forward) {
             if (currentIndex < 0) 0 else (currentIndex + 1) % state.items.size
         } else {
-            if (currentIndex < 0) state.items.lastIndex else
+            if (currentIndex < 0) {
+                state.items.lastIndex
+            } else {
                 (currentIndex - 1 + state.items.size) % state.items.size
+            }
         }
         val nextId = state.items[nextIndex].id
         if (nextId == state.currentId) return BallInboxChange(state)

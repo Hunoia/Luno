@@ -3,13 +3,13 @@ package hunoia.luno.execute
 import android.content.Context
 import android.net.Uri
 import hunoia.luno.action.model.Action
-import hunoia.luno.core.domain.QueryParam
-import hunoia.luno.core.domain.ActionMetadata
-import hunoia.luno.core.domain.LaunchSpec
 import hunoia.luno.core.domain.ActionFailure
+import hunoia.luno.core.domain.ActionMetadata
 import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.domain.LaunchSpec
+import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.StoredAction
 /**
  * 执行口的对外契约（`:feature:execute`）。
@@ -36,6 +36,7 @@ interface ExecuteEnvironment {
  */
 interface SurfaceHost {
     fun showQuickSearch()
+
     /** 调起系统语音识别弹窗；结果由 Surface Activity 处理。 */
     fun showSpeechRecognition(): Boolean
     fun showGridPanel(panelId: String, anchorX: Int, anchorY: Int)

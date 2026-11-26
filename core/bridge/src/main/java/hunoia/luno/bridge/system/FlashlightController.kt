@@ -14,7 +14,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 object FlashlightController {
-
     private const val TAG = "FlashlightController"
 
     /** setTorchMode 瞬态失败（CameraService 繁忙/被占用/刚回收）的重试次数与间隔。 */
@@ -31,27 +30,29 @@ object FlashlightController {
 
     private var callbackRegistered = false
 
-    private val torchCallback = object : CameraManager.TorchCallback() {
-        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-            if (cameraId == trackedCameraId) torchOn = enabled
-        }
+    private val torchCallback =
+        object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(
+                cameraId: String,
+                enabled: Boolean,
+            ) {
+                if (cameraId == trackedCameraId) torchOn = enabled
+            }
 
-        override fun onTorchModeUnavailable(cameraId: String) {
-            if (cameraId == trackedCameraId) torchOn = false
+            override fun onTorchModeUnavailable(cameraId: String) {
+                if (cameraId == trackedCameraId) torchOn = false
+            }
         }
-    }
 
     /**
      * 设备是否存在摄像头（宽松检查，避免 CameraService 瞬态故障导致误报「设备不支持」；
      * 是否有闪光灯由 [hasTorchUnit] 精确判断，失败统一落到 [toggle] 尝试重试）。
      */
-    fun isSupported(context: Context): Boolean {
-        return try {
-            val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            manager.cameraIdList.isNotEmpty()
-        } catch (_: Exception) {
-            false
-        }
+    fun isSupported(context: Context): Boolean = try {
+        val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        manager.cameraIdList.isNotEmpty()
+    } catch (_: Exception) {
+        false
     }
 
     /**
@@ -69,12 +70,14 @@ object FlashlightController {
             if (ids.isEmpty()) return false
             var indeterminate = false
             for (id in ids) {
-                val available = try {
-                    manager.getCameraCharacteristics(id)
-                        .get(CameraCharacteristics.FLASH_INFO_AVAILABLE)
-                } catch (_: Exception) {
-                    null
-                }
+                val available =
+                    try {
+                        manager
+                            .getCameraCharacteristics(id)
+                            .get(CameraCharacteristics.FLASH_INFO_AVAILABLE)
+                    } catch (_: Exception) {
+                        null
+                    }
                 when (available) {
                     true -> return true
                     null -> indeterminate = true
@@ -87,10 +90,8 @@ object FlashlightController {
         }
     }
 
-    fun hasPermission(context: Context): Boolean {
-        return ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-            PackageManager.PERMISSION_GRANTED
-    }
+    fun hasPermission(context: Context): Boolean = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+        PackageManager.PERMISSION_GRANTED
 
     /** 当前 torch 开关的真实状态（TorchCallback 持续校准；toggle 成功后同步更新）。 */
     fun isOn(): Boolean = torchOn
@@ -116,7 +117,10 @@ object FlashlightController {
         }
     }
 
-    suspend fun set(context: Context, on: Boolean): Boolean = withContext(Dispatchers.Default) {
+    suspend fun set(
+        context: Context,
+        on: Boolean,
+    ): Boolean = withContext(Dispatchers.Default) {
         assertNotMainThread("flashlight.set")
         try {
             val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -161,12 +165,14 @@ object FlashlightController {
     /** 返回首个支持闪光灯的 cameraId；全部相机均无闪光灯时返回 null。 */
     private fun findTorchCameraId(manager: CameraManager): String? {
         for (id in manager.cameraIdList) {
-            val available = try {
-                manager.getCameraCharacteristics(id)
-                    .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-            } catch (_: Exception) {
-                false
-            }
+            val available =
+                try {
+                    manager
+                        .getCameraCharacteristics(id)
+                        .get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                } catch (_: Exception) {
+                    false
+                }
             if (available) return id
         }
         return null

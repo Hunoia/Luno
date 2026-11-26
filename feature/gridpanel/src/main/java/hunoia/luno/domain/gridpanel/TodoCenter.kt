@@ -21,8 +21,7 @@ object TodoCenter {
     suspend fun getTodoConfig(): TodoConfig = ConfigProvider.getTodoConfig()
 
     /** 部件 / 管理页切换完成态（done=true 记完成时刻，写后按保留天数惰性裁剪）。 */
-    suspend fun toggleTodo(todoId: String, done: Boolean) =
-        ConfigProvider.toggleTodo(todoId, done)
+    suspend fun toggleTodo(todoId: String, done: Boolean) = ConfigProvider.toggleTodo(todoId, done)
 
     suspend fun addTodo(todo: TodoItem) = ConfigProvider.addTodo(todo)
 
@@ -31,14 +30,11 @@ object TodoCenter {
     suspend fun deleteTodo(todoId: String) = ConfigProvider.deleteTodo(todoId)
 
     /** 待办域全局推迟时长（分钟）：只影响通知「推迟」后的重弹间隔，不改原提醒时间。 */
-    suspend fun setReminderSnoozeMinutes(minutes: Int) =
-        ConfigProvider.updateTodoConfig { it.withReminderSnoozeMinutes(minutes) }
+    suspend fun setReminderSnoozeMinutes(minutes: Int) = ConfigProvider.updateTodoConfig { it.withReminderSnoozeMinutes(minutes) }
 
     /** 已完成保留天数：降低档位时立即裁剪旧数据。 */
-    suspend fun setDoneRetentionDays(days: Int) =
-        ConfigProvider.setDoneRetentionDays(days)
+    suspend fun setDoneRetentionDays(days: Int) = ConfigProvider.setDoneRetentionDays(days)
 
     /** 清空全部已完成代办（保留未完成）。 */
-    suspend fun clearDoneTodos() =
-        ConfigProvider.clearDoneTodos()
+    suspend fun clearDoneTodos() = ConfigProvider.clearDoneTodos()
 }

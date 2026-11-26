@@ -75,41 +75,41 @@ fun SinglePanelEditScreen(
         }
     }
 
-    LunoPage(title = title ?: stringResource(hunoia.luno.gridpanel.R.string.single_panel_function_missing),
-onBack = onBack) {
-    list(state = rememberLazyListState()) {
-        lazy {
+    LunoPage(
+        title = title ?: stringResource(hunoia.luno.gridpanel.R.string.single_panel_function_missing),
+        onBack = onBack,
+    ) {
+        list(state = rememberLazyListState()) {
+            lazy {
+                item {
+                    LunoGroup {
+                        val ownAppearance = current.appearance
+                        val appearanceRows = if (ownAppearance == null) 1 else 6
+                        PanelAppearanceControls(
+                            appearance = ownAppearance,
+                            global = globalAppearance,
+                            landscape = landscape,
+                            shapeAt = { index -> segmentedShape(index, appearanceRows) },
+                            onFollowGlobalChange = { follow ->
+                                update { panel ->
+                                    panel.copy(
+                                        appearance = if (follow) null else globalAppearance,
+                                    )
+                                }
+                            },
+                            onCommit = { next -> update { it.copy(appearance = next) } },
+                        )
+                    }
+                }
 
-        item {
-            LunoGroup {
-                val ownAppearance = current.appearance
-                val appearanceRows = if (ownAppearance == null) 1 else 6
-                PanelAppearanceControls(
-                    appearance = ownAppearance,
-                    global = globalAppearance,
-                    landscape = landscape,
-                    shapeAt = { index -> segmentedShape(index, appearanceRows) },
-                    onFollowGlobalChange = { follow ->
-                        update { panel ->
-                            panel.copy(
-                                appearance = if (follow) null else globalAppearance,
-                            )
+                if (widgetId == SinglePanelIds.QUICK_LAUNCH) {
+                    item {
+                        LunoGroup(title = stringResource(hunoia.luno.gridpanel.R.string.single_panel_function)) {
+                            QuickLauncherSettingsContent()
                         }
-                    },
-                    onCommit = { next -> update { it.copy(appearance = next) } },
-                )
-            }
-        }
-
-        if (widgetId == SinglePanelIds.QUICK_LAUNCH) {
-            item {
-                LunoGroup(title = stringResource(hunoia.luno.gridpanel.R.string.single_panel_function)) {
-                    QuickLauncherSettingsContent()
+                    }
                 }
             }
         }
-
-        }
     }
-}
 }

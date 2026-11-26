@@ -17,20 +17,19 @@ import org.junit.Test
 /** 素材导出 / 合并导入：id 冲突重建、重名避让、调色板引用跟着改。 */
 class AlertLibraryBackupTest {
 
-    private fun preset(id: String, name: String, paletteId: String? = null): AlertPreset =
-        AlertPreset(
-            id = id,
-            name = name,
-            paletteId = paletteId,
-            layers = listOf(
-                AlertLayer(
-                    id = "$id-l0",
-                    family = AlertFamily.Edge,
-                    color = AlertColorRef(paletteId = paletteId),
-                    edge = EdgeParams(),
-                ),
+    private fun preset(id: String, name: String, paletteId: String? = null): AlertPreset = AlertPreset(
+        id = id,
+        name = name,
+        paletteId = paletteId,
+        layers = listOf(
+            AlertLayer(
+                id = "$id-l0",
+                family = AlertFamily.Edge,
+                color = AlertColorRef(paletteId = paletteId),
+                edge = EdgeParams(),
             ),
-        )
+        ),
+    )
 
     @Test
     fun `export carries every preset`() {

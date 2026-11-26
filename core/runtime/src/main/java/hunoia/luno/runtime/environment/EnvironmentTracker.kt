@@ -25,6 +25,7 @@ class EnvironmentTracker(
     var orientation = Configuration.ORIENTATION_PORTRAIT
         private set
     var isNowInLockScreenPage = false
+
     /** 熄屏中（亮屏不含）；由宿主既有的息屏/亮屏回调写入，不新增平台监听。 */
     var isScreenOff = false
     var isKeyboardInputActive = false
@@ -91,14 +92,16 @@ class EnvironmentTracker(
         when (event.eventType) {
             // IME 窗口的出现/消失会带窗口状态/窗口列表变化：检测延迟敏感，不节流。
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED ->
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED,
+            ->
                 updateKeyboardActive(queryKeyboardVisible())
 
             // 打字时这类事件很密：节流窗口内复用上次采样，避免每次按键都查 windows/findFocus。
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_VIEW_FOCUSED,
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED,
-            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+            AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED,
+            -> {
                 val now = nowMs()
                 if (now - lastKeyboardQueryMs < KEYBOARD_QUERY_THROTTLE_MS) return
                 lastKeyboardQueryMs = now

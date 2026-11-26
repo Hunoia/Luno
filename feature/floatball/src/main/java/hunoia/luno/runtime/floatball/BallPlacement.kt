@@ -25,16 +25,13 @@ internal object BallPlacement {
     }
 
     /** 指定侧别的贴边球窗顶边（px）：左缘 0 / 右缘屏宽 − 球径。 */
-    fun edgeX(left: Boolean, screenWidthPx: Int, ballPx: Int): Float =
-        if (left) 0f else max(0, screenWidthPx - ballPx).toFloat()
+    fun edgeX(left: Boolean, screenWidthPx: Int, ballPx: Int): Float = if (left) 0f else max(0, screenWidthPx - ballPx).toFloat()
 
     /** 归一化落点对应的贴边球窗顶边（px）。 */
-    fun edgeX(xRatio: Float, screenWidthPx: Int, ballPx: Int): Float =
-        edgeX(isLeftEdge(xRatio, screenWidthPx, ballPx), screenWidthPx, ballPx)
+    fun edgeX(xRatio: Float, screenWidthPx: Int, ballPx: Int): Float = edgeX(isLeftEdge(xRatio, screenWidthPx, ballPx), screenWidthPx, ballPx)
 
     /** 当前球窗顶边是否在左缘（球心判，和贴边/停靠/静置外移同口径）。 */
-    fun isOnLeft(posX: Float, screenWidthPx: Int, ballPx: Int): Boolean =
-        posX * 2f + ballPx < screenWidthPx
+    fun isOnLeft(posX: Float, screenWidthPx: Int, ballPx: Int): Boolean = posX * 2f + ballPx < screenWidthPx
 
     /**
      * 球心可落范围（屏幕绝对坐标，px）。
@@ -56,8 +53,7 @@ internal object BallPlacement {
     }
 
     /** 静置横向外移量：左缘为负（向屏外），右缘为正。 */
-    fun idleShiftPx(left: Boolean, ballPx: Int, outRatio: Float): Float =
-        (if (left) -1f else 1f) * outRatio * ballPx
+    fun idleShiftPx(left: Boolean, ballPx: Int, outRatio: Float): Float = (if (left) -1f else 1f) * outRatio * ballPx
 
     /**
      * 键盘让位抬升量（px）：悬浮球与胶囊共用同一公式。

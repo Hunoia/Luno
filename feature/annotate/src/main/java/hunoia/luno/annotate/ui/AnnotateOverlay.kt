@@ -49,7 +49,6 @@ import hunoia.luno.annotate.store.observeAnnotateSettings
 import hunoia.luno.annotate.store.restoreAnnotateSettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.theme.CompactControlIconSize
@@ -66,6 +65,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 屏幕标注浮层（计划 D1 / D5–D8 / §3.1）。
@@ -90,6 +90,7 @@ class AnnotateOverlay(
     private companion object {
         /** 面板淡入淡出时长。 */
         const val PANEL_FADE_MS = 160
+
         /** 重截的总预算（含等帧 + 截图链）。截图链自己有 5s 预算，这里只做最后一道保险：
          * 任何一步挂住都必须能收场，不能把两个窗口永久留在 INVISIBLE。 */
         const val CAPTURE_TIMEOUT_MS = 7_000L
@@ -108,15 +109,20 @@ class AnnotateOverlay(
     private var document by mutableStateOf<AnnotateDocument?>(null)
     private var base by mutableStateOf<BaseImage?>(null)
     private var penetrating by mutableStateOf(false)
+
     /** 正在重截：两窗暂时 INVISIBLE，但**退出仍然可用**（取消协程即可收场）。 */
     private var capturing by mutableStateOf(false)
+
     /** 正在导出：写盘期间不允许退出，避免留下半截文件。 */
     private var exporting by mutableStateOf(false)
+
     /** 有耗时任务在跑：显示进度遮罩，并禁用穿透/导出（退出只受 [exporting] 限制）。 */
     private val busy: Boolean get() = capturing || exporting
     private var panel by mutableStateOf(AnnotatePanelKind.None)
+
     /** 当前展开样式面板的工具；null = 无。与 [panel] 互斥。 */
     private var stylePanelTool by mutableStateOf<ToolKind?>(null)
+
     /** 裁剪态“恢复整图”请求令牌。 */
     private var cropResetToken by mutableStateOf(0)
 
@@ -164,7 +170,7 @@ class AnnotateOverlay(
         // 面板独立窗口：懒创建（首次显示样式卡/导出/确认时才 addView），
         // 工具条窗口高度恒定，面板开合不影响工具条位置。
         scope.observeAnnotateSettings(doc)
-        Log.i(LOG_TAG, "annotate overlay shown (penetrating) ${imageWidth}x${imageHeight}")
+        Log.i(LOG_TAG, "annotate overlay shown (penetrating) ${imageWidth}x$imageHeight")
         return true
     }
 
@@ -429,7 +435,7 @@ class AnnotateOverlay(
         windows.hidePanelWindow()
         // D7：穿透态导出先自动关穿透，否则底图是空的（recapture 很快，~75ms）。
         if (penetrating) {
-            recapture() {
+            recapture {
                 performExport(doc, kind)
                 // 取到底图后立即关整层：导出在后台跑，不等保存完成。
                 close("after-export")
@@ -546,6 +552,7 @@ class AnnotateOverlay(
     /** recapture 日志用的结果描述。 */
     private fun describeCapture(result: AnnotateScreenshot.CaptureResult): String = when (result) {
         is AnnotateScreenshot.CaptureResult.Success -> "ok"
+
         is AnnotateScreenshot.CaptureResult.Failed -> when (result.reason) {
             AnnotateScreenshot.CaptureResult.Reason.SecureWindow -> "secure window"
             AnnotateScreenshot.CaptureResult.Reason.Timeout -> "timeout"
@@ -615,8 +622,11 @@ private fun AnnotateOverlayChrome(
                             Icons.Default.Visibility
                         },
                         contentDescription = stringResource(
-                            if (penetrating) R.string.annotate_penetrate_on
-                            else R.string.annotate_penetrate,
+                            if (penetrating) {
+                                R.string.annotate_penetrate_on
+                            } else {
+                                R.string.annotate_penetrate
+                            },
                         ),
                         modifier = Modifier.size(CompactControlIconSize),
                     )

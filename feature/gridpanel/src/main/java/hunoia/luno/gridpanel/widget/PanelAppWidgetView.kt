@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Outline
-import hunoia.luno.core.LunoLog as Log
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
@@ -15,6 +14,7 @@ import android.widget.FrameLayout
 import hunoia.luno.gridpanel.BuildConfig
 import kotlin.math.abs
 import kotlin.math.min
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 承载单个第三方小部件的 View。用 FrameLayout 包装而非继承 AppWidgetHostView：
@@ -210,7 +210,7 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
             val inner = hostChild?.let { h -> if (h.childCount > 0) h.getChildAt(0) else h }
             Log.d(
                 TAG,
-                "size chain canvas=${contentW}x${contentH} host=${hostChild?.width}x${hostChild?.height}" +
+                "size chain canvas=${contentW}x$contentH host=${hostChild?.width}x${hostChild?.height}" +
                     " inner=${inner?.width}x${inner?.height}",
             )
         }
@@ -351,7 +351,7 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
         Log.d(
             TAG,
             "widget=${info.provider.flattenToShortString()} min=${info.minWidth}x${info.minHeight}" +
-                " allocated=${maxWidthDp}x${maxHeightDp} canvas=${contentW}x${contentH}" +
+                " allocated=${maxWidthDp}x$maxHeightDp canvas=${contentW}x$contentH" +
                 " inner=${inner?.width}x${inner?.height}",
         )
     }

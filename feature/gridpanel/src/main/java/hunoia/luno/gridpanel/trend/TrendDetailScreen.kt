@@ -51,11 +51,11 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressFilterChip
-import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.CapsuleShape
@@ -65,13 +65,13 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.trackSurfaceColor
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
-import kotlinx.coroutines.launch
 
 /** 详情页最多渲染多少条历史记录；更早的数据仍在配置里，图表也仍会画。 */
 private const val TrendRecordPreviewLimit = 200
@@ -97,18 +97,18 @@ fun TrendDetailScreen(
     val config by TrendCenter.trendConfig.collectAsStateWithLifecycle(initialValue = TrendCenter.latestTrendConfig())
     val metric = config.metricById(metricId)
     if (metric == null) {
-        LunoPage(title = stringResource(R.string.trend_list_title),
-onBack = onBack) {
-    list() {
-        lazy {
-
-            item {
-                EmptyState(message = stringResource(R.string.trend_metric_missing))
+        LunoPage(
+            title = stringResource(R.string.trend_list_title),
+            onBack = onBack,
+        ) {
+            list {
+                lazy {
+                    item {
+                        EmptyState(message = stringResource(R.string.trend_metric_missing))
+                    }
+                }
             }
-
         }
-    }
-}
         return
     }
     val entries = config.entriesOf(metricId)
@@ -150,26 +150,27 @@ onBack = onBack) {
         trendDayGroups(entries, TrendRecordPreviewLimit, zone)
     }
 
-    LunoPage(title = metric.name,
-onBack = onBack,
-bottomBar = { hazeState ->
-    LunoActionBar(hazeState) {
-        // 次要操作：编辑指标；主操作：记一笔（最右，拇指热区）。
-        LunoActionBarItem(
-            onClick = { onEditMetric(metric.id) },
-            icon = Icons.Default.Edit,
-            contentDescription = stringResource(R.string.trend_edit_title),
-        )
-        LunoActionBarItem(
-            onClick = { showRecord = true },
-            icon = Icons.Default.Add,
-            contentDescription = stringResource(R.string.trend_record_add),
-            containerColor = baseColor,
-            contentColor = if (baseColor.luminance() > 0.5f) Color.Black else Color.White,
-        )
-    }
-},
-sheets = {
+    LunoPage(
+        title = metric.name,
+        onBack = onBack,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                // 次要操作：编辑指标；主操作：记一笔（最右，拇指热区）。
+                LunoActionBarItem(
+                    onClick = { onEditMetric(metric.id) },
+                    icon = Icons.Default.Edit,
+                    contentDescription = stringResource(R.string.trend_edit_title),
+                )
+                LunoActionBarItem(
+                    onClick = { showRecord = true },
+                    icon = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.trend_record_add),
+                    containerColor = baseColor,
+                    contentColor = if (baseColor.luminance() > 0.5f) Color.Black else Color.White,
+                )
+            }
+        },
+        sheets = {
             if (showRecord) {
                 TrendRecordSheet(
                     metric = metric,
@@ -193,84 +194,83 @@ sheets = {
                     onDelete = { scope.launch { TrendCenter.deleteEntry(metric.id, entry.id) } },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        item(key = "trend_summary") {
-            TrendSummary(
-                metric = metric,
-                stats = slotStats,
-                formulaValue = formulaValue,
-                latestEntry = latestEntry,
-            )
-        }
-        item(key = "trend_chart") {
-            TrendChartGroup(
-                metric = metric,
-                series = series,
-                labels = slotLabels,
-                range = range,
-                dark = dark,
-            )
-        }
-        stickyHeader(key = "trend_records_header") {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface),
-            ) {
-                LunoSectionTitle(stringResource(R.string.trend_detail_records))
-            }
-        }
-        if (entries.isEmpty()) {
-            item(key = "trend_records_empty") {
-                LunoGroup {
-                    LunoGroupItem(shape = segmentedShape(0, 1)) {
-                        Text(
-                            text = stringResource(R.string.trend_detail_no_entries),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = PageGutter, vertical = 12.dp),
-                        )
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "trend_summary") {
+                    TrendSummary(
+                        metric = metric,
+                        stats = slotStats,
+                        formulaValue = formulaValue,
+                        latestEntry = latestEntry,
+                    )
+                }
+                item(key = "trend_chart") {
+                    TrendChartGroup(
+                        metric = metric,
+                        series = series,
+                        labels = slotLabels,
+                        range = range,
+                        dark = dark,
+                    )
+                }
+                stickyHeader(key = "trend_records_header") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface),
+                    ) {
+                        LunoSectionTitle(stringResource(R.string.trend_detail_records))
                     }
                 }
-            }
-        } else {
-            dayGroups.forEach { group ->
-                item(key = "trend-day-${group.day}") {
-                    LunoGroup(title = trendDayTitle(group.day, today)) {
-                        // 组内按时间倒序：最新一条在最近的位置。
-                        val ordered = group.entries.asReversed()
-                        ordered.forEachIndexed { index, entry ->
-                            LunoSettingsRow(
-                                title = trendEntryTitle(entry, metric, slotLabels),
-                                subtitle = trendEntryTime(entry.atMillis, zone),
-                                shape = segmentedShape(index, ordered.size),
-                                onClick = { editingEntryId = entry.id },
+                if (entries.isEmpty()) {
+                    item(key = "trend_records_empty") {
+                        LunoGroup {
+                            LunoGroupItem(shape = segmentedShape(0, 1)) {
+                                Text(
+                                    text = stringResource(R.string.trend_detail_no_entries),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = PageGutter, vertical = 12.dp),
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    dayGroups.forEach { group ->
+                        item(key = "trend-day-${group.day}") {
+                            LunoGroup(title = trendDayTitle(group.day, today)) {
+                                // 组内按时间倒序：最新一条在最近的位置。
+                                val ordered = group.entries.asReversed()
+                                ordered.forEachIndexed { index, entry ->
+                                    LunoSettingsRow(
+                                        title = trendEntryTitle(entry, metric, slotLabels),
+                                        subtitle = trendEntryTime(entry.atMillis, zone),
+                                        shape = segmentedShape(index, ordered.size),
+                                        onClick = { editingEntryId = entry.id },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (entries.size > TrendRecordPreviewLimit) {
+                        item(key = "trend_records_truncated") {
+                            Text(
+                                text = stringResource(
+                                    R.string.trend_detail_records_truncated,
+                                    TrendRecordPreviewLimit,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = PageGutter, vertical = 8.dp),
                             )
                         }
                     }
                 }
             }
-            if (entries.size > TrendRecordPreviewLimit) {
-                item(key = "trend_records_truncated") {
-                    Text(
-                        text = stringResource(
-                            R.string.trend_detail_records_truncated,
-                            TrendRecordPreviewLimit,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = PageGutter, vertical = 8.dp),
-                    )
-                }
-            }
-        }
-
         }
     }
-}
 }
 
 /**
@@ -384,6 +384,7 @@ private fun TrendDeltaChip(
 ) {
     val text = when {
         value == null -> "—"
+
         reached == true -> stringResource(
             R.string.trend_summary_reached,
             formatTrendDelta(value, metric.safeDecimals) + metric.unit,
@@ -524,10 +525,9 @@ private fun trendEntryTitle(
 }
 
 /** 记录行副标题：只给时刻（日期已经在组头上），并按系统区域格式化。 */
-private fun trendEntryTime(atMillis: Long, zone: ZoneId): String =
-    Instant.ofEpochMilli(atMillis)
-        .atZone(zone)
-        .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
+private fun trendEntryTime(atMillis: Long, zone: ZoneId): String = Instant.ofEpochMilli(atMillis)
+    .atZone(zone)
+    .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
 
 @Composable
 private fun trendMomentLabel(atMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String {

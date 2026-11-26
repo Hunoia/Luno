@@ -1,9 +1,9 @@
 package hunoia.luno.quickaccess.launch
 
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.shizuku.ShizukuManager
 import java.util.Locale
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * MIUI/HyperOS freeform 合成缩放系数（可见尺寸 / WindowManager 帧尺寸）。
@@ -28,7 +28,6 @@ import java.util.Locale
  * 属性为空 / 非法时忽略。
  */
 internal object FreeformScale {
-
     private const val DEFAULT_PORTRAIT = 1f / 0.7f
     private const val DEFAULT_LANDSCAPE = 1f / 0.56f
 
@@ -48,8 +47,7 @@ internal object FreeformScale {
         return default(landscape)
     }
 
-    fun cached(landscape: Boolean): Float? =
-        if (landscape) landscapeScale else portraitScale
+    fun cached(landscape: Boolean): Float? = if (landscape) landscapeScale else portraitScale
 
     /**
      * 从系统读取当前 freeform 缩放系数并写入缓存。返回读到的值（读不到为 null）。
@@ -57,18 +55,24 @@ internal object FreeformScale {
      * [expectedPackage] 是刚打开的应用；优先取它的窗口，找不到再退回任意
      * 处于 freeform 区间比例的窗口（同一时刻通常只有一个小窗）。
      */
-    suspend fun learn(landscape: Boolean, expectedPackage: String?): Float? {
+    suspend fun learn(
+        landscape: Boolean,
+        expectedPackage: String?,
+    ): Float? {
         if (!ShizukuManager.currentStatus().isReady) return null
-        val output = runCatching {
-            ShizukuManager.executeShell(
-                "dumpsys window windows | grep '^  Display #'",
-                maxChars = 64_000,
-            ).stdout
-        }.getOrNull().orEmpty()
-        val scale = parse(output, expectedPackage) ?: run {
-            Log.i(LOG_TAG, "freeformScale not-found landscape=$landscape pkg=$expectedPackage")
-            return null
-        }
+        val output =
+            runCatching {
+                ShizukuManager
+                    .executeShell(
+                        "dumpsys window windows | grep '^  Display #'",
+                        maxChars = 64_000,
+                    ).stdout
+            }.getOrNull().orEmpty()
+        val scale =
+            parse(output, expectedPackage) ?: run {
+                Log.i(LOG_TAG, "freeformScale not-found landscape=$landscape pkg=$expectedPackage")
+                return null
+            }
         if (landscape) landscapeScale = scale else portraitScale = scale
         Log.i(
             LOG_TAG,
@@ -78,18 +82,25 @@ internal object FreeformScale {
     }
 
     /** 解析 `Display #` 行里的窗口 transform。包名优先，其次任意合法值。 */
-    internal fun parse(output: String, expectedPackage: String?): Float? {
-        val entries = WINDOW_REGEX.findAll(output).mapNotNull { match ->
-            val pkg = match.groupValues[1]
-            // 竖屏是 [sx,0][0,sy]，横屏是旋转矩阵 [0,sy][-sx,0]；
-            // 取前四项的最大绝对值，横竖屏都能拿到同一个缩放系数。
-            val sx = listOf(2, 3, 4, 5)
-                .mapNotNull { match.groupValues[it].toFloatOrNull() }
-                .maxOfOrNull { kotlin.math.abs(it) }
-                ?: return@mapNotNull null
-            if (sx < MIN_VALID || sx > MAX_VALID) return@mapNotNull null
-            pkg to sx
-        }.toList()
+    internal fun parse(
+        output: String,
+        expectedPackage: String?,
+    ): Float? {
+        val entries =
+            WINDOW_REGEX
+                .findAll(output)
+                .mapNotNull { match ->
+                    val pkg = match.groupValues[1]
+                    // 竖屏是 [sx,0][0,sy]，横屏是旋转矩阵 [0,sy][-sx,0]；
+                    // 取前四项的最大绝对值，横竖屏都能拿到同一个缩放系数。
+                    val sx =
+                        listOf(2, 3, 4, 5)
+                            .mapNotNull { match.groupValues[it].toFloatOrNull() }
+                            .maxOfOrNull { kotlin.math.abs(it) }
+                            ?: return@mapNotNull null
+                    if (sx < MIN_VALID || sx > MAX_VALID) return@mapNotNull null
+                    pkg to sx
+                }.toList()
         if (entries.isEmpty()) return null
         if (!expectedPackage.isNullOrBlank()) {
             entries.firstOrNull { it.first == expectedPackage }?.let { return it.second }
@@ -98,17 +109,17 @@ internal object FreeformScale {
     }
 
     private fun override(landscape: Boolean): Float? {
-        val key = if (landscape) {
-            "debug.luno.freeform_scale_landscape"
-        } else {
-            "debug.luno.freeform_scale_portrait"
-        }
+        val key =
+            if (landscape) {
+                "debug.luno.freeform_scale_landscape"
+            } else {
+                "debug.luno.freeform_scale_portrait"
+            }
         val value = systemProperty(key)?.toFloatOrNull() ?: return null
         return value.takeIf { it >= MIN_VALID && it <= MAX_VALID }
     }
 
-    private fun default(landscape: Boolean): Float =
-        if (landscape) DEFAULT_LANDSCAPE else DEFAULT_PORTRAIT
+    private fun default(landscape: Boolean): Float = if (landscape) DEFAULT_LANDSCAPE else DEFAULT_PORTRAIT
 
     private fun systemProperty(key: String): String? = runCatching {
         val clazz = Class.forName("android.os.SystemProperties")
@@ -125,9 +136,10 @@ internal object FreeformScale {
      * `frame` 里可能有负号；横屏时 transform 是旋转矩阵，缩放值不在第一项，因此
      * 捕获矩阵前四项（m00/m01/m10/m11）再取绝对值最大者。
      */
-    private val WINDOW_REGEX = Regex(
-        """\S+ ([\w.]+)/[\w.$]+, frame=\[Rect\([^)]*\)\], touchableRegion=\S+, """ +
-            """scaleFactor=[^,]+, transform=Matrix\{\[([-\d.]+),\s*([-\d.]+),\s*[-\d.]+\]""" +
-            """\[([-\d.]+),\s*([-\d.]+),""",
-    )
+    private val WINDOW_REGEX =
+        Regex(
+            """\S+ ([\w.]+)/[\w.$]+, frame=\[Rect\([^)]*\)\], touchableRegion=\S+, """ +
+                """scaleFactor=[^,]+, transform=Matrix\{\[([-\d.]+),\s*([-\d.]+),\s*[-\d.]+\]""" +
+                """\[([-\d.]+),\s*([-\d.]+),""",
+        )
 }

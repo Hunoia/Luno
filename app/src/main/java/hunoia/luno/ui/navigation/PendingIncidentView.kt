@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
  * Activity 收到后写入这里，导航图消费一次跳运行日志页，日志页再消费一次展开故障记录。
  */
 object PendingIncidentView {
-
     private val _requested = MutableStateFlow(false)
     val requested: StateFlow<Boolean> = _requested.asStateFlow()
 

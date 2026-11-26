@@ -31,10 +31,10 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.LocalMotionProfile
 import hunoia.luno.ui.theme.MotionProfile
 import hunoia.luno.ui.theme.MotionSpec
+import hunoia.luno.ui.theme.PanelAppearScale
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.floatingSpec
 import hunoia.luno.ui.theme.overlaySpec
-import hunoia.luno.ui.theme.PanelAppearScale
 import hunoia.luno.ui.theme.panelSpec
 import hunoia.luno.ui.theme.tween
 

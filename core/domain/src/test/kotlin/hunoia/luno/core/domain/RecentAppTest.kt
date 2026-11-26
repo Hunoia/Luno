@@ -5,7 +5,6 @@ import org.junit.Test
 
 /** 最近应用条目：黑名单键在主用户与分身之间必须可区分，且兼容旧的裸包名配置。 */
 class RecentAppTest {
-
     @Test
     fun `main user key stays a bare package name`() {
         assertEquals("com.tencent.mm", RecentApp("com.tencent.mm").blockKey)

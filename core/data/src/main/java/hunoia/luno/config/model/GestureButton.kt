@@ -1,21 +1,20 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.core.AppContext
 import hunoia.luno.core.data.R
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.core.AppContext
 import kotlinx.serialization.Serializable
 import java.util.UUID
 import kotlin.random.Random
 
-private fun randomColor(): Int =
-    (0xFF shl 24) or
-        (Random.nextInt(256) shl 16) or
-        (Random.nextInt(256) shl 8) or
-        Random.nextInt(256)
+private fun randomColor(): Int = (0xFF shl 24) or
+    (Random.nextInt(256) shl 16) or
+    (Random.nextInt(256) shl 8) or
+    Random.nextInt(256)
 
 @Serializable
 @Keep
@@ -30,6 +29,7 @@ object GestureButtonDefaults {
     const val ID_DEFAULT = "1"
     const val Enabled = true
     val Bounds = GestureButtonBounds(y = 0.50529f, height = 0.30311f)
+
     /**
      * 默认四扇区（起点 45°，顺序 [Up, Left, Down, Right]）下的默认动作：
      * 槽 0 = 上、槽 1 = 左、槽 2 = 下、槽 3 = 右。
@@ -39,7 +39,7 @@ object GestureButtonDefaults {
             3 to StoredAction.of("accessibility.back"),
             0 to StoredAction.of("accessibility.recents"),
             2 to StoredAction.of("accessibility.notificationPanel"),
-        )
+        ),
     )
     val LongSlideActions = DirectionActions()
     val SlideHoldActions = DirectionActions(
@@ -51,7 +51,7 @@ object GestureButtonDefaults {
         ),
     )
     val LongSlideHoldActions = DirectionActions(
-        mapOf(3 to StoredAction.of("internal.quickSearch"))
+        mapOf(3 to StoredAction.of("internal.quickSearch")),
     )
     const val Color = 0
     const val MirrorHorizontal = true
@@ -61,6 +61,7 @@ object GestureButtonDefaults {
     const val DoubleTapTriggerDelayMs = 300L
     const val SlideHoldTriggerDelayMs = 120L
     const val LongSlideHoldTriggerDelayMs = 120L
+
     /** false = 停留到点即触发（现状）；true = 到点只就绪，抬手才触发。 */
     const val HoldFireOnRelease = false
     const val SlideVibrate = false
@@ -134,7 +135,6 @@ data class GestureButton(
                 color = colorInt,
             )
         }
-
     }
 
     val isDefault: Boolean = id == ID_DEFAULT
@@ -150,6 +150,8 @@ fun GestureButton.resolveDisplayName(): String {
  * 空名触钮（历史默认钮）在读路径补实名「触钮」：存量数据不改写，
  * 界面统一读 `name`，兜底不再各处分叉；不带数字，不会与自动命名的「触钮 N」撞名。
  */
-internal fun GestureButton.withResolvedName(): GestureButton =
-    if (name.isNotEmpty()) this
-    else copy(name = AppContext.get().getString(R.string.gesture_button))
+internal fun GestureButton.withResolvedName(): GestureButton = if (name.isNotEmpty()) {
+    this
+} else {
+    copy(name = AppContext.get().getString(R.string.gesture_button))
+}

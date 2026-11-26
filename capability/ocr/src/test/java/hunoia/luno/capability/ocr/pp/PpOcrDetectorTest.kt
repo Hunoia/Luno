@@ -12,7 +12,6 @@ import org.junit.Test
  * 表现成“未识别到可复制内容”。
  */
 class PpOcrDetectorTest {
-
     private fun map(fill: Float = 0f) = FloatArray(PpOcrDetector.SIZE * PpOcrDetector.SIZE) { fill }
 
     /** 一条横排文字带：100..109 行、60..359 列。 */

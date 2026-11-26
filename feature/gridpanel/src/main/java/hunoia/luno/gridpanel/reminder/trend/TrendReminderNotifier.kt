@@ -8,11 +8,11 @@ import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import hunoia.luno.gridpanel.R
 import hunoia.luno.config.model.TREND_REMINDER_CHANNEL_ID
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.TrendExtras
 
 /**

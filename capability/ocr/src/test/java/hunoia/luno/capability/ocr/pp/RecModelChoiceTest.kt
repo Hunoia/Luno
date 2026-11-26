@@ -9,12 +9,14 @@ import org.junit.Test
  * 纯函数，不依赖 Android。
  */
 class RecModelChoiceTest {
-
     private val h = PpOcrRecognizer.H
     private val all = listOf(320, 640, 960)
 
-    private fun pick(width: Int, height: Int = h, widths: List<Int> = all) =
-        RecModelChoice.pick(width, height, h, widths)
+    private fun pick(
+        width: Int,
+        height: Int = h,
+        widths: List<Int> = all,
+    ) = RecModelChoice.pick(width, height, h, widths)
 
     @Test
     fun `短行用 320`() {

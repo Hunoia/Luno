@@ -14,16 +14,19 @@ import org.junit.Test
  * 只用纯 JVM 类型（BitMatrix/IntArray），不依赖 android.graphics.Bitmap。
  */
 class ZxingQrEngineTest {
-
     /** 生成二维码的 ARGB 像素数组（纯白背景黑模块）。 */
-    private fun qrPixels(text: String, size: Int = 320): IntArray {
-        val matrix: BitMatrix = MultiFormatWriter().encode(
-            text,
-            BarcodeFormat.QR_CODE,
-            size,
-            size,
-            mapOf(EncodeHintType.MARGIN to 1),
-        )
+    private fun qrPixels(
+        text: String,
+        size: Int = 320,
+    ): IntArray {
+        val matrix: BitMatrix =
+            MultiFormatWriter().encode(
+                text,
+                BarcodeFormat.QR_CODE,
+                size,
+                size,
+                mapOf(EncodeHintType.MARGIN to 1),
+            )
         val pixels = IntArray(size * size)
         for (x in 0 until size) {
             for (y in 0 until size) {

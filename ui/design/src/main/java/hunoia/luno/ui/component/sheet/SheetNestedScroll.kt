@@ -50,9 +50,7 @@ private class SheetNestedScrollConnection(
     private val isAtTop: () -> Boolean,
 ) : NestedScrollConnection {
 
-    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        return Offset.Zero
-    }
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset = Offset.Zero
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
         if (isAtTop()) return Velocity.Zero
@@ -68,7 +66,5 @@ private class SheetNestedScrollConnection(
         return Offset(x = 0f, y = available.y)
     }
 
-    override suspend fun onPreFling(available: Velocity): Velocity {
-        return Velocity.Zero
-    }
+    override suspend fun onPreFling(available: Velocity): Velocity = Velocity.Zero
 }

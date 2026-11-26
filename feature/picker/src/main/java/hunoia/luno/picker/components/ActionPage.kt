@@ -1,20 +1,21 @@
 package hunoia.luno.picker
+
+import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
-import android.appwidget.AppWidgetProviderInfo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,60 +60,74 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.picker.R
+import dev.chrisbanes.haze.HazeState
 import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.definitions.ActionGroupSpec
 import hunoia.luno.action.definitions.ActionVariant
+import hunoia.luno.actions.library.actionLibraryParamSummary
+import hunoia.luno.actions.library.displayNameRes
+import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.bridge.system.gotoAppDetailSettings
+import hunoia.luno.config.model.ActionPanel
+import hunoia.luno.config.model.GridPanel
+import hunoia.luno.config.model.SubGesture
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gridpanel.internal.InternalWidgetDefs
 import hunoia.luno.gridpanel.widget.WidgetProviderGroup
 import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.searchBy
-import hunoia.luno.config.model.ActionPanel
-import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.SubGesture
-import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.launcher.LauncherInfo
-import hunoia.luno.bridge.system.gotoAppDetailSettings
-import hunoia.luno.quickaccess.query.AppDrawerSections
-import hunoia.luno.quickaccess.query.SearchText
-import hunoia.luno.quickaccess.query.warmSearchIndex
+import hunoia.luno.picker.R
 import hunoia.luno.picker.UiState.SelectedRecord
 import hunoia.luno.picker.components.ActionRowSettingsSheet
 import hunoia.luno.picker.components.RowSettingsActionTypeIds
 import hunoia.luno.picker.components.rowSettingsHasSettings
 import hunoia.luno.picker.components.rowSettingsSubtitle
-import hunoia.luno.actions.library.actionLibraryParamSummary
-import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.actions.library.displayNameRes
+import hunoia.luno.quickaccess.query.AppDrawerSections
+import hunoia.luno.quickaccess.query.SearchText
+import hunoia.luno.quickaccess.query.warmSearchIndex
+import hunoia.luno.ui.component.IndexBarEntry
+import hunoia.luno.ui.component.LetterDial
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.actionIcon
-import hunoia.luno.ui.theme.*
-import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.row.GroupItemCorners
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.GroupItemCorners
+import hunoia.luno.ui.component.row.LunoSectionTitle
+import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.groupItemSpacing
 import hunoia.luno.ui.component.row.segmentedShape
-import hunoia.luno.ui.component.row.selectedSegmentedShape
 import hunoia.luno.ui.component.row.selectedSegmentedCorners
-import hunoia.luno.ui.component.row.LunoSectionTitle
-import hunoia.luno.ui.component.IndexBarEntry
-import hunoia.luno.ui.component.LetterDial
-import dev.chrisbanes.haze.HazeState
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.row.selectedSegmentedShape
+import hunoia.luno.ui.theme.BottomBarPadding
+import hunoia.luno.ui.theme.ConnectionRadius
+import hunoia.luno.ui.theme.ContainerRadius
+import hunoia.luno.ui.theme.ContentBottom
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.MotionPageEnter
+import hunoia.luno.ui.theme.MotionPageExit
+import hunoia.luno.ui.theme.MotionSubtle
+import hunoia.luno.ui.theme.MotionSwapOut
+import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.appHazeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
 /** 动作库与规则合成一颗 chip：两者都是「已保存的动作来源」，分屏会多一层切换。 */
 private const val TYPE_LIBRARY_AND_RULE = "action_library"
+
 /** 应用与快捷方式合成一颗 chip：两者都是「从别的 app 取入口」，合并后底栏少一格。 */
 const val TYPE_APP = "app"
+
 /** 旧版本单独保存的快捷方式筛选值，恢复时并到合并后的 chip。 */
 const val TYPE_SHORTCUT_LEGACY = "shortcut"
 private const val TYPE_WIDGET = "widget"
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ActionPage(
@@ -158,6 +173,7 @@ internal fun ActionPage(
     val normalizedType = if (selectedType == TYPE_SHORTCUT_LEGACY) TYPE_APP else selectedType
     // 应用区按字母分节，每个应用行各自可展开；不再有顶层「应用 / 快捷方式」两个折叠组。
     var settingsAction by remember { mutableStateOf<StoredAction?>(null) }
+
     /**
      * 当前展开的行：预设变体组与应用的快捷方式行**全局互斥**，同一时间最多展开一个。
      * 值带前缀（`g:` 组 / `a:` 应用），两类 key 来源不同也不会撞。
@@ -196,8 +212,7 @@ internal fun ActionPage(
     }
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
-    fun chipIndexOf(type: String?): Int =
-        typeChips.indexOfFirst { it.key == type }.coerceAtLeast(0)
+    fun chipIndexOf(type: String?): Int = typeChips.indexOfFirst { it.key == type }.coerceAtLeast(0)
     Box(modifier = modifier.fillMaxSize()) {
         // 方向感知的类型切换动画（同主页 tab）：序号变大向左滑入，反之向右。
         AnimatedContent(
@@ -255,9 +270,13 @@ internal fun ActionPage(
                 when {
                     // 小部件这一屏不列动作：小部件不是 StoredAction，混进来会让选中类型不可证伪。
                     type == TYPE_WIDGET -> emptyList()
+
                     type != null && query.isBlank() -> emptyList()
+
                     type == TYPE_LIBRARY_AND_RULE -> emptyList()
+
                     query.isBlank() -> actions
+
                     // 搜索按具体预设展开：搜「Wi-Fi」「媒体音量增加」也能命中组内子行。
                     // 匹配语义与快速搜索统一（拼音首字母 / 全拼 / 模糊音）。
                     else -> searchableActions.filter { action ->
@@ -314,7 +333,9 @@ internal fun ActionPage(
                 } else if (type == TYPE_LIBRARY_AND_RULE || query.isNotBlank()) {
                     when {
                         query.isBlank() -> actionLibraryEntries
+
                         searchText == null -> emptyList()
+
                         else -> actionLibraryEntries.filter { entry ->
                             searchText.matches(
                                 entry.name,
@@ -346,13 +367,18 @@ internal fun ActionPage(
             val filteredAppEntries = remember(appShortcutEntries, query, type) {
                 when {
                     type == TYPE_WIDGET -> emptyList()
+
                     type == TYPE_APP || query.isNotBlank() -> when {
                         query.isBlank() -> appShortcutEntries
+
                         searchText == null -> emptyList()
-                        else -> appShortcutEntries
-                            .filter { it.matchesSearch(searchText) }
-                            .map { it.filterChildren(searchText) }
+
+                        else ->
+                            appShortcutEntries
+                                .filter { it.matchesSearch(searchText) }
+                                .map { it.filterChildren(searchText) }
                     }
+
                     else -> emptyList()
                 }
             }
@@ -383,13 +409,17 @@ internal fun ActionPage(
             val filteredInternalWidgets = remember(type, query, showWidgetChip, internalWidgetLabels) {
                 when {
                     !showWidgetChip -> emptyList()
+
                     type == TYPE_WIDGET || query.isNotBlank() -> when {
                         query.isBlank() -> InternalWidgetDefs
+
                         searchText == null -> emptyList()
+
                         else -> InternalWidgetDefs.filter { def ->
                             searchText.matches(internalWidgetLabels[def.id].orEmpty())
                         }
                     }
+
                     else -> emptyList()
                 }
             }
@@ -473,160 +503,192 @@ internal fun ActionPage(
             Box(Modifier.fillMaxSize()) {
                 val bottomInset = with(density) { bottomBarHeightPx.toDp() }
                 Box(Modifier.fillMaxSize()) {
-                key(query.isBlank()) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
-                        end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
-                        top = contentPadding.calculateTopPadding(),
-                        // 底栏悬浮在列表之上：尾部留出「底栏实测高 + 页底留白」，否则最后几行永远
-                        // 滚不到玻璃上方；底栏高度含导航栏/IME inset，键盘弹起时这里自动跟着让位。
-                        bottom = bottomInset + ContentBottom,
-                    ),
-                    // 组与组之间用 ListSpacing；组内分段圆角仍由 LunoGroup 的 contentSpacing 管。
-                    verticalArrangement = Arrangement.spacedBy(ListSpacing),
-                ) {
-                    // 缺「应用列表」权限时，应用 / 快捷方式清单恒为空且无异常可捕获：
-                    // 只要这一屏本应列出它们（全部 / 应用 chip / 搜索），就必须给出授权去向，
-                    // 否则看起来就是「没有应用」。动作库不受影响，仍正常展示。
-                    val appsPermissionRequired = !permissionState.isGranted &&
-                        (type == null || type == TYPE_APP || query.isNotBlank())
-                    val hasAnyContent = appsPermissionRequired ||
-                        grouped.isNotEmpty() || appSections.isNotEmpty() || filteredLibraryEntries.isNotEmpty() ||
-                        filteredWidgets.isNotEmpty() || filteredInternalWidgets.isNotEmpty()
-                    if ((query.isNotEmpty() || type != null) && !hasAnyContent) {
-                        item {
-                            EmptyState(
-                                message = stringResource(
-                                    if (type == TYPE_WIDGET) R.string.grid_panel_no_widgets
-                                    else hunoia.luno.design.R.string.no_matching_results
-                                )
-                            )
-                        }
-                    } else {
-                        if (appsPermissionRequired) {
-                            item(key = "apps_permission") {
-                                EmptyState(
-                                    icon = Icons.Outlined.Lock,
-                                    message = stringResource(R.string.apps_permission_required),
-                                    action = {
-                                        PressTextButton(
-                                            onClick = {
-                                                // 系统对话框才是正路；只有在被永久拒绝、再申请
-                                                // 也不会弹框时才退回应用详情页。
-                                                if (permissionState.deniedForever) {
-                                                    context.gotoAppDetailSettings()
-                                                } else {
-                                                    permissionState.launchPermissionRequest()
-                                                }
+                    key(query.isBlank()) {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = contentPadding.calculateStartPadding(LocalLayoutDirection.current),
+                                end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
+                                top = contentPadding.calculateTopPadding(),
+                                // 底栏悬浮在列表之上：尾部留出「底栏实测高 + 页底留白」，否则最后几行永远
+                                // 滚不到玻璃上方；底栏高度含导航栏/IME inset，键盘弹起时这里自动跟着让位。
+                                bottom = bottomInset + ContentBottom,
+                            ),
+                            // 组与组之间用 ListSpacing；组内分段圆角仍由 LunoGroup 的 contentSpacing 管。
+                            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                        ) {
+                            // 缺「应用列表」权限时，应用 / 快捷方式清单恒为空且无异常可捕获：
+                            // 只要这一屏本应列出它们（全部 / 应用 chip / 搜索），就必须给出授权去向，
+                            // 否则看起来就是「没有应用」。动作库不受影响，仍正常展示。
+                            val appsPermissionRequired = !permissionState.isGranted &&
+                                (type == null || type == TYPE_APP || query.isNotBlank())
+                            val hasAnyContent = appsPermissionRequired ||
+                                grouped.isNotEmpty() || appSections.isNotEmpty() || filteredLibraryEntries.isNotEmpty() ||
+                                filteredWidgets.isNotEmpty() || filteredInternalWidgets.isNotEmpty()
+                            if ((query.isNotEmpty() || type != null) && !hasAnyContent) {
+                                item {
+                                    EmptyState(
+                                        message = stringResource(
+                                            if (type == TYPE_WIDGET) {
+                                                R.string.grid_panel_no_widgets
+                                            } else {
+                                                hunoia.luno.design.R.string.no_matching_results
                                             },
-                                        ) {
-                                            Text(
-                                                stringResource(
-                                                    if (permissionState.deniedForever) R.string.apps_permission_settings
-                                                    else R.string.request_get_apps_permission,
-                                                ),
-                                            )
-                                        }
-                                    },
-                                )
-                            }
-                        }
-                        if (grouped.isNotEmpty()) {
-                            grouped.forEach { (category, categoryActions) ->
-                                if (category != ActionCategory.NONE) {
-                                    stickyHeader(key = "cat_${category.name}") {
-                                        LunoSectionTitle(stringResource(id = category.displayNameRes))
-                                    }
+                                        ),
+                                    )
                                 }
-                                item(key = "cat_body_${category.name}") {
-                                    LunoGroup {
-                                        if (query.isNotBlank()) {
-                                            val flags = categoryActions.map { selectedRecord.isSelected(it) }
-                                            categoryActions.forEachIndexed { index, item ->
-                                                PickerActionRow(
-                                                    item = item,
-                                                    shape = selectedSegmentedShape(index, categoryActions.size, flags),
-                                                    selected = selectedRecord.isSelected(item),
-                                                    context = context,
-                                                    subGestures = subGestures,
-                                                    actionLibraryEntries = actionLibraryEntries,
-                                                    actionPanels = actionPanels,
-                                                    gridPanels = gridPanels,
-                                                    onSelect = { onSelect(item) },
-                                                    onGear = { settingsAction = item },
-                                                )
-                                            }
-                                        } else {
-                                            val nodes = pickerNodes[category].orEmpty()
-                                            // 分类内累计行号：大卡分割线靠 shape 自带的位置判断上方是否还有行。
-                                            var rowIndex = 0
-                                            nodes.filterIsInstance<PickerNode.Group>().forEach { node ->
-                                                val expanded = expandedKey == "g:${node.group.key}"
-                                                val childFlags = node.children.map { selectedRecord.isSelected(it) }
-                                                // 组行与子项共用同一分段块：行数 = 1（组行）+ 展开后的子项数。
-                                                val rowCount = if (expanded) node.children.size + 1 else 1
-                                                val blockFlags = listOf(childFlags.any { it }) + childFlags
-                                                val selectedChild = node.children.firstOrNull { selectedRecord.isSelected(it) }
-                                                val groupRowIndex = rowIndex
-                                                // 展开时底边缝合，收起时回到容器角：动画插值，不做形状硬切。
-                                                val bottomRadius by animateDpAsState(
-                                                    targetValue = if (expanded) ConnectionRadius else ContainerRadius,
-                                                    animationSpec = tween(MotionSubtle),
-                                                    label = "pickerGroupBottomRadius",
-                                                )
-                                                PickerGroupRow(
-                                                    title = stringResource(node.group.labelRes),
-                                                    icon = actionIcon(selectedChild ?: node.children.first()),
-                                                    subtitle = if (selectedChild != null) {
-                                                        stringResource(
-                                                            R.string.action_group_selected,
-                                                            context.actionTextWithSubGesture(
-                                                                selectedChild,
-                                                                subGestures,
-                                                                actionLibraryEntries,
-                                                                actionPanels,
-                                                                gridPanels,
-                                                                emptyIfNone = false,
-                                                            ),
-                                                        )
-                                                    } else {
-                                                        stringResource(R.string.action_group_item_count, node.children.size)
-                                                    },
-                                                    expanded = expanded,
-                                                    shape = GroupItemCorners(
-                                                        topStart = ContainerRadius,
-                                                        topEnd = ContainerRadius,
-                                                        bottomStart = bottomRadius,
-                                                        bottomEnd = bottomRadius,
-                                                    ).shape(index = groupRowIndex),
-                                                    onToggle = {
-                                                        expandedKey = if (expanded) {
-                                                            ""
+                            } else {
+                                if (appsPermissionRequired) {
+                                    item(key = "apps_permission") {
+                                        EmptyState(
+                                            icon = Icons.Outlined.Lock,
+                                            message = stringResource(R.string.apps_permission_required),
+                                            action = {
+                                                PressTextButton(
+                                                    onClick = {
+                                                        // 系统对话框才是正路；只有在被永久拒绝、再申请
+                                                        // 也不会弹框时才退回应用详情页。
+                                                        if (permissionState.deniedForever) {
+                                                            context.gotoAppDetailSettings()
                                                         } else {
-                                                            "g:${node.group.key}"
+                                                            permissionState.launchPermissionRequest()
                                                         }
                                                     },
-                                                )
-                                                AnimatedVisibility(
-                                                    visible = expanded,
-                                                    enter = expandVertically() + fadeIn(),
-                                                    exit = shrinkVertically() + fadeOut(),
                                                 ) {
-                                                    Column(
-                                                        verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
-                                                    ) {
-                                                        node.children.forEachIndexed { index, item ->
+                                                    Text(
+                                                        stringResource(
+                                                            if (permissionState.deniedForever) {
+                                                                R.string.apps_permission_settings
+                                                            } else {
+                                                                R.string.request_get_apps_permission
+                                                            },
+                                                        ),
+                                                    )
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                                if (grouped.isNotEmpty()) {
+                                    grouped.forEach { (category, categoryActions) ->
+                                        if (category != ActionCategory.NONE) {
+                                            stickyHeader(key = "cat_${category.name}") {
+                                                LunoSectionTitle(stringResource(id = category.displayNameRes))
+                                            }
+                                        }
+                                        item(key = "cat_body_${category.name}") {
+                                            LunoGroup {
+                                                if (query.isNotBlank()) {
+                                                    val flags = categoryActions.map { selectedRecord.isSelected(it) }
+                                                    categoryActions.forEachIndexed { index, item ->
+                                                        PickerActionRow(
+                                                            item = item,
+                                                            shape = selectedSegmentedShape(index, categoryActions.size, flags),
+                                                            selected = selectedRecord.isSelected(item),
+                                                            context = context,
+                                                            subGestures = subGestures,
+                                                            actionLibraryEntries = actionLibraryEntries,
+                                                            actionPanels = actionPanels,
+                                                            gridPanels = gridPanels,
+                                                            onSelect = { onSelect(item) },
+                                                            onGear = { settingsAction = item },
+                                                        )
+                                                    }
+                                                } else {
+                                                    val nodes = pickerNodes[category].orEmpty()
+                                                    // 分类内累计行号：大卡分割线靠 shape 自带的位置判断上方是否还有行。
+                                                    var rowIndex = 0
+                                                    nodes.filterIsInstance<PickerNode.Group>().forEach { node ->
+                                                        val expanded = expandedKey == "g:${node.group.key}"
+                                                        val childFlags = node.children.map { selectedRecord.isSelected(it) }
+                                                        // 组行与子项共用同一分段块：行数 = 1（组行）+ 展开后的子项数。
+                                                        val rowCount = if (expanded) node.children.size + 1 else 1
+                                                        val blockFlags = listOf(childFlags.any { it }) + childFlags
+                                                        val selectedChild = node.children.firstOrNull { selectedRecord.isSelected(it) }
+                                                        val groupRowIndex = rowIndex
+                                                        // 展开时底边缝合，收起时回到容器角：动画插值，不做形状硬切。
+                                                        val bottomRadius by animateDpAsState(
+                                                            targetValue = if (expanded) ConnectionRadius else ContainerRadius,
+                                                            animationSpec = tween(MotionSubtle),
+                                                            label = "pickerGroupBottomRadius",
+                                                        )
+                                                        PickerGroupRow(
+                                                            title = stringResource(node.group.labelRes),
+                                                            icon = actionIcon(selectedChild ?: node.children.first()),
+                                                            subtitle = if (selectedChild != null) {
+                                                                stringResource(
+                                                                    R.string.action_group_selected,
+                                                                    context.actionTextWithSubGesture(
+                                                                        selectedChild,
+                                                                        subGestures,
+                                                                        actionLibraryEntries,
+                                                                        actionPanels,
+                                                                        gridPanels,
+                                                                        emptyIfNone = false,
+                                                                    ),
+                                                                )
+                                                            } else {
+                                                                stringResource(R.string.action_group_item_count, node.children.size)
+                                                            },
+                                                            expanded = expanded,
+                                                            shape = GroupItemCorners(
+                                                                topStart = ContainerRadius,
+                                                                topEnd = ContainerRadius,
+                                                                bottomStart = bottomRadius,
+                                                                bottomEnd = bottomRadius,
+                                                            ).shape(index = groupRowIndex),
+                                                            onToggle = {
+                                                                expandedKey = if (expanded) {
+                                                                    ""
+                                                                } else {
+                                                                    "g:${node.group.key}"
+                                                                }
+                                                            },
+                                                        )
+                                                        AnimatedVisibility(
+                                                            visible = expanded,
+                                                            enter = expandVertically() + fadeIn(),
+                                                            exit = shrinkVertically() + fadeOut(),
+                                                        ) {
+                                                            Column(
+                                                                verticalArrangement = Arrangement.spacedBy(groupItemSpacing()),
+                                                            ) {
+                                                                node.children.forEachIndexed { index, item ->
+                                                                    PickerActionRow(
+                                                                        item = item,
+                                                                        shape = selectedSegmentedCorners(
+                                                                            index = index + 1,
+                                                                            count = rowCount,
+                                                                            flags = blockFlags,
+                                                                            mergedTop = index == 0,
+                                                                        ).shape(index = groupRowIndex + index + 1),
+                                                                        selected = selectedRecord.isSelected(item),
+                                                                        context = context,
+                                                                        subGestures = subGestures,
+                                                                        actionLibraryEntries = actionLibraryEntries,
+                                                                        actionPanels = actionPanels,
+                                                                        gridPanels = gridPanels,
+                                                                        onSelect = { onSelect(item) },
+                                                                        onGear = { settingsAction = item },
+                                                                    )
+                                                                }
+                                                            }
+                                                        }
+                                                        rowIndex += rowCount
+                                                    }
+                                                    val leaves = nodes.filterIsInstance<PickerNode.Leaf>().map { it.action }
+                                                    if (leaves.isNotEmpty()) {
+                                                        val flags = leaves.map { selectedRecord.isSelected(it) }
+                                                        val leavesStart = rowIndex
+                                                        leaves.forEachIndexed { index, item ->
                                                             PickerActionRow(
                                                                 item = item,
                                                                 shape = selectedSegmentedCorners(
-                                                                    index = index + 1,
-                                                                    count = rowCount,
-                                                                    flags = blockFlags,
-                                                                    mergedTop = index == 0,
-                                                                ).shape(index = groupRowIndex + index + 1),
+                                                                    index = index,
+                                                                    count = leaves.size,
+                                                                    flags = flags,
+                                                                ).shape(index = leavesStart + index),
                                                                 selected = selectedRecord.isSelected(item),
                                                                 context = context,
                                                                 subGestures = subGestures,
@@ -639,196 +701,170 @@ internal fun ActionPage(
                                                         }
                                                     }
                                                 }
-                                                rowIndex += rowCount
                                             }
-                                            val leaves = nodes.filterIsInstance<PickerNode.Leaf>().map { it.action }
-                                            if (leaves.isNotEmpty()) {
-                                                val flags = leaves.map { selectedRecord.isSelected(it) }
-                                                val leavesStart = rowIndex
-                                                leaves.forEachIndexed { index, item ->
-                                                    PickerActionRow(
-                                                        item = item,
-                                                        shape = selectedSegmentedCorners(
-                                                            index = index,
-                                                            count = leaves.size,
-                                                            flags = flags,
-                                                        ).shape(index = leavesStart + index),
-                                                        selected = selectedRecord.isSelected(item),
-                                                        context = context,
-                                                        subGestures = subGestures,
-                                                        actionLibraryEntries = actionLibraryEntries,
-                                                        actionPanels = actionPanels,
-                                                        gridPanels = gridPanels,
-                                                        onSelect = { onSelect(item) },
-                                                        onGear = { settingsAction = item },
+                                        }
+                                    }
+                                }
+                                if (groupedLibraryEntries.isNotEmpty()) {
+                                    groupedLibraryEntries.forEach { (category, entries) ->
+                                        stickyHeader(key = "lib_cat_${category.name}") {
+                                            LunoSectionTitle(stringResource(id = category.displayNameRes))
+                                        }
+                                        item(key = "lib_body_${category.name}") {
+                                            LunoGroup {
+                                                val selectionFlags = entries.map { selectedRecord.isSelected(it.toStoredAction()) }
+                                                entries.forEachIndexed { index, entry ->
+                                                    val action = entry.toStoredAction()
+                                                    ActionItem(
+                                                        action = action,
+                                                        actionLabel = entry.name,
+                                                        selected = selectedRecord.isSelected(action),
+                                                        subtitle = actionLibraryParamSummary(entry, context),
+                                                        onSelect = { onSelectLibraryEntry(entry) },
+                                                        shape = selectedSegmentedShape(index, entries.size, selectionFlags),
                                                     )
                                                 }
                                             }
                                         }
                                     }
-                                }
-                            }
-                        }
-                        if (groupedLibraryEntries.isNotEmpty()) {
-                            groupedLibraryEntries.forEach { (category, entries) ->
-                                stickyHeader(key = "lib_cat_${category.name}") {
-                                    LunoSectionTitle(stringResource(id = category.displayNameRes))
-                                }
-                                item(key = "lib_body_${category.name}") {
-                                    LunoGroup {
-                                        val selectionFlags = entries.map { selectedRecord.isSelected(it.toStoredAction()) }
-                                        entries.forEachIndexed { index, entry ->
-                                            val action = entry.toStoredAction()
-                                            ActionItem(
-                                                action = action,
-                                                actionLabel = entry.name,
-                                                selected = selectedRecord.isSelected(action),
-                                                subtitle = actionLibraryParamSummary(entry, context),
-                                                onSelect = { onSelectLibraryEntry(entry) },
-                                                shape = selectedSegmentedShape(index, entries.size, selectionFlags),
-                                            )
-                                        }
+                                } else if (filteredLibraryEntries.isNotEmpty()) {
+                                    stickyHeader(key = "lib_all") {
+                                        LunoSectionTitle(stringResource(hunoia.luno.actions.R.string.action_library))
                                     }
-                                }
-                            }
-                        } else if (filteredLibraryEntries.isNotEmpty()) {
-                            stickyHeader(key = "lib_all") {
-                                LunoSectionTitle(stringResource(hunoia.luno.actions.R.string.action_library))
-                            }
-                            item(key = "lib_body_all") {
-                                LunoGroup {
-                                    val selectionFlags = filteredLibraryEntries.map { selectedRecord.isSelected(it.toStoredAction()) }
-                                    filteredLibraryEntries.forEachIndexed { index, entry ->
-                                        val action = entry.toStoredAction()
-                                        ActionItem(
-                                            action = action,
-                                            actionLabel = entry.name,
-                                            selected = selectedRecord.isSelected(action),
-                                            subtitle = actionLibraryParamSummary(entry, context),
-                                            onSelect = { onSelectLibraryEntry(entry) },
-                                            shape = selectedSegmentedShape(index, filteredLibraryEntries.size, selectionFlags),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        // 部件排在动作/动作库之后、字母应用区之前：全局搜索不会一上来就被部件卡占满。
-                        if (filteredInternalWidgets.isNotEmpty()) {
-                            stickyHeader(key = "widget_internal") {
-                                LunoSectionTitle(stringResource(R.string.grid_panel_internal_widgets))
-                            }
-                            item(key = "widget_internal_row") {
-                                LunoGroup {
-                                    LunoGroupItem(shape = segmentedShape(0, 1)) {
-                                        LazyRow(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                                        ) {
-                                            items(
-                                                items = filteredInternalWidgets,
-                                                key = { def -> "internal_${def.id}" },
-                                            ) { def ->
-                                                InternalWidgetCard(def = def, onSelect = { onSelectInternalWidget(def.id) })
+                                    item(key = "lib_body_all") {
+                                        LunoGroup {
+                                            val selectionFlags = filteredLibraryEntries.map { selectedRecord.isSelected(it.toStoredAction()) }
+                                            filteredLibraryEntries.forEachIndexed { index, entry ->
+                                                val action = entry.toStoredAction()
+                                                ActionItem(
+                                                    action = action,
+                                                    actionLabel = entry.name,
+                                                    selected = selectedRecord.isSelected(action),
+                                                    subtitle = actionLibraryParamSummary(entry, context),
+                                                    onSelect = { onSelectLibraryEntry(entry) },
+                                                    shape = selectedSegmentedShape(index, filteredLibraryEntries.size, selectionFlags),
+                                                )
                                             }
                                         }
                                     }
                                 }
-                            }
-                        }
-                        if (filteredWidgets.isNotEmpty()) {
-                            // 每 app 分区头 + 区内横向滚动的预览卡。
-                            filteredWidgets.forEach { group ->
-                                stickyHeader(key = "widget_${group.appLabel}") {
-                                    WidgetGroupHeaderRow(group)
-                                }
-                                item(key = "widget_row_${group.appLabel}") {
-                                    LunoGroup {
-                                        LunoGroupItem(shape = segmentedShape(0, 1)) {
-                                            LazyRow(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                                            ) {
-                                                items(
-                                                    items = group.providers,
-                                                    key = { info -> "widget_${info.provider?.flattenToString()}_${info.widgetCategory}" },
-                                                ) { info ->
-                                                    WidgetPreviewCard(
-                                                        info = info,
-                                                        span = widgetSpanOf(info),
-                                                        onSelect = { onSelectWidget(info) },
-                                                    )
+                                // 部件排在动作/动作库之后、字母应用区之前：全局搜索不会一上来就被部件卡占满。
+                                if (filteredInternalWidgets.isNotEmpty()) {
+                                    stickyHeader(key = "widget_internal") {
+                                        LunoSectionTitle(stringResource(R.string.grid_panel_internal_widgets))
+                                    }
+                                    item(key = "widget_internal_row") {
+                                        LunoGroup {
+                                            LunoGroupItem(shape = segmentedShape(0, 1)) {
+                                                LazyRow(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                                                ) {
+                                                    items(
+                                                        items = filteredInternalWidgets,
+                                                        key = { def -> "internal_${def.id}" },
+                                                    ) { def ->
+                                                        InternalWidgetCard(def = def, onSelect = { onSelectInternalWidget(def.id) })
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                            }
-                        }
-                        appSections.forEach { section ->
-                            stickyHeader(key = "app_header_${section.letter}") {
-                                LunoSectionTitle(section.letter.toString())
-                            }
-                            item(key = "app_body_${section.letter}") {
-                                LunoGroup {
-                                    var rowIndex = 0
-                                    section.items.forEach { entry ->
-                                        val expanded = entry.hasChildren &&
-                                            (query.isNotBlank() || expandedKey == "a:${entry.rowKey}")
-                                        AppShortcutBlock(
-                                            index = rowIndex,
-                                            entry = entry,
-                                            expanded = expanded,
-                                            // 搜索态全部展开，箭头只会是假控件。
-                                            showToggle = query.isBlank() && entry.hasChildren,
-                                            selectedRecord = selectedRecord,
-                                            onSelectApp = onSelectApp,
-                                            onSelectShortcut = onSelectShortcut,
-                                            onAppLongClick = onAppLongClick,
-                                            onShortcutClick = onShortcutClick,
-                                            onToggleExpanded = {
-                                                expandedKey = if (expanded) {
-                                                    ""
+                                if (filteredWidgets.isNotEmpty()) {
+                                    // 每 app 分区头 + 区内横向滚动的预览卡。
+                                    filteredWidgets.forEach { group ->
+                                        stickyHeader(key = "widget_${group.appLabel}") {
+                                            WidgetGroupHeaderRow(group)
+                                        }
+                                        item(key = "widget_row_${group.appLabel}") {
+                                            LunoGroup {
+                                                LunoGroupItem(shape = segmentedShape(0, 1)) {
+                                                    LazyRow(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
+                                                    ) {
+                                                        items(
+                                                            items = group.providers,
+                                                            key = { info -> "widget_${info.provider?.flattenToString()}_${info.widgetCategory}" },
+                                                        ) { info ->
+                                                            WidgetPreviewCard(
+                                                                info = info,
+                                                                span = widgetSpanOf(info),
+                                                                onSelect = { onSelectWidget(info) },
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                appSections.forEach { section ->
+                                    stickyHeader(key = "app_header_${section.letter}") {
+                                        LunoSectionTitle(section.letter.toString())
+                                    }
+                                    item(key = "app_body_${section.letter}") {
+                                        LunoGroup {
+                                            var rowIndex = 0
+                                            section.items.forEach { entry ->
+                                                val expanded = entry.hasChildren &&
+                                                    (query.isNotBlank() || expandedKey == "a:${entry.rowKey}")
+                                                AppShortcutBlock(
+                                                    index = rowIndex,
+                                                    entry = entry,
+                                                    expanded = expanded,
+                                                    // 搜索态全部展开，箭头只会是假控件。
+                                                    showToggle = query.isBlank() && entry.hasChildren,
+                                                    selectedRecord = selectedRecord,
+                                                    onSelectApp = onSelectApp,
+                                                    onSelectShortcut = onSelectShortcut,
+                                                    onAppLongClick = onAppLongClick,
+                                                    onShortcutClick = onShortcutClick,
+                                                    onToggleExpanded = {
+                                                        expandedKey = if (expanded) {
+                                                            ""
+                                                        } else {
+                                                            "a:${entry.rowKey}"
+                                                        }
+                                                    },
+                                                )
+                                                rowIndex += if (expanded) {
+                                                    1 + entry.createLaunchers.size + entry.shortcuts.size
                                                 } else {
-                                                    "a:${entry.rowKey}"
+                                                    1
                                                 }
-                                            },
-                                        )
-                                        rowIndex += if (expanded) {
-                                            1 + entry.createLaunchers.size + entry.shortcuts.size
-                                        } else {
-                                            1
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                }
-                if (appSections.isNotEmpty()) {
-                    LetterDial(
-                        entries = indexBarEntries,
-                        activeKey = appSections
-                            .getOrNull((listState.firstVisibleItemIndex - appsStartIndex).coerceAtLeast(0) / 2)
-                            ?.letter?.toString(),
-                        onJump = { entry ->
-                            val sectionIndex = appSections.indexOfFirst { it.letter.toString() == entry.key }
-                            if (sectionIndex >= 0) {
-                                listState.requestScrollToItem(appsStartIndex + sectionIndex * 2)
-                            }
-                        },
-                        scrollInProgress = listScrollInProgress,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(bottom = bottomInset + BottomBarPadding),
-                    )
-                }
+                    if (appSections.isNotEmpty()) {
+                        LetterDial(
+                            entries = indexBarEntries,
+                            activeKey = appSections
+                                .getOrNull((listState.firstVisibleItemIndex - appsStartIndex).coerceAtLeast(0) / 2)
+                                ?.letter?.toString(),
+                            onJump = { entry ->
+                                val sectionIndex = appSections.indexOfFirst { it.letter.toString() == entry.key }
+                                if (sectionIndex >= 0) {
+                                    listState.requestScrollToItem(appsStartIndex + sectionIndex * 2)
+                                }
+                            },
+                            scrollInProgress = listScrollInProgress,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(bottom = bottomInset + BottomBarPadding),
+                        )
+                    }
                 }
             }
-            }
+        }
         ActionSelectBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter),
             query = query,
@@ -841,6 +877,7 @@ internal fun ActionPage(
         )
     }
 }
+
 /** 选择页的一行动作：组子项与单动作共用同一套渲染与行尾齿轮。 */
 @Composable
 private fun PickerActionRow(
@@ -870,15 +907,19 @@ private fun PickerActionRow(
         onSelect = { onSelect() },
         subtitle = if (item.typeId in RowSettingsActionTypeIds) rowSettingsSubtitle(item, context) else "",
         shape = shape,
-        trailing = if (hasRowSettings) {{
-            PressIconButton(onClick = onGear) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        trailing = if (hasRowSettings) {
+            {
+                PressIconButton(onClick = onGear) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-        }} else null,
+        } else {
+            null
+        },
     )
 }
 
@@ -1016,8 +1057,11 @@ private fun AppShortcutBlock(
             R.string.action_group_selected,
             selectedShortcut.label,
         )
+
         shortcuts.isNotEmpty() -> stringResource(R.string.shortcut_count, shortcuts.size)
+
         entry.createLaunchers.isNotEmpty() -> stringResource(R.string.create_shortcut)
+
         else -> ""
     }
     AppShortcutRow(

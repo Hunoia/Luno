@@ -16,21 +16,22 @@ import org.junit.Test
  * 可重复的观察入口，后续改匹配逻辑时能对比 p50/p95。
  */
 class QuickSearchBenchmarkTest {
-
     @Test
     fun `sort 2000 apps`() {
         assumeTrue("set LUNO_BENCHMARK=1 to run", System.getenv("LUNO_BENCHMARK") == "1")
 
-        val apps = (0 until 2_000).map { i ->
-            AppInfo(
-                packageName = "com.example.app$i",
-                className = "MainActivity$i",
-                label = "App $i",
-            )
-        }
+        val apps =
+            (0 until 2_000).map { i ->
+                AppInfo(
+                    packageName = "com.example.app$i",
+                    className = "MainActivity$i",
+                    label = "App $i",
+                )
+            }
         val settings = AppUsageStats()
-        val queries = listOf("a", "app", "app1", "example", "1999")
-            .map { q -> q.map { it.toString() } }
+        val queries =
+            listOf("a", "app", "app1", "example", "1999")
+                .map { q -> q.map { it.toString() } }
 
         // 预热索引 + JIT；正式测量前必须让 2000 条索引都进缓存。
         queries.forEach { AppSearch.sortApps(apps, settings, it) }

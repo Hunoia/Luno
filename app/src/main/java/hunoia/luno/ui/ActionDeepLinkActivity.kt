@@ -1,13 +1,12 @@
 package hunoia.luno.ui
 
-import hunoia.luno.domain.AppGraph
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
 import hunoia.luno.action.model.ActionDeepLink
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.domain.AppGraph
 import hunoia.luno.domain.action.ActionLibrary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -23,13 +22,22 @@ class ActionDeepLinkActivity : ComponentActivity() {
         val entryId = ActionDeepLink.entryId(uri)
         val inlineAction = ActionDeepLink.action(uri)
         lifecycleScope.launch {
-            val action = inlineAction ?: entryId?.let { id ->
-                ActionLibrary.getSettings().entries.firstOrNull { it.id == id }?.storedAction
-            }
+            val action =
+                inlineAction ?: entryId?.let { id ->
+                    ActionLibrary
+                        .getSettings()
+                        .entries
+                        .firstOrNull { it.id == id }
+                        ?.storedAction
+                }
             when {
-                action == null -> showToast(R.string.action_deep_link_not_found)
-                !dispatchWithRetry(action) ->
+                action == null -> {
+                    showToast(R.string.action_deep_link_not_found)
+                }
+
+                !dispatchWithRetry(action) -> {
                     showToast(hunoia.luno.design.R.string.dispatch_service_not_ready)
+                }
             }
             finish()
         }

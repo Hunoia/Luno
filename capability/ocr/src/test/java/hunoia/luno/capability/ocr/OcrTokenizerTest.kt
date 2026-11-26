@@ -5,29 +5,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OcrTokenizerTest {
-
-    private class FakeBreaker(private val split: (String) -> List<Int>) : WordBreaker {
+    private class FakeBreaker(
+        private val split: (String) -> List<Int>,
+    ) : WordBreaker {
         override fun boundaries(text: String): List<Int> = split(text)
     }
 
     /** 每两个字切一刀，模拟中文双字词；空格也当边界。 */
-    private val pairBreaker = FakeBreaker { text ->
-        val points = ArrayList<Int>()
-        points += 0
-        var i = 0
-        while (i < text.length) {
-            if (text[i] == ' ') {
-                points += i
-                points += i + 1
-                i++
-            } else {
-                i += 2
-                points += i.coerceAtMost(text.length)
+    private val pairBreaker =
+        FakeBreaker { text ->
+            val points = ArrayList<Int>()
+            points += 0
+            var i = 0
+            while (i < text.length) {
+                if (text[i] == ' ') {
+                    points += i
+                    points += i + 1
+                    i++
+                } else {
+                    i += 2
+                    points += i.coerceAtMost(text.length)
+                }
             }
+            points += text.length
+            points
         }
-        points += text.length
-        points
-    }
 
     @Test
     fun `splits lines and keeps line-local offsets`() {
@@ -53,10 +55,11 @@ class OcrTokenizerTest {
 
     @Test
     fun `keeps url and email as one word`() {
-        val breaker = FakeBreaker { text ->
-            // 故意在每个字符处都切一刀，验证保护区间会把内部边界删掉。
-            (0..text.length).toList()
-        }
+        val breaker =
+            FakeBreaker { text ->
+                // 故意在每个字符处都切一刀，验证保护区间会把内部边界删掉。
+                (0..text.length).toList()
+            }
         val text = "看 https://a.com/x?q=1 和 a@b.com"
         val line = OcrTokenizer.lines(text, breaker).single()
         assertTrue(line.words.any { it.text == "https://a.com/x?q=1" })

@@ -12,8 +12,7 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
-fun Context.windowManager(): WindowManager =
-    ContextCompat.getSystemService(this, WindowManager::class.java)!!
+fun Context.windowManager(): WindowManager = ContextCompat.getSystemService(this, WindowManager::class.java)!!
 
 fun ComposeView.applyOverlayViewTreeOwners(host: Any) {
     if (host is LifecycleOwner) setViewTreeLifecycleOwner(host)

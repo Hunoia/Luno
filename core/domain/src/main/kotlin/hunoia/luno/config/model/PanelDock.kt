@@ -34,15 +34,13 @@ data class PanelDockSettings(
     val members: List<String> = emptyList(),
 ) {
     /** 追加到末尾；已在列表里或已满上限时原样返回（不重复、不重排）。 */
-    fun withMember(id: String): PanelDockSettings =
-        if (id.isBlank() || members.contains(id) || members.size >= PanelDockDefaults.MaxMembers) {
-            this
-        } else {
-            copy(members = members + id)
-        }
+    fun withMember(id: String): PanelDockSettings = if (id.isBlank() || members.contains(id) || members.size >= PanelDockDefaults.MaxMembers) {
+        this
+    } else {
+        copy(members = members + id)
+    }
 
-    fun withoutMember(id: String): PanelDockSettings =
-        if (members.contains(id)) copy(members = members - id) else this
+    fun withoutMember(id: String): PanelDockSettings = if (members.contains(id)) copy(members = members - id) else this
 
     /** 上移 / 下移一位（[-1] / [+1]），越界不动。 */
     fun moved(id: String, offset: Int): PanelDockSettings {

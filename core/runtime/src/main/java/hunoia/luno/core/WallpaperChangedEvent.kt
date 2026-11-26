@@ -1,5 +1,3 @@
 package hunoia.luno.core
 
-
-class WallpaperChangedEvent {
-}
+class WallpaperChangedEvent

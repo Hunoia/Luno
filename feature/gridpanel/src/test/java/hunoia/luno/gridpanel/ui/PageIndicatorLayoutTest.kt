@@ -7,8 +7,7 @@ import org.junit.Test
 /** 顶部指示条与拾取浮层共用的页点窗口：页数多时不能超宽、虚页入口不能丢。 */
 class PageIndicatorLayoutTest {
 
-    private fun pages(slots: List<PageDotSlot>): List<Int> =
-        slots.filterIsInstance<PageDotSlot.Page>().map { it.index }
+    private fun pages(slots: List<PageDotSlot>): List<Int> = slots.filterIsInstance<PageDotSlot.Page>().map { it.index }
 
     @Test
     fun `all pages when they fit`() {

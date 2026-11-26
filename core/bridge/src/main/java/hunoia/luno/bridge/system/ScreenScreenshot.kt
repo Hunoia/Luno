@@ -6,10 +6,10 @@ import android.os.Build
 import android.view.Display
 import androidx.core.content.ContextCompat
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 无障碍截屏的公用入口（`ScreenTextPreCapture` / 标注回退共用一份）。
@@ -23,7 +23,6 @@ import kotlin.coroutines.resume
  * 浮层再也亮不回来，只能靠重绑无障碍服务或息屏收场。
  */
 object ScreenScreenshot {
-
     /** `AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT`。 */
     const val ERROR_INTERVAL_TIME_SHORT = 3
 
@@ -37,8 +36,13 @@ object ScreenScreenshot {
     const val CALLBACK_TIMEOUT_MS = 1_200L
 
     sealed interface Result {
-        data class Success(val bitmap: Bitmap) : Result
-        data class Failure(val errorCode: Int) : Result
+        data class Success(
+            val bitmap: Bitmap,
+        ) : Result
+
+        data class Failure(
+            val errorCode: Int,
+        ) : Result
 
         /** 系统直接拒绝（服务未连接 / 权限失效），没有回调。 */
         data object Rejected : Result
@@ -60,7 +64,10 @@ object ScreenScreenshot {
      * `takeScreenshotOfWindow` 是 API 34 才有的：低版本直接返回失败，由调用方回退整屏截图
      * （整屏也能用，只是多截了别的窗口）。不加这层判断的话，minSdk 33 的设备一调就崩。
      */
-    suspend fun captureWindow(service: AccessibilityService, windowId: Int): Result {
+    suspend fun captureWindow(
+        service: AccessibilityService,
+        windowId: Int,
+    ): Result {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return Result.Rejected
         return awaitCallback("window#$windowId") { callback ->
             service.takeScreenshotOfWindow(
@@ -81,29 +88,31 @@ object ScreenScreenshot {
         label: String,
         request: (AccessibilityService.TakeScreenshotCallback) -> Unit,
     ): Result {
-        val result = withTimeoutOrNull(CALLBACK_TIMEOUT_MS) {
-            suspendCancellableCoroutine { continuation ->
-                val callback = object : AccessibilityService.TakeScreenshotCallback {
-                    override fun onSuccess(shot: AccessibilityService.ScreenshotResult) {
-                        val bitmap = copyOf(shot)
-                        if (continuation.isActive) {
-                            continuation.resume(
-                                if (bitmap != null) Result.Success(bitmap) else Result.Rejected,
-                            )
-                        } else if (bitmap != null && !bitmap.isRecycled) {
-                            // 超时/取消之后才到的结果：直接回收，避免泄漏一张全屏位图。
-                            bitmap.recycle()
-                        }
-                    }
+        val result =
+            withTimeoutOrNull(CALLBACK_TIMEOUT_MS) {
+                suspendCancellableCoroutine { continuation ->
+                    val callback =
+                        object : AccessibilityService.TakeScreenshotCallback {
+                            override fun onSuccess(shot: AccessibilityService.ScreenshotResult) {
+                                val bitmap = copyOf(shot)
+                                if (continuation.isActive) {
+                                    continuation.resume(
+                                        if (bitmap != null) Result.Success(bitmap) else Result.Rejected,
+                                    )
+                                } else if (bitmap != null && !bitmap.isRecycled) {
+                                    // 超时/取消之后才到的结果：直接回收，避免泄漏一张全屏位图。
+                                    bitmap.recycle()
+                                }
+                            }
 
-                    override fun onFailure(errorCode: Int) {
-                        if (continuation.isActive) continuation.resume(Result.Failure(errorCode))
-                    }
+                            override fun onFailure(errorCode: Int) {
+                                if (continuation.isActive) continuation.resume(Result.Failure(errorCode))
+                            }
+                        }
+                    val accepted = runCatching { request(callback) }.isSuccess
+                    if (!accepted && continuation.isActive) continuation.resume(Result.Rejected)
                 }
-                val accepted = runCatching { request(callback) }.isSuccess
-                if (!accepted && continuation.isActive) continuation.resume(Result.Rejected)
             }
-        }
         if (result == null) {
             Log.w(
                 LOG_TAG,
@@ -116,10 +125,12 @@ object ScreenScreenshot {
 
     /** 把硬件缓冲拷成普通位图；无论成败都关掉缓冲（不关会让 SurfaceFlinger 卡住一个 slot）。 */
     private fun copyOf(shot: AccessibilityService.ScreenshotResult): Bitmap? {
-        val bitmap = runCatching {
-            Bitmap.wrapHardwareBuffer(shot.hardwareBuffer, shot.colorSpace)
-                ?.copy(Bitmap.Config.ARGB_8888, false)
-        }.getOrNull()
+        val bitmap =
+            runCatching {
+                Bitmap
+                    .wrapHardwareBuffer(shot.hardwareBuffer, shot.colorSpace)
+                    ?.copy(Bitmap.Config.ARGB_8888, false)
+            }.getOrNull()
         runCatching { shot.hardwareBuffer.close() }
         return bitmap
     }

@@ -32,8 +32,8 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.config.model.sectorCenterDegrees
 import hunoia.luno.config.model.sectorWidthDegrees
@@ -110,7 +110,9 @@ class TransientOverlayController(
                 DensityProvider.screenWidthPx / 2f,
                 DensityProvider.screenHeightPx / 2f,
             )
+
             center.x.isFinite() && center.y.isFinite() -> Offset(center.x - lp.x, center.y - lp.y)
+
             else -> Offset(lp.width / 2f, lp.height / 2f)
         }
         guideCenter.value = localCenter
@@ -203,7 +205,9 @@ private fun SubGestureGuideContent(center: Offset, subGesture: SubGesture?, hint
     val density = LocalDensity.current
     val gapPx = with(density) { 2.dp.toPx() }
     // 8 方向 + 最小长滑距离时按扇区弧长收小，避免相邻扇区的两排图标叠在一起。
-    val arcSpacing = if (activeSlots.isEmpty()) 0f else {
+    val arcSpacing = if (activeSlots.isEmpty()) {
+        0f
+    } else {
         (2f * PI.toFloat() * (longRadius * 0.8f)) / activeSlots.size
     }
     val badgePx = (arcSpacing * 0.32f).coerceIn(
@@ -349,5 +353,4 @@ private fun GuideActionBadge(
     }
 }
 
-private fun holdContentColor(background: Color): Color =
-    if (background.luminance() > 0.5f) Color.Black else Color.White
+private fun holdContentColor(background: Color): Color = if (background.luminance() > 0.5f) Color.Black else Color.White

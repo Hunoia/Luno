@@ -5,6 +5,12 @@ import hunoia.luno.bridge.system.FileOutput
 import hunoia.luno.core.IncidentLog
 import hunoia.luno.core.LogLevel
 import hunoia.luno.core.LunoLog
+import hunoia.luno.facade.IncidentStats
+import hunoia.luno.facade.LogFacade
+import hunoia.luno.facade.LogFileInfo
+import hunoia.luno.facade.LogStats
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -12,12 +18,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import hunoia.luno.facade.IncidentStats
-import hunoia.luno.facade.LogFacade
-import hunoia.luno.facade.LogFileInfo
-import hunoia.luno.facade.LogStats
 
 /**
  * 运行日志默认实现：读写 `:core:common` 的 [LunoLog]，导出到缓存后走系统分享。
@@ -25,7 +25,6 @@ import hunoia.luno.facade.LogStats
  * 不做网络上传；导出包只含日志文本与设备/版本信息。
  */
 object LogCenter : LogFacade {
-
     private const val EXPORT_DIR = "logs_export"
     private const val KEEP_EXPORTS = 3
     private val exportFileName = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
@@ -33,7 +32,8 @@ object LogCenter : LogFacade {
     override fun stats(): LogStats = LogStats(
         enabled = LunoLog.isRecordingEnabled(),
         level = LunoLog.minLevel(),
-        files = LunoLog.files().map { file ->
+        files =
+        LunoLog.files().map { file ->
             LogFileInfo(name = file.name, sizeBytes = file.length())
         },
     )
@@ -60,8 +60,7 @@ object LogCenter : LogFacade {
 
     override fun clearIncidents() = IncidentLog.clear()
 
-    override fun setIncidentNotifyEnabled(enabled: Boolean) =
-        IncidentLog.setNotifyEnabled(enabled)
+    override fun setIncidentNotifyEnabled(enabled: Boolean) = IncidentLog.setNotifyEnabled(enabled)
 
     override suspend fun exportAndShare(context: Context): Boolean {
         val zip = withContext(Dispatchers.IO) { buildExport(context) } ?: return false
@@ -77,23 +76,24 @@ object LogCenter : LogFacade {
         val dir = File(context.cacheDir, EXPORT_DIR).apply { mkdirs() }
         cleanOldExports(dir)
         val zip = File(dir, "luno-logs-${LocalDateTime.now().format(exportFileName)}.zip")
-        val ok = runCatching {
-            ZipOutputStream(BufferedOutputStream(FileOutputStream(zip))).use { out ->
-                LunoLog.files().forEach { file ->
-                    out.putNextEntry(ZipEntry(file.name))
-                    file.inputStream().use { it.copyTo(out) }
+        val ok =
+            runCatching {
+                ZipOutputStream(BufferedOutputStream(FileOutputStream(zip))).use { out ->
+                    LunoLog.files().forEach { file ->
+                        out.putNextEntry(ZipEntry(file.name))
+                        file.inputStream().use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+                    IncidentLog.files().forEach { file ->
+                        out.putNextEntry(ZipEntry("incidents/${file.name}"))
+                        file.inputStream().use { it.copyTo(out) }
+                        out.closeEntry()
+                    }
+                    out.putNextEntry(ZipEntry("device.txt"))
+                    out.write(deviceInfo(context).toByteArray(Charsets.UTF_8))
                     out.closeEntry()
                 }
-                IncidentLog.files().forEach { file ->
-                    out.putNextEntry(ZipEntry("incidents/${file.name}"))
-                    file.inputStream().use { it.copyTo(out) }
-                    out.closeEntry()
-                }
-                out.putNextEntry(ZipEntry("device.txt"))
-                out.write(deviceInfo(context).toByteArray(Charsets.UTF_8))
-                out.closeEntry()
-            }
-        }.isSuccess
+            }.isSuccess
         if (!ok) {
             zip.delete()
             return null
@@ -102,7 +102,8 @@ object LogCenter : LogFacade {
     }
 
     private fun cleanOldExports(dir: File) {
-        dir.listFiles()
+        dir
+            .listFiles()
             ?.filter { it.isFile && it.name.startsWith("luno-logs-") }
             ?.sortedByDescending { it.lastModified() }
             ?.drop(KEEP_EXPORTS - 1)
@@ -110,9 +111,10 @@ object LogCenter : LogFacade {
     }
 
     private fun deviceInfo(context: Context): String {
-        val packageInfo = runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0)
-        }.getOrNull()
+        val packageInfo =
+            runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }.getOrNull()
         return buildString {
             appendLine("time=${LocalDateTime.now()}")
             appendLine("package=${context.packageName}")

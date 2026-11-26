@@ -47,14 +47,11 @@ data class PxRect(
     }
 
     /** 选区小于 [minSize] 视为「没有选区」，导出全图。 */
-    fun isEmpty(minSize: Float = MIN_SELECTION_PX): Boolean =
-        width < minSize || height < minSize
+    fun isEmpty(minSize: Float = MIN_SELECTION_PX): Boolean = width < minSize || height < minSize
 
-    fun contains(pt: Pt): Boolean =
-        pt.x in left..right && pt.y in top..bottom
+    fun contains(pt: Pt): Boolean = pt.x in left..right && pt.y in top..bottom
 
-    fun inset(dx: Float, dy: Float = dx): PxRect =
-        PxRect(left + dx, top + dy, right - dx, bottom - dy)
+    fun inset(dx: Float, dy: Float = dx): PxRect = PxRect(left + dx, top + dy, right - dx, bottom - dy)
 
     /** 两矩形并集（用于图层/选中态合成）。 */
     fun union(other: PxRect): PxRect = PxRect(
@@ -68,11 +65,9 @@ data class PxRect(
         /** 小于这个像素尺寸的拖动不当作选区（防误触，同计划 §8）。 */
         const val MIN_SELECTION_PX = 8f
 
-        fun fromPoints(a: Pt, b: Pt): PxRect =
-            PxRect(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
+        fun fromPoints(a: Pt, b: Pt): PxRect = PxRect(min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y))
 
-        fun full(width: Int, height: Int): PxRect =
-            PxRect(0f, 0f, width.toFloat(), height.toFloat())
+        fun full(width: Int, height: Int): PxRect = PxRect(0f, 0f, width.toFloat(), height.toFloat())
 
         /** 以 [center] 为中心、边长 [size] 的正方形（马赛克单元 / 命中测试用）。 */
         fun squareAround(center: Pt, size: Float): PxRect {
@@ -108,11 +103,9 @@ fun segmentIntersectsRect(a: Pt, b: Pt, r: PxRect): Boolean {
 
 /** 两线段是否相交（方向测试 + 跨立判断；共线重叠按端点落在另一线段上算）。 */
 fun segmentsIntersect(p1: Pt, p2: Pt, p3: Pt, p4: Pt): Boolean {
-    fun orient(a: Pt, b: Pt, c: Pt): Float =
-        (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+    fun orient(a: Pt, b: Pt, c: Pt): Float = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
 
-    fun onSegment(a: Pt, b: Pt, c: Pt): Boolean =
-        c.x in min(a.x, b.x)..max(a.x, b.x) && c.y in min(a.y, b.y)..max(a.y, b.y)
+    fun onSegment(a: Pt, b: Pt, c: Pt): Boolean = c.x in min(a.x, b.x)..max(a.x, b.x) && c.y in min(a.y, b.y)..max(a.y, b.y)
 
     val o1 = orient(p1, p2, p3)
     val o2 = orient(p1, p2, p4)
@@ -179,12 +172,10 @@ data class ContainFit(
     val drawnHeight: Float get() = imageHeight * scale
 
     /** 图片像素 → 视图坐标。 */
-    fun imageToView(pt: Pt): Pt =
-        Pt(pt.x * scale + offsetX, pt.y * scale + offsetY)
+    fun imageToView(pt: Pt): Pt = Pt(pt.x * scale + offsetX, pt.y * scale + offsetY)
 
     /** 视图坐标 → 图片像素。视图外的点会落到图片外（负值 / 超界），调用方自行 clamp。 */
-    fun viewToImage(pt: Pt): Pt =
-        Pt((pt.x - offsetX) / scale, (pt.y - offsetY) / scale)
+    fun viewToImage(pt: Pt): Pt = Pt((pt.x - offsetX) / scale, (pt.y - offsetY) / scale)
 
     fun imageRectToView(rect: PxRect): PxRect {
         val a = imageToView(Pt(rect.left, rect.top))
@@ -247,15 +238,14 @@ data class ContainFit(
         }
 
         /** 导出场景：1:1，无偏移。 */
-        fun identity(width: Int, height: Int): ContainFit =
-            ContainFit(
-                imageWidth = width.toFloat(),
-                imageHeight = height.toFloat(),
-                viewWidth = width.toFloat(),
-                viewHeight = height.toFloat(),
-                scale = 1f,
-                offsetX = 0f,
-                offsetY = 0f,
-            )
+        fun identity(width: Int, height: Int): ContainFit = ContainFit(
+            imageWidth = width.toFloat(),
+            imageHeight = height.toFloat(),
+            viewWidth = width.toFloat(),
+            viewHeight = height.toFloat(),
+            scale = 1f,
+            offsetX = 0f,
+            offsetY = 0f,
+        )
     }
 }

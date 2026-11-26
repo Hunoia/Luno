@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -35,7 +35,6 @@ import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.ui.pinchToColumns
-import hunoia.luno.quickaccess.R as QuickAccessR
 import hunoia.luno.quickaccess.panel.SectionedAppGridContent
 import hunoia.luno.quickaccess.query.AppDrawerSections
 import hunoia.luno.quickaccess.query.AppIndexEntry
@@ -47,6 +46,7 @@ import hunoia.luno.ui.component.IndexBarSide
 import hunoia.luno.ui.component.rememberIndexBarMetrics
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import hunoia.luno.quickaccess.R as QuickAccessR
 
 /** 抽屉网格的内边距：格子只有面板的一小块，留 4dp 让图标别贴边。 */
 private val DrawerPadding = 4.dp
@@ -148,8 +148,11 @@ fun AppDrawerCell(
             origin = DispatchOrigin.PANEL,
             launchAnchor = panelAnchor,
         ) { launched ->
-            if (launched) closePanel()
-            else showToast(hunoia.luno.core.bridge.R.string.launch_failed)
+            if (launched) {
+                closePanel()
+            } else {
+                showToast(hunoia.luno.core.bridge.R.string.launch_failed)
+            }
         }
     }
 
@@ -187,6 +190,7 @@ fun AppDrawerCell(
                     label = favoritesLabel,
                     icon = Icons.Filled.Star,
                 )
+
                 is AppIndexEntry.Letter -> IndexBarEntry(
                     key = entry.letter.toString(),
                     label = entry.letter.toString(),
@@ -218,7 +222,9 @@ fun AppDrawerCell(
             onColumns = { target, final ->
                 when {
                     !final -> pinchColumns = target.takeIf { it != baseColumns }
+
                     target == baseColumns -> pinchColumns = null
+
                     else -> {
                         val next = (parseAppDrawerParams(params) ?: AppDrawerWidgetParams())
                             .withColumns(landscape, target)
@@ -248,8 +254,10 @@ fun AppDrawerCell(
             onClick = { app, isDisabled ->
                 when {
                     !enabled -> Unit
+
                     // 禁用应用静默忽略会让人以为点坏了：给一句提示。
                     isDisabled -> showToast(R.string.app_drawer_disabled_app)
+
                     else -> launch(app, launcherSettings.tapOpensMiniWindow)
                 }
             },

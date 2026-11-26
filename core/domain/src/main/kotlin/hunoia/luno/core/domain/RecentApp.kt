@@ -14,7 +14,9 @@ data class RecentApp(
     val blockKey: String get() = blockKey(packageName, userId)
 
     companion object {
-        fun blockKey(packageName: String, userId: Int): String =
-            if (userId == 0) packageName else "$packageName#$userId"
+        fun blockKey(
+            packageName: String,
+            userId: Int,
+        ): String = if (userId == 0) packageName else "$packageName#$userId"
     }
 }

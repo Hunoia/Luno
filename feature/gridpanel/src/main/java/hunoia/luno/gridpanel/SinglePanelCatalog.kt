@@ -23,14 +23,11 @@ object SinglePanelCatalog {
 
     fun default(widgetId: String): SinglePanel = SinglePanel(widgetId = widgetId)
 
-    fun resolve(settings: ActionSettings, widgetId: String): SinglePanel =
-        settings.singlePanels.panelByWidgetId(widgetId) ?: default(widgetId)
+    fun resolve(settings: ActionSettings, widgetId: String): SinglePanel = settings.singlePanels.panelByWidgetId(widgetId) ?: default(widgetId)
 
-    fun all(settings: ActionSettings): List<SinglePanel> =
-        widgets().map { resolve(settings, it.id) }
+    fun all(settings: ActionSettings): List<SinglePanel> = widgets().map { resolve(settings, it.id) }
 
-    fun label(context: Context, widgetId: String): String? =
-        PanelWidgetRegistry.byId(widgetId)?.let { context.getString(it.labelRes) }
+    fun label(context: Context, widgetId: String): String? = PanelWidgetRegistry.byId(widgetId)?.let { context.getString(it.labelRes) }
 
     /**
      * 把单功能面板转成面板引用所需的网格壳：只填 id / 展示名 / 几何 / 外观。
@@ -51,8 +48,7 @@ object SinglePanelCatalog {
         )
     }
 
-    fun shells(context: Context, settings: ActionSettings): List<GridPanel> =
-        all(settings).mapNotNull { shell(context, it, settings.panelAppearance) }
+    fun shells(context: Context, settings: ActionSettings): List<GridPanel> = all(settings).mapNotNull { shell(context, it, settings.panelAppearance) }
 
     /** 面板引用 id → 单功能面板；不是单功能引用返回 null。 */
     fun resolveRef(

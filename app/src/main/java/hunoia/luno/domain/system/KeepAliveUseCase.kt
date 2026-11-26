@@ -8,7 +8,6 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.service.DaemonService
 
 object KeepAliveUseCase {
-
     suspend fun setEnabled(
         context: Context,
         enabled: Boolean,
@@ -21,7 +20,8 @@ object KeepAliveUseCase {
         }
 
         ConfigProvider.updateAdvancedSettings { it.copy(keepAliveEnabled = enabled) }
-        appContext.getSharedPreferences("daemon", Context.MODE_PRIVATE)
+        appContext
+            .getSharedPreferences("daemon", Context.MODE_PRIVATE)
             .edit()
             .putBoolean("keep_alive", enabled)
             .apply()

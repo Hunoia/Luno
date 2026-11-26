@@ -12,61 +12,71 @@ import org.junit.Test
  * 且改平滑度时无法一处生效。
  */
 class ShapeRoleTest {
-
     private val themeRoot = "ui/design/src/main/java/hunoia/luno/ui/theme/"
 
     /** 允许直接构造形状的文件：token 定义本身，以及 M3 `Shapes` 的映射（它要 CornerBasedShape，不能收 Shape）。 */
-    private val shapeDefinitionFiles = setOf(
-        themeRoot + "Dimension.kt",
-        themeRoot + "ShapeRoles.kt",
-        themeRoot + "PercentSquircleShape.kt",
-        themeRoot + "GeneratorTheme.kt",
-        themeRoot + "UiAppearance.kt",
-    )
+    private val shapeDefinitionFiles =
+        setOf(
+            themeRoot + "Dimension.kt",
+            themeRoot + "ShapeRoles.kt",
+            themeRoot + "PercentSquircleShape.kt",
+            themeRoot + "GeneratorTheme.kt",
+            themeRoot + "UiAppearance.kt",
+        )
 
     @Test
     fun `rounded corner shape stays inside theme`() {
-        val problems = productionFiles
-            .filter { !it.repoPath().startsWith(themeRoot) }
-            .filter { it.codeText().contains("RoundedCornerShape") }
-            .map { "${it.repoPath()} 直接构造了 RoundedCornerShape，改用 §2.1.1 的角色 token" }
+        val problems =
+            productionFiles
+                .filter { !it.repoPath().startsWith(themeRoot) }
+                .filter { it.codeText().contains("RoundedCornerShape") }
+                .map { "${it.repoPath()} 直接构造了 RoundedCornerShape，改用 §2.1.1 的角色 token" }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     @Test
     fun `squircle shape is only built by theme tokens`() {
-        val problems = productionFiles
-            .filter { it.repoPath() !in shapeDefinitionFiles }
-            .filter { it.codeText().contains("SquircleShape") }
-            .map { "${it.repoPath()} 直接构造了 SquircleShape，改用 §2.1.1 的角色 token / containerShape()" }
+        val problems =
+            productionFiles
+                .filter { it.repoPath() !in shapeDefinitionFiles }
+                .filter { it.codeText().contains("SquircleShape") }
+                .map { "${it.repoPath()} 直接构造了 SquircleShape，改用 §2.1.1 的角色 token / containerShape()" }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     @Test
     fun `shape library does not leak outside ui design`() {
-        val problems = productionFiles
-            .filter { !it.repoPath().startsWith(themeRoot) }
-            .filter { file -> file.imports.any { it.name.startsWith("sv.lib.squircleshape") } }
-            .map { "${it.repoPath()} import 了形状库类型，形状库只允许出现在主题层" }
+        val problems =
+            productionFiles
+                .filter { !it.repoPath().startsWith(themeRoot) }
+                .filter { file -> file.imports.any { it.name.startsWith("sv.lib.squircleshape") } }
+                .map { "${it.repoPath()} import 了形状库类型，形状库只允许出现在主题层" }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     @Test
     fun `smoothing is not overridden outside theme`() {
         val literalSmoothing = Regex("""smoothing\s*=\s*\d""")
-        val problems = productionFiles
-            .filter { it.repoPath() !in shapeDefinitionFiles }
-            .flatMap { file ->
-                file.text.lines().mapIndexedNotNull { index, line ->
-                    when {
-                        literalSmoothing.containsMatchIn(line) ->
-                            "${file.repoPath()}:${index + 1} 写了平滑度字面量，用 ContainerSmoothing / CapsuleSmoothing"
-                        "CornerSmoothing." in line ->
-                            "${file.repoPath()}:${index + 1} 引用了 CornerSmoothing 档位，平滑度是角色属性（§2.1.3）"
-                        else -> null
+        val problems =
+            productionFiles
+                .filter { it.repoPath() !in shapeDefinitionFiles }
+                .flatMap { file ->
+                    file.text.lines().mapIndexedNotNull { index, line ->
+                        when {
+                            literalSmoothing.containsMatchIn(line) -> {
+                                "${file.repoPath()}:${index + 1} 写了平滑度字面量，用 ContainerSmoothing / CapsuleSmoothing"
+                            }
+
+                            "CornerSmoothing." in line -> {
+                                "${file.repoPath()}:${index + 1} 引用了 CornerSmoothing 档位，平滑度是角色属性（§2.1.3）"
+                            }
+
+                            else -> {
+                                null
+                            }
+                        }
                     }
                 }
-            }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
@@ -83,18 +93,21 @@ class ShapeRoleTest {
     @Test
     fun `every shape group default fits its container budget`() {
         val uiAppearance = productionFiles.first { it.repoPath() == themeRoot + "UiAppearance.kt" }.text
-        val settings = productionFiles
-            .first { it.repoPath().endsWith("config/model/UiAppearanceSettings.kt") }
-            .text
+        val settings =
+            productionFiles
+                .first { it.repoPath().endsWith("config/model/UiAppearanceSettings.kt") }
+                .text
 
         // 组件族预算：enum ShapeRole 的 `List(56),` 之类。
-        val budgets = Regex("""^ {4}(\w+)\((\d+)(?:,[^)]*)?\),""", RegexOption.MULTILINE)
-            .findAll(uiAppearance.substringAfter("enum class ShapeRole"))
-            .associate { it.groupValues[1] to it.groupValues[2].toFloat() }
+        val budgets =
+            Regex("""^ {4}(\w+)\((\d+)(?:,[^)]*)?\),""", RegexOption.MULTILINE)
+                .findAll(uiAppearance.substringAfter("enum class ShapeRole"))
+                .associate { it.groupValues[1] to it.groupValues[2].toFloat() }
         // 默认半径：`val list: ShapeSetting = ShapeSetting(radiusDp = 16),` 之类。
-        val defaults = Regex(
-            """val\s+(list|menu|toolbar|compact|sheet)\s*:\s*ShapeSetting\s*=\s*ShapeSetting\(radiusDp\s*=\s*(\d+)\)""",
-        ).findAll(settings).associate { it.groupValues[1] to it.groupValues[2].toFloat() }
+        val defaults =
+            Regex(
+                """val\s+(list|menu|toolbar|compact|sheet)\s*:\s*ShapeSetting\s*=\s*ShapeSetting\(radiusDp\s*=\s*(\d+)\)""",
+            ).findAll(settings).associate { it.groupValues[1] to it.groupValues[2].toFloat() }
 
         assertTrue("UiAppearance.kt 没解析到组件族预算：$budgets", budgets.size >= 6)
         assertTrue("UiAppearanceSettings.kt 没解析到默认圆角：$defaults", defaults.size == 5)
@@ -103,14 +116,15 @@ class ShapeRoleTest {
         // 连续曲率 0.48 / 标准圆弧 0。
         for ((modeName, s) in listOf("连续" to 0.48f, "标准" to 0f)) {
             for ((field, radius) in defaults) {
-                val roleName = when (field) {
-                    "list" -> "List"
-                    "menu" -> "Menu"
-                    "toolbar" -> "Toolbar"
-                    "compact" -> "Compact"
-                    "sheet" -> "Sheet"
-                    else -> error("未知分组 $field")
-                }
+                val roleName =
+                    when (field) {
+                        "list" -> "List"
+                        "menu" -> "Menu"
+                        "toolbar" -> "Toolbar"
+                        "compact" -> "Compact"
+                        "sheet" -> "Sheet"
+                        else -> error("未知分组 $field")
+                    }
                 val budget = budgets.getValue(roleName)
                 val cap = budget / (2f * (1f + s))
                 if (radius > cap) {
@@ -138,8 +152,7 @@ class ShapeRoleTest {
         assertEquals(dpValue("ShapeExtraLarge"), 32f, 0.01f)
     }
 
-    private fun dimensionSource(): String =
-        productionFiles.first { it.repoPath() == themeRoot + "Dimension.kt" }.text
+    private fun dimensionSource(): String = productionFiles.first { it.repoPath() == themeRoot + "Dimension.kt" }.text
 
     private fun dpValue(name: String): Float {
         val match = Regex("""val\s+$name\s*=\s*([\d.]+)\.dp""").find(dimensionSource())

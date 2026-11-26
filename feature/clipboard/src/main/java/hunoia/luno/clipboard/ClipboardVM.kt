@@ -7,8 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hunoia.luno.bridge.system.FileOutput
 import hunoia.luno.bridge.system.shareText
-import hunoia.luno.clipboard.R
 import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.clipboard.R
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardExport
@@ -145,14 +145,11 @@ class ClipboardVM : ViewModel() {
         }
     }
 
-
-
     fun togglePin(entry: ClipboardEntry) {
         viewModelScope.launch {
             runCatching { ClipboardCenter.setPinned(entry.id, !entry.pinned) }
         }
     }
-
 
     fun delete(entry: ClipboardEntry) {
         viewModelScope.launch { runCatching { ClipboardCenter.remove(entry.id) } }
@@ -206,6 +203,7 @@ class ClipboardVM : ViewModel() {
             val ok = withContext(Dispatchers.IO) {
                 when (entry.kind) {
                     ClipKind.TEXT -> shareText(context, entry.text)
+
                     ClipKind.IMAGE -> {
                         val file = ClipboardCenter.imageFile(entry.imagePath)
                         file != null && FileOutput.share(
@@ -291,7 +289,6 @@ class ClipboardVM : ViewModel() {
 
         private val timeFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
 
-        fun formatTime(time: Long): String =
-            if (time <= 0L) "" else timeFormat.format(Date(time))
+        fun formatTime(time: Long): String = if (time <= 0L) "" else timeFormat.format(Date(time))
     }
 }

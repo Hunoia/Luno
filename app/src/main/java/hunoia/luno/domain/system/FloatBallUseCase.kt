@@ -9,8 +9,10 @@ import hunoia.luno.runtime.floatball.FloatBallService
 
 /** 悬浮球服务启停门面：UI 不直接依赖 runtime 的服务实现。 */
 object FloatBallUseCase {
-
-    fun setEnabled(context: Context, enabled: Boolean) {
+    fun setEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
         val appContext = context.applicationContext
         if (enabled) FloatBallService.start(appContext) else FloatBallService.stop(appContext)
     }
@@ -21,7 +23,10 @@ object FloatBallUseCase {
     }
 
     /** 试播一次通知胶囊的到达提示动效（设置页入口，见 [FloatBallService.previewAlert]）。 */
-    fun previewAlert(context: Context, layerId: String? = null) {
+    fun previewAlert(
+        context: Context,
+        layerId: String? = null,
+    ) {
         FloatBallService.previewAlert(context.applicationContext, layerId)
     }
 
@@ -43,8 +48,10 @@ object FloatBallUseCase {
     }
 
     /** 通用效果播放：服务在跑转发到 `:service`，未在跑由调用进程托管（见架构例外）。 */
-    fun playAlertEffect(context: Context, request: AlertEffectRequest): AlertEffectHandle? =
-        FloatBallService.playAlertEffect(context.applicationContext, request)
+    fun playAlertEffect(
+        context: Context,
+        request: AlertEffectRequest,
+    ): AlertEffectHandle? = FloatBallService.playAlertEffect(context.applicationContext, request)
 
     /**
      * 总闸打开后按落盘配置恢复共同宿主：球 / 通知胶囊 / 直执行规则任一需要才起服务。
@@ -59,12 +66,15 @@ object FloatBallUseCase {
         val settings = ConfigProvider.getActionSettings()
         val ball = settings.floatBall
         val recognition = settings.recognition
-        val readsAnySource = recognition.notificationReadEnabled ||
-            recognition.clipboardReadEnabled ||
-            recognition.sceneEnabled
-        val hasDirectRule = readsAnySource && recognition.rules.any {
-            it.enabled && it.isValid && it.effectiveDisplay == hunoia.luno.config.model.RecognitionDisplay.Direct
-        }
+        val readsAnySource =
+            recognition.notificationReadEnabled ||
+                recognition.clipboardReadEnabled ||
+                recognition.sceneEnabled
+        val hasDirectRule =
+            readsAnySource &&
+                recognition.rules.any {
+                    it.enabled && it.isValid && it.effectiveDisplay == hunoia.luno.config.model.RecognitionDisplay.Direct
+                }
         if (ball.enabled || ball.notificationCapsule.enabled || hasDirectRule) {
             FloatBallService.start(appContext)
         }

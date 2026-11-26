@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -29,6 +28,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -193,9 +193,10 @@ fun ClipboardScreen(
         )
     }
 
-    LunoPage(title = stringResource(R.string.clipboard_title),
-onBack = onBack,
-actions = {
+    LunoPage(
+        title = stringResource(R.string.clipboard_title),
+        onBack = onBack,
+        actions = {
             // 常态：选择入口 + 数据菜单；选中态：删除（退出左侧）+ 退出，数据菜单隐藏。
             if (state.selectionMode) {
                 PressIconButton(
@@ -231,7 +232,7 @@ actions = {
                 )
             }
         },
-bottomBar = { hazeState ->
+        bottomBar = { hazeState ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 ClipboardToolbar(
                     hazeState = hazeState,
@@ -249,7 +250,7 @@ bottomBar = { hazeState ->
                 )
             }
         },
-dialogs = {
+        dialogs = {
             if (state.clearConfirm) {
                 ConfirmDialog(
                     title = stringResource(R.string.clipboard_clear_confirm_title),
@@ -259,88 +260,87 @@ dialogs = {
                     onConfirm = { state.contentTab.kind?.let { vm.confirmClear(it) } },
                 )
             }
-        }) {
-    list(state = listState) {
-        lazy {
-
-        if (settingsTab) {
-            // 设置段：只渲染记录设置组（无空态 / 会话 / 内容）。
-            item(key = "settings") {
-                group(title = stringResource(R.string.clipboard_settings_group)) {
-                    switchRow(
-                        title = stringResource(R.string.clipboard_record_enabled),
-                        subtitle = stringResource(R.string.clipboard_record_enabled_hint),
-                        checked = state.settings.recordEnabled,
-                        onCheckedChange = { vm.setRecordEnabled(it) },
-                    )
-                    row(
-                        title = stringResource(R.string.clipboard_max_entries),
-                        trailing = {
-                            MaxEntriesControls(
-                                value = state.settings.maxEntries,
-                                onValueChange = { vm.setMaxEntries(it) },
+        },
+    ) {
+        list(state = listState) {
+            lazy {
+                if (settingsTab) {
+                    // 设置段：只渲染记录设置组（无空态 / 会话 / 内容）。
+                    item(key = "settings") {
+                        group(title = stringResource(R.string.clipboard_settings_group)) {
+                            switchRow(
+                                title = stringResource(R.string.clipboard_record_enabled),
+                                subtitle = stringResource(R.string.clipboard_record_enabled_hint),
+                                checked = state.settings.recordEnabled,
+                                onCheckedChange = { vm.setRecordEnabled(it) },
                             )
-                        },
-                    )
-                }
-            }
-        } else {
-            val searching = state.query.isNotBlank()
-            val pinnedItems = visible.filter { it.pinned }
-            val restItems = visible.filterNot { it.pinned }
+                            row(
+                                title = stringResource(R.string.clipboard_max_entries),
+                                trailing = {
+                                    MaxEntriesControls(
+                                        value = state.settings.maxEntries,
+                                        onValueChange = { vm.setMaxEntries(it) },
+                                    )
+                                },
+                            )
+                        }
+                    }
+                } else {
+                    val searching = state.query.isNotBlank()
+                    val pinnedItems = visible.filter { it.pinned }
+                    val restItems = visible.filterNot { it.pinned }
 
-            // 固定项组置顶（文本 / 图片各自管理；搜索时搜索结果平铺，不再分组）。
-            if (!searching && pinnedItems.isNotEmpty()) {
-                chunkedGroup(
-                    pinnedItems,
-                    "pinned",
-                    title = { stringResource(R.string.clipboard_pinned_group) },
-                ) { shape, _, entry ->
-                    EntryRow(entry, shape)
-                }
-            }
+                    // 固定项组置顶（文本 / 图片各自管理；搜索时搜索结果平铺，不再分组）。
+                    if (!searching && pinnedItems.isNotEmpty()) {
+                        chunkedGroup(
+                            pinnedItems,
+                            "pinned",
+                            title = { stringResource(R.string.clipboard_pinned_group) },
+                        ) { shape, _, entry ->
+                            EntryRow(entry, shape)
+                        }
+                    }
 
-            if (searching) {
-                // 搜索结果可达数百条，同内容组一样按块拆（§3.2 第 10 条）。
-                chunkedGroup(
-                    visible,
-                    "search",
-                    title = { stringResource(R.string.clipboard_search_results_group) },
-                    emptyContent = {
-                        EmptyState(message = stringResource(R.string.clipboard_empty_search))
-                    },
-                ) { shape, _, entry ->
-                    EntryRow(entry, shape)
-                }
-            } else if (pinnedItems.isEmpty() && restItems.isEmpty()) {
-                // 当前页完全为空（无固定、无内容）。
-                item(key = "empty") {
-                    EmptyState(
-                        message = stringResource(
-                            if (state.entries.isEmpty()) {
-                                R.string.clipboard_empty
-                            } else {
-                                R.string.clipboard_category_empty
+                    if (searching) {
+                        // 搜索结果可达数百条，同内容组一样按块拆（§3.2 第 10 条）。
+                        chunkedGroup(
+                            visible,
+                            "search",
+                            title = { stringResource(R.string.clipboard_search_results_group) },
+                            emptyContent = {
+                                EmptyState(message = stringResource(R.string.clipboard_empty_search))
                             },
-                        ),
-                    )
-                }
-            } else if (restItems.isNotEmpty()) {
-                // 内容组可达数百条，是合成上限的主要来源（§3.2 第 10 条）。
-                chunkedGroup(
-                    restItems,
-                    "content",
-                    title = { stringResource(state.contentTab.labelRes) },
-                ) { shape, _, entry ->
-                    EntryRow(entry, shape)
+                        ) { shape, _, entry ->
+                            EntryRow(entry, shape)
+                        }
+                    } else if (pinnedItems.isEmpty() && restItems.isEmpty()) {
+                        // 当前页完全为空（无固定、无内容）。
+                        item(key = "empty") {
+                            EmptyState(
+                                message = stringResource(
+                                    if (state.entries.isEmpty()) {
+                                        R.string.clipboard_empty
+                                    } else {
+                                        R.string.clipboard_category_empty
+                                    },
+                                ),
+                            )
+                        }
+                    } else if (restItems.isNotEmpty()) {
+                        // 内容组可达数百条，是合成上限的主要来源（§3.2 第 10 条）。
+                        chunkedGroup(
+                            restItems,
+                            "content",
+                            title = { stringResource(state.contentTab.labelRes) },
+                        ) { shape, _, entry ->
+                            EntryRow(entry, shape)
+                        }
+                    }
+                    // 只有固定项（无未固定内容）时：固定组已渲染，不再渲染空态或内容组。
                 }
             }
-            // 只有固定项（无未固定内容）时：固定组已渲染，不再渲染空态或内容组。
-        }
-
         }
     }
-}
 }
 
 /** 工具条三种形态；搜索优先于选中态（两者互斥，见 [ClipboardVM.toggleSelectionMode]）。 */
@@ -397,16 +397,25 @@ private fun ClipboardDataMenu(
         LunoDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_export),
-                onClick = { open = false; onExport() },
+                onClick = {
+                    open = false
+                    onExport()
+                },
                 enabled = contentEnabled,
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_import),
-                onClick = { open = false; onImport() },
+                onClick = {
+                    open = false
+                    onImport()
+                },
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_clear_page),
-                onClick = { open = false; onClearAll() },
+                onClick = {
+                    open = false
+                    onClearAll()
+                },
                 enabled = contentEnabled,
                 isError = true,
             )
@@ -445,6 +454,7 @@ private fun ClipboardToolbar(
     val imeVisible by remember(density, imeInsets) {
         derivedStateOf { imeInsets.getBottom(density) > 0 }
     }
+
     // 收起：hide 键盘 + 清 query + 关搜索态**立即**（收起动画立即播）；输入框节点由叠层保留到
     // 键盘滑完（`imeVisible=false`）才移除，不在下滑途中销毁 → 焦点/InputConnection 不断 →
     // 键盘有完整下滑动画、不回弹。动画与键盘是两条独立驱动源、互不等待（FlClash 同款）。
@@ -514,65 +524,69 @@ private fun ClipboardToolbar(
                             .width(capsuleWidth)
                             .glassCapsule(hazeState)
                             .graphicsLayer { alpha = 1f - searchAlpha },
+                    ) {
+                        val mode = when {
+                            selectionMode -> ToolbarMode.Selection
+                            else -> ToolbarMode.Normal
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(DockTabHeight),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val mode = when {
-                                selectionMode -> ToolbarMode.Selection
-                                else -> ToolbarMode.Normal
+                            // 分段 / 选中态同一行互换：不把底栏撑高，列表留白不跳。
+                            AnimatedContent(
+                                targetState = mode,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                transitionSpec = {
+                                    fadeIn(tween(MotionSwapIn)) togetherWith fadeOut(tween(MotionSwapOut))
+                                },
+                                label = "clipboardToolbarMode",
+                            ) { m ->
+                                when (m) {
+                                    ToolbarMode.Selection -> ToolbarSelectionContent(
+                                        selectedCount = selectedCount,
+                                        onSelectAll = onSelectAll,
+                                        onPin = onPinSelected,
+                                    )
+
+                                    ToolbarMode.Normal -> TabSegments(
+                                        tab = tab,
+                                        chipWidth = chipWidth,
+                                        onTabChange = onTabChange,
+                                    )
+
+                                    // 搜索态已在分支外，这里不会出现。
+                                    ToolbarMode.Search -> Unit
+                                }
                             }
-                            Row(
+                            // 尾槽：常态搜索 / 选中态退出（删除在顶栏，退出回到底栏右侧）。
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(DockTabHeight),
-                                verticalAlignment = Alignment.CenterVertically,
+                                    .fillMaxHeight()
+                                    .width(searchSlot),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                // 分段 / 选中态同一行互换：不把底栏撑高，列表留白不跳。
-                                AnimatedContent(
-                                    targetState = mode,
-                                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    transitionSpec = {
-                                        fadeIn(tween(MotionSwapIn)) togetherWith fadeOut(tween(MotionSwapOut))
-                                    },
-                                    label = "clipboardToolbarMode",
-                                ) { m ->
-                                    when (m) {
-                                        ToolbarMode.Selection -> ToolbarSelectionContent(
-                                            selectedCount = selectedCount,
-                                            onSelectAll = onSelectAll,
-                                            onPin = onPinSelected,
-                                        )
-                                        ToolbarMode.Normal -> TabSegments(
-                                            tab = tab,
-                                            chipWidth = chipWidth,
-                                            onTabChange = onTabChange,
-                                        )
-                                        // 搜索态已在分支外，这里不会出现。
-                                        ToolbarMode.Search -> Unit
-                                    }
-                                }
-                                // 尾槽：常态搜索 / 选中态退出（删除在顶栏，退出回到底栏右侧）。
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .width(searchSlot),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    when (mode) {
-                                        ToolbarMode.Selection -> SlotButton(
-                                            onClick = onExitSelection,
-                                            icon = Icons.Default.Close,
-                                            contentDescription = stringResource(R.string.clipboard_clear_selection),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        ToolbarMode.Normal -> SlotButton(
-                                            onClick = { onToggleSearch() },
-                                            icon = Icons.Default.Search,
-                                            contentDescription = stringResource(R.string.clipboard_search_hint),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                        ToolbarMode.Search -> Unit
-                                    }
+                                when (mode) {
+                                    ToolbarMode.Selection -> SlotButton(
+                                        onClick = onExitSelection,
+                                        icon = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.clipboard_clear_selection),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+
+                                    ToolbarMode.Normal -> SlotButton(
+                                        onClick = { onToggleSearch() },
+                                        icon = Icons.Default.Search,
+                                        contentDescription = stringResource(R.string.clipboard_search_hint),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+
+                                    ToolbarMode.Search -> Unit
                                 }
                             }
+                        }
                     }
                 }
                 // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
@@ -782,21 +796,33 @@ private fun ClipboardRow(
                             text = stringResource(
                                 if (pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
                             ),
-                            onClick = { menuOpen = false; onTogglePin() },
+                            onClick = {
+                                menuOpen = false
+                                onTogglePin()
+                            },
                         )
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.clipboard_share),
-                            onClick = { menuOpen = false; onShare() },
+                            onClick = {
+                                menuOpen = false
+                                onShare()
+                            },
                         )
                         if (onFloat != null) {
                             LunoDropdownMenuItem(
                                 text = stringResource(R.string.clipboard_float),
-                                onClick = { menuOpen = false; onFloat() },
+                                onClick = {
+                                    menuOpen = false
+                                    onFloat()
+                                },
                             )
                         }
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.clipboard_delete),
-                            onClick = { menuOpen = false; onDelete() },
+                            onClick = {
+                                menuOpen = false
+                                onDelete()
+                            },
                             isError = true,
                         )
                     }

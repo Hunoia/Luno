@@ -1,35 +1,35 @@
 package hunoia.luno.picker
 
 import android.content.Context
-import hunoia.luno.picker.R
+import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.action.definitions.ActionDefinition
 import hunoia.luno.action.definitions.ActionDefinitions
-import hunoia.luno.action.definitions.ActionCategory
-import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.action.model.Action
+import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.config.model.ActionPanel
+import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.GridPanel
+import hunoia.luno.config.model.SubGesture
+import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.ACTION_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
+import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
+import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.core.domain.launchQualifiedName
 import hunoia.luno.core.domain.withLaunchMiniWindow
-import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.config.model.ActionPanel
-import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.SubGesture
-import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.domain.action.ActionCatalog
+import hunoia.luno.picker.R
+import hunoia.luno.picker.UiState
+import hunoia.luno.quickaccess.model.identity
+import hunoia.luno.ui.component.actionText
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import hunoia.luno.core.AppContext
-import hunoia.luno.core.domain.JsonSerializer
-import hunoia.luno.picker.UiState
-import hunoia.luno.ui.component.actionText
-import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.bridge.launcher.LauncherInfo
-import hunoia.luno.quickaccess.model.identity
-import hunoia.luno.action.model.Action
 
 /**
  * 动作显示名：库引用 / 具名面板 / 子手势各自解析，其余走定义表。
@@ -70,8 +70,7 @@ fun Context.actionTextWithSubGesture(
         ?: getString(R.string.action_sub_gesture)
 }
 
-internal fun actionCategory(action: StoredAction): ActionCategory =
-    ActionDefinitions.byTypeId(action.typeId)?.category ?: ActionCategory.SYSTEM
+internal fun actionCategory(action: StoredAction): ActionCategory = ActionDefinitions.byTypeId(action.typeId)?.category ?: ActionCategory.SYSTEM
 
 internal fun createTitle(actionSelect: ActionSelect): String {
     val context = AppContext.get()
@@ -119,26 +118,27 @@ internal fun createTitle(actionSelect: ActionSelect): String {
     return "$str1($str2)"
 }
 
-internal fun Any.toStoredAction(): StoredAction {
-    return when (this) {
-        is StoredAction -> this
-        is ActionLibraryEntry -> StoredAction.of("internal.libraryRef", "entryId" to id)
-        is AppInfo -> hunoia.luno.core.domain.AppLaunchAction.stored(
-            packageName = packageName,
-            className = className,
-            miniWindow = miniWindow,
-            userId = userId,
-        )
-        is LauncherInfo.ShortcutInfo -> StoredAction.of(
-            "app.launchShortcut",
-            "data" to JsonSerializer.encodeToString(this),
-        )
-        else -> error("Unsupported selected action type: ${this::class.java.name}")
-    }
+internal fun Any.toStoredAction(): StoredAction = when (this) {
+    is StoredAction -> this
+
+    is ActionLibraryEntry -> StoredAction.of("internal.libraryRef", "entryId" to id)
+
+    is AppInfo -> hunoia.luno.core.domain.AppLaunchAction.stored(
+        packageName = packageName,
+        className = className,
+        miniWindow = miniWindow,
+        userId = userId,
+    )
+
+    is LauncherInfo.ShortcutInfo -> StoredAction.of(
+        "app.launchShortcut",
+        "data" to JsonSerializer.encodeToString(this),
+    )
+
+    else -> error("Unsupported selected action type: ${this::class.java.name}")
 }
 
-internal fun ActionDefinition.toStoredAction(): StoredAction =
-    StoredAction(typeId)
+internal fun ActionDefinition.toStoredAction(): StoredAction = StoredAction(typeId)
 
 internal fun assembleDataTransform(state: UiState): UiState {
     // excludedTypeIds 还没由 loadDataBody 填入时不要拼列表：空排除集会把
@@ -205,20 +205,19 @@ internal fun assembleDataTransform(state: UiState): UiState {
     return state.copy(actions = finalList)
 }
 
-internal fun selectActionTransform(state: UiState, action: StoredAction): UiState =
-    state.copy(selectedRecord = state.selectedRecord.selectAction(action))
+internal fun selectActionTransform(state: UiState, action: StoredAction): UiState = state.copy(selectedRecord = state.selectedRecord.selectAction(action))
 
 /** 行尾设置弹窗确认：替换列表里的同型行；若它正是当前选中项，同步选中记录。 */
 internal fun updateActionParamsTransform(state: UiState, old: StoredAction, new: StoredAction): UiState {
     val oldVariant = ActionDefinitions.byTypeId(old.typeId)?.variants?.firstOrNull { it.matches(old.params) }
+
     // 行尾设置打开的是选择页按变体表合成的行，它不一定已在 actions 里；
     // 按「同一变体」定位，找不到就追加，否则改完的参数会丢。
-    fun sameRow(candidate: StoredAction): Boolean =
-        candidate == old || (
-            oldVariant != null && candidate.typeId == old.typeId &&
-                ActionDefinitions.byTypeId(candidate.typeId)?.variants
-                    ?.firstOrNull { it.matches(candidate.params) }?.key == oldVariant.key
-            )
+    fun sameRow(candidate: StoredAction): Boolean = candidate == old || (
+        oldVariant != null && candidate.typeId == old.typeId &&
+            ActionDefinitions.byTypeId(candidate.typeId)?.variants
+                ?.firstOrNull { it.matches(candidate.params) }?.key == oldVariant.key
+        )
     val index = state.actions.indexOfFirst(::sameRow)
     val actions = state.actions.toMutableList().apply {
         if (index >= 0) this[index] = new else add(new)
@@ -234,17 +233,17 @@ internal fun updateActionParamsTransform(state: UiState, old: StoredAction, new:
     )
 }
 
-internal fun selectAppInfoTransform(state: UiState, appInfo: AppInfo): UiState =
-    state.copy(selectedRecord = state.selectedRecord.selectAppInfo(appInfo))
+internal fun selectAppInfoTransform(state: UiState, appInfo: AppInfo): UiState = state.copy(selectedRecord = state.selectedRecord.selectAppInfo(appInfo))
 
-internal fun selectShortcutInfoTransform(state: UiState, shortcut: LauncherInfo.ShortcutInfo): UiState =
-    state.copy(selectedRecord = state.selectedRecord.selectShortcutInfo(shortcut))
+internal fun selectShortcutInfoTransform(state: UiState, shortcut: LauncherInfo.ShortcutInfo): UiState = state.copy(selectedRecord = state.selectedRecord.selectShortcutInfo(shortcut))
 
 internal fun toggleMiniWindowTransform(state: UiState, appInfo: AppInfo, switchToMiniWindow: Boolean): UiState {
     val apps = state.apps.map { app ->
         if (app.identity == appInfo.identity) {
             app.copy(miniWindow = switchToMiniWindow)
-        } else app
+        } else {
+            app
+        }
     }
     val current = state.selectedRecord.action
     val record = if (current?.launchQualifiedName() == appInfo.identity) {

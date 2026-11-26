@@ -39,9 +39,8 @@ data class PanelDockEntry(
 object PanelDockCatalog {
 
     /** 底栏是否渲染：总开关 + 至少两块面板。不满足时连高度都不预留。 */
-    fun isVisible(settings: ActionSettings): Boolean =
-        settings.panelDock.enabled &&
-            memberIds(settings).size >= PanelDockDefaults.MinVisibleMembers
+    fun isVisible(settings: ActionSettings): Boolean = settings.panelDock.enabled &&
+        memberIds(settings).size >= PanelDockDefaults.MinVisibleMembers
 
     /** 有效的成员 id，顺序 = tab 顺序。 */
     fun memberIds(settings: ActionSettings): List<String> {
@@ -64,34 +63,32 @@ object PanelDockCatalog {
     }
 
     /** 已选成员（顺序即 tab 顺序）。 */
-    fun entries(context: Context, settings: ActionSettings): List<PanelDockEntry> =
-        memberIds(settings).mapNotNull { id -> entry(context, settings, id) }
+    fun entries(context: Context, settings: ActionSettings): List<PanelDockEntry> = memberIds(settings).mapNotNull { id -> entry(context, settings, id) }
 
     /**
      * 设置页的可选清单：先固定功能页（注册表顺序），再网格面板（配置顺序）。
      * 顺序只是列表呈现，成员的真实顺序以 [memberIds] 为准。
      */
-    fun candidates(context: Context, settings: ActionSettings): List<PanelDockEntry> =
-        buildList {
-            PanelWidgetRegistry.singlePanelWidgets.forEach { widget ->
-                add(
-                    PanelDockEntry(
-                        id = hunoia.luno.config.model.singlePanelRefId(widget.id),
-                        label = context.getString(widget.labelRes),
-                        icon = PanelDockIcon.Vector(widget.icon),
-                    ),
-                )
-            }
-            settings.actionGridPanels.panels.forEach { panel ->
-                add(
-                    PanelDockEntry(
-                        id = panel.id,
-                        label = gridLabel(context, panel),
-                        icon = iconFor(panel),
-                    ),
-                )
-            }
+    fun candidates(context: Context, settings: ActionSettings): List<PanelDockEntry> = buildList {
+        PanelWidgetRegistry.singlePanelWidgets.forEach { widget ->
+            add(
+                PanelDockEntry(
+                    id = hunoia.luno.config.model.singlePanelRefId(widget.id),
+                    label = context.getString(widget.labelRes),
+                    icon = PanelDockIcon.Vector(widget.icon),
+                ),
+            )
         }
+        settings.actionGridPanels.panels.forEach { panel ->
+            add(
+                PanelDockEntry(
+                    id = panel.id,
+                    label = gridLabel(context, panel),
+                    icon = iconFor(panel),
+                ),
+            )
+        }
+    }
 
     private fun entry(context: Context, settings: ActionSettings, id: String): PanelDockEntry? {
         val widgetId = singlePanelWidgetId(id)
@@ -104,10 +101,9 @@ object PanelDockCatalog {
         return PanelDockEntry(id, gridLabel(context, panel), iconFor(panel))
     }
 
-    private fun gridLabel(context: Context, panel: GridPanel): String =
-        panel.name.trim().ifEmpty {
-            context.getString(hunoia.luno.actions.R.string.grid_panel_unnamed)
-        }
+    private fun gridLabel(context: Context, panel: GridPanel): String = panel.name.trim().ifEmpty {
+        context.getString(hunoia.luno.actions.R.string.grid_panel_unnamed)
+    }
 
     /**
      * 网格面板的底栏图标：设过就用（图标库 key / 自定义文字），没设过用名称首字，

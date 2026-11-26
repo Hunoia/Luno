@@ -1,12 +1,12 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.LOG_TAG
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
 import java.net.URL
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 短链解析（方案 A，联网）：`xhslink.com` 这类应用没有声明的短链，只有跟随后才知道
@@ -64,8 +64,7 @@ object LinkShortLinkResolver {
      */
     private const val CacheCap = 32
     private val cache = object : LinkedHashMap<String, List<String>>(CacheCap, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>) =
-            size > CacheCap
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>) = size > CacheCap
     }
 
     private fun cached(url: String): List<String>? = synchronized(cache) {

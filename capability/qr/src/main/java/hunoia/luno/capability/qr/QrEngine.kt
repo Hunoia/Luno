@@ -18,7 +18,6 @@ data class QrResult(
  * 输入 bitmap 为待识别区域像素，调用方负责从截图裁剪。
  */
 interface QrEngine {
-
     /**
      * 识别 [bitmap] 中的二维码/条形码；未命中返回 null。
      *

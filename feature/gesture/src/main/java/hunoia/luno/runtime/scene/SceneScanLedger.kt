@@ -23,8 +23,7 @@ internal class SceneScanLedger(
     private var emptyRetryPackage: String? = null
     private var emptyRetries = 0
 
-    fun isSameAsPublished(packageName: String, screenKey: String): Boolean =
-        publishedPackage == packageName && publishedKey == screenKey
+    fun isSameAsPublished(packageName: String, screenKey: String): Boolean = publishedPackage == packageName && publishedKey == screenKey
 
     /** 一次结果真的交出去了：更新同屏账，并结束这一屏的空快照补扫。 */
     fun onPublished(packageName: String, screenKey: String) {

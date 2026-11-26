@@ -21,10 +21,11 @@ class NotificationAccessTest {
 
     @Test
     fun `does not accept another component from the same package`() {
-        val value = listOf(
-            "hunoia.luno.debug/hunoia.luno.runtime.OtherListener",
-            expected,
-        ).joinToString(":")
+        val value =
+            listOf(
+                "hunoia.luno.debug/hunoia.luno.runtime.OtherListener",
+                expected,
+            ).joinToString(":")
 
         assertTrue(NotificationAccess.isListenerEnabled(value, expected))
         assertFalse(

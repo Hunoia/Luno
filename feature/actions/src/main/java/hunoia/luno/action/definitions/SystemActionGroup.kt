@@ -3,8 +3,8 @@ package hunoia.luno.action.definitions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.FlashlightOn
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -12,14 +12,14 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeOff
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
-import hunoia.luno.core.domain.AudioStream
-import hunoia.luno.core.domain.SettingsPage
-import hunoia.luno.core.domain.VolumeDirection
 import hunoia.luno.action.model.enumValueOr
 import hunoia.luno.action.model.icon
 import hunoia.luno.action.model.label
+import hunoia.luno.core.domain.AudioStream
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.QuickToggleKind
+import hunoia.luno.core.domain.SettingsPage
+import hunoia.luno.core.domain.VolumeDirection
 
 /** 系统能力类动作。 */
 internal object SystemActionGroup : ActionGroup {
@@ -27,7 +27,9 @@ internal object SystemActionGroup : ActionGroup {
     override fun definitions(): List<ActionDefinition> = listOf(
         // 参数改在动作选择页行尾设置弹窗里配（openSettings 页面已改成变体，搜索按变体展开）。
         ActionDefinition(
-            "system.openSettings", "打开设置页", ActionCategory.SYSTEM,
+            "system.openSettings",
+            "打开设置页",
+            ActionCategory.SYSTEM,
             Capability.None,
             icon = Icons.Default.Settings,
             variants = buildList {
@@ -47,55 +49,73 @@ internal object SystemActionGroup : ActionGroup {
             },
         ),
         ActionDefinition(
-            "system.volume", "音量控制", ActionCategory.MEDIA,
+            "system.volume",
+            "音量控制",
+            ActionCategory.MEDIA,
             Capability.None,
             icon = Icons.AutoMirrored.Default.VolumeUp,
             variants = volumeVariants(),
         ),
         // 剪贴板/媒体控制拆成无参数动作；密码长度用动作设置里的密码生成配置。
         ActionDefinition(
-            "system.clipboardRandomName", "随机名称", ActionCategory.TEXT,
+            "system.clipboardRandomName",
+            "随机名称",
+            ActionCategory.TEXT,
             Capability.None,
             icon = Icons.Default.ContentCopy,
         ),
         ActionDefinition(
-            "system.speechRecognize", "语音识别", ActionCategory.RECOGNITION,
+            "system.speechRecognize",
+            "语音识别",
+            ActionCategory.RECOGNITION,
             Capability.None,
             icon = Icons.Default.Mic,
         ),
         ActionDefinition(
-            "system.mediaPlayPause", "播放/暂停", ActionCategory.MEDIA,
+            "system.mediaPlayPause",
+            "播放/暂停",
+            ActionCategory.MEDIA,
             Capability.None,
             icon = Icons.Default.PlayPause,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
-            "system.mediaNext", "下一首", ActionCategory.MEDIA,
+            "system.mediaNext",
+            "下一首",
+            ActionCategory.MEDIA,
             Capability.None,
             icon = Icons.Default.SkipNext,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
-            "system.mediaPrevious", "上一首", ActionCategory.MEDIA,
+            "system.mediaPrevious",
+            "上一首",
+            ActionCategory.MEDIA,
             Capability.None,
             icon = Icons.Default.SkipPrevious,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
-            "system.mediaMute", "静音", ActionCategory.MEDIA,
+            "system.mediaMute",
+            "静音",
+            ActionCategory.MEDIA,
             Capability.None,
             icon = Icons.Default.VolumeOff,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
-            "system.flashlight", "手电筒", ActionCategory.SYSTEM,
+            "system.flashlight",
+            "手电筒",
+            ActionCategory.SYSTEM,
             Capability.None,
             icon = Icons.Default.FlashlightOn,
         ),
         // 一个动作 + 一组变体：勿扰/蓝牙/Wi-Fi 等合并成「快捷开关」，具体切哪个在
         // 动作选择页行尾设置里选，搜索结果按变体展开成独立条目。
         ActionDefinition(
-            "system.toggle", "快捷开关", ActionCategory.SYSTEM,
+            "system.toggle",
+            "快捷开关",
+            ActionCategory.SYSTEM,
             Capability.None,
             icon = Icons.Default.Tune,
             variants = buildList {

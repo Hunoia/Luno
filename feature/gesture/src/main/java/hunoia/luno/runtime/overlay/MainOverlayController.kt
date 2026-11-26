@@ -1,17 +1,17 @@
 package hunoia.luno.runtime.overlay
 
-import hunoia.luno.core.LunoLog as Log
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
-import hunoia.luno.gesture.BuildConfig
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.bridge.ui.removeWindow
-import hunoia.luno.runtime.GestureHost
+import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.gesture.BuildConfig
+import hunoia.luno.runtime.GestureHost
+import hunoia.luno.core.LunoLog as Log
 
 class MainOverlayController(
     private val host: GestureHost,

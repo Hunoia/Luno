@@ -403,6 +403,7 @@ internal fun PowerStatsCell(
                 when {
                     // 首帧还在等第一次 dump：不先闪一下「暂无数据」。
                     !loaded -> Unit
+
                     shown.isEmpty() && !showOther -> {
                         Box(
                             Modifier.fillMaxWidth().heightIn(min = PowerRowH),
@@ -415,6 +416,7 @@ internal fun PowerStatsCell(
                             )
                         }
                     }
+
                     else -> {
                         shown.forEach { row ->
                             PowerAppRow(
@@ -641,9 +643,11 @@ private class PowerPackageCache(context: Context) {
             val info = pm.getApplicationInfo(packageName, 0)
             AppMeta(
                 label = pm.getApplicationLabel(info).toString().takeIf { it.isNotBlank() } ?: packageName,
-                isSystem = (info.flags and (
-                    ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
-                    )) != 0,
+                isSystem = (
+                    info.flags and (
+                        ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP
+                        )
+                    ) != 0,
             )
         }.getOrNull()
         packageMeta[packageName] = meta
@@ -698,8 +702,11 @@ private fun PowerHeader(
         if (!compact) {
             Text(
                 text = stringResource(
-                    if (range == PowerRange.H24) R.string.grid_panel_power_range_24h
-                    else R.string.grid_panel_power_range_7d,
+                    if (range == PowerRange.H24) {
+                        R.string.grid_panel_power_range_24h
+                    } else {
+                        R.string.grid_panel_power_range_7d
+                    },
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = accent,

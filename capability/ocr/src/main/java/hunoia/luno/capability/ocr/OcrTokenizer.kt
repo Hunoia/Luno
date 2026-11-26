@@ -31,22 +31,28 @@ interface WordBreaker {
 }
 
 object OcrTokenizer {
-
-    private data class Span(val start: Int, val end: Int)
-
-    /** URL / 邮箱 / 电话：这些区间内不按 ICU 边界拆开。 */
-    private val protectedPatterns = listOf(
-        Regex("""(?i)\b(?:https?://|www\.)[^\s<>"']+"""),
-        Regex("""(?i)\b[\w.+-]+@[\w.-]+\.\w{2,}\b"""),
-        Regex("""\+?\d[\d\s()\-]{5,}\d"""),
+    private data class Span(
+        val start: Int,
+        val end: Int,
     )
 
-    private const val ProtectedTrailing = ".,;:!?，。；：！？、)]}》」』”’"
+    /** URL / 邮箱 / 电话：这些区间内不按 ICU 边界拆开。 */
+    private val protectedPatterns =
+        listOf(
+            Regex("""(?i)\b(?:https?://|www\.)[^\s<>"']+"""),
+            Regex("""(?i)\b[\w.+-]+@[\w.-]+\.\w{2,}\b"""),
+            Regex("""\+?\d[\d\s()\-]{5,}\d"""),
+        )
+
+    private const val PROTECTED_TRAILING = ".,;:!?，。；：！？、)]}》」』”’"
 
     /**
      * 按行分词。换行符不进入 [OcrLine.text]；每行词的下标都相对该行。
      */
-    fun lines(text: String, breaker: WordBreaker = IcuWordBreaker): List<OcrLine> {
+    fun lines(
+        text: String,
+        breaker: WordBreaker = IcuWordBreaker,
+    ): List<OcrLine> {
         if (text.isEmpty()) return listOf(OcrLine("", emptyList()))
         val result = ArrayList<OcrLine>()
         var start = 0
@@ -61,7 +67,10 @@ object OcrTokenizer {
         return result
     }
 
-    private fun line(text: String, breaker: WordBreaker): OcrLine {
+    private fun line(
+        text: String,
+        breaker: WordBreaker,
+    ): OcrLine {
         if (text.isBlank()) return OcrLine(text, emptyList())
 
         // TreeSet 去重 + 排序；保护区间内部的边界先删掉，再把区间首尾补回来。
@@ -106,7 +115,7 @@ object OcrTokenizer {
             for (match in pattern.findAll(text)) {
                 var start = match.range.first
                 var end = match.range.last + 1
-                while (end > start && text[end - 1] in ProtectedTrailing) end--
+                while (end > start && text[end - 1] in PROTECTED_TRAILING) end--
                 while (start < end && text[start].isWhitespace()) start++
                 if (end - start >= 2) spans += Span(start, end)
             }

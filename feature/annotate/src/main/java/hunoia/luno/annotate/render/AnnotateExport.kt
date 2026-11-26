@@ -8,10 +8,10 @@ import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import hunoia.luno.core.LunoLog as Log
 
 /** 导出动作。两宿主共用这一份定义（此前浮层与图片编辑页各有一份同名枚举）。 */
 enum class ExportKind { Save, Copy, Share }

@@ -16,29 +16,43 @@ import hunoia.luno.core.LunoLog
  * ```
  */
 class IncidentProbeReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         when (intent.getStringExtra("mode")) {
-            "crash" -> IncidentLog.recordCrash(
-                IllegalStateException("probe crash"),
-                Thread.currentThread(),
-            )
-            "anr" -> IncidentLog.recordSystem(
-                IncidentKind.ANR,
-                "IncidentProbe",
-                "probe ANR",
-                "probe anr trace",
-            )
-            "native" -> IncidentLog.recordSystem(
-                IncidentKind.NATIVE,
-                "IncidentProbe",
-                "probe native crash",
-                "probe native trace",
-            )
-            else -> LunoLog.e(
-                "IncidentProbe",
-                "probe error",
-                IllegalStateException("probe error"),
-            )
+            "crash" -> {
+                IncidentLog.recordCrash(
+                    IllegalStateException("probe crash"),
+                    Thread.currentThread(),
+                )
+            }
+
+            "anr" -> {
+                IncidentLog.recordSystem(
+                    IncidentKind.ANR,
+                    "IncidentProbe",
+                    "probe ANR",
+                    "probe anr trace",
+                )
+            }
+
+            "native" -> {
+                IncidentLog.recordSystem(
+                    IncidentKind.NATIVE,
+                    "IncidentProbe",
+                    "probe native crash",
+                    "probe native trace",
+                )
+            }
+
+            else -> {
+                LunoLog.e(
+                    "IncidentProbe",
+                    "probe error",
+                    IllegalStateException("probe error"),
+                )
+            }
         }
     }
 }

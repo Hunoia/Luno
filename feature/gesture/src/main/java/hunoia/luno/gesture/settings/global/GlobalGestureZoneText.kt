@@ -10,11 +10,10 @@ import hunoia.luno.gesture.R
  * 其余匿名单区按序号显示，避免把中文默认名写进配置模型。
  */
 @Composable
-fun globalZoneLabel(zone: GlobalGestureZone, index: Int): String =
-    zone.name.ifBlank {
-        if (zone.id == "1") {
-            stringResource(R.string.gesture_global_zone_full)
-        } else {
-            stringResource(R.string.gesture_global_zone_n, index + 1)
-        }
+fun globalZoneLabel(zone: GlobalGestureZone, index: Int): String = zone.name.ifBlank {
+    if (zone.id == "1") {
+        stringResource(R.string.gesture_global_zone_full)
+    } else {
+        stringResource(R.string.gesture_global_zone_n, index + 1)
     }
+}

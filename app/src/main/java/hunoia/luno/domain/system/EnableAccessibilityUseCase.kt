@@ -19,16 +19,19 @@ import kotlinx.coroutines.withContext
  * 触发系统重新绑定。仅摘除本服务的 token，其它无障碍组件保留。
  */
 object EnableAccessibilityUseCase {
-
-    suspend fun enable(context: Context, forceRebind: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+    suspend fun enable(
+        context: Context,
+        forceRebind: Boolean = false,
+    ): Boolean = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         if (!appContext.hasWriteSecureSettingsPermission()) return@withContext false
         val componentName = ComponentName(appContext, SideGestureService::class.java)
         val serviceId = componentName.flattenToShortString()
         val resolver = appContext.contentResolver
-        val current = runCatching {
-            Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-        }.getOrNull() ?: ""
+        val current =
+            runCatching {
+                Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            }.getOrNull() ?: ""
 
         if (forceRebind && AccessibilitySettings.tokenContains(current, componentName)) {
             // 崩溃后 token 还在但连接已断：先摘掉再写回，让系统走一遍 unbind → bind。
@@ -38,9 +41,10 @@ object EnableAccessibilityUseCase {
             }
             // 给系统一点时间处理 unbind，再写回加我们的组件。
             delay(150)
-            val after = runCatching {
-                Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
-            }.getOrNull() ?: ""
+            val after =
+                runCatching {
+                    Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+                }.getOrNull() ?: ""
             val newValue = if (after.isBlank()) serviceId else "$serviceId:$after"
             runCatching {
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, newValue)
@@ -62,8 +66,11 @@ object EnableAccessibilityUseCase {
     }
 
     /** 从冒号分隔列表里摘掉本服务的 token，保留其它组件。 */
-    private fun removeToken(value: String, serviceId: String): String =
-        value.split(":")
-            .filter { it.isNotBlank() && it != serviceId }
-            .joinToString(":")
+    private fun removeToken(
+        value: String,
+        serviceId: String,
+    ): String = value
+        .split(":")
+        .filter { it.isNotBlank() && it != serviceId }
+        .joinToString(":")
 }

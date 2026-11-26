@@ -1,11 +1,7 @@
 package hunoia.luno.quickaccess.query
 
-import hunoia.luno.ui.component.row.group
-import hunoia.luno.search.R
-import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickSearchSettings
-import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
 import hunoia.luno.config.model.SRC_CALENDAR
@@ -16,9 +12,13 @@ import hunoia.luno.config.model.SRC_FILE
 import hunoia.luno.config.model.SRC_MUSIC
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
+import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.allEngines
-import java.util.PriorityQueue
+import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.search.R
+import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.CancellationException
+import java.util.PriorityQueue
 
 /** 裸标识列出该类近项的上限（应用走常用 8，不用这个）。 */
 private const val BARE_LIST_LIMIT = 20
@@ -33,106 +33,102 @@ const val MAX_TOTAL_RESULTS = 200
  */
 const val MAX_HITS_PER_SOURCE = MAX_TOTAL_RESULTS
 
-    /** 把 query 拆成单字 token（只保留字母数字），复用 AppSearch 拼音引擎。 */
-private fun QuickSearchIndex.tokenize(s: String): List<String> =
-        s.lowercase().filter { it.isLetterOrDigit() }.map { it.toString() }
+/** 把 query 拆成单字 token（只保留字母数字），复用 AppSearch 拼音引擎。 */
+private fun QuickSearchIndex.tokenize(s: String): List<String> = s.lowercase().filter { it.isLetterOrDigit() }.map { it.toString() }
 
 /** 复用 AppSearch 拼音引擎：精确档评定，foldedTokens 非空时补模糊降档。 */
-fun tierOf(text: String, plan: SearchQueryPlan): TieredMatch =
-    AppSearch.matchTextTier(text, plan)
+fun tierOf(text: String, plan: SearchQueryPlan): TieredMatch = AppSearch.matchTextTier(text, plan)
 
 /** 取最优命中（tier 大者胜，再比 offset 小者胜；连续块 span 恒定不参比）。 */
-fun bestOf(a: TieredMatch, b: TieredMatch): TieredMatch =
-    maxOf(a, b, compareBy({ it.tier }, { -it.offset }))
+fun bestOf(a: TieredMatch, b: TieredMatch): TieredMatch = maxOf(a, b, compareBy({ it.tier }, { -it.offset }))
 
 /**
  * 首字段已是理论最优（tier 2 / offset 0）时不再计算第二字段。
  * 应用名/联系人姓名主命中占多数，能省掉包名/号码的一次建索引与扫描。
  */
-inline fun bestOfFirst(first: TieredMatch, second: () -> TieredMatch): TieredMatch =
-    if (first.tier == 2 && first.offset == 0) first else bestOf(first, second())
+inline fun bestOfFirst(first: TieredMatch, second: () -> TieredMatch): TieredMatch = if (first.tier == 2 && first.offset == 0) first else bestOf(first, second())
 
-    /** 空输入时的常用：按衰减使用分取前 N 个（禁用应用一并返回，由调用方标注）。 */
+/** 空输入时的常用：按衰减使用分取前 N 个（禁用应用一并返回，由调用方标注）。 */
 fun QuickSearchIndex.topUsed(usageStats: AppUsageStats, limit: Int = 8): List<SearchResult> {
-        ensureLoaded()
-        // 不再 refreshApps() 兜底：全量查包必须在 IO 线程由 Activity 预加载，
-        // 这里只读已经发布的快照（未就绪时返回空，面板稍后由 appsTick 补搜）。
-        val data = appData
-        val usage = UsageScores(usageStats.launchCount, usageStats.recentLaunchTime, System.currentTimeMillis())
-        return data.apps
-            .map { app -> app to usage.score(app.packageName) }
-            .filter { (_, score) -> score > 0 }
-            .sortedByDescending { (_, score) -> score }
-            .take(limit)
-            .map { (app, _) -> app.toResult(app.packageName in data.disabledPkgs) }
+    ensureLoaded()
+    // 不再 refreshApps() 兜底：全量查包必须在 IO 线程由 Activity 预加载，
+    // 这里只读已经发布的快照（未就绪时返回空，面板稍后由 appsTick 补搜）。
+    val data = appData
+    val usage = UsageScores(usageStats.launchCount, usageStats.recentLaunchTime, System.currentTimeMillis())
+    return data.apps
+        .map { app -> app to usage.score(app.packageName) }
+        .filter { (_, score) -> score > 0 }
+        .sortedByDescending { (_, score) -> score }
+        .take(limit)
+        .map { (app, _) -> app.toResult(app.packageName in data.disabledPkgs) }
 }
 
 fun QuickSearchIndex.search(
-        query: String,
-        libraryEntries: List<ActionLibraryEntry>,
-        usageStats: AppUsageStats = AppUsageStats(),
-        searchSettings: QuickSearchSettings = QuickSearchSettings(),
-        clips: ClipPools = ClipPools(),
-        isActive: () -> Boolean = { true },
-    ): SearchOutcome {
-        ensureLoaded()
-        // 这里不再 refreshApps() 兜底：全量查包几十~几百毫秒，会把首字搜索堵在 Dispatchers.Default
-        // 上。应用索引由 Activity 在 IO 线程预加载，就绪后 appsLoaded 翻转 → 面板 appsTick 补搜。
-        // 引擎列表一次解析：标识直达、默认兜底、引擎行都复用同一份顺序，避免每次现拼。
-        val engines = searchSettings.allEngines()
-        // 标识指令优先（bb 新闻 / sms 138 / 裸 sms）：命中只回目标类，
-        // 纯目标结果（无引擎兜底、无计算器、无历史参展）。null = 无指令，走全源。
-        parseDirective(query.trim(), libraryEntries, usageStats, searchSettings, engines, clips)?.let {
-            return SearchOutcome(it, directive = true)
-        }
-        val tokens = tokenize(query)
-        if (tokens.isEmpty()) return SearchOutcome(emptyList(), directive = false)
-        // 模糊音输入：分词前先整体折叠（adjacency 丢了就没法折），降档用。
-        val foldedTokens = tokenize(AppSearch.foldPinyin(query))
-        val now = System.currentTimeMillis()
-        val plan = AppSearch.queryPlan(tokens, foldedTokens)
-        val pinnedKeys = searchSettings.pinnedKeyList(query).toSet()
+    query: String,
+    libraryEntries: List<ActionLibraryEntry>,
+    usageStats: AppUsageStats = AppUsageStats(),
+    searchSettings: QuickSearchSettings = QuickSearchSettings(),
+    clips: ClipPools = ClipPools(),
+    isActive: () -> Boolean = { true },
+): SearchOutcome {
+    ensureLoaded()
+    // 这里不再 refreshApps() 兜底：全量查包几十~几百毫秒，会把首字搜索堵在 Dispatchers.Default
+    // 上。应用索引由 Activity 在 IO 线程预加载，就绪后 appsLoaded 翻转 → 面板 appsTick 补搜。
+    // 引擎列表一次解析：标识直达、默认兜底、引擎行都复用同一份顺序，避免每次现拼。
+    val engines = searchSettings.allEngines()
+    // 标识指令优先（bb 新闻 / sms 138 / 裸 sms）：命中只回目标类，
+    // 纯目标结果（无引擎兜底、无计算器、无历史参展）。null = 无指令，走全源。
+    parseDirective(query.trim(), libraryEntries, usageStats, searchSettings, engines, clips)?.let {
+        return SearchOutcome(it, directive = true)
+    }
+    val tokens = tokenize(query)
+    if (tokens.isEmpty()) return SearchOutcome(emptyList(), directive = false)
+    // 模糊音输入：分词前先整体折叠（adjacency 丢了就没法折），降档用。
+    val foldedTokens = tokenize(AppSearch.foldPinyin(query))
+    val now = System.currentTimeMillis()
+    val plan = AppSearch.queryPlan(tokens, foldedTokens)
+    val pinnedKeys = searchSettings.pinnedKeyList(query).toSet()
 
-        val context = SearchContext(
-            index = this,
-            settings = searchSettings,
-            libraryEntries = libraryEntries,
-            plan = plan,
-            now = now,
-            usage = usageStats,
-            clips = clips,
-        )
-        val results = mutableListOf<RankedHit>()
-        // 来源匹配统一走注册表；新增来源不再改这里。
-        for (source in SearchSourceRegistry.all) {
-            if (!isActive()) throw CancellationException("quick search cancelled")
-            val sourceHits = SearchSourceRegistry.match(source.key, context)
-            // 每个来源先截断：全局排序只可能取到各来源前若干名，没必要把整张表搬进内存。
-            results.addAll(capHits(sourceHits, MAX_HITS_PER_SOURCE, pinnedKeys))
-        }
-
-        val urlHit = urlResult(query)?.let { RankedHit(it, 3, 0, 0, 0.0) }
-        if (urlHit != null) results.add(urlHit)
-
-        val sorted = sortHits(capHits(results, MAX_TOTAL_RESULTS, pinnedKeys))
-
-        // 引擎兜底行不进 [capHits]：它恒为 tier -1，满榜时会被裁掉。固定垫底，
-        // 保证任何查询都能回车直接搜。只有非 URL 关键词才有；标识直达优先选引擎，
-        // 否则默认引擎；一个引擎都没有时不出引擎行（回车只剩内容源结果）。
-        val withEngine = if (urlHit == null) {
-            engineTriple(query.trim(), engines)?.let { sorted + it } ?: sorted
-        } else {
-            sorted
-        }
-
-        // 计算器排表头（精确意图，回车直达）；引擎行永远最后，不二次计算。
-        val calc = calculatorResult(query.trim())
-        val grouped = groupCloneApps(withEngine)
-        val finalResults = (calc?.let { listOf(RankedHit(it, -1, 0, 0, 0.0)) } ?: emptyList()) + grouped
-        return SearchOutcome(finalResults.map { it.result }, directive = false)
+    val context = SearchContext(
+        index = this,
+        settings = searchSettings,
+        libraryEntries = libraryEntries,
+        plan = plan,
+        now = now,
+        usage = usageStats,
+        clips = clips,
+    )
+    val results = mutableListOf<RankedHit>()
+    // 来源匹配统一走注册表；新增来源不再改这里。
+    for (source in SearchSourceRegistry.all) {
+        if (!isActive()) throw CancellationException("quick search cancelled")
+        val sourceHits = SearchSourceRegistry.match(source.key, context)
+        // 每个来源先截断：全局排序只可能取到各来源前若干名，没必要把整张表搬进内存。
+        results.addAll(capHits(sourceHits, MAX_HITS_PER_SOURCE, pinnedKeys))
     }
 
-    /** 分身与主应用标题相同：搜索结果里把副本拉回主应用后面，避免看起来像重复项。 */
+    val urlHit = urlResult(query)?.let { RankedHit(it, 3, 0, 0, 0.0) }
+    if (urlHit != null) results.add(urlHit)
+
+    val sorted = sortHits(capHits(results, MAX_TOTAL_RESULTS, pinnedKeys))
+
+    // 引擎兜底行不进 [capHits]：它恒为 tier -1，满榜时会被裁掉。固定垫底，
+    // 保证任何查询都能回车直接搜。只有非 URL 关键词才有；标识直达优先选引擎，
+    // 否则默认引擎；一个引擎都没有时不出引擎行（回车只剩内容源结果）。
+    val withEngine = if (urlHit == null) {
+        engineTriple(query.trim(), engines)?.let { sorted + it } ?: sorted
+    } else {
+        sorted
+    }
+
+    // 计算器排表头（精确意图，回车直达）；引擎行永远最后，不二次计算。
+    val calc = calculatorResult(query.trim())
+    val grouped = groupCloneApps(withEngine)
+    val finalResults = (calc?.let { listOf(RankedHit(it, -1, 0, 0, 0.0)) } ?: emptyList()) + grouped
+    return SearchOutcome(finalResults.map { it.result }, directive = false)
+}
+
+/** 分身与主应用标题相同：搜索结果里把副本拉回主应用后面，避免看起来像重复项。 */
 private fun groupCloneApps(results: List<RankedHit>): List<RankedHit> {
     if (results.none { it.groupKey != null && !it.groupLeader }) return results
     val clonesByPkg = results.filter { it.groupKey != null && !it.groupLeader }.groupBy { it.groupKey!! }
@@ -186,15 +182,16 @@ fun capHits(
     if (hits.isEmpty()) return hits
     if (pinnedKeys.isEmpty() && hits.size <= limit) return hits
 
-    fun isPinned(hit: RankedHit) =
-        hit.result.isResultOverrideAllowed() && hit.result.key in pinnedKeys
+    fun isPinned(hit: RankedHit) = hit.result.isResultOverrideAllowed() && hit.result.key in pinnedKeys
 
     val pinned = if (pinnedKeys.isEmpty()) emptyList() else hits.filter(::isPinned)
     val keepLimit = limit.coerceAtLeast(0)
     val unpinned = if (pinnedKeys.isEmpty()) hits else hits.filterNot(::isPinned)
     val top = when {
         keepLimit == 0 -> emptyList()
+
         unpinned.size <= keepLimit -> unpinned
+
         else -> {
             val heap = PriorityQueue<RankedHit>(keepLimit + 1, RANK_COMPARATOR.reversed())
             for (hit in unpinned) {
@@ -234,9 +231,7 @@ inline fun <T> matchEach(
 
 fun QuickSearchIndex.matchActions(
     plan: SearchQueryPlan,
-): List<RankedHit> {
-    return matchEach(actions, plan, result = { it.toResult() }) { tierOf(it.label, plan) }
-}
+): List<RankedHit> = matchEach(actions, plan, result = { it.toResult() }) { tierOf(it.label, plan) }
 
 fun QuickSearchIndex.matchLibrary(
     libraryEntries: List<ActionLibraryEntry>,
@@ -251,7 +246,10 @@ fun QuickSearchIndex.matchLibrary(
             out.add(
                 RankedHit(
                     libraryResult(entry, fallback, source.resolveLibraryEntry(entry)?.icon),
-                    m.tier, m.span, m.offset, 0.0,
+                    m.tier,
+                    m.span,
+                    m.offset,
+                    0.0,
                 ),
             )
         }
@@ -347,7 +345,7 @@ fun QuickSearchIndex.matchSms(
 ): List<RankedHit> {
     if (!searchSettings.searchSms || !smsReady()) return emptyList()
     return matchEach(smsList, plan, result = { it.toResult() }) { m ->
-                bestOfFirst(tierOf(m.address, plan)) { tierOf(m.body, plan) }
+        bestOfFirst(tierOf(m.address, plan)) { tierOf(m.body, plan) }
     }
 }
 
@@ -399,8 +397,7 @@ fun matchClipPool(
 
 /** 同一套排序：连续块语义下 tier → offset → 使用分 → 长度 → 字典序。
  *  不同类型只比匹配度，稀疏子序列不出局外无命中。 */
-private fun QuickSearchIndex.sortHits(results: List<RankedHit>): List<RankedHit> =
-    results.sortedWith(RANK_COMPARATOR)
+private fun QuickSearchIndex.sortHits(results: List<RankedHit>): List<RankedHit> = results.sortedWith(RANK_COMPARATOR)
 
 /**
  * 标识指令解析（bb 新闻 / sms 138 / 裸 sms）：命中返回纯目标结果，无指令返回 null 走全源。
@@ -409,185 +406,195 @@ private fun QuickSearchIndex.sortHits(results: List<RankedHit>): List<RankedHit>
  * 命中与否由 [search] 以 SearchOutcome.directive 回报，面板不再单独判一次。
  */
 private fun QuickSearchIndex.parseDirective(
-        trimmed: String,
-        libraryEntries: List<ActionLibraryEntry>,
-        usageStats: AppUsageStats,
-        searchSettings: QuickSearchSettings,
-        engines: List<SearchEngine>,
-        clips: ClipPools,
-    ): List<SearchResult>? {
-        if (trimmed.isEmpty()) return null
-        val hasSpace = trimmed.contains(' ')
-        val head = if (hasSpace) trimmed.substringBefore(' ') else trimmed
-        val rest = if (hasSpace) trimmed.substringAfter(' ').trim() else ""
-        val headLower = head.lowercase()
-        // 引擎标识 + 内容：只回引擎行（纯目标结果，不跑全源）。
-        if (hasSpace && rest.isNotEmpty()) {
-            directedEngine(trimmed, engines)?.let { return listOf(it) }
-        }
-        // 来源标识：开关关了、标识被清空（关闭）都回落全源。
-        val source = SearchSourceRegistry.byTrigger(headLower, searchSettings)?.key ?: return null
-        if (!SearchSourceRegistry.enabled(source, searchSettings)) return null
-        val context = contextOf(usageStats, searchSettings, clips = clips)
-        if (rest.isEmpty()) return SearchSourceRegistry.bare(source, context)
-        return searchInSource(source, rest, libraryEntries, usageStats, searchSettings, clips)
+    trimmed: String,
+    libraryEntries: List<ActionLibraryEntry>,
+    usageStats: AppUsageStats,
+    searchSettings: QuickSearchSettings,
+    engines: List<SearchEngine>,
+    clips: ClipPools,
+): List<SearchResult>? {
+    if (trimmed.isEmpty()) return null
+    val hasSpace = trimmed.contains(' ')
+    val head = if (hasSpace) trimmed.substringBefore(' ') else trimmed
+    val rest = if (hasSpace) trimmed.substringAfter(' ').trim() else ""
+    val headLower = head.lowercase()
+    // 引擎标识 + 内容：只回引擎行（纯目标结果，不跑全源）。
+    if (hasSpace && rest.isNotEmpty()) {
+        directedEngine(trimmed, engines)?.let { return listOf(it) }
     }
+    // 来源标识：开关关了、标识被清空（关闭）都回落全源。
+    val source = SearchSourceRegistry.byTrigger(headLower, searchSettings)?.key ?: return null
+    if (!SearchSourceRegistry.enabled(source, searchSettings)) return null
+    val context = contextOf(usageStats, searchSettings, clips = clips)
+    if (rest.isEmpty()) return SearchSourceRegistry.bare(source, context)
+    return searchInSource(source, rest, libraryEntries, usageStats, searchSettings, clips)
+}
 
-    private fun QuickSearchIndex.contextOf(
-        usageStats: AppUsageStats,
-        searchSettings: QuickSearchSettings,
-        raw: String = "",
-        clips: ClipPools = ClipPools(),
-    ): SearchContext = SearchContext(
-        index = this,
-        settings = searchSettings,
-        libraryEntries = emptyList(),
-        plan = AppSearch.queryPlan(
-            tokens = tokenize(raw),
-            foldedTokens = tokenize(AppSearch.foldPinyin(raw)),
-        ),
-        now = System.currentTimeMillis(),
-        usage = usageStats,
-        clips = clips,
-    )
+private fun QuickSearchIndex.contextOf(
+    usageStats: AppUsageStats,
+    searchSettings: QuickSearchSettings,
+    raw: String = "",
+    clips: ClipPools = ClipPools(),
+): SearchContext = SearchContext(
+    index = this,
+    settings = searchSettings,
+    libraryEntries = emptyList(),
+    plan = AppSearch.queryPlan(
+        tokens = tokenize(raw),
+        foldedTokens = tokenize(AppSearch.foldPinyin(raw)),
+    ),
+    now = System.currentTimeMillis(),
+    usage = usageStats,
+    clips = clips,
+)
 
-    /** 定向搜：只在该源内匹配内容，排序与全源同一套。 */
+/** 定向搜：只在该源内匹配内容，排序与全源同一套。 */
 private fun QuickSearchIndex.searchInSource(
-        source: String,
-        rest: String,
-        libraryEntries: List<ActionLibraryEntry>,
-        usageStats: AppUsageStats,
-        searchSettings: QuickSearchSettings,
-        clips: ClipPools,
-    ): List<SearchResult> {
-        val tokens = tokenize(rest)
-        if (tokens.isEmpty()) return SearchSourceRegistry.bare(source, contextOf(usageStats, searchSettings, clips = clips)) ?: emptyList()
-        val context = contextOf(usageStats, searchSettings, raw = rest, clips = clips).copy(
-            libraryEntries = libraryEntries,
-        )
-        // 开关关了但标识还在（极少）：注册表已 gate，空结果直接回（不回落全源，
-        // 用户明确点了类，结果为空就是空）。定向搜索也套用与全源相同的单源上限。
-        return sortHits(capHits(SearchSourceRegistry.match(source, context), MAX_HITS_PER_SOURCE, emptySet())).map { it.result }
-    }
+    source: String,
+    rest: String,
+    libraryEntries: List<ActionLibraryEntry>,
+    usageStats: AppUsageStats,
+    searchSettings: QuickSearchSettings,
+    clips: ClipPools,
+): List<SearchResult> {
+    val tokens = tokenize(rest)
+    if (tokens.isEmpty()) return SearchSourceRegistry.bare(source, contextOf(usageStats, searchSettings, clips = clips)) ?: emptyList()
+    val context = contextOf(usageStats, searchSettings, raw = rest, clips = clips).copy(
+        libraryEntries = libraryEntries,
+    )
+    // 开关关了但标识还在（极少）：注册表已 gate，空结果直接回（不回落全源，
+    // 用户明确点了类，结果为空就是空）。定向搜索也套用与全源相同的单源上限。
+    return sortHits(capHits(SearchSourceRegistry.match(source, context), MAX_HITS_PER_SOURCE, emptySet())).map { it.result }
+}
 
-    /** 裸标识：列出该类近项（cap 20，应用走常用 8）。无数据回 null → 全源。 */
+/** 裸标识：列出该类近项（cap 20，应用走常用 8）。无数据回 null → 全源。 */
 fun QuickSearchIndex.bareSource(
-        source: String,
-        usageStats: AppUsageStats,
-        searchSettings: QuickSearchSettings,
-        clips: ClipPools,
-    ): List<SearchResult>? {
-        val out: List<SearchResult> = when (source) {
-            SRC_APP -> topUsed(usageStats)
-            SRC_SHORTCUT -> appData.shortcuts.map { it.toResult() }.take(BARE_LIST_LIMIT)
-            SRC_ACTION -> actions.take(BARE_LIST_LIMIT).map { it.toResult() }
-            SRC_CONTACT -> if (contactsReady()) contacts.take(BARE_LIST_LIMIT).map { it.toResult() } else return null
-            SRC_MUSIC -> if (mediaPermissionCached(android.Manifest.permission.READ_MEDIA_AUDIO)) {
-                tracks.take(BARE_LIST_LIMIT).map { it.toResult() }
-            } else {
-                return null
-            }
-            SRC_FILE -> recentFiles(BARE_LIST_LIMIT).takeIf { it.isNotEmpty() } ?: return null
-            SRC_CALENDAR -> {
-                if (!calendarReady() || events.isEmpty()) return null
-                val now = System.currentTimeMillis()
-                val (upcoming, past) = events.partition { it.beginMillis >= now - 86400000L }
-                (upcoming + past).take(BARE_LIST_LIMIT).map { it.toResult() }
-            }
-            SRC_SMS -> if (smsReady() && smsList.isNotEmpty()) smsList.take(BARE_LIST_LIMIT).map { it.toResult() } else return null
-            SRC_CALL -> if (callsReady() && callList.isNotEmpty()) callList.take(BARE_LIST_LIMIT).map { it.toResult() } else return null
-            SRC_CLIP -> {
-                // 标识页：固定全列打头，历史去重补到上限。
-                val pinned = clips.pinned.map { clipResult(it) }
-                val rest = clips.history.filter { it !in clips.pinned }
-                    .take((BARE_LIST_LIMIT - pinned.size).coerceAtLeast(0))
-                    .map { clipResult(it) }
-                pinned + rest
-            }
-            else -> return null
+    source: String,
+    usageStats: AppUsageStats,
+    searchSettings: QuickSearchSettings,
+    clips: ClipPools,
+): List<SearchResult>? {
+    val out: List<SearchResult> = when (source) {
+        SRC_APP -> topUsed(usageStats)
+
+        SRC_SHORTCUT -> appData.shortcuts.map { it.toResult() }.take(BARE_LIST_LIMIT)
+
+        SRC_ACTION -> actions.take(BARE_LIST_LIMIT).map { it.toResult() }
+
+        SRC_CONTACT -> if (contactsReady()) contacts.take(BARE_LIST_LIMIT).map { it.toResult() } else return null
+
+        SRC_MUSIC -> if (mediaPermissionCached(android.Manifest.permission.READ_MEDIA_AUDIO)) {
+            tracks.take(BARE_LIST_LIMIT).map { it.toResult() }
+        } else {
+            return null
         }
-        return out.takeIf { it.isNotEmpty() }
-    }
 
-    /** 快捷方式包分聚合：全源与定向共用，抽出来。 */
+        SRC_FILE -> recentFiles(BARE_LIST_LIMIT).takeIf { it.isNotEmpty() } ?: return null
+
+        SRC_CALENDAR -> {
+            if (!calendarReady() || events.isEmpty()) return null
+            val now = System.currentTimeMillis()
+            val (upcoming, past) = events.partition { it.beginMillis >= now - 86400000L }
+            (upcoming + past).take(BARE_LIST_LIMIT).map { it.toResult() }
+        }
+
+        SRC_SMS -> if (smsReady() && smsList.isNotEmpty()) smsList.take(BARE_LIST_LIMIT).map { it.toResult() } else return null
+
+        SRC_CALL -> if (callsReady() && callList.isNotEmpty()) callList.take(BARE_LIST_LIMIT).map { it.toResult() } else return null
+
+        SRC_CLIP -> {
+            // 标识页：固定全列打头，历史去重补到上限。
+            val pinned = clips.pinned.map { clipResult(it) }
+            val rest = clips.history.filter { it !in clips.pinned }
+                .take((BARE_LIST_LIMIT - pinned.size).coerceAtLeast(0))
+                .map { clipResult(it) }
+            pinned + rest
+        }
+
+        else -> return null
+    }
+    return out.takeIf { it.isNotEmpty() }
+}
+
+/** 快捷方式包分聚合：全源与定向共用，抽出来。 */
 fun QuickSearchIndex.pkgScores(
-        usageStats: AppUsageStats,
-        now: Long,
-    ): Map<String, Double> = UsageScores(
-        usageStats.launchCount,
-        usageStats.recentLaunchTime,
-        now,
-    ).pkgScores
+    usageStats: AppUsageStats,
+    now: Long,
+): Map<String, Double> = UsageScores(
+    usageStats.launchCount,
+    usageStats.recentLaunchTime,
+    now,
+).pkgScores
 
-    /**
-     * 搜索引擎 Triple：tier -1 保证在同一排序管线里垫底。
-     * 标识直达优先选引擎，否则默认引擎（选择优先，位置不特殊）。
-     */
+/**
+ * 搜索引擎 Triple：tier -1 保证在同一排序管线里垫底。
+ * 标识直达优先选引擎，否则默认引擎（选择优先，位置不特殊）。
+ */
 private fun QuickSearchIndex.engineTriple(
-        query: String,
-        engines: List<SearchEngine>,
-    ): RankedHit? {
-        val directed = directedEngine(query, engines)
-        if (directed != null) return RankedHit(directed, -1, 0, 0, 0.0)
-        val default = engines.firstOrNull() ?: return null
-        return RankedHit(
-            engineResultRow(
-                title = context.getString(R.string.quick_search_engine_search, default.name),
-                query = query,
-                engine = default,
-            ),
-            -1,
-            0,
-            0,
-            0.0,
-        )
-    }
+    query: String,
+    engines: List<SearchEngine>,
+): RankedHit? {
+    val directed = directedEngine(query, engines)
+    if (directed != null) return RankedHit(directed, -1, 0, 0, 0.0)
+    val default = engines.firstOrNull() ?: return null
+    return RankedHit(
+        engineResultRow(
+            title = context.getString(R.string.quick_search_engine_search, default.name),
+            query = query,
+            engine = default,
+        ),
+        -1,
+        0,
+        0,
+        0.0,
+    )
+}
 
-    /**
-     * 标识直达：“标识 + 空格 + 内容”（如 bing 新闻）用标识对应的引擎。
-     * 大小写不敏感；无空格分隔、标识未知、有名无实（内容空）都返回 null 走默认兜底。
-     */
+/**
+ * 标识直达：“标识 + 空格 + 内容”（如 bing 新闻）用标识对应的引擎。
+ * 大小写不敏感；无空格分隔、标识未知、有名无实（内容空）都返回 null 走默认兜底。
+ */
 private fun QuickSearchIndex.directedEngine(
-        query: String,
-        engines: List<SearchEngine>,
-    ): SearchResult? {
-        val rest = query.substringAfter(' ', "")
-        if (rest.isBlank()) return null
-        val head = query.substringBefore(' ')
-        // 历史脏数据可能有多条同标识引擎：取最后一条（最新添加），与
-        // withUniqueEngineTriggers() 的保留策略一致，避免旧引擎永远抢先。
-        val target = engines
-            .lastOrNull { it.trigger.isNotBlank() && it.trigger.equals(head, ignoreCase = true) }
-            ?: return null
-        return engineResultRow(
-            title = context.getString(R.string.quick_search_engine_search, target.name),
-            query = rest.trim(),
-            engine = target,
-        )
-    }
+    query: String,
+    engines: List<SearchEngine>,
+): SearchResult? {
+    val rest = query.substringAfter(' ', "")
+    if (rest.isBlank()) return null
+    val head = query.substringBefore(' ')
+    // 历史脏数据可能有多条同标识引擎：取最后一条（最新添加），与
+    // withUniqueEngineTriggers() 的保留策略一致，避免旧引擎永远抢先。
+    val target = engines
+        .lastOrNull { it.trigger.isNotBlank() && it.trigger.equals(head, ignoreCase = true) }
+        ?: return null
+    return engineResultRow(
+        title = context.getString(R.string.quick_search_engine_search, target.name),
+        query = rest.trim(),
+        engine = target,
+    )
+}
 
-    /**
-     * 计算器：纯算式（数字加减乘除取余括号空格）即算即显。要求至少一个数字和一个
-     * 运算符，裸数字不触发；解析失败、除零无穷都返回 null（无行）。
-     */
+/**
+ * 计算器：纯算式（数字加减乘除取余括号空格）即算即显。要求至少一个数字和一个
+ * 运算符，裸数字不触发；解析失败、除零无穷都返回 null（无行）。
+ */
 
 private val calcChars = Regex("^[0-9+\\-*/().%\\s]+$")
 private val DOMAIN_REGEX = Regex("^[^\\s]+\\.[^\\s]{2,}.*$")
 
 private fun QuickSearchIndex.calculatorResult(query: String): SearchResult? {
-        if (query.length < 3 || !calcChars.matches(query)) return null
-        if (!query.any { it.isDigit() } || !query.any { it in "+-*/%" }) return null
-        val value = runCatching { evalExpr(query) }.getOrNull() ?: return null
-        if (!value.isFinite()) return null
-        val text = if (value % 1.0 == 0.0 && kotlin.math.abs(value) < 1e15) {
-            value.toLong().toString()
-        } else {
-            value.toString()
-        }
-        return calcResultRow(query, text)
+    if (query.length < 3 || !calcChars.matches(query)) return null
+    if (!query.any { it.isDigit() } || !query.any { it in "+-*/%" }) return null
+    val value = runCatching { evalExpr(query) }.getOrNull() ?: return null
+    if (!value.isFinite()) return null
+    val text = if (value % 1.0 == 0.0 && kotlin.math.abs(value) < 1e15) {
+        value.toLong().toString()
+    } else {
+        value.toString()
     }
+    return calcResultRow(query, text)
+}
 
-    /** 递归下降四则运算：expr → term → factor（成员函数互递归，用小类装位置状态）。 */
+/** 递归下降四则运算：expr → term → factor（成员函数互递归，用小类装位置状态）。 */
 private fun QuickSearchIndex.evalExpr(s: String): Double = ExprParser(s.filterNot { it.isWhitespace() }).parse()
 
 private class ExprParser(val t: String) {
@@ -649,10 +656,10 @@ private class ExprParser(val t: String) {
 }
 
 private fun QuickSearchIndex.urlResult(query: String): SearchResult? {
-        val trimmed = query.trim()
-        if (trimmed.isEmpty()) return null
-        val hasScheme = trimmed.contains("://")
-        val looksLikeDomain = trimmed.contains('.') && !trimmed.contains(' ')
-            && DOMAIN_REGEX.matches(trimmed)
-        return if (hasScheme || looksLikeDomain) urlResultRow(trimmed) else null
-    }
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return null
+    val hasScheme = trimmed.contains("://")
+    val looksLikeDomain = trimmed.contains('.') && !trimmed.contains(' ') &&
+        DOMAIN_REGEX.matches(trimmed)
+    return if (hasScheme || looksLikeDomain) urlResultRow(trimmed) else null
+}

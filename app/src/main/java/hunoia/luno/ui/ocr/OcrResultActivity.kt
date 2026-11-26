@@ -113,7 +113,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected as selectedSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -121,11 +120,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
 import hunoia.luno.bridge.system.ImageOutput
-import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.capability.ocr.OcrLine
 import hunoia.luno.capability.ocr.OcrTokenizer
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.quickaccess.QuickSearchActivity
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.component.selection.handleAt
 import hunoia.luno.ui.component.selection.moved
@@ -147,13 +147,13 @@ import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.panelSpec
 import hunoia.luno.ui.theme.trackSurfaceColor
 import hunoia.luno.ui.theme.tween
-import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.component.PressIconButton
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import androidx.compose.ui.semantics.selected as selectedSemantics
 
 /**
  * 框选 / 长按 OCR 的结果页：透明 Activity + 底部卡片。
@@ -182,46 +182,50 @@ class OcrResultActivity : ComponentActivity() {
             SideGestureTheme {
                 // 新结果换掉 payload 时整页状态重置（singleTask 复用同一 Activity）。
                 key(payload) {
-                OcrResultScreen(
-                    payload = payload,
-                    onClose = { finish() },
-                    onCopy = { value ->
-                        if (value.isBlank()) {
-                            showToast(R.string.ocr_result_empty)
-                        } else {
-                            ClipboardCenter.writeTextImmediate(value, "ocr_result")
-                            showToast(R.string.ocr_result_copied)
-                        }
-                    },
-                    // 搜索 / 分享成功返回 true，由结果页播退场动画后再 finish。
-                    onSearch = { value ->
-                        when {
-                            value.isBlank() -> {
+                    OcrResultScreen(
+                        payload = payload,
+                        onClose = { finish() },
+                        onCopy = { value ->
+                            if (value.isBlank()) {
                                 showToast(R.string.ocr_result_empty)
-                                false
+                            } else {
+                                ClipboardCenter.writeTextImmediate(value, "ocr_result")
+                                showToast(R.string.ocr_result_copied)
                             }
-                            QuickSearchActivity.start(this, value) -> true
-                            else -> {
-                                showToast(R.string.ocr_result_failed)
-                                false
+                        },
+                        // 搜索 / 分享成功返回 true，由结果页播退场动画后再 finish。
+                        onSearch = { value ->
+                            when {
+                                value.isBlank() -> {
+                                    showToast(R.string.ocr_result_empty)
+                                    false
+                                }
+
+                                QuickSearchActivity.start(this, value) -> true
+
+                                else -> {
+                                    showToast(R.string.ocr_result_failed)
+                                    false
+                                }
                             }
-                        }
-                    },
-                    onShare = { value ->
-                        when {
-                            value.isBlank() -> {
-                                showToast(R.string.ocr_result_empty)
-                                false
+                        },
+                        onShare = { value ->
+                            when {
+                                value.isBlank() -> {
+                                    showToast(R.string.ocr_result_empty)
+                                    false
+                                }
+
+                                share(value) -> true
+
+                                else -> {
+                                    showToast(R.string.ocr_result_failed)
+                                    false
+                                }
                             }
-                            share(value) -> true
-                            else -> {
-                                showToast(R.string.ocr_result_failed)
-                                false
-                            }
-                        }
-                    },
-                    onImageAction = ::onImageAction,
-                )
+                        },
+                        onImageAction = ::onImageAction,
+                    )
                 }
             }
         }
@@ -263,7 +267,9 @@ class OcrResultActivity : ComponentActivity() {
                 return
             }
             val opened = hunoia.luno.annotate.ImageAnnotateActivity.startWithBitmap(this, handoff)
-            if (opened) finish() else {
+            if (opened) {
+                finish()
+            } else {
                 if (!handoff.isRecycled) handoff.recycle()
                 showToast(R.string.ocr_result_failed)
             }
@@ -276,15 +282,18 @@ class OcrResultActivity : ComponentActivity() {
                     when (action) {
                         // 「标注」在上层提前分支处理，不会走到这里。
                         OcrImageAction.Annotate -> false
+
                         // 复制要的是一个可被粘贴方读取的 URI，所以先落图库再写剪贴板。
                         OcrImageAction.Copy ->
                             ImageOutput.saveToGallery(this@OcrResultActivity, cropped, "ocr_result")
                                 ?.let { uri ->
                                     ClipboardCenter.copyImage(uri, label = "ocr_result")
                                 } ?: false
+
                         // 保存只写图库：不额外改剪贴板，避免「保存」带出看不见的副作用。
                         OcrImageAction.Save ->
                             ImageOutput.saveToGallery(this@OcrResultActivity, cropped, "ocr_result") != null
+
                         OcrImageAction.Share ->
                             ImageOutput.saveToCache(this@OcrResultActivity, cropped, "ocr_result")
                                 ?.let { uri -> ImageOutput.share(this@OcrResultActivity, uri, "ocr_result") }
@@ -380,8 +389,7 @@ private fun cropBitmap(bitmap: Bitmap, selection: Rect): Bitmap? {
     return runCatching { Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top) }.getOrNull()
 }
 
-private fun cropSelection(bitmap: Bitmap, selection: Rect): Bitmap =
-    cropBitmap(bitmap, selection) ?: bitmap
+private fun cropSelection(bitmap: Bitmap, selection: Rect): Bitmap = cropBitmap(bitmap, selection) ?: bitmap
 
 /** 卡片高度上限：分词页面最多占六成屏，长文本内部滚动。 */
 private const val CardMaxHeightFraction = 0.6f
@@ -612,7 +620,7 @@ private fun OcrResultScreen(
                             ),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (a11yAvailable && ocrAvailable || image != null) {
+                        if ((a11yAvailable && ocrAvailable) || image != null) {
                             SourceAndPaneBar(
                                 showSource = a11yAvailable && ocrAvailable,
                                 source = source,
@@ -650,8 +658,10 @@ private fun OcrResultScreen(
                                 .weight(1f, fill = false),
                             transitionSpec = {
                                 // 换内容时高度跟着 animate，避免编辑框与列表高度差一下跳过去。
-                                (fadeIn(tween(MotionSwapIn)) +
-                                    slideInVertically(tween(MotionSwapIn)) { it / 12 })
+                                (
+                                    fadeIn(tween(MotionSwapIn)) +
+                                        slideInVertically(tween(MotionSwapIn)) { it / 12 }
+                                    )
                                     .togetherWith(fadeOut(tween(MotionSwapOut)))
                                     .using(SizeTransform(clip = false) { _, _ -> tween(MotionSubtle) })
                             },
@@ -664,6 +674,7 @@ private fun OcrResultScreen(
                                     onSelectionChange = { imageSelection = it },
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+
                                 ContentKind.Editor -> OutlinedTextField(
                                     value = text,
                                     onValueChange = {
@@ -678,6 +689,7 @@ private fun OcrResultScreen(
                                         Text(stringResource(R.string.ocr_result_placeholder))
                                     },
                                 )
+
                                 ContentKind.Chips -> if (ocrLoading && source == ResultSource.Ocr) {
                                     Box(
                                         modifier = Modifier
@@ -897,13 +909,18 @@ private fun ImagePane(
                                 sel.right >= 0.999f && sel.bottom >= 0.999f
                             var mode = when {
                                 handle != null -> ImageGesture.Resize
+
                                 selScreen.contains(down.position) && !(selectionFull && scale > 1.001f) ->
                                     ImageGesture.Move
+
                                 else -> ImageGesture.Transform
                             }
                             var resizeHandle = handle
                             var lastNormalized = down.position.toNormalized(
-                                imageRect, scale, offset, center,
+                                imageRect,
+                                scale,
+                                offset,
+                                center,
                             )
                             while (true) {
                                 val event = awaitPointerEvent()
@@ -917,7 +934,10 @@ private fun ImagePane(
                                             .firstOrNull { it.id == down.id } ?: break
                                         if (!change.pressed) break
                                         val normalized = change.position.toNormalized(
-                                            imageRect, scale, offset, center,
+                                            imageRect,
+                                            scale,
+                                            offset,
+                                            center,
                                         )
                                         if ((normalized - lastNormalized).getDistance() > 0f) {
                                             change.consume()
@@ -942,6 +962,7 @@ private fun ImagePane(
                                         }
                                         lastNormalized = normalized
                                     }
+
                                     ImageGesture.Transform -> {
                                         val zoom = event.calculateZoom()
                                         val pan = event.calculatePan()
@@ -1136,8 +1157,7 @@ private suspend fun PointerInputScope.detectChipSelection(
 }
 
 /** 视图坐标 → 根坐标；列表尚未布局时按原值兜底。 */
-private fun toRootPoint(coords: LayoutCoordinates?, point: Offset): Offset =
-    coords?.localToRoot(point) ?: point
+private fun toRootPoint(coords: LayoutCoordinates?, point: Offset): Offset = coords?.localToRoot(point) ?: point
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1224,8 +1244,7 @@ private fun WordChips(
  * 根坐标下命中的词（全局下标）。chip 之间/行之间有缝隙，
  * 落空返回 null，由调用方决定保留还是兜底。
  */
-internal fun hitChip(bounds: Map<Int, Rect>, point: Offset): Int? =
-    bounds.entries.firstOrNull { it.value.contains(point) }?.key
+internal fun hitChip(bounds: Map<Int, Rect>, point: Offset): Int? = bounds.entries.firstOrNull { it.value.contains(point) }?.key
 
 /** 命中不到时取 [maxDistancePx] 内最近的 chip：竖向跨行拖到缝隙里也不会断线。 */
 internal fun hitChipNear(
@@ -1249,17 +1268,15 @@ internal fun hitChipNear(
 }
 
 /** 每行第一个词的全局下标。 */
-internal fun lineStartsOf(lines: List<OcrLine>): IntArray =
-    IntArray(lines.size).also { starts ->
-        var acc = 0
-        lines.forEachIndexed { index, line ->
-            starts[index] = acc
-            acc += line.words.size
-        }
+internal fun lineStartsOf(lines: List<OcrLine>): IntArray = IntArray(lines.size).also { starts ->
+    var acc = 0
+    lines.forEachIndexed { index, line ->
+        starts[index] = acc
+        acc += line.words.size
     }
+}
 
-internal fun toggle(selected: Set<Int>, index: Int): Set<Int> =
-    if (index in selected) selected - index else selected + index
+internal fun toggle(selected: Set<Int>, index: Int): Set<Int> = if (index in selected) selected - index else selected + index
 
 internal fun wordRange(a: Int, b: Int): IntRange = if (a <= b) a..b else b..a
 
@@ -1334,75 +1351,75 @@ private fun ResultActions(
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-            if (imageMode) {
-                if (reOcrAvailable) {
-                    ResultAction(
-                        icon = Icons.Default.DocumentScanner,
-                        label = stringResource(R.string.ocr_result_re_ocr),
-                        enabled = !reOcrLoading,
-                        onClick = onImageReOcr,
-                    )
-                }
+        if (imageMode) {
+            if (reOcrAvailable) {
                 ResultAction(
-                    icon = Icons.Default.Brush,
-                    label = stringResource(R.string.ocr_result_image_annotate),
-                    onClick = { onImageAction(OcrImageAction.Annotate) },
-                )
-                ResultAction(
-                    icon = Icons.Default.ContentCopy,
-                    label = stringResource(R.string.ocr_result_image_copy),
-                    onClick = { onImageAction(OcrImageAction.Copy) },
-                )
-                ResultAction(
-                    icon = Icons.Default.Share,
-                    label = stringResource(R.string.ocr_result_image_share),
-                    onClick = { onImageAction(OcrImageAction.Share) },
-                )
-                ResultAction(
-                    icon = Icons.Default.SaveAlt,
-                    label = stringResource(R.string.ocr_result_image_save),
-                    onClick = { onImageAction(OcrImageAction.Save) },
-                )
-            } else {
-                // 编辑态没有分词结果，全选无意义。
-                if (!editing) {
-                    ResultAction(
-                        icon = Icons.Default.SelectAll,
-                        label = stringResource(
-                            if (allSelected) {
-                                R.string.ocr_result_select_none
-                            } else {
-                                R.string.ocr_result_select_all
-                            },
-                        ),
-                        onClick = onSelectAll,
-                    )
-                }
-                ResultAction(
-                    icon = Icons.Default.ContentCopy,
-                    label = stringResource(R.string.ocr_result_copy),
-                    onClick = onCopy,
-                )
-                ResultAction(
-                    icon = Icons.Default.Search,
-                    label = stringResource(R.string.ocr_result_search),
-                    onClick = onSearch,
-                )
-                ResultAction(
-                    icon = Icons.Default.Share,
-                    label = stringResource(R.string.ocr_result_share),
-                    onClick = onShare,
-                )
-                EditAction(
-                    editing = editing,
-                    pending = pendingEdit,
-                    label = stringResource(
-                        if (editing) R.string.ocr_result_finish_edit else R.string.ocr_result_edit,
-                    ),
-                    onClick = onToggleEdit,
+                    icon = Icons.Default.DocumentScanner,
+                    label = stringResource(R.string.ocr_result_re_ocr),
+                    enabled = !reOcrLoading,
+                    onClick = onImageReOcr,
                 )
             }
+            ResultAction(
+                icon = Icons.Default.Brush,
+                label = stringResource(R.string.ocr_result_image_annotate),
+                onClick = { onImageAction(OcrImageAction.Annotate) },
+            )
+            ResultAction(
+                icon = Icons.Default.ContentCopy,
+                label = stringResource(R.string.ocr_result_image_copy),
+                onClick = { onImageAction(OcrImageAction.Copy) },
+            )
+            ResultAction(
+                icon = Icons.Default.Share,
+                label = stringResource(R.string.ocr_result_image_share),
+                onClick = { onImageAction(OcrImageAction.Share) },
+            )
+            ResultAction(
+                icon = Icons.Default.SaveAlt,
+                label = stringResource(R.string.ocr_result_image_save),
+                onClick = { onImageAction(OcrImageAction.Save) },
+            )
+        } else {
+            // 编辑态没有分词结果，全选无意义。
+            if (!editing) {
+                ResultAction(
+                    icon = Icons.Default.SelectAll,
+                    label = stringResource(
+                        if (allSelected) {
+                            R.string.ocr_result_select_none
+                        } else {
+                            R.string.ocr_result_select_all
+                        },
+                    ),
+                    onClick = onSelectAll,
+                )
+            }
+            ResultAction(
+                icon = Icons.Default.ContentCopy,
+                label = stringResource(R.string.ocr_result_copy),
+                onClick = onCopy,
+            )
+            ResultAction(
+                icon = Icons.Default.Search,
+                label = stringResource(R.string.ocr_result_search),
+                onClick = onSearch,
+            )
+            ResultAction(
+                icon = Icons.Default.Share,
+                label = stringResource(R.string.ocr_result_share),
+                onClick = onShare,
+            )
+            EditAction(
+                editing = editing,
+                pending = pendingEdit,
+                label = stringResource(
+                    if (editing) R.string.ocr_result_finish_edit else R.string.ocr_result_edit,
+                ),
+                onClick = onToggleEdit,
+            )
         }
+    }
 }
 
 /**

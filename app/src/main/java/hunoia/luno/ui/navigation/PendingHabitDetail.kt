@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
  * 用进程内 StateFlow 而不是塞进 SavedState：它是一次性导航意图，不该在进程重建后重放。
  */
 object PendingHabitDetail {
-
     private val _habitId = MutableStateFlow<String?>(null)
     val habitId: StateFlow<String?> = _habitId.asStateFlow()
 

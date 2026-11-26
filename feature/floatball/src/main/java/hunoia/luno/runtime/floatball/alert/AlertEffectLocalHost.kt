@@ -46,6 +46,7 @@ internal object AlertEffectLocalHost {
         if (host.isShowing) {
             when (request.concurrency) {
                 AlertConcurrency.Reject -> return null
+
                 AlertConcurrency.Queue -> {
                     if (pending != null) return null
                     pending = request
@@ -53,6 +54,7 @@ internal object AlertEffectLocalHost {
                         if (pending?.id == request.id) pending = null
                     }
                 }
+
                 AlertConcurrency.Replace -> {
                     host.cancel()
                     pending = null

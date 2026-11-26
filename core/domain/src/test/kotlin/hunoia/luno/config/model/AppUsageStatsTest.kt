@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppUsageStatsTest {
-
     @Test
     fun `records package count and recent time`() {
         val out = AppUsageStats().recordLaunch("com.example.app", now = 1_000L)

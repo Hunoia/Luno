@@ -14,13 +14,12 @@ class StackMetricsTest {
     private val row = 140
     private val gap = 12
 
-    private fun metrics(items: Int, visible: Int, rowGap: Int = 0) =
-        StackMetrics(
-            rowHeightPx = row,
-            itemCount = items,
-            visibleRows = visible,
-            gapPx = rowGap,
-        )
+    private fun metrics(items: Int, visible: Int, rowGap: Int = 0) = StackMetrics(
+        rowHeightPx = row,
+        itemCount = items,
+        visibleRows = visible,
+        gapPx = rowGap,
+    )
 
     @Test
     fun `single item does not scroll`() {

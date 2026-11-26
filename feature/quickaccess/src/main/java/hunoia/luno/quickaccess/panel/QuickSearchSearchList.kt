@@ -13,9 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import hunoia.luno.config.model.QuickSearchListStyle
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.config.model.QuickSearchListStyle
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
@@ -68,7 +68,8 @@ internal fun QuickSearchSearchList(
     // 触发用内容签名而非 total：按数量滚会拽回用户上滑看的结果。
     val listState = rememberLazyListState()
     val contentSig = signatureOf(
-        results.firstOrNull()?.key, results.lastOrNull()?.key,
+        results.firstOrNull()?.key,
+        results.lastOrNull()?.key,
         total * 31 + matches.size,
     )
     LaunchedEffect(contentSig) { listState.scrollToItem(0) }
@@ -93,42 +94,42 @@ internal fun QuickSearchSearchList(
                 onLongClick = { onDeleteHistory(h) },
             )
         }
-            itemsIndexed(results, key = { idx, _ -> "r#${resultKeys[idx]}" }) { index, item ->
-                val pos = matches.size + index
-                val shape = segmentedShape(total - 1 - pos, total)
-                val setQuery = (item.primary as? SearchAction.SetQuery)?.text
-                val menu: @Composable () -> Unit = {
-                    ResultActionMenu(
-                        result = item,
-                        query = queryText.trim(),
-                        pinned = item.key in resultPinnedKeys,
-                        expanded = menuResult?.key == item.key,
-                        onDismiss = onMenuDismiss,
-                        onAction = onResultAction,
-                        onTogglePin = onToggleResultPin,
-                    )
-                }
-                if (setQuery != null) {
-                    ClipboardRow(
-                        text = setQuery,
-                        shape = shape,
-                        onClick = {
-                            onQueryChange(queryFieldValue(setQuery))
-                        },
-                        onLongClick = { onMenuOpen(item) },
-                        pinned = setQuery in pinnedSet,
-                        onTogglePin = { onTogglePin(setQuery) },
-                        menu = menu,
-                    )
-                } else {
-                    ResultRow(
-                        result = item,
-                        shape = shape,
-                        onClick = { onResultClick(item, queryText.trim()) },
-                        onLongClick = { onMenuOpen(item) },
-                        menu = menu,
-                    )
-                }
+        itemsIndexed(results, key = { idx, _ -> "r#${resultKeys[idx]}" }) { index, item ->
+            val pos = matches.size + index
+            val shape = segmentedShape(total - 1 - pos, total)
+            val setQuery = (item.primary as? SearchAction.SetQuery)?.text
+            val menu: @Composable () -> Unit = {
+                ResultActionMenu(
+                    result = item,
+                    query = queryText.trim(),
+                    pinned = item.key in resultPinnedKeys,
+                    expanded = menuResult?.key == item.key,
+                    onDismiss = onMenuDismiss,
+                    onAction = onResultAction,
+                    onTogglePin = onToggleResultPin,
+                )
             }
+            if (setQuery != null) {
+                ClipboardRow(
+                    text = setQuery,
+                    shape = shape,
+                    onClick = {
+                        onQueryChange(queryFieldValue(setQuery))
+                    },
+                    onLongClick = { onMenuOpen(item) },
+                    pinned = setQuery in pinnedSet,
+                    onTogglePin = { onTogglePin(setQuery) },
+                    menu = menu,
+                )
+            } else {
+                ResultRow(
+                    result = item,
+                    shape = shape,
+                    onClick = { onResultClick(item, queryText.trim()) },
+                    onLongClick = { onMenuOpen(item) },
+                    menu = menu,
+                )
+            }
+        }
     }
 }

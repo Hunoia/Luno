@@ -1,7 +1,5 @@
 package hunoia.luno.actions.library
 
-import hunoia.luno.actions.icon.IconPalette
-
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.actions.R
+import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.theme.CardInnerSpacing

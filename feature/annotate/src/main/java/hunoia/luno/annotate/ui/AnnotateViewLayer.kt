@@ -39,16 +39,22 @@ import kotlin.math.sin
 
 /** 选中柄边长（屏幕 dp），加大易点。 */
 private const val ELEMENT_HANDLE_DP = 14f
+
 /** 选中柄深色描边宽（屏幕 dp）。 */
 private const val ELEMENT_HANDLE_BORDER_DP = 2f
+
 /** 选中框深色外描边宽（屏幕 dp）。 */
 private const val ELEMENT_SELECTION_OUTER_DP = 4f
+
 /** 选中框白色内芯宽（屏幕 dp）。 */
 private const val ELEMENT_SELECTION_INNER_DP = 1.5f
+
 /** 角柄命中半径（屏幕 dp）：最小框 48dp 时中心仍留出移动区。 */
 internal const val ELEMENT_HANDLE_HIT_DP = 18f
+
 /** 小标注的最小可视选择框边长（屏幕 dp）。 */
 internal const val MIN_SELECTION_BOX_DP = 48f
+
 /** 旋转图标直径（屏幕 dp）。 */
 private const val ROTATE_HANDLE_ICON_DP = 20f
 

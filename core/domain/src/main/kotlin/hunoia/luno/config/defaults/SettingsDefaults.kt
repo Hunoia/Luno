@@ -3,7 +3,6 @@
 package hunoia.luno.config.defaults
 
 object AdvancedSettingsDefaults {
-
     /**
      * 小窗默认布局（竖屏），约 16:10，真机实测值（±0.5%）。
      * MIUI13+/澎湃 按 freeformScale(0.7) 缩放 freeform 窗口，而 WindowManager 帧仍是
@@ -23,10 +22,11 @@ object AdvancedSettingsDefaults {
 }
 
 object GestureSettingsDefaults {
-
     const val SubGestureTimeoutMs = 5000L
+
     /** 动作面板内按住多久进入长按变体（ms）；可调，这只是默认值。 */
     const val ActionPanelLongPressMs = 500L
+
     /** 可调区间：低于 200ms 几乎一碰就是长按，高于 1200ms 形同不可用。 */
     const val MinActionPanelLongPressMs = 200L
     const val MaxActionPanelLongPressMs = 1200L
@@ -36,6 +36,7 @@ object GestureSettingsDefaults {
     const val PointerFollowTrigger = true
     const val PointerInitialXRatio = 0.5f
     const val PointerInitialYRatio = 0.35f
+
     /** 跟随偏移以「左下分区」为基准、按触发点半屏翻转；默认略高于手指。 */
     const val PointerFollowOffsetXRatio = 0f
     const val PointerFollowOffsetYRatio = -0.10f
@@ -46,13 +47,16 @@ object GestureSettingsDefaults {
 
     /** 触钮滑动指示条：默认关；尺寸是外接盒（宽度 = 短边，长度 = 长边）。 */
     const val SwipeIndicatorEnabled = false
+
     /** 整体大小（%）：缩放基准半径与凸起深度。 */
     const val SwipeIndicatorSizePercent = 100
     const val SwipeIndicatorSizeMinPercent = 75
     const val SwipeIndicatorSizeMaxPercent = 150
+
     /** 描边宽度（dp），0 = 不描边（默认纯胶体）。 */
     const val SwipeIndicatorStrokeMinDp = 0
     const val SwipeIndicatorStrokeMaxDp = 6
+
     /** DOWN 点 → 手指的最大参与位移（dp）；超出后凸起量不再变化。 */
     const val SwipeIndicatorMaxDragDp = 60
     const val SwipeIndicatorMaxDragMinDp = 24
@@ -60,17 +64,16 @@ object GestureSettingsDefaults {
 }
 
 object InitialSettingsDefaults {
-
     const val GestureEnabled = true
 }
 
 object ActionSettingsDefaults {
-
     const val HideGestureButtonDelayMs = 1000L
     const val VolumeScrubStepThresholdDp = 14
 
     /** 最近应用滚轮：列表外滑动灵敏度（百分比，100 = 1.0x）。 */
     const val RecentsPickerSensitivityPercent = 100
+
     /** 最近应用滚轮：图标边长 dp。 */
     const val RecentsPickerIconSizeDp = 60
 }

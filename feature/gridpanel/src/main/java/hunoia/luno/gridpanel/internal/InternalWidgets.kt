@@ -29,24 +29,34 @@ object InternalWidgetIds {
     const val VOLUME = "internal.volume"
     const val BRIGHTNESS = "internal.brightness"
     const val RECENTS = "internal.recents"
+
     /** 页面类部件：整块可滚动的剪贴板历史（默认跨格，内部纵向滚动）。 */
     const val CLIPBOARD = hunoia.luno.config.model.SinglePanelIds.CLIPBOARD
+
     /** 页面类部件：整块可滚动的应用抽屉（与快速启动器共用应用列表）。 */
     const val APP_DRAWER = hunoia.luno.config.model.SinglePanelIds.APP_DRAWER
+
     /** 整页快速启动：搜索键盘 + 候选行 + 应用网格，仅作为单功能面板内容。 */
     const val QUICK_LAUNCH = hunoia.luno.config.model.SinglePanelIds.QUICK_LAUNCH
+
     /** 习惯历史：近 N 天点阵 + 连续天数（params 存 HabitWidgetParams）。 */
     const val HABIT_HISTORY = "internal.habitHistory"
+
     /** 习惯热力图：近 90 天热力格 + 连续天数（params 存 HabitWidgetParams）。 */
     const val HABIT_HEATMAP = "internal.habitHeatmap"
+
     /** 代办列表：未完成项可勾选 + 未完成数（无 params）。 */
     const val TODO = "internal.todo"
+
     /** 趋势记录：最新值 + 迷你曲线（params 存 TrendWidgetParams）。 */
     const val TREND = "internal.trend"
+
     /** 资源监控：系统内存/CPU + 各应用进程级占用列表（无 params）。 */
     const val SYS_MONITOR = "internal.sysMonitor"
+
     /** 应用耗电统计：本次充电以来各应用耗电排行（params 存 PowerStatsWidgetParams）。 */
     const val POWER_STATS = "internal.powerStats"
+
     /** 当前界面：前台 Activity 两行信息，点按复制 / 长按菜单钉悬浮（无 params）。 */
     const val CURRENT_ACTIVITY = "internal.currentActivity"
 }
@@ -90,8 +100,7 @@ internal fun rememberVerticalSpan(spanX: Int, spanY: Int): Boolean {
  * 内置部件的最小占位。媒体部件最小 2×1：一格宽（内区约 32dp）连歌名都放不下，
  * 缩放手柄直接不让人拖到那么窄。
  */
-fun internalWidgetMinSpan(widgetId: String): Pair<Int, Int> =
-    PanelWidgetRegistry.byId(widgetId)?.let { it.minSpanX to it.minSpanY } ?: (1 to 1)
+fun internalWidgetMinSpan(widgetId: String): Pair<Int, Int> = PanelWidgetRegistry.byId(widgetId)?.let { it.minSpanX to it.minSpanY } ?: (1 to 1)
 
 /**
  * 滑条所在容器的内边距。格子是方格（cellH == cellW），四个方向统一取

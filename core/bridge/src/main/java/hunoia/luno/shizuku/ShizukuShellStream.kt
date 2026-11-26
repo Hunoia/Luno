@@ -29,7 +29,6 @@ import java.io.IOException
  * [ShizukuManager.currentStatus] 为准，不另建一套事实源。
  */
 object ShizukuShellStream {
-
     /**
      * 拼 shell 脚本用的美元符。
      *
@@ -39,8 +38,13 @@ object ShizukuShellStream {
     private const val DOLLAR = "$"
 
     sealed interface OpenResult {
-        data class Success(val session: ShizukuShellSession) : OpenResult
-        data class Failure(val reason: String) : OpenResult
+        data class Success(
+            val session: ShizukuShellSession,
+        ) : OpenResult
+
+        data class Failure(
+            val reason: String,
+        ) : OpenResult
     }
 
     /**
@@ -77,26 +81,30 @@ object ShizukuShellStream {
      * `wait` 返回后一并收尾）与调用方暴毙（force-stop / LMK 是 SIGKILL，但包装活在
      * 设备侧、杀不到，它会自己发现 pid 消失并杀掉子进程）。
      */
-    private val LEASED_WRAPPER: String = listOf(
-        "cleanup() { kill \"${DOLLAR}child\" 2>/dev/null; }",
-        "trap cleanup EXIT TERM INT HUP",
-        "\"${DOLLAR}@\" &",
-        "child=${DOLLAR}!",
-        // 调用方消失（含被 SIGKILL）就收掉子进程；2s 一次，稳态开销可以忽略。
-        "( while [ -d \"/proc/${DOLLAR}0\" ]; do sleep 2; done; kill -9 \"${DOLLAR}child\" 2>/dev/null ) " +
-            ">/dev/null 2>&1 &",
-        // 看门狗 pid：子进程正常结束后必须收掉它，否则包装永不退出、stdout 永不到 EOF。
-        "watcher=${DOLLAR}!",
-        "wait \"${DOLLAR}child\"",
-        "status=${DOLLAR}?",
-        // 子进程已经结束，看门狗只剩「等调用方死亡」这一件事，与本次收口无关：
-        // 不杀它，包装就永远卡在 wait 上（实测 screencap -p 一次成功写完后，管道因
-        // 包装未退出而永远等不到 EOF，readBytes 挂死；getevent 是长连接不受影响）。
-        "kill \"${DOLLAR}watcher\" 2>/dev/null",
-        "exit ${DOLLAR}status",
-    ).joinToString("\n")
+    private val LEASED_WRAPPER: String =
+        listOf(
+            "cleanup() { kill \"${DOLLAR}child\" 2>/dev/null; }",
+            "trap cleanup EXIT TERM INT HUP",
+            "\"$DOLLAR@\" &",
+            "child=$DOLLAR!",
+            // 调用方消失（含被 SIGKILL）就收掉子进程；2s 一次，稳态开销可以忽略。
+            "( while [ -d \"/proc/${DOLLAR}0\" ]; do sleep 2; done; kill -9 \"${DOLLAR}child\" 2>/dev/null ) " +
+                ">/dev/null 2>&1 &",
+            // 看门狗 pid：子进程正常结束后必须收掉它，否则包装永不退出、stdout 永不到 EOF。
+            "watcher=$DOLLAR!",
+            "wait \"${DOLLAR}child\"",
+            "status=$DOLLAR?",
+            // 子进程已经结束，看门狗只剩「等调用方死亡」这一件事，与本次收口无关：
+            // 不杀它，包装就永远卡在 wait 上（实测 screencap -p 一次成功写完后，管道因
+            // 包装未退出而永远等不到 EOF，readBytes 挂死；getevent 是长连接不受影响）。
+            "kill \"${DOLLAR}watcher\" 2>/dev/null",
+            "exit ${DOLLAR}status",
+        ).joinToString("\n")
 
-    private fun openProcess(argv: Array<out String>, stdin: String?): OpenResult {
+    private fun openProcess(
+        argv: Array<out String>,
+        stdin: String?,
+    ): OpenResult {
         val status = ShizukuManager.currentStatus()
         if (!status.binderAlive) {
             return OpenResult.Failure("Shizuku binder unavailable")
@@ -121,7 +129,7 @@ object ShizukuShellStream {
                         lease = lease,
                         stdout = process.inputStream,
                         stderr = process.errorStream,
-                    )
+                    ),
                 )
             } catch (t: Throwable) {
                 runCatching { process.destroy() }
@@ -146,40 +154,41 @@ class ShizukuShellSession internal constructor(
     private val stdout: ParcelFileDescriptor,
     private val stderr: ParcelFileDescriptor,
 ) : Closeable {
-
     private val stderrBuffer = StringBuilder()
     private val stderrScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val stderrJob = stderrScope.launch {
-        runCatching {
-            ParcelFileDescriptor.AutoCloseInputStream(stderr).bufferedReader().use { reader ->
-                while (true) {
-                    val line = reader.readLine() ?: break
-                    synchronized(stderrBuffer) {
-                        if (stderrBuffer.length < STDERR_LIMIT) {
-                            if (stderrBuffer.isNotEmpty()) stderrBuffer.append('\n')
-                            stderrBuffer.append(line)
+    private val stderrJob =
+        stderrScope.launch {
+            runCatching {
+                ParcelFileDescriptor.AutoCloseInputStream(stderr).bufferedReader().use { reader ->
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        synchronized(stderrBuffer) {
+                            if (stderrBuffer.length < STDERR_LIMIT) {
+                                if (stderrBuffer.isNotEmpty()) stderrBuffer.append('\n')
+                                stderrBuffer.append(line)
+                            }
                         }
                     }
                 }
             }
         }
-    }
 
     val stderrText: String
         get() = synchronized(stderrBuffer) { stderrBuffer.toString() }
 
     /** stdout 的逐行流；流结束时子进程已经退出或 stdout 已关闭。 */
-    val lines: Flow<String> = flow {
-        val reader = ParcelFileDescriptor.AutoCloseInputStream(stdout).bufferedReader()
-        try {
-            while (true) {
-                val line = reader.readLine() ?: break
-                emit(line)
+    val lines: Flow<String> =
+        flow {
+            val reader = ParcelFileDescriptor.AutoCloseInputStream(stdout).bufferedReader()
+            try {
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    emit(line)
+                }
+            } finally {
+                runCatching { reader.close() }
             }
-        } finally {
-            runCatching { reader.close() }
-        }
-    }.flowOn(Dispatchers.IO)
+        }.flowOn(Dispatchers.IO)
 
     /**
      * 一次性读取二进制 stdout 到 EOF（`screencap -p` 这类输出必须是字节，不能走 [lines]）。
@@ -194,15 +203,16 @@ class ShizukuShellSession internal constructor(
         timeoutMs: Long = READ_TIMEOUT_MS,
     ): ByteArray = withContext(Dispatchers.IO) {
         val reader = async { drain(maxBytes) }
-        val bytes = try {
-            withTimeoutOrNull(timeoutMs) { reader.await() }
-        } catch (cancel: CancellationException) {
-            // 调用方取消（宿主总预算到点 / 用户退出）：阻塞中的 read 不会响应取消，
-            // 必须自己关掉 stdout，否则这根 IO 线程和远端 `screencap` 会永久挂着。
-            close()
-            reader.cancel()
-            throw cancel
-        }
+        val bytes =
+            try {
+                withTimeoutOrNull(timeoutMs) { reader.await() }
+            } catch (cancel: CancellationException) {
+                // 调用方取消（宿主总预算到点 / 用户退出）：阻塞中的 read 不会响应取消，
+                // 必须自己关掉 stdout，否则这根 IO 线程和远端 `screencap` 会永久挂着。
+                close()
+                reader.cancel()
+                throw cancel
+            }
         if (bytes != null) return@withContext bytes
         // 先关 stdout 解阻塞（read 会立刻抛错返回），再收协程与远端进程。
         close()
@@ -210,20 +220,19 @@ class ShizukuShellSession internal constructor(
         throw IOException("stdout read timed out after ${timeoutMs}ms")
     }
 
-    private fun drain(maxBytes: Int): ByteArray =
-        ParcelFileDescriptor.AutoCloseInputStream(stdout).use { input ->
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                if (out.size() + read > maxBytes) {
-                    throw IOException("stdout exceeded $maxBytes bytes")
-                }
-                out.write(buffer, 0, read)
+    private fun drain(maxBytes: Int): ByteArray = ParcelFileDescriptor.AutoCloseInputStream(stdout).use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (out.size() + read > maxBytes) {
+                throw IOException("stdout exceeded $maxBytes bytes")
             }
-            out.toByteArray()
+            out.write(buffer, 0, read)
         }
+        out.toByteArray()
+    }
 
     override fun close() {
         // 关 stdin 写端（若曾用过）再 destroy 包装：包装的 `wait` 会返回，

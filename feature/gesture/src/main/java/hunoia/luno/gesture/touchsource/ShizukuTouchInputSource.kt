@@ -5,7 +5,6 @@ import android.hardware.display.DisplayManager
 import android.os.SystemClock
 import android.view.Display
 import android.view.Surface
-import hunoia.luno.core.LunoLog as Log
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.core.LOG_TAG
@@ -17,8 +16,8 @@ import hunoia.luno.gesture.touch.TouchFrame
 import hunoia.luno.gesture.touch.TouchPoint
 import hunoia.luno.gesture.touch.TouchTracker
 import hunoia.luno.shizuku.ShizukuManager
-import hunoia.luno.shizuku.ShizukuShellStream
 import hunoia.luno.shizuku.ShizukuShellSession
+import hunoia.luno.shizuku.ShizukuShellStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +31,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.core.LunoLog as Log
 
 /** Shizuku 触摸源的对外状态：设置页用它解释“现在内核触摸流到底跑没跑起来”。 */
 data class ShizukuTouchStatus(
@@ -152,6 +152,7 @@ class ShizukuTouchInputSource(
                 )
                 return
             }
+
             is ShizukuShellStream.OpenResult.Success -> opened.session
         }
         session = stream

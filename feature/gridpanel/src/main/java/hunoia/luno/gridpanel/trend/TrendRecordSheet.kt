@@ -117,9 +117,8 @@ fun TrendRecordSheet(
 
 /** 第 [index] 个读数槽位的展示名；未命名时回落「值 N」。调用方已有行数 / 槽位判断，这里不再按单值指标返回空串。 */
 @Composable
-fun trendSlotLabel(metric: TrendMetric, index: Int): String =
-    metric.valueNames.getOrNull(index)?.trim()?.takeIf { it.isNotEmpty() }
-        ?: stringResource(R.string.trend_slot_value, index + 1)
+fun trendSlotLabel(metric: TrendMetric, index: Int): String = metric.valueNames.getOrNull(index)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: stringResource(R.string.trend_slot_value, index + 1)
 
 /**
  * 把各槽位文本解析成**前缀**读数。

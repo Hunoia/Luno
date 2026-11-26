@@ -9,7 +9,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.quickaccess.R
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
@@ -24,6 +23,7 @@ import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.domain.search.SearchCenter
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
@@ -125,8 +125,7 @@ fun SearchSourceSettingsScreen(onBack: () -> Unit) {
 
 /** 来源 key → 显示名：统一从来源注册表取，面板提示与设置页共用。 */
 @Composable
-internal fun sourceTitle(key: String): String =
-    stringResource(SearchSourceRegistry.titleRes(key))
+internal fun sourceTitle(key: String): String = stringResource(SearchSourceRegistry.titleRes(key))
 
 /**
  * 来源标识编辑：空 = 关闭该源；不能含空白，不能撞引擎或其他来源；不合法时确认键禁用。
@@ -144,8 +143,10 @@ private fun SourceTriggerDialog(
     val triggerClean = trigger.trim().lowercase()
     val triggerError: Int? = when {
         triggerClean.any { it.isWhitespace() } -> R.string.search_engine_trigger_space
+
         triggerClean.isNotEmpty() && existingTriggers.any { it.equals(triggerClean, ignoreCase = true) } ->
             R.string.search_engine_trigger_duplicate
+
         else -> null
     }
     TextInputDialog(

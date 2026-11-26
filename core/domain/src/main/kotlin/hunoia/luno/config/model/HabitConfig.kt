@@ -24,7 +24,7 @@ const val HabitMaxReminders = 6
  * 习惯类型。v1 只开放 [BOOLEAN]；枚举预留，数值习惯后续再开。
  */
 @Keep
-enum class HabitType { BOOLEAN }
+enum class HabitType { BOOLEAN, }
 
 /** 一个提醒时间（本地时区，24 小时制）。 */
 @Serializable
@@ -158,8 +158,7 @@ data class HabitConfig(
     }
 
     /** 统一写入 / 清除：管理页补卡与改历史用。写入 = 直接填满当日目标。 */
-    fun setChecked(habitId: String, day: Long, checked: Boolean): HabitConfig =
-        if (checked) withCheck(habitId, day) else withoutCheck(habitId, day)
+    fun setChecked(habitId: String, day: Long, checked: Boolean): HabitConfig = if (checked) withCheck(habitId, day) else withoutCheck(habitId, day)
 
     /**
      * 打卡 +1：未达标写入部分次数，达标移入 [checks] 并清掉部分进度。
@@ -196,8 +195,7 @@ data class HabitConfig(
 
     fun addHabit(habit: Habit): HabitConfig = copy(habits = habits + habit)
 
-    fun updateHabit(habit: Habit): HabitConfig =
-        copy(habits = habits.map { if (it.id == habit.id) habit else it })
+    fun updateHabit(habit: Habit): HabitConfig = copy(habits = habits.map { if (it.id == habit.id) habit else it })
 
     /** 删除习惯并连带清理其打卡记录与部分进度。 */
     fun deleteHabit(habitId: String): HabitConfig = copy(
@@ -294,11 +292,10 @@ fun habitDayState(checks: Set<Long>, day: Long, interval: Int, today: Long): Hab
  * 部件层面某日可否打卡：已完成 / 跳过日（提前打卡）不可点；应打卡、逾期（补打）与尚未开始可点。
  * 部分完成仍处于应打卡 / 逾期状态，因此可以继续 +1。
  */
-fun canCheck(checks: Set<Long>, day: Long, interval: Int, today: Long): Boolean =
-    when (habitDayState(checks, day, interval, today)) {
-        HabitDayState.DUE, HabitDayState.OVERDUE, HabitDayState.INACTIVE -> true
-        HabitDayState.CHECKED, HabitDayState.SKIPPED -> false
-    }
+fun canCheck(checks: Set<Long>, day: Long, interval: Int, today: Long): Boolean = when (habitDayState(checks, day, interval, today)) {
+    HabitDayState.DUE, HabitDayState.OVERDUE, HabitDayState.INACTIVE -> true
+    HabitDayState.CHECKED, HabitDayState.SKIPPED -> false
+}
 
 /** 点阵里一个格子的状态。 */
 @Keep

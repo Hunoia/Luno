@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import hunoia.luno.core.LunoLog as Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -12,29 +11,30 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.lifecycleScope
-import hunoia.luno.quickaccess.BuildConfig
-import hunoia.luno.quickaccess.R
-import hunoia.luno.bridge.system.PackageChangeReceiver
 import hunoia.luno.bridge.system.ClipboardContent
-import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.bridge.system.PackageChangeReceiver
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.core.domain.DispatchOrigin
-import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.Events
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
+import hunoia.luno.core.domain.DispatchOrigin
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.quickaccess.BuildConfig
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.panel.QuickSearchContent
 import hunoia.luno.quickaccess.query.QuickSearchIndexProvider
+import hunoia.luno.quickaccess.query.SOURCE_CALC
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.quickaccess.query.SOURCE_CALC
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.environment.BroadcastObserver
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.UiAppearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 全屏透明搜索面板：状态栏、通知弹窗、键盘 insets 全部交还系统，
@@ -98,6 +98,7 @@ class QuickSearchActivity : ComponentActivity() {
      * 只记长度不记内容。
      */
     private val clipState = mutableStateOf<String?>(null)
+
     /** 锁屏态：锁屏时空页/搜索都不展剪贴内容（KeyguardManager 实时读，随焦点一起更新）。 */
     private val lockedState = mutableStateOf(false)
 
@@ -210,7 +211,6 @@ class QuickSearchActivity : ComponentActivity() {
         }
     }
 
-
     /** 结果点按统一入口：计算器复制、其余记历史后执行通用动作。 */
     private fun handleResultTap(result: SearchResult, confirmedQuery: String) {
         if (result.source != SOURCE_CALC) recordQuery(confirmedQuery)
@@ -220,19 +220,23 @@ class QuickSearchActivity : ComponentActivity() {
     private fun executeAction(action: SearchAction) {
         when (action) {
             is SearchAction.Run -> dispatchOrToast(action.action)
+
             is SearchAction.Open -> {
                 val ok = runCatching { startActivity(action.intent) }.isSuccess
                 if (!ok) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
                 requestClose()
             }
+
             is SearchAction.OpenUrl -> {
                 if (!launchSearchUrl(this, action)) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
                 requestClose()
             }
+
             is SearchAction.InjectQuery -> {
                 if (!launchInjectQuery(this, action)) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
                 requestClose()
             }
+
             is SearchAction.PickImage -> {
                 pendingImagePackage = action.packageName
                 runCatching { imageSearchLauncher.launch("image/*") }.onFailure {
@@ -240,6 +244,7 @@ class QuickSearchActivity : ComponentActivity() {
                     showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
                 }
             }
+
             is SearchAction.ShareImage -> {
                 val ok = runCatching {
                     val uri = android.net.Uri.parse(action.uri)
@@ -256,13 +261,17 @@ class QuickSearchActivity : ComponentActivity() {
                 if (!ok) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
                 requestClose()
             }
+
             is SearchAction.Copy -> {
                 copyText(action.text)
                 requestClose()
             }
+
             is SearchAction.Share -> shareUri(action.uri, action.mime).also { requestClose() }
+
             // 由 QuickSearchContent 直接回填；万一走到这里不处理。
             is SearchAction.SetQuery -> Unit
+
             // 「每次询问」由面板层弹选择器，选完再回抛具体动作；走到这里说明选择器没接住。
             is SearchAction.AskContent -> Unit
         }
@@ -340,8 +349,6 @@ class QuickSearchActivity : ComponentActivity() {
 }
 
 /** 锁屏（含熄屏未解锁）判定：面板不允许在 keyguard 之上或之后展示。 */
-private fun keyguardLocked(context: Context): Boolean =
-    runCatching {
-        context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
-    }.getOrDefault(false)
-
+private fun keyguardLocked(context: Context): Boolean = runCatching {
+    context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+}.getOrDefault(false)

@@ -3,11 +3,11 @@ package hunoia.luno.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderScheduler
 import hunoia.luno.gridpanel.reminder.todo.TodoReminderScheduler
 import hunoia.luno.gridpanel.reminder.trend.TrendReminderScheduler
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 应用更新（`adb install -r` / 应用商店更新）后恢复常驻前台服务。
@@ -21,8 +21,10 @@ import hunoia.luno.gridpanel.reminder.trend.TrendReminderScheduler
  * 统一走 [ServiceAutoStart]。
  */
 class PackageReplacedReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Log.i(TAG, "package replaced: restoring services")
         ServiceAutoStart.restore(context)

@@ -6,19 +6,14 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
- * PP-OCRv6 文本识别（PP-HGNetV2/SVTR + CTC）on LiteRT GPU delegate。
- *
- * line[1,3,48,W] -> logits[1,T,C]（CTC）。v6 用统一的 50 语言字符表（characters.json，
- * 含 blank 在 index 0），单模型覆盖中文 / 日文 / 韩文 / 拉丁等；[dictAssetPath] 为
- * 资产内 JSON 字符串数组，长度必须与模型输出 class 数一致。
- *
- * 输入宽 [inputWidth] 由模型自己读（320 / 640 / 960 三档），切段与字符坐标映射都跟着它走。
- */
-/**
  * 单个解码出的字符：[text] 为字典字符，[step] 为 CTC 时间步，[x] 是映射回输入宽度的
  * 字符中心（x ≈ (step+0.5) × W / T；切段拼接去重按 [x] 判断位置）。
  */
-data class CtcChar(val step: Int, val text: String, val x: Float)
+data class CtcChar(
+    val step: Int,
+    val text: String,
+    val x: Float,
+)
 
 /**
  * 一个切段：源图 x 范围 `[x0, x1)`。
@@ -39,12 +34,20 @@ internal data class LineSegment(
     val dropTailSrc: Int = 0,
 )
 
+/**
+ * PP-OCRv6 文本识别（PP-HGNetV2/SVTR + CTC）on LiteRT GPU delegate。
+ *
+ * line[1,3,48,W] -> logits[1,T,C]（CTC）。v6 用统一的 50 语言字符表（characters.json，
+ * 含 blank 在 index 0），单模型覆盖中文 / 日文 / 韩文 / 拉丁等；[dictAssetPath] 为
+ * 资产内 JSON 字符串数组，长度必须与模型输出 class 数一致。
+ *
+ * 输入宽 [inputWidth] 由模型自己读（320 / 640 / 960 三档），切段与字符坐标映射都跟着它走。
+ */
 class PpOcrRecognizer(
     private val context: Context,
     modelAssetPath: String,
     dictAssetPath: String,
 ) : Closeable {
-
     companion object {
         /** 基准档（模型输入尺寸读不到时的回落值，也是单测的默认参数）。 */
         const val H = PpOcrModelRunner.DEFAULT_HEIGHT
@@ -97,8 +100,11 @@ class PpOcrRecognizer(
         }
 
         /** CTC 贪心解码：去重复字符、去 blank（index 0）。 */
-        internal fun decode(logits: FloatArray, chars: Array<String>, width: Int = W): String =
-            decodeSteps(logits, chars, width).joinToString("") { it.text }
+        internal fun decode(
+            logits: FloatArray,
+            chars: Array<String>,
+            width: Int = W,
+        ): String = decodeSteps(logits, chars, width).joinToString("") { it.text }
 
         /**
          * 超宽行的切段方案：模型输入宽度固定 [modelWidth]，宽高比超过 W/H 的行若整体压扁到
@@ -127,12 +133,14 @@ class PpOcrRecognizer(
             modelWidth: Int = W,
             modelHeight: Int = H,
         ): List<LineSegment> {
-            require(width >= 1 && height >= 1) { "非法行尺寸：${width}x${height}" }
+            require(width >= 1 && height >= 1) { "非法行尺寸：${width}x$height" }
             // 源图上的一段最宽可 resize 到 modelWidth 宽（不压扁）
             val maxSegW = modelWidth * height / modelHeight
             if (width <= maxSegW) return listOf(LineSegment(0, width, 0, 0, 0))
-            val overlap = (height * OVERLAP_HEIGHTS).roundToInt()
-                .coerceIn(height, maxSegW / 2)
+            val overlap =
+                (height * OVERLAP_HEIGHTS)
+                    .roundToInt()
+                    .coerceIn(height, maxSegW / 2)
             val glyphHalf = (height * GLYPH_WIDTH_HEIGHTS / 2f).roundToInt()
             // 先定段数（按“每段有效步进 = 段宽 - 重叠”能覆盖全行），再均分步进。
             val k = ceil(width / (maxSegW - overlap).toDouble()).toInt().coerceAtLeast(2)
@@ -166,9 +174,10 @@ class PpOcrRecognizer(
     private val chars: Array<String>
 
     init {
-        val json = context.assets.open(dictAssetPath).bufferedReader().use { reader ->
-            org.json.JSONArray(reader.readText())
-        }
+        val json =
+            context.assets.open(dictAssetPath).bufferedReader().use { reader ->
+                org.json.JSONArray(reader.readText())
+            }
         chars = Array(json.length()) { json.getString(it) }
         require(chars.size > 2) { "字典为空：$dictAssetPath" }
     }
@@ -196,8 +205,7 @@ class PpOcrRecognizer(
     }
 
     /** crop：H*W*3 行主序 [0,255]。返回解码字符及其 CTC 时间步（切段拼接去重用）。 */
-    fun recognizeDetailed(crop: FloatArray): List<CtcChar> =
-        decodeSteps(runCtc(crop), chars, inputWidth)
+    fun recognizeDetailed(crop: FloatArray): List<CtcChar> = decodeSteps(runCtc(crop), chars, inputWidth)
 
     /** 预热：跑一次空白行识别，强制 GPU delegate 完成设备端编译。 */
     fun warmUp() {

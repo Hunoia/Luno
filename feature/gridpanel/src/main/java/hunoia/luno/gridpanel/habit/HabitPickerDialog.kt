@@ -23,12 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.gridpanel.R
 import hunoia.luno.config.model.Habit
-import hunoia.luno.ui.theme.toColor
+import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.toColor
 
 /**
  * 习惯选择弹窗：给面板「习惯部件」添加时指定目标习惯。

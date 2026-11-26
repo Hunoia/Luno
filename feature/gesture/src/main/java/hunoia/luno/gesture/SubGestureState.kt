@@ -7,17 +7,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.config.model.SubGestureSettings
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
+import hunoia.luno.core.domain.StoredAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import hunoia.luno.action.model.Action
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 private const val MAX_SUB_GESTURE_DEPTH = 3
 
@@ -40,10 +40,13 @@ data class SubGestureResolvedActions(
 enum class SubGestureEntry {
     /** 已进入会话。 */
     Entered,
+
     /** 目标子手势被禁用（开关关掉，但仍可选、可被引用）。 */
     Disabled,
+
     /** 引用的子手势已不存在。 */
     Missing,
+
     /** 不是子手势动作，或超过嵌套深度：静默忽略。 */
     Ignored,
 }
@@ -82,6 +85,7 @@ class SubGestureState(
     var lastResolvedActionSubGesture by mutableStateOf<SubGesture?>(null)
         private set
     private var timeoutJob by mutableStateOf<Job?>(null)
+
     /** null = 未开始计时（不用 0 作哨兵：注入时钟可能从 0 开始）。 */
     private var slideHoldFirstTriggerMs: Long? = null
     private var longSlideHoldFirstTriggerMs: Long? = null
@@ -89,8 +93,10 @@ class SubGestureState(
 
     /** 抬手模式下已就绪的停留类型（只用于振动反馈，点火仍由 [onDragEnd] 按抬手时刻重算）；同一时刻最多一种。 */
     private var armedHoldType: GestureTriggerType? = null
+
     /** 上一条 onDrag 的 armed 类型：抬手模式下的振动边沿判定（离开带置 null 会复位）。 */
     private var lastArmedHoldType: GestureTriggerType? = null
+
     /** 本次手势已在停留就绪时振过：抬手结算不补振（否则到点一次、抬手又一次）。 */
     private var holdArmedBuzzed = false
 
@@ -261,8 +267,10 @@ class SubGestureState(
         val (type, firstReachedMs, delayMs) = when {
             distance >= sg.effectiveLongSlideTriggerDistance ->
                 Triple(GestureTriggerType.LongSlideHold, longSlideHoldFirstTriggerMs, sg.longSlideHoldTriggerDelayMs)
+
             distance >= sg.triggerDistance ->
                 Triple(GestureTriggerType.SlideHold, slideHoldFirstTriggerMs, sg.slideHoldTriggerDelayMs)
+
             else -> return null
         }
         val first = firstReachedMs ?: return null
@@ -343,13 +351,13 @@ class SubGestureState(
         directTriggered = false
         onModeChanged(false, Offset.Unspecified, null, false)
         return SubGestureResolvedActions(
-        subGesture,
-        direction,
-        action,
-        triggerType,
-        touchPosition,
-        GestureDecision.Trigger(triggerType, direction, direction),
-    )
+            subGesture,
+            direction,
+            action,
+            triggerType,
+            touchPosition,
+            GestureDecision.Trigger(triggerType, direction, direction),
+        )
     }
 
     /**
@@ -382,10 +390,7 @@ class SubGestureState(
 
     private fun Offset.hasFiniteCoordinates(): Boolean = x.isFinite() && y.isFinite()
 
-    private fun validOrUnspecified(offset: Offset): Offset {
-        return if (offset.hasFiniteCoordinates()) offset else Offset.Unspecified
-    }
+    private fun validOrUnspecified(offset: Offset): Offset = if (offset.hasFiniteCoordinates()) offset else Offset.Unspecified
 
-    private fun StoredAction?.hasMeaningfulAction(): Boolean =
-        this != null && typeId != Action.NONE_TYPE_ID
+    private fun StoredAction?.hasMeaningfulAction(): Boolean = this != null && typeId != Action.NONE_TYPE_ID
 }

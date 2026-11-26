@@ -5,13 +5,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.LOG_TAG
-import kotlin.coroutines.cancellation.CancellationException
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.coroutines.cancellation.CancellationException
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 定时自动备份的 SAF 落盘：在用户选定的目录里建 zip、按保留策略滚动清理。
@@ -23,7 +23,6 @@ import java.time.format.DateTimeFormatter
  * 其他文件一律不动——共享目录不是我们的地盘。
  */
 object AutoBackupRepository {
-
     /** 自动备份文件名前缀；识别、清理、恢复列表都以它为准。 */
     const val FILE_PREFIX = "luno-backup-"
 
@@ -59,8 +58,10 @@ object AutoBackupRepository {
         UNKNOWN,
     }
 
-    class AutoBackupException(val failure: Failure, cause: Throwable? = null) :
-        Exception("auto backup failed: $failure", cause)
+    class AutoBackupException(
+        val failure: Failure,
+        cause: Throwable? = null,
+    ) : Exception("auto backup failed: $failure", cause)
 
     private val nameFormatter: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
@@ -96,7 +97,10 @@ object AutoBackupRepository {
      * 同名不覆盖：时钟回拨 / 同秒重试会撞名，追加 `-1`、`-2`…直到不撞。
      * 返回的是完整文件名（含前缀与扩展名）。
      */
-    fun uniqueName(base: String, existing: Collection<String>): String {
+    fun uniqueName(
+        base: String,
+        existing: Collection<String>,
+    ): String {
         if (base !in existing) return base
         val dot = base.lastIndexOf('.')
         val stem = base.substring(0, dot)
@@ -115,38 +119,48 @@ object AutoBackupRepository {
      * 纯函数：入参是目录里所有文件名，只返回匹配我们命名规则的、除最新 [keep] 份之外的名字。
      * 文件名含时间戳且定长，字典序 == 时间序，故按名称降序即按新旧排序。
      */
-    fun selectPrunable(names: Collection<String>, keep: Int = KEEP): List<String> =
-        names.filter { isAutoBackupName(it) }
-            .sortedDescending()
-            .drop(keep.coerceAtLeast(0))
+    fun selectPrunable(
+        names: Collection<String>,
+        keep: Int = KEEP,
+    ): List<String> = names
+        .filter { isAutoBackupName(it) }
+        .sortedDescending()
+        .drop(keep.coerceAtLeast(0))
 
     /** 持久化授权是否还持有该 tree（系统可能在存储清理时回收）。 */
-    fun hasPersistedTree(context: Context, treeUri: Uri): Boolean =
-        context.contentResolver.persistedUriPermissions.any {
-            it.uri == treeUri && it.isReadPermission && it.isWritePermission
-        }
+    fun hasPersistedTree(
+        context: Context,
+        treeUri: Uri,
+    ): Boolean = context.contentResolver.persistedUriPermissions.any {
+        it.uri == treeUri && it.isReadPermission && it.isWritePermission
+    }
 
     /**
      * 目录的显示名（`Luno`、`SD 卡/backup` …），用于子页展示。
      * 拿不到（授权已失效 / provider 不给）返回 null，调用方退回原始 uri 或「未选择」。
      */
-    fun treeDisplayName(context: Context, treeUri: Uri): String? {
+    fun treeDisplayName(
+        context: Context,
+        treeUri: Uri,
+    ): String? {
         if (treeUri.authority == null) return null
         // tree 派生的 document URI：查询用（受 tree 授权覆盖，比裸 document URI 稳）。
-        val docUri = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
+        val docUri =
+            DocumentsContract.buildDocumentUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri),
+            )
         return runCatching {
-            context.contentResolver.query(
-                docUri,
-                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
+            context.contentResolver
+                .query(
+                    docUri,
+                    arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
         }.getOrNull()
     }
 
@@ -154,7 +168,10 @@ object AutoBackupRepository {
      * 目录里的自动备份列表（新 → 旧）。
      * 用于子页「从自动备份恢复」；查询失败按空列表处理，调用方据此提示。
      */
-    fun listBackups(context: Context, treeUri: Uri): List<AutoBackupFile> {
+    fun listBackups(
+        context: Context,
+        treeUri: Uri,
+    ): List<AutoBackupFile> {
         val authority = treeUri.authority ?: return emptyList()
         return childDocs(context, treeUri)
             .filter { isAutoBackupName(it.name) }
@@ -173,35 +190,39 @@ object AutoBackupRepository {
          * 裸 `buildDocumentUri` 不在 tree 授权范围内，openInputStream 会被
          * `FileSystemProvider.checkFileOpenPermission` 拒为 SecurityException（MANAGE_DOCUMENTS）。
          */
-        fun documentUri(treeUri: Uri): Uri =
-            DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+        fun documentUri(treeUri: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
     }
 
-    private fun childDocs(context: Context, treeUri: Uri): List<ChildDoc> {
+    private fun childDocs(
+        context: Context,
+        treeUri: Uri,
+    ): List<ChildDoc> {
         // 子树查询必须用 tree 形式（标准 API）；该形式在本 ROM 上已验证可查询。
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
+        val children =
+            DocumentsContract.buildChildDocumentsUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri),
+            )
         val result = mutableListOf<ChildDoc>()
-        context.contentResolver.query(
-            children,
-            arrayOf(
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
-            ),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val docId = cursor.getString(0) ?: continue
-                val name = cursor.getString(1) ?: continue
-                val modified = if (cursor.isNull(2)) 0L else cursor.getLong(2)
-                result += ChildDoc(docId, name, modified)
+        context.contentResolver
+            .query(
+                children,
+                arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                ),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val docId = cursor.getString(0) ?: continue
+                    val name = cursor.getString(1) ?: continue
+                    val modified = if (cursor.isNull(2)) 0L else cursor.getLong(2)
+                    result += ChildDoc(docId, name, modified)
+                }
             }
-        }
         return result
     }
 
@@ -213,13 +234,17 @@ object AutoBackupRepository {
      * SAF 建文档失败时（个别 ROM 的 provider 无法通过授权创建，见 [createBackupDocument]）
      * 走**直写兜底**：把 tree 解析成真实路径直接写文件（仅 primary 卷、需「所有文件访问」）。
      */
-    suspend fun writeBackup(context: Context, treeUri: Uri): String {
+    suspend fun writeBackup(
+        context: Context,
+        treeUri: Uri,
+    ): String {
         if (!hasPersistedTree(context, treeUri)) {
             throw AutoBackupException(Failure.PERMISSION_LOST)
         }
         // 撞名判定要看得见目录里所有文件（含用户自己放的），不能只看我们产出的。
-        val existing = runCatching { childDocs(context, treeUri).map { it.name } }
-            .getOrElse { emptyList() }
+        val existing =
+            runCatching { childDocs(context, treeUri).map { it.name } }
+                .getOrElse { emptyList() }
         val name = uniqueName(newDisplayName(System.currentTimeMillis()), existing)
 
         val safDoc = createBackupDocument(context, treeUri, name)
@@ -249,9 +274,14 @@ object AutoBackupRepository {
     }
 
     /** 直写兜底：SAF 建文档不可用时的文件系统写入 + 文件级清理。 */
-    private suspend fun writeDirect(context: Context, treeUri: Uri, name: String) {
-        val dir = resolvePrimaryDir(treeUri)
-            ?: throw AutoBackupException(Failure.UNSUPPORTED_LOCATION)
+    private suspend fun writeDirect(
+        context: Context,
+        treeUri: Uri,
+        name: String,
+    ) {
+        val dir =
+            resolvePrimaryDir(treeUri)
+                ?: throw AutoBackupException(Failure.UNSUPPORTED_LOCATION)
         if (!Environment.isExternalStorageManager()) {
             throw AutoBackupException(Failure.NEED_ALL_FILES)
         }
@@ -310,44 +340,55 @@ object AutoBackupRepository {
      * parent 继续由 call uri 携带——与 AOSP 语义等价，正常设备同样成立。
      * 返回的仍是可直接 `openOutputStream` 的 document URI（tree 授权覆盖其下 document URI）。
      */
-    private fun createBackupDocument(context: Context, treeUri: Uri, name: String): Uri? {
+    private fun createBackupDocument(
+        context: Context,
+        treeUri: Uri,
+        name: String,
+    ): Uri? {
         val resolver = context.contentResolver
-        val parent = DocumentsContract.buildDocumentUriUsingTree(
-            treeUri,
-            DocumentsContract.getTreeDocumentId(treeUri),
-        )
-        val standard = runCatching {
-            // createDocument 的 parent 必须是 document URI（tree URI 会被 provider 的
-            // getDocumentId 判为 Invalid URI），这里从 tree 派生。
-            DocumentsContract.createDocument(resolver, parent, ZIP_MIME, name)
-        }.getOrElse { e ->
-            Log.w(LOG_TAG, "createDocument(tree) failed: ${e::class.simpleName}: ${e.message}")
-            null
-        }
+        val parent =
+            DocumentsContract.buildDocumentUriUsingTree(
+                treeUri,
+                DocumentsContract.getTreeDocumentId(treeUri),
+            )
+        val standard =
+            runCatching {
+                // createDocument 的 parent 必须是 document URI（tree URI 会被 provider 的
+                // getDocumentId 判为 Invalid URI），这里从 tree 派生。
+                DocumentsContract.createDocument(resolver, parent, ZIP_MIME, name)
+            }.getOrElse { e ->
+                Log.w(LOG_TAG, "createDocument(tree) failed: ${e::class.simpleName}: ${e.message}")
+                null
+            }
         if (standard != null) return standard
 
-        val extras = Bundle().apply {
-            // 常量在 framework 里是 hidden，字面量与 AOSP 一致：
-            // DocumentsContract.EXTRA_MIME_TYPE / EXTRA_DISPLAY_NAME / EXTRA_PARENT_URI /
-            // METHOD_CREATE_DOCUMENT。parent 必须给（call 语义要求），且得是 tree 派生的
-            // document URI——裸 document URI 过不了 enforceTree 校验。
-            putString("android.provider.extra.MIME_TYPE", ZIP_MIME)
-            putString("android.provider.extra.DISPLAY_NAME", name)
-            putParcelable("android.provider.extra.PARENT_URI", parent)
-        }
-        val out = runCatching {
-            resolver.call(treeUri, "android.content.createDocument", null, extras)
-        }.getOrElse { e ->
-            Log.w(LOG_TAG, "createDocument(manual call) failed: ${e::class.simpleName}: ${e.message}")
-            null
-        } ?: return null
+        val extras =
+            Bundle().apply {
+                // 常量在 framework 里是 hidden，字面量与 AOSP 一致：
+                // DocumentsContract.EXTRA_MIME_TYPE / EXTRA_DISPLAY_NAME / EXTRA_PARENT_URI /
+                // METHOD_CREATE_DOCUMENT。parent 必须给（call 语义要求），且得是 tree 派生的
+                // document URI——裸 document URI 过不了 enforceTree 校验。
+                putString("android.provider.extra.MIME_TYPE", ZIP_MIME)
+                putString("android.provider.extra.DISPLAY_NAME", name)
+                putParcelable("android.provider.extra.PARENT_URI", parent)
+            }
+        val out =
+            runCatching {
+                resolver.call(treeUri, "android.content.createDocument", null, extras)
+            }.getOrElse { e ->
+                Log.w(LOG_TAG, "createDocument(manual call) failed: ${e::class.simpleName}: ${e.message}")
+                null
+            } ?: return null
         val created = out.getParcelable("android.provider.extra.URI", Uri::class.java)
         if (created == null) Log.w(LOG_TAG, "createDocument(manual call) returned no EXTRA_URI: $out")
         return created
     }
 
     /** 只删超出保留份数的、匹配我们命名规则的旧备份。 */
-    private fun prune(context: Context, treeUri: Uri) {
+    private fun prune(
+        context: Context,
+        treeUri: Uri,
+    ) {
         val docs = childDocs(context, treeUri)
         val byName = docs.associateBy { it.name }
         for (name in selectPrunable(docs.map { it.name })) {

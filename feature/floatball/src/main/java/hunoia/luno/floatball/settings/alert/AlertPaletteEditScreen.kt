@@ -45,11 +45,11 @@ import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PaletteStripHeight
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 /**
  * 名称落盘防抖（ms）：输入框每键落盘会把整份 actionSettings 重写一遍，中文 IME 组合期
@@ -180,9 +180,10 @@ fun AlertPaletteEditScreen(
     // 系统返回也走「先写完再 pop」：防抖窗口内返回不会吞掉最后一次改名。
     BackHandler { commitNameAndBack() }
 
-    LunoPage(title = stringResource(R.string.float_ball_capsule_alert_palette_edit),
-onBack = { commitNameAndBack() },
-actions = {
+    LunoPage(
+        title = stringResource(R.string.float_ball_capsule_alert_palette_edit),
+        onBack = { commitNameAndBack() },
+        actions = {
             PressIconButton(onClick = { showDeleteConfirm = true }) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -192,7 +193,7 @@ actions = {
                 )
             }
         },
-dialogs = {
+        dialogs = {
             if (showDeleteConfirm) {
                 ConfirmDialog(
                     title = stringResource(
@@ -214,7 +215,7 @@ dialogs = {
                 )
             }
         },
-sheets = {
+        sheets = {
             if (addingColor || editingColorIndex >= 0) {
                 val scheme = MaterialTheme.colorScheme
                 // 「添加」还没有新下标：用默认色起手，选定后再入表。
@@ -255,267 +256,271 @@ sheets = {
                     },
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        item(key = "basic") {
-            LunoGroup {
-                val rows = segmentedRows {
-                    item { shape ->
-                        LunoInputRow(
-                            label = stringResource(R.string.float_ball_capsule_alert_palette_name),
-                            value = nameDraft,
-                            onValueChange = { nameDraft = it },
-                            placeholder = stringResource(
-                                R.string.float_ball_capsule_alert_palette_default_name,
-                            ),
-                            shape = shape,
-                            modifier = Modifier.onFocusChanged {
-                                if (!it.isFocused) commitName()
-                            },
-                        )
-                    }
-                    item { shape ->
-                        LunoSwitchRow(
-                            title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow),
-                            subtitle = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_subtitle),
-                            checked = palette.rainbow,
-                            onCheckedChange = { checked -> updatePalette { it.copy(rainbow = checked) } },
-                            shape = shape,
-                        )
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "basic") {
+                    LunoGroup {
+                        val rows = segmentedRows {
+                            item { shape ->
+                                LunoInputRow(
+                                    label = stringResource(R.string.float_ball_capsule_alert_palette_name),
+                                    value = nameDraft,
+                                    onValueChange = { nameDraft = it },
+                                    placeholder = stringResource(
+                                        R.string.float_ball_capsule_alert_palette_default_name,
+                                    ),
+                                    shape = shape,
+                                    modifier = Modifier.onFocusChanged {
+                                        if (!it.isFocused) commitName()
+                                    },
+                                )
+                            }
+                            item { shape ->
+                                LunoSwitchRow(
+                                    title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow),
+                                    subtitle = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_subtitle),
+                                    checked = palette.rainbow,
+                                    onCheckedChange = { checked -> updatePalette { it.copy(rainbow = checked) } },
+                                    shape = shape,
+                                )
+                            }
+                        }
+                        SegmentedRows(rows)
                     }
                 }
-                SegmentedRows(rows)
-            }
-        }
-        // 彩虹模式忽略色表：整块隐藏（无效项不显示）；色表可删到只剩 1 色。
-        if (!palette.rainbow) {
-            item(key = "colors") {
-                LunoGroup(
-                    title = stringResource(R.string.float_ball_capsule_alert_palette_colors),
-                    subtitle = stringResource(R.string.float_ball_capsule_alert_palette_color_limit),
-                ) {
-                    // 全锁时没有可用的基色，整行禁用（副标题直接说明原因）。
-                    val allLocked = lockedColors.size >= palette.colors.size
-                    // 四个算法名先取好：stringResource 不能在 map 等非组合 lambda 里调。
-                    val generateOptions = listOf(
-                        stringResource(R.string.float_ball_capsule_alert_palette_gen_analogous),
-                        stringResource(R.string.float_ball_capsule_alert_palette_gen_complementary),
-                        stringResource(R.string.float_ball_capsule_alert_palette_gen_triadic),
-                        stringResource(R.string.float_ball_capsule_alert_palette_gen_shades),
-                    )
-                    val rows = segmentedRows {
-                        // 色块区整块包 LunoGroupItem：分段风格才有卡色与圆角，大卡风格才由
-                        // 整卡托底并在上沿补分割线（组内非行内容不包会变成悬空内容）。
-                        item { shape ->
-                            LunoGroupItem(shape = shape) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(CardInnerSpacing),
-                                    verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                ) {
-                                    // 效果条：比列表里的缩略条更高，一眼看出整套配色走向。
-                                    PaletteStrip(
-                                        colors = palette.colors
-                                            .take(AlertLimits.MaxPaletteColors)
-                                            .map { Color(it) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        height = PaletteEditorStripHeight,
-                                    )
-                                    PaletteSwatchRow(
-                                        colors = palette.colors.take(AlertLimits.MaxPaletteColors),
-                                        locked = lockedColors,
-                                        onToggleLock = { index ->
-                                            lockedColors = if (index in lockedColors) lockedColors - index
-                                            else lockedColors + index
-                                        },
-                                        onSelect = { editingColorIndex = it },
-                                        onRemove = { index ->
-                                            updatePalette { p ->
-                                                p.copy(
-                                                    colors = p.colors.filterIndexed { i, _ -> i != index },
-                                                )
-                                            }
-                                            lockedColors = lockedColors.filterNot { it == index }
-                                                .map { if (it > index) it - 1 else it }.toSet()
-                                            if (editingColorIndex == index) {
-                                                editingColorIndex = -1
-                                            }
-                                        },
-                                        onMove = { from, to ->
-                                            updatePalette { p ->
-                                                val list = p.colors.toMutableList()
-                                                if (from in list.indices && to in list.indices) {
-                                                    val item = list.removeAt(from)
-                                                    list.add(to, item)
-                                                }
-                                                p.copy(colors = list)
-                                            }
-                                            // 锁定下标跟随移动。
-                                            lockedColors = lockedColors.map {
-                                                when {
-                                                    it == from -> to
-                                                    from < to && it in (from + 1)..to -> it - 1
-                                                    to < from && it in to until from -> it + 1
-                                                    else -> it
-                                                }
-                                            }.toSet()
-                                        },
-                                        onAdd = {
-                                            addingColor = true
-                                            editingColorIndex = -1
-                                        },
-                                    )
-                                    // 手势说明：拖拽 / 长按菜单都不显眼，第一次进来容易找不到。
-                                    Text(
-                                        text = stringResource(
-                                            R.string.float_ball_capsule_alert_palette_colors_hint,
+                // 彩虹模式忽略色表：整块隐藏（无效项不显示）；色表可删到只剩 1 色。
+                if (!palette.rainbow) {
+                    item(key = "colors") {
+                        LunoGroup(
+                            title = stringResource(R.string.float_ball_capsule_alert_palette_colors),
+                            subtitle = stringResource(R.string.float_ball_capsule_alert_palette_color_limit),
+                        ) {
+                            // 全锁时没有可用的基色，整行禁用（副标题直接说明原因）。
+                            val allLocked = lockedColors.size >= palette.colors.size
+                            // 四个算法名先取好：stringResource 不能在 map 等非组合 lambda 里调。
+                            val generateOptions = listOf(
+                                stringResource(R.string.float_ball_capsule_alert_palette_gen_analogous),
+                                stringResource(R.string.float_ball_capsule_alert_palette_gen_complementary),
+                                stringResource(R.string.float_ball_capsule_alert_palette_gen_triadic),
+                                stringResource(R.string.float_ball_capsule_alert_palette_gen_shades),
+                            )
+                            val rows = segmentedRows {
+                                // 色块区整块包 LunoGroupItem：分段风格才有卡色与圆角，大卡风格才由
+                                // 整卡托底并在上沿补分割线（组内非行内容不包会变成悬空内容）。
+                                item { shape ->
+                                    LunoGroupItem(shape = shape) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(CardInnerSpacing),
+                                            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                                        ) {
+                                            // 效果条：比列表里的缩略条更高，一眼看出整套配色走向。
+                                            PaletteStrip(
+                                                colors = palette.colors
+                                                    .take(AlertLimits.MaxPaletteColors)
+                                                    .map { Color(it) },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                height = PaletteEditorStripHeight,
+                                            )
+                                            PaletteSwatchRow(
+                                                colors = palette.colors.take(AlertLimits.MaxPaletteColors),
+                                                locked = lockedColors,
+                                                onToggleLock = { index ->
+                                                    lockedColors = if (index in lockedColors) {
+                                                        lockedColors - index
+                                                    } else {
+                                                        lockedColors + index
+                                                    }
+                                                },
+                                                onSelect = { editingColorIndex = it },
+                                                onRemove = { index ->
+                                                    updatePalette { p ->
+                                                        p.copy(
+                                                            colors = p.colors.filterIndexed { i, _ -> i != index },
+                                                        )
+                                                    }
+                                                    lockedColors = lockedColors.filterNot { it == index }
+                                                        .map { if (it > index) it - 1 else it }.toSet()
+                                                    if (editingColorIndex == index) {
+                                                        editingColorIndex = -1
+                                                    }
+                                                },
+                                                onMove = { from, to ->
+                                                    updatePalette { p ->
+                                                        val list = p.colors.toMutableList()
+                                                        if (from in list.indices && to in list.indices) {
+                                                            val item = list.removeAt(from)
+                                                            list.add(to, item)
+                                                        }
+                                                        p.copy(colors = list)
+                                                    }
+                                                    // 锁定下标跟随移动。
+                                                    lockedColors = lockedColors.map {
+                                                        when {
+                                                            it == from -> to
+                                                            from < to && it in (from + 1)..to -> it - 1
+                                                            to < from && it in to until from -> it + 1
+                                                            else -> it
+                                                        }
+                                                    }.toSet()
+                                                },
+                                                onAdd = {
+                                                    addingColor = true
+                                                    editingColorIndex = -1
+                                                },
+                                            )
+                                            // 手势说明：拖拽 / 长按菜单都不显眼，第一次进来容易找不到。
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.float_ball_capsule_alert_palette_colors_hint,
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                                // 生成配色：下拉菜单。原来是并排 4 个 chip，窄屏会被挤成省略号。
+                                item { shape ->
+                                    LunoDropdownRow(
+                                        title = stringResource(R.string.float_ball_capsule_alert_palette_generate),
+                                        subtitle = stringResource(
+                                            if (allLocked) {
+                                                R.string.float_ball_capsule_alert_palette_generate_locked_all
+                                            } else {
+                                                R.string.float_ball_capsule_alert_palette_generate_subtitle
+                                            },
                                         ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        options = generateOptions,
+                                        selectedIndex = -1,
+                                        enabled = !allLocked,
+                                        shape = shape,
+                                        onSelect = { index ->
+                                            val base = palette.colors.indices
+                                                .firstOrNull { it !in lockedColors }
+                                                ?.let { palette.colors.getOrNull(it) }
+                                            if (base != null) {
+                                                val next = generatePalette(
+                                                    baseArgb = base,
+                                                    algo = PaletteGenerateAlgo.entries[index],
+                                                    count = AlertLimits.MaxPaletteColors,
+                                                )
+                                                updatePalette { p ->
+                                                    p.copy(
+                                                        colors = p.colors.mapIndexed { i, c ->
+                                                            if (i in lockedColors) c else next.getOrNull(i) ?: c
+                                                        },
+                                                    )
+                                                }
+                                            }
+                                        },
                                     )
                                 }
                             }
-                        }
-                        // 生成配色：下拉菜单。原来是并排 4 个 chip，窄屏会被挤成省略号。
-                        item { shape ->
-                            LunoDropdownRow(
-                                title = stringResource(R.string.float_ball_capsule_alert_palette_generate),
-                                subtitle = stringResource(
-                                    if (allLocked) {
-                                        R.string.float_ball_capsule_alert_palette_generate_locked_all
-                                    } else {
-                                        R.string.float_ball_capsule_alert_palette_generate_subtitle
-                                    },
-                                ),
-                                options = generateOptions,
-                                selectedIndex = -1,
-                                enabled = !allLocked,
-                                shape = shape,
-                                onSelect = { index ->
-                                    val base = palette.colors.indices
-                                        .firstOrNull { it !in lockedColors }
-                                        ?.let { palette.colors.getOrNull(it) }
-                                    if (base != null) {
-                                        val next = generatePalette(
-                                            baseArgb = base,
-                                            algo = PaletteGenerateAlgo.entries[index],
-                                            count = AlertLimits.MaxPaletteColors,
-                                        )
-                                        updatePalette { p ->
-                                            p.copy(colors = p.colors.mapIndexed { i, c ->
-                                                if (i in lockedColors) c else next.getOrNull(i) ?: c
-                                            })
-                                        }
-                                    }
-                                },
-                            )
+                            SegmentedRows(rows)
                         }
                     }
-                    SegmentedRows(rows)
-                }
-            }
-        } else {
-            // 彩虹参数组：色相偏移 / 饱和度范围 / 亮度范围 / 方向。
-            // 默认值 = 原固定色相环（全饱和 / 全亮度 / 无偏移），滑杆拖动预览、松手落盘。
-            item(key = "rainbowParams") {
-                LunoGroup(title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_params)) {
-                    val rows = segmentedRows {
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_offset),
-                                value = palette.rainbowHueOffset,
-                                range = 0..359,
-                                display = { "${it.roundToInt()}°" },
-                                shape = shape,
-                                onCommit = { v ->
-                                    updatePalette { p -> p.copy(rainbowHueOffset = v) }
-                                },
+                } else {
+                    // 彩虹参数组：色相偏移 / 饱和度范围 / 亮度范围 / 方向。
+                    // 默认值 = 原固定色相环（全饱和 / 全亮度 / 无偏移），滑杆拖动预览、松手落盘。
+                    item(key = "rainbowParams") {
+                        LunoGroup(title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_params)) {
+                            val rows = segmentedRows {
+                                item { shape ->
+                                    AlertKnobSlider(
+                                        label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_offset),
+                                        value = palette.rainbowHueOffset,
+                                        range = 0..359,
+                                        display = { "${it.roundToInt()}°" },
+                                        shape = shape,
+                                        onCommit = { v ->
+                                            updatePalette { p -> p.copy(rainbowHueOffset = v) }
+                                        },
+                                    )
+                                }
+                                item { shape ->
+                                    AlertKnobSlider(
+                                        label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_sat_min),
+                                        value = palette.rainbowSatMin,
+                                        range = 0..100,
+                                        display = { "${it.roundToInt()}%" },
+                                        shape = shape,
+                                        onCommit = { v ->
+                                            updatePalette { p ->
+                                                p.copy(rainbowSatMin = v.coerceAtMost(p.rainbowSatMax))
+                                            }
+                                        },
+                                    )
+                                }
+                                item { shape ->
+                                    AlertKnobSlider(
+                                        label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_sat_max),
+                                        value = palette.rainbowSatMax,
+                                        range = 0..100,
+                                        display = { "${it.roundToInt()}%" },
+                                        shape = shape,
+                                        onCommit = { v ->
+                                            updatePalette { p ->
+                                                p.copy(rainbowSatMax = v.coerceAtLeast(p.rainbowSatMin))
+                                            }
+                                        },
+                                    )
+                                }
+                                item { shape ->
+                                    AlertKnobSlider(
+                                        label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_val_min),
+                                        value = palette.rainbowValMin,
+                                        range = 0..100,
+                                        display = { "${it.roundToInt()}%" },
+                                        shape = shape,
+                                        onCommit = { v ->
+                                            updatePalette { p ->
+                                                p.copy(rainbowValMin = v.coerceAtMost(p.rainbowValMax))
+                                            }
+                                        },
+                                    )
+                                }
+                                item { shape ->
+                                    AlertKnobSlider(
+                                        label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_val_max),
+                                        value = palette.rainbowValMax,
+                                        range = 0..100,
+                                        display = { "${it.roundToInt()}%" },
+                                        shape = shape,
+                                        onCommit = { v ->
+                                            updatePalette { p ->
+                                                p.copy(rainbowValMax = v.coerceAtLeast(p.rainbowValMin))
+                                            }
+                                        },
+                                    )
+                                }
+                                item { shape ->
+                                    LunoSwitchRow(
+                                        title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_reverse),
+                                        checked = palette.rainbowReverse,
+                                        onCheckedChange = { checked -> updatePalette { it.copy(rainbowReverse = checked) } },
+                                        shape = shape,
+                                    )
+                                }
+                            }
+                            // 当前效果预览：滑杆一动就跟着变，用户能看出「彩虹是什么样」。
+                            // 与渲染端共用 rainbowRing，预览色 = 播放色。
+                            PalettePreview(
+                                palette = palette,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(all = CardInnerSpacing),
                             )
-                        }
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_sat_min),
-                                value = palette.rainbowSatMin,
-                                range = 0..100,
-                                display = { "${it.roundToInt()}%" },
-                                shape = shape,
-                                onCommit = { v ->
-                                    updatePalette { p ->
-                                        p.copy(rainbowSatMin = v.coerceAtMost(p.rainbowSatMax))
-                                    }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_sat_max),
-                                value = palette.rainbowSatMax,
-                                range = 0..100,
-                                display = { "${it.roundToInt()}%" },
-                                shape = shape,
-                                onCommit = { v ->
-                                    updatePalette { p ->
-                                        p.copy(rainbowSatMax = v.coerceAtLeast(p.rainbowSatMin))
-                                    }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_val_min),
-                                value = palette.rainbowValMin,
-                                range = 0..100,
-                                display = { "${it.roundToInt()}%" },
-                                shape = shape,
-                                onCommit = { v ->
-                                    updatePalette { p ->
-                                        p.copy(rainbowValMin = v.coerceAtMost(p.rainbowValMax))
-                                    }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_val_max),
-                                value = palette.rainbowValMax,
-                                range = 0..100,
-                                display = { "${it.roundToInt()}%" },
-                                shape = shape,
-                                onCommit = { v ->
-                                    updatePalette { p ->
-                                        p.copy(rainbowValMax = v.coerceAtLeast(p.rainbowValMin))
-                                    }
-                                },
-                            )
-                        }
-                        item { shape ->
-                            LunoSwitchRow(
-                                title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_reverse),
-                                checked = palette.rainbowReverse,
-                                onCheckedChange = { checked -> updatePalette { it.copy(rainbowReverse = checked) } },
-                                shape = shape,
-                            )
+                            SegmentedRows(rows)
                         }
                     }
-                    // 当前效果预览：滑杆一动就跟着变，用户能看出「彩虹是什么样」。
-                    // 与渲染端共用 rainbowRing，预览色 = 播放色。
-                    PalettePreview(
-                        palette = palette,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(all = CardInnerSpacing),
-                    )
-                    SegmentedRows(rows)
                 }
             }
-        }
-
         }
     }
-}
 }
 
 /** 新增颜色的起始色（与「新建调色板」的默认色一致）。 */
@@ -523,4 +528,3 @@ private val DefaultNewPaletteColor = 0xFFE53935.toInt()
 
 /** 编辑页效果条高度：比列表卡里的缩略条（[PaletteStripHeight]）更高，作为「整套效果」主角。 */
 private val PaletteEditorStripHeight = PaletteStripHeight + CardInnerSpacing
-

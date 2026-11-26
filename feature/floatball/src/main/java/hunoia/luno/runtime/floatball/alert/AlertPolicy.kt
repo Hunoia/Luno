@@ -199,8 +199,7 @@ data class AlertPlayPlan(
     val isEmpty: Boolean get() = layers.isEmpty()
 
     /** 只保留指定层（编辑器「试播这一层」用）；[layerId] 为 null 时原样返回。 */
-    fun onlyLayer(layerId: String?): AlertPlayPlan =
-        if (layerId == null) this else copy(layers = layers.filter { it.layerId == layerId })
+    fun onlyLayer(layerId: String?): AlertPlayPlan = if (layerId == null) this else copy(layers = layers.filter { it.layerId == layerId })
 }
 
 /**

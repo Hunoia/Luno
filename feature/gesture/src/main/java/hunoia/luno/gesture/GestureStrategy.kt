@@ -80,14 +80,11 @@ class GestureSession {
 interface GestureStrategy {
     fun onDown(timeMs: Long, position: Offset, config: GestureConfig, session: GestureSession) = Unit
 
-    fun onMove(timeMs: Long, delta: Offset, config: GestureConfig, session: GestureSession): GestureDecision =
-        GestureDecision.Noop
+    fun onMove(timeMs: Long, delta: Offset, config: GestureConfig, session: GestureSession): GestureDecision = GestureDecision.Noop
 
-    fun onUp(timeMs: Long, config: GestureConfig, session: GestureSession): GestureDecision =
-        GestureDecision.Noop
+    fun onUp(timeMs: Long, config: GestureConfig, session: GestureSession): GestureDecision = GestureDecision.Noop
 
-    fun onTick(timeMs: Long, config: GestureConfig, session: GestureSession): GestureDecision =
-        GestureDecision.Noop
+    fun onTick(timeMs: Long, config: GestureConfig, session: GestureSession): GestureDecision = GestureDecision.Noop
 }
 
 /** 手势策略注册表：id 唯一，遍历顺序即判定优先级。 */

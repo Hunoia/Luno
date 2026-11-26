@@ -1,12 +1,8 @@
 package hunoia.luno.annotate.render
 
-import android.graphics.Canvas as AndroidCanvas
 import android.graphics.DashPathEffect
-import android.graphics.Paint as AndroidPaint
-import android.graphics.Path as AndroidPath
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.graphics.RectF as AndroidRectF
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -45,6 +41,10 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Path as AndroidPath
+import android.graphics.RectF as AndroidRectF
 
 /**
  * 标注渲染的唯一实现（计划 D4）。
@@ -78,6 +78,7 @@ object AnnotateVisuals {
     /** 元素（图形/文字/序号）选中框双色：深色外描边 + 白内芯，白底/深底都可见。 */
     val ElementSelectionOuter: Color = Color.Black.copy(alpha = 0.55f)
     val ElementSelectionInner: Color = Color.White
+
     /** 角柄/边中柄/旋转柄：白方块 + 深色描边（与选区框同一对比策略）。 */
     val ElementHandleFill: Color = Color.White
     val ElementHandleStroke: Color = Color.Black.copy(alpha = 0.62f)
@@ -216,12 +217,10 @@ class AnnotateGeometryCache {
         return path
     }
 
-    fun mosaicMask(element: MosaicElement, sanitized: MosaicElement): AndroidPath =
-        trailMask(mosaics, element, sanitized.points, sanitized.width, sanitized.rect)
+    fun mosaicMask(element: MosaicElement, sanitized: MosaicElement): AndroidPath = trailMask(mosaics, element, sanitized.points, sanitized.width, sanitized.rect)
 
     /** 模糊与马赛克同一套轨迹 mask 几何（P2d），只是取样底图不同。 */
-    fun blurMask(element: BlurElement, sanitized: BlurElement): AndroidPath =
-        trailMask(blurs, element, sanitized.points, sanitized.width, sanitized.rect)
+    fun blurMask(element: BlurElement, sanitized: BlurElement): AndroidPath = trailMask(blurs, element, sanitized.points, sanitized.width, sanitized.rect)
 
     /**
      * 轨迹 + 选区矩形的并集 mask，按元素对象引用缓存、增量追加轨迹点。
@@ -423,6 +422,7 @@ private fun DrawScope.drawAnnotationLayer(
                 when (element) {
                     // 文字保持视图坐标绘制（量字宽依赖 fit.scale），不进几何缓存。
                     is TextElement -> drawTextElement(element, fit, paints.text)
+
                     else -> drawWithImageTransform(fit) { canvas ->
                         val checkpoint = if (draftOffset != null && element.id == draftId) {
                             canvas.save().also { canvas.translate(draftOffset.x, draftOffset.y) }
@@ -430,20 +430,26 @@ private fun DrawScope.drawAnnotationLayer(
                             -1
                         }
                         try {
-                        when (element) {
-                            is StrokeElement -> drawStrokeNative(canvas, element, cache, paints.stroke)
-                            is ShapeElement ->
-                                drawShapeNative(canvas, element, cache, paints.stroke, paints.fill)
-                            is MosaicElement ->
-                                drawMosaicNative(canvas, element, base, cache, paints.mosaic)
-                            is BlurElement ->
-                                drawBlurNative(canvas, element, base, cache, paints.mosaic)
-                            is StickerElement -> drawStickerNative(canvas, element, paints.bitmap)
-                            // 序号编号按列表顺序推导：删除/撤销后自动 1,2,3… 连续。
-                            is NumberElement ->
-                                drawNumberNative(canvas, element, numberCount + 1, paints.fill, paints.text)
-                            is TextElement -> Unit
-                        }
+                            when (element) {
+                                is StrokeElement -> drawStrokeNative(canvas, element, cache, paints.stroke)
+
+                                is ShapeElement ->
+                                    drawShapeNative(canvas, element, cache, paints.stroke, paints.fill)
+
+                                is MosaicElement ->
+                                    drawMosaicNative(canvas, element, base, cache, paints.mosaic)
+
+                                is BlurElement ->
+                                    drawBlurNative(canvas, element, base, cache, paints.mosaic)
+
+                                is StickerElement -> drawStickerNative(canvas, element, paints.bitmap)
+
+                                // 序号编号按列表顺序推导：删除/撤销后自动 1,2,3… 连续。
+                                is NumberElement ->
+                                    drawNumberNative(canvas, element, numberCount + 1, paints.fill, paints.text)
+
+                                is TextElement -> Unit
+                            }
                         } finally {
                             if (checkpoint >= 0) canvas.restoreToCount(checkpoint)
                         }
@@ -634,8 +640,11 @@ private fun drawNumberNative(
     textPaint.isAntiAlias = true
     textPaint.style = AndroidPaint.Style.FILL
     // 浅色底用深字、深色底用白字：调色板首位是白，白底白字会看不见。
-    textPaint.color = if (isLightColor(element.colorArgb)) android.graphics.Color.BLACK
-    else android.graphics.Color.WHITE
+    textPaint.color = if (isLightColor(element.colorArgb)) {
+        android.graphics.Color.BLACK
+    } else {
+        android.graphics.Color.WHITE
+    }
     // 数字字号占圆底约 60%，保持高对比。
     textPaint.textSize = (element.textSize * 0.6f).coerceAtLeast(1f)
     textPaint.typeface = Typeface.DEFAULT_BOLD

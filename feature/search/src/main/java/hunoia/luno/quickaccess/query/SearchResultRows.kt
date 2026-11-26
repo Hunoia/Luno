@@ -17,12 +17,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.bridge.launcher.LauncherInfo
-import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.core.domain.ActionSearchEntry
-import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.core.domain.TextIcon
-import hunoia.luno.search.R
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
 import hunoia.luno.config.model.SRC_CALENDAR
@@ -33,6 +27,12 @@ import hunoia.luno.config.model.SRC_FILE
 import hunoia.luno.config.model.SRC_MUSIC
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
+import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.ActionSearchEntry
+import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.TextIcon
+import hunoia.luno.search.R
 
 /**
  * 各搜索来源的行类型与到展示模型 [SearchResult] 的唯一投影。
@@ -328,13 +328,12 @@ internal fun calcResultRow(expression: String, value: String): SearchResult = Se
 
 // ---------- 共享小工具 ----------
 
-private fun viewIntent(uri: String, mime: String): SearchAction.Open =
-    SearchAction.Open(
-        Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.parse(uri), mime.ifBlank { "*/*" })
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        },
-    )
+private fun viewIntent(uri: String, mime: String): SearchAction.Open = SearchAction.Open(
+    Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(Uri.parse(uri), mime.ifBlank { "*/*" })
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    },
+)
 
 private fun iconOf(icon: Any?): SearchIcon = when (icon) {
     null -> SearchIcon.None

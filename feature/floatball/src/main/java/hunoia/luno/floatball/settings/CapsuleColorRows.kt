@@ -80,5 +80,4 @@ private fun ColorSwatch(color: androidx.compose.ui.graphics.Color) {
 
 /** 当前生效色：未设置（默认主色）→ [defaultColor]，否则自定义 / 主题色。 */
 @Composable
-private fun ColorSpec.effectiveColor(defaultColor: androidx.compose.ui.graphics.Color) =
-    if (isUnset) defaultColor else toMarkColor()
+private fun ColorSpec.effectiveColor(defaultColor: androidx.compose.ui.graphics.Color) = if (isUnset) defaultColor else toMarkColor()

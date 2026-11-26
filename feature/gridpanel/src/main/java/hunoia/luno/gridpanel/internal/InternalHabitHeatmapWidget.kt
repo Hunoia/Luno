@@ -169,10 +169,12 @@ internal fun HabitHeatmapCell(
                                         context.startActivity(HabitExtras.detailIntent(context, habit.id))
                                         closePanel()
                                     }
+
                                     pending -> {
                                         pending = false
                                         scope.launch { HabitCenter.incrementHabit(habit.id, today) }
                                     }
+
                                     else -> pending = true
                                 }
                             }
@@ -210,5 +212,3 @@ internal fun HabitHeatmapCell(
         }
     }
 }
-
-

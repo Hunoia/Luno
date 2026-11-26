@@ -80,7 +80,8 @@ class TakeoverPlanTest {
     fun `menu that covers the whole screen even outside the touch region`() {
         // 触控区域是全屏时（WATCH_OUTSIDE_TOUCH 的 Panel 常见），缩进也救不回来。
         val menu = overlay(id = 20, layer = 5, left = 0, top = 0, right = screenWidth, bottom = screenHeight)
-        assertNull(planOf(600, 1300, listOf(app(), menu)).safe)    }
+        assertNull(planOf(600, 1300, listOf(app(), menu)).safe)
+    }
 
     @Test
     fun `second stage stays inside the app window and away from the edges`() {
@@ -133,12 +134,9 @@ class TakeoverPlanTest {
         assertFalse("落点被输入法盖住就没意义", inputMethod.contains(safe.first, safe.second))
     }
 
-    private fun planOf(x: Int, y: Int, windows: List<WindowBox>): TakeoverPlan =
-        planTakeover(x, y, windows) ?: throw AssertionError("expected a takeover plan")
+    private fun planOf(x: Int, y: Int, windows: List<WindowBox>): TakeoverPlan = planTakeover(x, y, windows) ?: throw AssertionError("expected a takeover plan")
 
-    private fun assertNotNullPoint(point: Pair<Int, Int>?, what: String = "第二段落点"): Pair<Int, Int> =
-        point ?: throw AssertionError("expected $what, got null")
+    private fun assertNotNullPoint(point: Pair<Int, Int>?, what: String = "第二段落点"): Pair<Int, Int> = point ?: throw AssertionError("expected $what, got null")
 
-    private fun assertNotNullPoint(plan: TakeoverPlan): Pair<Int, Int> =
-        plan.safe ?: throw AssertionError("expected a clear second-stage point, got null")
+    private fun assertNotNullPoint(plan: TakeoverPlan): Pair<Int, Int> = plan.safe ?: throw AssertionError("expected a clear second-stage point, got null")
 }

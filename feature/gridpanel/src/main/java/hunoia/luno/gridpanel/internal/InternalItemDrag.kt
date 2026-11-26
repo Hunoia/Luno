@@ -21,13 +21,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
-import hunoia.luno.bridge.ui.hapticLongPress
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.action.controller.ImageInserter
 import hunoia.luno.action.controller.TextInserter
+import hunoia.luno.bridge.ui.hapticLongPress
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.AppContext
-import hunoia.luno.runtime.surface.GestureCommand
 import hunoia.luno.gridpanel.R
+import hunoia.luno.runtime.surface.GestureCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,6 +62,7 @@ internal fun dropTextToInput(
         when (insertText(text, x, y)) {
             TextInserter.Result.InsertedViaClipboard ->
                 showToast(R.string.grid_panel_clipboard_pasted_via_clipboard)
+
             // 找不到输入框 / 写入失败：静默收口，不弹提示。
             else -> Unit
         }
@@ -157,10 +158,12 @@ internal fun Modifier.itemDrag(
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         when {
                             change.isConsumed -> break
+
                             !change.pressed -> {
                                 tapUp = change
                                 break
                             }
+
                             (change.position - down.position).getDistance() >
                                 viewConfiguration.touchSlop -> break
                         }

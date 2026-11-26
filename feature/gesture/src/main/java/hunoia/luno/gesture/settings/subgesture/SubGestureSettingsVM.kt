@@ -4,19 +4,19 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.aaron.compose.base.BaseComposeVM
-import hunoia.luno.gesture.R
-import hunoia.luno.gesture.settings.button.GestureActionGroup
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxSubGestureLongSlideTriggerDistance
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxSubGestureTriggerDistance
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinGestureSlideDistanceGap
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinSubGestureLongSlideTriggerDistance
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinSubGestureTriggerDistance
-import hunoia.luno.core.AppContext
-import hunoia.luno.gesture.settings.SubGestureEditor
-import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.config.model.SubGestureAngle
 import hunoia.luno.config.model.mirrorDirectionBoundaries
+import hunoia.luno.core.AppContext
+import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.gesture.R
+import hunoia.luno.gesture.settings.SubGestureEditor
+import hunoia.luno.gesture.settings.button.GestureActionGroup
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -62,7 +62,7 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
                 id = newId,
                 name = AppContext.get().getString(
                     R.string.mirror_sub_gesture_name,
-                    original.name.ifEmpty { AppContext.get().getString(R.string.sub_gesture) }
+                    original.name.ifEmpty { AppContext.get().getString(R.string.sub_gesture) },
                 ),
                 // 角度布局水平镜像（θ → 180°−θ），动作按「旧槽 → 新槽」映射同步重排。
                 angle = SubGestureAngle(boundaries = mirroredBoundaries),
@@ -81,7 +81,7 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
         viewModelScope.launch {
             GestureConfig.updateSubGestures { settings ->
                 settings.copy(
-                    subGestures = settings.subGestures.filter { it.id != subGestureEditor.subGestureId }
+                    subGestures = settings.subGestures.filter { it.id != subGestureEditor.subGestureId },
                 )
             }
             cleanReferences(subGestureEditor.subGestureId)
@@ -114,7 +114,7 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
                         } else {
                             gesture.copy(angle = angle)
                         }
-                    }
+                    },
                 )
             }
         }
@@ -125,9 +125,12 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
             GestureConfig.updateSubGestures { settings ->
                 settings.copy(
                     subGestures = settings.subGestures.map { gesture ->
-                        if (gesture.id == subGestureEditor.subGestureId) gesture.fieldUpdate()
-                        else gesture
-                    }
+                        if (gesture.id == subGestureEditor.subGestureId) {
+                            gesture.fieldUpdate()
+                        } else {
+                            gesture
+                        }
+                    },
                 )
             }
         }
@@ -153,7 +156,7 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
                 settings.copy(
                     subGestures = settings.subGestures.map {
                         if (it.id == gesture.id) gesture else it
-                    }
+                    },
                 )
             }
         }
@@ -185,7 +188,6 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
     fun onSubShowAngleGuideChange(value: Boolean) = updateSubGesture { copy(showAngleGuide = value) }
     fun onSubHoldFireOnReleaseChange(value: Boolean) = updateSubGesture { copy(holdFireOnRelease = value) }
 
-
     private fun loadData() {
         viewModelScope.launch {
             GestureConfig.subGestures.collectLatest { settings ->
@@ -200,5 +202,3 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
         }
     }
 }
-
-

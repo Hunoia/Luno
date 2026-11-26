@@ -61,8 +61,7 @@ internal fun rememberMediaGrants(
     permTick: Int,
 ): QuickSearchMediaGrants {
     val snapshot = remember(permTick) {
-        fun granted(p: String) =
-            ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+        fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
         QuickSearchMediaGrants(
             audio = granted(android.Manifest.permission.READ_MEDIA_AUDIO),
             images = granted(android.Manifest.permission.READ_MEDIA_IMAGES),
@@ -75,8 +74,7 @@ internal fun rememberMediaGrants(
     if (snapshot.audio || snapshot.images || snapshot.video) return snapshot
     // 三个全灭且都不再弹系统框 = 永久拒绝，授权行改跳设置页。
     val mediaDeniedForever = remember(permTick, activity) {
-        fun rationale(p: String) =
-            activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, p) } ?: false
+        fun rationale(p: String) = activity?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, p) } ?: false
         !rationale(android.Manifest.permission.READ_MEDIA_AUDIO) &&
             !rationale(android.Manifest.permission.READ_MEDIA_IMAGES) &&
             !rationale(android.Manifest.permission.READ_MEDIA_VIDEO)
@@ -122,8 +120,12 @@ internal fun QuickSearchDataEffects(
     }
     // P3 媒体权限：三个一次要（部分授权也认，有啥搜啥）。
     LaunchedEffect(
-        grants.audio, grants.images, grants.video, grants.files,
-        settings.searchMusic, settings.searchFiles,
+        grants.audio,
+        grants.images,
+        grants.video,
+        grants.files,
+        settings.searchMusic,
+        settings.searchFiles,
     ) {
         if ((settings.searchMusic || settings.searchFiles) &&
             (grants.audio || grants.images || grants.video || grants.files)
@@ -159,7 +161,11 @@ internal fun QuickSearchDataEffects(
     }
     // 权限快照：面板每次打开都重新读一次真实值（打开期间各 tick 变化也刷）。
     LaunchedEffect(
-        ticks.permTick, contactsPerm.isGranted, calendarPerm.isGranted, smsPerm.isGranted, callsPerm.isGranted,
+        ticks.permTick,
+        contactsPerm.isGranted,
+        calendarPerm.isGranted,
+        smsPerm.isGranted,
+        callsPerm.isGranted,
     ) {
         withContext(Dispatchers.IO) {
             index.refreshPermissionCache()

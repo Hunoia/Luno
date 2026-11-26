@@ -61,10 +61,12 @@ object LastMediaApp {
         val pb = c.playbackState ?: return false
         return pb.state != PlaybackState.STATE_NONE &&
             pb.actions.and(PlaybackState.ACTION_PLAY) != 0L &&
-            (pb.state == PlaybackState.STATE_PLAYING ||
-                pb.state == PlaybackState.STATE_PAUSED ||
-                pb.state == PlaybackState.STATE_BUFFERING ||
-                pb.position > 0L)
+            (
+                pb.state == PlaybackState.STATE_PLAYING ||
+                    pb.state == PlaybackState.STATE_PAUSED ||
+                    pb.state == PlaybackState.STATE_BUFFERING ||
+                    pb.position > 0L
+                )
     }
 
     /** 本地播放优先、正在播放优先：蓝牙/投屏会话常驻但不播，别抢前排。 */

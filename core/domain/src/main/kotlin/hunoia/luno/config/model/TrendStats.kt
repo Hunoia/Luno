@@ -48,11 +48,12 @@ fun trendStats(
     val cutoff = latestDay - 7
     val sevenDayBaseline = entries.lastOrNull { epochDayOf(it.atMillis, zone) <= cutoff }
     val distance = target?.let { latest.value - it }
-    val reached = when {
-        target == null || direction == TrendGoalDirection.NEUTRAL -> null
-        direction == TrendGoalDirection.LOWER_IS_BETTER -> latest.value <= target
-        else -> latest.value >= target
-    }
+    val reached =
+        when {
+            target == null || direction == TrendGoalDirection.NEUTRAL -> null
+            direction == TrendGoalDirection.LOWER_IS_BETTER -> latest.value <= target
+            else -> latest.value >= target
+        }
     return TrendStats(
         latest = latest,
         previous = previous,
@@ -72,7 +73,10 @@ fun trendStats(
  * 也不补 0（补 0 会把曲线砸到零轴）。投影后 [TrendEntry.readings] 收敛成单元素，
  * 保证 `value` 与 `values` 在同一份投影里不分裂。
  */
-fun seriesEntries(entries: List<TrendEntry>, index: Int): List<TrendEntry> {
+fun seriesEntries(
+    entries: List<TrendEntry>,
+    index: Int,
+): List<TrendEntry> {
     if (index < 0 || entries.isEmpty()) return emptyList()
     val result = ArrayList<TrendEntry>(entries.size)
     entries.forEach { entry ->
@@ -87,16 +91,30 @@ fun seriesEntries(entries: List<TrendEntry>, index: Int): List<TrendEntry> {
  *
  * 公式为空、没有记录、公式算不出（缺槽位 / 除零）时返回 null，UI 显示占位态。
  */
-fun trendFormulaValue(metric: TrendMetric, entry: TrendEntry?): Double? {
+fun trendFormulaValue(
+    metric: TrendMetric,
+    entry: TrendEntry?,
+): Double? {
     if (entry == null || metric.formula.isBlank()) return null
-    return (evaluateTrendFormula(entry.readings, metric.formula, metric.valueCount)
-        as? TrendFormulaResult.Ok)?.value
+    return (
+        evaluateTrendFormula(entry.readings, metric.formula, metric.valueCount)
+            as? TrendFormulaResult.Ok
+        )?.value
 }
 
 /** 本地日期（epochDay）；趋势图与「当天是否已记录」判断共用。 */
-fun epochDayOf(atMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
-    Instant.ofEpochMilli(atMillis).atZone(zone).toLocalDate().toEpochDay()
+fun epochDayOf(
+    atMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Long = Instant
+    .ofEpochMilli(atMillis)
+    .atZone(zone)
+    .toLocalDate()
+    .toEpochDay()
 
 /** 指定本地日期是否已有记录。 */
-fun hasEntryOn(entries: List<TrendEntry>, day: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean =
-    entries.any { epochDayOf(it.atMillis, zone) == day }
+fun hasEntryOn(
+    entries: List<TrendEntry>,
+    day: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Boolean = entries.any { epochDayOf(it.atMillis, zone) == day }

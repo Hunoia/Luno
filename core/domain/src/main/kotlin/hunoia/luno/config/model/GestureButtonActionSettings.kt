@@ -18,12 +18,13 @@ data class WindowBounds(
 )
 
 /** 横屏那套默认。竖屏用 [WindowBounds] 的默认即可。 */
-val DefaultLandscapeBounds: WindowBounds = WindowBounds(
-    x = AdvancedSettingsDefaults.MiniWindowLandscapeX,
-    y = AdvancedSettingsDefaults.MiniWindowLandscapeY,
-    width = AdvancedSettingsDefaults.MiniWindowLandscapeWidth,
-    height = AdvancedSettingsDefaults.MiniWindowLandscapeHeight,
-)
+val DefaultLandscapeBounds: WindowBounds =
+    WindowBounds(
+        x = AdvancedSettingsDefaults.MiniWindowLandscapeX,
+        y = AdvancedSettingsDefaults.MiniWindowLandscapeY,
+        width = AdvancedSettingsDefaults.MiniWindowLandscapeWidth,
+        height = AdvancedSettingsDefaults.MiniWindowLandscapeHeight,
+    )
 
 /** 迷你小窗贴在屏幕哪一侧。 */
 @Serializable
@@ -70,23 +71,30 @@ data class MiniWindowSettings(
     /** 迷你小窗动作的设置，与小窗本身互不影响。 */
     val miniFreeform: MiniFreeformSettings = MiniFreeformSettings(),
 ) {
-    fun forOrientation(landscape: Boolean): WindowBounds =
-        if (landscape) this.landscape else portrait
+    fun forOrientation(landscape: Boolean): WindowBounds = if (landscape) this.landscape else portrait
 
-    fun placement(landscape: Boolean): SurfacePlacement =
-        if (landscape) landscapePlacement else portraitPlacement
+    fun placement(landscape: Boolean): SurfacePlacement = if (landscape) landscapePlacement else portraitPlacement
 
-    fun withOrientation(landscape: Boolean, bounds: WindowBounds): MiniWindowSettings =
-        if (landscape) copy(landscape = bounds)
-        else copy(portrait = bounds)
+    fun withOrientation(
+        landscape: Boolean,
+        bounds: WindowBounds,
+    ): MiniWindowSettings = if (landscape) {
+        copy(landscape = bounds)
+    } else {
+        copy(portrait = bounds)
+    }
 
-    fun withPlacement(landscape: Boolean, placement: SurfacePlacement): MiniWindowSettings =
-        if (landscape) copy(landscapePlacement = placement)
-        else copy(portraitPlacement = placement)
+    fun withPlacement(
+        landscape: Boolean,
+        placement: SurfacePlacement,
+    ): MiniWindowSettings = if (landscape) {
+        copy(landscapePlacement = placement)
+    } else {
+        copy(portraitPlacement = placement)
+    }
 }
 
 /** 生效的小窗设置：未配置时用默认值。 */
 fun AdvancedSettings.miniWindowSettings(): MiniWindowSettings = miniWindow ?: MiniWindowSettings()
 
-fun AdvancedSettings.withMiniWindowSettings(settings: MiniWindowSettings): AdvancedSettings =
-    copy(miniWindow = settings)
+fun AdvancedSettings.withMiniWindowSettings(settings: MiniWindowSettings): AdvancedSettings = copy(miniWindow = settings)

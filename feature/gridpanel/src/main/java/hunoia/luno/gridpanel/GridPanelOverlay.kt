@@ -13,23 +13,23 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.core.domain.actionPanelId
-import hunoia.luno.core.ActionSelectClosedEvent
-import hunoia.luno.core.Events
-import hunoia.luno.core.PanelShownEvent
-import hunoia.luno.config.model.ActionSettings
-import hunoia.luno.config.model.GridPanelGeometry
-import hunoia.luno.config.model.singlePanelWidgetId
-import hunoia.luno.domain.action.ActionLibrary
-import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.system.gotoOverlaySettings
 import hunoia.luno.bridge.ui.showToastLong
+import hunoia.luno.config.model.ActionSettings
+import hunoia.luno.config.model.GridPanelGeometry
+import hunoia.luno.config.model.singlePanelWidgetId
+import hunoia.luno.core.ActionSelectClosedEvent
+import hunoia.luno.core.Events
+import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.PanelShownEvent
+import hunoia.luno.core.domain.actionPanelId
+import hunoia.luno.domain.action.ActionLibrary
+import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.gridpanel.ui.ClipboardDragBarLayer
 import hunoia.luno.gridpanel.ui.GridPanelDragGhostLayer
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
@@ -41,11 +41,11 @@ import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
 import hunoia.luno.ui.navigation.LocalPanelRefIcon
 import hunoia.luno.ui.navigation.LocalSubGestures
-import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.MotionFamily
+import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.motionMillis
-import hunoia.luno.core.LOG_TAG
 import kotlinx.coroutines.launch
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 面板悬浮窗（TYPE_APPLICATION_OVERLAY）：网格 / 单功能两种内容模式共用同一 Surface。
@@ -185,12 +185,14 @@ object GridPanelOverlay : OverlayPanelHost(
         val current = view
         val windowReady = when {
             current == null -> attach()
+
             !attached -> {
                 // 窗口被系统移除（ROM 激进清理）：原实例重新挂，组合未销毁直接复用。
                 wm.safeAddView(current, layoutParamsFor()).also { ok ->
                     if (ok) correctWindowOrigin(current)
                 }
             }
+
             else -> {
                 restoreVisibility()
                 true
@@ -314,10 +316,9 @@ object GridPanelOverlay : OverlayPanelHost(
         current.requestFocus()
     }
 
-    private fun isKeyguardLocked(): Boolean =
-        runCatching {
-            context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
-        }.getOrDefault(false)
+    private fun isKeyguardLocked(): Boolean = runCatching {
+        context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
+    }.getOrDefault(false)
 
     @Composable
     override fun panelContent() {
@@ -367,68 +368,70 @@ object GridPanelOverlay : OverlayPanelHost(
             ) {
                 Box(Modifier.fillMaxSize()) {
                     GridPanelRoot(
-                    panelId = panelIdState,
-                    panel = resolvedPanel,
-                    panelAppearance = resolvedPanel?.effectiveAppearance(settings.panelAppearance)
-                        ?: settings.panelAppearance,
-                    anchorX = anchorXState,
-                    anchorY = anchorYState,
-                    singleContent = singleRef?.first?.let { single ->
-                        { metrics, editMode ->
-                            hunoia.luno.gridpanel.SinglePanelContent(
-                                panel = single,
-                                metrics = metrics,
-                                editMode = editMode,
-                            )
-                        }
-                    },
-                    onCommitGeometry = singleRef?.first?.let { single ->
-                        { geometry: GridPanelGeometry ->
-                            scope.launch {
-                                hunoia.luno.domain.gridpanel.GridPanelCenter.updateSinglePanel(single.widgetId) {
-                                    if (landscape) it.copy(landscape = geometry) else it.copy(portrait = geometry)
+                        panelId = panelIdState,
+                        panel = resolvedPanel,
+                        panelAppearance = resolvedPanel?.effectiveAppearance(settings.panelAppearance)
+                            ?: settings.panelAppearance,
+                        anchorX = anchorXState,
+                        anchorY = anchorYState,
+                        singleContent = singleRef?.first?.let { single ->
+                            { metrics, editMode ->
+                                hunoia.luno.gridpanel.SinglePanelContent(
+                                    panel = single,
+                                    metrics = metrics,
+                                    editMode = editMode,
+                                )
+                            }
+                        },
+                        onCommitGeometry = singleRef?.first?.let { single ->
+                            { geometry: GridPanelGeometry ->
+                                scope.launch {
+                                    hunoia.luno.domain.gridpanel.GridPanelCenter.updateSinglePanel(single.widgetId) {
+                                        if (landscape) it.copy(landscape = geometry) else it.copy(portrait = geometry)
+                                    }
                                 }
                             }
-                        }
-                    },
-                    dispatch = { action, x, y ->
-                        val handled = hunoia.luno.runtime.surface.GestureCommand.forwardPanelTap
-                            ?.invoke(
-                                action, x, y,
-                                hunoia.luno.config.model.ColorSpec.Unset,
-                                foregroundHint,
-                            ) == true
-                        // 动作面板（弧形菜单）是另一扇浮窗：网格面板先退场，
-                        // 否则两层浮层叠在一起，点选也会落在被盖住的那一层上。
-                        if (handled && action.actionPanelId() != null) {
-                            (closeAnimated ?: { closeImmediate() }).invoke()
-                        }
-                        handled
-                    },
-                    onPickItem = { pick ->
-                        // 先让位再起选择页，否则面板会盖住新页并被误点；让位不可逆，
-                        // 启动失败必须把面板放回来，否则窗口永远停在 alpha 0。
-                        // 选择页路由由 :app 注入，面板模块不认识导航类型。
-                        hide()
-                        if (GridPanelCommand.openItemPicker?.invoke(pick) != true) {
-                            Log.e(TAG, "grid overlay start action select failed, restore panel")
-                            restoreVisibility()
-                        }
-                        true
-                    },
-                    onClose = { (closeAnimated ?: { closeImmediate() }).invoke() },
-                    onCloseAnimated = { closeImmediate() },
-                    onRegisterCloseAnimated = { callback -> closeAnimated = callback },
-                    onRegisterBackHandler = { handler -> backHandler = handler },
-                    dockEntries = dockEntries,
-                    // 只换内容：不走 show()——不重挂窗、不重算前台快照、
-                    // 不重过锁屏/悬浮窗权限检查、不重发 Shown/Dismissed（面板计数不动）。
-                    onSwitchPanel = { id ->
-                        // 换面板 = 退出编辑态（同步复位，不等重组）。
-                        setEditMode(false, "switch:$id")
-                        panelIdState = id
-                    },
-                    editState = editModeState,
+                        },
+                        dispatch = { action, x, y ->
+                            val handled = hunoia.luno.runtime.surface.GestureCommand.forwardPanelTap
+                                ?.invoke(
+                                    action,
+                                    x,
+                                    y,
+                                    hunoia.luno.config.model.ColorSpec.Unset,
+                                    foregroundHint,
+                                ) == true
+                            // 动作面板（弧形菜单）是另一扇浮窗：网格面板先退场，
+                            // 否则两层浮层叠在一起，点选也会落在被盖住的那一层上。
+                            if (handled && action.actionPanelId() != null) {
+                                (closeAnimated ?: { closeImmediate() }).invoke()
+                            }
+                            handled
+                        },
+                        onPickItem = { pick ->
+                            // 先让位再起选择页，否则面板会盖住新页并被误点；让位不可逆，
+                            // 启动失败必须把面板放回来，否则窗口永远停在 alpha 0。
+                            // 选择页路由由 :app 注入，面板模块不认识导航类型。
+                            hide()
+                            if (GridPanelCommand.openItemPicker?.invoke(pick) != true) {
+                                Log.e(TAG, "grid overlay start action select failed, restore panel")
+                                restoreVisibility()
+                            }
+                            true
+                        },
+                        onClose = { (closeAnimated ?: { closeImmediate() }).invoke() },
+                        onCloseAnimated = { closeImmediate() },
+                        onRegisterCloseAnimated = { callback -> closeAnimated = callback },
+                        onRegisterBackHandler = { handler -> backHandler = handler },
+                        dockEntries = dockEntries,
+                        // 只换内容：不走 show()——不重挂窗、不重算前台快照、
+                        // 不重过锁屏/悬浮窗权限检查、不重发 Shown/Dismissed（面板计数不动）。
+                        onSwitchPanel = { id ->
+                            // 换面板 = 退出编辑态（同步复位，不等重组）。
+                            setEditMode(false, "switch:$id")
+                            panelIdState = id
+                        },
+                        editState = editModeState,
                     )
                     GridPanelDragGhostLayer(dragGhost)
                     ClipboardDragBarLayer(dragGhost)

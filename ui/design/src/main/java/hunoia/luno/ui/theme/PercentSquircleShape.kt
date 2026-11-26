@@ -29,11 +29,9 @@ internal class PercentSquircleShape(
         return SquircleShape(radius, smoothing).createOutline(size, layoutDirection, density)
     }
 
-    override fun equals(other: Any?): Boolean =
-        other is PercentSquircleShape && other.percent == percent && other.smoothing == smoothing
+    override fun equals(other: Any?): Boolean = other is PercentSquircleShape && other.percent == percent && other.smoothing == smoothing
 
     override fun hashCode(): Int = 31 * percent.hashCode() + smoothing
 
-    override fun toString(): String =
-        "PercentSquircleShape(percent=$percent, smoothing=$smoothing)"
+    override fun toString(): String = "PercentSquircleShape(percent=$percent, smoothing=$smoothing)"
 }

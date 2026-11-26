@@ -27,7 +27,10 @@ data class MemoryStats(
         get() = if (totalKb > 0L) usedKb.toFloat() / totalKb.coerceAtLeast(1L) else 0f
 }
 
-data class BatteryStats(val levelPct: Int, val temperatureC: Float?)
+data class BatteryStats(
+    val levelPct: Int,
+    val temperatureC: Float?,
+)
 
 /**
  * 不需要任何权限的整机附加指标：读不到的字段为 null / 空，由 UI 决定隐藏。
@@ -59,8 +62,9 @@ data class DeviceStats(
  *
  * 全部是廉价读取，供 1s 级刷新；进程级重活不在这里。
  */
-class SystemStatsReader(context: Context) {
-
+class SystemStatsReader(
+    context: Context,
+) {
     private val appContext = context.applicationContext
     private val am = appContext.getSystemService(ActivityManager::class.java)
     private val memoryInfo = ActivityManager.MemoryInfo()
@@ -92,17 +96,24 @@ class SystemStatsReader(context: Context) {
             File("/proc/meminfo").forEachLine { line ->
                 val key = line.substringBefore(':', missingDelimiterValue = "")
                 if (key.isEmpty()) return@forEachLine
-                val value = line.substringAfter(':').trim()
-                    .substringBefore(' ')
-                    .toLongOrNull()
-                    ?: return@forEachLine
+                val value =
+                    line
+                        .substringAfter(':')
+                        .trim()
+                        .substringBefore(' ')
+                        .toLongOrNull()
+                        ?: return@forEachLine
                 when (key) {
                     "MemTotal" -> totalKb = value
+
                     // 内核的 MemAvailable 已扣除不可回收部分，是「还能给新应用用多少」，
                     // 与系统 / 任务管理器同源。不要换回 MemFree + Cached。
                     "MemAvailable" -> availKb = value
+
                     "Cached" -> cachedKb = value
+
                     "SwapTotal" -> swapTotalKb = value
+
                     "SwapFree" -> swapFreeKb = value
                 }
             }
@@ -114,8 +125,7 @@ class SystemStatsReader(context: Context) {
                     .onSuccess {
                         if (totalKb == 0L) totalKb = memoryInfo.totalMem / 1024L
                         if (availKb == 0L) availKb = memoryInfo.availMem / 1024L
-                    }
-                    .onFailure { LunoLog.w(LOG_TAG, "getMemoryInfo failed: ${it.message}") }
+                    }.onFailure { LunoLog.w(LOG_TAG, "getMemoryInfo failed: ${it.message}") }
             }
         }
         return MemoryStats(
@@ -144,10 +154,11 @@ class SystemStatsReader(context: Context) {
     /** 本进程 PSS（kB），无需权限；失败时用 `Debug.getPss` 兜底。 */
     fun selfPssKb(): Long {
         val manager = am ?: return Debug.getPss()
-        val info = runCatching { manager.getProcessMemoryInfo(intArrayOf(Process.myPid())) }
-            .getOrNull()
-            ?.firstOrNull()
-            ?: return Debug.getPss()
+        val info =
+            runCatching { manager.getProcessMemoryInfo(intArrayOf(Process.myPid())) }
+                .getOrNull()
+                ?.firstOrNull()
+                ?: return Debug.getPss()
         return info.totalPss.toLong()
     }
 
@@ -201,15 +212,24 @@ class SystemStatsReader(context: Context) {
     private fun readBusyPercent(path: String): Float? {
         val text = runCatching { File(path).readText() }.getOrNull()?.trim().orEmpty()
         if (text.isEmpty()) return null
-        val numbers = text.replace("%", " ")
-            .split(' ', '\t')
-            .mapNotNull { it.toLongOrNull() }
+        val numbers =
+            text
+                .replace("%", " ")
+                .split(' ', '\t')
+                .mapNotNull { it.toLongOrNull() }
         if (numbers.isEmpty()) return null
         return when {
-            numbers.size >= 2 && numbers[1] > 0L ->
+            numbers.size >= 2 && numbers[1] > 0L -> {
                 (numbers[0] * 100f / numbers[1]).coerceIn(0f, 100f)
-            numbers[0] in 0L..100L -> numbers[0].toFloat()
-            else -> null
+            }
+
+            numbers[0] in 0L..100L -> {
+                numbers[0].toFloat()
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -236,11 +256,12 @@ class SystemStatsReader(context: Context) {
     }
 
     private fun buildCpuFreqFiles(): List<File> {
-        val cpuDirs = runCatching { File("/sys/devices/system/cpu").listFiles() }
-            .getOrNull()
-            .orEmpty()
-            .filter { it.isDirectory && CPU_DIR_REGEX.matches(it.name) }
-            .sortedBy { it.name.removePrefix("cpu").toIntOrNull() ?: Int.MAX_VALUE }
+        val cpuDirs =
+            runCatching { File("/sys/devices/system/cpu").listFiles() }
+                .getOrNull()
+                .orEmpty()
+                .filter { it.isDirectory && CPU_DIR_REGEX.matches(it.name) }
+                .sortedBy { it.name.removePrefix("cpu").toIntOrNull() ?: Int.MAX_VALUE }
         return cpuDirs.mapNotNull { dir ->
             File(dir, "cpufreq/scaling_cur_freq").takeIf { it.canRead() }
                 ?: File(dir, "cpufreq/cpuinfo_cur_freq").takeIf { it.canRead() }
@@ -262,15 +283,18 @@ class SystemStatsReader(context: Context) {
         }
         if (thermalResolved) return null
         thermalResolved = true
-        val zones = runCatching { File("/sys/class/thermal").listFiles() }
-            .getOrNull()
-            .orEmpty()
-            .filter { it.isDirectory && it.name.startsWith("thermal_zone") }
+        val zones =
+            runCatching { File("/sys/class/thermal").listFiles() }
+                .getOrNull()
+                .orEmpty()
+                .filter { it.isDirectory && it.name.startsWith("thermal_zone") }
         for (zone in zones) {
-            val type = runCatching { File(zone, "type").readText() }.getOrNull()
-                ?.trim()
-                ?.lowercase()
-                ?: continue
+            val type =
+                runCatching { File(zone, "type").readText() }
+                    .getOrNull()
+                    ?.trim()
+                    ?.lowercase()
+                    ?: continue
             if (SOC_ZONE_HINTS.none { type.contains(it) }) continue
             val path = File(zone, "temp").path
             val value = readTempC(path) ?: continue
@@ -282,11 +306,12 @@ class SystemStatsReader(context: Context) {
 
     private fun readTempC(path: String): Float? {
         val raw = runCatching { File(path).readText().trim().toLongOrNull() }.getOrNull() ?: return null
-        val celsius = when {
-            raw > 1000L -> raw / 1000f
-            raw > 200L -> raw / 10f
-            else -> raw.toFloat()
-        }
+        val celsius =
+            when {
+                raw > 1000L -> raw / 1000f
+                raw > 200L -> raw / 10f
+                else -> raw.toFloat()
+            }
         return celsius.takeIf { it in 5f..120f }
     }
 
@@ -297,9 +322,10 @@ class SystemStatsReader(context: Context) {
         val now = SystemClock.elapsedRealtime()
         if (lastBatteryAtMs != 0L && now - lastBatteryAtMs < BATTERY_REFRESH_MS) return lastBattery
         lastBatteryAtMs = now
-        val sticky = runCatching {
-            appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        }.getOrNull()
+        val sticky =
+            runCatching {
+                appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            }.getOrNull()
         if (sticky == null) {
             lastBattery = null
             return null
@@ -346,16 +372,17 @@ class SystemStatsReader(context: Context) {
         const val BATTERY_REFRESH_MS = 10_000L
 
         /** Adreno / Mali / Exynos 常见节点；顺序即优先级。 */
-        val GPU_CANDIDATES = listOf(
-            "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
-            "/sys/class/kgsl/kgsl-3d0/gpubusy",
-            "/sys/class/kgsl/kgsl-3d0/gpu_busy",
-            "/sys/class/misc/mali0/device/utilization",
-            "/sys/class/misc/mali0/device/gpu_busy_percentage",
-            "/proc/mali/utilization",
-            "/sys/kernel/gpu/gpu_busy",
-            "/sys/kernel/gpu/gpu_busy_percentage",
-        )
+        val GPU_CANDIDATES =
+            listOf(
+                "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",
+                "/sys/class/kgsl/kgsl-3d0/gpubusy",
+                "/sys/class/kgsl/kgsl-3d0/gpu_busy",
+                "/sys/class/misc/mali0/device/utilization",
+                "/sys/class/misc/mali0/device/gpu_busy_percentage",
+                "/proc/mali/utilization",
+                "/sys/kernel/gpu/gpu_busy",
+                "/sys/kernel/gpu/gpu_busy_percentage",
+            )
 
         val GPU_NODE_HINTS = listOf("gpu", "kgsl", "mali", "midgard", "panfrost")
 

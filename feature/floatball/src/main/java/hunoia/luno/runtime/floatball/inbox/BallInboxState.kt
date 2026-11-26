@@ -24,8 +24,7 @@ internal data class BallInboxConfig(
 }
 
 /** 条目实际生效的 TTL：固定值优先，否则跟随来源默认值。 */
-internal fun BallItem.effectiveTtlMs(config: BallInboxConfig): Long =
-    ttlMs ?: config.ttlFor(source)
+internal fun BallItem.effectiveTtlMs(config: BallInboxConfig): Long = ttlMs ?: config.ttlFor(source)
 
 /**
  * 球上徽标的展示状态：数字只算未钉住项；只有钉住项时显示图钉。

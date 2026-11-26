@@ -30,11 +30,13 @@ import kotlinx.coroutines.withContext
  * - 批量 binder 失败不逐包 shell 兜底（批量 shell 太慢），单包允许兜底。
  */
 object PackageControl {
-
     /** 同屏批量冻结最多同时打 6 个 binder，避免一次性把 200+ 请求打给 Shizuku。 */
-    private const val BatchConcurrency = 6
+    private const val BATCH_CONCURRENCY = 6
 
-    data class Failure(val packageName: String, val reason: String)
+    data class Failure(
+        val packageName: String,
+        val reason: String,
+    )
 
     data class BatchResult(
         val successes: List<String> = emptyList(),
@@ -44,33 +46,31 @@ object PackageControl {
     }
 
     /** 单包解冻：页面开关与启动前自动解冻共用。 */
-    suspend fun unfreeze(packageName: String): PackageResult =
-        change(packageName, enable = true, shellFallback = true)
+    suspend fun unfreeze(packageName: String): PackageResult = change(packageName, enable = true, shellFallback = true)
 
     /** 单包冻结：页面开关。 */
-    suspend fun freeze(packageName: String): PackageResult =
-        change(packageName, enable = false, shellFallback = true)
+    suspend fun freeze(packageName: String): PackageResult = change(packageName, enable = false, shellFallback = true)
 
-    suspend fun freezeBatch(packageNames: Collection<String>): BatchResult =
-        batch(packageNames, enable = false)
+    suspend fun freezeBatch(packageNames: Collection<String>): BatchResult = batch(packageNames, enable = false)
 
-    suspend fun unfreezeBatch(packageNames: Collection<String>): BatchResult =
-        batch(packageNames, enable = true)
+    suspend fun unfreezeBatch(packageNames: Collection<String>): BatchResult = batch(packageNames, enable = true)
 
     /** 一键冻结：名单中仍安装且未冻结的包（已冻结 / 已卸载的不重复冻结）。 */
     suspend fun freezeOneKey(): BatchResult {
         val context = AppContext.get()
         val oneKey = oneKeyPackages()
-        val installed = withContext(Dispatchers.IO) {
-            oneKey.filterTo(mutableSetOf()) { isInstalled(context, it) }
-        }
+        val installed =
+            withContext(Dispatchers.IO) {
+                oneKey.filterTo(mutableSetOf()) { isInstalled(context, it) }
+            }
         // 已冻结（Luno disabled / 系统 suspend）不再进目标：否则 no-op 也计为成功，
         // toast 数量会等于名单大小而非「实际新冻结数」。
-        val frozen = withContext(Dispatchers.IO) {
-            installed.filterTo(mutableSetOf()) {
-                DisabledAppQuery.availability(context, it) != AppAvailability.ENABLED
+        val frozen =
+            withContext(Dispatchers.IO) {
+                installed.filterTo(mutableSetOf()) {
+                    DisabledAppQuery.availability(context, it) != AppAvailability.ENABLED
+                }
             }
-        }
         return freezeBatch(AppControlTargets.freezeTargets(oneKey, installed, frozen))
     }
 
@@ -92,9 +92,10 @@ object PackageControl {
         val context = AppContext.get()
         val oneKey = oneKeyPackages()
         if (oneKey.isEmpty()) return emptySet()
-        val installed = withContext(Dispatchers.IO) {
-            oneKey.filterTo(mutableSetOf()) { isInstalled(context, it) }
-        }
+        val installed =
+            withContext(Dispatchers.IO) {
+                oneKey.filterTo(mutableSetOf()) { isInstalled(context, it) }
+            }
         val pruned = oneKey - installed
         if (pruned.isNotEmpty()) {
             ConfigProvider.updateAppControlSettings { settings ->
@@ -107,10 +108,9 @@ object PackageControl {
         return pruned
     }
 
-    suspend fun oneKeyPackages(): Set<String> =
-        withContext(Dispatchers.IO) {
-            ConfigProvider.getAppControlSettings().oneKeyFreezePackageNames
-        }
+    suspend fun oneKeyPackages(): Set<String> = withContext(Dispatchers.IO) {
+        ConfigProvider.getAppControlSettings().oneKeyFreezePackageNames
+    }
 
     private suspend fun batch(
         packageNames: Collection<String>,
@@ -118,19 +118,23 @@ object PackageControl {
     ): BatchResult {
         val names = packageNames.filter { it.isNotBlank() }.distinct()
         if (names.isEmpty()) return BatchResult()
-        val semaphore = Semaphore(BatchConcurrency)
-        val results = coroutineScope {
-            names.map { packageName ->
-                async(Dispatchers.IO) {
-                    semaphore.withPermit {
-                        change(packageName, enable = enable, shellFallback = false)
-                    }
-                }
-            }.awaitAll()
-        }
+        val semaphore = Semaphore(BATCH_CONCURRENCY)
+        val results =
+            coroutineScope {
+                names
+                    .map { packageName ->
+                        async(Dispatchers.IO) {
+                            semaphore.withPermit {
+                                change(packageName, enable = enable, shellFallback = false)
+                            }
+                        }
+                    }.awaitAll()
+            }
         val successes = results.filter { it.success }.map { it.packageName }
-        val failures = results.filterNot { it.success }
-            .map { Failure(it.packageName, it.errorMessage) }
+        val failures =
+            results
+                .filterNot { it.success }
+                .map { Failure(it.packageName, it.errorMessage) }
         if (successes.isNotEmpty()) notifyPackageStateChanged()
         return BatchResult(successes, failures)
     }
@@ -169,11 +173,12 @@ object PackageControl {
             }
         }
 
-        val result = if (enable) {
-            ShizukuManager.enablePackage(packageName, shellFallback)
-        } else {
-            ShizukuManager.disablePackage(packageName, shellFallback)
-        }
+        val result =
+            if (enable) {
+                ShizukuManager.enablePackage(packageName, shellFallback)
+            } else {
+                ShizukuManager.disablePackage(packageName, shellFallback)
+            }
         if (result.success) {
             if (enable) {
                 DisabledAppQuery.markEnabled(packageName)
@@ -188,10 +193,12 @@ object PackageControl {
         result
     }
 
-    private fun isInstalled(context: android.content.Context, packageName: String): Boolean =
-        runCatching {
-            context.packageManager.getApplicationInfo(packageName, 0)
-        }.isSuccess
+    private fun isInstalled(
+        context: android.content.Context,
+        packageName: String,
+    ): Boolean = runCatching {
+        context.packageManager.getApplicationInfo(packageName, 0)
+    }.isSuccess
 
     private fun notifyPackageStateChanged() {
         runCatching { LaunchCapability.onPackageStateChanged() }

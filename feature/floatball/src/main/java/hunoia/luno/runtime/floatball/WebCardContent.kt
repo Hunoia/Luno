@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,8 +31,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
@@ -71,7 +71,6 @@ import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.PressTextButton
@@ -83,12 +82,13 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.trackSurfaceColor
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.math.roundToInt
+import hunoia.luno.core.LunoLog as Log
 
 /** 图片字节上限：网页图超出直接放弃（readBytes 全量进内存，防 MB 级大图 OOM）。 */
 private const val MaxImageBytes = 30L * 1024 * 1024
@@ -198,6 +198,7 @@ internal fun WebCardContent(
                         if (extra != null) showImageMenu(extra, lastTouch.x, lastTouch.y)
                         extra != null
                     }
+
                     WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
                         // extra 是链接地址不是图片：requestFocusNodeHref 异步拿真实图 URL；
                         // 锚点取长按那一刻的位置（回调回来时手指已抬起）。
@@ -211,6 +212,7 @@ internal fun WebCardContent(
                         view.requestFocusNodeHref(msg)
                         true
                     }
+
                     // 非图片长按返回 false，交回 WebView 原生行为（文本选择等）。
                     else -> false
                 }

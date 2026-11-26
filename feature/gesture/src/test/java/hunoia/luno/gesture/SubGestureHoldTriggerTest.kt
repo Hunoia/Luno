@@ -23,8 +23,7 @@ class SubGestureHoldTriggerTest {
 
     private var now = START_MS
 
-    private fun actions(): DirectionActions =
-        DirectionActions((0..7).associateWith { StoredAction.of(TEST_TYPE) })
+    private fun actions(): DirectionActions = DirectionActions((0..7).associateWith { StoredAction.of(TEST_TYPE) })
 
     private fun state(subGesture: SubGesture): SubGestureState = SubGestureState(
         scope = CoroutineScope(Dispatchers.Unconfined),

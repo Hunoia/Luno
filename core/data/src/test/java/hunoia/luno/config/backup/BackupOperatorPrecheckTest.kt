@@ -18,12 +18,10 @@ import java.util.zip.ZipOutputStream
  * 解码 → 空备份 → 版本门禁）必须落对；zip bomb 必须被 entry 上限挡下。
  */
 class BackupOperatorPrecheckTest {
-
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private fun backupEntryBytes(backup: Backup): ByteArray =
-        Base64.getEncoder().encode(JsonSerializer.encodeToString(backup).toByteArray())
+    private fun backupEntryBytes(backup: Backup): ByteArray = Base64.getEncoder().encode(JsonSerializer.encodeToString(backup).toByteArray())
 
     private fun zipWith(vararg entries: Pair<String, ByteArray>): File {
         val file = tmp.newFile("backup-${entries.size}-${System.nanoTime()}.zip")
@@ -37,10 +35,11 @@ class BackupOperatorPrecheckTest {
         return file
     }
 
-    private val validBackup = Backup(
-        backupFormatVersion = BackupVersions.FORMAT,
-        initialSettings = InitialSettings(),
-    )
+    private val validBackup =
+        Backup(
+            backupFormatVersion = BackupVersions.FORMAT,
+            initialSettings = InitialSettings(),
+        )
 
     @Test
     fun `missing or empty file fails as cannot read`() {
@@ -93,9 +92,10 @@ class BackupOperatorPrecheckTest {
 
     @Test
     fun `backup from newer format version is rejected`() {
-        val zip = zipWith(
-            "backup" to backupEntryBytes(validBackup.copy(backupFormatVersion = BackupVersions.FORMAT + 1)),
-        )
+        val zip =
+            zipWith(
+                "backup" to backupEntryBytes(validBackup.copy(backupFormatVersion = BackupVersions.FORMAT + 1)),
+            )
         assertEquals(
             RestorePrecheckResult.Failed(RestorePrecheckFailure.UnsupportedVersion),
             BackupOperator.precheckRestoreFile(zip),
@@ -104,9 +104,10 @@ class BackupOperatorPrecheckTest {
 
     @Test
     fun `backup from newer schema version is rejected`() {
-        val zip = zipWith(
-            "backup" to backupEntryBytes(validBackup.copy(searchSchemaVersion = BackupVersions.SEARCH + 1)),
-        )
+        val zip =
+            zipWith(
+                "backup" to backupEntryBytes(validBackup.copy(searchSchemaVersion = BackupVersions.SEARCH + 1)),
+            )
         assertEquals(
             RestorePrecheckResult.Failed(RestorePrecheckFailure.UnsupportedVersion),
             BackupOperator.precheckRestoreFile(zip),
@@ -115,10 +116,11 @@ class BackupOperatorPrecheckTest {
 
     @Test
     fun `valid supported backup passes`() {
-        val zip = zipWith(
-            "backup" to backupEntryBytes(validBackup),
-            "icons" to "ignored".toByteArray(),
-        )
+        val zip =
+            zipWith(
+                "backup" to backupEntryBytes(validBackup),
+                "icons" to "ignored".toByteArray(),
+            )
         assertEquals(RestorePrecheckResult.Passed, BackupOperator.precheckRestoreFile(zip))
     }
 

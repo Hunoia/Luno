@@ -1,8 +1,5 @@
 package hunoia.luno.runtime.overlay
 
-import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
-import hunoia.luno.bridge.ui.overlayLayoutParams
-import hunoia.luno.bridge.ui.windowManager
 import android.graphics.Color
 import android.view.Gravity
 import android.view.MotionEvent
@@ -11,6 +8,9 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
+import hunoia.luno.bridge.ui.overlayLayoutParams
+import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.runtime.GestureHost
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.motionMillis
@@ -45,7 +45,9 @@ class RuntimePanelOverlay(private val host: GestureHost) {
                     close()
                     performClick()
                     true
-                } else false
+                } else {
+                    false
+                }
             }
 
             setContent {
@@ -150,9 +152,7 @@ class RuntimePanelOverlay(private val host: GestureHost) {
         }
     }
 
-    private fun estimatePanelHeightPx(): Int {
-        return DensityProvider.dp2px(336)
-    }
+    private fun estimatePanelHeightPx(): Int = DensityProvider.dp2px(336)
 
     private companion object {
         const val BottomMarginPx = 180

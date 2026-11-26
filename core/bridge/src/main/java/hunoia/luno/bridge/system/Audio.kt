@@ -1,12 +1,12 @@
 package hunoia.luno.bridge.system
 
-import hunoia.luno.bridge.ui.showToast
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
 import android.provider.Settings
 import android.view.KeyEvent
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.bridge.R
 
 fun Context.volumeUp() {
@@ -23,18 +23,20 @@ fun Context.toggleMute() {
     val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (!notificationManager.isNotificationPolicyAccessGranted) {
         showToast(R.string.goto_grant_notification_policy_access_permission)
-        val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val intent =
+            Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         startActivity(intent)
         return
     }
     val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
     val ringerMode = audioManager.ringerMode
-    val newRingerMode = when (ringerMode) {
-        AudioManager.RINGER_MODE_SILENT -> AudioManager.RINGER_MODE_NORMAL
-        else -> AudioManager.RINGER_MODE_SILENT
-    }
+    val newRingerMode =
+        when (ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> AudioManager.RINGER_MODE_NORMAL
+            else -> AudioManager.RINGER_MODE_SILENT
+        }
     audioManager.ringerMode = newRingerMode
 }
 

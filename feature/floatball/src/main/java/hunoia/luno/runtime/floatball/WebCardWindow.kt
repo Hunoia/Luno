@@ -186,16 +186,13 @@ internal class WebCardWindow(
 
     // ---- 几何 ----
 
-    private fun screenBounds(): Pair<Int, Int> =
-        wm.currentWindowMetrics.bounds.let { it.width() to it.height() }
+    private fun screenBounds(): Pair<Int, Int> = wm.currentWindowMetrics.bounds.let { it.width() to it.height() }
 
     private fun dp2px(dp: Float): Int = (dp * density).roundToInt()
 
-    private fun widthPx(): Int =
-        dp2px(settings.widthDp(landscape())).coerceIn(1, screenBounds().first)
+    private fun widthPx(): Int = dp2px(settings.widthDp(landscape())).coerceIn(1, screenBounds().first)
 
-    private fun heightPx(): Int =
-        dp2px(settings.heightDp(landscape())).coerceIn(1, screenBounds().second)
+    private fun heightPx(): Int = dp2px(settings.heightDp(landscape())).coerceIn(1, screenBounds().second)
 
     private fun applySize() {
         val v = root ?: return
@@ -260,8 +257,7 @@ internal class WebCardWindow(
         host.onSettingsChanged(settings)
     }
 
-    private fun landscape(): Boolean =
-        context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    private fun landscape(): Boolean = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private fun playIntro(v: View) {
         v.alpha = 0f

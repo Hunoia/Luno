@@ -13,7 +13,9 @@ internal object AdvancedActionGroup : ActionGroup {
 
     override fun definitions(): List<ActionDefinition> = listOf(
         ActionDefinition(
-            "shell.custom", "自定义命令", ActionCategory.SYSTEM,
+            "shell.custom",
+            "自定义命令",
+            ActionCategory.SYSTEM,
             Capability.Shizuku,
             listOf(
                 ParameterDefinition.TextLarge("command", "Shell 命令"),

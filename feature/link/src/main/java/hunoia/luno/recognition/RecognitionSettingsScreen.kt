@@ -1,15 +1,15 @@
 package hunoia.luno.recognition
 
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.app.role.RoleManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ContentCopy
@@ -34,13 +34,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.system.ClipboardContent
+import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.shizuku.ShizukuManager
-import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.LinkMissMode
-import hunoia.luno.config.model.SceneListMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionDefaults
 import hunoia.luno.config.model.RecognitionDisplay
@@ -48,37 +46,39 @@ import hunoia.luno.config.model.RecognitionMatch
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.SceneListMode
 import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.link.LinkTarget
 import hunoia.luno.link.Links
 import hunoia.luno.link.R
+import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.dragReorderPlacement
 import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.chunkedGroup
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /** 导入预览：解析好待并入的规则，确认后才写库。 */
 private data class ImportPreview(val rules: List<RecognitionRule>)
@@ -184,9 +184,10 @@ fun RecognitionSettingsScreen(
     LaunchedEffect(settings.rules) { reorder.syncWithCurrent() }
     val rules = reorder.items
 
-    LunoPage(title = stringResource(R.string.recognition_title),
-onBack = onBack,
-bottomBar = { hazeState ->
+    LunoPage(
+        title = stringResource(R.string.recognition_title),
+        onBack = onBack,
+        bottomBar = { hazeState ->
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = onCreateRule,
@@ -195,7 +196,7 @@ bottomBar = { hazeState ->
                 )
             }
         },
-actions = {
+        actions = {
             var menuOpen by remember { mutableStateOf(false) }
             PressIconButton(onClick = { menuOpen = true }) {
                 Icon(
@@ -248,7 +249,7 @@ actions = {
                 )
             }
         },
-dialogs = {
+        dialogs = {
             importPreview?.let { preview ->
                 ConfirmDialog(
                     title = stringResource(R.string.recognition_import_confirm_title),
@@ -279,310 +280,312 @@ dialogs = {
                     },
                 )
             }
-        }) {
-    list(state = listState) {
-        lazy {
-
-        // 默认浏览器：只在 Luno 不是默认浏览器时才显示入口（已是默认就没必要再引导）。
-        if (!isLunoDefaultBrowser(context)) {
-            item {
-                group(title = stringResource(R.string.recognition_browser_group)) {
-                    row(
-                        title = stringResource(R.string.recognition_default_browser),
-                        onClick = {
-                            val launched = runCatching {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            }
-                            if (launched.isFailure) {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Settings.ACTION_SETTINGS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        },
+    ) {
+        list(state = listState) {
+            lazy {
+                // 默认浏览器：只在 Luno 不是默认浏览器时才显示入口（已是默认就没必要再引导）。
+                if (!isLunoDefaultBrowser(context)) {
+                    item {
+                        group(title = stringResource(R.string.recognition_browser_group)) {
+                            row(
+                                title = stringResource(R.string.recognition_default_browser),
+                                onClick = {
+                                    val launched = runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                    if (launched.isFailure) {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_SETTINGS)
+                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                // 识屏取字参数（OCR 文字体系 / 二维码 / 松手去向）已迁回屏幕识别设置页：
+                // v6 单一模型覆盖 50 语言，文字体系无需在此选择。
+                item {
+                    // 浏览器候选只查一次：PM 查询是阻塞 binder，不跟每帧重组。
+                    val browsers = remember { Links.browsers(context) }
+                    val browserOptions = listOf(
+                        stringResource(R.string.recognition_rule_browser_auto),
+                    ) + browsers.map { it.label }
+                    val browserIndex = browsers
+                        .indexOfFirst { it.packageName == settings.browserPackage } + 1
+                    group(title = stringResource(R.string.recognition_global_group)) {
+                        dropdownRow(
+                            title = stringResource(R.string.recognition_fallback),
+                            subtitle = stringResource(R.string.recognition_fallback_hint),
+                            options = listOf(
+                                stringResource(R.string.recognition_miss_share),
+                                stringResource(R.string.recognition_miss_browser),
+                                stringResource(R.string.recognition_miss_picker),
+                            ),
+                            selectedIndex = when (settings.fallback) {
+                                LinkMissMode.SHARE -> 0
+                                LinkMissMode.BROWSER -> 1
+                                LinkMissMode.PICKER -> 2
+                            },
+                            onSelect = { index ->
+                                update {
+                                    it.copy(
+                                        fallback = when (index) {
+                                            0 -> LinkMissMode.SHARE
+                                            1 -> LinkMissMode.BROWSER
+                                            else -> LinkMissMode.PICKER
+                                        },
                                     )
                                 }
+                            },
+                        )
+                        dropdownRow(
+                            title = stringResource(R.string.recognition_browser_choice),
+                            subtitle = stringResource(R.string.recognition_browser_choice_hint),
+                            options = browserOptions,
+                            selectedIndex = browserIndex.coerceAtLeast(0),
+                            onSelect = { index ->
+                                update {
+                                    it.copy(
+                                        browserPackage =
+                                        if (index == 0) "" else browsers[index - 1].packageName,
+                                    )
+                                }
+                            },
+                        )
+                        dropdownRow(
+                            title = stringResource(R.string.recognition_copy_clear_delay),
+                            subtitle = stringResource(R.string.recognition_copy_clear_delay_hint),
+                            options = RecognitionDefaults.COPY_CLEAR_DELAY_OPTIONS.map { seconds ->
+                                if (seconds == 0) {
+                                    stringResource(R.string.recognition_copy_clear_off)
+                                } else {
+                                    stringResource(R.string.recognition_copy_clear_seconds, seconds)
+                                }
+                            },
+                            selectedIndex = RecognitionDefaults.COPY_CLEAR_DELAY_OPTIONS
+                                .indexOf(settings.copyClearDelaySeconds).coerceAtLeast(0),
+                            onSelect = { index ->
+                                update {
+                                    it.copy(
+                                        copyClearDelaySeconds =
+                                        RecognitionDefaults.COPY_CLEAR_DELAY_OPTIONS[index],
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+                // 结果胶囊是分发规则的“显示面”：入口放这里，不再在动作设置里重复一份。
+                item(key = "capsule") {
+                    group(title = stringResource(R.string.recognition_capsule_group)) {
+                        row(
+                            icon = Icons.Default.Lightbulb,
+                            title = stringResource(R.string.recognition_capsule_entry),
+                            subtitle = stringResource(R.string.recognition_capsule_entry_hint),
+                            onClick = onNavToResultCapsuleSettings,
+                        )
+                    }
+                }
+                // 读取来源：这是「规则读不读这一路输入」的开关，与结果胶囊显示无关
+                // （胶囊没有自己的开关，有胶囊档结果就会显示）。情景的开关与名单在下面一组。
+                // 组里还带一个通知侧的显示开关（命中规则后要不要留在通知栏），它是「显示」不是「读取」，
+                // 所以组副标题只讲读取，避免把两个轴混在一起。
+                item {
+                    group(
+                        title = stringResource(R.string.recognition_read_group),
+                        subtitle = stringResource(R.string.recognition_read_group_hint),
+                    ) {
+                        // 读取来源与「命中后隐藏系统通知」两组开关在同一组里。
+                        switchRow(
+                            title = stringResource(R.string.recognition_read_notification),
+                            subtitle = stringResource(R.string.recognition_read_notification_hint),
+                            checked = settings.notificationReadEnabled,
+                            onCheckedChange = { checked ->
+                                update { it.copy(notificationReadEnabled = checked) }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.recognition_hide_matched_notification),
+                            subtitle = stringResource(R.string.recognition_hide_matched_notification_hint),
+                            checked = settings.hideMatchedNotification,
+                            onCheckedChange = { checked ->
+                                update { it.copy(hideMatchedNotification = checked) }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.recognition_read_clipboard),
+                            subtitle = stringResource(R.string.recognition_read_clipboard_hint),
+                            checked = settings.clipboardReadEnabled,
+                            onCheckedChange = { checked ->
+                                update { it.copy(clipboardReadEnabled = checked) }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.recognition_direct_toast),
+                            subtitle = stringResource(R.string.recognition_direct_toast_hint),
+                            checked = settings.directToastEnabled,
+                            onCheckedChange = { checked ->
+                                update { it.copy(directToastEnabled = checked) }
+                            },
+                        )
+                        dropdownRow(
+                            title = stringResource(R.string.recognition_direct_prompt_mode),
+                            subtitle = stringResource(R.string.recognition_direct_prompt_mode_hint),
+                            options = listOf(
+                                stringResource(R.string.recognition_direct_prompt_toast),
+                                stringResource(R.string.recognition_direct_prompt_standard),
+                                stringResource(R.string.recognition_direct_prompt_live),
+                                stringResource(R.string.recognition_direct_prompt_island),
+                                stringResource(R.string.recognition_direct_prompt_capsule),
+                            ),
+                            selectedIndex = settings.directPromptMode.ordinal,
+                            onSelect = { index ->
+                                update { it.copy(directPromptMode = ToastPresentation.entries[index]) }
+                            },
+                        )
+                    }
+                }
+                // 情景识别：识别器的第五个输入源，开关与范围都在这里（不再挂在结果胶囊下）。
+                item {
+                    val sceneReady = sceneA11yEnabled(context)
+                    val shizukuReady = shizukuStatus.isReady
+                    val needsA11y = settings.sceneEnabled && !sceneReady
+                    val needsShizuku = settings.sceneEnabled && !shizukuReady
+                    val rowCount = 3 + (if (needsA11y) 1 else 0) + (if (needsShizuku) 1 else 0)
+                    LunoGroup(
+                        title = stringResource(R.string.recognition_scene_group),
+                        subtitle = stringResource(R.string.recognition_scene_group_hint),
+                    ) {
+                        LunoSwitchRow(
+                            title = stringResource(R.string.recognition_scene_enabled),
+                            subtitle = stringResource(R.string.recognition_scene_enabled_hint),
+                            checked = settings.sceneEnabled,
+                            onCheckedChange = { checked -> update { it.copy(sceneEnabled = checked) } },
+                            shape = segmentedShape(0, rowCount),
+                        )
+                        LunoDropdownRow(
+                            title = stringResource(R.string.recognition_scene_list_mode),
+                            subtitle = stringResource(R.string.recognition_scene_list_mode_hint),
+                            options = listOf(
+                                stringResource(R.string.recognition_scene_list_blocklist),
+                                stringResource(R.string.recognition_scene_list_allowlist),
+                            ),
+                            selectedIndex = if (settings.sceneListMode == SceneListMode.Allowlist) 1 else 0,
+                            onSelect = { index ->
+                                update {
+                                    it.copy(
+                                        sceneListMode = if (index == 1) {
+                                            SceneListMode.Allowlist
+                                        } else {
+                                            SceneListMode.Blocklist
+                                        },
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(1, rowCount),
+                        )
+                        LunoSettingsRow(
+                            icon = Icons.Default.Block,
+                            title = stringResource(R.string.recognition_scene_list),
+                            subtitle = if (settings.scenePackages.isEmpty()) {
+                                stringResource(R.string.recognition_scene_list_none)
+                            } else {
+                                stringResource(
+                                    R.string.recognition_scene_list_count,
+                                    settings.scenePackages.size,
+                                )
+                            },
+                            shape = segmentedShape(2, rowCount),
+                            onClick = onNavToSceneList,
+                        )
+                        if (needsA11y) {
+                            LunoSettingsRow(
+                                title = stringResource(R.string.recognition_scene_need_a11y),
+                                subtitle = stringResource(R.string.recognition_scene_need_a11y_hint),
+                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                shape = segmentedShape(3, rowCount),
+                                onClick = { context.gotoAccessibilitySettings() },
+                            )
+                        }
+                        if (needsShizuku) {
+                            LunoSettingsRow(
+                                title = stringResource(R.string.recognition_scene_need_shizuku),
+                                subtitle = stringResource(R.string.recognition_scene_need_shizuku_hint),
+                                icon = Icons.Default.Link,
+                                shape = segmentedShape(3 + (if (needsA11y) 1 else 0), rowCount),
+                                onClick = { scope.launch { ShizukuManager.autoRequestPermissionIfNeeded() } },
+                            )
+                        }
+                    }
+                }
+                chunkedGroup(
+                    rules,
+                    "rules",
+                    title = { stringResource(R.string.recognition_rules_group) },
+                    subtitle = { stringResource(R.string.recognition_rules_order) },
+                    emptyContent = {
+                        LunoGroup(
+                            title = stringResource(R.string.recognition_rules_group),
+                            subtitle = stringResource(R.string.recognition_rules_order),
+                        ) {
+                            LunoGroupItem(shape = segmentedShape(0, 1)) {
+                                EmptyState(message = stringResource(R.string.recognition_rules_empty))
                             }
+                        }
+                    },
+                ) { shape, globalIndex, rule ->
+                    val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
+                    // key 必须带上目标应用/浏览器开关：改完目标返回列表时才能刷新副标题与图标。
+                    val target by produceState(
+                        initialValue = null as LinkTarget?,
+                        rule.id,
+                        rule.match,
+                        settings.browserPackage,
+                    ) {
+                        val match = rule.match
+                        value = if (match is RecognitionMatch.Link) {
+                            Links.resolvedTargetOf(context, match, settings.browserPackage)
+                        } else {
+                            null
+                        }
+                    }
+                    val targetIcon = target?.packageName?.takeIf { it.isNotEmpty() }
+                        ?.let { rememberPackageIconBitmap(it, iconPx) }
+                    LunoSettingsRow(
+                        icon = when {
+                            targetIcon != null -> null
+                            rule.match is RecognitionMatch.Link -> Icons.Default.Link
+                            rule.output is RecognitionOutput.Action -> Icons.Default.Android
+                            else -> Icons.Default.Lightbulb
+                        },
+                        iconBitmap = targetIcon,
+                        title = rule.name.ifBlank { rule.match.pattern.ifBlank { rule.id } },
+                        subtitle = recognitionRuleSummary(rule, target?.label),
+                        modifier = Modifier.dragReorderPlacement(reorder, globalIndex),
+                        shape = shape,
+                        enabled = rule.enabled,
+                        onClick = { onEditRule(rule.id) },
+                        trailing = {
+                            DragReorderHandle(
+                                reorder,
+                                globalIndex,
+                                stringResource(R.string.recognition_rule_drag),
+                                settings.rules,
+                            )
                         },
                     )
                 }
             }
         }
-        // 识屏取字参数（OCR 文字体系 / 二维码 / 松手去向）已迁回屏幕识别设置页：
-        // v6 单一模型覆盖 50 语言，文字体系无需在此选择。
-        item {
-            // 浏览器候选只查一次：PM 查询是阻塞 binder，不跟每帧重组。
-            val browsers = remember { Links.browsers(context) }
-            val browserOptions = listOf(
-                stringResource(R.string.recognition_rule_browser_auto),
-            ) + browsers.map { it.label }
-            val browserIndex = browsers
-                .indexOfFirst { it.packageName == settings.browserPackage } + 1
-            group(title = stringResource(R.string.recognition_global_group)) {
-                dropdownRow(
-                    title = stringResource(R.string.recognition_fallback),
-                    subtitle = stringResource(R.string.recognition_fallback_hint),
-                    options = listOf(
-                        stringResource(R.string.recognition_miss_share),
-                        stringResource(R.string.recognition_miss_browser),
-                        stringResource(R.string.recognition_miss_picker),
-                    ),
-                    selectedIndex = when (settings.fallback) {
-                        LinkMissMode.SHARE -> 0
-                        LinkMissMode.BROWSER -> 1
-                        LinkMissMode.PICKER -> 2
-                    },
-                    onSelect = { index ->
-                        update {
-                            it.copy(
-                                fallback = when (index) {
-                                    0 -> LinkMissMode.SHARE
-                                    1 -> LinkMissMode.BROWSER
-                                    else -> LinkMissMode.PICKER
-                                },
-                            )
-                        }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.recognition_browser_choice),
-                    subtitle = stringResource(R.string.recognition_browser_choice_hint),
-                    options = browserOptions,
-                    selectedIndex = browserIndex.coerceAtLeast(0),
-                    onSelect = { index ->
-                        update {
-                            it.copy(
-                                browserPackage =
-                                    if (index == 0) "" else browsers[index - 1].packageName,
-                            )
-                        }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.recognition_copy_clear_delay),
-                    subtitle = stringResource(R.string.recognition_copy_clear_delay_hint),
-                    options = RecognitionDefaults.COPY_CLEAR_DELAY_OPTIONS.map { seconds ->
-                        if (seconds == 0) {
-                            stringResource(R.string.recognition_copy_clear_off)
-                        } else {
-                            stringResource(R.string.recognition_copy_clear_seconds, seconds)
-                        }
-                    },
-                    selectedIndex = RecognitionDefaults.COPY_CLEAR_DELAY_OPTIONS
-                        .indexOf(settings.copyClearDelaySeconds).coerceAtLeast(0),
-                    onSelect = { index ->
-                        update {
-                            it.copy(
-                                copyClearDelaySeconds =
-                                    RecognitionDefaults.COPY_CLEAR_DELAY_OPTIONS[index],
-                            )
-                        }
-                    },
-                )
-            }
-        }
-        // 结果胶囊是分发规则的“显示面”：入口放这里，不再在动作设置里重复一份。
-        item(key = "capsule") {
-            group(title = stringResource(R.string.recognition_capsule_group)) {
-                row(
-                    icon = Icons.Default.Lightbulb,
-                    title = stringResource(R.string.recognition_capsule_entry),
-                    subtitle = stringResource(R.string.recognition_capsule_entry_hint),
-                    onClick = onNavToResultCapsuleSettings,
-                )
-            }
-        }
-        // 读取来源：这是「规则读不读这一路输入」的开关，与结果胶囊显示无关
-        // （胶囊没有自己的开关，有胶囊档结果就会显示）。情景的开关与名单在下面一组。
-        // 组里还带一个通知侧的显示开关（命中规则后要不要留在通知栏），它是「显示」不是「读取」，
-        // 所以组副标题只讲读取，避免把两个轴混在一起。
-        item {
-            group(
-                title = stringResource(R.string.recognition_read_group),
-                subtitle = stringResource(R.string.recognition_read_group_hint),
-            ) {
-                // 读取来源与「命中后隐藏系统通知」两组开关在同一组里。
-                switchRow(
-                    title = stringResource(R.string.recognition_read_notification),
-                    subtitle = stringResource(R.string.recognition_read_notification_hint),
-                    checked = settings.notificationReadEnabled,
-                    onCheckedChange = { checked ->
-                        update { it.copy(notificationReadEnabled = checked) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.recognition_hide_matched_notification),
-                    subtitle = stringResource(R.string.recognition_hide_matched_notification_hint),
-                    checked = settings.hideMatchedNotification,
-                    onCheckedChange = { checked ->
-                        update { it.copy(hideMatchedNotification = checked) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.recognition_read_clipboard),
-                    subtitle = stringResource(R.string.recognition_read_clipboard_hint),
-                    checked = settings.clipboardReadEnabled,
-                    onCheckedChange = { checked ->
-                        update { it.copy(clipboardReadEnabled = checked) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.recognition_direct_toast),
-                    subtitle = stringResource(R.string.recognition_direct_toast_hint),
-                    checked = settings.directToastEnabled,
-                    onCheckedChange = { checked ->
-                        update { it.copy(directToastEnabled = checked) }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.recognition_direct_prompt_mode),
-                    subtitle = stringResource(R.string.recognition_direct_prompt_mode_hint),
-                    options = listOf(
-                        stringResource(R.string.recognition_direct_prompt_toast),
-                        stringResource(R.string.recognition_direct_prompt_standard),
-                        stringResource(R.string.recognition_direct_prompt_live),
-                        stringResource(R.string.recognition_direct_prompt_island),
-                        stringResource(R.string.recognition_direct_prompt_capsule),
-                    ),
-                    selectedIndex = settings.directPromptMode.ordinal,
-                    onSelect = { index ->
-                        update { it.copy(directPromptMode = ToastPresentation.entries[index]) }
-                    },
-                )
-            }
-        }
-        // 情景识别：识别器的第五个输入源，开关与范围都在这里（不再挂在结果胶囊下）。
-        item {
-            val sceneReady = sceneA11yEnabled(context)
-            val shizukuReady = shizukuStatus.isReady
-            val needsA11y = settings.sceneEnabled && !sceneReady
-            val needsShizuku = settings.sceneEnabled && !shizukuReady
-            val rowCount = 3 + (if (needsA11y) 1 else 0) + (if (needsShizuku) 1 else 0)
-            LunoGroup(
-                title = stringResource(R.string.recognition_scene_group),
-                subtitle = stringResource(R.string.recognition_scene_group_hint),
-            ) {
-                LunoSwitchRow(
-                    title = stringResource(R.string.recognition_scene_enabled),
-                    subtitle = stringResource(R.string.recognition_scene_enabled_hint),
-                    checked = settings.sceneEnabled,
-                    onCheckedChange = { checked -> update { it.copy(sceneEnabled = checked) } },
-                    shape = segmentedShape(0, rowCount),
-                )
-                LunoDropdownRow(
-                    title = stringResource(R.string.recognition_scene_list_mode),
-                    subtitle = stringResource(R.string.recognition_scene_list_mode_hint),
-                    options = listOf(
-                        stringResource(R.string.recognition_scene_list_blocklist),
-                        stringResource(R.string.recognition_scene_list_allowlist),
-                    ),
-                    selectedIndex = if (settings.sceneListMode == SceneListMode.Allowlist) 1 else 0,
-                    onSelect = { index ->
-                        update {
-                            it.copy(
-                                sceneListMode = if (index == 1) SceneListMode.Allowlist
-                                else SceneListMode.Blocklist,
-                            )
-                        }
-                    },
-                    shape = segmentedShape(1, rowCount),
-                )
-                LunoSettingsRow(
-                    icon = Icons.Default.Block,
-                    title = stringResource(R.string.recognition_scene_list),
-                    subtitle = if (settings.scenePackages.isEmpty()) {
-                        stringResource(R.string.recognition_scene_list_none)
-                    } else {
-                        stringResource(
-                            R.string.recognition_scene_list_count,
-                            settings.scenePackages.size,
-                        )
-                    },
-                    shape = segmentedShape(2, rowCount),
-                    onClick = onNavToSceneList,
-                )
-                if (needsA11y) {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.recognition_scene_need_a11y),
-                        subtitle = stringResource(R.string.recognition_scene_need_a11y_hint),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                        shape = segmentedShape(3, rowCount),
-                        onClick = { context.gotoAccessibilitySettings() },
-                    )
-                }
-                if (needsShizuku) {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.recognition_scene_need_shizuku),
-                        subtitle = stringResource(R.string.recognition_scene_need_shizuku_hint),
-                        icon = Icons.Default.Link,
-                        shape = segmentedShape(3 + (if (needsA11y) 1 else 0), rowCount),
-                        onClick = { scope.launch { ShizukuManager.autoRequestPermissionIfNeeded() } },
-                    )
-                }
-            }
-        }
-        chunkedGroup(
-            rules,
-            "rules",
-            title = { stringResource(R.string.recognition_rules_group) },
-            subtitle = { stringResource(R.string.recognition_rules_order) },
-            emptyContent = {
-                LunoGroup(
-                    title = stringResource(R.string.recognition_rules_group),
-                    subtitle = stringResource(R.string.recognition_rules_order),
-                ) {
-                    LunoGroupItem(shape = segmentedShape(0, 1)) {
-                        EmptyState(message = stringResource(R.string.recognition_rules_empty))
-                    }
-                }
-            },
-        ) { shape, globalIndex, rule ->
-            val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
-            // key 必须带上目标应用/浏览器开关：改完目标返回列表时才能刷新副标题与图标。
-            val target by produceState(
-                initialValue = null as LinkTarget?,
-                rule.id,
-                rule.match,
-                settings.browserPackage,
-            ) {
-                val match = rule.match
-                value = if (match is RecognitionMatch.Link) {
-                    Links.resolvedTargetOf(context, match, settings.browserPackage)
-                } else {
-                    null
-                }
-            }
-            val targetIcon = target?.packageName?.takeIf { it.isNotEmpty() }
-                ?.let { rememberPackageIconBitmap(it, iconPx) }
-            LunoSettingsRow(
-                icon = when {
-                    targetIcon != null -> null
-                    rule.match is RecognitionMatch.Link -> Icons.Default.Link
-                    rule.output is RecognitionOutput.Action -> Icons.Default.Android
-                    else -> Icons.Default.Lightbulb
-                },
-                iconBitmap = targetIcon,
-                title = rule.name.ifBlank { rule.match.pattern.ifBlank { rule.id } },
-                subtitle = recognitionRuleSummary(rule, target?.label),
-                modifier = Modifier.dragReorderPlacement(reorder, globalIndex),
-                shape = shape,
-                enabled = rule.enabled,
-                onClick = { onEditRule(rule.id) },
-                trailing = {
-                    DragReorderHandle(
-                        reorder,
-                        globalIndex,
-                        stringResource(R.string.recognition_rule_drag),
-                        settings.rules,
-                    )
-                },
-            )
-        }
-
-        }
     }
-}
 }
 
 /** 无障碍服务类的简单类名（`SideGestureService`）；与 `:app` 里的声明保持同步。 */
@@ -595,11 +598,10 @@ private const val SCENE_A11Y_SERVICE_CLASS = "SideGestureService"
  * 单例槽位在这里永远是 null。改查系统设置 —— `ENABLED_ACCESSIBILITY_SERVICES` 是进程无关的
  * 事实源，权限正常时不再误报「需要无障碍服务」。本模块不能反向依赖 `:app`，类名按字符串比对。
  */
-private fun sceneA11yEnabled(context: Context): Boolean =
-    hunoia.luno.bridge.system.AccessibilitySettings.enabledComponents(context).any { component ->
-        component.packageName == context.packageName &&
-            component.className.substringAfterLast('.') == SCENE_A11Y_SERVICE_CLASS
-    }
+private fun sceneA11yEnabled(context: Context): Boolean = hunoia.luno.bridge.system.AccessibilitySettings.enabledComponents(context).any { component ->
+    component.packageName == context.packageName &&
+        component.className.substringAfterLast('.') == SCENE_A11Y_SERVICE_CLASS
+}
 
 /**
  * Luno 是不是当前默认浏览器。
@@ -607,9 +609,8 @@ private fun sceneA11yEnabled(context: Context): Boolean =
  * 已是默认浏览器时页面不再显示「设为默认」入口（点了也没事做）。
  * 用浏览器角色判定（`RoleManager.ROLE_BROWSER`，API 29+），与文件里其它平台调用同一口径。
  */
-private fun isLunoDefaultBrowser(context: Context): Boolean =
-    context.getSystemService(RoleManager::class.java)
-        ?.isRoleHeld(RoleManager.ROLE_BROWSER) ?: false
+private fun isLunoDefaultBrowser(context: Context): Boolean = context.getSystemService(RoleManager::class.java)
+    ?.isRoleHeld(RoleManager.ROLE_BROWSER) ?: false
 
 @Composable
 internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?): String {
@@ -632,21 +633,27 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
             )
             "$typeLabel · ${m.pattern.ifBlank { "…" }}"
         }
+
         is RecognitionMatch.Text -> m.pattern
     }
     val output = when (val o = rule.output) {
         is RecognitionOutput.Builtin -> when (o.kind) {
             RecognitionBuiltin.Copy -> stringResource(R.string.recognition_output_copy)
+
             RecognitionBuiltin.CopyAndClear ->
                 stringResource(R.string.recognition_output_copy_and_clear)
+
             RecognitionBuiltin.OpenLink -> if (targetLabel.isNullOrBlank()) {
                 stringResource(R.string.recognition_output_open_link)
             } else {
                 targetLabel
             }
+
             RecognitionBuiltin.Share -> stringResource(R.string.recognition_output_share)
         }
+
         is RecognitionOutput.Action -> stringResource(R.string.recognition_output_action)
+
         is RecognitionOutput.Notify -> stringResource(R.string.recognition_output_notify)
     }
     val summary = stringResource(R.string.recognition_rule_summary, sources, match, output)

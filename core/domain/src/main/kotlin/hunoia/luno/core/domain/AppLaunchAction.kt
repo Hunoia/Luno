@@ -11,7 +11,6 @@ import kotlinx.serialization.json.put
  * 这里只构造持久化动作，不执行、不查询包信息。
  */
 object AppLaunchAction {
-
     const val TYPE_ID: String = "app.launch"
 
     fun stored(
@@ -24,7 +23,8 @@ object AppLaunchAction {
         userId: Int = 0,
     ): StoredAction = StoredAction(
         typeId = TYPE_ID,
-        params = buildJsonObject {
+        params =
+        buildJsonObject {
             put("packageName", packageName)
             if (className.isNotBlank()) put("className", className)
             if (miniWindow) put("miniWindow", true)

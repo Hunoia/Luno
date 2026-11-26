@@ -31,8 +31,7 @@ data class GridPanel(
     /** 面板外观覆盖；`null` = 跟随 [ActionSettings.panelAppearance] 的全局默认。 */
     val appearance: PanelAppearance? = null,
 ) {
-    fun orientation(landscape: Boolean): GridPanelOrientation =
-        if (landscape) this.landscape else this.portrait
+    fun orientation(landscape: Boolean): GridPanelOrientation = if (landscape) this.landscape else this.portrait
 
     fun effectiveAppearance(global: PanelAppearance): PanelAppearance = appearance.orGlobal(global)
 
@@ -80,15 +79,14 @@ data class GridPanelGeometry(
          * 配置侧（[GridPanel] / [SinglePanel]）的 `landscape` 属性默认值必须走这里，
          * 不再各自 `GridPanelGeometry()`，否则横竖屏默认值漂移成两处事实源。
          */
-        fun default(landscape: Boolean): GridPanelGeometry =
-            if (landscape) {
-                GridPanelGeometry(
-                    cardWidthFraction = GridPanelDefaults.LandscapeCardWidthFraction,
-                    cardHeightFraction = GridPanelDefaults.LandscapeCardHeightFraction,
-                )
-            } else {
-                GridPanelGeometry()
-            }
+        fun default(landscape: Boolean): GridPanelGeometry = if (landscape) {
+            GridPanelGeometry(
+                cardWidthFraction = GridPanelDefaults.LandscapeCardWidthFraction,
+                cardHeightFraction = GridPanelDefaults.LandscapeCardHeightFraction,
+            )
+        } else {
+            GridPanelGeometry()
+        }
     }
 }
 
@@ -102,8 +100,7 @@ const val EditRowExtra = 2
 fun GridPanel.withOrientation(
     landscape: Boolean,
     transform: (GridPanelOrientation) -> GridPanelOrientation,
-): GridPanel =
-    if (landscape) copy(landscape = transform(this.landscape)) else copy(portrait = transform(this.portrait))
+): GridPanel = if (landscape) copy(landscape = transform(this.landscape)) else copy(portrait = transform(this.portrait))
 
 /** 网格面板默认值与可调范围（范围值供设置页用）。 */
 
@@ -120,9 +117,8 @@ data class GridPanelSettings(
             panels.map { if (it.id == panel.id) panel else it }
         } else {
             panels + panel
-        }
+        },
     )
 
-    fun withoutPanel(id: String): GridPanelSettings =
-        copy(panels = panels.filterNot { it.id == id })
+    fun withoutPanel(id: String): GridPanelSettings = copy(panels = panels.filterNot { it.id == id })
 }

@@ -55,6 +55,7 @@ import hunoia.luno.config.model.sectorCenterDegrees
 import hunoia.luno.config.model.sectorWidthDegrees
 import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.DirectionLabels
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.theme.CanvasHitRadius
@@ -67,14 +68,13 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import hunoia.luno.ui.component.PressIconButton
 
 @Composable
 fun SubGestureAngleContent(
     angle: SubGestureAngle,
     onDismissRequest: () -> Unit,
     onConfirm: (SubGestureAngle) -> Unit,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
 ) {
     DirectionAngleContent(
         boundaries = angle.boundaries,
@@ -89,7 +89,7 @@ fun GestureButtonAngleContent(
     angle: GestureButtonAngle,
     onDismissRequest: () -> Unit,
     onConfirm: (GestureButtonAngle) -> Unit,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
 ) {
     DirectionAngleContent(
         boundaries = angle.boundaries,
@@ -110,7 +110,7 @@ private fun DirectionAngleContent(
     boundaries: List<Float>,
     onDismissRequest: () -> Unit,
     onConfirm: (List<Float>) -> Unit,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
 ) {
     var draftBoundaries by remember(boundaries) { mutableStateOf(boundaries) }
     var dragHint by remember { mutableStateOf<DialDragHint?>(null) }
@@ -123,12 +123,12 @@ private fun DirectionAngleContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = ListItemVerticalPadding)
+            .padding(vertical = ListItemVerticalPadding),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             PressIconButton(onClick = {
                 draftBoundaries = DirectionLayoutDefaults.defaultBoundaries(draftBoundaries.size)
@@ -152,14 +152,14 @@ private fun DirectionAngleContent(
                 .aspectRatio(1f)
                 .background(
                     color = trackSurfaceColor().copy(alpha = 0.55f),
-                    shape = ExtraLargeShape
+                    shape = ExtraLargeShape,
                 )
                 .border(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = ExtraLargeShape
+                    shape = ExtraLargeShape,
                 )
-                .padding(16.dp)
+                .padding(16.dp),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 SubGestureAngleDial(
@@ -167,7 +167,7 @@ private fun DirectionAngleContent(
                     boundaries = draftBoundaries,
                     onBoundariesChange = { draftBoundaries = it },
                     onDragHint = { dragHint = it },
-                    color = color
+                    color = color,
                 )
                 SectorLabels(
                     boundaries = draftBoundaries,
@@ -234,7 +234,7 @@ private fun SectorLabels(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .onSizeChanged { size = it }
+            .onSizeChanged { size = it },
     ) {
         if (size == IntSize.Zero) return@Box
         boundaries.indices.forEach { slot ->
@@ -356,7 +356,7 @@ private fun SubGestureAngleDial(
                             val rad = Math.toRadians(degree.toDouble())
                             val pOffset = Offset(
                                 x = circleCenter.x + circleRadius * cos(rad).toFloat(),
-                                y = circleCenter.y - circleRadius * sin(rad).toFloat()
+                                y = circleCenter.y - circleRadius * sin(rad).toFloat(),
                             )
                             Rect(center = pOffset, radius = dragHitRadius.toPx()).contains(offset)
                         }
@@ -370,7 +370,7 @@ private fun SubGestureAngleDial(
                                         curBoundaries[index],
                                     ),
                                     degrees = normalizeDegrees(curBoundaries[index] * 360f),
-                                )
+                                ),
                             )
                         }
                     },
@@ -388,7 +388,7 @@ private fun SubGestureAngleDial(
                             DialDragHint(
                                 position = handlePosition(circleCenter, circleRadius, curNorm),
                                 degrees = normalizeDegrees(curNorm * 360f),
-                            )
+                            ),
                         )
                     },
                     onDragEnd = {
@@ -402,10 +402,10 @@ private fun SubGestureAngleDial(
                         candidates = emptyList()
                         candidateIndex = null
                         curOnDragHint(null)
-                    }
+                    },
                 )
             }
-        }
+        },
     ) {
         val dialRadius = size.minDimension * 0.26f
         val lineRadius = size.minDimension * 0.39f
@@ -422,14 +422,14 @@ private fun SubGestureAngleDial(
             radius = dialRadius,
             center = myCenter,
             alpha = 0.25f,
-            style = Stroke(width = 2.dp.toPx())
+            style = Stroke(width = 2.dp.toPx()),
         )
         drawCircle(
             color = color,
             radius = lineRadius,
             center = myCenter,
             alpha = 0.18f,
-            style = Stroke(width = 1.dp.toPx())
+            style = Stroke(width = 1.dp.toPx()),
         )
 
         drawLine(
@@ -449,7 +449,7 @@ private fun SubGestureAngleDial(
             val angleRad = bound * 2f * PI.toFloat()
             val offset = Offset(
                 x = myCenter.x + lineRadius * cos(angleRad),
-                y = myCenter.y - lineRadius * sin(angleRad)
+                y = myCenter.y - lineRadius * sin(angleRad),
             )
             drawLine(color = color, start = myCenter, end = offset, strokeWidth = lineWidthPx)
             drawCircle(color = Color.White, radius = pointRadiusPx + 2.dp.toPx(), center = offset)
@@ -469,8 +469,7 @@ private fun handlePosition(center: Offset, radius: Float, normalized: Float): Of
     )
 }
 
-private fun normalizeDegrees(degrees: Float): Int =
-    ((degrees.roundToInt() % 360) + 360) % 360
+private fun normalizeDegrees(degrees: Float): Int = ((degrees.roundToInt() % 360) + 360) % 360
 
 private fun normalizedDiff(a: Float, b: Float): Float {
     val diff = a - b
@@ -480,7 +479,7 @@ private fun normalizedDiff(a: Float, b: Float): Float {
 private fun selectDragTarget(
     boundaries: List<Float>,
     candidates: List<Int>,
-    newP: Float
+    newP: Float,
 ): Int? {
     if (candidates.isEmpty()) return null
     if (candidates.size == 1) return candidates.first()
@@ -488,8 +487,11 @@ private fun selectDragTarget(
     val inRange = candidates.filter { i ->
         val prev = boundaries[(i + boundaries.size - 1) % boundaries.size]
         val next = boundaries[(i + 1) % boundaries.size]
-        if (prev < next) newP in prev..next
-        else newP >= prev || newP <= next
+        if (prev < next) {
+            newP in prev..next
+        } else {
+            newP >= prev || newP <= next
+        }
     }
 
     when (inRange.size) {

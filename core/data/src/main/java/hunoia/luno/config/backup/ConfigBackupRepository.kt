@@ -1,17 +1,14 @@
 package hunoia.luno.config.backup
 
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.core.domain.ActionLibrarySettings
-import hunoia.luno.config.store.SettingsStores
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.AnnotateSettings
 import hunoia.luno.config.model.AppControlSettings
 import hunoia.luno.config.model.AppUsageStats
-import hunoia.luno.config.model.BatteryHistory
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.BackupDomain
 import hunoia.luno.config.model.BackupVersions
+import hunoia.luno.config.model.BatteryHistory
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.ClipboardSettings
 import hunoia.luno.config.model.GestureButton
@@ -27,15 +24,19 @@ import hunoia.luno.config.model.TrendConfig
 import hunoia.luno.config.model.exportablePinned
 import hunoia.luno.config.model.mergePinned
 import hunoia.luno.config.model.withUniqueEngineTriggers
+import hunoia.luno.config.store.SettingsStores
+import hunoia.luno.core.domain.ActionLibrarySettings
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import hunoia.luno.core.LunoLog as Log
 
-internal class ConfigBackupRepository(private val stores: SettingsStores) {
-
+internal class ConfigBackupRepository(
+    private val stores: SettingsStores,
+) {
     suspend fun snapshotAll(): Backup = coroutineScope {
         val initialDeferred = async { stores._initialSettings.data.first() }
         val advancedDeferred = async { stores._advancedSettings.data.first() }
@@ -139,7 +140,10 @@ internal class ConfigBackupRepository(private val stores: SettingsStores) {
     /** 单域恢复：只写非 null 段。 */
     suspend fun restoreDomain(backup: Backup) = restoreAll(backup)
 
-    private suspend fun writeSection(section: String, block: suspend () -> Unit) {
+    private suspend fun writeSection(
+        section: String,
+        block: suspend () -> Unit,
+    ) {
         try {
             block()
         } catch (e: Exception) {

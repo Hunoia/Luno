@@ -11,7 +11,6 @@ import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
 
 class ShareFilePickActivity : Activity() {
-
     companion object {
         const val ACTION_SHARE = "hunoia.luno.action.SHARE_FILE"
 
@@ -31,7 +30,11 @@ class ShareFilePickActivity : Activity() {
         dispatch(intent)
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_PICK || resultCode != RESULT_OK) {
             // 用户在文件选择器里直接返回：必须收掉本 Activity，否则会留下一个
@@ -45,8 +48,11 @@ class ShareFilePickActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!dispatched) return
-        if (hasFocus && lostFocusAfterDispatch) finish()
-        else if (!hasFocus) lostFocusAfterDispatch = true
+        if (hasFocus && lostFocusAfterDispatch) {
+            finish()
+        } else if (!hasFocus) {
+            lostFocusAfterDispatch = true
+        }
     }
 
     private fun dispatch(intent: Intent?) {
@@ -62,11 +68,12 @@ class ShareFilePickActivity : Activity() {
     }
 
     private fun perform(uri: Uri) {
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = resolveMime(uri) ?: "*/*"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = resolveMime(uri) ?: "*/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
         try {
             startActivity(Intent.createChooser(send, null))
             dispatched = true
@@ -79,10 +86,12 @@ class ShareFilePickActivity : Activity() {
 
     private fun resolveMime(uri: Uri): String? {
         contentResolver.getType(uri)?.takeIf { it.isNotBlank() && it != "*/*" }?.let { return it }
-        val name = runCatching {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-        }.getOrNull() ?: Uri.decode(uri.lastPathSegment)
+        val name =
+            runCatching {
+                contentResolver
+                    .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            }.getOrNull() ?: Uri.decode(uri.lastPathSegment)
         val ext = name?.substringAfterLast('.', "")?.lowercase().orEmpty()
         return if (ext.isEmpty()) null else MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
     }

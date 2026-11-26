@@ -16,7 +16,6 @@ import java.io.File
  * 再用 `exit_scan_last` 记录上次扫描时间，避免主进程与 `:service` 重复上报。
  */
 object IncidentExitScanner {
-
     private const val TAG = "IncidentExitScanner"
 
     private const val MARKER = "exit_scan_last"
@@ -36,28 +35,32 @@ object IncidentExitScanner {
             val manager = app.getSystemService(ActivityManager::class.java) ?: return
             val marker = File(dir, MARKER)
             // 首次扫描只看最近 10 分钟：避免升级/首次安装时把历史 ANR 一次性全部翻出来。
-            val last = if (marker.exists()) {
-                readMarker(marker)
-            } else {
-                System.currentTimeMillis() - FIRST_SCAN_WINDOW_MS
-            }
-            val reasons = runCatching {
-                manager.getHistoricalProcessExitReasons(app.packageName, 0, MAX_REASONS)
-            }.getOrNull().orEmpty()
+            val last =
+                if (marker.exists()) {
+                    readMarker(marker)
+                } else {
+                    System.currentTimeMillis() - FIRST_SCAN_WINDOW_MS
+                }
+            val reasons =
+                runCatching {
+                    manager.getHistoricalProcessExitReasons(app.packageName, 0, MAX_REASONS)
+                }.getOrNull().orEmpty()
 
             var newest = last
             reasons.forEach { info ->
                 newest = maxOf(newest, info.timestamp)
                 if (info.timestamp <= last) return@forEach
-                val kind = when (info.reason) {
-                    ApplicationExitInfo.REASON_ANR -> IncidentKind.ANR
-                    ApplicationExitInfo.REASON_CRASH_NATIVE -> IncidentKind.NATIVE
-                    else -> return@forEach
-                }
+                val kind =
+                    when (info.reason) {
+                        ApplicationExitInfo.REASON_ANR -> IncidentKind.ANR
+                        ApplicationExitInfo.REASON_CRASH_NATIVE -> IncidentKind.NATIVE
+                        else -> return@forEach
+                    }
                 IncidentLog.recordSystem(
                     kind = kind,
                     tag = "ProcessExit",
-                    message = "reason=${reasonName(info.reason)} " +
+                    message =
+                    "reason=${reasonName(info.reason)} " +
                         "importance=${info.importance} " +
                         "description=${info.description.orEmpty()}",
                     stackTrace = readTrace(info),
@@ -81,10 +84,12 @@ object IncidentExitScanner {
         return false
     }
 
-    private fun readMarker(file: File): Long =
-        runCatching { file.readText().trim().toLong() }.getOrDefault(0L)
+    private fun readMarker(file: File): Long = runCatching { file.readText().trim().toLong() }.getOrDefault(0L)
 
-    private fun writeMarker(file: File, value: Long) {
+    private fun writeMarker(
+        file: File,
+        value: Long,
+    ) {
         runCatching {
             val tmp = File(file.parentFile, "${file.name}.tmp")
             tmp.writeText(value.toString())

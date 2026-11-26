@@ -6,13 +6,18 @@ import org.junit.Test
 
 /** 一条记录内部读数计算的求值器；纯函数，逐条覆盖语法分支。 */
 class TrendFormulaTest {
-
     private val readings = listOf(70.0, 68.5, 3.0)
 
-    private fun eval(formula: String, slotCount: Int = readings.size): TrendFormulaResult =
-        evaluateTrendFormula(readings, formula, slotCount)
+    private fun eval(
+        formula: String,
+        slotCount: Int = readings.size,
+    ): TrendFormulaResult = evaluateTrendFormula(readings, formula, slotCount)
 
-    private fun ok(formula: String, expected: Double, slotCount: Int = readings.size) {
+    private fun ok(
+        formula: String,
+        expected: Double,
+        slotCount: Int = readings.size,
+    ) {
         val result = evaluateTrendFormula(readings, formula, slotCount)
         val value = result as? TrendFormulaResult.Ok
         assertEquals("formula `$formula`", expected, value?.value!!, 0.0001)
@@ -96,17 +101,18 @@ class TrendFormulaTest {
 
     @Test
     fun `malformed formulas are syntax errors`() {
-        val badFormulas = listOf(
-            "#1+",
-            "*2",
-            "#1(#2)",
-            "1..2",
-            "2#",
-            "#1#2",
-            "#a",
-            "#1-",
-            "#",
-        )
+        val badFormulas =
+            listOf(
+                "#1+",
+                "*2",
+                "#1(#2)",
+                "1..2",
+                "2#",
+                "#1#2",
+                "#a",
+                "#1-",
+                "#",
+            )
         badFormulas.forEach { formula ->
             val result = evaluateTrendFormula(readings, formula, 3)
             assertEquals(

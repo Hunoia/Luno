@@ -252,11 +252,9 @@ internal class ActivityFloatWindow(
         else -> 0
     }
 
-    private fun normalizeX(x: Int, maxX: Int): Float =
-        if (maxX <= 0) 0f else (x.toFloat() / maxX).coerceIn(0f, 1f)
+    private fun normalizeX(x: Int, maxX: Int): Float = if (maxX <= 0) 0f else (x.toFloat() / maxX).coerceIn(0f, 1f)
 
-    private fun normalizeY(y: Int, maxY: Int): Float =
-        if (maxY <= 0) 0f else (y.toFloat() / maxY).coerceIn(0f, 1f)
+    private fun normalizeY(y: Int, maxY: Int): Float = if (maxY <= 0) 0f else (y.toFloat() / maxY).coerceIn(0f, 1f)
 
     private fun persistPlacement(x: Int, y: Int, maxX: Int, maxY: Int, peek: Int) {
         settings = settings.withPlacement(
@@ -294,7 +292,9 @@ internal class ActivityFloatWindow(
             (placement.x * maxX).roundToInt().coerceIn(0, maxX)
         }
         val targetY = (placement.y * maxY).roundToInt().coerceIn(0, maxY)
-        if (animate) animatePosition(v, lp, targetX, targetY) else {
+        if (animate) {
+            animatePosition(v, lp, targetX, targetY)
+        } else {
             lp.x = targetX
             lp.y = targetY
             wm.safeUpdateViewLayout(v, lp)
@@ -461,10 +461,29 @@ internal class ActivityFloatWindow(
         var x = resizeStartX
         var y = resizeStartY
         when (corner) {
-            CORNER_TL -> { w -= dx; h -= dy; x += dx; y += dy }
-            CORNER_TR -> { w += dx; h -= dy; y += dy }
-            CORNER_BL -> { w -= dx; h += dy; x += dx }
-            else -> { w += dx; h += dy }
+            CORNER_TL -> {
+                w -= dx
+                h -= dy
+                x += dx
+                y += dy
+            }
+
+            CORNER_TR -> {
+                w += dx
+                h -= dy
+                y += dy
+            }
+
+            CORNER_BL -> {
+                w -= dx
+                h += dy
+                x += dx
+            }
+
+            else -> {
+                w += dx
+                h += dy
+            }
         }
         w = w.coerceIn(minW, maxW)
         h = h.coerceIn(minH, maxH)
@@ -524,13 +543,11 @@ internal class ActivityFloatWindow(
         wm.safeUpdateViewLayout(v, lp)
     }
 
-    private fun minSizePx(): Pair<Int, Int> =
-        dp2px(ActivityFloatWidthRange.start) to dp2px(ActivityFloatHeightRange.start)
+    private fun minSizePx(): Pair<Int, Int> = dp2px(ActivityFloatWidthRange.start) to dp2px(ActivityFloatHeightRange.start)
 
     private fun px2dp(px: Int): Float = px / density
 
-    private fun isLandscape(): Boolean =
-        context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    private fun isLandscape(): Boolean = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private companion object {
         const val SURFACE_ID = "activity-float"

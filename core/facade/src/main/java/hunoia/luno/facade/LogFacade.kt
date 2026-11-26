@@ -9,7 +9,6 @@ import hunoia.luno.core.LogLevel
  * 不暴露日志实现/文件路径；页面只读状态并触发开关、预览、导出、清空。
  */
 interface LogFacade {
-
     fun stats(): LogStats
 
     fun setRecordingEnabled(enabled: Boolean)

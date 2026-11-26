@@ -1,9 +1,9 @@
 package hunoia.luno.ui.ocr
 
-import hunoia.luno.capability.ocr.OcrLine
-import hunoia.luno.capability.ocr.OcrWord
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import hunoia.luno.capability.ocr.OcrLine
+import hunoia.luno.capability.ocr.OcrWord
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,24 +14,25 @@ import org.junit.Test
  * “高亮的是这几个词、复制出来却是别的”。
  */
 class OcrSelectionTest {
-
     private fun line(vararg words: Pair<String, IntRange>): OcrLine {
         val text = StringBuilder()
-        val list = words.map { (token, range) ->
-            if (text.length < range.first) text.append(" ".repeat(range.first - text.length))
-            text.append(token)
-            OcrWord(token, range.first, range.last + 1)
-        }
+        val list =
+            words.map { (token, range) ->
+                if (text.length < range.first) text.append(" ".repeat(range.first - text.length))
+                text.append(token)
+                OcrWord(token, range.first, range.last + 1)
+            }
         return OcrLine(text.toString(), list)
     }
 
     @Test
     fun `lineStarts 跨行累计，空行不占下标`() {
-        val lines = listOf(
-            line("ab" to 0..1, "cd" to 3..4),
-            OcrLine("   ", emptyList()),
-            line("ef" to 0..1),
-        )
+        val lines =
+            listOf(
+                line("ab" to 0..1, "cd" to 3..4),
+                OcrLine("   ", emptyList()),
+                line("ef" to 0..1),
+            )
         val starts = lineStartsOf(lines)
         assertEquals(listOf(0, 2, 2), starts.toList())
     }
@@ -121,10 +122,11 @@ class OcrSelectionTest {
 
     @Test
     fun `hitChipNear 缝隙里取最近 chip，超出半径返回 null`() {
-        val bounds = mapOf(
-            0 to Rect(0f, 0f, 10f, 10f),
-            1 to Rect(20f, 0f, 30f, 10f),
-        )
+        val bounds =
+            mapOf(
+                0 to Rect(0f, 0f, 10f, 10f),
+                1 to Rect(20f, 0f, 30f, 10f),
+            )
         // 缝隙正中：两侧等距，取先登记的那个即可，但不能是 null。
         assertEquals(0, hitChipNear(bounds, Offset(14f, 5f)))
         assertEquals(1, hitChipNear(bounds, Offset(18f, 5f)))
@@ -135,10 +137,11 @@ class OcrSelectionTest {
 
     @Test
     fun `hitChip 只在 chip 命中区内返回，缝隙返回 null`() {
-        val bounds = mapOf(
-            0 to Rect(0f, 0f, 10f, 10f),
-            1 to Rect(20f, 0f, 30f, 10f),
-        )
+        val bounds =
+            mapOf(
+                0 to Rect(0f, 0f, 10f, 10f),
+                1 to Rect(20f, 0f, 30f, 10f),
+            )
         assertEquals(0, hitChip(bounds, Offset(5f, 5f)))
         assertEquals(1, hitChip(bounds, Offset(25f, 5f)))
         // chip 之间的缝隙：不命中的话调用方保留上一次命中，不会跳回空选。

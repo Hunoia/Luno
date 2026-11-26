@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AppControlTargetsTest {
-
     private val oneKey = setOf("a", "b", "uninstalled")
 
     @Test

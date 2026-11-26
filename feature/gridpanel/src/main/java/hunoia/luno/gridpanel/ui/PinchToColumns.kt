@@ -1,9 +1,9 @@
 package hunoia.luno.gridpanel.ui
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -57,6 +57,7 @@ internal class ColumnStepper(
 
     private var anchorSpan = 0f
     private var lastStepAtMillis = 0L
+
     /** 上一档的方向（-1 = 列数变少，+1 = 列数变多，0 = 还没走过）。 */
     private var lastDirection = 0
 

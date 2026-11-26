@@ -8,27 +8,29 @@ import android.view.WindowManager
 import kotlin.math.roundToInt
 
 object DensityProvider {
-
     private var displayMetrics: DisplayMetrics? = null
     private var applicationContext: Context? = null
 
     // maximumWindowMetrics 每次构造都要过一次 WMS（分配 Rect/WindowMetrics），
     // 拖球/动画的逐帧路径用不起，缓存到全局配置变化（旋转/折叠/分屏）才失效。
     @Volatile private var cachedScreenWidthPx = 0
+
     @Volatile private var cachedScreenHeightPx = 0
 
     fun init(context: Context) {
         applicationContext = context.applicationContext
         displayMetrics = context.resources.displayMetrics
-        applicationContext?.registerComponentCallbacks(object : ComponentCallbacks {
-            override fun onConfigurationChanged(newConfig: Configuration) {
-                cachedScreenWidthPx = 0
-                cachedScreenHeightPx = 0
-            }
+        applicationContext?.registerComponentCallbacks(
+            object : ComponentCallbacks {
+                override fun onConfigurationChanged(newConfig: Configuration) {
+                    cachedScreenWidthPx = 0
+                    cachedScreenHeightPx = 0
+                }
 
-            @Suppress("OVERRIDE_DEPRECATION")
-            override fun onLowMemory() {}
-        })
+                @Suppress("OVERRIDE_DEPRECATION")
+                override fun onLowMemory() {}
+            },
+        )
     }
 
     /** 强制下次读取重测：转屏路径在自身 onConfigurationChanged 里先调，

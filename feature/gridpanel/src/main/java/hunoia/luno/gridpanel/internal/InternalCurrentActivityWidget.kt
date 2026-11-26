@@ -136,11 +136,17 @@ fun CurrentActivityCell(
         ) {
             LunoDropdownMenuItem(
                 text = stringResource(R.string.grid_panel_activity_copy),
-                onClick = { menuOpen = false; copyComponent() },
+                onClick = {
+                    menuOpen = false
+                    copyComponent()
+                },
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.grid_panel_activity_pin_float),
-                onClick = { menuOpen = false; pinFloat() },
+                onClick = {
+                    menuOpen = false
+                    pinFloat()
+                },
             )
         }
     }

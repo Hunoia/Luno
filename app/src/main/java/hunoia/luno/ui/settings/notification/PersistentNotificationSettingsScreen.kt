@@ -32,8 +32,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
@@ -137,7 +137,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                     checked = state.settings.enabled,
                     onCheckedChange = { enabled ->
                         update({ current ->
-                                current.copy(settings = current.settings.copy(enabled = enabled))
+                            current.copy(settings = current.settings.copy(enabled = enabled))
                         }) {
                             PersistentNotificationHidingUseCase.setEnabled(context, enabled)
                         }
@@ -152,9 +152,9 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                     enabled = state.settings.enabled,
                     onCheckedChange = { hidden ->
                         update({ current ->
-                                current.copy(
-                                    settings = current.settings.copy(hideLunoNotifications = hidden),
-                                )
+                            current.copy(
+                                settings = current.settings.copy(hideLunoNotifications = hidden),
+                            )
                         }) {
                             PersistentNotificationHidingUseCase.setLunoHidden(context, hidden)
                         }
@@ -195,9 +195,9 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                                 onCheckedChange = { hidden ->
                                     val target = notification.toTarget()
                                     update({ current ->
-                                            current.copy(
-                                                settings = current.settings.withTargetHidden(target, hidden),
-                                            )
+                                        current.copy(
+                                            settings = current.settings.withTargetHidden(target, hidden),
+                                        )
                                     }) {
                                         PersistentNotificationHidingUseCase.setTargetHidden(
                                             context = context,

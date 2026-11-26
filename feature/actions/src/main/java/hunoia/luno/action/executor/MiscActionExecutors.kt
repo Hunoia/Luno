@@ -1,9 +1,9 @@
 package hunoia.luno.action.executor
 
-import hunoia.luno.actions.R
 import hunoia.luno.action.execution.ActionExecutor
 import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
+import hunoia.luno.actions.R
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.domain.ActionFailure
@@ -29,15 +29,19 @@ class MiscActionExecutors : ActionExecutor {
             val opened = context.surfaces.openImageAnnotate()
             if (opened) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
         }
+
         is Action.PhotoRecognize -> {
             val opened = context.surfaces.openPhotoRecognize()
             if (opened) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
         }
+
         is Action.ImageRecognizeGallery -> {
             val opened = context.surfaces.openGalleryRecognize()
             if (opened) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
         }
+
         is Action.ClipboardRecognize -> executeClipboardRecognize(context)
+
         else -> ActionResult.Failed(ActionFailure.Unsupported)
     }
 
@@ -59,8 +63,10 @@ class MiscActionExecutors : ActionExecutor {
                     if (opened) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
                 }
             }
+
             is ClipboardContent.Image ->
                 context.surfaces.showClipboardOcr(content.uri, content.mimeType)
+
             else -> ActionResult.Failed(
                 reason = ActionFailure.InvalidParameter,
                 userMessage = context.environment.appContext.getString(R.string.clipboard_no_text_or_image),

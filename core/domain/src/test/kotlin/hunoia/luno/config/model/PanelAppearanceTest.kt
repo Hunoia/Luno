@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PanelAppearanceTest {
-
     @Test
     fun `panel follows global appearance when override is null`() {
         val global = PanelAppearance(cardAlpha = 0.4f, blurRadiusDp = 0f)
@@ -26,10 +25,11 @@ class PanelAppearanceTest {
     fun `placement is stored per orientation`() {
         val portrait = SurfacePlacement(sideMarginDp = 4f)
         val landscape = SurfacePlacement(sideMarginDp = 24f)
-        val appearance = PanelAppearance(
-            portraitPlacement = portrait,
-            landscapePlacement = landscape,
-        )
+        val appearance =
+            PanelAppearance(
+                portraitPlacement = portrait,
+                landscapePlacement = landscape,
+            )
 
         assertEquals(portrait, appearance.placement(landscape = false))
         assertEquals(landscape, appearance.placement(landscape = true))

@@ -42,7 +42,9 @@ internal object PulseRouter {
     ): PulseRoute = when {
         // 命中过规则就不再进通知胶囊——直执行档虽然不产出条目，也已经「处理过」这条通知。
         matchedRules -> PulseRoute.Result(resultItems)
+
         !notificationCapsuleEnabled -> PulseRoute.Drop
+
         else -> PulseRoute.Notification(
             NotificationItem(
                 notificationKey = notificationKey(pulse),
@@ -50,11 +52,10 @@ internal object PulseRouter {
                 title = pulse.title,
                 text = pulse.text,
                 receivedAtElapsedMs = nowMs,
-            )
+            ),
         )
     }
 
     /** 系统没给 key（自家通知等）时按包名 + 标题派生一个，保证队列去重键稳定。 */
-    internal fun notificationKey(pulse: NotificationPulse): String =
-        pulse.key ?: "${pulse.packageName}:${pulse.title}"
+    internal fun notificationKey(pulse: NotificationPulse): String = pulse.key ?: "${pulse.packageName}:${pulse.title}"
 }

@@ -5,8 +5,10 @@ import org.junit.Test
 
 /** 历史重复标识的归一化：保留最后一条（最新），其余清空直达标识。 */
 class QuickSearchSettingsTriggerTest {
-
-    private fun engine(id: String, trigger: String) = SearchEngine(
+    private fun engine(
+        id: String,
+        trigger: String,
+    ) = SearchEngine(
         id = id,
         name = id,
         urlTemplate = "https://example.com/?q=%s",
@@ -15,12 +17,14 @@ class QuickSearchSettingsTriggerTest {
 
     @Test
     fun `duplicate custom triggers keep the last engine`() {
-        val settings = QuickSearchSettings(
-            customEngines = listOf(
-                engine("old", "b"),
-                engine("new", "B"),
-            ),
-        )
+        val settings =
+            QuickSearchSettings(
+                customEngines =
+                listOf(
+                    engine("old", "b"),
+                    engine("new", "B"),
+                ),
+            )
         val normalized = settings.withUniqueEngineTriggers()
         assertEquals("", normalized.customEngines[0].trigger)
         assertEquals("B", normalized.customEngines[1].trigger)
@@ -35,9 +39,10 @@ class QuickSearchSettingsTriggerTest {
 
     @Test
     fun `clean settings are returned unchanged`() {
-        val settings = QuickSearchSettings(
-            customEngines = listOf(engine("a", "aa"), engine("b", "bb2")),
-        )
+        val settings =
+            QuickSearchSettings(
+                customEngines = listOf(engine("a", "aa"), engine("b", "bb2")),
+            )
         assertEquals(settings, settings.withUniqueEngineTriggers())
     }
 }

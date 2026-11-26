@@ -21,21 +21,21 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.R
-import hunoia.luno.core.AppContext
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.ToastPresentation
-import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
+import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 

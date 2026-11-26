@@ -17,7 +17,12 @@ class GridResizePlanTest {
         spanY: Int = 1,
         pageIndex: Int = 0,
     ) = GridPanelItem(
-        id = id, x = x, y = y, spanX = spanX, spanY = spanY, pageIndex = pageIndex,
+        id = id,
+        x = x,
+        y = y,
+        spanX = spanX,
+        spanY = spanY,
+        pageIndex = pageIndex,
     )
 
     // 极小屏幕 + 小卡高 → 可见行数压到 1，便于构造「真的没地方放」的场景。

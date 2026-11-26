@@ -10,26 +10,27 @@ package hunoia.luno.config.model
  *
  * 顺序即主引擎优先级：首位（必应）= 主引擎。
  */
-val DefaultSearchEngines: List<SearchEngine> = listOf(
-    SearchEngine(
-        name = "必应",
-        trigger = "bing",
-        urlTemplate = "https://www.bing.com/search?q=%s",
-        launch = SearchLaunch.Url("https://www.bing.com/search?q=%s"),
-        iconText = "必",
-    ),
-    SearchEngine(
-        name = "谷歌",
-        trigger = "google",
-        urlTemplate = "https://www.google.com/search?q=%s",
-        launch = SearchLaunch.Url("https://www.google.com/search?q=%s"),
-        iconText = "G",
-    ),
-    SearchEngine(
-        name = "DuckDuckGo",
-        trigger = "ddg",
-        urlTemplate = "https://duckduckgo.com/?q=%s",
-        launch = SearchLaunch.Url("https://duckduckgo.com/?q=%s"),
-        iconText = "D",
-    ),
-)
+val DefaultSearchEngines: List<SearchEngine> =
+    listOf(
+        SearchEngine(
+            name = "必应",
+            trigger = "bing",
+            urlTemplate = "https://www.bing.com/search?q=%s",
+            launch = SearchLaunch.Url("https://www.bing.com/search?q=%s"),
+            iconText = "必",
+        ),
+        SearchEngine(
+            name = "谷歌",
+            trigger = "google",
+            urlTemplate = "https://www.google.com/search?q=%s",
+            launch = SearchLaunch.Url("https://www.google.com/search?q=%s"),
+            iconText = "G",
+        ),
+        SearchEngine(
+            name = "DuckDuckGo",
+            trigger = "ddg",
+            urlTemplate = "https://duckduckgo.com/?q=%s",
+            launch = SearchLaunch.Url("https://duckduckgo.com/?q=%s"),
+            iconText = "D",
+        ),
+    )

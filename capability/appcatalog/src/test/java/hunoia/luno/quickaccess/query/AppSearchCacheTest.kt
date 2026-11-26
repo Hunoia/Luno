@@ -10,7 +10,6 @@ import org.junit.Test
  * 纯 JVM 跑（androidx.collection.LruCache 本身是纯 Java 工件，不依赖 android 运行时）。
  */
 class AppSearchCacheTest {
-
     @Test
     fun `cache stays bounded under many distinct entries`() {
         // 5.2 万条 > 4.8 万上限：靠 LRU 淘汰收敛，不无限增长。

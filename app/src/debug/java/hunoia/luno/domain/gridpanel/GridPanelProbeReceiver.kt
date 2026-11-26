@@ -3,10 +3,10 @@ package hunoia.luno.domain.gridpanel
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.gridpanel.GridPanelOverlay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * debug-only：网格面板进出场探针（调动效不用装完再去找手势触发）。
@@ -21,7 +21,10 @@ import kotlinx.coroutines.runBlocking
  * 必须跑在 `:service` 进程（面板浮窗的宿主进程），清单里已指定。
  */
 class GridPanelProbeReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.getBooleanExtra("close", false)) {
             GridPanelOverlay.dismissFromBack()
             return
@@ -30,8 +33,9 @@ class GridPanelProbeReceiver : BroadcastReceiver() {
         val anchorY = intent.getIntExtra("y", 0)
         val settings = runBlocking { GridPanelCenter.actionSettings.first() }
         val panels = settings.actionGridPanels.panels
-        val panelId = intent.getStringExtra("panel_id")?.takeIf { it.isNotBlank() }
-            ?: panels.firstOrNull()?.id
+        val panelId =
+            intent.getStringExtra("panel_id")?.takeIf { it.isNotBlank() }
+                ?: panels.firstOrNull()?.id
         if (panelId == null) {
             Log.w("GridPanelProbe", "no grid panel configured, nothing to show")
             return

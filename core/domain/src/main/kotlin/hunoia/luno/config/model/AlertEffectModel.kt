@@ -251,10 +251,12 @@ data class AlertPreset(
                     if (capsule >= AlertLimits.MaxCapsuleLayers) return@forEach
                     capsule++
                 }
+
                 AlertHost.Screen -> {
                     if (screen >= AlertLimits.MaxScreenLayers) return@forEach
                     screen++
                 }
+
                 else -> Unit
             }
             if (layer.family == AlertFamily.Reveal) {
@@ -318,6 +320,7 @@ data class AlertPreset(
                 } else {
                     null
                 }
+
             AlertHost.Screen ->
                 if (enabled.count { it.family.host == AlertHost.Screen } >=
                     AlertLimits.MaxScreenLayers
@@ -326,6 +329,7 @@ data class AlertPreset(
                 } else {
                     null
                 }
+
             else ->
                 if (family == AlertFamily.Reveal &&
                     enabled.count { it.family == AlertFamily.Reveal } >=

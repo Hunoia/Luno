@@ -17,11 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.picker.R
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.picker.R
 import hunoia.luno.picker.components.rowsettings.ActionRowSettingsRegistry
 import hunoia.luno.picker.components.rowsettings.RowSettingsEditorScope
+import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.component.sheet.SheetFooterActions
@@ -31,20 +32,17 @@ import hunoia.luno.ui.theme.PageGutter
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
-import hunoia.luno.ui.component.PressTextButton
 
 /** 参数改在动作选择页行尾「设置」Sheet 里配的动作类型。 */
 val RowSettingsActionTypeIds: Set<String> = ActionRowSettingsRegistry.typeIds
 
 /** 行副标题：展示当前生效值；未注册的动作返回空串。 */
-fun rowSettingsSubtitle(action: StoredAction, context: Context): String =
-    ActionRowSettingsRegistry.byTypeId(action.typeId)
-        ?.subtitle(action.params, context)
-        .orEmpty()
+fun rowSettingsSubtitle(action: StoredAction, context: Context): String = ActionRowSettingsRegistry.byTypeId(action.typeId)
+    ?.subtitle(action.params, context)
+    .orEmpty()
 
 /** 当前参数下是否还有可配项（决定行尾齿轮是否显示）。 */
-fun rowSettingsHasSettings(action: StoredAction): Boolean =
-    ActionRowSettingsRegistry.byTypeId(action.typeId)?.hasSettings?.invoke(action.params) == true
+fun rowSettingsHasSettings(action: StoredAction): Boolean = ActionRowSettingsRegistry.byTypeId(action.typeId)?.hasSettings?.invoke(action.params) == true
 
 /**
  * 行尾设置 Sheet：描述符驱动，不再按 typeId 写中心分支。

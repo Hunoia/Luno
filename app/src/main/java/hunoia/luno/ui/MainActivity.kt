@@ -1,9 +1,5 @@
 package hunoia.luno.ui
 
-import hunoia.luno.domain.AppGraph
-import androidx.compose.runtime.CompositionLocalProvider
-import hunoia.luno.ui.facade.LocalFacades
-
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,28 +10,30 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import hunoia.luno.domain.AppGraph
+import hunoia.luno.domain.log.IncidentNotifier
 import hunoia.luno.gridpanel.HabitExtras
 import hunoia.luno.gridpanel.TodoExtras
 import hunoia.luno.gridpanel.TrendExtras
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
-import hunoia.luno.domain.log.IncidentNotifier
-import hunoia.luno.ui.navigation.PendingHabitDetail
+import hunoia.luno.gridpanel.todo.TodoListRequests
+import hunoia.luno.ui.SideGestureApp
+import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
+import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.navigation.PendingTrendRecord
 import hunoia.luno.ui.shortcut.ShortcutImportHomeActivity
-import hunoia.luno.gridpanel.todo.TodoListRequests
-import hunoia.luno.ui.SideGestureApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-
     /**
      * 缓存 NavController 供 composition 重建后复用：Activity 不因转屏重建，但 composition
      * 会 dispose + recreate，`rememberNavController()` 的 saver 第二次重建时恢复不出栈。
@@ -160,10 +158,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestNotificationPermissionIfNeeded() {
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
+        val granted =
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
         if (!granted) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }

@@ -93,18 +93,14 @@ fun sectorWidthDegrees(boundaries: List<Float>, index: Int): Float {
 }
 
 /** 扇区中心角（归一化 [0,1)）。 */
-fun sectorCenterAngle(boundaries: List<Float>, index: Int): Float =
-    normalizeUnit(boundaries[index] + sectorWidthDegrees(boundaries, index) / 720f)
+fun sectorCenterAngle(boundaries: List<Float>, index: Int): Float = normalizeUnit(boundaries[index] + sectorWidthDegrees(boundaries, index) / 720f)
 
 /** 扇区中心角（度，[0,360)）。 */
-fun sectorCenterDegrees(boundaries: List<Float>, index: Int): Float =
-    sectorCenterAngle(boundaries, index) * 360f
+fun sectorCenterDegrees(boundaries: List<Float>, index: Int): Float = sectorCenterAngle(boundaries, index) * 360f
 
-fun zeroWidthSlots(boundaries: List<Float>): Set<Int> =
-    boundaries.indices.filter { isZeroWidthSector(boundaries, it) }.toSet()
+fun zeroWidthSlots(boundaries: List<Float>): Set<Int> = boundaries.indices.filter { isZeroWidthSector(boundaries, it) }.toSet()
 
-internal fun isZeroWidthSector(boundaries: List<Float>, index: Int): Boolean =
-    boundaries.size > 1 && sectorWidthDegrees(boundaries, index) == 0f
+internal fun isZeroWidthSector(boundaries: List<Float>, index: Int): Boolean = boundaries.size > 1 && sectorWidthDegrees(boundaries, index) == 0f
 
 private fun isInSector(boundaries: List<Float>, index: Int, norm: Float): Boolean {
     val start = boundaries[index]
@@ -142,7 +138,13 @@ fun copyDirectionAngleBoundary(boundaries: List<Float>, index: Int, newBoundary:
     val distToPrevious = minOf(abs(boundary - previous), abs(boundary + 1f - previous), abs(boundary - 1f - previous))
     val distToNext = minOf(abs(boundary - next), abs(boundary + 1f - next), abs(boundary - 1f - next))
     val inRange = if (previous < next) boundary in previous..next else boundary >= previous || boundary <= next
-    val clamped = if (inRange) boundary else if (distToPrevious < distToNext) previous else next
+    val clamped = if (inRange) {
+        boundary
+    } else if (distToPrevious < distToNext) {
+        previous
+    } else {
+        next
+    }
     return boundaries.toMutableList().apply { set(index, clamped) }
 }
 

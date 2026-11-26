@@ -17,10 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
+import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.PanelAppearance
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.ui.PanelDockGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -50,6 +50,7 @@ fun GridPanelEditScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
     // 当前朝向：横屏打开改的是横屏设置，竖屏改竖屏，实时跟随旋转。
     fun isLandscape(): Boolean = context.resources.configuration.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -92,9 +93,10 @@ fun GridPanelEditScreen(
         }
     }
 
-    LunoPage(title = current.name.ifBlank { stringResource(hunoia.luno.actions.R.string.grid_panel_unnamed) },
-onBack = onBack,
-actions = {
+    LunoPage(
+        title = current.name.ifBlank { stringResource(hunoia.luno.actions.R.string.grid_panel_unnamed) },
+        onBack = onBack,
+        actions = {
             // 删除从列表页移到编辑页右上角：带确认，删后返回。
             LunoIconButton(
                 icon = Icons.Outlined.Delete,
@@ -102,7 +104,7 @@ actions = {
                 onClick = { showDeleteConfirm = true },
             )
         },
-dialogs = {
+        dialogs = {
             if (showIconPicker) {
                 IconPickerSheet(
                     onDismissRequest = { showIconPicker = false },
@@ -146,60 +148,59 @@ dialogs = {
                     },
                 )
             }
-        }) {
-    list(state = rememberLazyListState()) {
-        lazy {
-
-        item {
-            LunoGroup(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
-                LunoInputRow(
-                    label = stringResource(R.string.action_panel_name_hint),
-                    value = current.name,
-                    onValueChange = { name -> update { it.copy(name = name) } },
-                    shape = containerShape(ContainerRadius),
-                )
-            }
-        }
-        item {
-            LunoGroup {
-                LunoSettingsRow(
-                    title = stringResource(R.string.grid_panel_icon),
-                    subtitle = stringResource(R.string.grid_panel_icon_hint),
-                    leading = {
-                        PanelDockGlyph(
-                            icon = PanelDockCatalog.iconFor(current),
-                            size = RowIconSize,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        },
+    ) {
+        list(state = rememberLazyListState()) {
+            lazy {
+                item {
+                    LunoGroup(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
+                        LunoInputRow(
+                            label = stringResource(R.string.action_panel_name_hint),
+                            value = current.name,
+                            onValueChange = { name -> update { it.copy(name = name) } },
+                            shape = containerShape(ContainerRadius),
                         )
-                    },
-                    shape = segmentedShape(0, 1),
-                    onClick = { showIconPicker = true },
-                )
+                    }
+                }
+                item {
+                    LunoGroup {
+                        LunoSettingsRow(
+                            title = stringResource(R.string.grid_panel_icon),
+                            subtitle = stringResource(R.string.grid_panel_icon_hint),
+                            leading = {
+                                PanelDockGlyph(
+                                    icon = PanelDockCatalog.iconFor(current),
+                                    size = RowIconSize,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            shape = segmentedShape(0, 1),
+                            onClick = { showIconPicker = true },
+                        )
+                    }
+                }
+                item {
+                    LunoGroup {
+                        val ownAppearance = current.appearance
+                        val appearanceRows = if (ownAppearance == null) 1 else 6
+                        PanelAppearanceControls(
+                            appearance = ownAppearance,
+                            global = globalAppearance,
+                            landscape = isLandscape(),
+                            shapeAt = { index -> segmentedShape(index, appearanceRows) },
+                            onFollowGlobalChange = { follow ->
+                                update { panel ->
+                                    panel.copy(
+                                        appearance = if (follow) null else globalAppearance,
+                                    )
+                                }
+                            },
+                            onCommit = { next -> update { it.copy(appearance = next) } },
+                        )
+                    }
+                }
             }
-        }
-        item {
-            LunoGroup {
-                val ownAppearance = current.appearance
-                val appearanceRows = if (ownAppearance == null) 1 else 6
-                PanelAppearanceControls(
-                    appearance = ownAppearance,
-                    global = globalAppearance,
-                    landscape = isLandscape(),
-                    shapeAt = { index -> segmentedShape(index, appearanceRows) },
-                    onFollowGlobalChange = { follow ->
-                        update { panel ->
-                            panel.copy(
-                                appearance = if (follow) null else globalAppearance,
-                            )
-                        }
-                    },
-                    onCommit = { next -> update { it.copy(appearance = next) } },
-                )
-            }
-        }
-
         }
     }
-}
 }

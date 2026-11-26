@@ -12,12 +12,9 @@ android {
     }
 }
 
-/**
- * 应用目录与匹配：已安装应用清单、模糊匹配、抽屉分区、应用排序。
- *
- * 独立成模块（不复用 `:capability:launch`）：搜索/选择页/网格面板/快速启动都读同一份
- * 应用目录，且匹配逻辑（AppSearch）是纯算法，不应藏在启动能力里。
- */
+// 应用目录与匹配：已安装应用清单、模糊匹配、抽屉分区、应用排序。
+// 独立成模块（不复用 `:capability:launch`）：搜索/选择页/网格面板/快速启动都读同一份
+// 应用目录，且匹配逻辑（AppSearch）是纯算法，不应藏在启动能力里。
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:domain"))

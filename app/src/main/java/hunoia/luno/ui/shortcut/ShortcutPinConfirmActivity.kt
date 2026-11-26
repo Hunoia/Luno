@@ -20,28 +20,30 @@ import kotlinx.coroutines.withContext
  * 的同一落库形态；入口随后经 `app.launchShortcut`（startShortcut 合规通道）启动。
  */
 class ShortcutPinConfirmActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val request = intent?.getParcelableExtra(
-            LauncherApps.EXTRA_PIN_ITEM_REQUEST,
-            LauncherApps.PinItemRequest::class.java,
-        )
+        val request =
+            intent?.getParcelableExtra(
+                LauncherApps.EXTRA_PIN_ITEM_REQUEST,
+                LauncherApps.PinItemRequest::class.java,
+            )
         if (request == null) {
             finish()
             return
         }
         lifecycleScope.launch {
-            val label = withContext(Dispatchers.IO) {
-                runCatching { DynamicShortcutCenter.importPinRequest(applicationContext, request) }
-                    .getOrElse { null }
-            }
+            val label =
+                withContext(Dispatchers.IO) {
+                    runCatching { DynamicShortcutCenter.importPinRequest(applicationContext, request) }
+                        .getOrElse { null }
+                }
             if (label != null) {
-                Toast.makeText(
-                    applicationContext,
-                    getString(R.string.dynamic_shortcuts_pin_imported, label),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                Toast
+                    .makeText(
+                        applicationContext,
+                        getString(R.string.dynamic_shortcuts_pin_imported, label),
+                        Toast.LENGTH_SHORT,
+                    ).show()
             }
             finish()
         }

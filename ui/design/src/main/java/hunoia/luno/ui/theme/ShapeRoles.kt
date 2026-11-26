@@ -46,12 +46,11 @@ internal class ContainerShape(
         density: Density,
     ): Outline = delegate.createOutline(size, layoutDirection, density)
 
-    override fun equals(other: Any?): Boolean =
-        other is ContainerShape &&
-            other.topStart == topStart &&
-            other.topEnd == topEnd &&
-            other.bottomStart == bottomStart &&
-            other.bottomEnd == bottomEnd
+    override fun equals(other: Any?): Boolean = other is ContainerShape &&
+        other.topStart == topStart &&
+        other.topEnd == topEnd &&
+        other.bottomStart == bottomStart &&
+        other.bottomEnd == bottomEnd
 
     override fun hashCode(): Int {
         var result = topStart.hashCode()
@@ -61,9 +60,8 @@ internal class ContainerShape(
         return result
     }
 
-    override fun toString(): String =
-        "ContainerShape(topStart=$topStart, topEnd=$topEnd, " +
-            "bottomStart=$bottomStart, bottomEnd=$bottomEnd)"
+    override fun toString(): String = "ContainerShape(topStart=$topStart, topEnd=$topEnd, " +
+        "bottomStart=$bottomStart, bottomEnd=$bottomEnd)"
 }
 
 /** 四角同档位的容器形状（等价于 `containerShape(r, r, r, r)`），供 `RoundedCornerShape(dp)` 的迁移使用。 */

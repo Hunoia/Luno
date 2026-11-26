@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -355,6 +355,7 @@ fun PanelDockGlyph(
             modifier = modifier.size(size),
             tint = tint,
         )
+
         is PanelDockIcon.Glyph -> Box(
             modifier = modifier.size(size),
             contentAlignment = Alignment.Center,

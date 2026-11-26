@@ -5,8 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import coil3.asImage
 import coil3.ImageLoader
+import coil3.asImage
 import coil3.decode.DataSource
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
@@ -28,11 +28,11 @@ class AppIconFetcher(
     private val targetPx: Int,
     private val userId: Int = 0,
 ) : Fetcher {
-
     override suspend fun fetch(): FetchResult? {
-        val source = runCatching {
-            AppIcons.drawable(context, packageName, userId = userId)
-        }.getOrNull() ?: return null
+        val source =
+            runCatching {
+                AppIcons.drawable(context, packageName, userId = userId)
+            }.getOrNull() ?: return null
 
         return runCatching {
             val intrinsic = maxOf(source.intrinsicWidth, source.intrinsicHeight)
@@ -61,6 +61,9 @@ class AppIconFetcher(
 }
 
 class AppIconFetcherFactory : Fetcher.Factory<AppIconModel> {
-    override fun create(data: AppIconModel, options: Options, imageLoader: ImageLoader): Fetcher =
-        AppIconFetcher(options.context, data.packageName, data.sizePx, data.userId)
+    override fun create(
+        data: AppIconModel,
+        options: Options,
+        imageLoader: ImageLoader,
+    ): Fetcher = AppIconFetcher(options.context, data.packageName, data.sizePx, data.userId)
 }

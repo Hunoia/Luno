@@ -13,36 +13,35 @@ import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
 import android.os.UserHandle
-import hunoia.luno.core.LunoLog as Log
 import android.view.WindowManager
+import hunoia.luno.bridge.system.AppIcons
+import hunoia.luno.bridge.system.buildViewIntent
+import hunoia.luno.bridge.system.hasViewActivity
+import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
+import hunoia.luno.bridge.system.shellQuote
+import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.bridge.ui.systemBarsSafeArea
+import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.capability.launch.R
 import hunoia.luno.config.model.MiniFreeformPosition
 import hunoia.luno.config.model.MiniFreeformSettings
 import hunoia.luno.config.model.MiniWindowSettings
+import hunoia.luno.config.model.OpenAppOrUrlData
 import hunoia.luno.config.model.WindowBounds
 import hunoia.luno.config.model.resolveTopLeft
-import hunoia.luno.config.model.OpenAppOrUrlData
-import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.bridge.ui.systemBarsSafeArea
-import hunoia.luno.bridge.ui.windowManager
-import hunoia.luno.bridge.system.buildViewIntent
-import hunoia.luno.bridge.system.hasViewActivity
-import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
-import hunoia.luno.bridge.system.AppIcons
-import hunoia.luno.bridge.system.shellQuote
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.shizuku.ShizukuManager
-import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import kotlin.math.roundToInt
-import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog as Log
 
 object Launcher {
-
     /**
      * 小窗缩放系数的异步采样：不能挡在启动返回路径上，且要等 MIUI freeform 装饰/合成
      * 层真正生效（约 600–700ms）后 `dumpsys` 才能看到带放大的 transform。
@@ -70,8 +69,9 @@ object Launcher {
     ): Boolean {
         val tLaunch = SystemClock.uptimeMillis()
         // 横屏：应用启动一律小窗（点按/长按/配置动作都改小窗启动）；竖屏按原参数。
-        val effectiveMini = miniWindow || context.resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val effectiveMini =
+            miniWindow || context.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE
         if (effectiveMini) {
             Log.i(LOG_TAG, "miniWindow launch begin pkg=$packageName user=$userId t=$tLaunch")
         }
@@ -79,80 +79,91 @@ object Launcher {
             // 整个启动体放到 IO：hasClone / resolveActivity / startActivity 都是阻塞 binder，
             // 占住手势收尾与面板收口的主线程，会在系统忙时拖慢「触发→打开」的感知。
             var suppressSwap = false
-            val launched = withContext(Dispatchers.IO) {
-                // 优先复用已有 task：目标在最近任务里时，用 startActivityFromRecents 带小窗参数
-                // 提到前台，而不是重新走一次 Activity 启动。实测能让 2.5s / 5.0s 的
-                // 「快照启动窗卡在 OPEN 转场直到超时」变成 60–170ms。
-                // 放在 hasClone / 分身分支之前，保证微信这类装了分身的应用也能命中。
-                if (effectiveMini && miniReuseEnabled()) {
-                    when (tryReuseTaskInMiniWindow(
-                        context = context,
-                        packageName = packageName,
-                        userId = userId,
-                        miniWindowSettings = miniWindowSettings,
-                        anchor = anchor,
-                        tLaunch = tLaunch,
-                        swapExisting = swapExisting,
-                    )) {
-                        MiniReuseResult.Reused -> return@withContext true
-                        MiniReuseResult.Toggled, MiniReuseResult.Switched -> {
-                            suppressSwap = true
-                            return@withContext true
-                        }
-                        MiniReuseResult.NotHandled -> Unit
-                    }
-                }
-                if (userId != 0 && userId != Process.myUserHandle().hashCode()) {
-                    return@withContext launchCloneApp(
-                        context = context,
-                        packageName = packageName,
-                        className = className,
-                        miniWindow = effectiveMini,
-                        miniWindowSettings = miniWindowSettings,
-                        intentAction = intentAction,
-                        data = data,
-                        extras = extras,
-                        userId = userId,
-                        anchor = anchor,
-                    )
-                }
-                // 目标应用有分身时，普通 startActivity 会被 MIUI XSpace 拦成「主应用/分身」二选一；
-                // 用 shell 身份显式指定 userId=0 启动，和分身的显式 user 路径保持一致。
-                if (AppIcons.hasClone(context, packageName) && ShizukuManager.currentStatus().isReady) {
-                    buildLaunchIntent(context, packageName, className, intentAction, data, extras)?.let { intent ->
-                        val options = if (effectiveMini) {
-                            MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
-                        } else {
-                            null
-                        }
-                        if (ShizukuManager.startActivityAsUser(intent, 0, options)) {
-                            if (effectiveMini) {
-                                Log.i(
-                                    LOG_TAG,
-                                    "miniWindow shizuku launched elapsedMs=${SystemClock.uptimeMillis() - tLaunch} pkg=$packageName",
-                                )
+            val launched =
+                withContext(Dispatchers.IO) {
+                    // 优先复用已有 task：目标在最近任务里时，用 startActivityFromRecents 带小窗参数
+                    // 提到前台，而不是重新走一次 Activity 启动。实测能让 2.5s / 5.0s 的
+                    // 「快照启动窗卡在 OPEN 转场直到超时」变成 60–170ms。
+                    // 放在 hasClone / 分身分支之前，保证微信这类装了分身的应用也能命中。
+                    if (effectiveMini && miniReuseEnabled()) {
+                        when (
+                            tryReuseTaskInMiniWindow(
+                                context = context,
+                                packageName = packageName,
+                                userId = userId,
+                                miniWindowSettings = miniWindowSettings,
+                                anchor = anchor,
+                                tLaunch = tLaunch,
+                                swapExisting = swapExisting,
+                            )
+                        ) {
+                            MiniReuseResult.Reused -> {
+                                return@withContext true
                             }
-                            return@withContext true
+
+                            MiniReuseResult.Toggled, MiniReuseResult.Switched -> {
+                                suppressSwap = true
+                                return@withContext true
+                            }
+
+                            MiniReuseResult.NotHandled -> {
+                                Unit
+                            }
                         }
                     }
-                }
-                val pm = context.packageManager
-                val intent = buildLaunchIntent(context, packageName, className, intentAction, data, extras)
-                    ?: run {
-                        // 无桌面入口的系统包（或没有 launcher intent 的包）：打开应用详情，
-                        // 而不是静默失败。包本身不存在时仍返回 false。
-                        if (runCatching { pm.getApplicationInfo(packageName, 0) }.getOrNull() == null) {
-                            return@withContext false
-                        }
-                        return@withContext openAppDetails(context, packageName)
+                    if (userId != 0 && userId != Process.myUserHandle().hashCode()) {
+                        return@withContext launchCloneApp(
+                            context = context,
+                            packageName = packageName,
+                            className = className,
+                            miniWindow = effectiveMini,
+                            miniWindowSettings = miniWindowSettings,
+                            intentAction = intentAction,
+                            data = data,
+                            extras = extras,
+                            userId = userId,
+                            anchor = anchor,
+                        )
                     }
-                if (effectiveMini) {
-                    MiniWindow.startActivity(context, intent, miniWindowSettings, anchor)
-                } else {
-                    context.startActivity(intent)
-                    true
+                    // 目标应用有分身时，普通 startActivity 会被 MIUI XSpace 拦成「主应用/分身」二选一；
+                    // 用 shell 身份显式指定 userId=0 启动，和分身的显式 user 路径保持一致。
+                    if (AppIcons.hasClone(context, packageName) && ShizukuManager.currentStatus().isReady) {
+                        buildLaunchIntent(context, packageName, className, intentAction, data, extras)?.let { intent ->
+                            val options =
+                                if (effectiveMini) {
+                                    MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
+                                } else {
+                                    null
+                                }
+                            if (ShizukuManager.startActivityAsUser(intent, 0, options)) {
+                                if (effectiveMini) {
+                                    Log.i(
+                                        LOG_TAG,
+                                        "miniWindow shizuku launched elapsedMs=${SystemClock.uptimeMillis() - tLaunch} pkg=$packageName",
+                                    )
+                                }
+                                return@withContext true
+                            }
+                        }
+                    }
+                    val pm = context.packageManager
+                    val intent =
+                        buildLaunchIntent(context, packageName, className, intentAction, data, extras)
+                            ?: run {
+                                // 无桌面入口的系统包（或没有 launcher intent 的包）：打开应用详情，
+                                // 而不是静默失败。包本身不存在时仍返回 false。
+                                if (runCatching { pm.getApplicationInfo(packageName, 0) }.getOrNull() == null) {
+                                    return@withContext false
+                                }
+                                return@withContext openAppDetails(context, packageName)
+                            }
+                    if (effectiveMini) {
+                        MiniWindow.startActivity(context, intent, miniWindowSettings, anchor)
+                    } else {
+                        context.startActivity(intent)
+                        true
+                    }
                 }
-            }
             if (launched && effectiveMini) {
                 scheduleScaleLearn(context, packageName)
                 // 「小窗打开应用」不动已有小窗；「小窗当前应用」才按互换开关把
@@ -172,9 +183,13 @@ object Launcher {
     }
 
     /** 小窗启动成功后异步学习合成缩放系数；转屏后第一次仍用旧缓存/常量。 */
-    private fun scheduleScaleLearn(context: Context, packageName: String) {
-        val landscape = context.resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    private fun scheduleScaleLearn(
+        context: Context,
+        packageName: String,
+    ) {
+        val landscape =
+            context.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE
         learnScope.launch {
             delay(700)
             FreeformScale.learn(landscape, packageName)
@@ -188,20 +203,25 @@ object Launcher {
      * 避免把刚打开的小窗也一起恢复。旧小窗的 taskId 会被保留（见
      * [restoreTaskToFullscreen]），所以回到全屏后页面状态不丢。
      */
-    private fun scheduleSwapExistingWindows(context: Context, packageName: String) {
+    private fun scheduleSwapExistingWindows(
+        context: Context,
+        packageName: String,
+    ) {
         learnScope.launch {
             delay(450)
             if (!ShizukuManager.currentStatus().isReady) return@launch
-            val tasks = parseStackTasks(
-                ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
-            )
-            val existing = tasks.filter {
-                it.isFreeform && it.visible &&
-                    it.packageName != packageName &&
-                    it.packageName != context.packageName &&
-                    // 迷你小窗归「迷你小窗」那组设置管，普通小窗互换不去动它。
-                    !ShizukuManager.isMiniFreeFormTask(it.taskId)
-            }
+            val tasks =
+                parseStackTasks(
+                    ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
+                )
+            val existing =
+                tasks.filter {
+                    it.isFreeform && it.visible &&
+                        it.packageName != packageName &&
+                        it.packageName != context.packageName &&
+                        // 迷你小窗归「迷你小窗」那组设置管，普通小窗互换不去动它。
+                        !ShizukuManager.isMiniFreeFormTask(it.taskId)
+                }
             for (task in existing) {
                 Log.i(
                     LOG_TAG,
@@ -234,13 +254,14 @@ object Launcher {
                 return@withContext false
             }
             val list = ShizukuManager.executeShell("am stack list", maxChars = 200_000)
-            val plan = chooseMiniWindowTarget(
-                tasks = parseStackTasks(list.stdout),
-                packageName = packageName,
-                userId = userId,
-                autoSwap = miniFreeform.autoSwap,
-                selfPackage = context.packageName,
-            )
+            val plan =
+                chooseMiniWindowTarget(
+                    tasks = parseStackTasks(list.stdout),
+                    packageName = packageName,
+                    userId = userId,
+                    autoSwap = miniFreeform.autoSwap,
+                    selfPackage = context.packageName,
+                )
             if (plan == null) {
                 Log.i(LOG_TAG, "miniFreeform no-task pkg=$packageName user=$userId")
                 return@withContext false
@@ -305,32 +326,35 @@ object Launcher {
         autoSwap: Boolean,
         selfPackage: String,
     ): MiniWindowPlan? {
-        val current = tasks.firstOrNull {
-            it.packageName == packageName && (userId == 0 || it.userId == userId) && it.visible
-        } ?: tasks.firstOrNull {
-            it.packageName == packageName && (userId == 0 || it.userId == userId)
-        }
-        val fullscreenBehind = if (autoSwap && current?.isFreeform == true) {
+        val current =
             tasks.firstOrNull {
-                it.visible && !it.isFreeform &&
-                    it.activityType != "home" &&
-                    it.packageName != packageName &&
-                    it.packageName != selfPackage
+                it.packageName == packageName && (userId == 0 || it.userId == userId) && it.visible
+            } ?: tasks.firstOrNull {
+                it.packageName == packageName && (userId == 0 || it.userId == userId)
             }
-        } else {
-            null
-        }
-        val target = fullscreenBehind ?: current ?: return null
-        val swap = if (autoSwap) {
-            current?.takeIf { it.isFreeform && it.visible && it.taskId != target.taskId }
-                ?: tasks.firstOrNull {
-                    it.isFreeform && it.visible &&
-                        it.taskId != target.taskId &&
-                        it.packageName != target.packageName
+        val fullscreenBehind =
+            if (autoSwap && current?.isFreeform == true) {
+                tasks.firstOrNull {
+                    it.visible && !it.isFreeform &&
+                        it.activityType != "home" &&
+                        it.packageName != packageName &&
+                        it.packageName != selfPackage
                 }
-        } else {
-            null
-        }
+            } else {
+                null
+            }
+        val target = fullscreenBehind ?: current ?: return null
+        val swap =
+            if (autoSwap) {
+                current?.takeIf { it.isFreeform && it.visible && it.taskId != target.taskId }
+                    ?: tasks.firstOrNull {
+                        it.isFreeform && it.visible &&
+                            it.taskId != target.taskId &&
+                            it.packageName != target.packageName
+                    }
+            } else {
+                null
+            }
         return MiniWindowPlan(target = target, swap = swap, swapped = fullscreenBehind != null)
     }
 
@@ -339,8 +363,14 @@ object Launcher {
         position: MiniFreeformPosition,
         anchor: Pair<Int, Int>?,
     ): Int = when (position) {
-        MiniFreeformPosition.LEFT -> 1
-        MiniFreeformPosition.RIGHT -> 2
+        MiniFreeformPosition.LEFT -> {
+            1
+        }
+
+        MiniFreeformPosition.RIGHT -> {
+            2
+        }
+
         MiniFreeformPosition.AUTO -> {
             val screenWidth = MiniWindowGeometry.realScreenSize(context).x
             if (anchor != null && screenWidth > 0 && anchor.first < screenWidth / 2) 1 else 2
@@ -355,30 +385,37 @@ object Launcher {
      * 任务已被系统回收时退回按包名重新启动。只做尽力而为 —— MIUI 对已经在栈里的
      * task 可能忽略全屏档，此时记为失败日志，不影响后续迷你派发。
      */
-    private suspend fun restoreTaskToFullscreen(context: Context, task: StackTask) {
+    private suspend fun restoreTaskToFullscreen(
+        context: Context,
+        task: StackTask,
+    ) {
         val options = MiniWindowGeometry.fullscreenOptionsBundle()
         val restored = ShizukuManager.startActivityFromRecents(task.taskId, options)
-        val dispatched = if (restored) {
-            true
-        } else {
-            val intent = runCatching {
-                context.packageManager.getLaunchIntentForPackage(task.packageName)
-            }.getOrNull()
-            if (intent == null) {
-                Log.w(LOG_TAG, "restore-fullscreen no-launch-intent pkg=${task.packageName}")
-                return
+        val dispatched =
+            if (restored) {
+                true
+            } else {
+                val intent =
+                    runCatching {
+                        context.packageManager.getLaunchIntentForPackage(task.packageName)
+                    }.getOrNull()
+                if (intent == null) {
+                    Log.w(LOG_TAG, "restore-fullscreen no-launch-intent pkg=${task.packageName}")
+                    return
+                }
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ShizukuManager.startActivityAsUser(intent, task.userId, options)
             }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            ShizukuManager.startActivityAsUser(intent, task.userId, options)
-        }
         delay(450)
-        val afterTasks = parseStackTasks(
-            ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
-        )
-        val after = afterTasks.firstOrNull { it.taskId == task.taskId }
-            ?: afterTasks.firstOrNull {
-                it.packageName == task.packageName && it.userId == task.userId
-            }
+        val afterTasks =
+            parseStackTasks(
+                ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
+            )
+        val after =
+            afterTasks.firstOrNull { it.taskId == task.taskId }
+                ?: afterTasks.firstOrNull {
+                    it.packageName == task.packageName && it.userId == task.userId
+                }
         Log.i(
             LOG_TAG,
             "restore-fullscreen pkg=${task.packageName} task=${task.taskId} " +
@@ -425,14 +462,15 @@ object Launcher {
             val pkg = match.groupValues[2]
             if (pkg == "unknown") continue
             val taskId = match.groupValues[1].toIntOrNull() ?: continue
-            tasks += StackTask(
-                taskId = taskId,
-                packageName = pkg,
-                userId = match.groupValues[3].toIntOrNull() ?: 0,
-                windowingMode = mode,
-                visible = line.contains("visible=true"),
-                activityType = activityType,
-            )
+            tasks +=
+                StackTask(
+                    taskId = taskId,
+                    packageName = pkg,
+                    userId = match.groupValues[3].toIntOrNull() ?: 0,
+                    windowingMode = mode,
+                    visible = line.contains("visible=true"),
+                    activityType = activityType,
+                )
         }
         return tasks
     }
@@ -468,11 +506,12 @@ object Launcher {
     private fun miniReuseVisibleTaskEnabled(): Boolean = reuseFlag("debug.luno.mini_reuse_visible")
 
     private fun reuseFlag(key: String): Boolean {
-        val value = runCatching {
-            val clazz = Class.forName("android.os.SystemProperties")
-            val get = clazz.getMethod("get", String::class.java)
-            get.invoke(null, key) as? String
-        }.getOrNull().orEmpty().trim().lowercase(Locale.ROOT)
+        val value =
+            runCatching {
+                val clazz = Class.forName("android.os.SystemProperties")
+                val get = clazz.getMethod("get", String::class.java)
+                get.invoke(null, key) as? String
+            }.getOrNull().orEmpty().trim().lowercase(Locale.ROOT)
         return value != "off"
     }
 
@@ -514,9 +553,10 @@ object Launcher {
         val tLookup = SystemClock.uptimeMillis()
         val list = ShizukuManager.executeShell("am stack list", maxChars = 200_000)
         val tasks = parseStackTasks(list.stdout)
-        val current = tasks.firstOrNull {
-            it.packageName == packageName && (userId == 0 || it.userId == userId)
-        }
+        val current =
+            tasks.firstOrNull {
+                it.packageName == packageName && (userId == 0 || it.userId == userId)
+            }
         val lookupMs = SystemClock.uptimeMillis() - tLookup
         if (current == null) {
             Log.i(
@@ -526,13 +566,14 @@ object Launcher {
             )
             return MiniReuseResult.NotHandled
         }
-        val plan = chooseMiniWindowTarget(
-            tasks = tasks,
-            packageName = packageName,
-            userId = userId,
-            autoSwap = swapExisting,
-            selfPackage = context.packageName,
-        ) ?: return MiniReuseResult.NotHandled
+        val plan =
+            chooseMiniWindowTarget(
+                tasks = tasks,
+                packageName = packageName,
+                userId = userId,
+                autoSwap = swapExisting,
+                selfPackage = context.packageName,
+            ) ?: return MiniReuseResult.NotHandled
         val target = plan.target
         // 切换（镜像迷你小窗）：当前是小窗 + 开启互换 + 后面有可见全屏应用 →
         // 打开那个全屏应用的小窗（复用其 task），并把当前小窗恢复全屏。
@@ -612,18 +653,19 @@ object Launcher {
         extras: Map<String, String>,
     ): Intent? {
         val pm = context.packageManager
-        val intent = resolveLaunchIntent(pm, packageName, className, intentAction, data, extras)
-            ?: pm.getLaunchIntentForPackage(packageName)?.also { fallback ->
-                // 兜底保持系统启动 Intent：自定义 action/data 命不中时不塞进去，
-                // 否则本来能启动的应用也会失败；extras 不改变解析结果，保留。
-                extras.forEach { (key, value) -> fallback.putExtra(key, value) }
-            }
-            // 无桌面入口但有界面的系统应用：className 空且无 launcher intent 时，
-            // 解析 MAIN / 首个 exported Activity 直达界面（否则落 openAppDetails 详情页）。
-            ?: resolveNoEntryActivityIntent(pm, packageName)?.also { fallback ->
-                extras.forEach { (key, value) -> fallback.putExtra(key, value) }
-            }
-            ?: return null
+        val intent =
+            resolveLaunchIntent(pm, packageName, className, intentAction, data, extras)
+                ?: pm.getLaunchIntentForPackage(packageName)?.also { fallback ->
+                    // 兜底保持系统启动 Intent：自定义 action/data 命不中时不塞进去，
+                    // 否则本来能启动的应用也会失败；extras 不改变解析结果，保留。
+                    extras.forEach { (key, value) -> fallback.putExtra(key, value) }
+                }
+                // 无桌面入口但有界面的系统应用：className 空且无 launcher intent 时，
+                // 解析 MAIN / 首个 exported Activity 直达界面（否则落 openAppDetails 详情页）。
+                ?: resolveNoEntryActivityIntent(pm, packageName)?.also { fallback ->
+                    extras.forEach { (key, value) -> fallback.putExtra(key, value) }
+                }
+                ?: return null
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return intent
     }
@@ -637,9 +679,10 @@ object Launcher {
         pm: android.content.pm.PackageManager,
         packageName: String,
     ): Intent? {
-        val info: android.content.pm.PackageInfo? = runCatching {
-            pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_ACTIVITIES)
-        }.getOrNull()
+        val info: android.content.pm.PackageInfo? =
+            runCatching {
+                pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_ACTIVITIES)
+            }.getOrNull()
         val activity = info?.activities?.firstOrNull { it.exported } ?: return null
         return Intent().setComponent(ComponentName(packageName, activity.name))
     }
@@ -660,6 +703,7 @@ object Launcher {
     ): Intent? {
         val action = intentAction.trim()
         val uri = data.trim()
+
         fun base() = Intent().apply {
             if (action.isNotEmpty()) setAction(action)
             if (uri.isNotEmpty()) setData(Uri.parse(uri))
@@ -698,11 +742,12 @@ object Launcher {
         if (ShizukuManager.currentStatus().isReady) {
             val intent = buildLaunchIntent(context, packageName, className, intentAction, data, extras)
             if (intent != null) {
-                val options = if (miniWindow) {
-                    MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
-                } else {
-                    null
-                }
+                val options =
+                    if (miniWindow) {
+                        MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
+                    } else {
+                        null
+                    }
                 // 首选 binder：options 和 userId 同一次调用生效，小窗不会先按系统尺寸显示。
                 if (ShizukuManager.startActivityAsUser(intent, userId, options)) return true
             }
@@ -746,22 +791,23 @@ object Launcher {
         userId: Int,
         anchor: Pair<Int, Int>?,
     ): Boolean {
-        val cmd = buildString {
-            append("am start --user ").append(userId)
-            if (intentAction.isNotBlank()) append(" -a ").append(shellQuote(intentAction))
-            if (data.isNotBlank()) append(" -d ").append(shellQuote(data))
-            if (className.isNotBlank()) {
-                append(" -n ").append(shellQuote("$packageName/$className"))
-            } else {
-                append(" -a ").append(shellQuote(Intent.ACTION_MAIN))
-                append(" -c ").append(shellQuote(Intent.CATEGORY_LAUNCHER))
-                append(" -p ").append(shellQuote(packageName))
+        val cmd =
+            buildString {
+                append("am start --user ").append(userId)
+                if (intentAction.isNotBlank()) append(" -a ").append(shellQuote(intentAction))
+                if (data.isNotBlank()) append(" -d ").append(shellQuote(data))
+                if (className.isNotBlank()) {
+                    append(" -n ").append(shellQuote("$packageName/$className"))
+                } else {
+                    append(" -a ").append(shellQuote(Intent.ACTION_MAIN))
+                    append(" -c ").append(shellQuote(Intent.CATEGORY_LAUNCHER))
+                    append(" -p ").append(shellQuote(packageName))
+                }
+                if (miniWindow) append(" --windowingMode 5")
+                for ((key, value) in extras) {
+                    append(" --es ").append(shellQuote(key)).append(' ').append(shellQuote(value))
+                }
             }
-            if (miniWindow) append(" --windowingMode 5")
-            for ((key, value) in extras) {
-                append(" --es ").append(shellQuote(key)).append(' ').append(shellQuote(value))
-            }
-        }
         val result = ShizukuManager.executeShell(cmd, maxChars = 16_384)
         val output = result.stdout + result.stderr
         if (!result.isSuccess || output.contains("Error", ignoreCase = true)) {
@@ -792,10 +838,11 @@ object Launcher {
             taskId = parseTaskId(list.stdout, packageName, userId)
             if (taskId != null) break
         }
-        val id = taskId ?: run {
-            Log.i(LOG_TAG, "miniWindow bounds NOT FOUND polls=$polls t=${SystemClock.uptimeMillis() - t0}ms")
-            return
-        }
+        val id =
+            taskId ?: run {
+                Log.i(LOG_TAG, "miniWindow bounds NOT FOUND polls=$polls t=${SystemClock.uptimeMillis() - t0}ms")
+                return
+            }
         val bounds = MiniWindowGeometry.resolveBounds(context, settings, anchor)
         ShizukuManager.executeShell(
             "am task resize $id ${bounds.left} ${bounds.top} ${bounds.right} ${bounds.bottom}",
@@ -806,9 +853,17 @@ object Launcher {
         )
     }
 
-    private fun parseTaskId(output: String, packageName: String, userId: Int): Int? {
+    private fun parseTaskId(
+        output: String,
+        packageName: String,
+        userId: Int,
+    ): Int? {
         val regex = Regex("""taskId=(\d+): ${Regex.escape(packageName)}/\S+.*userId=$userId""")
-        return regex.find(output)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        return regex
+            .find(output)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
     }
 
     private fun launchCloneViaLauncherApps(
@@ -822,14 +877,17 @@ object Launcher {
     ): Boolean = try {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val user: UserHandle = AppIcons.userHandle(userId) ?: return false
-        val activity = launcherApps.getActivityList(packageName, user)
-            .firstOrNull { className.isBlank() || it.componentName.className == className }
-            ?: return false
-        val options = if (miniWindow) {
-            MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
-        } else {
-            null
-        }
+        val activity =
+            launcherApps
+                .getActivityList(packageName, user)
+                .firstOrNull { className.isBlank() || it.componentName.className == className }
+                ?: return false
+        val options =
+            if (miniWindow) {
+                MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
+            } else {
+                null
+            }
         launcherApps.startMainActivity(activity.componentName, user, null, options)
         true
     } catch (e: Exception) {
@@ -847,11 +905,16 @@ object Launcher {
      * `package_name` + `miui.intent.extra.USER_ID` 定位实例，所以这条链路只补 extra，
      * 仍按当前用户启动。非 MIUI（如工作资料）没有这套 extra，仍按目标用户启动。
      */
-    suspend fun openAppDetails(context: Context, packageName: String, userId: Int = 0): Boolean = try {
-        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.parse("package:$packageName")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+    suspend fun openAppDetails(
+        context: Context,
+        packageName: String,
+        userId: Int = 0,
+    ): Boolean = try {
+        val intent =
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         if (userId != 0 && userId != Process.myUserHandle().hashCode()) {
             if (!hasMiuiAppManager(context)) {
                 if (ShizukuManager.currentStatus().isReady &&
@@ -941,12 +1004,14 @@ object Launcher {
         userSerial: Long = -1L,
     ): Boolean = try {
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-        val user = if (userSerial < 0) {
-            Process.myUserHandle()
-        } else {
-            hunoia.luno.bridge.launcher.DynamicShortcuts.userForSerial(context, userSerial)
-                ?: return false
-        }
+        val user =
+            if (userSerial < 0) {
+                Process.myUserHandle()
+            } else {
+                hunoia.luno.bridge.launcher.DynamicShortcuts
+                    .userForSerial(context, userSerial)
+                    ?: return false
+            }
         launcherApps.startShortcut(
             packageName,
             shortcutId,
@@ -969,11 +1034,12 @@ object Launcher {
     ): Boolean {
         if (intentUris.isEmpty()) return false
         return try {
-            val intents = intentUris.map {
-                Intent.parseUri(it, Intent.URI_INTENT_SCHEME).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val intents =
+                intentUris.map {
+                    Intent.parseUri(it, Intent.URI_INTENT_SCHEME).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
                 }
-            }
             val resolved = intents.filter { context.packageManager.resolveActivity(it, 0) != null }
             if (resolved.isEmpty()) {
                 if (showFailureToast) {
@@ -998,9 +1064,10 @@ object Launcher {
         }
     }
 
-    fun launchUrl(context: Context, url: String): Boolean {
-        return launchUrl(context, OpenAppOrUrlData(type = OpenAppOrUrlData.TYPE_URL, url = url))
-    }
+    fun launchUrl(
+        context: Context,
+        url: String,
+    ): Boolean = launchUrl(context, OpenAppOrUrlData(type = OpenAppOrUrlData.TYPE_URL, url = url))
 
     fun launchUrl(
         context: Context,
@@ -1009,10 +1076,11 @@ object Launcher {
         anchor: Pair<Int, Int>? = null,
     ): Boolean {
         return try {
-            val normalizedUrl = buildOpenUrl(data) ?: run {
-                showToast(context.getString(hunoia.luno.core.bridge.R.string.invalid_url))
-                return false
-            }
+            val normalizedUrl =
+                buildOpenUrl(data) ?: run {
+                    showToast(context.getString(hunoia.luno.core.bridge.R.string.invalid_url))
+                    return false
+                }
             val intent = buildViewIntent(normalizedUrl)
             if (!context.packageManager.hasViewActivity(intent)) {
                 showToast(context.getString(hunoia.luno.core.bridge.R.string.launch_no_handler))
@@ -1067,51 +1135,67 @@ object Launcher {
     )
 
     /**
-     * 当前前台实例的 userId。分身与主应用同包名，只能从系统任务列表确认实例；
-     * 非分身包直接返回 0，避免每次 popup 都走 shell。
-     */
-    /**
      * 该包当前实例的 userId：优先可见任务，取不到再退回最近任务。
      * 有分身且 Shizuku 就绪时才会执行 shell 查询，否则直接 0（主用户）。
      */
-    suspend fun currentUserIdForPackage(context: Context, packageName: String): Int =
-        withContext(Dispatchers.IO) {
-            if (!AppIcons.hasClone(context, packageName)) return@withContext 0
-            if (!ShizukuManager.currentStatus().isReady) return@withContext 0
-            val output = runCatching {
+    suspend fun currentUserIdForPackage(
+        context: Context,
+        packageName: String,
+    ): Int = withContext(Dispatchers.IO) {
+        if (!AppIcons.hasClone(context, packageName)) return@withContext 0
+        if (!ShizukuManager.currentStatus().isReady) return@withContext 0
+        val output =
+            runCatching {
                 ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout
             }.getOrNull() ?: return@withContext 0
-            parseVisibleTaskUserId(output, packageName)
-                ?: parseRecentTaskUserId(output, packageName)
-                ?: 0
-        }
+        parseVisibleTaskUserId(output, packageName)
+            ?: parseRecentTaskUserId(output, packageName)
+            ?: 0
+    }
 
     /**
      * 从 `am stack list` 里取该包可见任务的 userId。任务按顶层优先输出，第一个命中的
      * 就是焦点实例；主应用与分身同包名时靠这条区分。
      */
-    internal fun parseVisibleTaskUserId(output: String, packageName: String): Int? {
-        val regex = Regex(
-            """taskId=\d+:\s+${Regex.escape(packageName)}/\S+.*?\buserId=(\d+)\s+visible=true\b""",
-        )
-        return regex.find(output)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    internal fun parseVisibleTaskUserId(
+        output: String,
+        packageName: String,
+    ): Int? {
+        val regex =
+            Regex(
+                """taskId=\d+:\s+${Regex.escape(packageName)}/\S+.*?\buserId=(\d+)\s+visible=true\b""",
+            )
+        return regex
+            .find(output)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
     }
 
     /**
      * 从 `am stack list` 里取该包最近使用任务的 userId（不要求 visible）。
      * 输出按最近优先，第一个命中就是最近一次使用的实例；背景里的分身任务同样能命中。
      */
-    internal fun parseRecentTaskUserId(output: String, packageName: String): Int? {
-        val regex = Regex(
-            """taskId=\d+:\s+${Regex.escape(packageName)}/\S+.*?\buserId=(\d+)\b""",
-        )
-        return regex.find(output)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    internal fun parseRecentTaskUserId(
+        output: String,
+        packageName: String,
+    ): Int? {
+        val regex =
+            Regex(
+                """taskId=\d+:\s+${Regex.escape(packageName)}/\S+.*?\buserId=(\d+)\b""",
+            )
+        return regex
+            .find(output)
+            ?.groupValues
+            ?.getOrNull(1)
+            ?.toIntOrNull()
     }
 
     /** `taskId=97417: com.tencent.mm/com.tencent.mm.ui.LauncherUI ... userId=0 ...` */
-    private val STACK_TASK_REGEX = Regex(
-        """taskId=(\d+): ([^/\s]+)/\S+.*\buserId=(\d+)""",
-    )
+    private val STACK_TASK_REGEX =
+        Regex(
+            """taskId=(\d+): ([^/\s]+)/\S+.*\buserId=(\d+)""",
+        )
 
     /** RootTask 的 configuration 行：`... mWindowingMode=freeform ...` */
     private val ROOT_WINDOWING_MODE_REGEX = Regex("""mWindowingMode=([\w-]+)""")
@@ -1120,9 +1204,7 @@ object Launcher {
     private val ROOT_ACTIVITY_TYPE_REGEX = Regex("""mActivityType=(\w+)""")
 }
 
-
 internal object MiniWindowGeometry {
-
     fun realScreenSize(context: Context): Point {
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val bounds = wm.maximumWindowMetrics.bounds
@@ -1142,7 +1224,12 @@ internal object MiniWindowGeometry {
         return FreeformScale.current(landscape)
     }
 
-    fun bounds(settings: WindowBounds, realSw: Int, realSh: Int, landscape: Boolean): Rect {
+    fun bounds(
+        settings: WindowBounds,
+        realSw: Int,
+        realSh: Int,
+        landscape: Boolean,
+    ): Rect {
         val (winW, winH) = windowSize(settings, realSw, realSh, landscape)
         val left = (realSw * settings.x.coerceIn(0f, 1f)).roundToInt()
         val top = (realSh * settings.y.coerceIn(0f, 1f)).roundToInt()
@@ -1184,26 +1271,28 @@ internal object MiniWindowGeometry {
         anchor: Pair<Int, Int>?,
     ): Rect {
         val size = realScreenSize(context)
-        val landscape = context.resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val landscape =
+            context.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val settings = miniWindowSettings.forOrientation(landscape)
         if (miniWindowSettings.followTrigger && anchor != null && size.x > 0 && size.y > 0) {
             val (winW, winH) = windowSize(settings, size.x, size.y, landscape)
             val (visibleW, visibleH) = visibleWindowSize(settings, size.x, size.y)
             val safe = context.windowManager().systemBarsSafeArea()
-            val offset = miniWindowSettings.placement(landscape).resolveTopLeft(
-                anchorX = anchor.first,
-                anchorY = anchor.second,
-                widthPx = visibleW,
-                heightPx = visibleH,
-                screenWidthPx = size.x,
-                screenHeightPx = size.y,
-                safeTopPx = safe.top,
-                safeBottomPx = safe.bottom,
-                density = context.resources.displayMetrics.density,
-                // 小窗以中心对准触发点（面板才是 1/4）。
-                verticalAnchorFraction = 0.5f,
-            )
+            val offset =
+                miniWindowSettings.placement(landscape).resolveTopLeft(
+                    anchorX = anchor.first,
+                    anchorY = anchor.second,
+                    widthPx = visibleW,
+                    heightPx = visibleH,
+                    screenWidthPx = size.x,
+                    screenHeightPx = size.y,
+                    safeTopPx = safe.top,
+                    safeBottomPx = safe.bottom,
+                    density = context.resources.displayMetrics.density,
+                    // 小窗以中心对准触发点（面板才是 1/4）。
+                    verticalAnchorFraction = 0.5f,
+                )
             val left = offset.x.roundToInt()
             val top = offset.y.roundToInt()
             return Rect(left, top, left + winW, top + winH)
@@ -1223,17 +1312,18 @@ internal object MiniWindowGeometry {
         anchor: Pair<Int, Int>? = null,
     ): Bundle {
         val launchBounds = resolveBounds(context, miniWindowSettings, anchor)
-        return ActivityOptions.makeBasic()
+        return ActivityOptions
+            .makeBasic()
             .apply { setLaunchBounds(launchBounds) }
             .toBundle()
             .apply { putInt(KEY_WINDOWING_MODE, WINDOWING_MODE_FREEFORM) }
     }
 
     /** 把已有 freeform 任务转回全屏用的启动参数（互换时恢复旧小窗）。 */
-    fun fullscreenOptionsBundle(): Bundle =
-        ActivityOptions.makeBasic()
-            .toBundle()
-            .apply { putInt(KEY_WINDOWING_MODE, WINDOWING_MODE_FULLSCREEN) }
+    fun fullscreenOptionsBundle(): Bundle = ActivityOptions
+        .makeBasic()
+        .toBundle()
+        .apply { putInt(KEY_WINDOWING_MODE, WINDOWING_MODE_FULLSCREEN) }
 
     private const val KEY_WINDOWING_MODE = "android.activity.windowingMode"
     private const val WINDOWING_MODE_FREEFORM = 5
@@ -1241,15 +1331,17 @@ internal object MiniWindowGeometry {
 
     private fun isMiui13Plus(): Boolean {
         val manufacturer = Build.MANUFACTURER.lowercase(Locale.ROOT)
-        val isXiaomi = manufacturer.contains("xiaomi") ||
-            manufacturer.contains("redmi") ||
-            manufacturer.contains("poco")
+        val isXiaomi =
+            manufacturer.contains("xiaomi") ||
+                manufacturer.contains("redmi") ||
+                manufacturer.contains("poco")
         if (!isXiaomi) return false
-        val code = systemProperty("ro.miui.ui.version.code")?.toIntOrNull()
-            ?: systemProperty("ro.miui.ui.version.name")
-                ?.filter { it.isDigit() }
-                ?.toIntOrNull()
-            ?: return false
+        val code =
+            systemProperty("ro.miui.ui.version.code")?.toIntOrNull()
+                ?: systemProperty("ro.miui.ui.version.name")
+                    ?.filter { it.isDigit() }
+                    ?.toIntOrNull()
+                ?: return false
         return code >= 13
     }
 
@@ -1261,7 +1353,6 @@ internal object MiniWindowGeometry {
 }
 
 private object MiniWindow {
-
     fun startActivity(
         context: Context,
         component: ComponentName,
@@ -1272,7 +1363,8 @@ private object MiniWindow {
         anchor: Pair<Int, Int>? = null,
     ): Boolean = startActivity(
         context = context,
-        intent = Intent().apply {
+        intent =
+        Intent().apply {
             setComponent(component)
             if (intentAction.isBlank()) {
                 setAction(Intent.ACTION_MAIN)
@@ -1293,28 +1385,25 @@ private object MiniWindow {
         intent: Intent,
         miniWindowSettings: MiniWindowSettings,
         anchor: Pair<Int, Int>? = null,
-    ): Boolean {
-        return try {
-            val t0 = SystemClock.uptimeMillis()
-            val activityOptions = MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
-            val tOptions = SystemClock.uptimeMillis()
-            context.startActivity(intent, activityOptions)
-            Log.i(
-                LOG_TAG,
-                "miniWindow startActivity done optionsMs=${tOptions - t0} t=${SystemClock.uptimeMillis()}",
-            )
+    ): Boolean = try {
+        val t0 = SystemClock.uptimeMillis()
+        val activityOptions = MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
+        val tOptions = SystemClock.uptimeMillis()
+        context.startActivity(intent, activityOptions)
+        Log.i(
+            LOG_TAG,
+            "miniWindow startActivity done optionsMs=${tOptions - t0} t=${SystemClock.uptimeMillis()}",
+        )
+        true
+    } catch (e: Exception) {
+        // 小窗启动失败：自动回退普通全屏启动，不弹失败 toast。
+        Log.w(LOG_TAG, "miniWindow startActivity failed, fallback normal", e)
+        try {
+            context.startActivity(intent)
             true
-        } catch (e: Exception) {
-            // 小窗启动失败：自动回退普通全屏启动，不弹失败 toast。
-            Log.w(LOG_TAG, "miniWindow startActivity failed, fallback normal", e)
-            try {
-                context.startActivity(intent)
-                true
-            } catch (e2: Exception) {
-                Log.e(LOG_TAG, "normal fallback launch failed", e2)
-                false
-            }
+        } catch (e2: Exception) {
+            Log.e(LOG_TAG, "normal fallback launch failed", e2)
+            false
         }
     }
 }
-

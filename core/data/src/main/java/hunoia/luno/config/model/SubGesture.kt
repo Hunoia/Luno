@@ -61,8 +61,9 @@ data class SubGesture(
         get() = ColorSpec(colorSource, colorThemeKey, color)
 
     val captureRadius: Int
-        get() = (effectiveLongSlideTriggerDistance + DensityProvider.dp2px(24f))
-            .coerceAtMost(DensityProvider.dp2px(220f))
+        get() =
+            (effectiveLongSlideTriggerDistance + DensityProvider.dp2px(24f))
+                .coerceAtMost(DensityProvider.dp2px(220f))
 
     fun slideActionFor(slot: Int): StoredAction? = slideActions.actionBy(slot)
 
@@ -70,25 +71,32 @@ data class SubGesture(
 
     fun longSlideActionFor(slot: Int): StoredAction? = longSlideActions.actionBy(slot)
 
-    fun longSlideHoldActionFor(slot: Int): StoredAction? =
-        longSlideHoldActions.actionBy(slot)
+    fun longSlideHoldActionFor(slot: Int): StoredAction? = longSlideHoldActions.actionBy(slot)
 
-    fun withSlideAction(slot: Int, action: StoredAction?): SubGesture =
-        copy(slideActions = slideActions.withAction(slot, action))
+    fun withSlideAction(
+        slot: Int,
+        action: StoredAction?,
+    ): SubGesture = copy(slideActions = slideActions.withAction(slot, action))
 
-    fun withSlideHoldAction(slot: Int, action: StoredAction?): SubGesture =
-        copy(slideHoldActions = slideHoldActions.withAction(slot, action))
+    fun withSlideHoldAction(
+        slot: Int,
+        action: StoredAction?,
+    ): SubGesture = copy(slideHoldActions = slideHoldActions.withAction(slot, action))
 
-    fun withLongSlideAction(slot: Int, action: StoredAction?): SubGesture =
-        copy(longSlideActions = longSlideActions.withAction(slot, action))
+    fun withLongSlideAction(
+        slot: Int,
+        action: StoredAction?,
+    ): SubGesture = copy(longSlideActions = longSlideActions.withAction(slot, action))
 
-    fun withLongSlideHoldAction(slot: Int, action: StoredAction?): SubGesture =
-        copy(longSlideHoldActions = longSlideHoldActions.withAction(slot, action))
+    fun withLongSlideHoldAction(
+        slot: Int,
+        action: StoredAction?,
+    ): SubGesture = copy(longSlideHoldActions = longSlideHoldActions.withAction(slot, action))
 }
 
 /** 子手势集合（SubGesture 的容器）。 */
 @Serializable
 @Keep
 data class SubGestureSettings(
-    val subGestures: List<SubGesture> = emptyList()
+    val subGestures: List<SubGesture> = emptyList(),
 )

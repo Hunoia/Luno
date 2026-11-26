@@ -42,9 +42,8 @@ object RecognitionLinks {
     /** 主机名（选择页标题用）；解析不到时退回整串。 */
     fun hostOf(url: String): String = LinkUrls.hostOf(url) ?: url
 
-    private suspend fun currentSettings(): RecognitionSettings =
-        runCatching { ConfigProvider.getActionSettings().recognition }
-            .getOrDefault(RecognitionSettings())
+    private suspend fun currentSettings(): RecognitionSettings = runCatching { ConfigProvider.getActionSettings().recognition }
+        .getOrDefault(RecognitionSettings())
 
     private fun linkItem(url: String) = RecognizedItem(
         ruleId = RecognitionDefaults.LinkRuleId,

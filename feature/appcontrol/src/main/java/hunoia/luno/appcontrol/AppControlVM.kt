@@ -3,9 +3,9 @@ package hunoia.luno.appcontrol
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hunoia.luno.appcontrol.R
-import hunoia.luno.domain.appcontrol.AppControlCenter
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.domain.appcontrol.AppControlCenter
 import hunoia.luno.launch.PackageControl
 import hunoia.luno.quickaccess.query.AppAvailability
 import hunoia.luno.quickaccess.query.AppCatalog
@@ -209,7 +209,9 @@ class AppControlVM : ViewModel() {
     fun toggleFreeze(app: ManagedApp) {
         when (app.availability) {
             AppAvailability.SUSPENDED -> toast(R.string.app_control_suspended_toast)
+
             AppAvailability.DISABLED -> runBatch(listOf(app.packageName), enable = true)
+
             AppAvailability.ENABLED -> {
                 if (app.protected) {
                     toast(R.string.app_control_protected_toast)

@@ -5,7 +5,6 @@ import org.junit.Test
 
 /** shortcut XML 的 targetClass 归一化：相对类名/短类名不能直接交给 ComponentName。 */
 class ShortcutQueryTest {
-
     @Test
     fun `relative class name gets package prefix`() {
         assertEquals(

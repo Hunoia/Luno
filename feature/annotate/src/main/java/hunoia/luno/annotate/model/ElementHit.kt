@@ -31,7 +31,9 @@ internal fun AnnotationElement.hitBody(
     textBounds: (TextElement) -> PxRect,
 ): Boolean {
     val rot = rotationRadOf()
-    val local = if (rot == 0f) at else {
+    val local = if (rot == 0f) {
+        at
+    } else {
         val box = hitBounds(this, fit, textBounds)
         rotateAround(at, box.center, -rot)
     }
@@ -80,9 +82,13 @@ private fun hitLocal(
     }
 
     is TextElement -> textBounds(el).contains(at)
+
     is NumberElement -> el.badgeBounds.contains(at)
+
     is MosaicElement -> trailOrRectHit(el.points, el.width, el.rect, at)
+
     is BlurElement -> trailOrRectHit(el.points, el.width, el.rect, at)
+
     is StickerElement -> el.rect.normalized().contains(at)
 }
 
@@ -90,7 +96,9 @@ private fun hitLocal(
 private fun trailOrRectHit(points: List<Pt>, width: Float, rect: PxRect?, at: Pt): Boolean {
     val nearTrail = when {
         points.isEmpty() -> false
+
         points.size == 1 -> pointNearSegment(at, points[0], points[0], width / 2f)
+
         else -> points.zipWithNext().any { (a, b) ->
             pointNearSegment(at, a, b, width / 2f)
         }

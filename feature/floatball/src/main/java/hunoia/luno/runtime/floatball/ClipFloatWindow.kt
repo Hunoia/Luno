@@ -1,14 +1,14 @@
 package hunoia.luno.runtime.floatball
 
-import android.annotation.SuppressLint
 import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -304,11 +304,9 @@ internal class ClipFloatWindow(
         else -> 0
     }
 
-    private fun normalizeX(x: Int, maxX: Int): Float =
-        if (maxX <= 0) 0f else (x.toFloat() / maxX).coerceIn(0f, 1f)
+    private fun normalizeX(x: Int, maxX: Int): Float = if (maxX <= 0) 0f else (x.toFloat() / maxX).coerceIn(0f, 1f)
 
-    private fun normalizeY(y: Int, maxY: Int): Float =
-        if (maxY <= 0) 0f else (y.toFloat() / maxY).coerceIn(0f, 1f)
+    private fun normalizeY(y: Int, maxY: Int): Float = if (maxY <= 0) 0f else (y.toFloat() / maxY).coerceIn(0f, 1f)
 
     private fun persistPlacement(x: Int, y: Int, maxX: Int, maxY: Int, peek: Int) {
         settings = settings.withPlacement(
@@ -346,7 +344,9 @@ internal class ClipFloatWindow(
             (placement.x * maxX).roundToInt().coerceIn(0, maxX)
         }
         val targetY = (placement.y * maxY).roundToInt().coerceIn(0, maxY)
-        if (animate) animatePosition(v, lp, targetX, targetY) else {
+        if (animate) {
+            animatePosition(v, lp, targetX, targetY)
+        } else {
             lp.x = targetX
             lp.y = targetY
             wm.safeUpdateViewLayout(v, lp)
@@ -513,10 +513,29 @@ internal class ClipFloatWindow(
         var x = resizeStartX
         var y = resizeStartY
         when (corner) {
-            CORNER_TL -> { w -= dx; h -= dy; x += dx; y += dy }
-            CORNER_TR -> { w += dx; h -= dy; y += dy }
-            CORNER_BL -> { w -= dx; h += dy; x += dx }
-            else -> { w += dx; h += dy }
+            CORNER_TL -> {
+                w -= dx
+                h -= dy
+                x += dx
+                y += dy
+            }
+
+            CORNER_TR -> {
+                w += dx
+                h -= dy
+                y += dy
+            }
+
+            CORNER_BL -> {
+                w -= dx
+                h += dy
+                x += dx
+            }
+
+            else -> {
+                w += dx
+                h += dy
+            }
         }
         w = w.coerceIn(minW, maxW)
         h = h.coerceIn(minH, maxH)
@@ -576,13 +595,11 @@ internal class ClipFloatWindow(
         wm.safeUpdateViewLayout(v, lp)
     }
 
-    private fun minSizePx(): Pair<Int, Int> =
-        dp2px(ClipFloatWidthRange.start) to dp2px(ClipFloatHeightRange.start)
+    private fun minSizePx(): Pair<Int, Int> = dp2px(ClipFloatWidthRange.start) to dp2px(ClipFloatHeightRange.start)
 
     private fun px2dp(px: Int): Float = px / density
 
-    private fun isLandscape(): Boolean =
-        context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    private fun isLandscape(): Boolean = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     // ---- 提起态与投递移动 ----
 

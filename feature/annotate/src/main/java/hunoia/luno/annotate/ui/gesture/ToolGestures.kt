@@ -35,7 +35,6 @@ import hunoia.luno.annotate.model.mosaicBrushWidth
 import hunoia.luno.annotate.model.orientedGeometry
 import hunoia.luno.annotate.model.rotateAround
 import hunoia.luno.annotate.model.rotationRadOf
-
 import hunoia.luno.annotate.model.scaleCropWindow
 import hunoia.luno.annotate.model.snapShapeEnd
 import hunoia.luno.annotate.model.strokeWidthInImagePx
@@ -203,7 +202,9 @@ private suspend fun AwaitPointerEventScope.handleSelectDown(
         // 本体优先：可视框内（角柄以外）都可以直接拖走。
         // 小标注的真实笔迹可能只有几 dp，靠它命中会退回「点不中」的老问题；
         // 48dp 可视框就是它的拖拽目标。
-        val localStart = if (selectedRot == 0f) startImage else {
+        val localStart = if (selectedRot == 0f) {
+            startImage
+        } else {
             rotateAround(startImage, box.center, -selectedRot)
         }
         selectedInsideBox = box.contains(localStart)
@@ -219,8 +220,10 @@ private suspend fun AwaitPointerEventScope.handleSelectDown(
     // 旋转柄在框外；角柄优先缩放/旋转，其余可视框区域直接移动。
     val movable = when {
         selectedHandle == null && selectedInsideBox -> selectedElement
+
         selectedHandle == null ->
             hitTopElement(document.state.elements, startImage, fit) { it.realHitBounds(fit) }
+
         else -> null
     }
     var moved = false
@@ -303,7 +306,9 @@ private suspend fun AwaitPointerEventScope.handleSelectDown(
                 gesture.draftSelection = rect
                 change.consume()
             }
-            val finalRect = if (completed) rect else {
+            val finalRect = if (completed) {
+                rect
+            } else {
                 PxRect.fromPoints(startImage, current).normalized()
             }
             document.setSelection(finalRect)
@@ -482,9 +487,12 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
         tool == ToolKind.HIGHLIGHT || tool == ToolKind.MOSAIC || tool == ToolKind.BLUR
     val brushRadiusPx = when (tool) {
         ToolKind.MOSAIC -> mosaicWidth / 2f * fit.scale
+
         ToolKind.BLUR -> blurWidth / 2f * fit.scale
+
         ToolKind.PEN, ToolKind.ERASER, ToolKind.HIGHLIGHT ->
             style.strokeWidth * density / 2f
+
         else -> 0f
     }
     if (brushTool) {
@@ -573,6 +581,7 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
             }
 
             is ShapeElement -> gesture.draft = d.copy(end = snapShapeEnd(d.start, p, d.kind))
+
             is MosaicElement -> {
                 // 与笔迹同一套距离抽稀；笔刷粗，1px 视图像素足够。
                 val dx = p.x - lastPt.x
@@ -617,6 +626,7 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
             }
 
         null -> Unit
+
         // 马赛克是涂抹笔刷：单击也落一个 dab，抬手快照轨迹。
         is MosaicElement -> document.add(
             finished.copy(
@@ -624,6 +634,7 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
                 points = gesture.draftPoints.toList(),
             ).sanitized(),
         )
+
         // 模糊同马赛克：单击也落一个 dab，抬手快照轨迹。
         is BlurElement -> document.add(
             finished.copy(
@@ -631,6 +642,7 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
                 points = gesture.draftPoints.toList(),
             ).sanitized(),
         )
+
         // 形状：未移动的单击不落元素（与旧行为一致）；
         // 笔迹单击画点——上面的分支不看 moved，恒落（points 至少有起点）。
         else -> if (moved) document.add(finished.withElementId(document.nextElementId()))
@@ -642,8 +654,7 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
 // ---------------------------------------------------------------------------
 
 /** 元素命中框：文字用真实测量框；其余走模型层包围盒。 */
-private fun hitBoundsOf(element: AnnotationElement, fit: ContainFit) =
-    hitBounds(element, fit) { it.realHitBounds(fit) }
+private fun hitBoundsOf(element: AnnotationElement, fit: ContainFit) = hitBounds(element, fit) { it.realHitBounds(fit) }
 
 private fun Pt.clampToImage(document: AnnotateDocument): Pt = Pt(
     x = x.coerceIn(0f, document.imageWidth.toFloat()),

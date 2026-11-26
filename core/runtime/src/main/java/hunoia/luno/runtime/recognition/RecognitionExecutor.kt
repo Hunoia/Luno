@@ -1,13 +1,12 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.LinkMissMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionMatch
-import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionNotifySpec
+import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.core.LOG_TAG
@@ -23,6 +22,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.net.URLEncoder
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 识别器输出交给宿主做的事：跳页、挑应用、单链接分发。
@@ -89,6 +89,7 @@ class RecognitionExecutor(private val host: RecognitionHost) {
         idempotencyKey: String?,
     ): Boolean = when (kind) {
         RecognitionBuiltin.Copy -> copy(item, label)
+
         RecognitionBuiltin.CopyAndClear -> {
             if (copy(item, label)) {
                 scheduleClipboardClear(item.value, settings.copyClearDelaySeconds)
@@ -97,7 +98,9 @@ class RecognitionExecutor(private val host: RecognitionHost) {
                 false
             }
         }
+
         RecognitionBuiltin.Share -> share(item)
+
         RecognitionBuiltin.OpenLink -> {
             // 捕获值不是链接：OPEN 退回复制，与旧口径一致（规则写错不该让点击无反应）。
             if (item.urls.isEmpty()) copy(item, label) else openLink(item, settings)
@@ -227,9 +230,7 @@ private fun replaceAll(text: String, values: Map<String, String>): String {
     return out
 }
 
-private fun urlEncode(value: String): String =
-    runCatching { URLEncoder.encode(value, "UTF-8") }.getOrDefault(value)
-
+private fun urlEncode(value: String): String = runCatching { URLEncoder.encode(value, "UTF-8") }.getOrDefault(value)
 
 /**
  * 未接线的宿主：`:core:runtime` 里需要「有个默认值」，但真正实现由宿主注入。
@@ -269,6 +270,5 @@ object UnknownRecognitionHost : RecognitionHost {
         idempotencyKey: String?,
     ): Boolean = false
 
-    override fun scope(): kotlinx.coroutines.CoroutineScope =
-        kotlinx.coroutines.MainScope()
+    override fun scope(): kotlinx.coroutines.CoroutineScope = kotlinx.coroutines.MainScope()
 }

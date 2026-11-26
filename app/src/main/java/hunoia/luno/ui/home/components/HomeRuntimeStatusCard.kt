@@ -133,8 +133,10 @@ fun HomeRuntimeStatusCard(
                 targetState = runtimeStatus,
                 contentKey = { status -> status.level to status.primaryIssue },
                 transitionSpec = {
-                    ((fadeIn(tween(hunoia.luno.ui.theme.MotionStatusIn)) + slideInVertically(tween(hunoia.luno.ui.theme.MotionStatusIn)) { height -> height / 3 }) togetherWith
-                        (fadeOut(tween(hunoia.luno.ui.theme.MotionStatusOut)) + slideOutVertically(tween(hunoia.luno.ui.theme.MotionStatusOut)) { height -> -height / 3 }))
+                    (
+                        (fadeIn(tween(hunoia.luno.ui.theme.MotionStatusIn)) + slideInVertically(tween(hunoia.luno.ui.theme.MotionStatusIn)) { height -> height / 3 }) togetherWith
+                            (fadeOut(tween(hunoia.luno.ui.theme.MotionStatusOut)) + slideOutVertically(tween(hunoia.luno.ui.theme.MotionStatusOut)) { height -> -height / 3 })
+                        )
                         .using(SizeTransform(clip = false))
                 },
                 label = "statusText",

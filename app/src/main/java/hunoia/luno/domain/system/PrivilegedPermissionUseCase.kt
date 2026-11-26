@@ -1,65 +1,72 @@
 package hunoia.luno.domain.system
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.app.NotificationManager
 import android.net.Uri
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import hunoia.luno.bridge.system.AccessibilitySettings
+import hunoia.luno.bridge.system.NotificationAccess
+import hunoia.luno.core.LunoLog
+import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 import hunoia.luno.facade.PrivilegedGrantSummary
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.facade.PrivilegedPermissionStatus
-import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
-import hunoia.luno.bridge.system.AccessibilitySettings
-import hunoia.luno.bridge.system.NotificationAccess
 import hunoia.luno.service.SideGestureService
 import hunoia.luno.shizuku.PrivilegedGrants
-import hunoia.luno.core.LunoLog
 
 object PrivilegedPermissionUseCase {
 
     private const val LOG_TAG = "PrivilegedPermissions"
 
-    fun status(context: Context): List<PrivilegedPermissionStatus> =
-        PrivilegedPermission.entries
-            .filter { isAvailable(context, it) }
-            .map { permission ->
-                PrivilegedPermissionStatus(permission, isGranted(context, permission))
-            }
+    fun status(context: Context): List<PrivilegedPermissionStatus> = PrivilegedPermission.entries
+        .filter { isAvailable(context, it) }
+        .map { permission ->
+            PrivilegedPermissionStatus(permission, isGranted(context, permission))
+        }
 
     /**
      * 厂商权限不是所有 ROM 都定义（如 HyperOS 的获取应用列表）：探测不到就整项隐藏，
      * 否则会永久显示一条「未授权」而用户无处可开。
      */
-    private fun isAvailable(context: Context, permission: PrivilegedPermission): Boolean =
-        permission != PrivilegedPermission.GET_INSTALLED_APPS ||
-            runCatching {
-                context.packageManager.getPermissionInfo(PERMISSION_GET_INSTALLED_APPS, 0)
-            }.isSuccess
+    private fun isAvailable(context: Context, permission: PrivilegedPermission): Boolean = permission != PrivilegedPermission.GET_INSTALLED_APPS ||
+        runCatching {
+            context.packageManager.getPermissionInfo(PERMISSION_GET_INSTALLED_APPS, 0)
+        }.isSuccess
 
     fun isGranted(context: Context, permission: PrivilegedPermission): Boolean = when (permission) {
         PrivilegedPermission.OVERLAY -> Settings.canDrawOverlays(context)
+
         PrivilegedPermission.ACCESSIBILITY ->
             AccessibilitySettings.isEnabled(context, SideGestureService::class.java)
+
         PrivilegedPermission.NOTIFICATION_LISTENER ->
             NotificationAccess.isGranted(context)
+
         PrivilegedPermission.WRITE_SECURE_SETTINGS ->
             context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
+
         PrivilegedPermission.BATTERY -> runCatching {
             context.getSystemService(PowerManager::class.java)
                 ?.isIgnoringBatteryOptimizations(context.packageName) == true
         }.getOrDefault(false)
+
         PrivilegedPermission.NOTIFICATIONS ->
             NotificationManagerCompat.from(context).areNotificationsEnabled()
+
         PrivilegedPermission.MANAGE_FILES -> Environment.isExternalStorageManager()
+
         PrivilegedPermission.WRITE_SYSTEM_SETTINGS -> Settings.System.canWrite(context)
+
         PrivilegedPermission.NOTIFICATION_POLICY ->
             context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted
+
         // 其余标准运行期权限：直接查 checkSelfPermission。
         else -> permission.androidPermission?.let {
             context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -72,34 +79,42 @@ object PrivilegedPermissionUseCase {
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                 Uri.parse("package:${context.packageName}"),
             )
+
         PrivilegedPermission.ACCESSIBILITY -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+
         PrivilegedPermission.NOTIFICATION_LISTENER ->
             Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+
         PrivilegedPermission.BATTERY -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+
         PrivilegedPermission.NOTIFICATIONS ->
             Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
         PrivilegedPermission.WRITE_SECURE_SETTINGS -> null
+
         PrivilegedPermission.MANAGE_FILES ->
             Intent(
                 Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION,
                 Uri.parse("package:${context.packageName}"),
             )
+
         PrivilegedPermission.WRITE_SYSTEM_SETTINGS ->
             Intent(
                 Settings.ACTION_MANAGE_WRITE_SETTINGS,
                 Uri.parse("package:${context.packageName}"),
             )
+
         PrivilegedPermission.NOTIFICATION_POLICY ->
             Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+
         // 其余标准运行期权限：去应用设置页手动开（无直达 intent）。
         else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             .setData(Uri.parse("package:${context.packageName}"))
     }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** 用 Shizuku 只授这一项。 */
-    suspend fun grant(context: Context, permission: PrivilegedPermission): Boolean =
-        grant(context, listOf(permission)).let { it.total > 0 && it.failed == 0 }
+    suspend fun grant(context: Context, permission: PrivilegedPermission): Boolean = grant(context, listOf(permission)).let { it.total > 0 && it.failed == 0 }
 
     /**
      * 只授指定项：逐项走各自的 shell 命令，已授权项直接成功（幂等）。
@@ -135,19 +150,25 @@ object PrivilegedPermissionUseCase {
         }
         return when (permission) {
             PrivilegedPermission.OVERLAY -> PrivilegedGrants.ensureOverlay(context)
+
             PrivilegedPermission.ACCESSIBILITY -> PrivilegedGrants.ensureAccessibilityService(
                 context,
                 ComponentName(context, SideGestureService::class.java).flattenToString(),
             )
+
             PrivilegedPermission.NOTIFICATION_LISTENER ->
                 PrivilegedGrants.ensureNotificationListener(
                     context,
                     NotificationAccess.listenerComponent(context).flattenToString(),
                 )
+
             PrivilegedPermission.WRITE_SECURE_SETTINGS ->
                 PrivilegedGrants.ensureWriteSecureSettings(context)
+
             PrivilegedPermission.BATTERY -> PrivilegedGrants.ensureBatteryWhitelist(context)
+
             PrivilegedPermission.NOTIFICATIONS -> PrivilegedGrants.ensureNotifications(context)
+
             // 标准运行期权限：Shizuku `pm grant`。
             else -> permission.androidPermission?.let {
                 PrivilegedGrants.ensurePermission(context, it)

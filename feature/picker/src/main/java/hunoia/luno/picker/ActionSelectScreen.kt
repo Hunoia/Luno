@@ -1,18 +1,11 @@
 package hunoia.luno.picker
 
 import android.app.Activity
-import android.content.Intent
-import android.content.Intent.ShortcutIconResource
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.Intent
+import android.content.Intent.ShortcutIconResource
 import android.graphics.Bitmap
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import hunoia.luno.config.model.TrendWidgetParams
-import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.theme.*
-import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,46 +25,54 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaron.compose.component.UDFComponent
 import com.aaron.compose.component.UiBaseEvent
-import hunoia.luno.picker.R
+import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GridPanelGeometry
 import hunoia.luno.config.model.HabitWidgetParams
-import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.config.model.TrendWidgetParams
 import hunoia.luno.core.Paths
+import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.domain.gridpanel.HabitCenter
 import hunoia.luno.domain.gridpanel.TrendCenter
+import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
+import hunoia.luno.gridpanel.habit.HabitPickerDialog
 import hunoia.luno.gridpanel.internal.InternalWidgetIds
+import hunoia.luno.gridpanel.trend.TrendPickerDialog
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHost
 import hunoia.luno.gridpanel.widget.WidgetProviderGroup
 import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.loadWidgetProviderGroups
-import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
 import hunoia.luno.gridpanel.widget.widgetSpanFor
+import hunoia.luno.picker.R
 import hunoia.luno.quickaccess.QuickLaunchFacade
-import hunoia.luno.bridge.launcher.LauncherInfo
-import androidx.compose.ui.platform.LocalConfiguration
-import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.ui.component.SystemAppsMenuButton
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.rememberAppHazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
-import hunoia.luno.ui.component.SystemAppsMenuButton
-import hunoia.luno.gridpanel.habit.HabitPickerDialog
-import hunoia.luno.gridpanel.trend.TrendPickerDialog
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
+import hunoia.luno.core.LunoLog as Log
 
 /** 已分配 id、等着某个 Activity 回话的小部件。 */
 private class PendingWidget(
@@ -92,20 +93,32 @@ fun ActionSelectContent(
                 @Suppress("UNCHECKED_CAST")
                 return ActionSelectVM(actionSelect) as T
             }
-        }
-    )
+        },
+    ),
 ) {
     UDFComponent(
         component = vm.udfComponent,
         onEvent = { },
         onBaseEvent = { baseEvent ->
             when (baseEvent) {
-                is UiBaseEvent.Finish -> { onDismissRequest(); true }
-                is UiBaseEvent.ResToast -> { showToast(baseEvent.res); true }
-                is UiBaseEvent.StringToast -> { showToast(baseEvent.text); true }
+                is UiBaseEvent.Finish -> {
+                    onDismissRequest()
+                    true
+                }
+
+                is UiBaseEvent.ResToast -> {
+                    showToast(baseEvent.res)
+                    true
+                }
+
+                is UiBaseEvent.StringToast -> {
+                    showToast(baseEvent.text)
+                    true
+                }
+
                 else -> false
             }
-        }
+        },
     ) { uiState ->
         val coroutineScope = rememberCoroutineScope()
 
@@ -125,9 +138,10 @@ fun ActionSelectContent(
         val normalizedType = if (selectedType == TYPE_SHORTCUT_LEGACY) TYPE_APP else selectedType
 
         // 内容是自带 weight(1f) 的嵌套列表，内容容器自拼（Scaffold/TopBar/backdrop 由模板提供）
-        LunoPage(title = uiState.title,
-onBack = onDismissRequest,
-actions = {
+        LunoPage(
+            title = uiState.title,
+            onBack = onDismissRequest,
+            actions = {
                 // 应用tab：系统应用两类开关（页内内存开关，默认关、不记忆）。
                 if (normalizedType == TYPE_APP) {
                     SystemAppsMenuButton(
@@ -180,7 +194,7 @@ actions = {
                     }
                 }
             },
-dialogs = {
+            dialogs = {
                 // 习惯部件：选目标习惯后把 habitId 写进 Kind.Internal.params（architecture §9.2）。
                 // 选中后不在这里卸弹层：由 HabitPickerDialog 播完退场再回调 onDismiss，
                 // 同步置空会把退场动画跳过（退化为瞬时消失）。
@@ -210,11 +224,12 @@ dialogs = {
                         onDismiss = { pendingTrendWidgetId = null },
                     )
                 }
-            }) {
-    raw { env ->
-        val topPadding = env.topPadding
-        val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
-Column(modifier = Modifier.fillMaxSize()) {
+            },
+        ) {
+            raw { env ->
+                val topPadding = env.topPadding
+                val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
+                Column(modifier = Modifier.fillMaxSize()) {
                     val context = LocalContext.current
                     val permissionState = rememberGetInstalledAppsPermissionState()
                     // 首次进入与授权状态变化都重扫：先清进程级缓存（AppQuery / 应用清单 /
@@ -245,7 +260,9 @@ Column(modifier = Modifier.fillMaxSize()) {
                                     withContext(Dispatchers.IO) {
                                         QuickLaunchFacade.resolveShortcutIconResourceId(context, shortcutIconRes)
                                     }
-                                } else 0
+                                } else {
+                                    0
+                                }
                                 // 创建器返回的**位图图标**必须落盘成文件（iconPath）：
                                 // iconBitmap 是 @Transient 不序列化，只存内存的话
                                 // 重启/回流后 getIcon() 拿不到 → 图标空白。
@@ -259,18 +276,28 @@ Column(modifier = Modifier.fillMaxSize()) {
                                         }.getOrNull()
                                     }
                                 }
-                                Log.d("ActionSelect", "shortcut created: pkg=${launcherInfo.packageName} label=$label " +
-                                    "iconRes=$iconRes iconPath=$iconPath bitmap!=null=${bitmap != null} intent=$intent")
+                                Log.d(
+                                    "ActionSelect",
+                                    "shortcut created: pkg=${launcherInfo.packageName} label=$label " +
+                                        "iconRes=$iconRes iconPath=$iconPath bitmap!=null=${bitmap != null} intent=$intent",
+                                )
                                 val shortcutInfo = LauncherInfo.ShortcutInfo(
-                                    packageName = launcherInfo.packageName, className = launcherInfo.className,
-                                    intents = listOf(intent), label = label,
-                                    iconRes = iconRes, iconPath = iconPath, iconBitmap = bitmap
+                                    packageName = launcherInfo.packageName,
+                                    className = launcherInfo.className,
+                                    intents = listOf(intent),
+                                    label = label,
+                                    iconRes = iconRes,
+                                    iconPath = iconPath,
+                                    iconBitmap = bitmap,
                                 )
                                 vm.addNewShortcut(launcherInfo, shortcutInfo)
                                 vm.select(shortcutInfo)
                             } else {
-                                Log.w("ActionSelect", "shortcut creator returned resultCode=${result.resultCode} " +
-                                    "data=${result.data?.extras?.keySet()} launcherInfo=${launcherInfo != null}")
+                                Log.w(
+                                    "ActionSelect",
+                                    "shortcut creator returned resultCode=${result.resultCode} " +
+                                        "data=${result.data?.extras?.keySet()} launcherInfo=${launcherInfo != null}",
+                                )
                             }
                             currentLauncherInfo = null
                         }
@@ -323,7 +350,7 @@ Column(modifier = Modifier.fillMaxSize()) {
                             configureLauncher.launch(
                                 Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE)
                                     .setComponent(configure)
-                                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.appWidgetId)
+                                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, p.appWidgetId),
                             )
                         }
                     }
@@ -339,9 +366,11 @@ Column(modifier = Modifier.fillMaxSize()) {
                         pendingWidget = null
                         when {
                             p == null -> Unit
+
                             // 用户拒绝授权：id 已经分配但没绑上，不回收会一直占着宿主槽位
                             result.resultCode != Activity.RESULT_OK ->
                                 PanelAppWidgetHost.get().release(p.appWidgetId)
+
                             else -> afterBound(p, configureLauncher)
                         }
                     }
@@ -368,7 +397,7 @@ Column(modifier = Modifier.fillMaxSize()) {
                             bindLauncher.launch(
                                 Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
                                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, component)
+                                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, component),
                             )
                         }
                     }
@@ -404,7 +433,7 @@ Column(modifier = Modifier.fillMaxSize()) {
                             onShortcutClick = { launcherInfo ->
                                 try {
                                     currentLauncherInfo = launcherInfo
-                                   // 必须带 ACTION_CREATE_SHORTCUT：创建器是按这个 action
+                                    // 必须带 ACTION_CREATE_SHORTCUT：创建器是按这个 action
                                     // 查出来的（AppQuery），裸包名启动会被创建器视为非法
                                     // 调用，直接 finish 取消（实测 150ms 返回 resultCode=0）。
                                     shortcutLauncher.launch(
@@ -412,7 +441,9 @@ Column(modifier = Modifier.fillMaxSize()) {
                                             setClassName(launcherInfo.packageName, launcherInfo.className)
                                         },
                                     )
-                                } catch (_: Exception) { currentLauncherInfo = null }
+                                } catch (_: Exception) {
+                                    currentLauncherInfo = null
+                                }
                             },
                             showWidgetChip = gridPanelId.isNotBlank(),
                             widgetGroups = widgetGroups,
@@ -434,13 +465,10 @@ Column(modifier = Modifier.fillMaxSize()) {
                         )
                     }
                 }
-
+            }
+        }
     }
 }
-        }
-
-}
-
 
 @Suppress("DEPRECATION")
 private fun shortcutIconExtraKey(): String = Intent.EXTRA_SHORTCUT_ICON

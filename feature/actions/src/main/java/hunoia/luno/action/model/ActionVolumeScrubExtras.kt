@@ -6,5 +6,4 @@ import hunoia.luno.config.model.VolumeScrubConfig
 /**
  * `internal.volumeScrub` 的运行时配置：灵敏度已上提为全局设置，动作本身不再带参数。
  */
-fun volumeScrubConfig(stepThresholdDp: Int = VolumeScrubStepThresholdDp): VolumeScrubConfig =
-    VolumeScrubConfig(stepThresholdDp = stepThresholdDp)
+fun volumeScrubConfig(stepThresholdDp: Int = VolumeScrubStepThresholdDp): VolumeScrubConfig = VolumeScrubConfig(stepThresholdDp = stepThresholdDp)

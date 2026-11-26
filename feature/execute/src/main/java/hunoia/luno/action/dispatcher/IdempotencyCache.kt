@@ -24,8 +24,7 @@ class IdempotencyCache(
 
     /** 访问顺序 LRU：命中会把条目挪到队尾。 */
     private val settled = object : LinkedHashMap<String, Entry>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>): Boolean =
-            size > maxEntries
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>): Boolean = size > maxEntries
     }
 
     private val inFlight = HashMap<String, CompletableDeferred<ExecuteSettlement>>()

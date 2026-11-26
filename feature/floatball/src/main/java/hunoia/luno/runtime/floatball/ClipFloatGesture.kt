@@ -190,23 +190,28 @@ internal class ClipFloatGesture(
                         pinching = false
                         handlers.onPinchEnd()
                     }
+
                     lifting -> {
                         lifting = false
                         if (cancelled) handlers.onLiftCancel() else handlers.onLiftRelease(currentRaw)
                     }
+
                     lifted -> {
                         lifted = false
                         handlers.onLiftCancel()
                         if (!cancelled) handlers.onTap()
                     }
+
                     resizing -> {
                         resizing = false
                         handlers.onResizeEnd()
                     }
+
                     dragging -> {
                         dragging = false
                         handlers.onMoveEnd()
                     }
+
                     !cancelled &&
                         (currentRaw - startRaw).getDistance() <= slop -> handlers.onTap()
                 }

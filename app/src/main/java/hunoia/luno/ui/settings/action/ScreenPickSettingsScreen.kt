@@ -24,16 +24,16 @@ import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.ScreenPickSettings
 import hunoia.luno.domain.gesture.GestureConfig
+import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.OcrModelState
 import hunoia.luno.facade.PpModelUiState
-import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AnchoredDialog
-import java.util.Locale
+import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.component.PressTextButton
+import java.util.Locale
 
 /**
  * 屏幕识别设置页：识屏结果参数（保存到相册）与 OCR 模型管理。
@@ -84,8 +84,11 @@ fun ScreenPickSettingsScreen(
         add(if (d.switchOk) "✓ $sDiagSwitchOk" else "✗ $sDiagSwitchOff")
         add(if (d.shizukuOk) "✓ $sDiagShizukuOk" else "✗ $sDiagShizukuFail")
         add(
-            if (d.deviceName != null) "✓ ${sDiagDeviceOkPrefix}${d.deviceName}"
-            else "✗ $sDiagDeviceFail",
+            if (d.deviceName != null) {
+                "✓ ${sDiagDeviceOkPrefix}${d.deviceName}"
+            } else {
+                "✗ $sDiagDeviceFail"
+            },
         )
         if (d.allOk) add(sDiagNote)
     }
@@ -248,11 +251,15 @@ private fun ppDetail(pp: PpModelUiState): String {
         }
         pp.sizeBytes?.let { add(formatSize(it)) }
     }
-    return if (meta.isEmpty()) base else stringResource(
-        R.string.ocr_model_pp_detail,
-        base,
-        meta.joinToString(" · "),
-    )
+    return if (meta.isEmpty()) {
+        base
+    } else {
+        stringResource(
+            R.string.ocr_model_pp_detail,
+            base,
+            meta.joinToString(" · "),
+        )
+    }
 }
 
 private fun formatSize(bytes: Long): String = when {

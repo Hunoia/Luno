@@ -1,0 +1,41 @@
+# Luno 统一代码风格（Spotless + ktlint 读取）。
+# 与 build-logic/src/main/kotlin/luno.spotless.gradle.kts 保持一致。
+# 改这里必须同步跑 `spotlessApply`，否则 `spotlessCheck` 直接失败。
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 4
+continuation_indent_size = 4
+max_line_length = off
+
+[*.{kt,kts}]
+# 多行调用 / 声明保留尾逗号：代码库既有风格，强制去掉会造成无谓 churn。
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_allow_trailing_comma_on_declaration_site = true
+# 不强制行宽（仓库里 >120 字符的行是既有常态，不是本轮要修的对象）。
+ktlint_standard_max-line-length = disabled
+# Compose 约定：`@Composable` 函数用 PascalCase（HomeScreen(...)）。ktlint 的
+# function-naming 默认要求小驼峰，对 Composable 是误报；忽略该注解即可，规则仍启用。
+# 注意：ktlint 按**简单名**匹配注解（不是 FQN），所以写 Composable。
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# 模块头部用 `/** 模块用途 */` KDoc 是既有约定（含 .kts）；ktlint 视块前 KDoc
+# 为意见性 lint，与 [*.kt] 同口径关闭（见下方说明）。
+ktlint_standard_kdoc = disabled
+# property-naming：代码库约定 const val 用 camelCase（631 处，全仓一致），
+# 不是格式债，强制改成 SCREAMING_SNAKE 会造成全仓无谓重命名。
+ktlint_standard_property-naming = disabled
+
+[*.kt]
+# 通配导入保留启用（默认）：11 个存量文件已手动展开成显式导入，见 Phase 1。
+# 新代码再写 `import x.*` 会被 spotlessCheck 拦住。
+#
+# 关闭**意见性 lint**（非格式化、spotlessApply 不会自动修）：
+# - no-consecutive-comments：`// 说明` + `/** KDoc */` 紧邻是代码库常见注释风格。
+# 格式化规则（缩进 / 换行 / 尾逗号 / import 排序等）全部保持启用。
+ktlint_standard_no-consecutive-comments = disabled

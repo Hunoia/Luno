@@ -20,9 +20,11 @@ data class AlertPaletteSpec(
     val isSingle: Boolean get() = !rainbow && colors.size == 1
 }
 
-internal fun AlertPalette.toSpec(): AlertPaletteSpec =
-    if (rainbow) AlertPaletteSpec(colors = rainbowRing(), rainbow = true)
-    else AlertPaletteSpec(colors = colors.take(AlertLimits.MaxPaletteColors), rainbow = false)
+internal fun AlertPalette.toSpec(): AlertPaletteSpec = if (rainbow) {
+    AlertPaletteSpec(colors = rainbowRing(), rainbow = true)
+} else {
+    AlertPaletteSpec(colors = colors.take(AlertLimits.MaxPaletteColors), rainbow = false)
+}
 
 /**
  * 多色**环形**取色（纯 JVM，可单测）：把 [t] 归一化到 0..1 后定位相邻两色并线性插值，

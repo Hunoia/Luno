@@ -31,14 +31,15 @@ android {
             val keyPasswordValue = properties.getProperty("KEY_PASSWORD")?.trim().orEmpty()
             val hasCompleteSigningFields =
                 storeFileName.isNotEmpty() &&
-                        keystorePassword.isNotEmpty() &&
-                        storeAlias.isNotEmpty() &&
-                        keyPasswordValue.isNotEmpty()
-            val releaseStoreFile = if (hasCompleteSigningFields) {
-                file(storeFileName)
-            } else {
-                null
-            }
+                    keystorePassword.isNotEmpty() &&
+                    storeAlias.isNotEmpty() &&
+                    keyPasswordValue.isNotEmpty()
+            val releaseStoreFile =
+                if (hasCompleteSigningFields) {
+                    file(storeFileName)
+                } else {
+                    null
+                }
             if (releaseStoreFile?.exists() == true) {
                 register("release") {
                     storeFile = releaseStoreFile
@@ -59,7 +60,7 @@ android {
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
             signingConfigs.findByName("release")?.let {
                 signingConfig = it
@@ -110,11 +111,12 @@ android {
 // PP-OCRv6 模型资产：源在 docs/ppocrv（模型不入 git），检出后先跑 syncOcrModels 再构建。
 val syncOcrModels by tasks.registering(Copy::class) {
     val src = rootProject.file("docs/ppocrv")
-    val files = listOf(
-        "ppocrv6_small_det_640_fp32.tflite",
-        "ppocrv6_small_rec_640_fp32.tflite",
-        "characters.json",
-    )
+    val files =
+        listOf(
+            "ppocrv6_small_det_640_fp32.tflite",
+            "ppocrv6_small_rec_640_fp32.tflite",
+            "characters.json",
+        )
     doFirst {
         require(files.all { src.resolve(it).isFile }) {
             "OCR 模型源缺失：$src（模型不入 git，需先同步 docs/ppocrv 再构建）"

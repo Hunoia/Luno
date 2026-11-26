@@ -23,10 +23,11 @@ data class ActionAlertSettings(
 ) {
     /** 有效强度倍率（与到达提示同一套 UI 区间）。 */
     val intensityScale: Float
-        get() = intensityPercent.coerceIn(
-            AlertLimits.IntensityMin,
-            AlertLimits.IntensityMax,
-        ) / 100f
+        get() =
+            intensityPercent.coerceIn(
+                AlertLimits.IntensityMin,
+                AlertLimits.IntensityMax,
+            ) / 100f
 
     /** 有效速度倍率。 */
     val speedScale: Float
@@ -38,11 +39,17 @@ data class ActionAlertSettings(
      * [entryId] 非空 = 原请求是动作库引用，只查条目绑定；否则按动作类型查。
      * 不做类型回退：库类型（应启动 / 打开链接 / Shell）本就不在选择页里，回退只会串台。
      */
-    fun presetFor(typeId: String?, entryId: String?): String? =
-        if (entryId != null) bindings[entryKey(entryId)] else typeId?.let { bindings[typeKey(it)] }
+    fun presetFor(
+        typeId: String?,
+        entryId: String?,
+    ): String? = if (entryId != null) bindings[entryKey(entryId)] else typeId?.let { bindings[typeKey(it)] }
 
     /** 写入 / 清除一条绑定（null = 清除）。 */
-    fun withBinding(typeId: String?, entryId: String?, presetId: String?): ActionAlertSettings {
+    fun withBinding(
+        typeId: String?,
+        entryId: String?,
+        presetId: String?,
+    ): ActionAlertSettings {
         val key = if (entryId != null) entryKey(entryId) else typeId?.let { typeKey(it) } ?: return this
         val next = bindings.toMutableMap()
         if (presetId == null) next.remove(key) else next[key] = presetId
@@ -50,12 +57,10 @@ data class ActionAlertSettings(
     }
 
     /** 清掉所有指向 [presetId] 的绑定（删预设时用）。 */
-    fun withoutPreset(presetId: String): ActionAlertSettings =
-        copy(bindings = bindings.filterValues { it != presetId })
+    fun withoutPreset(presetId: String): ActionAlertSettings = copy(bindings = bindings.filterValues { it != presetId })
 
     /** 清掉某条动作库条目的绑定（删条目时用）。 */
-    fun withoutEntry(entryId: String): ActionAlertSettings =
-        copy(bindings = bindings - entryKey(entryId))
+    fun withoutEntry(entryId: String): ActionAlertSettings = copy(bindings = bindings - entryKey(entryId))
 
     companion object {
         fun typeKey(typeId: String): String = "type:$typeId"

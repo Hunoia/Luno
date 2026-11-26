@@ -8,12 +8,15 @@ enum class ToolKind {
     TEXT,
     MOSAIC,
     SELECT,
+
     // 形状已合并为单个工具（子类型见 [ShapeKind]），裁剪接管导出选区。
     SHAPE,
     CROP,
     NUMBER,
+
     // 局部模糊（真模糊，非马赛克）。
     BLUR,
+
     // 图片贴纸。
     STICKER,
 }

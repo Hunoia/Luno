@@ -19,12 +19,10 @@ data class SnapshotRect(
     val area: Int get() = width * height
     val isEmpty: Boolean get() = width <= 0 || height <= 0
 
-    fun contains(x: Int, y: Int, tolerance: Int = 0): Boolean =
-        x >= left - tolerance && x <= right + tolerance &&
-            y >= top - tolerance && y <= bottom + tolerance
+    fun contains(x: Int, y: Int, tolerance: Int = 0): Boolean = x >= left - tolerance && x <= right + tolerance &&
+        y >= top - tolerance && y <= bottom + tolerance
 
-    fun intersects(other: SnapshotRect): Boolean =
-        left < other.right && other.left < right && top < other.bottom && other.top < bottom
+    fun intersects(other: SnapshotRect): Boolean = left < other.right && other.left < right && top < other.bottom && other.top < bottom
 
     fun intersection(other: SnapshotRect): SnapshotRect? {
         val l = maxOf(left, other.left)
@@ -98,16 +96,14 @@ data class TextSnapshot(
 ) {
     val isEmpty: Boolean get() = leaves.isEmpty() && images.isEmpty()
 
-    fun imageAt(x: Int, y: Int, tolerance: Int = 0): ImageLeaf? =
-        images
-            .filter { it.bounds.contains(x, y, tolerance) }
-            .minByOrNull { it.bounds.area }
+    fun imageAt(x: Int, y: Int, tolerance: Int = 0): ImageLeaf? = images
+        .filter { it.bounds.contains(x, y, tolerance) }
+        .minByOrNull { it.bounds.area }
 
     /** 按下点所在的最小可视节点 bounds；无则 null（空白处按布局截屏兜底用）。 */
-    fun layoutAt(x: Int, y: Int, tolerance: Int = 0): SnapshotRect? =
-        layouts
-            .filter { it.contains(x, y, tolerance) }
-            .minByOrNull { it.area }
+    fun layoutAt(x: Int, y: Int, tolerance: Int = 0): SnapshotRect? = layouts
+        .filter { it.contains(x, y, tolerance) }
+        .minByOrNull { it.area }
 
     companion object {
         val Empty = TextSnapshot()
@@ -193,10 +189,9 @@ object TextSnapshotOps {
         top: Int,
         right: Int,
         bottom: Int,
-    ): String =
-        clipRegion(snapshot, left, top, right, bottom)
-            .mapNotNull { it.text.trim().takeIf(String::isNotEmpty) }
-            .joinToString("\n")
+    ): String = clipRegion(snapshot, left, top, right, bottom)
+        .mapNotNull { it.text.trim().takeIf(String::isNotEmpty) }
+        .joinToString("\n")
 
     /** 阅读顺序：先按行（y/16）再按 x；同文本同位置去重。 */
     fun dedupeAndOrder(leaves: List<TextLeaf>): List<TextLeaf> {

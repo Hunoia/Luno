@@ -4,8 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -28,9 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import sv.lib.squircleshape.CornerSmoothing
 import sv.lib.squircleshape.SquircleShape
+import kotlin.math.roundToInt
 
 /**
  * 形状软度画廊（**仅 debug 源集，不进产品代码**）。
@@ -60,12 +60,10 @@ private val Trials = listOf(
 private fun capOf(h: Dp, smoothing: Int): Dp = h / (2f * (1f + smoothing / 100f))
 
 /** 容器角：档位不许超过上限，超了就按上限取。 */
-private fun containerShape(h: Dp, smoothing: Int, preferred: Dp): Shape =
-    SquircleShape(minOf(preferred, capOf(h, smoothing)), smoothing)
+private fun containerShape(h: Dp, smoothing: Int, preferred: Dp): Shape = SquircleShape(minOf(preferred, capOf(h, smoothing)), smoothing)
 
 /** 胶囊角：零直边百分比 50/(1+s)，与高度无关。 */
 private fun capsuleShape(smoothing: Int): Shape = PercentSquircleShape(50f / (1f + smoothing / 100f), smoothing)
-
 
 private fun capsulePercent(smoothing: Int): Int = (50f / (1f + smoothing / 100f)).toInt()
 

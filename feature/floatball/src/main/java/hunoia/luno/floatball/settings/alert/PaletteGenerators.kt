@@ -39,17 +39,20 @@ internal fun generatePalette(
                 val offset = (i - (n - 1) / 2f) * (spread / maxOf(1, n - 1)) * 2f
                 hsvToArgb(hue + offset, sat, value)
             }
+
             PaletteGenerateAlgo.Complementary -> {
                 // 基色 / 补色交替；补色明度略降，避免 6 色平板。
                 val onBase = i % 2 == 0
                 val v = if (onBase) value else value * 0.78f
                 hsvToArgb(hue + if (onBase) 0f else 180f, sat, v)
             }
+
             PaletteGenerateAlgo.Triadic -> {
                 val step = (i % 3) * 120f
                 val v = value * (1f - 0.06f * (i % 3))
                 hsvToArgb(hue + step, sat, v)
             }
+
             PaletteGenerateAlgo.Shades -> {
                 // 浅 → 深：明度从 1.0 线性到 0.18。
                 val v = if (n == 1) value else 1f - (1f - 0.18f) * (i.toFloat() / (n - 1))

@@ -107,30 +107,33 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
 
     val selected: AlertPreset? = library.presetById(alert.presetId)
 
-    LunoPage(title = stringResource(R.string.lock_alert_title),
-onBack = onBack,
-bottomBar = { hazeState ->
-    LunoActionBar(hazeState) {
-        LunoActionBarItem(
-            onClick = {
-                when {
-                    !alert.enabled -> toast(resources.getString(R.string.lock_alert_preview_disabled))
-                    selected == null || !selected.isPlayable() ->
-                        toast(resources.getString(R.string.lock_alert_preview_none))
-                    else -> facades.system.previewFloatBallAlertPreset(
-                        context,
-                        selected,
-                        intensityPercent = alert.intensityPercent,
-                        speedPercent = alert.speedPercent,
-                    )
-                }
-            },
-            icon = Icons.Default.PlayArrow,
-            contentDescription = stringResource(R.string.lock_alert_preview),
-        )
-    }
-},
-sheets = {
+    LunoPage(
+        title = stringResource(R.string.lock_alert_title),
+        onBack = onBack,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = {
+                        when {
+                            !alert.enabled -> toast(resources.getString(R.string.lock_alert_preview_disabled))
+
+                            selected == null || !selected.isPlayable() ->
+                                toast(resources.getString(R.string.lock_alert_preview_none))
+
+                            else -> facades.system.previewFloatBallAlertPreset(
+                                context,
+                                selected,
+                                intensityPercent = alert.intensityPercent,
+                                speedPercent = alert.speedPercent,
+                            )
+                        }
+                    },
+                    icon = Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.lock_alert_preview),
+                )
+            }
+        },
+        sheets = {
             if (showSheet) {
                 AlertPresetSelectSheet(
                     library = library,
@@ -143,89 +146,90 @@ sheets = {
                     noneSubtitle = stringResource(R.string.lock_alert_unbound_hint),
                 )
             }
-        }) {
-    list() {
-        lazy {
-
-        item(key = "basic") {
-            val rows = segmentedRows {
-                item { shape ->
-                    LunoSwitchRow(
-                        title = stringResource(R.string.lock_alert_enabled),
-                        subtitle = stringResource(R.string.lock_alert_enabled_subtitle),
-                        checked = alert.enabled,
-                        shape = shape,
-                        onCheckedChange = { checked -> update { it.copy(enabled = checked) } },
-                    )
-                }
-                item { shape ->
-                    AlertKnobSlider(
-                        label = stringResource(R.string.lock_alert_intensity),
-                        value = alert.intensityPercent,
-                        range = LockIntensityRange,
-                        display = { "${it.toInt()}%" },
-                        shape = shape,
-                        onCommit = { value -> update { it.copy(intensityPercent = value) } },
-                    )
-                }
-                item { shape ->
-                    AlertKnobSlider(
-                        label = stringResource(R.string.lock_alert_speed),
-                        value = alert.speedPercent,
-                        range = LockSpeedRange,
-                        display = { "${it.toInt()}%" },
-                        shape = shape,
-                        onCommit = { value -> update { it.copy(speedPercent = value) } },
-                    )
-                }
-            }
-            LunoGroup(
-                title = stringResource(R.string.lock_alert_basic_group),
-                subtitle = stringResource(R.string.lock_alert_basic_hint),
-            ) {
-                SegmentedRows(rows)
-            }
-        }
-        item(key = "preset") {
-            LunoGroup(
-                title = stringResource(R.string.lock_alert_preset_group),
-                subtitle = stringResource(R.string.lock_alert_preset_hint),
-            ) {
-                SegmentedRows(
-                    segmentedRows {
-                        item { shape ->
-                            LunoSettingsRow(
-                                title = stringResource(R.string.lock_alert_preset),
-                                subtitle = when {
-                                    selected != null -> selected.displayName()
-                                    alert.presetId == null ->
-                                        stringResource(R.string.lock_alert_preset_none)
-                                    else -> stringResource(R.string.float_ball_alert_preset_missing)
-                                },
-                                icon = Icons.Default.PlayArrow,
-                                shape = shape,
-                                onClick = { showSheet = true },
-                            )
-                        }
+        },
+    ) {
+        list {
+            lazy {
+                item(key = "basic") {
+                    val rows = segmentedRows {
                         item { shape ->
                             LunoSwitchRow(
-                                title = stringResource(R.string.lock_alert_randomize),
-                                subtitle = stringResource(R.string.lock_alert_randomize_hint),
-                                checked = alert.randomize,
+                                title = stringResource(R.string.lock_alert_enabled),
+                                subtitle = stringResource(R.string.lock_alert_enabled_subtitle),
+                                checked = alert.enabled,
                                 shape = shape,
-                                onCheckedChange = { checked ->
-                                    update { it.copy(randomize = checked) }
-                                },
+                                onCheckedChange = { checked -> update { it.copy(enabled = checked) } },
                             )
                         }
-                    },
-                )
+                        item { shape ->
+                            AlertKnobSlider(
+                                label = stringResource(R.string.lock_alert_intensity),
+                                value = alert.intensityPercent,
+                                range = LockIntensityRange,
+                                display = { "${it.toInt()}%" },
+                                shape = shape,
+                                onCommit = { value -> update { it.copy(intensityPercent = value) } },
+                            )
+                        }
+                        item { shape ->
+                            AlertKnobSlider(
+                                label = stringResource(R.string.lock_alert_speed),
+                                value = alert.speedPercent,
+                                range = LockSpeedRange,
+                                display = { "${it.toInt()}%" },
+                                shape = shape,
+                                onCommit = { value -> update { it.copy(speedPercent = value) } },
+                            )
+                        }
+                    }
+                    LunoGroup(
+                        title = stringResource(R.string.lock_alert_basic_group),
+                        subtitle = stringResource(R.string.lock_alert_basic_hint),
+                    ) {
+                        SegmentedRows(rows)
+                    }
+                }
+                item(key = "preset") {
+                    LunoGroup(
+                        title = stringResource(R.string.lock_alert_preset_group),
+                        subtitle = stringResource(R.string.lock_alert_preset_hint),
+                    ) {
+                        SegmentedRows(
+                            segmentedRows {
+                                item { shape ->
+                                    LunoSettingsRow(
+                                        title = stringResource(R.string.lock_alert_preset),
+                                        subtitle = when {
+                                            selected != null -> selected.displayName()
+
+                                            alert.presetId == null ->
+                                                stringResource(R.string.lock_alert_preset_none)
+
+                                            else -> stringResource(R.string.float_ball_alert_preset_missing)
+                                        },
+                                        icon = Icons.Default.PlayArrow,
+                                        shape = shape,
+                                        onClick = { showSheet = true },
+                                    )
+                                }
+                                item { shape ->
+                                    LunoSwitchRow(
+                                        title = stringResource(R.string.lock_alert_randomize),
+                                        subtitle = stringResource(R.string.lock_alert_randomize_hint),
+                                        checked = alert.randomize,
+                                        shape = shape,
+                                        onCheckedChange = { checked ->
+                                            update { it.copy(randomize = checked) }
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
-
-        }
     }
-}
 }
 
 private val LockIntensityRange =

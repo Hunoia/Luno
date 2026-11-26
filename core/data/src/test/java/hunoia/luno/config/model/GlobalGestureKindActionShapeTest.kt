@@ -17,7 +17,6 @@ import org.junit.Test
  * 结论沉淀：接管触摸不是一种手势形态，而是触发上的 `consumeTouch` 开关（见下）。
  */
 class GlobalGestureKindActionShapeTest {
-
     private fun trigger(
         kind: GlobalGestureKind,
         directionActions: DirectionActions = DirectionActions(),
@@ -64,12 +63,13 @@ class GlobalGestureKindActionShapeTest {
     fun `armed drag reads its action from the direction slot`() {
         val slotAction = StoredAction.of("test.slot")
         val single = StoredAction.of("test.single")
-        val subject = trigger(
-            kind = GlobalGestureKind.LongPress,
-            directionActions = DirectionActions(mapOf(0 to slotAction)),
-            // 单动作字段是按下即触发的形态用的；长按后拖不该读它。
-            action = single,
-        )
+        val subject =
+            trigger(
+                kind = GlobalGestureKind.LongPress,
+                directionActions = DirectionActions(mapOf(0 to slotAction)),
+                // 单动作字段是按下即触发的形态用的；长按后拖不该读它。
+                action = single,
+            )
         assertEquals(slotAction, subject.actionFor(0))
         assertTrue(subject.hasAnyAction)
     }
@@ -84,21 +84,23 @@ class GlobalGestureKindActionShapeTest {
     @Test
     fun `armed drag ignores the single action field`() {
         // 动作选择页写动作时必须写进 directionActions，否则选了也不生效。
-        val subject = trigger(
-            kind = GlobalGestureKind.LongPress,
-            action = StoredAction.of("test.single"),
-        )
+        val subject =
+            trigger(
+                kind = GlobalGestureKind.LongPress,
+                action = StoredAction.of("test.single"),
+            )
         assertFalse(subject.hasAnyAction)
     }
 
     @Test
     fun `long press with fire on hold reads the single action`() {
         val single = StoredAction.of("test.single")
-        val subject = trigger(
-            kind = GlobalGestureKind.LongPress,
-            action = single,
-            fireOnHold = true,
-        )
+        val subject =
+            trigger(
+                kind = GlobalGestureKind.LongPress,
+                action = single,
+                fireOnHold = true,
+            )
         assertEquals(single, subject.actionFor(0))
         assertTrue(subject.hasAnyAction)
     }
@@ -106,11 +108,12 @@ class GlobalGestureKindActionShapeTest {
     @Test
     fun `long press waiting for drag reads the direction slot`() {
         val slotAction = StoredAction.of("test.slot")
-        val subject = trigger(
-            kind = GlobalGestureKind.LongPress,
-            directionActions = DirectionActions(mapOf(0 to slotAction)),
-            fireOnHold = false,
-        )
+        val subject =
+            trigger(
+                kind = GlobalGestureKind.LongPress,
+                directionActions = DirectionActions(mapOf(0 to slotAction)),
+                fireOnHold = false,
+            )
         assertEquals(slotAction, subject.actionFor(0))
         assertTrue(subject.hasAnyAction)
     }
@@ -128,7 +131,11 @@ class GlobalGestureKindActionShapeTest {
 
     @Test
     fun `default zone trigger still carries screen pick in the direction slot`() {
-        val trigger = GlobalGestureDefaults.Zones.single().triggers.single()
+        val trigger =
+            GlobalGestureDefaults.Zones
+                .single()
+                .triggers
+                .single()
         assertTrue(trigger.hasAnyAction)
         assertEquals("accessibility.screenPick", trigger.actionFor(0)?.typeId)
     }

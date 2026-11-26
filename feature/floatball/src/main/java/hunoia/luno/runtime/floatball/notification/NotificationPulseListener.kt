@@ -194,9 +194,13 @@ class NotificationPulseListener : NotificationListenerService() {
         // 识别提醒 / 习惯 / 待办等面向用户的常驻通知不在这里被收走。
         val flags = sbn.notification.flags
         val persistent = sbn.isOngoing ||
-            (flags and (Notification.FLAG_ONGOING_EVENT or
-                Notification.FLAG_FOREGROUND_SERVICE or
-                Notification.FLAG_NO_CLEAR)) != 0
+            (
+                flags and (
+                    Notification.FLAG_ONGOING_EVENT or
+                        Notification.FLAG_FOREGROUND_SERVICE or
+                        Notification.FLAG_NO_CLEAR
+                    )
+                ) != 0
         return config.shouldHide(
             ownPackage = packageName,
             packageName = sbn.packageName.orEmpty(),

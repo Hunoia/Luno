@@ -11,13 +11,16 @@ import kotlinx.coroutines.withContext
 class DisabledPackageEnabler(
     private val context: Context,
     private val scopeProvider: () -> CoroutineScope,
-    private val log: (String) -> Unit
+    private val log: (String) -> Unit,
 ) {
     private val lock = Any()
     private var inFlightPackageName: String? = null
     private var generation = 0
 
-    fun request(packageName: String, onResult: (Boolean) -> Unit) {
+    fun request(
+        packageName: String,
+        onResult: (Boolean) -> Unit,
+    ) {
         val startGeneration: Int
         synchronized(lock) {
             if (inFlightPackageName != null) {
@@ -43,11 +46,12 @@ class DisabledPackageEnabler(
             } else {
                 log("enable_package: failed pkg=$packageName error=${result.errorMessage}")
             }
-            val shouldNotify = synchronized(lock) {
-                val current = generation == startGeneration && inFlightPackageName == packageName
-                if (inFlightPackageName == packageName) inFlightPackageName = null
-                current
-            }
+            val shouldNotify =
+                synchronized(lock) {
+                    val current = generation == startGeneration && inFlightPackageName == packageName
+                    if (inFlightPackageName == packageName) inFlightPackageName = null
+                    current
+                }
             // 面板已关闭/重开：不要回调已废弃的 composition。
             if (shouldNotify) {
                 withContext(Dispatchers.Main) { onResult(result.success) }

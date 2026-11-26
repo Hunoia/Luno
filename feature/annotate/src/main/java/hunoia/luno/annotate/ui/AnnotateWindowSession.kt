@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 屏幕标注浮层的窗口管线（审计 P1c 从 AnnotateOverlay 提取）。
@@ -33,11 +33,13 @@ internal class AnnotateWindowSession(
     companion object {
         /** 无障碍 overlay 不带这个标志时触摸会被系统拦掉（Android 12 起），与其它无障碍 overlay 同源。 */
         private const val TRUSTED_OVERLAY_FLAG = 0x300000
+
         /**
          * 工具卡默认贴屏边距（底边与左右各一个值），唯一事实源是主题层的
          * `AnnotateCardEdgeMargin`；这里镜像数值只为做 px 换算（窗口会话拿不到 dp）。
          */
         private const val ANNOTATE_CARD_EDGE_MARGIN_DP = 16
+
         /** 面板窗口与工具条窗口的间距（与 Chrome 内 6dp 间距一致）。 */
         private const val PANEL_GAP_DP = 6
 
@@ -53,9 +55,11 @@ internal class AnnotateWindowSession(
     private var panelLp: WindowManager.LayoutParams? = null
 
     private var toolbarX = 0
+
     /** 窗口底边屏幕 Y（工具条贴在窗口底部：面板向上弹时工具条不动）。 */
     private var toolbarBottomY = 0
     private var toolbarDragged = false
+
     /** 首次布局定位完成（之后布局变化不再重置锚点，只按屏幕尺寸变化重算）。 */
     private var toolbarPositioned = false
     private var lastScreenW = 0
@@ -64,8 +68,7 @@ internal class AnnotateWindowSession(
     /** 画布窗 token：宿主收 IME 用（hideSoftInputFromWindow）。 */
     val canvasWindowToken: IBinder? get() = canvasView?.windowToken
 
-    private fun windowManager(): WindowManager? =
-        service.getSystemService(WindowManager::class.java)
+    private fun windowManager(): WindowManager? = service.getSystemService(WindowManager::class.java)
 
     // ------------------------------------------------------------------
     // 挂窗 / 拆窗
@@ -259,10 +262,9 @@ internal class AnnotateWindowSession(
     // 画布 flags（穿透开关）
     // ------------------------------------------------------------------
 
-    private fun canvasBaseFlags(): Int =
-        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            TRUSTED_OVERLAY_FLAG
+    private fun canvasBaseFlags(): Int = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+        TRUSTED_OVERLAY_FLAG
 
     /**
      * 穿透开关：只改画布窗口 flags，工具条保持可点。
@@ -373,10 +375,9 @@ internal class AnnotateWindowSession(
     }
 
     /** 工具卡窗口宽（px）：屏宽减去左右两侧默认边距，二级卡与它同宽。 */
-    private fun toolbarWindowWidthPx(): Int =
-        (screenWidthPx() - 2 * ANNOTATE_CARD_EDGE_MARGIN_DP * service.resources.displayMetrics.density)
-            .toInt()
-            .coerceAtLeast(1)
+    private fun toolbarWindowWidthPx(): Int = (screenWidthPx() - 2 * ANNOTATE_CARD_EDGE_MARGIN_DP * service.resources.displayMetrics.density)
+        .toInt()
+        .coerceAtLeast(1)
 
     /** 二级卡窗口宽（px）：与工具卡同宽；工具卡未布局时回退其窗口参数宽 / 公式宽。 */
     private fun panelWindowWidthPx(): Int {

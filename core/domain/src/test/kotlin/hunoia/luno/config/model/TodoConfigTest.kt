@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TodoConfigTest {
-
     private val day = 86_400_000L
     private val now = 1_000_000_000L
 
@@ -63,13 +62,15 @@ class TodoConfigTest {
 
     @Test
     fun `pending count ignores done`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "t1"),
-                TodoItem(id = "t2"),
-                TodoItem(id = "t3", done = true, completedAt = now),
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "t1"),
+                    TodoItem(id = "t2"),
+                    TodoItem(id = "t3", done = true, completedAt = now),
+                ),
+            )
         assertEquals(2, cfg.pendingCount)
     }
 
@@ -77,14 +78,16 @@ class TodoConfigTest {
 
     @Test
     fun `prune keeps recent done and drops old within retention`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "t1", done = true, completedAt = now),                 // 刚完成
-                TodoItem(id = "t2", done = true, completedAt = now - 5 * day),       // 5 天前（保留）
-                TodoItem(id = "t3", done = true, completedAt = now - 8 * day),       // 8 天前（裁掉，> 7）
-                TodoItem(id = "t4"),                                                 // 未完成（保留）
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "t1", done = true, completedAt = now), // 刚完成
+                    TodoItem(id = "t2", done = true, completedAt = now - 5 * day), // 5 天前（保留）
+                    TodoItem(id = "t3", done = true, completedAt = now - 8 * day), // 8 天前（裁掉，> 7）
+                    TodoItem(id = "t4"), // 未完成（保留）
+                ),
+            )
         val pruned = cfg.pruneDone(now, 7)
         assertTrue(pruned.todoById("t1") != null)
         assertTrue(pruned.todoById("t2") != null)
@@ -102,12 +105,14 @@ class TodoConfigTest {
 
     @Test
     fun `prune is no-op when nothing older than retention`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "t1", done = true, completedAt = now),
-                TodoItem(id = "t2"),
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "t1", done = true, completedAt = now),
+                    TodoItem(id = "t2"),
+                ),
+            )
         val pruned = cfg.pruneDone(now, 7)
         assertTrue(pruned === cfg) // 无变化原样返回
     }
@@ -128,13 +133,15 @@ class TodoConfigTest {
 
     @Test
     fun `done count ignores pending`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "t1"),
-                TodoItem(id = "t2", done = true, completedAt = now),
-                TodoItem(id = "t3", done = true, completedAt = now),
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "t1"),
+                    TodoItem(id = "t2", done = true, completedAt = now),
+                    TodoItem(id = "t3", done = true, completedAt = now),
+                ),
+            )
         assertEquals(2, cfg.doneCount)
     }
 
@@ -142,13 +149,15 @@ class TodoConfigTest {
 
     @Test
     fun `clear done removes only completed`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "t1"),
-                TodoItem(id = "t2", done = true, completedAt = now),
-                TodoItem(id = "t3", done = true, completedAt = now - 3 * day),
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "t1"),
+                    TodoItem(id = "t2", done = true, completedAt = now),
+                    TodoItem(id = "t3", done = true, completedAt = now - 3 * day),
+                ),
+            )
         val cleared = cfg.clearDone()
         assertEquals(1, cleared.todos.size)
         assertTrue(cleared.todoById("t1") != null)
@@ -158,13 +167,15 @@ class TodoConfigTest {
 
     @Test
     fun `clear done keeps pending order`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "a"),
-                TodoItem(id = "b", done = true, completedAt = now),
-                TodoItem(id = "c"),
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "a"),
+                    TodoItem(id = "b", done = true, completedAt = now),
+                    TodoItem(id = "c"),
+                ),
+            )
         val cleared = cfg.clearDone()
         assertEquals(listOf("a", "c"), cleared.todos.map { it.id })
     }
@@ -173,15 +184,17 @@ class TodoConfigTest {
 
     @Test
     fun `count prunable matches what prune removes`() {
-        val cfg = TodoConfig(
-            todos = listOf(
-                TodoItem(id = "t1", done = true, completedAt = now),
-                TodoItem(id = "t2", done = true, completedAt = now - 5 * day),
-                TodoItem(id = "t3", done = true, completedAt = now - 8 * day),
-                TodoItem(id = "t4", done = true, completedAt = now - 20 * day),
-                TodoItem(id = "t5"),
-            ),
-        )
+        val cfg =
+            TodoConfig(
+                todos =
+                listOf(
+                    TodoItem(id = "t1", done = true, completedAt = now),
+                    TodoItem(id = "t2", done = true, completedAt = now - 5 * day),
+                    TodoItem(id = "t3", done = true, completedAt = now - 8 * day),
+                    TodoItem(id = "t4", done = true, completedAt = now - 20 * day),
+                    TodoItem(id = "t5"),
+                ),
+            )
         val expected = cfg.countPrunable(now, 7)
         assertEquals(2, expected)
         assertEquals(cfg.todos.size - expected, cfg.pruneDone(now, 7).todos.size)
@@ -190,9 +203,10 @@ class TodoConfigTest {
     @Test
     fun `prune clamps out of range retention`() {
         // 存进来的档位若被导入 / 手改成越界值，裁剪也要按声明区间走（0 天不能等于「全删」）。
-        val cfg = TodoConfig(
-            todos = listOf(TodoItem(id = "t1", done = true, completedAt = now - day / 2)),
-        )
+        val cfg =
+            TodoConfig(
+                todos = listOf(TodoItem(id = "t1", done = true, completedAt = now - day / 2)),
+            )
         assertEquals(0, cfg.countPrunable(now, 0))
         assertTrue(cfg.pruneDone(now, 0).todoById("t1") != null)
     }

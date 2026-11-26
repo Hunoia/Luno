@@ -51,11 +51,13 @@ fun resolvePanelResize(
     // 锚点 = 对侧角（固定）：面板生长到屏幕边缘即停，锚点不被 clamp 推走。
     val anchorRight = startPos.x + startW
     val anchorBottom = startPos.y + startH
-    val maxW = (if (corner.isLeft) {
-        anchorRight - sideMarginPx
-    } else {
-        (screenW - sideMarginPx) - startPos.x
-    }).coerceAtLeast(screenW * minWidthFraction)
+    val maxW = (
+        if (corner.isLeft) {
+            anchorRight - sideMarginPx
+        } else {
+            (screenW - sideMarginPx) - startPos.x
+        }
+        ).coerceAtLeast(screenW * minWidthFraction)
     val newW = (startW + widthDelta).coerceIn(
         screenW * minWidthFraction,
         minOf(screenW * maxWidthFraction, maxW),
@@ -65,11 +67,13 @@ fun resolvePanelResize(
         columns.coerceAtLeast(1)
     val minRowH = gridPad * 2 + indicator + cellW
     val minH = maxOf(screenH * minHeightFraction, minRowH)
-    val maxH = (if (corner.isTop) {
-        anchorBottom - insetsTop - topGapPx
-    } else {
-        (screenH - insetsBottom - bottomGapPx - reservedBottomPx) - startPos.y
-    }).coerceAtLeast(minH)
+    val maxH = (
+        if (corner.isTop) {
+            anchorBottom - insetsTop - topGapPx
+        } else {
+            (screenH - insetsBottom - bottomGapPx - reservedBottomPx) - startPos.y
+        }
+        ).coerceAtLeast(minH)
     val upperH = minOf(screenH * maxHeightFraction, maxH)
     val newH = if (upperH <= minH) upperH else (startH + heightDelta).coerceIn(minH, upperH)
     // 位置 = 锚点 − 渲染尺寸：锚点固定，手柄角随拖拽移动。

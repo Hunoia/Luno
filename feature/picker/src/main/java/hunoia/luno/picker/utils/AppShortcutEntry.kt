@@ -60,14 +60,12 @@ internal fun buildAppShortcutEntries(
 }
 
 /** 快捷方式是否属于该应用行：静态入口（无资料空间）随包挂所有行，动态只挂对应资料空间。 */
-private fun LauncherInfo.ShortcutInfo.belongsTo(app: AppInfo): Boolean =
-    userId < 0 || userId == app.userId
+private fun LauncherInfo.ShortcutInfo.belongsTo(app: AppInfo): Boolean = userId < 0 || userId == app.userId
 
 /** 搜索命中：应用名 / 包名 / 快捷方式名任一命中（拼音、首字母、模糊音由 [SearchText] 统一）。 */
 internal fun AppShortcutEntry.matchesSearch(search: SearchText): Boolean {
     if (search.matches(app.label, app.packageName)) return true
-    fun LauncherInfo.matches(): Boolean =
-        search.matches(label, packageName) || shortcuts.any { search.matches(it.label) }
+    fun LauncherInfo.matches(): Boolean = search.matches(label, packageName) || shortcuts.any { search.matches(it.label) }
     return createLaunchers.any { it.matches() } || launchLaunchers.any { it.matches() }
 }
 
@@ -77,8 +75,7 @@ internal fun AppShortcutEntry.matchesSearch(search: SearchText): Boolean {
  */
 internal fun AppShortcutEntry.filterChildren(search: SearchText): AppShortcutEntry {
     if (search.matches(app.label, app.packageName)) return this
-    fun LauncherInfo.fields(): List<String> =
-        listOf(label, packageName) + shortcuts.map { it.label }
+    fun LauncherInfo.fields(): List<String> = listOf(label, packageName) + shortcuts.map { it.label }
     val creates = createLaunchers.filter { search.matchesAnyChunk(it.fields()) }
     val launches = launchLaunchers.mapNotNull { launcher ->
         val launcherFields = listOf(launcher.label, launcher.packageName)

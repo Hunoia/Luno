@@ -28,10 +28,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.defaults.GestureSettingsDefaults
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.PointerPoint
-import hunoia.luno.config.model.pointerCanonicalOffset
 import hunoia.luno.config.model.clampPointerPoint
 import hunoia.luno.config.model.followPoint
 import hunoia.luno.config.model.initialPoint
+import hunoia.luno.config.model.pointerCanonicalOffset
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.PointerCursor
 import kotlinx.coroutines.launch
@@ -193,6 +193,7 @@ fun PointerAdjustContent(
                                         (change.position.y / height).coerceIn(0f, 1f),
                                     )
                                 }
+
                                 AdjustTarget.Cursor -> {
                                     val point = clampPointerPoint(
                                         change.position.x,
@@ -202,6 +203,7 @@ fun PointerAdjustContent(
                                     )
                                     commitCursor(Offset(point.x, point.y))
                                 }
+
                                 AdjustTarget.None -> Unit
                             }
                         },

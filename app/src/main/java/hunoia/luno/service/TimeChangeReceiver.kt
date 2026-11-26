@@ -19,8 +19,10 @@ import hunoia.luno.gridpanel.reminder.trend.TrendReminderScheduler
  * 绝对时刻，跨天滚动由各自的调度器负责。
  */
 class TimeChangeReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         when (intent.action) {
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
@@ -31,7 +33,9 @@ class TimeChangeReceiver : BroadcastReceiver() {
                 TrendReminderScheduler.rescheduleAll(context)
             }
 
-            else -> Unit
+            else -> {
+                Unit
+            }
         }
     }
 }

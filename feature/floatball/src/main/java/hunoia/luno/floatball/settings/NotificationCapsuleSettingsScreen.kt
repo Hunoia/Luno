@@ -31,9 +31,9 @@ import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.floatball.R
 import hunoia.luno.floatball.settings.alert.displayName
 import hunoia.luno.floatball.settings.alert.selectedPreset
-import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroup
@@ -140,9 +140,10 @@ fun NotificationCapsuleSettingsScreen(
         }
     }
 
-    LunoPage(title = stringResource(R.string.float_ball_notification_group),
-onBack = onBack,
-sheets = {
+    LunoPage(
+        title = stringResource(R.string.float_ball_notification_group),
+        onBack = onBack,
+        sheets = {
             BallCustomIconSheet(
                 context = context,
                 picker = iconPicker,
@@ -197,388 +198,381 @@ sheets = {
                     },
                 )
             }
-        }) {
-    list(state = listState) {
-        lazy {
+        },
+    ) {
+        list(state = listState) {
+            lazy {
+                if (!overlayGranted) {
+                    item(key = "permission") {
+                        LunoGroup {
+                            LunoSettingsRow(
+                                title = stringResource(R.string.float_ball_permission_required),
+                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                shape = segmentedShape(0, 1),
+                                onClick = {
+                                    context.gotoOverlaySettings()
+                                    overlayGranted = context.canDrawOverlays()
+                                },
+                            )
+                        }
+                    }
+                }
 
-        if (!overlayGranted) {
-            item(key = "permission") {
-                LunoGroup {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.float_ball_permission_required),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                        shape = segmentedShape(0, 1),
-                        onClick = {
-                            context.gotoOverlaySettings()
-                            overlayGranted = context.canDrawOverlays()
-                        },
-                    )
+                if (capsule.enabled && !notifAccessGranted) {
+                    item(key = "notification_access") {
+                        LunoGroup {
+                            LunoSettingsRow(
+                                title = stringResource(R.string.float_ball_capsule_need_permission),
+                                subtitle = stringResource(R.string.float_ball_capsule_need_permission_hint),
+                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                shape = segmentedShape(0, 1),
+                                onClick = {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+
+                item(key = "icon") {
+                    val hasIcon = capsule.customIcon.path != null
+                    // 外观组行数 = 图标行（1–2）+ 颜色行（球色 / 背景色各 1 行），段形随之。
+                    val iconRows = if (hasIcon) 2 else 1
+                    val colorRows = capsuleColorRowCount()
+                    LunoGroup(title = stringResource(R.string.float_ball_appearance)) {
+                        BallCustomIconRows(
+                            context = context,
+                            icon = capsule.customIcon,
+                            startIndex = 0,
+                            rowCount = iconRows + colorRows,
+                            onPick = iconPicker::pick,
+                            onReset = {
+                                resetBallIcon(scope, capsule.customIcon) { icon ->
+                                    update {
+                                        it.copy(notificationCapsule = it.notificationCapsule.copy(customIcon = icon))
+                                    }
+                                }
+                            },
+                        )
+                        CapsuleColorRows(
+                            ballSpec = capsule.ballColor,
+                            backgroundSpec = capsule.backgroundColor,
+                            defaultColor = MaterialTheme.colorScheme.primary,
+                            startIndex = iconRows,
+                            rowCount = iconRows + colorRows,
+                            onBallClick = { showBallColorPicker = true },
+                            onBackgroundClick = { showBackgroundColorPicker = true },
+                        )
+                    }
+                }
+
+                item(key = "behavior") {
+                    val suppress = capsule.dismissSuppressEnabled
+                    // 抑制时长只在开关打开时出现：条数会变，段形按实际条数算。
+                    val rowCount = if (suppress) 12 else 11
+                    LunoGroup(title = stringResource(R.string.float_ball_notification_group)) {
+                        LunoSwitchRow(
+                            title = stringResource(R.string.float_ball_notification_enabled),
+                            subtitle = stringResource(R.string.float_ball_notification_enabled_subtitle),
+                            checked = capsule.enabled,
+                            onCheckedChange = { checked ->
+                                update { it.copy(notificationCapsule = it.notificationCapsule.copy(enabled = checked)) }
+                                // 开关兼服务启停：开 = 拉起，关 = nudge 重评。
+                                facades.system.setFloatBallEnabled(context, checked)
+                            },
+                            shape = segmentedShape(0, rowCount),
+                        )
+                        LunoSwitchRow(
+                            title = stringResource(R.string.float_ball_notification_follow_hand),
+                            subtitle = stringResource(R.string.float_ball_notification_follow_hand_subtitle),
+                            checked = capsule.followHand,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(notificationCapsule = it.notificationCapsule.copy(followHand = checked))
+                                }
+                            },
+                            shape = segmentedShape(1, rowCount),
+                        )
+                        LunoSwitchRow(
+                            title = stringResource(R.string.float_ball_capsule_hide_system),
+                            subtitle = stringResource(R.string.float_ball_capsule_hide_system_subtitle),
+                            checked = capsule.hideSystemNotification,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            hideSystemNotification = checked,
+                                        ),
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(2, rowCount),
+                        )
+                        LunoTextSlider(
+                            value = localIdleDim,
+                            onValueChange = { value -> localIdleDim = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            idleDimDelayMs = localIdleDim.toLong(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_idle_dim_delay),
+                            valueDisplay = { if (it <= 0f) stringResource(R.string.float_ball_off) else "${it.toInt()} ms" },
+                            valueRange = FloatBallDefaults.IdleDimDelayMsMin.toFloat()..FloatBallDefaults.IdleDimDelayMsMax.toFloat(),
+                            shape = segmentedShape(3, rowCount),
+                        )
+                        LunoTextSlider(
+                            value = localAutoHide,
+                            onValueChange = { value -> localAutoHide = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            autoHideMs = localAutoHide.toLong(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_auto_hide),
+                            valueDisplay = { "${(it / 1000).toInt()} s" },
+                            valueRange = FloatBallDefaults.CapsuleAutoHideMsMin.toFloat()..FloatBallDefaults.CapsuleAutoHideMsMax.toFloat(),
+                            shape = segmentedShape(4, rowCount),
+                        )
+                        LunoTextSlider(
+                            value = localTtl,
+                            onValueChange = { value -> localTtl = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(inbox = it.inbox.copy(notificationTtlMs = localTtl.toLong()))
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_notification_ttl),
+                            valueDisplay = { "${(it / 1000).toInt()} s" },
+                            valueRange = FloatBallDefaults.InboxNotificationTtlMsMin.toFloat()..FloatBallDefaults.InboxNotificationTtlMsMax.toFloat(),
+                            shape = segmentedShape(5, rowCount),
+                        )
+                        LunoTextSlider(
+                            value = localCapacity,
+                            onValueChange = { value -> localCapacity = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        inbox = it.inbox.copy(
+                                            notificationCapacity = localCapacity.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_notification_capacity),
+                            valueDisplay = { "${it.toInt()}" },
+                            valueRange = FloatBallDefaults.InboxCapacityMin.toFloat()..FloatBallDefaults.InboxCapacityMax.toFloat(),
+                            shape = segmentedShape(6, rowCount),
+                        )
+                        LunoTextSlider(
+                            value = localVisibleRows,
+                            onValueChange = { value -> localVisibleRows = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            visibleRows = localVisibleRows.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_visible_rows),
+                            valueDisplay = { "${it.toInt()}" },
+                            valueRange = FloatBallDefaults.CapsuleVisibleRowsMin.toFloat()..FloatBallDefaults.CapsuleVisibleRowsMax.toFloat(),
+                            shape = segmentedShape(7, rowCount),
+                        )
+                        LunoTextSlider(
+                            value = localRowHeight,
+                            onValueChange = { value -> localRowHeight = value },
+                            onValueChangeFinished = {
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            rowHeightDp = localRowHeight.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_row_height),
+                            valueDisplay = { "${it.toInt()} dp" },
+                            valueRange = FloatBallDefaults.CapsuleRowHeightDpMin.toFloat()..FloatBallDefaults.CapsuleRowHeightDpMax.toFloat(),
+                            shape = segmentedShape(8, rowCount),
+                        )
+                        LunoSwitchRow(
+                            title = stringResource(R.string.float_ball_capsule_suppress_dismiss),
+                            checked = suppress,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            dismissSuppressEnabled = checked,
+                                        ),
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(9, rowCount),
+                        )
+                        if (suppress) {
+                            LunoTextSlider(
+                                value = localSuppressMs,
+                                onValueChange = { value -> localSuppressMs = value },
+                                onValueChangeFinished = {
+                                    update {
+                                        it.copy(
+                                            notificationCapsule = it.notificationCapsule.copy(
+                                                dismissSuppressMs = localSuppressMs.toLong(),
+                                            ),
+                                        )
+                                    }
+                                },
+                                text = stringResource(R.string.float_ball_capsule_suppress_duration),
+                                valueDisplay = { "${(it / 1000).toInt()} s" },
+                                valueRange = FloatBallDefaults.CapsuleDismissSuppressMsMin.toFloat()..FloatBallDefaults.CapsuleDismissSuppressMsMax.toFloat(),
+                                shape = segmentedShape(10, rowCount),
+                            )
+                        }
+                        LunoSettingsRow(
+                            title = stringResource(R.string.float_ball_capsule_blocklist),
+                            trailing = {
+                                if (capsule.blocklist.isNotEmpty()) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.float_ball_capsule_blocklist_count,
+                                            capsule.blocklist.size,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(if (suppress) 11 else 10, rowCount),
+                            onClick = onNavToNotificationBlocklist,
+                        )
+                    }
+                }
+
+                // 手势：球长按与行级手势仅在内置行为间互选；默认值 = 出厂行为（零破坏）。
+                item(key = "gestures") {
+                    val rows = 4
+                    LunoGroup(title = stringResource(R.string.float_ball_capsule_gestures)) {
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_ball_long_press),
+                            current = capsule.ballLongPressBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.NONE,
+                                CapsuleGestureBehavior.CLEAR_QUEUE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            ballLongPress = value,
+                                        ),
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(0, rows),
+                        )
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_row_long_press),
+                            current = capsule.rowLongPressBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.NONE,
+                                CapsuleGestureBehavior.IGNORE_ROW,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            rowLongPress = value,
+                                        ),
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(1, rows),
+                        )
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_row_swipe_away),
+                            current = capsule.rowSwipeAwayBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.IGNORE_ROW,
+                                CapsuleGestureBehavior.COLLAPSE,
+                                CapsuleGestureBehavior.NONE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            rowSwipeAway = value,
+                                        ),
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(2, rows),
+                        )
+                        GestureBehaviorRow(
+                            title = stringResource(R.string.float_ball_row_swipe_toward),
+                            current = capsule.rowSwipeTowardBehavior,
+                            options = listOf(
+                                CapsuleGestureBehavior.COLLAPSE,
+                                CapsuleGestureBehavior.IGNORE_ROW,
+                                CapsuleGestureBehavior.NONE,
+                            ),
+                            onSelect = { value ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            rowSwipeToward = value,
+                                        ),
+                                    )
+                                }
+                            },
+                            shape = segmentedShape(3, rows),
+                        )
+                    }
+                }
+
+                // 到达提示动效：这里只留入口（开关 / 预设 / 全局旋钮在独立页）。
+                if (capsule.enabled) {
+                    item(key = "alert") {
+                        val selected = alertState.selectedPreset(capsule.alertLibrary)
+                        LunoGroup {
+                            LunoSettingsRow(
+                                title = stringResource(R.string.float_ball_capsule_alert_group),
+                                subtitle = when {
+                                    !alertState.enabled ->
+                                        stringResource(R.string.float_ball_alert_summary_off)
+
+                                    selected != null -> selected.displayName()
+
+                                    alertState.presetId == null ->
+                                        stringResource(R.string.float_ball_alert_preset_none)
+
+                                    else -> stringResource(R.string.float_ball_alert_preset_missing)
+                                },
+                                shape = segmentedShape(0, 1),
+                                onClick = onNavToAlert,
+                            )
+                        }
+                    }
                 }
             }
-        }
-
-        if (capsule.enabled && !notifAccessGranted) {
-            item(key = "notification_access") {
-                LunoGroup {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.float_ball_capsule_need_permission),
-                        subtitle = stringResource(R.string.float_ball_capsule_need_permission_hint),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                        shape = segmentedShape(0, 1),
-                        onClick = {
-                            context.startActivity(
-                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
-                            )
-                        },
-                    )
-                }
-            }
-        }
-
-        item(key = "icon") {
-            val hasIcon = capsule.customIcon.path != null
-            // 外观组行数 = 图标行（1–2）+ 颜色行（球色 / 背景色各 1 行），段形随之。
-            val iconRows = if (hasIcon) 2 else 1
-            val colorRows = capsuleColorRowCount()
-            LunoGroup(title = stringResource(R.string.float_ball_appearance)) {
-                BallCustomIconRows(
-                    context = context,
-                    icon = capsule.customIcon,
-                    startIndex = 0,
-                    rowCount = iconRows + colorRows,
-                    onPick = iconPicker::pick,
-                    onReset = {
-                        resetBallIcon(scope, capsule.customIcon) { icon ->
-                            update {
-                                it.copy(notificationCapsule = it.notificationCapsule.copy(customIcon = icon))
-                            }
-                        }
-                    },
-                )
-                CapsuleColorRows(
-                    ballSpec = capsule.ballColor,
-                    backgroundSpec = capsule.backgroundColor,
-                    defaultColor = MaterialTheme.colorScheme.primary,
-                    startIndex = iconRows,
-                    rowCount = iconRows + colorRows,
-                    onBallClick = { showBallColorPicker = true },
-                    onBackgroundClick = { showBackgroundColorPicker = true },
-                )
-            }
-        }
-
-        item(key = "behavior") {
-            val suppress = capsule.dismissSuppressEnabled
-            // 抑制时长只在开关打开时出现：条数会变，段形按实际条数算。
-            val rowCount = if (suppress) 12 else 11
-            LunoGroup(title = stringResource(R.string.float_ball_notification_group)) {
-                LunoSwitchRow(
-                    title = stringResource(R.string.float_ball_notification_enabled),
-                    subtitle = stringResource(R.string.float_ball_notification_enabled_subtitle),
-                    checked = capsule.enabled,
-                    onCheckedChange = { checked ->
-                        update { it.copy(notificationCapsule = it.notificationCapsule.copy(enabled = checked)) }
-                        // 开关兼服务启停：开 = 拉起，关 = nudge 重评。
-                        facades.system.setFloatBallEnabled(context, checked)
-                    },
-                    shape = segmentedShape(0, rowCount),
-                )
-                LunoSwitchRow(
-                    title = stringResource(R.string.float_ball_notification_follow_hand),
-                    subtitle = stringResource(R.string.float_ball_notification_follow_hand_subtitle),
-                    checked = capsule.followHand,
-                    onCheckedChange = { checked ->
-                        update {
-                            it.copy(notificationCapsule = it.notificationCapsule.copy(followHand = checked))
-                        }
-                    },
-                    shape = segmentedShape(1, rowCount),
-                )
-                LunoSwitchRow(
-                    title = stringResource(R.string.float_ball_capsule_hide_system),
-                    subtitle = stringResource(R.string.float_ball_capsule_hide_system_subtitle),
-                    checked = capsule.hideSystemNotification,
-                    onCheckedChange = { checked ->
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    hideSystemNotification = checked,
-                                ),
-                            )
-                        }
-                    },
-                    shape = segmentedShape(2, rowCount),
-                )
-                LunoTextSlider(
-                    value = localIdleDim,
-                    onValueChange = { value -> localIdleDim = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    idleDimDelayMs = localIdleDim.toLong(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_idle_dim_delay),
-                    valueDisplay = { if (it <= 0f) stringResource(R.string.float_ball_off) else "${it.toInt()} ms" },
-                    valueRange = FloatBallDefaults.IdleDimDelayMsMin.toFloat()..
-                        FloatBallDefaults.IdleDimDelayMsMax.toFloat(),
-                    shape = segmentedShape(3, rowCount),
-                )
-                LunoTextSlider(
-                    value = localAutoHide,
-                    onValueChange = { value -> localAutoHide = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    autoHideMs = localAutoHide.toLong(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_capsule_auto_hide),
-                    valueDisplay = { "${(it / 1000).toInt()} s" },
-                    valueRange = FloatBallDefaults.CapsuleAutoHideMsMin.toFloat()..
-                        FloatBallDefaults.CapsuleAutoHideMsMax.toFloat(),
-                    shape = segmentedShape(4, rowCount),
-                )
-                LunoTextSlider(
-                    value = localTtl,
-                    onValueChange = { value -> localTtl = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(inbox = it.inbox.copy(notificationTtlMs = localTtl.toLong()))
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_notification_ttl),
-                    valueDisplay = { "${(it / 1000).toInt()} s" },
-                    valueRange = FloatBallDefaults.InboxNotificationTtlMsMin.toFloat()..
-                        FloatBallDefaults.InboxNotificationTtlMsMax.toFloat(),
-                    shape = segmentedShape(5, rowCount),
-                )
-                LunoTextSlider(
-                    value = localCapacity,
-                    onValueChange = { value -> localCapacity = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                inbox = it.inbox.copy(
-                                    notificationCapacity = localCapacity.toInt(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_notification_capacity),
-                    valueDisplay = { "${it.toInt()}" },
-                    valueRange = FloatBallDefaults.InboxCapacityMin.toFloat()..
-                        FloatBallDefaults.InboxCapacityMax.toFloat(),
-                    shape = segmentedShape(6, rowCount),
-                )
-                LunoTextSlider(
-                    value = localVisibleRows,
-                    onValueChange = { value -> localVisibleRows = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    visibleRows = localVisibleRows.toInt(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_capsule_visible_rows),
-                    valueDisplay = { "${it.toInt()}" },
-                    valueRange = FloatBallDefaults.CapsuleVisibleRowsMin.toFloat()..
-                        FloatBallDefaults.CapsuleVisibleRowsMax.toFloat(),
-                    shape = segmentedShape(7, rowCount),
-                )
-                LunoTextSlider(
-                    value = localRowHeight,
-                    onValueChange = { value -> localRowHeight = value },
-                    onValueChangeFinished = {
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    rowHeightDp = localRowHeight.toInt(),
-                                ),
-                            )
-                        }
-                    },
-                    text = stringResource(R.string.float_ball_capsule_row_height),
-                    valueDisplay = { "${it.toInt()} dp" },
-                    valueRange = FloatBallDefaults.CapsuleRowHeightDpMin.toFloat()..
-                        FloatBallDefaults.CapsuleRowHeightDpMax.toFloat(),
-                    shape = segmentedShape(8, rowCount),
-                )
-                LunoSwitchRow(
-                    title = stringResource(R.string.float_ball_capsule_suppress_dismiss),
-                    checked = suppress,
-                    onCheckedChange = { checked ->
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    dismissSuppressEnabled = checked,
-                                ),
-                            )
-                        }
-                    },
-                    shape = segmentedShape(9, rowCount),
-                )
-                if (suppress) {
-                    LunoTextSlider(
-                        value = localSuppressMs,
-                        onValueChange = { value -> localSuppressMs = value },
-                        onValueChangeFinished = {
-                            update {
-                                it.copy(
-                                    notificationCapsule = it.notificationCapsule.copy(
-                                        dismissSuppressMs = localSuppressMs.toLong(),
-                                    ),
-                                )
-                            }
-                        },
-                        text = stringResource(R.string.float_ball_capsule_suppress_duration),
-                        valueDisplay = { "${(it / 1000).toInt()} s" },
-                        valueRange = FloatBallDefaults.CapsuleDismissSuppressMsMin.toFloat()..
-                            FloatBallDefaults.CapsuleDismissSuppressMsMax.toFloat(),
-                        shape = segmentedShape(10, rowCount),
-                    )
-                }
-                LunoSettingsRow(
-                    title = stringResource(R.string.float_ball_capsule_blocklist),
-                    trailing = {
-                        if (capsule.blocklist.isNotEmpty()) {
-                            Text(
-                                text = stringResource(
-                                    R.string.float_ball_capsule_blocklist_count,
-                                    capsule.blocklist.size,
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    shape = segmentedShape(if (suppress) 11 else 10, rowCount),
-                    onClick = onNavToNotificationBlocklist,
-                )
-            }
-        }
-
-        // 手势：球长按与行级手势仅在内置行为间互选；默认值 = 出厂行为（零破坏）。
-        item(key = "gestures") {
-            val rows = 4
-            LunoGroup(title = stringResource(R.string.float_ball_capsule_gestures)) {
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_ball_long_press),
-                    current = capsule.ballLongPressBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.NONE,
-                        CapsuleGestureBehavior.CLEAR_QUEUE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    ballLongPress = value,
-                                ),
-                            )
-                        }
-                    },
-                    shape = segmentedShape(0, rows),
-                )
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_row_long_press),
-                    current = capsule.rowLongPressBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.NONE,
-                        CapsuleGestureBehavior.IGNORE_ROW,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    rowLongPress = value,
-                                ),
-                            )
-                        }
-                    },
-                    shape = segmentedShape(1, rows),
-                )
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_row_swipe_away),
-                    current = capsule.rowSwipeAwayBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.IGNORE_ROW,
-                        CapsuleGestureBehavior.COLLAPSE,
-                        CapsuleGestureBehavior.NONE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    rowSwipeAway = value,
-                                ),
-                            )
-                        }
-                    },
-                    shape = segmentedShape(2, rows),
-                )
-                GestureBehaviorRow(
-                    title = stringResource(R.string.float_ball_row_swipe_toward),
-                    current = capsule.rowSwipeTowardBehavior,
-                    options = listOf(
-                        CapsuleGestureBehavior.COLLAPSE,
-                        CapsuleGestureBehavior.IGNORE_ROW,
-                        CapsuleGestureBehavior.NONE,
-                    ),
-                    onSelect = { value ->
-                        update {
-                            it.copy(
-                                notificationCapsule = it.notificationCapsule.copy(
-                                    rowSwipeToward = value,
-                                ),
-                            )
-                        }
-                    },
-                    shape = segmentedShape(3, rows),
-                )
-            }
-        }
-
-        // 到达提示动效：这里只留入口（开关 / 预设 / 全局旋钮在独立页）。
-        if (capsule.enabled) {
-            item(key = "alert") {
-                val selected = alertState.selectedPreset(capsule.alertLibrary)
-                LunoGroup {
-                    LunoSettingsRow(
-                        title = stringResource(R.string.float_ball_capsule_alert_group),
-                        subtitle = when {
-                            !alertState.enabled ->
-                                stringResource(R.string.float_ball_alert_summary_off)
-                            selected != null -> selected.displayName()
-                            alertState.presetId == null ->
-                                stringResource(R.string.float_ball_alert_preset_none)
-                            else -> stringResource(R.string.float_ball_alert_preset_missing)
-                        },
-                        shape = segmentedShape(0, 1),
-                        onClick = onNavToAlert,
-                    )
-                }
-            }
-        }
-
         }
     }
-}
 }
 
 /** 到达提示全局强度 / 速度滑杆（范围由 [AlertLimits] 统一给出）。 */
 private val AlertIntensityRange =
-    hunoia.luno.config.model.AlertLimits.IntensityMin..
-        hunoia.luno.config.model.AlertLimits.IntensityMax
+    hunoia.luno.config.model.AlertLimits.IntensityMin..hunoia.luno.config.model.AlertLimits.IntensityMax
 private val AlertSpeedRange =
-    hunoia.luno.config.model.AlertLimits.SpeedMin..
-        hunoia.luno.config.model.AlertLimits.SpeedMax
+    hunoia.luno.config.model.AlertLimits.SpeedMin..hunoia.luno.config.model.AlertLimits.SpeedMax

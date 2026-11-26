@@ -8,7 +8,10 @@ object AppContext {
     var applicationScope: CoroutineScope? = null
         private set
 
-    fun init(context: Context, scope: CoroutineScope) {
+    fun init(
+        context: Context,
+        scope: CoroutineScope,
+    ) {
         appContext = context
         applicationScope = scope
     }
@@ -17,7 +20,6 @@ object AppContext {
 }
 
 object Paths {
-
     val AppCache: String by lazy {
         val ctx = AppContext.get()
         ctx.externalCacheDir?.absolutePath ?: ctx.cacheDir.absolutePath

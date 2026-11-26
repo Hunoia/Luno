@@ -14,8 +14,7 @@ import org.junit.Test
 
 class SubGestureFallbackTest {
 
-    private fun actions(): DirectionActions =
-        DirectionActions((0..7).associateWith { StoredAction.of(TEST_TYPE) })
+    private fun actions(): DirectionActions = DirectionActions((0..7).associateWith { StoredAction.of(TEST_TYPE) })
 
     private fun state(subGesture: SubGesture): SubGestureState = SubGestureState(
         scope = CoroutineScope(Dispatchers.Unconfined),
@@ -58,7 +57,7 @@ class SubGestureFallbackTest {
             subGesture(
                 slideActions = actions(),
                 longSlideActions = actions(),
-            )
+            ),
         )
 
         state.onDrag(Offset(400f, 0f))

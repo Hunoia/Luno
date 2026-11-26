@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DynamicShortcutRefsTest {
-
     private fun ref(
         id: String,
         userSerial: Long = 0,
@@ -25,13 +24,14 @@ class DynamicShortcutRefsTest {
     @Test
     fun `collect all imports every entry`() {
         val existing = DynamicShortcutRefs(listOf(ref("a", imported = true)))
-        val collected = existing.collectAll(
-            listOf(
-                ref("a", iconPath = "/new.png"),
-                ref("b"),
-                ref("c"),
-            ),
-        )
+        val collected =
+            existing.collectAll(
+                listOf(
+                    ref("a", iconPath = "/new.png"),
+                    ref("b"),
+                    ref("c"),
+                ),
+            )
 
         val byId = collected.items.associateBy { it.shortcutId }
         // 采集导入全部：快照里的每个入口都标为已导入。
@@ -56,8 +56,9 @@ class DynamicShortcutRefsTest {
 
     @Test
     fun `upsert imported adds new entry as imported`() {
-        val updated = DynamicShortcutRefs(listOf(ref("a", imported = true)))
-            .upsertImported(ref("b", iconPath = "/icon.png"))
+        val updated =
+            DynamicShortcutRefs(listOf(ref("a", imported = true)))
+                .upsertImported(ref("b", iconPath = "/icon.png"))
 
         val byId = updated.items.associateBy { it.shortcutId }
         assertTrue(byId.getValue("b").imported)
@@ -70,16 +71,17 @@ class DynamicShortcutRefsTest {
     @Test
     fun `upsert imported replaces same identity entirely`() {
         val existing = DynamicShortcutRefs(listOf(ref("a", imported = true, iconPath = "/old.png")))
-        val replaced = existing.upsertImported(
-            DynamicShortcutRef(
-                packageName = "com.example",
-                shortcutId = "a",
-                userSerial = 0,
-                label = "label-new",
-                appLabel = "Example",
-                iconPath = "/new.png",
-            ),
-        )
+        val replaced =
+            existing.upsertImported(
+                DynamicShortcutRef(
+                    packageName = "com.example",
+                    shortcutId = "a",
+                    userSerial = 0,
+                    label = "label-new",
+                    appLabel = "Example",
+                    iconPath = "/new.png",
+                ),
+            )
 
         assertEquals(1, replaced.items.size)
         val item = replaced.items.single()
@@ -91,11 +93,13 @@ class DynamicShortcutRefsTest {
     @Test
     fun `upsert imported keeps pin source and collect keeps snapshot source`() {
         val pin = ref("a").copy(source = SHORTCUT_SOURCE_PIN)
-        val updated = DynamicShortcutRefs(listOf(pin))
-            .upsertImported(ref("b").copy(source = SHORTCUT_SOURCE_COLLECT))
-        val collected = updated.collectAll(
-            listOf(ref("a", iconPath = "/refreshed.png"), ref("b", iconPath = "/b.png")),
-        )
+        val updated =
+            DynamicShortcutRefs(listOf(pin))
+                .upsertImported(ref("b").copy(source = SHORTCUT_SOURCE_COLLECT))
+        val collected =
+            updated.collectAll(
+                listOf(ref("a", iconPath = "/refreshed.png"), ref("b", iconPath = "/b.png")),
+            )
 
         val byId = collected.items.associateBy { it.shortcutId }
         // 重新采集不降级来源：pin 拦截进来的仍归 pin。

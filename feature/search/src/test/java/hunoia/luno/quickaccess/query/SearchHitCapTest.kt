@@ -9,19 +9,19 @@ import org.junit.Test
 /** 结果上限的纯函数行为：只留排序前 N，Pin 旁路保留。 */
 class SearchHitCapTest {
 
-    private fun hit(url: String, tier: Int, offset: Int = 0, usage: Double = 0.0) =
-        RankedHit(urlResultRow("https://$url"), tier, 0, offset, usage)
+    private fun hit(url: String, tier: Int, offset: Int = 0, usage: Double = 0.0) = RankedHit(urlResultRow("https://$url"), tier, 0, offset, usage)
 
-    private fun appHit(pkg: String, tier: Int, offset: Int = 0, usage: Double = 0.0) =
-        RankedHit(
-            AppInfo(pkg, "Main", pkg).toResult(disabled = false),
-            tier, 0, offset, usage,
-            groupKey = pkg,
-            groupLeader = true,
-        )
+    private fun appHit(pkg: String, tier: Int, offset: Int = 0, usage: Double = 0.0) = RankedHit(
+        AppInfo(pkg, "Main", pkg).toResult(disabled = false),
+        tier,
+        0,
+        offset,
+        usage,
+        groupKey = pkg,
+        groupLeader = true,
+    )
 
-    private fun RankedHit.url(): String =
-        ((result.primary as SearchAction.OpenUrl).url)
+    private fun RankedHit.url(): String = ((result.primary as SearchAction.OpenUrl).url)
 
     @Test
     fun `cap keeps only top n by shared order`() {

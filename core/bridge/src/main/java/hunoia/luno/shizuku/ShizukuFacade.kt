@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 
 object ShizukuFacade {
-
     fun isReady(): Boolean = ShizukuManager.currentStatus().isReady
 
     suspend fun runShellCommand(command: String): ShellResult = withContext(Dispatchers.IO) {

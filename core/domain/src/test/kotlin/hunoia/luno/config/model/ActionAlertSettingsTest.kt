@@ -10,12 +10,12 @@ import org.junit.Test
 
 /** 动作动效绑定：key 口径、条目不回退类型、清理，以及旧配置的默认值。 */
 class ActionAlertSettingsTest {
-
     @Test
     fun `type and library bindings resolve independently`() {
-        val settings = ActionAlertSettings(enabled = true)
-            .withBinding(typeId = "system.back", entryId = null, presetId = "p1")
-            .withBinding(typeId = null, entryId = "entry-1", presetId = "p2")
+        val settings =
+            ActionAlertSettings(enabled = true)
+                .withBinding(typeId = "system.back", entryId = null, presetId = "p1")
+                .withBinding(typeId = null, entryId = "entry-1", presetId = "p2")
 
         assertEquals("p1", settings.presetFor("system.back", null))
         assertEquals("p2", settings.presetFor(null, "entry-1"))
@@ -27,19 +27,21 @@ class ActionAlertSettingsTest {
 
     @Test
     fun `null preset clears the binding`() {
-        val settings = ActionAlertSettings()
-            .withBinding(typeId = "system.back", entryId = null, presetId = "p1")
-            .withBinding(typeId = "system.back", entryId = null, presetId = null)
+        val settings =
+            ActionAlertSettings()
+                .withBinding(typeId = "system.back", entryId = null, presetId = "p1")
+                .withBinding(typeId = "system.back", entryId = null, presetId = null)
 
         assertTrue(settings.bindings.isEmpty())
     }
 
     @Test
     fun `deleting a preset or entry removes the related bindings`() {
-        val settings = ActionAlertSettings()
-            .withBinding(typeId = "system.back", entryId = null, presetId = "p1")
-            .withBinding(typeId = "system.home", entryId = null, presetId = "p1")
-            .withBinding(typeId = null, entryId = "entry-1", presetId = "p2")
+        val settings =
+            ActionAlertSettings()
+                .withBinding(typeId = "system.back", entryId = null, presetId = "p1")
+                .withBinding(typeId = "system.home", entryId = null, presetId = "p1")
+                .withBinding(typeId = null, entryId = "entry-1", presetId = "p2")
 
         val noP1 = settings.withoutPreset("p1")
         assertNull(noP1.presetFor("system.back", null))
@@ -82,10 +84,11 @@ class ActionAlertSettingsTest {
         assertTrue(lock.playable)
         assertNull(lock.withoutPreset("p1").presetId)
 
-        val touch = TouchButtonAlertSettings(enabled = true)
-            .withBinding("b1", "p1")
-            .withBinding("b2", "p1")
-            .withBinding("b1", null)
+        val touch =
+            TouchButtonAlertSettings(enabled = true)
+                .withBinding("b1", "p1")
+                .withBinding("b2", "p1")
+                .withBinding("b1", null)
         assertEquals(null, touch.presetFor("b1"))
         assertEquals("p1", touch.presetFor("b2"))
         assertTrue(touch.withoutPreset("p1").bindings.isEmpty())
@@ -114,19 +117,21 @@ class ActionAlertSettingsTest {
         assertEquals(120, SwipeIndicator(maxDragDp = 999).effectiveMaxDragDp)
         assertEquals(
             SwipeIndicatorStyle.Wave,
-            JsonSerializer.decodeFromString<GestureSettings>(
-                """{"swipeIndicator":{"enabled":true,"style":"Wave"}}""",
-            ).swipeIndicator.style,
+            JsonSerializer
+                .decodeFromString<GestureSettings>(
+                    """{"swipeIndicator":{"enabled":true,"style":"Wave"}}""",
+                ).swipeIndicator.style,
         )
     }
 
     @Test
     fun `playback policy roundtrips`() {
-        val preset = AlertPreset(
-            id = "p",
-            name = "n",
-            playbackPolicy = AlertPlaybackPolicy.Queue,
-        )
+        val preset =
+            AlertPreset(
+                id = "p",
+                name = "n",
+                playbackPolicy = AlertPlaybackPolicy.Queue,
+            )
         val json = JsonSerializer.globalJson.encodeToString(preset)
         val decoded = JsonSerializer.decodeFromString<AlertPreset>(json)
         assertEquals(AlertPlaybackPolicy.Queue, decoded.playbackPolicy)

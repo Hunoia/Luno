@@ -1,9 +1,9 @@
 package hunoia.luno.arch
 
-import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * 进程边界门禁（architecture §1.5 第 7、8 条 / §12）。
@@ -13,24 +13,25 @@ import org.junit.Test
  * - 主进程入口与常规页面不得挪进 `:service`（任务栈、返回键与锁屏收口都会变）。
  */
 class ProcessBoundaryTest {
-
     private val manifest = File("src/main/AndroidManifest.xml")
 
     private val allowedProcesses = setOf(":service")
 
     /** 按 §12 必须留在主进程的入口。 */
-    private val mainProcessComponents = listOf(
-        ".ui.MainActivity",
-        ".ui.ActionDeepLinkActivity",
-    )
+    private val mainProcessComponents =
+        listOf(
+            ".ui.MainActivity",
+            ".ui.ActionDeepLinkActivity",
+        )
 
     @Test
     fun `只允许主进程与 service 进程`() {
         val text = manifestText()
-        val declared = Regex("""android:process="([^"]+)"""")
-            .findAll(text)
-            .map { it.groupValues[1] }
-            .toSet()
+        val declared =
+            Regex("""android:process="([^"]+)"""")
+                .findAll(text)
+                .map { it.groupValues[1] }
+                .toSet()
 
         assertFalse(
             "Manifest 出现未评审的进程：${declared - allowedProcesses}；" +
@@ -43,10 +44,11 @@ class ProcessBoundaryTest {
     @Test
     fun `主进程入口与常规页面不声明 service 进程`() {
         val text = manifestText()
-        val offenders = mainProcessComponents.filter { component ->
-            val block = componentBlock(text, component)
-            block != null && ":service" in block
-        }
+        val offenders =
+            mainProcessComponents.filter { component ->
+                val block = componentBlock(text, component)
+                block != null && ":service" in block
+            }
         assertTrue(
             "以下入口必须留在主进程（architecture §12）：${offenders.joinToString()}",
             offenders.isEmpty(),
@@ -57,9 +59,10 @@ class ProcessBoundaryTest {
     fun `主进程只保留入口页面 service 承载运行时与浮层`() {
         val text = manifestText()
         // 反向检查：示例中若 :service 页面全部消失，说明规则被整体改坏而不是单点调整。
-        val serviceActivities = Regex("""<activity[^>]*android:process=":service"""")
-            .findAll(text)
-            .count()
+        val serviceActivities =
+            Regex("""<activity[^>]*android:process=":service"""")
+                .findAll(text)
+                .count()
 
         assertTrue(
             "`:service` 应承载共享运行时状态的页面（§12），当前为 $serviceActivities 个",
@@ -73,7 +76,10 @@ class ProcessBoundaryTest {
     }
 
     /** 取组件声明的起始标签（`<activity ...>`），用于判断该组件是否声明了进程。 */
-    private fun componentBlock(text: String, component: String): String? {
+    private fun componentBlock(
+        text: String,
+        component: String,
+    ): String? {
         val at = text.indexOf("android:name=\"$component\"")
         if (at < 0) return null
         val start = text.lastIndexOf('<', at)

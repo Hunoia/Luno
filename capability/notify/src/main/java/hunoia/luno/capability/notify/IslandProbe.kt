@@ -22,8 +22,9 @@ import java.util.Locale
  *
  * 结果进程内缓存：探测是纯读，设备状态不会在一次会话内变化。
  */
-internal class IslandProbe(private val appContext: Context) {
-
+internal class IslandProbe(
+    private val appContext: Context,
+) {
     val capability: IslandCapability by lazy { detect() }
 
     /** XMSF（com.xiaomi.xmsf）包名；不可见时 null（无法绕过）。 */
@@ -33,9 +34,10 @@ internal class IslandProbe(private val appContext: Context) {
         val manufacturer = Build.MANUFACTURER.orEmpty().lowercase(Locale.ROOT)
         if (!manufacturer.contains("xiaomi")) return IslandCapability.OTHER_ANDROID
 
-        val protocol = runCatching {
-            Settings.System.getInt(appContext.contentResolver, FOCUS_PROTOCOL_SETTING, 0)
-        }.getOrDefault(0)
+        val protocol =
+            runCatching {
+                Settings.System.getInt(appContext.contentResolver, FOCUS_PROTOCOL_SETTING, 0)
+            }.getOrDefault(0)
         if (protocol < 3) return IslandCapability.FALLBACK
         if (xmsfPackage == null) return IslandCapability.FALLBACK
         if (!islandFeatureEnabled()) return IslandCapability.FALLBACK
@@ -43,11 +45,13 @@ internal class IslandProbe(private val appContext: Context) {
     }
 
     private fun islandFeatureEnabled(): Boolean = runCatching {
-        val sp = Class.forName("android.os.SystemProperties").let { clazz ->
-            clazz.getDeclaredMethod("getBoolean", String::class.java, Boolean::class.java)
-                .apply { isAccessible = true }
-                .invoke(null, ISLAND_FEATURE_PROPERTY, false) as? Boolean
-        }
+        val sp =
+            Class.forName("android.os.SystemProperties").let { clazz ->
+                clazz
+                    .getDeclaredMethod("getBoolean", String::class.java, Boolean::class.java)
+                    .apply { isAccessible = true }
+                    .invoke(null, ISLAND_FEATURE_PROPERTY, false) as? Boolean
+            }
         sp == true
     }.getOrDefault(false)
 

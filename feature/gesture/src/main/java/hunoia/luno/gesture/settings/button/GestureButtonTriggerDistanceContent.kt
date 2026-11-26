@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.gesture.R
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxDoubleTapTriggerDelayMs
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxHoldTriggerDelayMs
@@ -29,6 +28,7 @@ import hunoia.luno.config.defaults.SettingsUiDefaults.MinLongPressTriggerDelayMs
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinLongSlideTriggerDistance
 import hunoia.luno.config.defaults.SettingsUiDefaults.MinSlideTriggerDistance
 import hunoia.luno.config.model.GestureButton
+import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.DistanceStrokeWidth
@@ -40,7 +40,7 @@ import kotlin.math.roundToInt
 @Composable
 fun GestureButtonTriggerDistanceContent(
     button: GestureButton,
-    vm: GestureButtonSettingsVM
+    vm: GestureButtonSettingsVM,
 ) {
     val scrollState = rememberScrollState()
     GestureSlideTriggerDistanceContent(
@@ -198,13 +198,12 @@ private fun DistanceRelationshipPreview(
         modifier = Modifier
             .padding(horizontal = PageGutter)
             .fillMaxWidth()
-            .height(DistanceTrackHeight)
+            .height(DistanceTrackHeight),
     ) {
         val centerY = size.height / 2f
         val strokeWidth = DistanceStrokeWidth.toPx()
         val maxPx = maxDistanceDp.dp.toPx().coerceAtLeast(1f)
-        fun marker(distanceDp: Float): Float =
-            (distanceDp.dp.toPx() / maxPx * size.width).coerceIn(0f, size.width)
+        fun marker(distanceDp: Float): Float = (distanceDp.dp.toPx() / maxPx * size.width).coerceIn(0f, size.width)
 
         val slideX = marker(slideDistanceDp)
         val longX = marker(longSlideDistanceDp)
@@ -218,7 +217,7 @@ private fun DistanceRelationshipPreview(
         )
         drawLine(
             brush = Brush.horizontalGradient(
-                listOf(colorScheme.primary.copy(alpha = 0.5f), colorScheme.primary)
+                listOf(colorScheme.primary.copy(alpha = 0.5f), colorScheme.primary),
             ),
             start = Offset(0f, centerY),
             end = Offset(slideX, centerY),
@@ -227,7 +226,7 @@ private fun DistanceRelationshipPreview(
         )
         drawLine(
             brush = Brush.horizontalGradient(
-                listOf(colorScheme.tertiary.copy(alpha = 0.5f), colorScheme.tertiary)
+                listOf(colorScheme.tertiary.copy(alpha = 0.5f), colorScheme.tertiary),
             ),
             start = Offset(slideX, centerY),
             end = Offset(longX, centerY),
@@ -252,5 +251,4 @@ private fun Float.pxToDp(): Float = this / DensityProvider.density
 
 private fun Float.dpToPx(): Float = this * DensityProvider.density
 
-private fun ClosedFloatingPointRange<Float>.toDpRange(): ClosedFloatingPointRange<Float> =
-    start.pxToDp()..endInclusive.pxToDp()
+private fun ClosedFloatingPointRange<Float>.toDpRange(): ClosedFloatingPointRange<Float> = start.pxToDp()..endInclusive.pxToDp()

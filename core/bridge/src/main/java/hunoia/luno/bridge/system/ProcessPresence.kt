@@ -14,16 +14,19 @@ import android.content.Context
  * 也不在判不准时乱恢复。
  */
 object ProcessPresence {
-
     /**
      * 进程名后缀（如 `:service`）对应的进程是否在跑。
      * @return true / false = 明确在 / 明确不在；null = 无法判定。
      */
     @Suppress("DEPRECATION")
-    fun isRunning(context: Context, processSuffix: String): Boolean? {
-        val manager = runCatching {
-            context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        }.getOrNull() ?: return null
+    fun isRunning(
+        context: Context,
+        processSuffix: String,
+    ): Boolean? {
+        val manager =
+            runCatching {
+                context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            }.getOrNull() ?: return null
         val processes = runCatching { manager.getRunningAppProcesses() }.getOrNull() ?: return null
         val target = "${context.packageName}$processSuffix"
         return processes.any { it.processName == target }

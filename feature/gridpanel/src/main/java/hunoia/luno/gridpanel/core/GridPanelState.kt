@@ -87,6 +87,7 @@ class GridPanelState(
     private var resizeStartSpan = Offset.Zero
     private var resizeItem: GridPanelItem? = null
     private var resizePage: Int? = null
+
     /** 松手吸附动画进行中：禁止二次抓手柄（resizingId 仍非空）。 */
     private var resizeSettling = false
 
@@ -110,8 +111,7 @@ class GridPanelState(
     fun pageItems(page: Int): List<GridPanelItem> = pageItemsProvider(page)
 
     /** 渲染列表：拖拽中返回重解后的布局，平时返回落盘布局。 */
-    fun renderItems(page: Int): List<GridPanelItem> =
-        if (draggingId != null && dragPage == page) resolved else pageItemsProvider(page)
+    fun renderItems(page: Int): List<GridPanelItem> = if (draggingId != null && dragPage == page) resolved else pageItemsProvider(page)
 
     fun beginDrag(page: Int, item: GridPanelItem) {
         if (resizingId != null) return
@@ -372,8 +372,10 @@ class GridPanelState(
         val before = resizeSpanF
         resizeSpanF = next
         // 跨过整格边界时给一颗触感（与拖拽目标格变化同款），连续跟手不连震。
-        if (before != null && (before.x.roundToInt() != sx.roundToInt() ||
-                before.y.roundToInt() != sy.roundToInt())
+        if (before != null && (
+                before.x.roundToInt() != sx.roundToInt() ||
+                    before.y.roundToInt() != sy.roundToInt()
+                )
         ) {
             hapticTick()
         }
@@ -383,8 +385,14 @@ class GridPanelState(
         if (resizeSettling) return
         val id = resizingId ?: return
         resizeSettling = true
-        val item = resizeItem ?: run { clearResize(); return }
-        val page = resizePage ?: run { clearResize(); return }
+        val item = resizeItem ?: run {
+            clearResize()
+            return
+        }
+        val page = resizePage ?: run {
+            clearResize()
+            return
+        }
         val m = metricsProvider(page)
         // 同一页的其它项也归一化：坏 span 会让 isFree 过度占用，缩放手柄被误判撞墙。
         val current = pageItemsProvider(page).map { it.normalized(m.columns, m.rows) }

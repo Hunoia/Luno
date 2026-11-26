@@ -32,18 +32,16 @@ val LauncherInfo.icon: Drawable? @Composable get() {
     return rememberAppDrawable("info/$packageName/$className") { getIcon(context) }
 }
 
-fun LauncherInfo.getIcon(context: Context): Drawable? {
-    return try {
-        val pkgManager = context.packageManager
-        if (className.isNotEmpty()) {
-            pkgManager.getActivityIcon(ComponentName.createRelative(packageName, className))
-        } else {
-            pkgManager.getApplicationIcon(packageName)
-        }
-    } catch (_: Exception) {
-        // 取不到图标是常态（应用被卸载/跨用户/权限限制），降级为 null 而非视为异常
-        null
+fun LauncherInfo.getIcon(context: Context): Drawable? = try {
+    val pkgManager = context.packageManager
+    if (className.isNotEmpty()) {
+        pkgManager.getActivityIcon(ComponentName.createRelative(packageName, className))
+    } else {
+        pkgManager.getApplicationIcon(packageName)
     }
+} catch (_: Exception) {
+    // 取不到图标是常态（应用被卸载/跨用户/权限限制），降级为 null 而非视为异常
+    null
 }
 
 val LauncherInfo.ShortcutInfo.componentName: ComponentName get() = ComponentName.createRelative(packageName, className)
@@ -98,35 +96,33 @@ val LauncherInfo.ShortcutInfo.icon: Drawable? @Composable get() {
     return rememberAppDrawable("shortcut/$packageName/${iconPath ?: iconRes}") { getIcon(context) }
 }
 
-fun LauncherInfo.ShortcutInfo.getIcon(context: Context): Drawable? {
-    return try {
-        var resources = context.resources
-        val model = iconBitmap
-            ?: if (iconPath != null) {
-                BitmapFactory.decodeFile(iconPath)
-            } else {
-                resources = context.packageManager.getResourcesForApplication(packageName)
-                BitmapFactory.decodeResource(resources, iconRes)
-                    ?: ResourcesCompat.getDrawable(resources, iconRes, context.theme)
-            }
-
-        val stdSize = DensityProvider.dp2px(48f)
-        if (model is Bitmap) {
-            val minSize = min(model.width, model.height)
-            if (minSize < stdSize) {
-                val ratio = model.width.toFloat() / model.height.toFloat()
-                model.scale(stdSize, (stdSize / ratio).toInt()).toDrawable(resources)
-            } else {
-                model.toDrawable(resources)
-            }
+fun LauncherInfo.ShortcutInfo.getIcon(context: Context): Drawable? = try {
+    var resources = context.resources
+    val model = iconBitmap
+        ?: if (iconPath != null) {
+            BitmapFactory.decodeFile(iconPath)
         } else {
-            model as Drawable
-            model.updateBounds(0, 0, stdSize, stdSize)
-            val bitmap = createBitmap(stdSize, stdSize, Bitmap.Config.ARGB_8888)
-            model.draw(Canvas(bitmap))
-            bitmap.toDrawable(resources)
+            resources = context.packageManager.getResourcesForApplication(packageName)
+            BitmapFactory.decodeResource(resources, iconRes)
+                ?: ResourcesCompat.getDrawable(resources, iconRes, context.theme)
         }
-    } catch (ignored: Exception) {
-        null
+
+    val stdSize = DensityProvider.dp2px(48f)
+    if (model is Bitmap) {
+        val minSize = min(model.width, model.height)
+        if (minSize < stdSize) {
+            val ratio = model.width.toFloat() / model.height.toFloat()
+            model.scale(stdSize, (stdSize / ratio).toInt()).toDrawable(resources)
+        } else {
+            model.toDrawable(resources)
+        }
+    } else {
+        model as Drawable
+        model.updateBounds(0, 0, stdSize, stdSize)
+        val bitmap = createBitmap(stdSize, stdSize, Bitmap.Config.ARGB_8888)
+        model.draw(Canvas(bitmap))
+        bitmap.toDrawable(resources)
     }
+} catch (ignored: Exception) {
+    null
 }

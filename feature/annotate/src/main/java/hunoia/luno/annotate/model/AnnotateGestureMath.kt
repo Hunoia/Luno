@@ -12,7 +12,10 @@ import kotlin.math.max
 
 /** 元素选中柄：四角（双向缩放）+ 旋转柄。边中点柄已删除（4 角拖拽语义）。 */
 internal enum class ElementHandle {
-    TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT,
+    TOP_LEFT,
+    TOP_RIGHT,
+    BOTTOM_LEFT,
+    BOTTOM_RIGHT,
     ROTATE,
 }
 
@@ -35,8 +38,10 @@ internal fun orientedGeometry(box: PxRect, rot: Float, rotateGap: Float): Orient
         center = c,
         rot = rot,
         corners = listOf(
-            r(Pt(box.left, box.top)), r(Pt(box.right, box.top)),
-            r(Pt(box.right, box.bottom)), r(Pt(box.left, box.bottom)),
+            r(Pt(box.left, box.top)),
+            r(Pt(box.right, box.top)),
+            r(Pt(box.right, box.bottom)),
+            r(Pt(box.left, box.bottom)),
         ),
         rotate = r(Pt(c.x, box.top - rotateGap)),
     )
@@ -74,8 +79,10 @@ internal fun hitElementHandle(
     }
     // corners 顺序 = TL, TR, BR, BL（与 [orientedGeometry] 一致）。
     val corners = listOf(
-        ElementHandle.TOP_LEFT, ElementHandle.TOP_RIGHT,
-        ElementHandle.BOTTOM_RIGHT, ElementHandle.BOTTOM_LEFT,
+        ElementHandle.TOP_LEFT,
+        ElementHandle.TOP_RIGHT,
+        ElementHandle.BOTTOM_RIGHT,
+        ElementHandle.BOTTOM_LEFT,
     )
     corners.forEachIndexed { i, h -> if (hit(geom.corners[i])) return h }
     if (hit(geom.rotate)) return ElementHandle.ROTATE
@@ -106,12 +113,10 @@ internal fun strokeWidthInImagePx(
  * 不单独给笔刷滑杆：颗粒越大笔刷越粗，视觉上「一把刷过去」的效果稳定；
  * 下限 40 图片像素保证高分辨率截图上也有可见笔触。
  */
-internal fun mosaicBrushWidth(cellSize: Float): Float =
-    max(cellSize * 5f, 40f).coerceAtMost(256f)
+internal fun mosaicBrushWidth(cellSize: Float): Float = max(cellSize * 5f, 40f).coerceAtMost(256f)
 
 /**
  * 局部模糊涂抹笔刷直径（图片像素）：半径越大刷得越宽；
  * 下限 20 图片像素保证小半径也有可感知的笔触。
  */
-internal fun blurBrushWidth(radius: Float): Float =
-    max(radius * 2.5f, 20f).coerceAtMost(200f)
+internal fun blurBrushWidth(radius: Float): Float = max(radius * 2.5f, 20f).coerceAtMost(200f)

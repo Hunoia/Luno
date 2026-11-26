@@ -1,21 +1,21 @@
 package hunoia.luno.action.executor
 
-import hunoia.luno.actions.R
+import android.content.Intent
+import android.provider.Settings
 import hunoia.luno.action.controller.AudioController
 import hunoia.luno.action.controller.ClipboardController
 import hunoia.luno.action.execution.ActionExecutor
 import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
-import hunoia.luno.core.domain.ActionFailure
-import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.action.model.MediaCommand
 import hunoia.luno.action.model.label
+import hunoia.luno.actions.R
 import hunoia.luno.bridge.system.FlashlightController
 import hunoia.luno.bridge.system.QuickToggleController
 import hunoia.luno.bridge.system.gotoAppDetailSettings
+import hunoia.luno.core.domain.ActionFailure
+import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.QuickToggleKind
-import android.content.Intent
-import android.provider.Settings
 import hunoia.luno.core.domain.SettingsPage
 
 class SystemExecutors(
@@ -28,44 +28,55 @@ class SystemExecutors(
         "system.clipboardRandomName",
         "system.speechRecognize",
         "system.mediaPlayPause", "system.mediaNext", "system.mediaPrevious", "system.mediaMute",
-        "system.flashlight", "system.toggle"
+        "system.flashlight", "system.toggle",
     )
 
-    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult {
-        return when (action) {
-            is Action.OpenSettings -> {
-                val ok = openSettingsPage(context, action.page)
-                if (ok) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
-            }
-            is Action.Volume -> {
-                audioController.adjustVolume(action.stream, action.direction)
-                ActionResult.Success()
-            }
-            is Action.ClipboardRandomName -> executeRandomName(context)
-            is Action.SpeechRecognize -> {
-                if (context.surfaces.showSpeechRecognition()) ActionResult.Success()
-                else ActionResult.Failed(ActionFailure.Unsupported)
-            }
-            is Action.MediaPlayPause -> {
-                audioController.mediaCommand(MediaCommand.PLAY_PAUSE)
-                ActionResult.Success()
-            }
-            is Action.MediaNext -> {
-                audioController.mediaCommand(MediaCommand.NEXT)
-                ActionResult.Success()
-            }
-            is Action.MediaPrevious -> {
-                audioController.mediaCommand(MediaCommand.PREVIOUS)
-                ActionResult.Success()
-            }
-            is Action.MediaMute -> {
-                audioController.mediaCommand(MediaCommand.MUTE)
-                ActionResult.Success()
-            }
-            is Action.Flashlight -> executeFlashlight(context)
-            is Action.QuickToggle -> executeQuickToggle(context, action.kind)
-            else -> ActionResult.Failed(ActionFailure.Unsupported)
+    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult = when (action) {
+        is Action.OpenSettings -> {
+            val ok = openSettingsPage(context, action.page)
+            if (ok) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
         }
+
+        is Action.Volume -> {
+            audioController.adjustVolume(action.stream, action.direction)
+            ActionResult.Success()
+        }
+
+        is Action.ClipboardRandomName -> executeRandomName(context)
+
+        is Action.SpeechRecognize -> {
+            if (context.surfaces.showSpeechRecognition()) {
+                ActionResult.Success()
+            } else {
+                ActionResult.Failed(ActionFailure.Unsupported)
+            }
+        }
+
+        is Action.MediaPlayPause -> {
+            audioController.mediaCommand(MediaCommand.PLAY_PAUSE)
+            ActionResult.Success()
+        }
+
+        is Action.MediaNext -> {
+            audioController.mediaCommand(MediaCommand.NEXT)
+            ActionResult.Success()
+        }
+
+        is Action.MediaPrevious -> {
+            audioController.mediaCommand(MediaCommand.PREVIOUS)
+            ActionResult.Success()
+        }
+
+        is Action.MediaMute -> {
+            audioController.mediaCommand(MediaCommand.MUTE)
+            ActionResult.Success()
+        }
+
+        is Action.Flashlight -> executeFlashlight(context)
+
+        is Action.QuickToggle -> executeQuickToggle(context, action.kind)
+
+        else -> ActionResult.Failed(ActionFailure.Unsupported)
     }
 
     private suspend fun executeRandomName(context: ExecutorContext): ActionResult {
@@ -76,7 +87,9 @@ class SystemExecutors(
                 ActionFailure.ExecutionFailed,
                 appContext.getString(R.string.random_name_generate_failed),
             )
+
             clipboardController.copyText(name) -> ActionResult.Success(name)
+
             else -> ActionResult.Failed(
                 ActionFailure.ExecutionFailed,
                 appContext.getString(R.string.random_name_copy_failed),
@@ -176,9 +189,8 @@ class SystemExecutors(
     }
 
     /** 开关类动作成功切换后的状态 toast：「{名称}已开启/已关闭」。 */
-    private fun toggleStateText(context: android.content.Context, name: String, on: Boolean): String =
-        context.getString(
-            if (on) R.string.quick_toggle_state_on else R.string.quick_toggle_state_off,
-            name,
-        )
+    private fun toggleStateText(context: android.content.Context, name: String, on: Boolean): String = context.getString(
+        if (on) R.string.quick_toggle_state_on else R.string.quick_toggle_state_off,
+        name,
+    )
 }

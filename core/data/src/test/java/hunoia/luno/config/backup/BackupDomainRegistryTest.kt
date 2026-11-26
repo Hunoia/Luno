@@ -21,7 +21,6 @@ import org.junit.Test
  * 备份核心不再持有五组硬编码。
  */
 class BackupDomainRegistryTest {
-
     @Test
     fun `every builtin domain is registered exactly once`() {
         // 触发内置域安装（读取版本判定即可）。
@@ -39,14 +38,15 @@ class BackupDomainRegistryTest {
     fun `snapshot keeps only the requested domain sections`() {
         Backup().isSupported()
 
-        val full = Backup(
-            backupFormatVersion = BackupVersions.FORMAT,
-            gestureSchemaVersion = BackupVersions.GESTURE,
-            tuneSchemaVersion = BackupVersions.TUNE,
-            actionSchemaVersion = BackupVersions.ACTION,
-            searchSchemaVersion = BackupVersions.SEARCH,
-            initialSettings = InitialSettings(),
-        )
+        val full =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                gestureSchemaVersion = BackupVersions.GESTURE,
+                tuneSchemaVersion = BackupVersions.TUNE,
+                actionSchemaVersion = BackupVersions.ACTION,
+                searchSchemaVersion = BackupVersions.SEARCH,
+                initialSettings = InitialSettings(),
+            )
 
         val gesture = BackupDomainRegistry.snapshot(full, BackupDomain.GESTURE)
         assertNotNull(gesture.initialSettings)
@@ -90,11 +90,12 @@ class BackupDomainRegistryTest {
     fun `domain validation rejects newer backup format`() {
         Backup().isSupported()
 
-        val newer = Backup(
-            backupFormatVersion = BackupVersions.FORMAT + 1,
-            gestureSchemaVersion = BackupVersions.GESTURE,
-            initialSettings = InitialSettings(),
-        )
+        val newer =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT + 1,
+                gestureSchemaVersion = BackupVersions.GESTURE,
+                initialSettings = InitialSettings(),
+            )
 
         assertNotNull(BackupDomainRegistry.validate(newer, BackupDomain.GESTURE))
         assertFalse(newer.isSupported())
@@ -105,15 +106,17 @@ class BackupDomainRegistryTest {
         Backup().isSupported()
 
         // 趋势之前的备份：没有 trendConfig。恢复语义是保留本机趋势数据，不应判失败。
-        val oldBackup = Backup(
-            backupFormatVersion = BackupVersions.FORMAT - 1,
-            initialSettings = InitialSettings(),
-        )
-        val restored = Backup(
-            backupFormatVersion = BackupVersions.FORMAT,
-            initialSettings = InitialSettings(),
-            trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
-        )
+        val oldBackup =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT - 1,
+                initialSettings = InitialSettings(),
+            )
+        val restored =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                initialSettings = InitialSettings(),
+                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
+            )
         assertEquals(
             emptyList<BackupDomain>(),
             BackupDomainRegistry.mismatchedAfterRestore(oldBackup, restored),
@@ -124,16 +127,18 @@ class BackupDomainRegistryTest {
     fun `restore verification still reports a carried domain mismatch`() {
         Backup().isSupported()
 
-        val backup = Backup(
-            backupFormatVersion = BackupVersions.FORMAT,
-            trendSchemaVersion = BackupVersions.TREND,
-            trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
-        )
-        val restored = Backup(
-            backupFormatVersion = BackupVersions.FORMAT,
-            trendSchemaVersion = BackupVersions.TREND,
-            trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "腰围"))),
-        )
+        val backup =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                trendSchemaVersion = BackupVersions.TREND,
+                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
+            )
+        val restored =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                trendSchemaVersion = BackupVersions.TREND,
+                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "腰围"))),
+            )
         assertEquals(
             listOf(BackupDomain.TREND),
             BackupDomainRegistry.mismatchedAfterRestore(backup, restored),
@@ -149,10 +154,13 @@ class BackupDomainRegistryTest {
                     override val domain = BackupDomain.GESTURE
                     override val schemaVersion = 1
                     override val maxExportBytes = 1L
+
                     override fun snapshot(full: Backup) = full
+
                     override fun isEmpty(backup: Backup) = true
+
                     override fun validate(backup: Backup): String? = null
-                }
+                },
             )
             fail("重复注册备份域应直接失败")
         } catch (expected: IllegalArgumentException) {

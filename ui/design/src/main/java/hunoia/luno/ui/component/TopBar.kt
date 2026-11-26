@@ -38,14 +38,14 @@ import androidx.compose.ui.unit.lerp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TopBarBlurRadius
 import hunoia.luno.ui.theme.TopBarHazeAlpha
-import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TopBarTitlePadding
-import hunoia.luno.ui.theme.pageSurfaceColor
-import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.appHazeEffect
 import hunoia.luno.ui.theme.hazeSurfaceColor
+import hunoia.luno.ui.theme.pageSurfaceColor
+import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.topBarMask
 
 /**

@@ -7,8 +7,8 @@ import android.content.ServiceConnection
 import android.os.IBinder
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.DispatchOrigin
-import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.StoredAction
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +61,7 @@ object DispatchClient {
     }
 
     @Volatile private var stub: IDispatchService? = null
+
     @Volatile private var appCtx: Context? = null
 
     /** 分发连接就绪的观察点：服务连上 / 断开时翻转，供状态卡等 UI 主动刷新。
@@ -246,5 +247,4 @@ object DispatchClient {
     } catch (_: Exception) {
         false
     }
-
 }

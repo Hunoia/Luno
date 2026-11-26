@@ -28,27 +28,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import hunoia.luno.quickaccess.R
 import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.effectiveLaunch
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.enginePrimaryAction
 import hunoia.luno.quickaccess.query.engineRowIcon
 import hunoia.luno.quickaccess.query.imageTarget
+import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.theme.overlayGlassColor
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 /**
  * 引擎条：有查询词时给快捷换引擎入口；存在可图片分享的引擎时空态也显示
@@ -63,10 +63,11 @@ internal fun QuickSearchEngineBar(
     modifier: Modifier = Modifier,
 ) {
     // 空查询时也能点的引擎：纯图片引擎 + 图文双模式（contentMode 非 Text）。
-    fun imageCapable(engine: SearchEngine): Boolean =
-        engine.imageTarget().isNotBlank() &&
-            (engine.effectiveLaunch() is SearchLaunch.ShareImage ||
-                engine.contentMode != hunoia.luno.config.model.EngineContentMode.Text)
+    fun imageCapable(engine: SearchEngine): Boolean = engine.imageTarget().isNotBlank() &&
+        (
+            engine.effectiveLaunch() is SearchLaunch.ShareImage ||
+                engine.contentMode != hunoia.luno.config.model.EngineContentMode.Text
+            )
     val hasImageEngine = engines.any(::imageCapable)
     if ((queryText.isNotBlank() || hasImageEngine) && engines.size > 1) {
         val searchQuery = queryText.trim()

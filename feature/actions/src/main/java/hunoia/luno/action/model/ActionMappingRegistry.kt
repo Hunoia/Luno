@@ -28,8 +28,7 @@ object ActionMappingRegistry {
         decoders[typeId] = decoder
     }
 
-    fun decode(typeId: String, params: JsonObject): Action =
-        decoders[typeId]?.decode(params) ?: throw UnknownActionTypeException(typeId)
+    fun decode(typeId: String, params: JsonObject): Action = decoders[typeId]?.decode(params) ?: throw UnknownActionTypeException(typeId)
 
     fun contains(typeId: String): Boolean = decoders.containsKey(typeId)
 }

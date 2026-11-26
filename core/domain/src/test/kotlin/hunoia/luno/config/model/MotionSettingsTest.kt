@@ -6,7 +6,6 @@ import org.junit.Test
 
 /** 动效档位序列化：默认全标准，未知 / 缺失键不炸，备份导出导入保留档位。 */
 class MotionSettingsTest {
-
     @Test
     fun `默认全部标准`() {
         val settings = MotionTuningSettings()
@@ -17,14 +16,16 @@ class MotionSettingsTest {
 
     @Test
     fun `三档独立往返`() {
-        val settings = MotionTuningSettings(
-            panel = MotionSpeed.Slowest,
-            overlay = MotionSpeed.Faster,
-            floating = MotionSpeed.Slower,
-        )
-        val decoded = JsonSerializer.decodeFromString<MotionTuningSettings>(
-            JsonSerializer.encodeToString(settings),
-        )
+        val settings =
+            MotionTuningSettings(
+                panel = MotionSpeed.Slowest,
+                overlay = MotionSpeed.Faster,
+                floating = MotionSpeed.Slower,
+            )
+        val decoded =
+            JsonSerializer.decodeFromString<MotionTuningSettings>(
+                JsonSerializer.encodeToString(settings),
+            )
         assertEquals(settings, decoded)
     }
 
@@ -36,12 +37,14 @@ class MotionSettingsTest {
 
     @Test
     fun `高级设置整体往返保留动效档位`() {
-        val settings = AdvancedSettings(
-            motion = MotionTuningSettings(panel = MotionSpeed.Slower),
-        )
-        val decoded = JsonSerializer.decodeFromString<AdvancedSettings>(
-            JsonSerializer.encodeToString(settings),
-        )
+        val settings =
+            AdvancedSettings(
+                motion = MotionTuningSettings(panel = MotionSpeed.Slower),
+            )
+        val decoded =
+            JsonSerializer.decodeFromString<AdvancedSettings>(
+                JsonSerializer.encodeToString(settings),
+            )
         assertEquals(settings.motion, decoded.motion)
     }
 }

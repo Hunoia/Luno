@@ -20,13 +20,12 @@ fun GestureButton.actionTextCompose(): String {
     }
     val longSlideActionText = longSlideActions.actionTextCompose()
     if (longSlideActionText.isNotEmpty()) {
-        text += if (text.isEmpty()) {
-            longSlideActionText
-        } else {
-            ",$longSlideActionText"
-        }
+        text +=
+            if (text.isEmpty()) {
+                longSlideActionText
+            } else {
+                ",$longSlideActionText"
+            }
     }
     return text
 }
-
-

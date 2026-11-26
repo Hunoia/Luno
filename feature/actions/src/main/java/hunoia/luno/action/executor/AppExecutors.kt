@@ -23,48 +23,51 @@ class AppExecutors : ActionExecutor {
         "app.launchShortcut",
     )
 
-    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult {
-        return when (action) {
-            is Action.LaunchApp -> {
-                val ok = context.surfaces.launchApp(
-                    LaunchSpec(
-                        packageName = action.packageName,
-                        className = action.className,
-                        miniWindow = action.miniWindow,
-                        intentAction = action.intentAction,
-                        data = action.data,
-                        extras = action.extras,
-                        userId = action.userId,
-                        anchor = context.launchAnchor,
-                    )
-                )
-                if (ok) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
-            }
-            is Action.AppDetails -> context.surfaces.openAppDetails(action.packageName, action.userId)
-            is Action.Popup -> {
-                val foreground = context.foregroundHint ?: context.environment.currentPackageName()
-                if (foreground.isNullOrBlank()) {
-                    ActionResult.Failed(ActionFailure.NoForegroundApp)
-                } else {
-                    context.surfaces.launchInPopup(foreground, context.launchAnchor)
-                }
-            }
-            is Action.MiniWindow -> {
-                val foreground = context.foregroundHint ?: context.environment.currentPackageName()
-                if (foreground.isNullOrBlank()) {
-                    ActionResult.Failed(ActionFailure.NoForegroundApp)
-                } else {
-                    context.surfaces.launchMiniWindow(foreground, context.launchAnchor)
-                }
-            }
-            is Action.LaunchShortcut -> {
-                if (context.surfaces.launchShortcut(action.data)) {
-                    ActionResult.Success()
-                } else {
-                    ActionResult.Failed(ActionFailure.InvalidParameter)
-                }
-            }
-            else -> ActionResult.Failed(ActionFailure.Unsupported)
+    override suspend fun execute(action: Action, context: ExecutorContext): ActionResult = when (action) {
+        is Action.LaunchApp -> {
+            val ok = context.surfaces.launchApp(
+                LaunchSpec(
+                    packageName = action.packageName,
+                    className = action.className,
+                    miniWindow = action.miniWindow,
+                    intentAction = action.intentAction,
+                    data = action.data,
+                    extras = action.extras,
+                    userId = action.userId,
+                    anchor = context.launchAnchor,
+                ),
+            )
+            if (ok) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
         }
+
+        is Action.AppDetails -> context.surfaces.openAppDetails(action.packageName, action.userId)
+
+        is Action.Popup -> {
+            val foreground = context.foregroundHint ?: context.environment.currentPackageName()
+            if (foreground.isNullOrBlank()) {
+                ActionResult.Failed(ActionFailure.NoForegroundApp)
+            } else {
+                context.surfaces.launchInPopup(foreground, context.launchAnchor)
+            }
+        }
+
+        is Action.MiniWindow -> {
+            val foreground = context.foregroundHint ?: context.environment.currentPackageName()
+            if (foreground.isNullOrBlank()) {
+                ActionResult.Failed(ActionFailure.NoForegroundApp)
+            } else {
+                context.surfaces.launchMiniWindow(foreground, context.launchAnchor)
+            }
+        }
+
+        is Action.LaunchShortcut -> {
+            if (context.surfaces.launchShortcut(action.data)) {
+                ActionResult.Success()
+            } else {
+                ActionResult.Failed(ActionFailure.InvalidParameter)
+            }
+        }
+
+        else -> ActionResult.Failed(ActionFailure.Unsupported)
     }
 }

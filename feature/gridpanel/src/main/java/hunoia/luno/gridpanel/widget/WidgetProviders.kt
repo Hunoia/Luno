@@ -73,11 +73,15 @@ fun widgetSpanFor(
     val pixelRule = usesPixelWidgetSize()
     val screenPx = if (pixelRule) currentScreenWidthPx() else 0
     return WidgetSpan(
-        spanX = (info.targetCellWidth.takeIf { it > 0 }
-            ?: cellsFor(info.minWidth, screenPx, pixelRule))
+        spanX = (
+            info.targetCellWidth.takeIf { it > 0 }
+                ?: cellsFor(info.minWidth, screenPx, pixelRule)
+            )
             .coerceIn(1, cols),
-        spanY = (info.targetCellHeight.takeIf { it > 0 }
-            ?: cellsFor(info.minHeight, screenPx, pixelRule))
+        spanY = (
+            info.targetCellHeight.takeIf { it > 0 }
+                ?: cellsFor(info.minHeight, screenPx, pixelRule)
+            )
             .coerceIn(1, rowCount),
     )
 }
@@ -103,36 +107,36 @@ private fun cellsFor(minSize: Int, screenPx: Int, pixelRule: Boolean): Int {
  * 走全部用户 profile：工作资料里装的小部件在主用户下一个都列不出来，拿不到就退回普通接口。
  * 按 ComponentName 去重（多 profile 会把同一 provider 收好几遍）；分组用中文 Collator 排序。
  */
-suspend fun loadWidgetProviderGroups(context: Context): List<WidgetProviderGroup> =
-    withContext(Dispatchers.IO) {
-        val pm = context.packageManager
-        val manager = AppWidgetManager.getInstance(context)
-        val providers = runCatching {
-            val userManager = context.getSystemService(UserManager::class.java)
-            userManager.userProfiles.flatMap { manager.getInstalledProvidersForProfile(it) }
-        }.getOrElse { manager.installedProviders }
+suspend fun loadWidgetProviderGroups(context: Context): List<WidgetProviderGroup> = withContext(Dispatchers.IO) {
+    val pm = context.packageManager
+    val manager = AppWidgetManager.getInstance(context)
+    val providers = runCatching {
+        val userManager = context.getSystemService(UserManager::class.java)
+        userManager.userProfiles.flatMap { manager.getInstalledProvidersForProfile(it) }
+    }.getOrElse { manager.installedProviders }
 
-        val seen = HashSet<ComponentName>()
-        val grouped = LinkedHashMap<String, MutableList<Pair<AppWidgetProviderInfo, String>>>()
-        for (info in providers) {
-            val component = info.provider ?: continue
-            if (!seen.add(component)) continue
-            val pkg = component.packageName
-            val label = runCatching {
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            }.getOrElse { pkg }
-            // 部件自己的名字也在这里（IO）一并取好：searchBy 在主线程 remember 里跑，
-            // 那边再 loadLabel 就是每个按键 × 每 provider 一次跨进程查询。
-            val widgetLabel = runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
-            grouped.getOrPut(label) { mutableListOf() }.add(info to widgetLabel)
-        }
-        val collator = Collator.getInstance(Locale.CHINA)
-        grouped.entries
-            .sortedWith { a, b -> collator.compare(a.key, b.key) }
-            .map { (label, list) ->
-                WidgetProviderGroup(label, list.map { it.first }, list.map { it.second })
-            }
+    val seen = HashSet<ComponentName>()
+    val grouped = LinkedHashMap<String, MutableList<Pair<AppWidgetProviderInfo, String>>>()
+    for (info in providers) {
+        val component = info.provider ?: continue
+        if (!seen.add(component)) continue
+        val pkg = component.packageName
+        val label = runCatching {
+            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        }.getOrElse { pkg }
+        // 部件自己的名字也在这里（IO）一并取好：searchBy 在主线程 remember 里跑，
+        // 那边再 loadLabel 就是每个按键 × 每 provider 一次跨进程查询。
+        val widgetLabel = runCatching { info.loadLabel(pm).toString() }.getOrDefault("")
+        grouped.getOrPut(label) { mutableListOf() }.add(info to widgetLabel)
     }
+    val collator = Collator.getInstance(Locale.CHINA)
+    grouped.entries
+        .sortedWith { a, b -> collator.compare(a.key, b.key) }
+        .map { (label, list) ->
+            WidgetProviderGroup(label, list.map { it.first }, list.map { it.second })
+        }
+}
+
 /**
  * 按关键字过滤分组清单，匹配应用名、小部件名、包名三处。纯内存过滤：
  * 部件名在加载期已随组带上，这里不再碰 PackageManager（跨进程）。
@@ -149,21 +153,23 @@ fun List<WidgetProviderGroup>.searchBy(query: String): List<WidgetProviderGroup>
                 group.providers[i].provider?.packageName.orEmpty(),
             )
         }
-        if (hit.isEmpty()) null else WidgetProviderGroup(
-            appLabel = group.appLabel,
-            providers = hit.map(group.providers::get),
-            widgetLabels = hit.map { group.widgetLabels.getOrElse(it) { "" } },
-        )
+        if (hit.isEmpty()) {
+            null
+        } else {
+            WidgetProviderGroup(
+                appLabel = group.appLabel,
+                providers = hit.map(group.providers::get),
+                widgetLabels = hit.map { group.widgetLabels.getOrElse(it) { "" } },
+            )
+        }
     }
 }
 
 /** provider 没给预览图时的回落图标。 */
-fun applicationIconOf(info: AppWidgetProviderInfo, packageManager: PackageManager) =
-    runCatching { packageManager.getApplicationIcon(info.provider.packageName) }.getOrNull()
+fun applicationIconOf(info: AppWidgetProviderInfo, packageManager: PackageManager) = runCatching { packageManager.getApplicationIcon(info.provider.packageName) }.getOrNull()
 
 /**
  * 预览图：provider 自带的 previewImage 按当前屏密解出为 Drawable；
  * 没有或解失败返 null，由调用方继续回落应用图标。
  */
-fun widgetPreviewOf(info: AppWidgetProviderInfo, context: Context): Drawable? =
-    runCatching { info.loadPreviewImage(context, 0) }.getOrNull()
+fun widgetPreviewOf(info: AppWidgetProviderInfo, context: Context): Drawable? = runCatching { info.loadPreviewImage(context, 0) }.getOrNull()

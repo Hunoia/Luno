@@ -15,8 +15,7 @@ class HabitReminderSchedulerTest {
     private val zone: ZoneId = ZoneId.systemDefault()
     private val today: Long = LocalDate.of(2026, 11, 8).toEpochDay()
 
-    private fun millis(day: Long, hour: Int, minute: Int): Long =
-        LocalDate.ofEpochDay(day).atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+    private fun millis(day: Long, hour: Int, minute: Int): Long = LocalDate.ofEpochDay(day).atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
 
     private fun now(day: Long, hour: Int, minute: Int): Long = millis(day, hour, minute)
 
@@ -41,7 +40,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `no checks - fires today if time in future`() {
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(), emptySet(), today, now(today, 10, 0), slot(20, 0),
+            habit(),
+            emptySet(),
+            today,
+            now(today, 10, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today, 20, 0), trigger)
     }
@@ -49,7 +52,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `no checks - fires tomorrow if today time passed`() {
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(), emptySet(), today, now(today, 22, 0), slot(20, 0),
+            habit(),
+            emptySet(),
+            today,
+            now(today, 22, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today + 1, 20, 0), trigger)
     }
@@ -58,7 +65,11 @@ class HabitReminderSchedulerTest {
     fun `due today - fires today at reminder time`() {
         val checks = setOf(today - 1) // interval=1，昨天打卡 → 今天 DUE
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(interval = 1), checks, today, now(today, 10, 0), slot(20, 0),
+            habit(interval = 1),
+            checks,
+            today,
+            now(today, 10, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today, 20, 0), trigger)
     }
@@ -67,7 +78,11 @@ class HabitReminderSchedulerTest {
     fun `due today but time passed - rolls to next due day`() {
         val checks = setOf(today - 1) // 今天 DUE 但 20:00 已过
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(interval = 1), checks, today, now(today, 22, 0), slot(20, 0),
+            habit(interval = 1),
+            checks,
+            today,
+            now(today, 22, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today + 1, 20, 0), trigger)
     }
@@ -76,7 +91,11 @@ class HabitReminderSchedulerTest {
     fun `checked today - next due after interval`() {
         val checks = setOf(today) // interval=2，今天已打 → CHECKED
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(interval = 2), checks, today, now(today, 10, 0), slot(20, 0),
+            habit(interval = 2),
+            checks,
+            today,
+            now(today, 10, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today + 2, 20, 0), trigger)
     }
@@ -85,7 +104,11 @@ class HabitReminderSchedulerTest {
     fun `skipped today - next due is last check plus interval`() {
         val checks = setOf(today - 1) // interval=2，昨天打卡 → 今天 SKIPPED
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(interval = 2), checks, today, now(today, 10, 0), slot(20, 0),
+            habit(interval = 2),
+            checks,
+            today,
+            now(today, 10, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today + 1, 20, 0), trigger)
     }
@@ -94,7 +117,11 @@ class HabitReminderSchedulerTest {
     fun `overdue today - still reminds`() {
         val checks = setOf(today - 3) // interval=2，3 天前打卡 → 今天 OVERDUE（仍可补打）
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(interval = 2), checks, today, now(today, 10, 0), slot(20, 0),
+            habit(interval = 2),
+            checks,
+            today,
+            now(today, 10, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today, 20, 0), trigger)
     }
@@ -103,7 +130,11 @@ class HabitReminderSchedulerTest {
     fun `overdue and time passed - reminds tomorrow`() {
         val checks = setOf(today - 3) // 今天 OVERDUE 且 20:00 已过
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(interval = 2), checks, today, now(today, 22, 0), slot(20, 0),
+            habit(interval = 2),
+            checks,
+            today,
+            now(today, 22, 0),
+            slot(20, 0),
         )
         assertEquals(millis(today + 1, 20, 0), trigger)
     }
@@ -111,7 +142,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `slot beyond midnight clamps to 23 59`() {
         val trigger = HabitReminderScheduler.nextTriggerMillis(
-            habit(), emptySet(), today, now(today, 6, 0), 24 * 60 + 30,
+            habit(),
+            emptySet(),
+            today,
+            now(today, 6, 0),
+            24 * 60 + 30,
         )
         assertEquals(millis(today, 23, 59), trigger)
         assertNotNull(trigger)
@@ -162,7 +197,11 @@ class HabitReminderSchedulerTest {
     fun `catch up - no checks and time passed returns latest past slot`() {
         val habit = habit(reminders = listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 0)))
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit, emptySet(), today, now(today, 22, 0), Long.MIN_VALUE,
+            habit,
+            emptySet(),
+            today,
+            now(today, 22, 0),
+            Long.MIN_VALUE,
         )
         assertEquals(slot(20, 0), result)
     }
@@ -177,7 +216,11 @@ class HabitReminderSchedulerTest {
             ),
         )
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit, emptySet(), today, now(today, 13, 0), Long.MIN_VALUE,
+            habit,
+            emptySet(),
+            today,
+            now(today, 13, 0),
+            Long.MIN_VALUE,
         )
         assertEquals(slot(12, 0), result)
     }
@@ -185,7 +228,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `catch up - time not reached yet does not pop`() {
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(), emptySet(), today, now(today, 10, 0), Long.MIN_VALUE,
+            habit(),
+            emptySet(),
+            today,
+            now(today, 10, 0),
+            Long.MIN_VALUE,
         )
         assertNull(result)
     }
@@ -193,7 +240,12 @@ class HabitReminderSchedulerTest {
     @Test
     fun `catch up - only once per same time slot`() {
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(), emptySet(), today, now(today, 22, 0), today, slot(20, 0),
+            habit(),
+            emptySet(),
+            today,
+            now(today, 22, 0),
+            today,
+            slot(20, 0),
         )
         assertNull(result)
     }
@@ -201,7 +253,12 @@ class HabitReminderSchedulerTest {
     @Test
     fun `catch up - reminder time changed after earlier notification pops again`() {
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(hour = 21, minute = 30), emptySet(), today, now(today, 22, 0), today, slot(20, 0),
+            habit(hour = 21, minute = 30),
+            emptySet(),
+            today,
+            now(today, 22, 0),
+            today,
+            slot(20, 0),
         )
         assertEquals(slot(21, 30), result)
     }
@@ -223,7 +280,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `catch up - checked today does not pop`() {
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(), setOf(today), today, now(today, 22, 0), Long.MIN_VALUE,
+            habit(),
+            setOf(today),
+            today,
+            now(today, 22, 0),
+            Long.MIN_VALUE,
         )
         assertNull(result)
     }
@@ -231,7 +292,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `catch up - overdue pops today`() {
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(interval = 2), setOf(today - 3), today, now(today, 22, 0), Long.MIN_VALUE,
+            habit(interval = 2),
+            setOf(today - 3),
+            today,
+            now(today, 22, 0),
+            Long.MIN_VALUE,
         )
         assertEquals(slot(20, 0), result)
     }
@@ -239,7 +304,11 @@ class HabitReminderSchedulerTest {
     @Test
     fun `catch up - skipped rest day does not pop`() {
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(interval = 2), setOf(today - 1), today, now(today, 22, 0), Long.MIN_VALUE,
+            habit(interval = 2),
+            setOf(today - 1),
+            today,
+            now(today, 22, 0),
+            Long.MIN_VALUE,
         )
         assertNull(result)
     }
@@ -248,7 +317,11 @@ class HabitReminderSchedulerTest {
     fun `catch up - reminders disabled does not pop`() {
         val habit = habit().copy(reminderEnabled = false)
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit, emptySet(), today, now(today, 22, 0), Long.MIN_VALUE,
+            habit,
+            emptySet(),
+            today,
+            now(today, 22, 0),
+            Long.MIN_VALUE,
         )
         assertNull(result)
     }

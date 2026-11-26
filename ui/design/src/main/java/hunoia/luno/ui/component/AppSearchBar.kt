@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.design.R
-import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 
 @Composable
@@ -46,6 +46,6 @@ fun AppSearchBar(
             focusedContainerColor = cardSurfaceColor(),
             unfocusedContainerColor = cardSurfaceColor(),
         ),
-        singleLine = true
+        singleLine = true,
     )
 }

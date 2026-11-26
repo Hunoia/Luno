@@ -8,10 +8,10 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import hunoia.luno.core.AppContext
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.domain.gridpanel.HabitCenter
 import hunoia.luno.domain.gridpanel.TodoCenter
 import kotlinx.coroutines.launch
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 桌面小部件实时同步：订阅习惯 / 待办配置流，任一变化就重绘所有相关部件。

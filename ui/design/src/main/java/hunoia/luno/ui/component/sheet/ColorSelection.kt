@@ -41,6 +41,7 @@ fun ColorSelection.toColorSpec(scheme: ColorScheme): ColorSpec = when (this) {
         themeKey = ThemeColorKey.Primary,
         customColor = color.toArgb(),
     )
+
     is ColorSelection.Theme -> ColorSpec(
         source = ColorSource.Theme,
         themeKey = key,

@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BatteryPowerReaderTest {
-
     @Test
     fun `microamp reading is converted to milliwatts`() {
         // 500_000 µA = 500 mA；500mA × 4V = 2W = 2000mW。

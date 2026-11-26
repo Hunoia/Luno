@@ -8,7 +8,6 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 
 object PackageChangeReceiver {
-
     /** 本应用自己的冻结/解冻写入：跨进程通知缓存失效（包广播在部分 ROM 不可靠）。 */
     const val ACTION_LOCAL_PACKAGE_CHANGED = "hunoia.luno.action.LOCAL_PACKAGE_CHANGED"
 
@@ -19,30 +18,46 @@ object PackageChangeReceiver {
         listeners.toList().forEach { it() }
     }
 
-    private val localReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = dispatch()
-    }
-
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.data?.schemeSpecificPart.isNullOrBlank()) return
-            val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
-            // ADDED / REMOVED 带 EXTRA_REPLACING 是更新过程的一半，等 REPLACED 再通知，避免重复刷新。
-            if (replacing && (intent.action == Intent.ACTION_PACKAGE_ADDED ||
-                    intent.action == Intent.ACTION_PACKAGE_REMOVED)
-            ) {
-                return
-            }
-            dispatch()
+    private val localReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) = dispatch()
         }
-    }
 
-    fun register(context: Context, onPackageChanged: () -> Unit) {
+    private val receiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                if (intent.data?.schemeSpecificPart.isNullOrBlank()) return
+                val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                // ADDED / REMOVED 带 EXTRA_REPLACING 是更新过程的一半，等 REPLACED 再通知，避免重复刷新。
+                if (replacing && (
+                        intent.action == Intent.ACTION_PACKAGE_ADDED ||
+                            intent.action == Intent.ACTION_PACKAGE_REMOVED
+                        )
+                ) {
+                    return
+                }
+                dispatch()
+            }
+        }
+
+    fun register(
+        context: Context,
+        onPackageChanged: () -> Unit,
+    ) {
         listeners.add(onPackageChanged)
         ensureRegistered(context)
     }
 
-    fun unregister(context: Context, onPackageChanged: () -> Unit) {
+    fun unregister(
+        context: Context,
+        onPackageChanged: () -> Unit,
+    ) {
         listeners.remove(onPackageChanged)
         unregisterIfIdle(context)
     }
@@ -50,13 +65,14 @@ object PackageChangeReceiver {
     private fun ensureRegistered(context: Context) {
         if (registered) return
         registered = true
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED)
-            addAction(Intent.ACTION_PACKAGE_REPLACED)
-            addDataScheme("package")
-        }
+        val filter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_PACKAGE_ADDED)
+                addAction(Intent.ACTION_PACKAGE_REMOVED)
+                addAction(Intent.ACTION_PACKAGE_CHANGED)
+                addAction(Intent.ACTION_PACKAGE_REPLACED)
+                addDataScheme("package")
+            }
         // 永远挂在 applicationContext 上：首个注册者可能是 Activity（QuickSearchActivity），
         // 挂它身上会把实例钉到进程结束；且注销可能来自别的 context，跨 context 注销会抛。
         context.applicationContext.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -84,6 +100,7 @@ object PackageChangeReceiver {
     }
 }
 
-fun PackageManager.queryIntentActivitiesCompat(intent: Intent, flags: Int): List<ResolveInfo> {
-    return this.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))
-}
+fun PackageManager.queryIntentActivitiesCompat(
+    intent: Intent,
+    flags: Int,
+): List<ResolveInfo> = this.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))

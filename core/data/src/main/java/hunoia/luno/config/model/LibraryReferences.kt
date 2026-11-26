@@ -16,7 +16,6 @@ import hunoia.luno.core.domain.longPressVariant
  * 纯函数，只读快照；真正改配置的清理在 `LibraryCleaner`。
  */
 object LibraryReferences {
-
     /** 引用处数（按条目 id 分组）：每个动作槽算一处，长按变体单独算一处。 */
     fun count(
         action: ActionSettings,
@@ -25,6 +24,7 @@ object LibraryReferences {
         globalGesture: GlobalGestureSettings,
     ): Map<String, Int> {
         val counts = mutableMapOf<String, Int>()
+
         fun tally(action: StoredAction?) {
             action?.libraryEntryId()?.let { id ->
                 counts[id] = (counts[id] ?: 0) + 1

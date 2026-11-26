@@ -32,8 +32,7 @@ internal object AlertPlanFactory {
     }
 
     /** 可供选择 / 编辑的预设。 */
-    fun presetsForPicker(library: AlertLibrary): List<AlertPreset> =
-        presets(library).values.filter { it.layers.isNotEmpty() }
+    fun presetsForPicker(library: AlertLibrary): List<AlertPreset> = presets(library).values.filter { it.layers.isNotEmpty() }
 
     /** 随机挑一个预设（「随机预设」模式）：池为空返回 null = 本次不播。 */
     fun randomPreset(library: AlertLibrary, seed: Int = Random.nextInt()): AlertPreset? {
@@ -131,7 +130,9 @@ internal object AlertPlanFactory {
             ref.colors.isNotEmpty() -> AlertPaletteSpec(
                 colors = ref.colors.take(hunoia.luno.config.model.AlertLimits.MaxPaletteColors),
             )
+
             ref.paletteId != null -> library.paletteById(ref.paletteId)?.toSpec()
+
             else -> null
         }
     }

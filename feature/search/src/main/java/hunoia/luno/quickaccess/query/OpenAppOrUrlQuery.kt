@@ -8,12 +8,12 @@ import hunoia.luno.bridge.system.queryIntentActivitiesCompat
 data class LauncherAppOption(
     val packageName: String,
     val launcherClassName: String,
-    val label: String
+    val label: String,
 )
 
 data class ActivityOption(
     val className: String,
-    val label: String
+    val label: String,
 )
 
 object OpenAppOrUrlQuery {
@@ -30,7 +30,7 @@ object OpenAppOrUrlQuery {
             result += LauncherAppOption(
                 packageName = packageName,
                 launcherClassName = activityInfo.name,
-                label = activityInfo.loadLabel(packageManager).toString()
+                label = activityInfo.loadLabel(packageManager).toString(),
             )
         }
         return result.sortedWith(compareBy<LauncherAppOption> { it.label }.thenBy { it.packageName })
@@ -40,14 +40,14 @@ object OpenAppOrUrlQuery {
         context: Context,
         packageName: String,
         selectedActivityClassName: String,
-        launcherClassName: String?
+        launcherClassName: String?,
     ): List<ActivityOption> {
         if (packageName.isBlank()) return emptyList()
         val packageManager = context.packageManager
         val exportedActivities = try {
             packageManager.getPackageInfo(
                 packageName,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong())
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong()),
             )
         } catch (_: Exception) {
             null
@@ -56,7 +56,7 @@ object OpenAppOrUrlQuery {
             ?.map {
                 ActivityOption(
                     className = it.name,
-                    label = it.loadLabel(packageManager).toString()
+                    label = it.loadLabel(packageManager).toString(),
                 )
             }
             .orEmpty()
@@ -68,16 +68,14 @@ object OpenAppOrUrlQuery {
         } else {
             listOfNotNull(
                 selectedActivityClassName.takeIf { it.isNotBlank() }?.let { ActivityOption(it, it) },
-                launcherClassName?.takeIf { it.isNotBlank() }?.let { ActivityOption(it, it) }
+                launcherClassName?.takeIf { it.isNotBlank() }?.let { ActivityOption(it, it) },
             ).distinctBy { it.className }
         }
     }
 
-    fun formatActivityOptionText(option: ActivityOption, packageName: String): String {
-        return if (packageName.isNotBlank() && option.className.startsWith("$packageName.")) {
-            option.className.removePrefix("$packageName.")
-        } else {
-            option.className
-        }
+    fun formatActivityOptionText(option: ActivityOption, packageName: String): String = if (packageName.isNotBlank() && option.className.startsWith("$packageName.")) {
+        option.className.removePrefix("$packageName.")
+    } else {
+        option.className
     }
 }

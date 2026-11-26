@@ -66,6 +66,7 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
                 ),
             )
         }
+
         AlertFamily.Ring -> {
             val params = ring ?: return null
             RingSpec(
@@ -78,6 +79,7 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
                 halo = params.halo.copy(haloScale = params.halo.haloScale.coerceIn(0f, 3f)),
             )
         }
+
         AlertFamily.Capsule -> {
             val params = capsule ?: return null
             CapsuleSpec(
@@ -102,6 +104,7 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
                 ),
             )
         }
+
         AlertFamily.Wash -> {
             val params = wash ?: return null
             WashSpec(
@@ -112,6 +115,7 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
                 ring = params.ring.copy(zoomPercent = params.ring.zoomPercent.coerceIn(0, 40)),
             )
         }
+
         AlertFamily.Cover -> {
             val params = cover ?: return null
             CoverSpec(
@@ -128,10 +132,12 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
                 ),
             )
         }
+
         AlertFamily.Particles -> {
             val params = particle ?: return null
             ParticlesSpec(params = params)
         }
+
         AlertFamily.Reveal -> {
             val params = reveal ?: return null
             val title = content?.title.orEmpty().trim().take(RevealTitleMax)
@@ -152,13 +158,16 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
         AlertFamily.Particles -> {
             ((particle?.look?.alpha ?: 0.8f) * intensity * opacity).coerceIn(0.02f, 1f)
         }
+
         // Wash 的 amplitude 在 spec 里另有用途（形状/缩放），这里把强度峰值算进 brightness；
         // Cover 的最终不透明度由 spec.amplitude 在渲染层相乘，避免两处各乘一遍。
         AlertFamily.Wash -> {
             val amplitude = (spec as WashSpec).amplitude
             (amplitude * intensity * opacity).coerceIn(0.02f, 1f)
         }
+
         AlertFamily.Cover -> (intensity * opacity).coerceIn(0.02f, 1f)
+
         else -> baseBrightness
     }
     return AlertLayerPlan(

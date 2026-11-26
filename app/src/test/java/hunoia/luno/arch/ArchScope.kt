@@ -12,17 +12,16 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
  * - `codeText()` 去掉注释，供表达式级检查（构造点、字面量）使用——Konsist 不建模函数调用。
  */
 internal val productionFiles: List<KoFileDeclaration> by lazy {
-    Konsist.scopeFromProduction().files
+    Konsist
+        .scopeFromProduction()
+        .files
         .filter { "/src/main/" in it.projectPath.replace('\\', '/') }
 }
 
-internal fun KoFileDeclaration.repoPath(): String =
-    projectPath.replace('\\', '/').trimStart('/')
+internal fun KoFileDeclaration.repoPath(): String = projectPath.replace('\\', '/').trimStart('/')
 
-internal fun KoFileDeclaration.codeText(): String =
-    text
-        .replace(Regex("""/\*[\s\S]*?\*/"""), "")
-        .replace(Regex("""//[^\n]*"""), "")
+internal fun KoFileDeclaration.codeText(): String = text
+    .replace(Regex("""/\*[\s\S]*?\*/"""), "")
+    .replace(Regex("""//[^\n]*"""), "")
 
-internal fun KoFileDeclaration.importsName(predicate: (String) -> Boolean): Boolean =
-    imports.any { predicate(it.name) }
+internal fun KoFileDeclaration.importsName(predicate: (String) -> Boolean): Boolean = imports.any { predicate(it.name) }

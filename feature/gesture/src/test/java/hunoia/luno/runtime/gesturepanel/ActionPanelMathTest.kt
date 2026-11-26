@@ -1,11 +1,11 @@
 package hunoia.luno.runtime.gesturepanel
 
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
-import kotlin.math.hypot
+import androidx.compose.ui.geometry.Size
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.hypot
 
 class ActionPanelMathTest {
     @Test
@@ -29,8 +29,14 @@ class ActionPanelMathTest {
         val origin = Offset(500f, 500f)
         val offsets = (0 until 3).map { index ->
             actionPanelItemOffset(
-                parent, origin, bottom, actionCount = 3, index = index,
-                itemSizePx = 48f, spreadSpacing = 1f, itemGapPx = 6f,
+                parent,
+                origin,
+                bottom,
+                actionCount = 3,
+                index = index,
+                itemSizePx = 48f,
+                spreadSpacing = 1f,
+                itemGapPx = 6f,
             )
         }
         assertTrue(offsets[0].x > offsets[2].x)
@@ -58,12 +64,24 @@ class ActionPanelMathTest {
         val parent = Size(1000f, 1000f)
         val origin = Offset(30f, 30f)
         val inner = actionPanelItemOffset(
-            parent, origin, sector, actionCount = 7, index = 0,
-            itemSizePx = 48f, spreadSpacing = 1f, itemGapPx = 6f,
+            parent,
+            origin,
+            sector,
+            actionCount = 7,
+            index = 0,
+            itemSizePx = 48f,
+            spreadSpacing = 1f,
+            itemGapPx = 6f,
         )
         val outer = actionPanelItemOffset(
-            parent, origin, sector, actionCount = 7, index = 3,
-            itemSizePx = 48f, spreadSpacing = 1f, itemGapPx = 6f,
+            parent,
+            origin,
+            sector,
+            actionCount = 7,
+            index = 3,
+            itemSizePx = 48f,
+            spreadSpacing = 1f,
+            itemGapPx = 6f,
         )
         assertTrue(hypot(outer.x, outer.y) > hypot(inner.x, inner.y))
     }

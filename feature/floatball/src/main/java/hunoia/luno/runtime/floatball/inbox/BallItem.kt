@@ -111,8 +111,7 @@ internal data class ResultItem(
     override fun withPinned(pinned: Boolean): BallItem = copy(pinned = pinned)
 
     /** 防泄露：规则捕获文本与链接正文不进日志。 */
-    override fun toString(): String =
-        "ResultItem(rule=${ruleId ?: "link"}, id=$id, sourceKey=${sourceKey.take(8)}, pinned=$pinned)"
+    override fun toString(): String = "ResultItem(rule=${ruleId ?: "link"}, id=$id, sourceKey=${sourceKey.take(8)}, pinned=$pinned)"
 }
 
 /** 内容指纹哈希（sha-256 前 16 位十六进制），稳定且不落原文。 */
@@ -127,8 +126,7 @@ internal fun stableHash(raw: String): String = runCatching {
 // 自己那一侧负责「取 items」，谓词本身不碰线程、可单测。
 
 /** 当前收件箱里是否已经有这一屏的情景结果项。 */
-internal fun hasSceneItems(items: List<BallItem>, scanKey: String): Boolean =
-    items.any { (it as? ResultItem)?.sceneKey == scanKey }
+internal fun hasSceneItems(items: List<BallItem>, scanKey: String): Boolean = items.any { (it as? ResultItem)?.sceneKey == scanKey }
 
 /** 这一屏内置链接项（链接规则命中的情景项）的下标；没有返回 -1。 */
 internal fun builtInSceneLinkIndex(items: List<BallItem>, scanKey: String): Int = items.indexOfFirst {
@@ -137,8 +135,7 @@ internal fun builtInSceneLinkIndex(items: List<BallItem>, scanKey: String): Int 
 }
 
 /** 这一屏是否已经有一条内置链接项。 */
-internal fun hasBuiltInSceneLink(items: List<BallItem>, scanKey: String): Boolean =
-    builtInSceneLinkIndex(items, scanKey) >= 0
+internal fun hasBuiltInSceneLink(items: List<BallItem>, scanKey: String): Boolean = builtInSceneLinkIndex(items, scanKey) >= 0
 
 /** 这一屏文本规则命中项里已用掉的链接：重建链接项时排除，避免同一链接两条。 */
 internal fun usedSceneRuleUrls(items: List<BallItem>, scanKey: String): Set<String> = items.asSequence()

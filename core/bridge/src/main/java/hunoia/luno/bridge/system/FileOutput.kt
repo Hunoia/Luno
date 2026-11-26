@@ -16,9 +16,10 @@ import java.io.File
  * 不污染图库。调用方负责把文件写到已声明的 FileProvider 路径下。
  */
 object FileOutput {
-
-    fun uriFor(context: Context, file: File): Uri =
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    fun uriFor(
+        context: Context,
+        file: File,
+    ): Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 
     /** 分享一个文件；返回是否成功拉起选择器。 */
     fun share(
@@ -28,15 +29,17 @@ object FileOutput {
         label: String = file.name,
     ): Boolean = runCatching {
         val uri = uriFor(context, file)
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newUri(context.contentResolver, label, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        val chooser = Intent.createChooser(send, null).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newUri(context.contentResolver, label, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        val chooser =
+            Intent.createChooser(send, null).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
         context.startActivity(chooser)
     }.onFailure {
         LunoLog.w(LOG_TAG, "share file failed: ${it.message}")

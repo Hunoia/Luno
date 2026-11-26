@@ -5,25 +5,27 @@ import org.junit.Test
 
 /** 指针起始点与跟随偏移：以左下分区为基准，按触发点所在半屏镜像，再夹进屏内。 */
 class PointerPlacementTest {
-
-    private val settings = GestureSettings.Pointer(
-        initialXRatio = 0.5f,
-        initialYRatio = 0.35f,
-        followTrigger = true,
-        followOffsetXRatio = 0.05f,
-        followOffsetYRatio = -0.10f,
-    )
+    private val settings =
+        GestureSettings.Pointer(
+            initialXRatio = 0.5f,
+            initialYRatio = 0.35f,
+            followTrigger = true,
+            followOffsetXRatio = 0.05f,
+            followOffsetYRatio = -0.10f,
+        )
 
     private val width = 1000
     private val height = 2000
 
-    private fun follow(x: Float, y: Float) =
-        settings.followPoint(
-            triggerX = x,
-            triggerY = y,
-            screenWidthPx = width,
-            screenHeightPx = height,
-        )
+    private fun follow(
+        x: Float,
+        y: Float,
+    ) = settings.followPoint(
+        triggerX = x,
+        triggerY = y,
+        screenWidthPx = width,
+        screenHeightPx = height,
+    )
 
     @Test
     fun `initial point maps ratios to screen`() {
@@ -81,19 +83,22 @@ class PointerPlacementTest {
         assertEquals(50f, nearLeftTop.x, 0.001f)
         assertEquals(200f, nearLeftTop.y, 0.001f)
 
-        val offBottom = GestureSettings.Pointer(followOffsetYRatio = 0.5f)
-            .followPoint(500f, 1900f, width, height)
+        val offBottom =
+            GestureSettings
+                .Pointer(followOffsetYRatio = 0.5f)
+                .followPoint(500f, 1900f, width, height)
         assertEquals(2000f, offBottom.y, 0.001f)
     }
 
     @Test
     fun `out of range offsets and ratios are coerced`() {
-        val weird = settings.copy(
-            initialXRatio = -1f,
-            initialYRatio = 2f,
-            followOffsetXRatio = 3f,
-            followOffsetYRatio = -3f,
-        )
+        val weird =
+            settings.copy(
+                initialXRatio = -1f,
+                initialYRatio = 2f,
+                followOffsetXRatio = 3f,
+                followOffsetYRatio = -3f,
+            )
         val initial = weird.initialPoint(width, height)
         assertEquals(0f, initial.x, 0.001f)
         assertEquals(2000f, initial.y, 0.001f)

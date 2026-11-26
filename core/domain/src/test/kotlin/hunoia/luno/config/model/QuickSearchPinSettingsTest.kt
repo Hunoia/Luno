@@ -10,12 +10,15 @@ import org.junit.Test
  * 归一化必须丢最旧的，不能把刚 pin 的那个淘汰掉。
  */
 class QuickSearchPinSettingsTest {
-
     /** 模拟写侧 toggleResultPin：query 前插 + 取前 MAX 个。 */
-    private fun pin(settings: QuickSearchSettings, query: String): QuickSearchSettings {
-        val order = (listOf(query) + settings.pinnedQueryOrder)
-            .distinct()
-            .take(MAX_PINNED_QUERIES)
+    private fun pin(
+        settings: QuickSearchSettings,
+        query: String,
+    ): QuickSearchSettings {
+        val order =
+            (listOf(query) + settings.pinnedQueryOrder)
+                .distinct()
+                .take(MAX_PINNED_QUERIES)
         return settings.copy(
             pinnedResults = settings.pinnedResults + (query to listOf("key-$query")),
             pinnedQueryOrder = order,
@@ -38,20 +41,22 @@ class QuickSearchPinSettingsTest {
 
     @Test
     fun `pin order and pin map stay consistent`() {
-        val settings = QuickSearchSettings(
-            pinnedResults = mapOf("a" to listOf("k1"), "b" to listOf("k2")),
-            pinnedQueryOrder = listOf("b", "a"),
-        )
+        val settings =
+            QuickSearchSettings(
+                pinnedResults = mapOf("a" to listOf("k1"), "b" to listOf("k2")),
+                pinnedQueryOrder = listOf("b", "a"),
+            )
         val normalized = settings.withUniqueEngineTriggers()
         assertEquals(normalized.pinnedQueryOrder.toSet(), normalized.pinnedResults.keys)
     }
 
     @Test
     fun `empty pin buckets are dropped`() {
-        val settings = QuickSearchSettings(
-            pinnedResults = mapOf("a" to emptyList()),
-            pinnedQueryOrder = listOf("a"),
-        )
+        val settings =
+            QuickSearchSettings(
+                pinnedResults = mapOf("a" to emptyList()),
+                pinnedQueryOrder = listOf("a"),
+            )
         val normalized = settings.withUniqueEngineTriggers()
         assertTrue(normalized.pinnedResults.isEmpty())
         assertTrue(normalized.pinnedQueryOrder.isEmpty())

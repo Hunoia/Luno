@@ -1,20 +1,20 @@
 package hunoia.luno.runtime.overlay
 
 import android.graphics.Rect
-import hunoia.luno.core.LunoLog as Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import hunoia.luno.gesture.BuildConfig
-import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.removeWindows
+import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.GestureButton
+import hunoia.luno.core.LOG_TAG
+import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.gesture.MotionEventDispatcher
 import hunoia.luno.gesture.TouchWindowHint
-import hunoia.luno.runtime.button.ButtonVisibilityPolicy
 import hunoia.luno.gesture.mirroredButton
-import hunoia.luno.core.LOG_TAG
+import hunoia.luno.runtime.button.ButtonVisibilityPolicy
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 触钮窗口控制器：只负责把「可见性求值结果」落到窗口上。
@@ -161,8 +161,6 @@ class ButtonWindowController(
 }
 
 /** 同一个窗口：同一按钮的主窗口或镜像窗口。bounds 变化不影响身份。 */
-private fun GestureButtonWindowTarget.sameWindowAs(other: GestureButtonWindowTarget): Boolean =
-    sourceButton.id == other.sourceButton.id && mirrored == other.mirrored
+private fun GestureButtonWindowTarget.sameWindowAs(other: GestureButtonWindowTarget): Boolean = sourceButton.id == other.sourceButton.id && mirrored == other.mirrored
 
-private fun WindowManager.LayoutParams.isTouchable(): Boolean =
-    (flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0
+private fun WindowManager.LayoutParams.isTouchable(): Boolean = (flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0

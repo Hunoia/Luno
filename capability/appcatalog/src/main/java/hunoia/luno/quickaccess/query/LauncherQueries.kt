@@ -12,18 +12,18 @@ import hunoia.luno.core.domain.AppInfo
 
 data class QuickAppLauncherAppList(
     val apps: List<AppInfo>,
-    val disabledPkgs: Set<String>
+    val disabledPkgs: Set<String>,
 )
 
 object LauncherIconQuery {
-
-    fun resolveShortcutIconResourceId(context: Context, iconResource: ShortcutIconResource): Int {
-        return runCatching {
-            val resources = context.packageManager.getResourcesForApplication(iconResource.packageName)
-            @Suppress("DiscouragedApi")
-            resources.getIdentifier(iconResource.resourceName, null, null)
-        }.getOrDefault(0)
-    }
+    fun resolveShortcutIconResourceId(
+        context: Context,
+        iconResource: ShortcutIconResource,
+    ): Int = runCatching {
+        val resources = context.packageManager.getResourcesForApplication(iconResource.packageName)
+        @Suppress("DiscouragedApi")
+        resources.getIdentifier(iconResource.resourceName, null, null)
+    }.getOrDefault(0)
 }
 
 object LauncherEnvironment {
@@ -52,10 +52,14 @@ object LauncherEnvironment {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         context.packageManager
             .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName
+            ?.activityInfo
+            ?.packageName
     }.getOrNull()
 
-    fun isLauncherPackage(context: Context, packageName: String): Boolean {
+    fun isLauncherPackage(
+        context: Context,
+        packageName: String,
+    ): Boolean {
         if (packageName.isBlank()) return false
         packageCache.get(packageName)?.let { return it }
         val inLauncher = packageName in homePackageSet(context)
@@ -107,21 +111,24 @@ object LauncherEnvironment {
      */
     private fun queryHomePackages(context: Context): Set<String> {
         val pm = context.packageManager
-        val launcherIntent = Intent().apply {
-            action = Intent.ACTION_MAIN
-            addCategory(Intent.CATEGORY_HOME)
-        }
-        val resolved = runCatching {
-            pm.queryIntentActivitiesCompat(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
-        }.getOrNull() ?: return emptySet()
+        val launcherIntent =
+            Intent().apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_HOME)
+            }
+        val resolved =
+            runCatching {
+                pm.queryIntentActivitiesCompat(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            }.getOrNull() ?: return emptySet()
         val out = HashSet<String>(resolved.size)
         val seen = HashSet<String>(resolved.size)
         for (info in resolved) {
             val pkg = info.activityInfo?.packageName ?: continue
             if (!seen.add(pkg)) continue
-            val hasOwnLaunchEntry = runCatching {
-                pm.getLaunchIntentForPackage(pkg) != null
-            }.getOrDefault(true)   // 查询失败按「有入口」处理：宁可判否，也不要误判成桌面
+            val hasOwnLaunchEntry =
+                runCatching {
+                    pm.getLaunchIntentForPackage(pkg) != null
+                }.getOrDefault(true) // 查询失败按「有入口」处理：宁可判否，也不要误判成桌面
             if (!hasOwnLaunchEntry) out.add(pkg)
         }
         return out

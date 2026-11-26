@@ -24,7 +24,7 @@ class LunoExecuteMessages(private val context: Context) : ExecuteMessages {
             ActionFailure.PermissionDenied -> R.string.toast_permission_denied
             ActionFailure.Unsupported -> R.string.toast_unsupported_action
             ActionFailure.NoForegroundApp -> R.string.toast_no_foreground_app
-        }
+        },
     )
 
     override fun capabilityText(capability: Capability): String = context.getString(
@@ -32,7 +32,7 @@ class LunoExecuteMessages(private val context: Context) : ExecuteMessages {
             Capability.Accessibility -> hunoia.luno.gridpanel.R.string.toast_accessibility_required
             Capability.Shizuku -> hunoia.luno.actions.R.string.toast_shizuku_required
             Capability.None -> R.string.toast_execution_failed
-        }
+        },
     )
 
     override fun showToast(text: String) = hunoia.luno.bridge.ui.showToast(text)
@@ -41,6 +41,5 @@ class LunoExecuteMessages(private val context: Context) : ExecuteMessages {
 /** 宿主能力：直接转发 [GestureHost]，执行口不 import 宿主实现。 */
 class LunoExecuteEnvironment(private val host: GestureHost) : ExecuteEnvironment {
     override val appContext: Context get() = host.context.applicationContext
-    override fun currentPackageName(): String? =
-        host.getCurrentAppForWindow().takeIf { it.isNotBlank() }
+    override fun currentPackageName(): String? = host.getCurrentAppForWindow().takeIf { it.isNotBlank() }
 }

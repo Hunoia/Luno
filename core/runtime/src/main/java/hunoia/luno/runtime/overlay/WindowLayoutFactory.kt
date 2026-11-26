@@ -43,35 +43,30 @@ object WindowLayoutFactory {
     /** 主 overlay 收起时的边长。1x1 是最小可用值,不必是 0。 */
     const val COMPACT_SIZE = 1
 
-    fun gestureButtonLayoutParams(touchEnabled: Boolean): WindowManager.LayoutParams {
-        return WindowManager.LayoutParams().apply {
-            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            format = PixelFormat.RGBA_8888
-            setTouchFlags(touchEnabled)
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            @SuppressLint("RtlHardcoded")
-            gravity = Gravity.LEFT or Gravity.TOP
-        }
+    fun gestureButtonLayoutParams(touchEnabled: Boolean): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
+        type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        format = PixelFormat.RGBA_8888
+        setTouchFlags(touchEnabled)
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        @SuppressLint("RtlHardcoded")
+        gravity = Gravity.LEFT or Gravity.TOP
     }
 
-    fun actionPanelOverlayLayoutParams(): WindowManager.LayoutParams =
-        fullScreenTouchOverlayLayoutParams()
+    fun actionPanelOverlayLayoutParams(): WindowManager.LayoutParams = fullScreenTouchOverlayLayoutParams()
 
-    private fun fullScreenTouchOverlayLayoutParams(): WindowManager.LayoutParams {
-        return WindowManager.LayoutParams().apply {
-            type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
-            format = PixelFormat.RGBA_8888
-            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-            width = WindowManager.LayoutParams.MATCH_PARENT
-            height = WindowManager.LayoutParams.MATCH_PARENT
-            @SuppressLint("RtlHardcoded")
-            gravity = Gravity.LEFT or Gravity.TOP
-            x = 0
-            y = 0
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        }
+    private fun fullScreenTouchOverlayLayoutParams(): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {
+        type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
+        format = PixelFormat.RGBA_8888
+        flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+        width = WindowManager.LayoutParams.MATCH_PARENT
+        height = WindowManager.LayoutParams.MATCH_PARENT
+        @SuppressLint("RtlHardcoded")
+        gravity = Gravity.LEFT or Gravity.TOP
+        x = 0
+        y = 0
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
     }
 
     /**
@@ -88,8 +83,11 @@ object WindowLayoutFactory {
         val screenHeight = DensityProvider.screenHeightPx
         val radius = radiusPx.coerceAtLeast(DensityProvider.dp2px(48f))
         val size = (radius * 2).coerceAtMost(maxOf(screenWidth, screenHeight))
-        val validCenter = if (center.x.isFinite() && center.y.isFinite()) center
-            else Offset(screenWidth / 2f, screenHeight / 2f)
+        val validCenter = if (center.x.isFinite() && center.y.isFinite()) {
+            center
+        } else {
+            Offset(screenWidth / 2f, screenHeight / 2f)
+        }
         return WindowManager.LayoutParams().apply {
             type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY
             format = PixelFormat.RGBA_8888

@@ -70,6 +70,7 @@ internal fun pageDotSlots(
         if (includeVirtual) add(PageDotSlot.Page(pages))
     }
 }
+
 /**
  * 每个槽位在指示条内的中心 x（px，原点 = 指示条左边缘）。
  *
@@ -88,6 +89,7 @@ internal fun pageDotCentersPx(
     val widths = slots.map { slot ->
         when (slot) {
             is PageDotSlot.Ellipsis -> PageEllipsisSize.value * density
+
             is PageDotSlot.Page ->
                 if (slot.index >= pageCount) {
                     PageVirtualDotSize.value * density

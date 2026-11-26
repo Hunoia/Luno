@@ -19,8 +19,7 @@ class QuickSearchSemanticsTest {
     private fun tokens(vararg ts: String) = ts.toList()
 
     /** 与 QuickSearchIndexSearch.tokenize 同规则：单字 token（只留字母数字）。 */
-    private fun charTokens(s: String): List<String> =
-        s.lowercase().filter { it.isLetterOrDigit() }.map { it.toString() }
+    private fun charTokens(s: String): List<String> = s.lowercase().filter { it.isLetterOrDigit() }.map { it.toString() }
 
     private fun foldTokens(q: String): List<String> = charTokens(AppSearch.foldPinyin(q))
 
@@ -39,14 +38,11 @@ class QuickSearchSemanticsTest {
         altPinyinsFolded = altPinyinsFolded,
     )
 
-    private fun tier(initials: String, pinyin: String, raw: String, ts: List<String>): Int =
-        AppSearch.matchTier(index(raw, pinyin, initials), ts, AppSearch.compileTokenMasks(ts)).tier
+    private fun tier(initials: String, pinyin: String, raw: String, ts: List<String>): Int = AppSearch.matchTier(index(raw, pinyin, initials), ts, AppSearch.compileTokenMasks(ts)).tier
 
-    private fun tierFull(initials: String, pinyin: String, raw: String, ts: List<String>): TieredMatch =
-        AppSearch.matchTier(index(raw, pinyin, initials), ts, AppSearch.compileTokenMasks(ts))
+    private fun tierFull(initials: String, pinyin: String, raw: String, ts: List<String>): TieredMatch = AppSearch.matchTier(index(raw, pinyin, initials), ts, AppSearch.compileTokenMasks(ts))
 
-    private fun fuzzy(pinyinFolded: String, foldedTs: List<String>): Int =
-        AppSearch.matchTierFuzzy(index(raw = pinyinFolded, pinyin = pinyinFolded), foldedTs).tier
+    private fun fuzzy(pinyinFolded: String, foldedTs: List<String>): Int = AppSearch.matchTierFuzzy(index(raw = pinyinFolded, pinyin = pinyinFolded), foldedTs).tier
 
     // ======== V1 可达性 + 分档：按首字母逐字按键，initials 锚定命中 → tier 2 ========
 
@@ -219,10 +215,13 @@ class QuickSearchSemanticsTest {
         )
         assertEquals(0, m.tier)
         // 变体折叠：打 yingyue 中变体（折叠后同归 yinyue）
-        assertEquals(0, AppSearch.matchTierFuzzy(
-            index(raw = "qqyinle", pinyin = "qqyinle", altPinyinsFolded = listOf("qqyinyue")),
-            foldTokens("yingyue"),
-        ).tier)
+        assertEquals(
+            0,
+            AppSearch.matchTierFuzzy(
+                index(raw = "qqyinle", pinyin = "qqyinle", altPinyinsFolded = listOf("qqyinyue")),
+                foldTokens("yingyue"),
+            ).tier,
+        )
     }
 
     // ======== 连续块：相邻对位赢，稀疏子序列出局 ========
@@ -249,9 +248,8 @@ class QuickSearchSemanticsTest {
 
     // ======== 剪贴记录匹配（QuickSearchIndexSearch.matchClips）========
 
-    private fun matchClips(pinned: List<String>, clips: List<String>, q: String): List<String> =
-        matchClipPool(pinned, clips, charTokens(q), foldTokens(q))
-            .map { it.result.title }
+    private fun matchClips(pinned: List<String>, clips: List<String>, q: String): List<String> = matchClipPool(pinned, clips, charTokens(q), foldTokens(q))
+        .map { it.result.title }
 
     @Test
     fun `clip matches query hit`() {

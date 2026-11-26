@@ -18,14 +18,12 @@ internal enum class SysSort(val key: String) {
     }
 }
 
-internal fun parseSysMonitorParams(params: String?): SysMonitorWidgetParams =
-    params?.takeIf { it.isNotBlank() }
-        ?.let { runCatching { JsonSerializer.decodeFromString<SysMonitorWidgetParams>(it) }.getOrNull() }
-        ?.normalized()
-        ?: SysMonitorWidgetParams()
+internal fun parseSysMonitorParams(params: String?): SysMonitorWidgetParams = params?.takeIf { it.isNotBlank() }
+    ?.let { runCatching { JsonSerializer.decodeFromString<SysMonitorWidgetParams>(it) }.getOrNull() }
+    ?.normalized()
+    ?: SysMonitorWidgetParams()
 
-internal fun encodeSysMonitorParams(sort: SysSort, includeSystem: Boolean): String =
-    JsonSerializer.encodeToString(SysMonitorWidgetParams(sort = sort.key, includeSystem = includeSystem))
+internal fun encodeSysMonitorParams(sort: SysSort, includeSystem: Boolean): String = JsonSerializer.encodeToString(SysMonitorWidgetParams(sort = sort.key, includeSystem = includeSystem))
 
 /** 迷你曲线的采样点数（内存 1s 一帧，CPU 2s 一帧，窗口约 40s / 80s）。 */
 internal const val SysHistorySize = 40
@@ -57,11 +55,13 @@ internal fun sortAppRows(
         compareBy<AppProcessUsage> { it.label.lowercase(Locale.ROOT) }
             .thenBy { it.packageName },
     )
+
     SysSort.MEM -> rows.sortedWith(
         compareByDescending<AppProcessUsage> { memBucket(it, totalMemKb) }
             .thenBy { previousOrder[it.uid] ?: Int.MAX_VALUE }
             .thenBy { it.label.lowercase(Locale.ROOT) },
     )
+
     SysSort.CPU -> rows.sortedWith(
         compareByDescending<AppProcessUsage> { cpuBucket(it) }
             .thenBy { previousOrder[it.uid] ?: Int.MAX_VALUE }
@@ -70,8 +70,7 @@ internal fun sortAppRows(
 }
 
 /** 占系统总内存的 0.5% 为一档。 */
-internal fun memBucket(row: AppProcessUsage, totalMemKb: Long): Int =
-    (row.memKb * 200f / totalMemKb.coerceAtLeast(1L)).toInt()
+internal fun memBucket(row: AppProcessUsage, totalMemKb: Long): Int = (row.memKb * 200f / totalMemKb.coerceAtLeast(1L)).toInt()
 
 /** 2% CPU 为一档。 */
 internal fun cpuBucket(row: AppProcessUsage): Int = (row.cpuPct / 2f).toInt()
@@ -97,9 +96,8 @@ internal fun formatBytesPerSec(bytes: Long): String {
 }
 
 /** 当前频率（MHz）→ `2.4GHz` / `800MHz`。 */
-internal fun formatFreqMhz(mhz: Long): String =
-    if (mhz >= 1000L) {
-        String.format(Locale.US, "%.1fGHz", mhz / 1000f)
-    } else {
-        "${mhz}MHz"
-    }
+internal fun formatFreqMhz(mhz: Long): String = if (mhz >= 1000L) {
+    String.format(Locale.US, "%.1fGHz", mhz / 1000f)
+} else {
+    "${mhz}MHz"
+}

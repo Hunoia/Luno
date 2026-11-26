@@ -25,6 +25,8 @@ data class AppIconModel(
  * 候选行与网格两个尺寸就会互相污染。
  */
 object AppIconKeyer : Keyer<AppIconModel> {
-    override fun key(data: AppIconModel, options: Options): String =
-        if (data.userId == 0) data.packageName else "${data.packageName}@user${data.userId}"
+    override fun key(
+        data: AppIconModel,
+        options: Options,
+    ): String = if (data.userId == 0) data.packageName else "${data.packageName}@user${data.userId}"
 }

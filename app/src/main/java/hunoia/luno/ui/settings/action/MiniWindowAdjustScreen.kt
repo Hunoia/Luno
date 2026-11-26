@@ -47,7 +47,7 @@ fun MiniWindowAdjustScreen(
 ) {
     val scope = rememberCoroutineScope()
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(
-        initialValue = TuneConfig.latestAdvanced()
+        initialValue = TuneConfig.latestAdvanced(),
     )
     MiniWindowAdjustContent(
         initial = advanced.miniWindowSettings(),

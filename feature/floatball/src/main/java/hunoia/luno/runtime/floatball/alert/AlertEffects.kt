@@ -18,10 +18,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -38,20 +38,20 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import hunoia.luno.config.model.AlertParticleShape
 import hunoia.luno.config.model.AlertRenderBackend
-import hunoia.luno.config.model.EdgeShape
 import hunoia.luno.config.model.BandPath
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.EdgeSweep
 import hunoia.luno.config.model.CoverMask
-import hunoia.luno.config.model.AlertParticleShape
+import hunoia.luno.config.model.EdgeShape
+import hunoia.luno.config.model.EdgeSweep
 import hunoia.luno.config.model.ParticleArea
 import hunoia.luno.config.model.ParticleEmission
 import hunoia.luno.config.model.ParticleHaloStyle
-import hunoia.luno.config.model.RevealDirection
-import hunoia.luno.config.model.RevealPattern
 import hunoia.luno.config.model.ParticleLook
 import hunoia.luno.config.model.ParticleMotion
+import hunoia.luno.config.model.RevealDirection
+import hunoia.luno.config.model.RevealPattern
 import hunoia.luno.config.model.RingStyle
 import hunoia.luno.config.model.WashShape
 import hunoia.luno.runtime.floatball.alert.engine.NormPoint
@@ -59,20 +59,20 @@ import hunoia.luno.runtime.floatball.alert.engine.ParticleFrame
 import hunoia.luno.runtime.floatball.alert.engine.ParticleState
 import hunoia.luno.runtime.floatball.alert.engine.advanceParticle
 import hunoia.luno.runtime.floatball.alert.engine.noise01
-import hunoia.luno.runtime.floatball.alert.engine.spawnPoint
 import hunoia.luno.runtime.floatball.alert.engine.spawnParticle
+import hunoia.luno.runtime.floatball.alert.engine.spawnPoint
 import hunoia.luno.runtime.floatball.alert.engine.varianceScale
 import hunoia.luno.ui.theme.toMarkColor
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.exp
 import kotlin.random.Random
 
 /**
@@ -350,10 +350,14 @@ internal fun AlertStageLayers(
                 LayerDelayGate(startAt = layer.startAt, clock = clock) {
                     when (layer.style) {
                         AlertRenderStyle.Edge -> EdgeLayer(layer, palette, layerClock, seed)
+
                         AlertRenderStyle.Ring ->
                             RingLayer(layer, anchor, palette, layerClock, anchorProvider)
+
                         AlertRenderStyle.Wash -> WashLayer(layer, palette, layerClock)
+
                         AlertRenderStyle.Cover -> CoverLayer(layer, palette, layerClock)
+
                         AlertRenderStyle.Particles -> ParticleEngineLayer(
                             layer,
                             anchor,
@@ -362,7 +366,9 @@ internal fun AlertStageLayers(
                             seed,
                             anchorProvider,
                         )
+
                         AlertRenderStyle.Reveal -> RevealLayer(layer, palette, layerClock)
+
                         AlertRenderStyle.Capsule -> Unit
                     }
                 }
@@ -449,8 +455,10 @@ private fun ParticleEngineLayer(
     val spreadMs = if (stream) {
         (layer.cycleMillis * emitter.delaySpread.coerceIn(0f, 1f)).coerceAtLeast(1f)
     } else {
-        ((layer.cycleMillis - lifeSeconds * 1000f) *
-            emitter.delaySpread.coerceIn(0f, 1f)).coerceAtLeast(1f)
+        (
+            (layer.cycleMillis - lifeSeconds * 1000f) *
+                emitter.delaySpread.coerceIn(0f, 1f)
+            ).coerceAtLeast(1f)
     }
     val motion = params.motion
 
@@ -699,6 +707,7 @@ private class RocketRun(
 )
 
 /** 引擎层需要的、随帧推进的状态（抖动数组与状态同序，避免逐帧再算随机）。 */
+
 /** 引擎层需要的、随帧推进的状态（抖动数组与状态同序，避免逐帧再算随机）。 */
 private class ParticleRun(
     val states: MutableList<ParticleState>,
@@ -740,7 +749,6 @@ private fun advanceRun(
     }
 }
 
-
 /**
  * 光晕：**不再画硬边大圆**。
  *
@@ -774,6 +782,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(
                 alpha = alpha,
             )
         }
+
         ParticleHaloStyle.Shape -> {
             // 图片 / 图标 / 文字没有可放大的轮廓，回落柔光。
             if (image != null || shape == AlertParticleShape.Emoji ||
@@ -806,6 +815,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHalo(
                 )
             }
         }
+
         ParticleHaloStyle.Off -> Unit
     }
 }
@@ -861,18 +871,23 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEngineShape(
                 )
             }
         }
+
         AlertParticleShape.Triangle -> polygonPath(center, radiusPx, 3, rotationDeg)
             .let { drawPath(it, color) }
+
         AlertParticleShape.Star -> starPath(center, radiusPx, points = 5, innerRatio = 0.45f, rotationDeg)
             .let { drawPath(it, color) }
+
         AlertParticleShape.Hexagon -> polygonPath(center, radiusPx, 6, rotationDeg)
             .let { drawPath(it, color) }
+
         AlertParticleShape.Ring, AlertParticleShape.Hollow -> drawCircle(
             color = color,
             radius = radiusPx,
             center = center,
             style = Stroke(width = (radiusPx * 0.4f).coerceAtLeast(1f)),
         )
+
         AlertParticleShape.Line -> {
             val length = maxOf(trailPx, radiusPx * 3f)
             val len = kotlin.math.hypot(vx, vy).coerceAtLeast(1e-3f)
@@ -895,12 +910,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEngineShape(
                 cap = StrokeCap.Round,
             )
         }
+
         AlertParticleShape.Heart -> rotate(rotationDeg, pivot = center) {
             drawPath(heartPath(center, radiusPx), color)
         }
+
         AlertParticleShape.Petal -> rotate(rotationDeg, pivot = center) {
             drawPath(petalPath(center, radiusPx), color)
         }
+
         AlertParticleShape.Leaf -> rotate(rotationDeg, pivot = center) {
             drawPath(leafPath(center, radiusPx), color)
             drawLine(
@@ -910,7 +928,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEngineShape(
                 strokeWidth = (radiusPx * 0.08f).coerceAtLeast(0.8f),
             )
         }
+
         AlertParticleShape.Snowflake -> drawSnowflake(center, radiusPx, rotationDeg, color)
+
         AlertParticleShape.Emoji, AlertParticleShape.Text -> {
             val content = text.trim()
             if (content.isEmpty()) {
@@ -925,44 +945,48 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawEngineShape(
                 }
             }
         }
+
         else -> drawCircle(color = color, radius = radiusPx, center = center)
     }
 }
 
 /** 心形：两个三次贝塞尔花瓣拼成，底部尖角。 */
-private fun heartPath(center: Offset, radius: Float): androidx.compose.ui.graphics.Path =
-    androidx.compose.ui.graphics.Path().apply {
-        moveTo(center.x, center.y + radius * 0.85f)
-        cubicTo(
-            center.x - radius * 1.5f, center.y - radius * 0.2f,
-            center.x - radius * 0.65f, center.y - radius * 1.15f,
-            center.x, center.y - radius * 0.35f,
-        )
-        cubicTo(
-            center.x + radius * 0.65f, center.y - radius * 1.15f,
-            center.x + radius * 1.5f, center.y - radius * 0.2f,
-            center.x, center.y + radius * 0.85f,
-        )
-        close()
-    }
+private fun heartPath(center: Offset, radius: Float): androidx.compose.ui.graphics.Path = androidx.compose.ui.graphics.Path().apply {
+    moveTo(center.x, center.y + radius * 0.85f)
+    cubicTo(
+        center.x - radius * 1.5f,
+        center.y - radius * 0.2f,
+        center.x - radius * 0.65f,
+        center.y - radius * 1.15f,
+        center.x,
+        center.y - radius * 0.35f,
+    )
+    cubicTo(
+        center.x + radius * 0.65f,
+        center.y - radius * 1.15f,
+        center.x + radius * 1.5f,
+        center.y - radius * 0.2f,
+        center.x,
+        center.y + radius * 0.85f,
+    )
+    close()
+}
 
 /** 花瓣：上宽下尖的水滴形。 */
-private fun petalPath(center: Offset, radius: Float): androidx.compose.ui.graphics.Path =
-    androidx.compose.ui.graphics.Path().apply {
-        moveTo(center.x, center.y - radius)
-        quadraticBezierTo(center.x + radius, center.y - radius * 0.1f, center.x, center.y + radius)
-        quadraticBezierTo(center.x - radius, center.y - radius * 0.1f, center.x, center.y - radius)
-        close()
-    }
+private fun petalPath(center: Offset, radius: Float): androidx.compose.ui.graphics.Path = androidx.compose.ui.graphics.Path().apply {
+    moveTo(center.x, center.y - radius)
+    quadraticBezierTo(center.x + radius, center.y - radius * 0.1f, center.x, center.y + radius)
+    quadraticBezierTo(center.x - radius, center.y - radius * 0.1f, center.x, center.y - radius)
+    close()
+}
 
 /** 叶片：上下尖、左右鼓。 */
-private fun leafPath(center: Offset, radius: Float): androidx.compose.ui.graphics.Path =
-    androidx.compose.ui.graphics.Path().apply {
-        moveTo(center.x, center.y - radius)
-        quadraticBezierTo(center.x + radius * 0.85f, center.y, center.x, center.y + radius)
-        quadraticBezierTo(center.x - radius * 0.85f, center.y, center.x, center.y - radius)
-        close()
-    }
+private fun leafPath(center: Offset, radius: Float): androidx.compose.ui.graphics.Path = androidx.compose.ui.graphics.Path().apply {
+    moveTo(center.x, center.y - radius)
+    quadraticBezierTo(center.x + radius * 0.85f, center.y, center.x, center.y + radius)
+    quadraticBezierTo(center.x - radius * 0.85f, center.y, center.x, center.y - radius)
+    close()
+}
 
 /** 雪花：三条 60° 主轴 + 每轴 60% 处的两根短枝。 */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSnowflake(
@@ -1087,6 +1111,7 @@ private fun RevealLayer(
                     alpha = envelope,
                 )
             }
+
             RevealPattern.Text -> {
                 val titleSize = size.minDimension * 0.052f
                 val bodySize = size.minDimension * 0.034f
@@ -1170,8 +1195,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStaggeredLine(
         val local = if (charStagger <= 0f) {
             progress
         } else {
-            ((progress - order * charStagger) /
-                (1f - (text.length - 1) * charStagger)).coerceIn(0f, 1f)
+            (
+                (progress - order * charStagger) /
+                    (1f - (text.length - 1) * charStagger)
+                ).coerceIn(0f, 1f)
         }
         if (local > 0f) {
             val scale = scaleFrom + (1f - scaleFrom) * local
@@ -1214,6 +1241,7 @@ private fun WashLayer(
         if (alpha <= 0.003f) return@Canvas
         when (spec.shape) {
             WashShape.Flat -> drawRect(color = accent.copy(alpha = alpha * 0.8f))
+
             WashShape.Radial -> {
                 val soft = spec.radial.softness.coerceIn(0.05f, 1f)
                 val fadeIn = 1f - soft * 0.75f
@@ -1230,6 +1258,7 @@ private fun WashLayer(
                     ),
                 )
             }
+
             WashShape.Ring -> {
                 val scale = 1f + spec.ring.zoomPercent.coerceIn(0, 40) / 100f * t.easedOut(2f)
                 val radius = maxOf(size.width, size.height) * 0.42f * scale
@@ -1274,9 +1303,13 @@ private fun CoverLayer(
         val amplitude = (spec.amplitude * layer.brightness).coerceIn(0f, 1f)
         when (spec.mask) {
             CoverMask.Circle -> drawCoverCircle(t, amplitude, spec.curve, spec.circle.softness)
+
             CoverMask.Iris -> drawCoverIris(t, amplitude, spec.curve, spec.iris.rimDp, accent)
+
             CoverMask.Slit -> drawCoverSlit(t, amplitude, spec.curve, spec.slit.slitDp)
+
             CoverMask.Bands -> drawCoverBands(t, amplitude, spec.curve, spec.bands.count)
+
             CoverMask.Shards -> drawCoverShards(
                 t,
                 amplitude,
@@ -1461,8 +1494,11 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverShards(
     val shardCount = count.coerceIn(6, 30)
     val angles = FloatArray(shardCount + 1) { index ->
         val base = index.toFloat() / shardCount * TwoPi
-        if (index == 0 || index == shardCount) base
-        else base + (random.nextFloat() - 0.5f) * 0.2f
+        if (index == 0 || index == shardCount) {
+            base
+        } else {
+            base + (random.nextFloat() - 0.5f) * 0.2f
+        }
     }
     val crackAlpha = (1f - t / 0.5f).coerceIn(0f, 1f)
     if (crackAlpha > 0.01f) {
@@ -1705,7 +1741,9 @@ private fun EdgeSweepLayer(
                         val length = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
                         Offset(dx / length, dy / length)
                     }
+
                     form.path == BandPath.Vertical -> Offset(if (side == 0) 1f else -1f, 0f)
+
                     else -> Offset(0f, if (side == 0) 1f else -1f)
                 }
                 val jitter = if (form.noise > 0.001f) {
@@ -2033,6 +2071,7 @@ private fun RingLayer(
                         style = Stroke(width = strokePx, cap = StrokeCap.Round),
                     )
                 }
+
                 RingStyle.ThreeStroke -> {
                     drawCircle(
                         color = color.copy(alpha = alpha * 0.35f),
@@ -2053,6 +2092,7 @@ private fun RingLayer(
                         style = Stroke(width = strokePx * 0.8f),
                     )
                 }
+
                 RingStyle.Halo -> {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -2195,8 +2235,7 @@ private const val ParticleImageMaxPx = 128
  */
 private val particleImageCache = LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(8)
 
-private fun particleImageKey(look: ParticleLook, appPackage: String?): String =
-    "${look.shape}|${look.customImage}|${appPackage.orEmpty()}"
+private fun particleImageKey(look: ParticleLook, appPackage: String?): String = "${look.shape}|${look.customImage}|${appPackage.orEmpty()}"
 
 /** 揭示图标：应用图标按 128px 解码并缓存（与粒子图标同一 LRU）。 */
 @Composable
@@ -2277,8 +2316,11 @@ private fun decodeShapeFile(context: Context, stored: String): androidx.compose.
 private fun resolveShapeFile(context: Context, stored: String): File? {
     val raw = stored.removePrefix("file://")
     if (raw.isBlank()) return null
-    return if (raw.contains('/')) File(raw)
-    else File(File(context.filesDir, ParticleLook.ImageDirName), raw)
+    return if (raw.contains('/')) {
+        File(raw)
+    } else {
+        File(File(context.filesDir, ParticleLook.ImageDirName), raw)
+    }
 }
 
 private fun sampleSizeFor(width: Int, height: Int): Int {
@@ -2323,10 +2365,9 @@ private fun setPaletteUniforms(shader: RuntimeShader, palette: AlertPaletteColor
 }
 
 /** AGSL 编译失败不连坐整窗：失败只记日志并跳过该层（否则构造异常会把窗口一起带走）。 */
-private fun createShader(source: String, name: String): RuntimeShader? =
-    runCatching { RuntimeShader(source) }
-        .onFailure { Log.e(TAG, "shader $name compile FAILED", it) }
-        .getOrNull()
+private fun createShader(source: String, name: String): RuntimeShader? = runCatching { RuntimeShader(source) }
+    .onFailure { Log.e(TAG, "shader $name compile FAILED", it) }
+    .getOrNull()
 
 /** 首尾淡入淡出包络：整段时长的 [share] 比例内从 0 升到 1、再从 1 落到 0。 */
 internal fun envelopeAt(now: Float, totalMillis: Int, share: Float): Float {

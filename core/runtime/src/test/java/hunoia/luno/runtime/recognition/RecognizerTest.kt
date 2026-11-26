@@ -74,8 +74,7 @@ class RecognizerTest {
         output = output,
     )
 
-    private fun compiled(vararg rules: RecognitionRule) =
-        Recognizer.compile(RecognitionSettings(rules = rules.toList()))
+    private fun compiled(vararg rules: RecognitionRule) = Recognizer.compile(RecognitionSettings(rules = rules.toList()))
 
     // ---- 基本形态 ----
 

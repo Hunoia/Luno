@@ -15,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.quickaccess.R
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
@@ -23,6 +22,7 @@ import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.domain.search.SearchCenter
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.launchSearchAction
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import hunoia.luno.quickaccess.query.toSearchAction
@@ -207,8 +207,11 @@ fun SearchEngineEditScreen(
                     },
                     icon = Icons.Default.Save,
                     contentDescription = stringResource(hunoia.luno.design.R.string.save),
-                    containerColor = if (valid) MaterialTheme.colorScheme.primaryContainer
-                    else trackSurfaceColor(),
+                    containerColor = if (valid) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        trackSurfaceColor()
+                    },
                 )
             }
         },
@@ -266,7 +269,7 @@ fun SearchEngineEditScreen(
             }
         },
     ) {
-        column() {
+        column {
             block {
                 EngineEditFields(
                     state = editState,

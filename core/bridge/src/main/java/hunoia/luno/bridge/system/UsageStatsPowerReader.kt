@@ -26,19 +26,21 @@ data class UsageForegroundEntry(
  *
  * 需要 `PACKAGE_USAGE_STATS`（appop，用户在「使用情况访问」里手动授予）。
  */
-class UsageStatsPowerReader(context: Context) {
-
+class UsageStatsPowerReader(
+    context: Context,
+) {
     private val appContext = context.applicationContext
     private val usageManager = appContext.getSystemService(UsageStatsManager::class.java)
     private val appOps = appContext.getSystemService(AppOpsManager::class.java)
 
     /** 用户是否已授予「使用情况访问」。 */
     fun hasUsageAccess(): Boolean = runCatching {
-        val mode = appOps.unsafeCheckOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            appContext.packageName,
-        )
+        val mode =
+            appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                appContext.packageName,
+            )
         mode == AppOpsManager.MODE_ALLOWED
     }.getOrDefault(false)
 
@@ -51,17 +53,20 @@ class UsageStatsPowerReader(context: Context) {
         if (!hasUsageAccess()) return emptyList()
         val manager = usageManager ?: return emptyList()
         val now = System.currentTimeMillis()
+
         // 取最近 7 天做上界：`--charged` 的窗口在系统里没有直接对应 API，
         // 用「自上次充满」最接近的近似是查最近一段并过滤，这里取 7 天兜底，
         // 时长本身由系统累计，不会因窗口宽而虚高。
         // MissingPermission 是库模块误报：权限在 :app 的 manifest 声明（appop），
         // 上面 hasUsageAccess() 已把门，runCatching 兜住授权被中途撤掉的竞态。
         @SuppressLint("MissingPermission")
-        val stats = runCatching {
-            manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - WINDOW_MS, now)
-        }.onFailure {
-            LunoLog.w(LOG_TAG, "queryUsageStats failed: ${it.message}")
-        }.getOrNull().orEmpty()
+        val stats =
+            runCatching {
+                manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - WINDOW_MS, now)
+            }.onFailure {
+                LunoLog.w(LOG_TAG, "queryUsageStats failed: ${it.message}")
+            }.getOrNull()
+                .orEmpty()
 
         // 同一包名可能有多条分桶记录，按时长累加。
         val byPackage = LinkedHashMap<String, Long>()
@@ -78,8 +83,7 @@ class UsageStatsPowerReader(context: Context) {
     }
 
     /** 前台时长 → 估算 mAh。系数是经验值，见类注释。 */
-    fun estimateMah(foregroundMs: Long): Float =
-        (foregroundMs / 60_000f) * MAH_PER_FOREGROUND_MINUTE
+    fun estimateMah(foregroundMs: Long): Float = (foregroundMs / 60_000f) * MAH_PER_FOREGROUND_MINUTE
 
     private companion object {
         const val WINDOW_MS = 7L * 24 * 60 * 60 * 1000

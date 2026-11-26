@@ -84,11 +84,16 @@ internal fun spawnPoint(
     val center = anchor ?: NormPoint(frame.aspect / 2f, 0.5f)
     return when (area) {
         ParticleArea.TopEdge -> NormPoint(random.nextFloat() * frame.aspect, -EdgeMargin)
+
         ParticleArea.BottomEdge -> NormPoint(random.nextFloat() * frame.aspect, 1f + EdgeMargin)
+
         ParticleArea.ScreenRect ->
             NormPoint(random.nextFloat() * frame.aspect, random.nextFloat())
+
         ParticleArea.EdgePerimeter -> perimeterPoint(frame, random)
+
         ParticleArea.Point -> center
+
         ParticleArea.BallRing -> {
             val angle = random.nextFloat() * TwoPi
             val radius = 0.05f + random.nextFloat() * 0.06f
@@ -118,14 +123,17 @@ internal fun spawnParticle(
     val point = origin ?: spawnPoint(emitter.area, frame, anchor, random)
     val base = when (emitter.direction) {
         ParticleDirection.Fixed -> Math.toRadians(emitter.directionDeg.toDouble())
+
         ParticleDirection.Inward -> Math.atan2(
             (focus.y - point.y).toDouble(),
             (focus.x - point.x).toDouble(),
         )
+
         ParticleDirection.Outward -> Math.atan2(
             (point.y - focus.y).toDouble(),
             (point.x - focus.x).toDouble(),
         )
+
         ParticleDirection.Radial -> Double.NaN
     }
     val angle = if (base.isNaN()) {
@@ -318,6 +326,7 @@ internal fun pathPosition(
             x = start.x + sin(TwoPi * u * 2f) * lateral,
             y = start.y + dirSign * u * travel,
         )
+
         ParticlePath.ZigZag -> {
             // 三角波：从 0 起、峰值 +lateral、回 0、再 -lateral，端点在中心线上。
             val raw = u * 3f
@@ -330,10 +339,12 @@ internal fun pathPosition(
                 y = start.y + dirSign * u * travel,
             )
         }
+
         ParticlePath.Arc -> NormPoint(
             x = start.x + direction.x * u * travel,
             y = start.y + direction.y * u * travel - 4f * 0.35f * u * (1f - u),
         )
+
         ParticlePath.Bezier -> {
             // 二次贝塞尔：起点 → 侧向控制点 → 终点（终点按方向与行程给出）。
             val end = NormPoint(
@@ -356,19 +367,19 @@ internal fun pathPosition(
 }
 
 /** 弹道下的终端速度（供测试与调校参考）：v_t = g * G / (drag * D)。 */
-internal fun terminalVelocity(gravity: Float, drag: Float): Float =
-    if (drag <= 0f) Float.POSITIVE_INFINITY
-    else gravity * GravityAccel / (drag * DragRate)
+internal fun terminalVelocity(gravity: Float, drag: Float): Float = if (drag <= 0f) {
+    Float.POSITIVE_INFINITY
+} else {
+    gravity * GravityAccel / (drag * DragRate)
+}
 
 /** 3D 翻面的横向缩放：|cos(自转角)|，下限避免完全消失。 */
-internal fun tiltScale(spinDeg: Float, minScale: Float = 0.15f): Float =
-    abs(cos(Math.toRadians(spinDeg.toDouble()))).toFloat().coerceAtLeast(minScale)
+internal fun tiltScale(spinDeg: Float, minScale: Float = 0.15f): Float = abs(cos(Math.toRadians(spinDeg.toDouble()))).toFloat().coerceAtLeast(minScale)
 
 private const val TwoPi = (Math.PI * 2.0).toFloat()
 
 /** 是否在可视区（x 归一化到 0..aspect，y 0..1）。 */
-private fun isInside(x: Float, y: Float, aspect: Float): Boolean =
-    x >= 0f && x <= aspect && y >= 0f && y <= 1f
+private fun isInside(x: Float, y: Float, aspect: Float): Boolean = x >= 0f && x <= aspect && y >= 0f && y <= 1f
 
 private fun directionOf(state: ParticleState): NormPoint {
     val len = max(hypot(state.vx, state.vy), 1e-4f)
@@ -393,6 +404,7 @@ internal fun noise01(seed: Int, t: Float): Float {
     val a = sin(t * 12.9898f + seed * 0.0013f) * 43758.5453f
     return a - floor(a)
 }
+
 /**
  * 粒度方差：单颗粒子的尺寸 / alpha 随机系数（1 ± amp），[random01] 传 0..1。
  * 与旧 `ParticlePhysics.varianceScale` 同口径，收进引擎后由粒子层直接复用。

@@ -18,16 +18,14 @@ class TodoReminderSchedulerTest {
     private val zone: ZoneId = ZoneId.systemDefault()
     private val today: Long = LocalDate.of(2026, 11, 10).toEpochDay()
 
-    private fun reminder(hour: Int, minute: Int): TodoReminder =
-        TodoReminder(day = today, minuteOfDay = hour * 60 + minute)
+    private fun reminder(hour: Int, minute: Int): TodoReminder = TodoReminder(day = today, minuteOfDay = hour * 60 + minute)
 
-    private fun now(hour: Int, minute: Int): Long =
-        LocalDate.ofEpochDay(today).atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
+    private fun now(hour: Int, minute: Int): Long = LocalDate.ofEpochDay(today).atTime(hour, minute).atZone(zone).toInstant().toEpochMilli()
 
     @Test
     fun `parse snooze round trips reminder key and fire time`() {
-        val state = parseSnooze("${today}:1080|1762776000000")
-        assertEquals("${today}:1080", state?.reminderKey)
+        val state = parseSnooze("$today:1080|1762776000000")
+        assertEquals("$today:1080", state?.reminderKey)
         assertEquals(1762776000000L, state?.fireAtMillis)
     }
 

@@ -23,8 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -93,20 +93,17 @@ object HomeDockLayout {
         reservedWidth = reservedWidth,
     )
 
-    fun capsuleWidth(tabWidth: Dp, tabCount: Int, innerPadding: Dp): Dp =
-        FloatingBarLayout.capsuleWidth(tabWidth, tabCount, innerPadding)
+    fun capsuleWidth(tabWidth: Dp, tabCount: Int, innerPadding: Dp): Dp = FloatingBarLayout.capsuleWidth(tabWidth, tabCount, innerPadding)
 
     /** 整组实际宽度：胶囊 + 左侧导航球 + 右端收起球（功能球槽隐藏时为 0）。 */
-    fun rowWidth(capsuleWidth: Dp, trailingSlotWidth: Dp = CollapsedSlot): Dp =
-        capsuleWidth + CollapsedSlot + trailingSlotWidth
+    fun rowWidth(capsuleWidth: Dp, trailingSlotWidth: Dp = CollapsedSlot): Dp = capsuleWidth + CollapsedSlot + trailingSlotWidth
 }
 
 /**
  * 功能球槽位为胶囊预留的宽度：一颗球加左侧间隙恒占，槽位再加它与 secondary 之间的间隙
  * （随球宽比例收放，宽度归零时间隙也归零）与球自身的动画宽度。全部连续，无 6dp 快照。
  */
-private fun functionBallReservedWidth(ballWidth: Dp): Dp =
-    (DockBallSize + DockGap) + DockGap * (ballWidth / DockBallSize) + ballWidth
+private fun functionBallReservedWidth(ballWidth: Dp): Dp = (DockBallSize + DockGap) + DockGap * (ballWidth / DockBallSize) + ballWidth
 
 /**
  * 主页三球停靠栏：左主导航球 / 中记录导航球 / 右功能球。

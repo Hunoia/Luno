@@ -14,9 +14,10 @@ private val clickEffect = VibrationEffect.createPredefined(VibrationEffect.EFFEC
 @RequiresPermission(VIBRATE)
 fun vibrate(context: Context) {
     // 进程级缓存：defaultVibrator 是跨进程获取，手势反馈的触发瞬间不该每次重付。
-    val vibrator = cachedVibrator ?: run {
-        val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-        manager.defaultVibrator.also { cachedVibrator = it }
-    }
+    val vibrator =
+        cachedVibrator ?: run {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+            manager.defaultVibrator.also { cachedVibrator = it }
+        }
     vibrator.vibrate(clickEffect)
 }

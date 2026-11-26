@@ -66,11 +66,9 @@ data class ActivityFloatSettings(
     val portrait: ActivityFloatPlacement = ActivityFloatPlacement(),
     val landscape: ActivityFloatPlacement = ActivityFloatPlacement(),
 ) {
-    fun placement(landscape: Boolean): ActivityFloatPlacement =
-        if (landscape) this.landscape else this.portrait
+    fun placement(landscape: Boolean): ActivityFloatPlacement = if (landscape) this.landscape else this.portrait
 
-    fun withPlacement(landscape: Boolean, placement: ActivityFloatPlacement): ActivityFloatSettings =
-        if (landscape) copy(landscape = placement) else copy(portrait = placement)
+    fun withPlacement(landscape: Boolean, placement: ActivityFloatPlacement): ActivityFloatSettings = if (landscape) copy(landscape = placement) else copy(portrait = placement)
 
     fun coerced(): ActivityFloatSettings {
         val safeWidth = widthDp.coerceIn(ActivityFloatWidthRange.start, ActivityFloatWidthRange.endInclusive)

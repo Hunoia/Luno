@@ -9,13 +9,9 @@ import android.provider.Settings
 import hunoia.luno.bridge.system.AccessibilitySettings
 
 @Suppress("UNCHECKED_CAST")
-fun Context.isAccessibilitySettingsOn(clazz: Class<*>): Boolean {
-    return AccessibilitySettings.isEnabled(this, clazz as Class<out AccessibilityService>)
-}
+fun Context.isAccessibilitySettingsOn(clazz: Class<*>): Boolean = AccessibilitySettings.isEnabled(this, clazz as Class<out AccessibilityService>)
 
-fun Context.hasWriteSecureSettingsPermission(): Boolean {
-    return AccessibilitySettings.hasWriteSecureSettings(this)
-}
+fun Context.hasWriteSecureSettingsPermission(): Boolean = AccessibilitySettings.hasWriteSecureSettings(this)
 
 /**
  * 「显示在其他应用上层」是否已授权。未授权时 `WindowManager.addView` 对

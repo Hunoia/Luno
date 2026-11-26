@@ -10,7 +10,6 @@ import hunoia.luno.capability.qr.ZxingQrEngine
  * [ZxingQrEngine] 无状态（解码器每次新建），懒创建即可，不增加常驻基线。
  */
 object QrEngineHolder {
-
     private val instance: ZxingQrEngine by lazy { ZxingQrEngine() }
 
     fun get(): ZxingQrEngine = instance

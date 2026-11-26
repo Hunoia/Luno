@@ -13,6 +13,7 @@ enum class VisibilityScreen {
     LANDSCAPE,
     PORTRAIT,
     KEYBOARD_INPUT,
+
     /** 熄屏（亮屏不含）。状态来自既有的息屏/亮屏回调，不新增平台监听。 */
     SCREEN_OFF,
 }
@@ -33,6 +34,7 @@ enum class VisibilityTargetMode {
 object VisibilityTargets {
     const val FLOAT_BALL = "surface:float_ball"
     const val NOTIFICATION_CAPSULE = "surface:notification_capsule"
+
     /** 结果胶囊（分发规则的胶囊档结果显示面）。字符串保留旧值：它是对外可见的配置 id。 */
     const val RESULT_CAPSULE = "surface:clipboard_ball"
 }

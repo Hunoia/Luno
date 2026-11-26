@@ -12,7 +12,6 @@ import org.junit.Test
  * 「按下了但没抬起」（长按菜单 / 按压态 / 拖拽全被挂住），比不打断更糟。所以逐条钉死。
  */
 class TouchInterruptionSequenceTest {
-
     private class Recorder(
         private val downResult: Boolean = true,
         private val cancelResult: Boolean = true,
@@ -20,19 +19,23 @@ class TouchInterruptionSequenceTest {
         private val downThrows: Boolean = false,
     ) {
         val events = mutableListOf<String>()
+
         fun isCurrent(): Boolean {
             events += "check"
             return current
         }
+
         fun down(): Boolean {
             events += "down"
             if (downThrows) throw IllegalStateException("injection blew up")
             return downResult
         }
+
         fun cancel(): Boolean {
             events += "cancel"
             return cancelResult
         }
+
         fun pause() {
             events += "pause"
         }
@@ -96,12 +99,23 @@ class TouchInterruptionSequenceTest {
         // 哪怕这期间守卫已经失效（协程被取消）。
         var current = true
         val events = mutableListOf<String>()
-        val result = TouchInterruptionSequence.run(
-            isCurrent = { events += "check"; current },
-            down = { events += "down"; current = false; true },
-            cancel = { events += "cancel"; true },
-            pause = { events += "pause" },
-        )
+        val result =
+            TouchInterruptionSequence.run(
+                isCurrent = {
+                    events += "check"
+                    current
+                },
+                down = {
+                    events += "down"
+                    current = false
+                    true
+                },
+                cancel = {
+                    events += "cancel"
+                    true
+                },
+                pause = { events += "pause" },
+            )
         assertEquals(TouchInterruption.Interrupted, result)
         assertEquals(listOf("check", "down", "pause", "cancel"), events)
     }
@@ -139,7 +153,11 @@ class TouchInterruptionSequenceTest {
         val events = mutableListOf<String>()
         var injectReturned = false
         order(
-            inject = { events += "inject"; injectReturned = true; TouchInterruption.Interrupted },
+            inject = {
+                events += "inject"
+                injectReturned = true
+                TouchInterruption.Interrupted
+            },
             attachShield = { events += if (injectReturned) "shield" else "shield-before-inject" },
         )
         assertEquals(listOf("inject", "shield"), events)
@@ -149,10 +167,14 @@ class TouchInterruptionSequenceTest {
     fun `shield is still attached when injection was not attempted`() {
         // 注入打不出去时更需要盾：否则拖动会同时被源应用和我们处理。
         val events = mutableListOf<String>()
-        val result = order(
-            inject = { events += "inject"; TouchInterruption.NotAttempted },
-            attachShield = { events += "shield" },
-        )
+        val result =
+            order(
+                inject = {
+                    events += "inject"
+                    TouchInterruption.NotAttempted
+                },
+                attachShield = { events += "shield" },
+            )
         assertEquals(TouchInterruption.NotAttempted, result)
         assertEquals(listOf("inject", "shield"), events)
     }
@@ -160,19 +182,24 @@ class TouchInterruptionSequenceTest {
     @Test
     fun `shield is still attached when injection failed`() {
         val events = mutableListOf<String>()
-        val result = order(
-            inject = { events += "inject"; TouchInterruption.Failed },
-            attachShield = { events += "shield" },
-        )
+        val result =
+            order(
+                inject = {
+                    events += "inject"
+                    TouchInterruption.Failed
+                },
+                attachShield = { events += "shield" },
+            )
         assertEquals(TouchInterruption.Failed, result)
         assertEquals(listOf("inject", "shield"), events)
     }
 
     @Test
     fun `injection result is reported to the caller`() {
-        val results = TouchInterruption.entries.map { expected ->
-            order(inject = { expected }, attachShield = {})
-        }
+        val results =
+            TouchInterruption.entries.map { expected ->
+                order(inject = { expected }, attachShield = {})
+            }
         assertEquals(TouchInterruption.entries, results)
     }
 }

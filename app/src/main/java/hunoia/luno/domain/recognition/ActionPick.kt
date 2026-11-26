@@ -13,7 +13,6 @@ import java.util.UUID
  * 判定这次事件是不是我这条」——页面用 `Events.SubscribeEvent` 订阅即可，不必自己管注销。
  */
 object ActionPick {
-
     /**
      * 起选择页并返回本次挑选的 token；`null` = 起不来（调用方给个提示即可）。
      *
@@ -21,10 +20,11 @@ object ActionPick {
      */
     fun launch(context: Context): String? {
         val token = UUID.randomUUID().toString()
-        val started = ActionSelectHostActivity.start(
-            context,
-            ActionSelect(pickActionToken = token),
-        )
+        val started =
+            ActionSelectHostActivity.start(
+                context,
+                ActionSelect(pickActionToken = token),
+            )
         return token.takeIf { started }
     }
 }

@@ -21,12 +21,10 @@ object HabitCenter {
     suspend fun getHabitConfig(): HabitConfig = ConfigProvider.getHabitConfig()
 
     /** 打卡 +1：未达标累加次数，达标移入完成集合；已完成再调是幂等。 */
-    suspend fun incrementHabit(habitId: String, day: Long) =
-        ConfigProvider.incrementHabit(habitId, day)
+    suspend fun incrementHabit(habitId: String, day: Long) = ConfigProvider.incrementHabit(habitId, day)
 
     /** 管理页补 / 改历史（近 7 天）：统一写入 / 清除。 */
-    suspend fun setHabitCheck(habitId: String, day: Long, checked: Boolean) =
-        ConfigProvider.setHabitCheck(habitId, day, checked)
+    suspend fun setHabitCheck(habitId: String, day: Long, checked: Boolean) = ConfigProvider.setHabitCheck(habitId, day, checked)
 
     suspend fun addHabit(habit: Habit) = ConfigProvider.addHabit(habit)
 

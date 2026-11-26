@@ -1,8 +1,8 @@
 package hunoia.luno.quickaccess.query
 
-import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickSearchSettings
+import hunoia.luno.core.domain.ActionLibraryEntry
 
 /**
  * 索引层搜索产出：结果 + 是否命中标识指令（bb 新闻 / sms 138）。

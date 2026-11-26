@@ -58,8 +58,7 @@ internal data class EdgeFrame(
     val tangentStart: Float,
     val tangentEnd: Float,
 ) {
-    fun point(tangent: Float, depth: Float): Offset =
-        edgeOrigin + along * tangent + inward * depth
+    fun point(tangent: Float, depth: Float): Offset = edgeOrigin + along * tangent + inward * depth
 }
 
 internal fun edgeFrame(
@@ -84,6 +83,7 @@ internal fun edgeFrame(
             tangentStart = verticalStart,
             tangentEnd = verticalEnd,
         )
+
         SwipeIndicatorEdge.Right -> EdgeFrame(
             edgeOrigin = Offset(screenWidthPx - safeRight, 0f),
             along = Offset(0f, 1f),
@@ -91,6 +91,7 @@ internal fun edgeFrame(
             tangentStart = verticalStart,
             tangentEnd = verticalEnd,
         )
+
         SwipeIndicatorEdge.Top -> EdgeFrame(
             edgeOrigin = Offset(0f, safeTop),
             along = Offset(1f, 0f),
@@ -98,6 +99,7 @@ internal fun edgeFrame(
             tangentStart = horizontalStart,
             tangentEnd = horizontalEnd,
         )
+
         SwipeIndicatorEdge.Bottom -> EdgeFrame(
             edgeOrigin = Offset(0f, screenHeightPx - safeBottom),
             along = Offset(1f, 0f),
@@ -171,8 +173,7 @@ internal fun dragDistance(origin: Offset, finger: Offset, maxDragPx: Float): Flo
 }
 
 /** 本体从安全区边向内的凸起深度。 */
-internal fun indicatorPeek(basePeek: Float, bulge: Float, factor: Float): Float =
-    (basePeek + bulge * factor).coerceAtLeast(0f)
+internal fun indicatorPeek(basePeek: Float, bulge: Float, factor: Float): Float = (basePeek + bulge * factor).coerceAtLeast(0f)
 
 internal data class DragSpan(val start: Float, val end: Float) {
     val length: Float get() = (end - start).coerceAtLeast(0f)
@@ -513,8 +514,7 @@ private fun Path.lineTo(point: Offset) = lineTo(point.x, point.y)
 
 private fun Path.moveTo(point: Offset) = moveTo(point.x, point.y)
 
-private fun Path.cubicTo(control1: Offset, control2: Offset, end: Offset) =
-    cubicTo(control1.x, control1.y, control2.x, control2.y, end.x, end.y)
+private fun Path.cubicTo(control1: Offset, control2: Offset, end: Offset) = cubicTo(control1.x, control1.y, control2.x, control2.y, end.x, end.y)
 
 /** 经典鼓包剖面：边上的平滑鼓包，峰在手指切向位置，向两端收敛。 */
 private fun classicBody(g: FluidGeometry): Path {

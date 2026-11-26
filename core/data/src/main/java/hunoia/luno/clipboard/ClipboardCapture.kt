@@ -3,9 +3,9 @@ package hunoia.luno.clipboard
 import android.content.ClipboardManager
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 剪贴板捕获：系统主剪贴项变化的唯一监听点。
@@ -21,7 +21,6 @@ import kotlinx.coroutines.launch
  * 用来覆盖「监听未被 ROM 投递」的机型，不构成第二套捕获逻辑。
  */
 object ClipboardCapture {
-
     private var manager: ClipboardManager? = null
     private var listener: ClipboardManager.OnPrimaryClipChangedListener? = null
 
@@ -31,16 +30,19 @@ object ClipboardCapture {
     /** 注册监听；重复调用无副作用。 */
     fun start(scope: CoroutineScope) {
         if (listener != null) return
-        val clipboard = runCatching {
-            AppContext.get().getSystemService(ClipboardManager::class.java)
-        }.getOrNull() ?: return
-        val callback = ClipboardManager.OnPrimaryClipChangedListener {
-            // 回调可能跑在 binder 线程：只转发，不在这里读剪贴板。
-            scope.launch { runCatching { ClipboardCenter.refresh() } }
-        }
-        val added = runCatching { clipboard.addPrimaryClipChangedListener(callback) }
-            .onFailure { Log.w(LOG_TAG, "clipboard capture register failed: ${it.message}") }
-            .isSuccess
+        val clipboard =
+            runCatching {
+                AppContext.get().getSystemService(ClipboardManager::class.java)
+            }.getOrNull() ?: return
+        val callback =
+            ClipboardManager.OnPrimaryClipChangedListener {
+                // 回调可能跑在 binder 线程：只转发，不在这里读剪贴板。
+                scope.launch { runCatching { ClipboardCenter.refresh() } }
+            }
+        val added =
+            runCatching { clipboard.addPrimaryClipChangedListener(callback) }
+                .onFailure { Log.w(LOG_TAG, "clipboard capture register failed: ${it.message}") }
+                .isSuccess
         if (added) {
             manager = clipboard
             listener = callback

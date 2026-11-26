@@ -13,10 +13,10 @@ import hunoia.luno.config.model.BuiltinAlertPalettes
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.MotionTuningSettings
+import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ShapeMode
 import hunoia.luno.config.model.ShapeModeSetting
 import hunoia.luno.config.model.ShapeSetting
-import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ThemeMode
 import hunoia.luno.config.model.ThemePaletteSetting
 import hunoia.luno.config.model.UiAppearancePresets
@@ -27,8 +27,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.ShapeRole
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.radiusOptions
@@ -407,14 +407,13 @@ private fun SpacingSection(
 }
 
 /** 角色 → 写回对应分组（CompactMedium / SheetTop 跟随各自母组）。 */
-private fun UiAppearanceSettings.withRole(role: ShapeRole, next: ShapeSetting): UiAppearanceSettings =
-    when (role) {
-        ShapeRole.List -> copy(list = next)
-        ShapeRole.Menu, ShapeRole.Toolbar, ShapeRole.MenuInner -> copy(menu = next)
-        ShapeRole.Compact, ShapeRole.CompactMedium -> copy(compact = next)
-        ShapeRole.Sheet, ShapeRole.SheetTop -> copy(sheet = next)
-        ShapeRole.Capsule -> this
-    }
+private fun UiAppearanceSettings.withRole(role: ShapeRole, next: ShapeSetting): UiAppearanceSettings = when (role) {
+    ShapeRole.List -> copy(list = next)
+    ShapeRole.Menu, ShapeRole.Toolbar, ShapeRole.MenuInner -> copy(menu = next)
+    ShapeRole.Compact, ShapeRole.CompactMedium -> copy(compact = next)
+    ShapeRole.Sheet, ShapeRole.SheetTop -> copy(sheet = next)
+    ShapeRole.Capsule -> this
+}
 
 @Composable
 private fun shapeModeLabels(): List<String> = listOf(

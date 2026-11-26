@@ -8,14 +8,18 @@ import android.graphics.Point
 import hunoia.luno.bridge.ui.DensityProvider
 
 object Accessibility {
-
-    fun click(service: AccessibilityService?, x: Int, y: Int): Boolean {
+    fun click(
+        service: AccessibilityService?,
+        x: Int,
+        y: Int,
+    ): Boolean {
         if (service == null) return false
         val point = Point(x, y)
         val builder = GestureDescription.Builder()
-        val path = Path().apply {
-            moveTo(point.x.toFloat(), point.y.toFloat())
-        }
+        val path =
+            Path().apply {
+                moveTo(point.x.toFloat(), point.y.toFloat())
+            }
         builder.addStroke(StrokeDescription(path, 0L, 100L))
         return service.dispatchGesture(builder.build(), null, null)
     }

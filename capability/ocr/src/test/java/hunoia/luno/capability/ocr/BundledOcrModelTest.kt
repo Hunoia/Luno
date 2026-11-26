@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BundledOcrModelTest {
-
     @Test
     fun bundledRecWidthsAreSingleTier640() {
         assertEquals(listOf(640), BundledOcrModel.REC_WIDTHS)

@@ -70,10 +70,9 @@ object TodoReminderScheduler {
     private val lock = Any()
 
     /** 通知呈现模式：通用通知设置里 [NotificationKind.TODO] 的最终生效值。 */
-    suspend fun currentMode(): NotificationMode =
-        runCatching {
-            ConfigProvider.getAdvancedSettings().notificationDisplay.modeFor(NotificationKind.TODO)
-        }.getOrDefault(NotificationMode.DEFAULT)
+    suspend fun currentMode(): NotificationMode = runCatching {
+        ConfigProvider.getAdvancedSettings().notificationDisplay.modeFor(NotificationKind.TODO)
+    }.getOrDefault(NotificationMode.DEFAULT)
 
     /** 订阅待办配置：增删改 / 完成 / 撤销后按最新配置重排（进程内一次）。 */
     fun startObserving(context: Context) {
@@ -157,11 +156,14 @@ object TodoReminderScheduler {
                 val snooze = parseSnooze(prefs.getString(snoozeKey(todo.id), null))
                 when {
                     snooze == null -> Unit
+
                     snooze.reminderKey != reminder.key() -> {
                         cancelSnoozeAlarm(app, todo.id)
                         editor.remove(snoozeKey(todo.id))
                     }
+
                     snooze.fireAtMillis > now -> setSnoozeAlarm(app, todo.id, snooze.fireAtMillis)
+
                     else -> {
                         cancelSnoozeAlarm(app, todo.id)
                         editor.remove(snoozeKey(todo.id))
@@ -278,18 +280,15 @@ object TodoReminderScheduler {
     fun editRequestCode(todoId: String): Int = EDIT_REQUEST_MAGIC xor todoId.hashCode()
 
     /** 通知「完成」按钮的广播请求码。 */
-    fun completeRequestCode(todoId: String): Int =
-        COMPLETE_REQUEST_MAGIC xor todoId.hashCode()
+    fun completeRequestCode(todoId: String): Int = COMPLETE_REQUEST_MAGIC xor todoId.hashCode()
 
     /** 通知「推迟」按钮的广播请求码。 */
-    fun snoozeActionRequestCode(todoId: String): Int =
-        SNOOZE_ACTION_REQUEST_MAGIC xor todoId.hashCode()
+    fun snoozeActionRequestCode(todoId: String): Int = SNOOZE_ACTION_REQUEST_MAGIC xor todoId.hashCode()
 
     /** 提醒闹钟请求码（每条待办一个）。 */
     fun requestCode(todoId: String): Int = REQUEST_MAGIC xor todoId.hashCode()
 
-    private fun snoozeRequestCode(todoId: String): Int =
-        SNOOZE_REQUEST_MAGIC xor todoId.hashCode()
+    private fun snoozeRequestCode(todoId: String): Int = SNOOZE_REQUEST_MAGIC xor todoId.hashCode()
 
     private fun scheduledKey(todoId: String): String = KEY_SCHEDULED_PREFIX + todoId
 

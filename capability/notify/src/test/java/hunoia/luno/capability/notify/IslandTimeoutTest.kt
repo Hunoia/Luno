@@ -8,7 +8,6 @@ import org.junit.Test
  * 曾对秒值直接做分钟封顶，13 分钟以上的配置全被截成 12 分钟。
  */
 class IslandTimeoutTest {
-
     @Test
     fun `秒字段原值透传`() {
         assertEquals(0, islandTimeoutSeconds(0))

@@ -30,10 +30,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import hunoia.luno.design.R
-import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoDialogField
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.SheetListMaxHeight
 
 /**
  * 底部确认弹窗：Dialog（遮罩 + 点外部/返回关闭），本体锚在屏幕底部（澎湃OS 样式），
@@ -228,8 +228,11 @@ fun TextInputDialog(
             Text(
                 text = supportingText,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (isError) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         Row(

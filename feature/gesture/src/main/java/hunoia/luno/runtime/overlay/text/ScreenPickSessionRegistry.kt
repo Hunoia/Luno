@@ -14,8 +14,7 @@ object ScreenPickSessionRegistry {
     private const val MaxEntries = 4
 
     private val entries = object : LinkedHashMap<String, ScreenPreCapture>(MaxEntries, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ScreenPreCapture>?): Boolean =
-            size > MaxEntries
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ScreenPreCapture>?): Boolean = size > MaxEntries
     }
 
     @Synchronized

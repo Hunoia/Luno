@@ -10,14 +10,16 @@ import kotlinx.coroutines.flow.StateFlow
  * UI 通过 `AppGraph.ocrModels` 取得。
  */
 interface OcrModelFacade {
-
     val state: StateFlow<OcrModelUiState>
 }
 
 /** 内置模型的运行态：恒就绪；资产缺失 / 加载失败才置 [Failed]。 */
 sealed interface OcrModelState {
     data object Ready : OcrModelState
-    data class Failed(val message: String) : OcrModelState
+
+    data class Failed(
+        val message: String,
+    ) : OcrModelState
 }
 
 data class PpModelUiState(

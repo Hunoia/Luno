@@ -17,6 +17,9 @@ fun assertNotMainThread(tag: String) {
 }
 
 /** 纯函数便于单测；[tag] 用于定位是哪段阻塞工作。 */
-internal fun requireNotMainThread(isMain: Boolean, tag: String) {
+internal fun requireNotMainThread(
+    isMain: Boolean,
+    tag: String,
+) {
     check(!isMain) { "阻塞调用 [$tag] 不得在主线程执行（architecture §4.6）" }
 }

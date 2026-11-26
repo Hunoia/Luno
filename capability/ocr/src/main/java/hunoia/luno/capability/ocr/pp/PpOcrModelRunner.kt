@@ -1,12 +1,12 @@
 package hunoia.luno.capability.ocr.pp
 
 import android.content.Context
-import hunoia.luno.core.LunoLog as Log
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
 import com.google.ai.edge.litert.TensorBuffer
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * LiteRT [CompiledModel] 的轻量生命周期包装（移植自 google-ai-edge/litert-samples）。
@@ -22,7 +22,6 @@ class PpOcrModelRunner private constructor(
     private val model: CompiledModel,
     private val environment: Environment?,
 ) : AutoCloseable {
-
     val inputBuffers: List<TensorBuffer>
     val outputBuffers: List<TensorBuffer>
 
@@ -40,9 +39,10 @@ class PpOcrModelRunner private constructor(
             inputs = model.createInputBuffers()
             inputBuffers = inputs
             outputBuffers = model.createOutputBuffers()
-            val dims = runCatching {
-                model.getInputTensorType(INPUT_NAME).layout?.dimensions
-            }.getOrNull().orEmpty()
+            val dims =
+                runCatching {
+                    model.getInputTensorType(INPUT_NAME).layout?.dimensions
+                }.getOrNull().orEmpty()
             val h = dims.getOrNull(dims.size - 2) ?: DEFAULT_HEIGHT
             val w = dims.getOrNull(dims.size - 1) ?: DEFAULT_WIDTH
             inputHeight = h.takeIf { it in 16..256 } ?: DEFAULT_HEIGHT
@@ -70,18 +70,22 @@ class PpOcrModelRunner private constructor(
          * 从 APK 资产 [assetPath] 加载模型（原始 fp32 tflite，GPU 优先、CPU 兜底）。
          * GPU 首次加载有设备端编译（warmup），delegate 初始化失败会自动回落 CPU。
          */
-        fun fromAsset(context: Context, assetPath: String): PpOcrModelRunner =
-            runCatching { create(context, assetPath) }
-                .onSuccess {
-                    Log.i(
-                        LOG_TAG,
-                        "ppocr: $assetPath 已加载（GPU/CPU，输入=${it.inputWidth}x${it.inputHeight}）",
-                    )
-                }
-                .onFailure { Log.w(LOG_TAG, "ppocr: $assetPath 加载失败：${it.message}") }
-                .getOrThrow()
+        fun fromAsset(
+            context: Context,
+            assetPath: String,
+        ): PpOcrModelRunner = runCatching { create(context, assetPath) }
+            .onSuccess {
+                Log.i(
+                    LOG_TAG,
+                    "ppocr: $assetPath 已加载（GPU/CPU，输入=${it.inputWidth}x${it.inputHeight}）",
+                )
+            }.onFailure { Log.w(LOG_TAG, "ppocr: $assetPath 加载失败：${it.message}") }
+            .getOrThrow()
 
-        private fun create(context: Context, assetPath: String): PpOcrModelRunner {
+        private fun create(
+            context: Context,
+            assetPath: String,
+        ): PpOcrModelRunner {
             var environment: Environment? = null
             try {
                 environment = Environment.create(context.applicationContext)
@@ -95,7 +99,10 @@ class PpOcrModelRunner private constructor(
         }
     }
 
-    fun writeInput(index: Int, data: FloatArray) {
+    fun writeInput(
+        index: Int,
+        data: FloatArray,
+    ) {
         inputBuffers[index].writeFloat(data)
     }
 

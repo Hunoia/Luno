@@ -1,7 +1,6 @@
 package hunoia.luno.config.store
 
 import androidx.datastore.core.DataStore
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.AnnotateSettings
@@ -19,13 +18,14 @@ import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.QuickAppSnapshot
 import hunoia.luno.config.model.QuickSearchSettings
-import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.config.model.SubGestureSettings
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TrendConfig
+import hunoia.luno.config.model.withUniqueEngineTriggers
+import hunoia.luno.core.AppContext
+import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.core.domain.DynamicShortcutRefs
 import hunoia.luno.core.domain.HomeSwitchSnapshot
-import hunoia.luno.core.AppContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -67,6 +67,7 @@ class SettingsStores(
     val quickSearchSettings: Flow<QuickSearchSettings> =
         _quickSearchSettings.data.map { it.withUniqueEngineTriggers() }
     val appUsageStats: Flow<AppUsageStats> = _appUsageStats.data
+
     /** 电量 / 功率历史：7 天瞬态曲线数据，不进备份。 */
     val batteryHistory: Flow<BatteryHistory> = _batteryHistory.data
     val clipboardHistory: Flow<ClipboardHistory> = _clipboardHistory.data
@@ -75,12 +76,16 @@ class SettingsStores(
     val todoConfig: Flow<TodoConfig> = _todoConfig.data
     val trendConfig: Flow<TrendConfig> = _trendConfig.data
     val annotateSettings: Flow<AnnotateSettings> = _annotateSettings.data
+
     /** 定时自动备份状态：设备本地，不进备份、不被「恢复默认设置」清掉。 */
     val autoBackup: Flow<AutoBackupSettings> = _autoBackup.data
+
     /** 应用冻结：一键名单；禁用状态由系统查询，不走配置。 */
     val appControlSettings: Flow<AppControlSettings> = _appControlSettings.data
+
     /** 动态快捷方式导入记录：设备本地引用，不进备份、不被 resetAll 清掉。 */
     val dynamicShortcutRefs: Flow<DynamicShortcutRefs> = _dynamicShortcutRefs.data
+
     /** 临时桌面环境快照：设备瞬态，不进备份。 */
     val homeSwitchSnapshot: Flow<HomeSwitchSnapshot> = _homeSwitchSnapshot.data
 

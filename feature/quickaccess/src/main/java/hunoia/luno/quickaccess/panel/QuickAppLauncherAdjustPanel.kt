@@ -1,5 +1,4 @@
 package hunoia.luno.quickaccess.panel
-import hunoia.luno.ui.theme.*
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,8 +24,8 @@ import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.QuickLauncherGeometry
 import hunoia.luno.quickaccess.R
 import hunoia.luno.ui.component.input.LunoTextSlider
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * 设置页使用的快速启动内容设置：与面板内调整页共用同一份控件与持久化。

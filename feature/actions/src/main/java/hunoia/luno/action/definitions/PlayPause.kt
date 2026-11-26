@@ -5,15 +5,13 @@ import androidx.compose.material.icons.materialIcon
 import androidx.compose.material.icons.materialPath
 import androidx.compose.ui.graphics.vector.ImageVector
 
-
-
 @Suppress("UnusedReceiverParameter")
 val Icons.Filled.PlayPause: ImageVector
     get() {
-        if (_playPause != null) {
-            return _playPause ?: error("PlayPause icon is null")
+        if (playPause != null) {
+            return playPause ?: error("PlayPause icon is null")
         }
-        _playPause = materialIcon(name = "Filled.PlayPause") {
+        playPause = materialIcon(name = "Filled.PlayPause") {
             materialPath {
                 moveTo(4.0f, 18.0f)
                 lineToRelative(8.5f, -6.0f)
@@ -34,7 +32,7 @@ val Icons.Filled.PlayPause: ImageVector
                 close()
             }
         }
-        return _playPause ?: error("PlayPause icon is null")
+        return playPause ?: error("PlayPause icon is null")
     }
 
-private var _playPause: ImageVector? = null
+private var playPause: ImageVector? = null

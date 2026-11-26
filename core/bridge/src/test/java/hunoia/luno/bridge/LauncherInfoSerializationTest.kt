@@ -11,23 +11,24 @@ import org.junit.Test
  * 否则运行时才抛 “Serializer for class 'ShortcutInfo' is not found”。
  */
 class LauncherInfoSerializationTest {
-
     @Test
     fun `shortcut info round trips through json`() {
-        val info = LauncherInfo(
-            packageName = "com.example",
-            className = "com.example.Main",
-            label = "Example",
-            shortcuts = listOf(
-                LauncherInfo.ShortcutInfo(
-                    packageName = "com.example",
-                    className = "com.example.Shortcut",
-                    intents = listOf("intent:#Intent;action=android.intent.action.VIEW;end"),
-                    label = "Shortcut",
-                    shortcutId = "shortcut_id",
-                )
-            ),
-        )
+        val info =
+            LauncherInfo(
+                packageName = "com.example",
+                className = "com.example.Main",
+                label = "Example",
+                shortcuts =
+                listOf(
+                    LauncherInfo.ShortcutInfo(
+                        packageName = "com.example",
+                        className = "com.example.Shortcut",
+                        intents = listOf("intent:#Intent;action=android.intent.action.VIEW;end"),
+                        label = "Shortcut",
+                        shortcutId = "shortcut_id",
+                    ),
+                ),
+            )
 
         val json = JsonSerializer.encodeToString(info)
         val decoded = JsonSerializer.decodeFromString<LauncherInfo>(json)
