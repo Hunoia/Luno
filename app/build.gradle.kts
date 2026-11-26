@@ -130,6 +130,13 @@ tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(syncOcrModels)
 }
 
+// spotless 的 `**/*.kt` 输入按模块目录整体跟踪，Gradle 会把 syncOcrModels 拷进
+// assets/ 的产物判成 spotlessKotlin 的隐式依赖并校验失败（.tflite/.json 本不在
+// spotless 的 .kt/.kts 目标里）。声明先后即可消除：同一 build 里先同步模型再跑 spotless。
+tasks.matching { it.name.startsWith("spotless") }.configureEach {
+    mustRunAfter(syncOcrModels)
+}
+
 // kotlin-android-extensions-runtime:1.3.72 仍被某传递依赖拖入（配 exclude 前不下载，缓存里看不到），
 // 其 kotlinx.android.parcel.* 类与 kotlin-parcelize-runtime 同名冲突，靠这条 exclude 消解——不能删。
 configurations.all {
