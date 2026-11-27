@@ -18,14 +18,18 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.theme.BottomBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.PageGutter
@@ -95,7 +99,17 @@ fun LunoActionBarItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    /** 非空时该动作按下即开菜单（[onClick] 不再被触发，仅为兼容保留）。 */
+    menuState: LunoMenuState? = null,
 ) {
+    if (menuState != null) {
+        LunoMenuButton(state = menuState, modifier = modifier, enabled = enabled) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                Icon(imageVector = icon, contentDescription = contentDescription)
+            }
+        }
+        return
+    }
     PressIconButton(
         onClick = onClick,
         modifier = modifier,

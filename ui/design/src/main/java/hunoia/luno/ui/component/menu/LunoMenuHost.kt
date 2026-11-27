@@ -1,0 +1,321 @@
+package hunoia.luno.ui.component.menu
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Constraints
+import hunoia.luno.bridge.ui.hapticMove
+import hunoia.luno.ui.component.panel.awaitPanelExitFrame
+import hunoia.luno.ui.component.panel.panelAppear
+import hunoia.luno.ui.theme.MenuAnchorGap
+import hunoia.luno.ui.theme.MenuItemInset
+import hunoia.luno.ui.theme.MenuMaxHeight
+import hunoia.luno.ui.theme.MenuMaxWidth
+import hunoia.luno.ui.theme.MenuMinWidth
+import hunoia.luno.ui.theme.MenuScreenMargin
+import hunoia.luno.ui.theme.MenuShape
+import hunoia.luno.ui.theme.PanelAppearSlide
+import hunoia.luno.ui.theme.panelSpec
+import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.theme.tween
+import kotlin.math.roundToInt
+
+/**
+ * 菜单宿主（ui-guidelines §4.4.1）：每个**窗口根**挂一个，把打开的菜单提升到整棵组合的
+ * 最上层，不开平台窗口。
+ *
+ * 为什么不用 `Popup`（M3 `DropdownMenu` 或其自绘版）：
+ * - **模态**：`PopupProperties(focusable = false)` 在 Android 上隐含
+ *   `FLAG_NOT_TOUCH_MODAL`，外部点击必然穿透到下层；要吞掉就只能 `focusable = true`，
+ *   而那会抢焦点、收起键盘（搜索面板的菜单会把自己关掉）。同窗口遮罩没有这个问题。
+ * - **carry**：按下即开要求 DOWN 之后的手势继续有效；不开新窗口就天然不会换窗口，
+ *   也不用担心不同 ROM 在加窗时 CANCEL 手势。
+ * - **坐标系**：只剩一套窗口坐标，不需要在两个窗口原点之间做平移。
+ *
+ * 契约：`LunoDropdownMenu` 必须在 [LunoMenuHost] 内组合，否则直接抛错——新增窗口根
+ * （Activity `setContent`、服务 `ComposeView`）必须包一层 [LunoMenuHost]。
+ */
+@Stable
+class LunoMenuHostState internal constructor() {
+    internal val entries = mutableStateMapOf<LunoMenuState, LunoMenuEntry>()
+}
+
+internal class LunoMenuEntry(
+    val scope: LunoMenuScope,
+    val content: @Composable LunoMenuScope.() -> Unit,
+)
+
+internal val LocalLunoMenuHost = staticCompositionLocalOf<LunoMenuHostState?> { null }
+
+/**
+ * 窗口根的菜单宿主：包住整个窗口内容，并在其上层渲染遮罩与当前打开的菜单。
+ *
+ * 必须是**窗口根**（`fillMaxSize` 的容器），不能挂在页面某一层里：遮罩要盖住顶栏 / 底栏，
+ * 卡片落位要按整窗算。
+ */
+@Composable
+fun LunoMenuHost(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val host = remember { LunoMenuHostState() }
+    Box(modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalLunoMenuHost provides host) { content() }
+        MenuLayer(host)
+    }
+}
+
+/**
+ * 遮罩 + 卡片。只有真的开着菜单时才组合：`content` 读 `entries` 拿当前打开的条目，
+ * 退场动画期间继续用最后一次的条目。
+ */
+@Composable
+private fun MenuLayer(host: LunoMenuHostState) {
+    val open = host.entries.keys.firstOrNull { it.isOpen }
+    var shown by remember { mutableStateOf<LunoMenuState?>(null) }
+    val progress = remember { Animatable(0f) }
+    val spec = panelSpec()
+    LaunchedEffect(open) {
+        if (open != null) {
+            shown = open
+            progress.snapTo(0f)
+            // 先落一帧，避免首次绘制就被动画进度带走（ui-guidelines §5.1）。
+            withFrameNanos { }
+            progress.animateTo(1f, spec.tween())
+        } else if (shown != null) {
+            progress.animateTo(0f, spec.tween())
+            awaitPanelExitFrame()
+            shown = null
+        }
+    }
+    val state = shown ?: return
+    val entry = host.entries[state] ?: return
+    // 服务浮窗没有 OnBackPressedDispatcherOwner 时这里不注册，由面板自己的 BackHandler 收口。
+    if (LocalOnBackPressedDispatcherOwner.current != null) {
+        BackHandler(enabled = true) { state.dismiss() }
+    }
+    MenuCard(state = state, entry = entry, progress = { progress.value })
+}
+
+/** 卡片在**窗口坐标**里的落位：`panelAppear` 的缩放原点要从按压点反推。 */
+private class CardPlacement {
+    var window: Offset = Offset.Zero
+}
+
+@Composable
+private fun MenuCard(
+    state: LunoMenuState,
+    entry: LunoMenuEntry,
+    progress: () -> Float,
+) {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val scrollState = rememberScrollState()
+    val marginPx = with(density) { MenuScreenMargin.toPx() }
+    val gapPx = with(density) { MenuAnchorGap.toPx() }
+    val slidePx = with(density) { PanelAppearSlide.toPx() }
+    val minWidthPx = with(density) { MenuMinWidth.roundToPx() }
+    val maxWidthPx = with(density) { MenuMaxWidth.roundToPx() }
+    val maxHeightPx = with(density) { MenuMaxHeight.roundToPx() }
+    // 键盘弹出时把可落区收到键盘上沿：否则贴键盘的按压点会把卡片放到键盘后面。
+    val imeBottomPx = WindowInsets.ime.getBottom(density)
+
+    var layerCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val placement = remember { CardPlacement() }
+
+    Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { layerCoords = it }) {
+        Layout(
+            content = { CardContent(state, entry, scrollState, progress, slidePx, placement) },
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(state, scrollState) {
+                    // 全屏层统一接管：命中卡内行走滑选，卡外按下松手只关闭。
+                    // 卡片自己的可滚内容在更内层，Main 传递先拿到事件、消费了就清高亮。
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val downPoint = layerCoords?.localToWindow(down.position) ?: down.position
+                        if (resolveMenuRow(state.rows, downPoint) == null) {
+                            // 卡外：吞掉整段手势（模态），抬手只关闭菜单，不提交。
+                            down.consume()
+                            var up = false
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                change.consume()
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    up = true
+                                    break
+                                }
+                            }
+                            if (up) state.dismiss()
+                            return@awaitEachGesture
+                        }
+                        // 卡内：按下即高亮，滚动优先，松手提交。
+                        val before = state.pressedId
+                        state.press(downPoint)
+                        if (state.pressedId != before) view.hapticMove()
+                        var scrollTook = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val window = layerCoords?.localToWindow(change.position) ?: change.position
+                            if (change.changedToUpIgnoreConsumed()) {
+                                if (scrollTook) {
+                                    state.cancelPress()
+                                } else {
+                                    state.release(window)?.let(state::commit)
+                                }
+                                change.consume()
+                                break
+                            }
+                            if (scrollTook) continue
+                            if (change.isConsumed) {
+                                // 可滚内容先消费了位移：清高亮，松手不提交（FlClash 同款）。
+                                scrollTook = true
+                                state.cancelPress()
+                                continue
+                            }
+                            val beforeMove = state.pressedId
+                            state.press(window)
+                            if (state.pressedId != beforeMove) view.hapticMove()
+                            change.consume()
+                        }
+                    }
+                },
+        ) { measurables, constraints ->
+            // 窗口比 MenuMaxWidth 还窄（分屏 / 小窗）时不能让卡片溢出：先夹到父约束内。
+            val maxWidth = maxWidthPx.coerceAtMost(constraints.maxWidth)
+            val card = measurables[0].measure(
+                Constraints(
+                    minWidth = minWidthPx.coerceAtMost(maxWidth),
+                    maxWidth = maxWidth,
+                    maxHeight = maxHeightPx.coerceAtMost(constraints.maxHeight),
+                ),
+            )
+            val layerOrigin = layerCoords?.positionInWindow() ?: Offset.Zero
+            val available = Size(
+                constraints.maxWidth.toFloat(),
+                (constraints.maxHeight - imeBottomPx).coerceAtLeast(0).toFloat(),
+            )
+            // 受控入口（长按 / ⋮ 打开）拿不到按压点：落在可用区中心，再由 menuCardPosition
+            // 翻转 / 夹取——按左上角落位会贴着状态栏，离触发控件太远。
+            val pressLocal = state.anchor?.let { it - layerOrigin }
+                ?: Offset(available.width / 2f, available.height / 2f)
+            val position = menuCardPosition(
+                press = pressLocal,
+                card = Size(card.width.toFloat(), card.height.toFloat()),
+                window = available,
+                marginPx = marginPx,
+                gapPx = gapPx,
+            )
+            // 普通字段：layout 写、draw 读。写 snapshot state 会触发重排，这里不需要。
+            placement.window = layerOrigin + position
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                card.place(position.x.roundToInt(), position.y.roundToInt())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardContent(
+    state: LunoMenuState,
+    entry: LunoMenuEntry,
+    scrollState: ScrollState,
+    progress: () -> Float,
+    slidePx: Float,
+    placement: CardPlacement,
+) {
+    Box(
+        modifier = Modifier
+            // 卡片宽度 = 最长条目文案（含图标）+ 内衬，夹在 MenuMinWidth..MenuMaxWidth。
+            // 必须用 IntrinsicSize.Max 撑开卡片，再让内层 Column 填满——只给容器 minWidth
+            // 的话，短文案条目的高亮块比卡片窄，长文案又刚好填满，宽度看着不一致。
+            .width(IntrinsicSize.Max)
+            // 卡片整体（底色 + 内容）一起做开合：graphicsLayer 必须在 clip/background 之外，
+            // 否则底色不参与缩放 / 淡出，表现成「容器直出直没」。
+            .panelAppear(
+                progress = progress,
+                originForSize = { size ->
+                    val anchor = state.anchor
+                    if (anchor == null) {
+                        // 受控入口没有按压点：绕卡片中心展开。
+                        TransformOrigin.Center
+                    } else {
+                        val origin = placement.window
+                        TransformOrigin(
+                            ((anchor.x - origin.x) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f),
+                            ((anchor.y - origin.y) / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f),
+                        )
+                    }
+                },
+                slideForSize = { size ->
+                    val anchor = state.anchor
+                    if (anchor == null) {
+                        Offset.Zero
+                    } else {
+                        val origin = placement.window
+                        val center = Offset(origin.x + size.width / 2f, origin.y + size.height / 2f)
+                        val delta = anchor - center
+                        val length = delta.getDistance()
+                        if (length < 1f) Offset.Zero else delta / length * slidePx
+                    }
+                },
+            )
+            .clip(MenuShape)
+            .background(raisedSurfaceColor())
+            .padding(MenuItemInset),
+    ) {
+        CompositionLocalProvider(LocalLunoMenuScope provides entry.scope) {
+            Column(
+                modifier = Modifier
+                    // 填满卡片内容区（卡片宽度已由 IntrinsicSize.Max 定），超出滚动。
+                    .fillMaxWidth()
+                    .verticalScroll(scrollState),
+            ) {
+                val render = entry.content
+                with(entry.scope) { render() }
+            }
+        }
+    }
+}

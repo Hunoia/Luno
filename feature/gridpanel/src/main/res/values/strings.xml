@@ -132,6 +132,14 @@
     <string name="grid_panel_media_previous">上一曲</string>
     <string name="grid_panel_media_play_pause">播放或暂停</string>
     <string name="grid_panel_media_next">下一曲</string>
+    <string name="grid_panel_media_open_app">打开应用</string>
+    <string name="grid_panel_media_favorite">收藏</string>
+    <string name="grid_panel_media_lyrics">歌词</string>
+    <string name="grid_panel_media_shuffle">随机播放</string>
+    <string name="grid_panel_media_repeat">循环模式</string>
+    <string name="grid_panel_media_action">播放器操作</string>
+    <string name="grid_panel_media_action_stale">播放器未更新状态</string>
+    <string name="grid_panel_media_switch">切换到 %1$s</string>
     <string name="grid_panel_volume_mute">静音</string>
     <string name="grid_panel_volume_unmute">取消静音</string>
     <string name="grid_panel_brightness_auto">自动亮度</string>

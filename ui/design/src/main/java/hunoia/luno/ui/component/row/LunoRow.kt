@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
+import hunoia.luno.ui.component.menu.LunoMenuState
+import hunoia.luno.ui.component.menu.lunoMenuTrigger
 import hunoia.luno.ui.component.pressScale
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.LargeShape
@@ -93,6 +95,8 @@ internal fun LunoRowBase(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    /** 下拉菜单触发器：非空时整行按下即开菜单（替代 [onClick] 的点击语义）。 */
+    menuState: LunoMenuState? = null,
     onSelectedChange: ((Boolean) -> Unit)? = null,
     selected: Boolean = false,
     selectionRole: Role = Role.Checkbox,
@@ -127,6 +131,9 @@ internal fun LunoRowBase(
     val iconTint = if (selectable && selected) colorScheme.primary else colorScheme.onSurfaceVariant
 
     val clickableModifier = when {
+        // 下拉菜单触发器：按下即开、按住滑选，不再挂 clickable（见 LunoMenuTrigger）。
+        menuState != null -> Modifier.lunoMenuTrigger(menuState, enabled = enabled)
+
         onLongClick != null && onClick != null -> Modifier.combinedClickable(
             interactionSource = interactionSource,
             indication = null,
@@ -168,8 +175,9 @@ internal fun LunoRowBase(
             // ListItem 自己也按 56 兜底，这里显式写出来，M3 改动时不至于静默变矮。
             .heightIn(min = ListRowMinHeight)
             .alpha(if (enabled) 1f else DisabledAlpha)
-            // 行不加 ripple（§5.3），点击反馈靠按压缩放。
-            .pressScale(interactionSource)
+            // 行不加 ripple（§5.3），点击反馈靠按压缩放；菜单触发器按下即开，不加缩放
+            // （否则按住滑选期间整行一直缩着）。
+            .then(if (menuState == null) Modifier.pressScale(interactionSource) else Modifier)
             .then(clickableModifier)
             .clip(if (inDividedCard) RectangleShape else shape)
             .background(background)
@@ -274,6 +282,8 @@ fun LunoSettingsRow(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    /** 下拉菜单触发器：非空时整行按下即开菜单（替代 [onClick] 的点击语义）。 */
+    menuState: LunoMenuState? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     shape: Shape = LargeShape,
@@ -294,9 +304,10 @@ fun LunoSettingsRow(
         textIcon = textIcon,
         iconColorFilter = iconColorFilter,
         leading = leading,
-        trailing = trailing ?: chevron.takeIf { enabled && onClick != null },
+        trailing = trailing ?: chevron.takeIf { enabled && (onClick != null || menuState != null) },
         onClick = onClick,
         onLongClick = onLongClick,
+        menuState = menuState,
         stateDescription = stateDescription,
     )
 }

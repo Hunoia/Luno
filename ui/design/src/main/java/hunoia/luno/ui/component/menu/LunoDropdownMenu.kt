@@ -1,55 +1,41 @@
 package hunoia.luno.ui.component.menu
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.PopupProperties
-import hunoia.luno.ui.theme.ElevationSmall
-import hunoia.luno.ui.theme.MenuMaxHeight
-import hunoia.luno.ui.theme.MenuShape
-import hunoia.luno.ui.theme.raisedSurfaceColor
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 
 /**
- * 下拉 / 长按菜单的唯一实现（ui-guidelines §4.4）：视觉与尺寸在此定死，调用方只写内容。
+ * 下拉 / 长按菜单的唯一实现（ui-guidelines §4.4.1）。
  *
- * - 视觉：`surfaceContainerHigh` 底 + `MenuShape` 圆角 + `ElevationSmall`（只改底色，不画
- *   阴影——弹出菜单窗口尺寸 == 内容尺寸，阴影会被窗口边界裁掉，见 ui-guidelines §4.6）。
- * - 高度：上限 [MenuMaxHeight]，内容超过时菜单内滚动（M3 `DropdownMenu` 内置滚动，
- *   本组件只收紧高度上限）。
- * - 弹层：默认 `PopupProperties(focusable = true)`；需要弹出时不抢输入框焦点（键盘保持
- *   打开）时传 `PopupProperties(focusable = false)`。
+ * 这里只做**登记**：把内容交给窗口根的 [LunoMenuHost]，由它统一渲染遮罩 + 卡片。
+ * 调用点仍然紧挨着触发器写（`LunoMenuButton(state) { … }` + `LunoDropdownMenu(state) { … }`），
+ * 但组合位置被提升到整窗最上层——这是「外部点击只关菜单、不穿透」与「按下即开 carry」
+ * 同时成立的前提（见 [LunoMenuHost] 的说明）。
  *
- * 菜单项用 [LunoDropdownMenuItem]；调用方负责展开态的开启与 [onDismissRequest]。
+ * 交互（§4.4.1）：
+ * - 触发器 **DOWN** 即开（`Modifier.lunoMenuTrigger`），`MenuPressTimeoutMillis` 内滑动
+ *   超过 touch slop 则让给列表滚动；
+ * - 手指不抬起直接滑到目标行松手提交（carry），换行 `hapticMove`；
+ * - 卡内第二次按下：按下即高亮，可滚内容拖动先滚动（滚动后清高亮、松手不提交）；
+ * - 卡外按下松手只关闭菜单，不提交、不穿透。
+ *
+ * 条目用 [LunoDropdownMenuItem]；[LunoMenuScope] 目前只承载状态。
  */
 @Composable
 fun LunoDropdownMenu(
-    expanded: Boolean,
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    offset: DpOffset = DpOffset(0.dp, 0.dp),
-    scrollState: ScrollState = rememberScrollState(),
-    properties: PopupProperties = PopupProperties(focusable = true),
-    content: @Composable ColumnScope.() -> Unit,
+    state: LunoMenuState,
+    content: @Composable LunoMenuScope.() -> Unit,
 ) {
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismissRequest,
-        // 收紧到 Luno 上限：M3 内置 heightIn(max) 按屏幕高推导（常见 ≥504dp），
-        // 取交集后本值生效，M3 内置 verticalScroll 负责超限滚动。
-        modifier = modifier.heightIn(max = MenuMaxHeight),
-        offset = offset,
-        scrollState = scrollState,
-        properties = properties,
-        containerColor = raisedSurfaceColor(),
-        shape = MenuShape,
-        tonalElevation = ElevationSmall,
-        shadowElevation = 0.dp,
-        content = content,
-    )
+    val host = LocalLunoMenuHost.current
+    if (host == null) {
+        // 窗口根漏挂 LunoMenuHost 是接线错误，不能静默「菜单永远不出现」。
+        error("LunoDropdownMenu 必须在 LunoMenuHost 内组合（ui-guidelines §4.4.1）")
+    }
+    val scope = remember(state) { LunoMenuScope(state) }
+    // 每次重组都把最新内容写回宿主（内容里的状态读取在宿主组合里生效）。
+    SideEffect { host.entries[state] = LunoMenuEntry(scope, content) }
+    DisposableEffect(state) {
+        onDispose { host.entries.remove(state) }
+    }
 }

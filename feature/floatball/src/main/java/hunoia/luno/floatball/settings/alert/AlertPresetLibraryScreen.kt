@@ -32,9 +32,10 @@ import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.MarkColorSize
@@ -59,7 +60,7 @@ fun AlertPresetLibraryScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     var busy by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    val menuState = rememberLunoMenuState()
     val library = editor.library
     var categoryFilter by remember { mutableStateOf<AlertLayerCategory?>(null) }
     val mine = library.userPresets()
@@ -179,22 +180,18 @@ fun AlertPresetLibraryScreen(
             }
         },
         actions = {
-            PressIconButton(onClick = { menuOpen = true }) {
+            LunoMenuButton(state = menuState) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.float_ball_alert_more),
                 )
             }
-            LunoDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
+            LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_preset_export),
                     leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
                     enabled = !busy,
                     onClick = {
-                        menuOpen = false
                         exportLauncher.launch(
                             "luno-alert-effects-${System.currentTimeMillis()}.json",
                         )
@@ -205,7 +202,6 @@ fun AlertPresetLibraryScreen(
                     leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
                     enabled = !busy,
                     onClick = {
-                        menuOpen = false
                         // 部分文件管理器把 .json 报成 octet-stream，只认 json 会选不到文件。
                         importLauncher.launch(
                             arrayOf(

@@ -139,18 +139,17 @@ class UiBoundaryTest {
 
     @Test
     fun `下拉菜单只在 ui design 封装里实现`() {
-        // 所有下拉 / 长按菜单走 LunoDropdownMenu / LunoDropdownMenuItem（ui-guidelines §4.4）：
-        // 页面 / feature 直接引 M3 DropdownMenu 会绕过 Luno 视觉与 MenuMaxHeight 上限 + 滚动。
-        // 设计系统内部允许（如 LunoDropdownMenu 封装 M3）。
-        val designRoot = "ui/design/src/main/java/"
+        // 所有下拉 / 长按菜单走 LunoDropdownMenu / LunoDropdownMenuItem（ui-guidelines §4.4.1）：
+        // 按下即开 + carry 滑选由自绘 Popup 实现，M3 菜单（抬起才选中、窗口收不到滑出后的 MOVE）
+        // 在任何模块都不再允许——包括 ui:design 自己，防止有人绕回去。
         val forbidden =
             setOf(
                 "androidx.compose.material3.DropdownMenu",
                 "androidx.compose.material3.DropdownMenuItem",
+                "androidx.compose.material3.CheckableDropdownMenuItem",
             )
         val problems =
             productionFiles
-                .filterNot { it.repoPath().startsWith(designRoot) }
                 .flatMap { file ->
                     file.imports
                         .map { it.name }

@@ -75,9 +75,10 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.ClipFloatDispatch
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressScale
@@ -425,7 +426,7 @@ private fun HistoryCell(
 ) {
     val onCard = gridPanelOnCardColor
     val context = LocalContext.current
-    var menuOpen by remember { mutableStateOf(false) }
+    val menuState = rememberLunoMenuState()
     val draggable = when (entry.kind) {
         ClipKind.TEXT -> entry.text.isNotBlank()
         ClipKind.IMAGE -> !entry.imagePath.isNullOrBlank()
@@ -560,8 +561,8 @@ private fun HistoryCell(
                     .align(Alignment.TopEnd)
                     .padding(2.dp),
             ) {
-                PressIconButton(
-                    onClick = { menuOpen = true },
+                LunoMenuButton(
+                    state = menuState,
                     // 常规 36dp（ui-guidelines §1.6：密排网格内下调，格子约 113dp 宽仍不冲突）；
                     // 紧凑档缩到 20dp 无底片，让出整格给文字 / 缩略图。
                     modifier = Modifier.size(menuSize),
@@ -573,11 +574,10 @@ private fun HistoryCell(
                         modifier = Modifier.size(if (compact) 14.dp else 16.dp),
                     )
                 }
-                LunoDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                LunoDropdownMenu(state = menuState) {
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_copy),
                         onClick = {
-                            menuOpen = false
                             onCopy()
                         },
                     )
@@ -590,28 +590,24 @@ private fun HistoryCell(
                             },
                         ),
                         onClick = {
-                            menuOpen = false
                             onPin()
                         },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_float),
                         onClick = {
-                            menuOpen = false
                             onFloat()
                         },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_share),
                         onClick = {
-                            menuOpen = false
                             onShare()
                         },
                     )
                     LunoDropdownMenuItem(
                         text = stringResource(R.string.grid_panel_clipboard_delete),
                         onClick = {
-                            menuOpen = false
                             onDelete()
                         },
                         isError = true,

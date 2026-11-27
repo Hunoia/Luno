@@ -55,9 +55,10 @@ import hunoia.luno.config.model.WashShape
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -97,7 +98,7 @@ fun AlertLayerEditorScreen(
     val resources = LocalResources.current
     val facades = LocalFacades.current
     var leaving by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    val menuState = rememberLunoMenuState()
     var confirmDelete by remember { mutableStateOf(false) }
     var nameDraft by remember(layerId) { mutableStateOf("") }
     val currentPreset = editor.library.presetById(presetId)
@@ -189,22 +190,18 @@ fun AlertLayerEditorScreen(
             }
         },
         actions = {
-            PressIconButton(onClick = { menuOpen = true }) {
+            LunoMenuButton(state = menuState) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.float_ball_alert_more),
                 )
             }
-            LunoDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
+            LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_layer_move_up),
                     leadingIcon = { Icon(Icons.Default.ArrowUpward, contentDescription = null) },
                     enabled = currentPreset.layers.indexOfFirst { it.id == layer.id } > 0,
                     onClick = {
-                        menuOpen = false
                         updatePreset { it.withMovedLayer(layer.id, -1) }
                     },
                 )
@@ -214,7 +211,6 @@ fun AlertLayerEditorScreen(
                     enabled = currentPreset.layers.indexOfFirst { it.id == layer.id } <
                         currentPreset.layers.lastIndex,
                     onClick = {
-                        menuOpen = false
                         updatePreset { it.withMovedLayer(layer.id, 1) }
                     },
                 )
@@ -223,7 +219,6 @@ fun AlertLayerEditorScreen(
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                     enabled = currentPreset.addBlockedBy(layer.family, addingStored = true) == null,
                     onClick = {
-                        menuOpen = false
                         val blocked = currentPreset.addBlockedBy(layer.family, addingStored = true)
                         if (blocked != null) {
                             toast(
@@ -242,7 +237,6 @@ fun AlertLayerEditorScreen(
                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                     isError = true,
                     onClick = {
-                        menuOpen = false
                         confirmDelete = true
                     },
                 )

@@ -106,6 +106,16 @@ object UiAppearance {
 
     private data class ShapeKey(val role: ShapeRole, val mode: ShapeMode, val radiusDp: Int)
 
+    // 菜单条目合并圆角的缓存：多一个「哪一侧是直角」的维度（见 [menuInnerShape]）。
+    private val menuInnerCache = HashMap<MenuInnerKey, Shape>()
+
+    private data class MenuInnerKey(
+        val mode: ShapeMode,
+        val radiusDp: Int,
+        val squareTop: Boolean,
+        val squareBottom: Boolean,
+    )
+
     /** 该角色实际生效的半径：越界时取该形态最大合法档（设置页会同步显示）。 */
     fun resolvedRadius(role: ShapeRole): Int {
         val setting = settings.settingOf(role)
@@ -121,6 +131,29 @@ object UiAppearance {
         val radius = resolvedRadius(role)
         val key = ShapeKey(role, setting.mode, radius)
         return cache.getOrPut(key) { build(role, setting.mode, radius) }
+    }
+
+    /**
+     * 菜单条目高亮块的合并形状（ui-guidelines §4.4.1）：相邻两个高亮块之间那一侧是直角，
+     * 外侧仍是 [ShapeRole.MenuInner] 的同心圆角——连续高亮读作「一整块」，不出现内凹缺口。
+     *
+     * 与 FlClash `listItemRadiusOf(position)` 同一条规则：start 圆上直角下、middle 全直角、
+     * end 直角上圆下、single 四角全圆。
+     */
+    fun menuInnerShape(squareTop: Boolean, squareBottom: Boolean): Shape {
+        if (!squareTop && !squareBottom) return shapeOf(ShapeRole.MenuInner)
+        val setting = settings.settingOf(ShapeRole.MenuInner)
+        val radius = resolvedRadius(ShapeRole.MenuInner)
+        val key = MenuInnerKey(setting.mode, radius, squareTop, squareBottom)
+        return menuInnerCache.getOrPut(key) {
+            SquircleShape(
+                topStart = if (squareTop) 0.dp else radius.dp,
+                topEnd = if (squareTop) 0.dp else radius.dp,
+                bottomStart = if (squareBottom) 0.dp else radius.dp,
+                bottomEnd = if (squareBottom) 0.dp else radius.dp,
+                smoothing = containerSmoothing(setting.mode),
+            )
+        }
     }
 
     private fun build(role: ShapeRole, mode: ShapeMode, radiusDp: Int): Shape = when (role) {

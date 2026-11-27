@@ -2,6 +2,7 @@ package hunoia.luno.ui.component.feedback
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,15 +27,39 @@ fun LoadingState(
             .padding(vertical = EmptyStatePaddingVertical),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            LunoLoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = ListSpacing),
-            )
-        }
+        LoadingIndicatorContent(message)
+    }
+}
+
+/**
+ * 整页加载：占满可用内容区并居中。
+ *
+ * 页面层不要直接拿它手算顶栏 / 底栏让位，走 `LunoPageScope.pageLoading(...)`；
+ * 只有自持 `LunoPageRaw` 的页面才直接组合本组件。
+ */
+@Composable
+fun PageLoadingState(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        LoadingIndicatorContent(message)
+    }
+}
+
+@Composable
+private fun LoadingIndicatorContent(message: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        LunoLoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = ListSpacing),
+        )
     }
 }

@@ -221,6 +221,16 @@ fun trackSurfaceColor(): Color = MaterialTheme.colorScheme.surfaceContainerHighe
 @ReadOnlyComposable
 fun subtleSurfaceColor(): Color = MaterialTheme.colorScheme.surfaceVariant
 
+/**
+ * 菜单条目的按下块（ui-guidelines §4.4.1）：亮色 40% 黑、暗色 25% 白，叠在抬升层上
+ * 是中性灰块——与 FlClash 菜单的按下灰块同档，不用 ripple、也不加行内缩放的底色。
+ */
+@Composable
+@ReadOnlyComposable
+fun menuItemPressedColor(): Color = MaterialTheme.colorScheme.onSurface.copy(
+    alpha = if (isSystemInDarkTheme()) 0.25f else 0.40f,
+)
+
 @Composable
 @ReadOnlyComposable
 fun hazeSurfaceColor(alpha: Float = TopBarHazeAlpha): Color = raisedSurfaceColor().copy(alpha = alpha)

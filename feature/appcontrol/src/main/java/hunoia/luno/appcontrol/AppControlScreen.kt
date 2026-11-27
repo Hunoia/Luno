@@ -69,9 +69,10 @@ import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoSectionTitle
@@ -216,6 +217,11 @@ fun AppControlScreen(
             }
         },
     ) {
+        // 首屏加载占满内容视口居中；数据到了再组列表，避免顶部一条转圈。
+        if (loading) {
+            pageLoading(stringResource(R.string.app_control_loading))
+            return@LunoPage
+        }
         list {
             lazy {
                 if (state.failures.isNotEmpty()) {
@@ -234,11 +240,7 @@ fun AppControlScreen(
                         }
                     }
                 }
-                if (loading) {
-                    item {
-                        LoadingState(message = stringResource(R.string.app_control_loading))
-                    }
-                } else if (visible.isEmpty()) {
+                if (visible.isEmpty()) {
                     item {
                         EmptyState(
                             message = stringResource(R.string.app_control_empty),
@@ -284,7 +286,7 @@ fun AppControlScreen(
                                     val frozen = app.availability == AppAvailability.DISABLED
                                     val freezeEnabled = !app.protected &&
                                         app.availability != AppAvailability.SUSPENDED
-                                    var menuExpanded by remember { mutableStateOf(false) }
+                                    val menuState = rememberLunoMenuState()
                                     LunoSettingsRow(
                                         title = app.label,
                                         subtitle = stateText.ifEmpty { app.packageName },
@@ -300,18 +302,14 @@ fun AppControlScreen(
                                         shape = shape,
                                         trailing = {
                                             Box {
-                                                PressIconButton(onClick = { menuExpanded = true }) {
-                                                    Icon(
-                                                        Icons.Default.MoreVert,
-                                                        contentDescription = stringResource(
-                                                            R.string.app_control_more_actions,
-                                                        ),
-                                                    )
-                                                }
-                                                LunoDropdownMenu(
-                                                    expanded = menuExpanded,
-                                                    onDismissRequest = { menuExpanded = false },
-                                                ) {
+                                                LunoMenuIconButton(
+                                                    state = menuState,
+                                                    icon = Icons.Default.MoreVert,
+                                                    contentDescription = stringResource(
+                                                        R.string.app_control_more_actions,
+                                                    ),
+                                                )
+                                                LunoDropdownMenu(state = menuState) {
                                                     LunoDropdownMenuItem(
                                                         text = stringResource(
                                                             if (app.inOneKey) {
@@ -320,10 +318,7 @@ fun AppControlScreen(
                                                                 R.string.app_control_one_key_add
                                                             },
                                                         ),
-                                                        onClick = {
-                                                            menuExpanded = false
-                                                            vm.toggleOneKey(app)
-                                                        },
+                                                        onClick = { vm.toggleOneKey(app) },
                                                     )
                                                     // 冻结 / 解冻（#1）；SUSPENDED / 保护应用禁用该项。
                                                     LunoDropdownMenuItem(
@@ -335,10 +330,7 @@ fun AppControlScreen(
                                                             },
                                                         ),
                                                         enabled = freezeEnabled,
-                                                        onClick = {
-                                                            menuExpanded = false
-                                                            vm.toggleFreeze(app)
-                                                        },
+                                                        onClick = { vm.toggleFreeze(app) },
                                                     )
                                                 }
                                             }

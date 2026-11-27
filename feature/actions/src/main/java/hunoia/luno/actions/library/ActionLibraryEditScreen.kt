@@ -52,7 +52,6 @@ import hunoia.luno.ui.component.AppSearchBar
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.entranceSettledLoading
@@ -265,74 +264,76 @@ fun ActionLibraryEditScreen(
             }
         },
     ) {
+        // 找不到条目优先于加载：加载判据会一直为 true，不能让转圈盖住「条目不存在」。
+        if (state.notFound) {
+            column {
+                block { EmptyState(stringResource(R.string.action_library_entry_not_found)) }
+            }
+            return@LunoPage
+        }
+        // 首屏加载占满内容视口居中；draft / definition 就绪后才组表单。
+        if (draft == null || definition == null || loading) {
+            pageLoading(stringResource(R.string.action_library_loading))
+            return@LunoPage
+        }
         column {
             block {
-                when {
-                    state.notFound -> EmptyState(stringResource(R.string.action_library_entry_not_found))
-
-                    // 写全空判据而不是只看 `loading`：`else` 分支要靠它把 draft / definition 智能转成非空。
-                    draft == null || definition == null || loading ->
-                        LoadingState(message = stringResource(R.string.action_library_loading))
-
-                    else -> {
-                        // 名称：页首浮空组，行内形式（标签「名称」+ 值右对齐）。
-                        group {
-                            inputRow(
-                                label = stringResource(R.string.action_library_name),
-                                value = draft.name,
-                                onValueChange = { vm.updateName(it) },
-                                placeholder = stringResource(R.string.action_library_entry_name_hint),
-                                isError = draft.name.isBlank(),
-                                subtitle = if (draft.name.isBlank()) {
-                                    stringResource(R.string.action_library_entry_name_required)
-                                } else {
-                                    ""
-                                },
-                            )
-                        }
-                        if (definition.parameters.isNotEmpty()) {
-                            // 开关（小窗模式这类）放参数组最上面，其余非键值对按定义序；
-                            // 键值对（extras / query）单独一组「额外参数」。
-                            val switches = definition.parameters.filterIsInstance<ParameterDefinition.Bool>()
-                            val otherParams = definition.parameters.filter {
-                                it !is ParameterDefinition.Bool && it !is ParameterDefinition.KeyValueMap
-                            }
-                            val extraParams = definition.parameters.filterIsInstance<ParameterDefinition.KeyValueMap>()
-                            val mainParams = switches + otherParams
-                            if (mainParams.isNotEmpty()) {
-                                group(title = stringResource(R.string.action_param_label)) {
-                                    mainParams.forEach { paramDef ->
-                                        item { shape ->
-                                            ParameterEditor(
-                                                definition = paramDef,
-                                                currentParams = draft.params,
-                                                onParamChange = vm::updateParam,
-                                                onParamElementChange = vm::updateParamElement,
-                                                onPickApp = { showAppPicker = paramDef },
-                                                onPickActivity = { _, _ -> showActivityPicker = paramDef },
-                                                shape = shape,
-                                            )
-                                        }
-                                    }
+                // 名称：页首浮空组，行内形式（标签「名称」+ 值右对齐）。
+                group {
+                    inputRow(
+                        label = stringResource(R.string.action_library_name),
+                        value = draft.name,
+                        onValueChange = { vm.updateName(it) },
+                        placeholder = stringResource(R.string.action_library_entry_name_hint),
+                        isError = draft.name.isBlank(),
+                        subtitle = if (draft.name.isBlank()) {
+                            stringResource(R.string.action_library_entry_name_required)
+                        } else {
+                            ""
+                        },
+                    )
+                }
+                if (definition.parameters.isNotEmpty()) {
+                    // 开关（小窗模式这类）放参数组最上面，其余非键值对按定义序；
+                    // 键值对（extras / query）单独一组「额外参数」。
+                    val switches = definition.parameters.filterIsInstance<ParameterDefinition.Bool>()
+                    val otherParams = definition.parameters.filter {
+                        it !is ParameterDefinition.Bool && it !is ParameterDefinition.KeyValueMap
+                    }
+                    val extraParams = definition.parameters.filterIsInstance<ParameterDefinition.KeyValueMap>()
+                    val mainParams = switches + otherParams
+                    if (mainParams.isNotEmpty()) {
+                        group(title = stringResource(R.string.action_param_label)) {
+                            mainParams.forEach { paramDef ->
+                                item { shape ->
+                                    ParameterEditor(
+                                        definition = paramDef,
+                                        currentParams = draft.params,
+                                        onParamChange = vm::updateParam,
+                                        onParamElementChange = vm::updateParamElement,
+                                        onPickApp = { showAppPicker = paramDef },
+                                        onPickActivity = { _, _ -> showActivityPicker = paramDef },
+                                        shape = shape,
+                                    )
                                 }
                             }
-                            if (extraParams.isNotEmpty()) {
-                                // 组标题用参数自身的 label（如 Query 参数 / Extras）；每行分段由
-                                // KeyValueMapEditor 内部按行数自算。
-                                extraParams.forEach { paramDef ->
-                                    group(title = paramDef.label) {
-                                        item { shape ->
-                                            ParameterEditor(
-                                                definition = paramDef,
-                                                currentParams = draft.params,
-                                                onParamChange = vm::updateParam,
-                                                onParamElementChange = vm::updateParamElement,
-                                                onPickApp = { showAppPicker = paramDef },
-                                                onPickActivity = { _, _ -> showActivityPicker = paramDef },
-                                                shape = shape,
-                                            )
-                                        }
-                                    }
+                        }
+                    }
+                    if (extraParams.isNotEmpty()) {
+                        // 组标题用参数自身的 label（如 Query 参数 / Extras）；每行分段由
+                        // KeyValueMapEditor 内部按行数自算。
+                        extraParams.forEach { paramDef ->
+                            group(title = paramDef.label) {
+                                item { shape ->
+                                    ParameterEditor(
+                                        definition = paramDef,
+                                        currentParams = draft.params,
+                                        onParamChange = vm::updateParam,
+                                        onParamElementChange = vm::updateParamElement,
+                                        onPickApp = { showAppPicker = paramDef },
+                                        onPickActivity = { _, _ -> showActivityPicker = paramDef },
+                                        shape = shape,
+                                    )
                                 }
                             }
                         }

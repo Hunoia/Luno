@@ -36,6 +36,7 @@ import hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
 import hunoia.luno.runtime.overlay.OverlayPanelHost
 import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.runtime.overlay.safeUpdateViewLayout
+import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
@@ -323,118 +324,120 @@ object GridPanelOverlay : OverlayPanelHost(
     @Composable
     override fun panelContent() {
         SideGestureTheme {
-            // 配置直读 TuneConfig（跨进程 DataStore 门面），不依赖 a11y 运行态快照。
-            // ---- 无障碍没开时面板照常渲染，这是无 a11y 可用的另一半。 ----
-            // 这里兜底必须是 null 而不是 `TuneConfig.latestAction()`：本处拿配置就是为了门控渲染
-            // （settings / library 为 null 就不画）。空默认会让首帧 panelById 落空，
-            // GridPanelRoot 走「面板已删除」分支且不吃 appearance 动画，会糊一帧
-            // 32% 黑遮罩；null 表示还没读到，此刻不渲染，出场交给 0→1 淡入。
-            val actionSettings by hunoia.luno.domain.gridpanel.GridPanelCenter.actionSettings
-                .collectAsStateWithLifecycle(initialValue = null)
-            val librarySettings by hunoia.luno.domain.action.ActionLibrary.settings
-                .collectAsStateWithLifecycle(initialValue = null)
-            val subGestureSettings by hunoia.luno.domain.gesture.GestureConfig.subGestures
-                .collectAsStateWithLifecycle(initialValue = GestureConfig.latestSubGestures())
-            val settings = actionSettings ?: return@SideGestureTheme
-            val library = librarySettings ?: return@SideGestureTheme
-            val landscape = LocalConfiguration.current.orientation ==
-                android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            val scope = rememberCoroutineScope()
-            val singleRef = SinglePanelCatalog.resolveRef(context, settings, panelIdState)
-            val resolvedPanel = singleRef?.second ?: settings.actionGridPanels.panelById(panelIdState)
-            // 底栏成员：总开关 + 至少两块面板才渲染；否则连高度都不预留。
-            val dockEntries = remember(settings) {
-                if (hunoia.luno.gridpanel.PanelDockCatalog.isVisible(settings)) {
-                    hunoia.luno.gridpanel.PanelDockCatalog.entries(context, settings)
-                } else {
-                    emptyList()
+            LunoMenuHost {
+                // 配置直读 TuneConfig（跨进程 DataStore 门面），不依赖 a11y 运行态快照。
+                // ---- 无障碍没开时面板照常渲染，这是无 a11y 可用的另一半。 ----
+                // 这里兜底必须是 null 而不是 `TuneConfig.latestAction()`：本处拿配置就是为了门控渲染
+                // （settings / library 为 null 就不画）。空默认会让首帧 panelById 落空，
+                // GridPanelRoot 走「面板已删除」分支且不吃 appearance 动画，会糊一帧
+                // 32% 黑遮罩；null 表示还没读到，此刻不渲染，出场交给 0→1 淡入。
+                val actionSettings by hunoia.luno.domain.gridpanel.GridPanelCenter.actionSettings
+                    .collectAsStateWithLifecycle(initialValue = null)
+                val librarySettings by hunoia.luno.domain.action.ActionLibrary.settings
+                    .collectAsStateWithLifecycle(initialValue = null)
+                val subGestureSettings by hunoia.luno.domain.gesture.GestureConfig.subGestures
+                    .collectAsStateWithLifecycle(initialValue = GestureConfig.latestSubGestures())
+                val settings = actionSettings ?: return@LunoMenuHost
+                val library = librarySettings ?: return@LunoMenuHost
+                val landscape = LocalConfiguration.current.orientation ==
+                    android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val scope = rememberCoroutineScope()
+                val singleRef = SinglePanelCatalog.resolveRef(context, settings, panelIdState)
+                val resolvedPanel = singleRef?.second ?: settings.actionGridPanels.panelById(panelIdState)
+                // 底栏成员：总开关 + 至少两块面板才渲染；否则连高度都不预留。
+                val dockEntries = remember(settings) {
+                    if (hunoia.luno.gridpanel.PanelDockCatalog.isVisible(settings)) {
+                        hunoia.luno.gridpanel.PanelDockCatalog.entries(context, settings)
+                    } else {
+                        emptyList()
+                    }
                 }
-            }
-            // 拖拽幽灵：跟着手指跨越面板边界，必须画在整个面板之上（格子会被裁剪）。
-            val dragGhost = remember(panelIdState) { GridPanelDragGhost() }
-            // 动作库为空会让库引用项掉图标、嵌套面板项显示裸 typeId。
-            CompositionLocalProvider(
-                LocalActionLibraryEntries provides library.entries,
-                LocalActionPanels provides settings.actionPanels.panels,
-                LocalGridPanels provides settings.actionGridPanels.panels +
-                    SinglePanelCatalog.shells(context, settings),
-                LocalPanelRefIcon provides { id ->
-                    resolvePanelRefIcon(id, settings.actionGridPanels.panels)
-                },
-                LocalSubGestures provides subGestureSettings.subGestures,
-                // 自绘小部件里启动外部应用后，用同一个退场动画关掉面板。
-                LocalGridPanelClose provides { closeForLaunch() },
-                LocalGridPanelDragGhost provides dragGhost,
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    GridPanelRoot(
-                        panelId = panelIdState,
-                        panel = resolvedPanel,
-                        panelAppearance = resolvedPanel?.effectiveAppearance(settings.panelAppearance)
-                            ?: settings.panelAppearance,
-                        anchorX = anchorXState,
-                        anchorY = anchorYState,
-                        singleContent = singleRef?.first?.let { single ->
-                            { metrics, editMode ->
-                                hunoia.luno.gridpanel.SinglePanelContent(
-                                    panel = single,
-                                    metrics = metrics,
-                                    editMode = editMode,
-                                )
-                            }
-                        },
-                        onCommitGeometry = singleRef?.first?.let { single ->
-                            { geometry: GridPanelGeometry ->
-                                scope.launch {
-                                    hunoia.luno.domain.gridpanel.GridPanelCenter.updateSinglePanel(single.widgetId) {
-                                        if (landscape) it.copy(landscape = geometry) else it.copy(portrait = geometry)
+                // 拖拽幽灵：跟着手指跨越面板边界，必须画在整个面板之上（格子会被裁剪）。
+                val dragGhost = remember(panelIdState) { GridPanelDragGhost() }
+                // 动作库为空会让库引用项掉图标、嵌套面板项显示裸 typeId。
+                CompositionLocalProvider(
+                    LocalActionLibraryEntries provides library.entries,
+                    LocalActionPanels provides settings.actionPanels.panels,
+                    LocalGridPanels provides settings.actionGridPanels.panels +
+                        SinglePanelCatalog.shells(context, settings),
+                    LocalPanelRefIcon provides { id ->
+                        resolvePanelRefIcon(id, settings.actionGridPanels.panels)
+                    },
+                    LocalSubGestures provides subGestureSettings.subGestures,
+                    // 自绘小部件里启动外部应用后，用同一个退场动画关掉面板。
+                    LocalGridPanelClose provides { closeForLaunch() },
+                    LocalGridPanelDragGhost provides dragGhost,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        GridPanelRoot(
+                            panelId = panelIdState,
+                            panel = resolvedPanel,
+                            panelAppearance = resolvedPanel?.effectiveAppearance(settings.panelAppearance)
+                                ?: settings.panelAppearance,
+                            anchorX = anchorXState,
+                            anchorY = anchorYState,
+                            singleContent = singleRef?.first?.let { single ->
+                                { metrics, editMode ->
+                                    hunoia.luno.gridpanel.SinglePanelContent(
+                                        panel = single,
+                                        metrics = metrics,
+                                        editMode = editMode,
+                                    )
+                                }
+                            },
+                            onCommitGeometry = singleRef?.first?.let { single ->
+                                { geometry: GridPanelGeometry ->
+                                    scope.launch {
+                                        hunoia.luno.domain.gridpanel.GridPanelCenter.updateSinglePanel(single.widgetId) {
+                                            if (landscape) it.copy(landscape = geometry) else it.copy(portrait = geometry)
+                                        }
                                     }
                                 }
-                            }
-                        },
-                        dispatch = { action, x, y ->
-                            val handled = hunoia.luno.runtime.surface.GestureCommand.forwardPanelTap
-                                ?.invoke(
-                                    action,
-                                    x,
-                                    y,
-                                    hunoia.luno.config.model.ColorSpec.Unset,
-                                    foregroundHint,
-                                ) == true
-                            // 动作面板（弧形菜单）是另一扇浮窗：网格面板先退场，
-                            // 否则两层浮层叠在一起，点选也会落在被盖住的那一层上。
-                            if (handled && action.actionPanelId() != null) {
-                                (closeAnimated ?: { closeImmediate() }).invoke()
-                            }
-                            handled
-                        },
-                        onPickItem = { pick ->
-                            // 先让位再起选择页，否则面板会盖住新页并被误点；让位不可逆，
-                            // 启动失败必须把面板放回来，否则窗口永远停在 alpha 0。
-                            // 选择页路由由 :app 注入，面板模块不认识导航类型。
-                            hide()
-                            if (GridPanelCommand.openItemPicker?.invoke(pick) != true) {
-                                Log.e(TAG, "grid overlay start action select failed, restore panel")
-                                restoreVisibility()
-                            }
-                            true
-                        },
-                        onClose = { (closeAnimated ?: { closeImmediate() }).invoke() },
-                        onCloseAnimated = { closeImmediate() },
-                        onRegisterCloseAnimated = { callback -> closeAnimated = callback },
-                        onRegisterBackHandler = { handler -> backHandler = handler },
-                        dockEntries = dockEntries,
-                        // 只换内容：不走 show()——不重挂窗、不重算前台快照、
-                        // 不重过锁屏/悬浮窗权限检查、不重发 Shown/Dismissed（面板计数不动）。
-                        onSwitchPanel = { id ->
-                            // 换面板 = 退出编辑态（同步复位，不等重组）。
-                            setEditMode(false, "switch:$id")
-                            panelIdState = id
-                        },
-                        editState = editModeState,
-                    )
-                    GridPanelDragGhostLayer(dragGhost)
-                    ClipboardDragBarLayer(dragGhost)
+                            },
+                            dispatch = { action, x, y ->
+                                val handled = hunoia.luno.runtime.surface.GestureCommand.forwardPanelTap
+                                    ?.invoke(
+                                        action,
+                                        x,
+                                        y,
+                                        hunoia.luno.config.model.ColorSpec.Unset,
+                                        foregroundHint,
+                                    ) == true
+                                // 动作面板（弧形菜单）是另一扇浮窗：网格面板先退场，
+                                // 否则两层浮层叠在一起，点选也会落在被盖住的那一层上。
+                                if (handled && action.actionPanelId() != null) {
+                                    (closeAnimated ?: { closeImmediate() }).invoke()
+                                }
+                                handled
+                            },
+                            onPickItem = { pick ->
+                                // 先让位再起选择页，否则面板会盖住新页并被误点；让位不可逆，
+                                // 启动失败必须把面板放回来，否则窗口永远停在 alpha 0。
+                                // 选择页路由由 :app 注入，面板模块不认识导航类型。
+                                hide()
+                                if (GridPanelCommand.openItemPicker?.invoke(pick) != true) {
+                                    Log.e(TAG, "grid overlay start action select failed, restore panel")
+                                    restoreVisibility()
+                                }
+                                true
+                            },
+                            onClose = { (closeAnimated ?: { closeImmediate() }).invoke() },
+                            onCloseAnimated = { closeImmediate() },
+                            onRegisterCloseAnimated = { callback -> closeAnimated = callback },
+                            onRegisterBackHandler = { handler -> backHandler = handler },
+                            dockEntries = dockEntries,
+                            // 只换内容：不走 show()——不重挂窗、不重算前台快照、
+                            // 不重过锁屏/悬浮窗权限检查、不重发 Shown/Dismissed（面板计数不动）。
+                            onSwitchPanel = { id ->
+                                // 换面板 = 退出编辑态（同步复位，不等重组）。
+                                setEditMode(false, "switch:$id")
+                                panelIdState = id
+                            },
+                            editState = editModeState,
+                        )
+                        GridPanelDragGhostLayer(dragGhost)
+                        ClipboardDragBarLayer(dragGhost)
+                    }
                 }
             }
         }

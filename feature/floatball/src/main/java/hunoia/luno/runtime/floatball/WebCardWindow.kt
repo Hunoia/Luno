@@ -18,6 +18,7 @@ import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.runtime.overlay.safeUpdateViewLayout
 import hunoia.luno.runtime.surface.SurfaceHandle
 import hunoia.luno.runtime.surface.SurfaceKind
+import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.motionMillis
@@ -97,13 +98,15 @@ internal class WebCardWindow(
         // 服务进程没有 Activity：ComposeView 在 attach 时向上找这三个 owner，缺一即崩。
         val (_, created) = FloatBallLifecycleOwner.createWindowRoot(context) {
             SideGestureTheme {
-                WebCardContent(
-                    url = urlState.value,
-                    onMoveBy = ::moveBy,
-                    onResizeBy = ::resizeBy,
-                    onResizeCommit = ::commitResize,
-                    onClose = { close() },
-                )
+                LunoMenuHost {
+                    WebCardContent(
+                        url = urlState.value,
+                        onMoveBy = ::moveBy,
+                        onResizeBy = ::resizeBy,
+                        onResizeCommit = ::commitResize,
+                        onClose = { close() },
+                    )
+                }
             }
         }
         root = created

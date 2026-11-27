@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
+import hunoia.luno.ui.component.menu.LunoMenuState
+import hunoia.luno.ui.component.menu.lunoMenuTrigger
 import hunoia.luno.ui.theme.BottomBarIconSize
 import hunoia.luno.ui.theme.BottomBarTabWidth
 import hunoia.luno.ui.theme.DockBallSize
@@ -137,6 +139,8 @@ fun HomeDock(
     expandedSide: HomeDockSide,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    /** 非空时功能球按下即开菜单（[onFunctionBallClick] 不再触发）。 */
+    functionMenuState: LunoMenuState? = null,
     functionMenu: @Composable () -> Unit = {},
     colors: FloatingBottomBarColors = FloatingBottomBarDefaults.colors(),
 ) {
@@ -244,6 +248,7 @@ fun HomeDock(
                             tint = colors.contentColor,
                             onClick = onFunctionBallClick,
                             hazeState = hazeState,
+                            menuState = functionMenuState,
                             menu = functionMenu,
                         )
                     }
@@ -371,16 +376,22 @@ private fun FunctionBall(
     tint: Color,
     onClick: () -> Unit,
     hazeState: HazeState,
+    menuState: LunoMenuState? = null,
     menu: @Composable () -> Unit = {},
 ) {
+    val interaction = if (menuState != null) {
+        Modifier.lunoMenuTrigger(menuState, inScrollable = false)
+    } else {
+        Modifier.pressClickable(
+            role = Role.Button,
+            onClick = onClick,
+        )
+    }
     Box(
         modifier = Modifier
             .size(DockBallSize)
             .semantics { contentDescription = label }
-            .pressClickable(
-                role = Role.Button,
-                onClick = onClick,
-            )
+            .then(interaction)
             .glassCapsule(hazeState),
         contentAlignment = Alignment.Center,
     ) {

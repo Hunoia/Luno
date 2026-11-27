@@ -90,6 +90,8 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -389,36 +391,27 @@ private fun ClipboardDataMenu(
     onClearAll: () -> Unit,
     contentEnabled: Boolean,
 ) {
-    var open by remember { mutableStateOf(false) }
+    val menuState = rememberLunoMenuState()
     Box {
-        PressIconButton(onClick = { open = true }) {
+        LunoMenuButton(state = menuState) {
             Icon(
                 Icons.Default.MoreVert,
                 contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
             )
         }
-        LunoDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        LunoDropdownMenu(state = menuState) {
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_export),
-                onClick = {
-                    open = false
-                    onExport()
-                },
+                onClick = onExport,
                 enabled = contentEnabled,
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_import),
-                onClick = {
-                    open = false
-                    onImport()
-                },
+                onClick = onImport,
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_clear_page),
-                onClick = {
-                    open = false
-                    onClearAll()
-                },
+                onClick = onClearAll,
                 enabled = contentEnabled,
                 isError = true,
             )
@@ -739,7 +732,6 @@ private fun ClipboardRow(
     onFloat: (() -> Unit)?,
 ) {
     val context = LocalContext.current
-    var menuOpen by remember { mutableStateOf(false) }
     val title = when (entry.kind) {
         ClipKind.TEXT -> entry.text.replace('\n', ' ').trim()
         ClipKind.IMAGE -> stringResource(R.string.clipboard_image)
@@ -787,27 +779,26 @@ private fun ClipboardRow(
                 Checkbox(checked = selected, onCheckedChange = null)
             } else {
                 Box {
-                    PressIconButton(onClick = { menuOpen = true }) {
+                    val rowMenu = rememberLunoMenuState()
+                    LunoMenuButton(state = rowMenu) {
                         Icon(
                             Icons.Default.MoreVert,
                             contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                    LunoDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    LunoDropdownMenu(state = rowMenu) {
                         LunoDropdownMenuItem(
                             text = stringResource(
                                 if (pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
                             ),
                             onClick = {
-                                menuOpen = false
                                 onTogglePin()
                             },
                         )
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.clipboard_share),
                             onClick = {
-                                menuOpen = false
                                 onShare()
                             },
                         )
@@ -815,7 +806,6 @@ private fun ClipboardRow(
                             LunoDropdownMenuItem(
                                 text = stringResource(R.string.clipboard_float),
                                 onClick = {
-                                    menuOpen = false
                                     onFloat()
                                 },
                             )
@@ -823,7 +813,6 @@ private fun ClipboardRow(
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.clipboard_delete),
                             onClick = {
-                                menuOpen = false
                                 onDelete()
                             },
                             isError = true,

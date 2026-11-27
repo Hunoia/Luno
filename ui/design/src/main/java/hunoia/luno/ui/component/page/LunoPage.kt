@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.FloatingTopBar
 import hunoia.luno.ui.component.TopBar
+import hunoia.luno.ui.component.feedback.PageLoadingState
+import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.rememberLunoTopBarScrollBehavior
 import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.rememberAppHazeState
@@ -96,7 +99,7 @@ fun LunoPage(
         )
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    LunoMenuHost(modifier = modifier) {
         // 顶栏不占 Scaffold 的 topBar 槽：占槽会把内容视口裁在顶栏下沿，滚动内容到不了
         // 顶栏底下，磨砂层底下没有内容可糊。改成 overlay 悬浮后内容从顶栏底下穿过。
         Scaffold(
@@ -192,6 +195,27 @@ class LunoPageScope internal constructor() {
             bottomContentPadding = bottomContentPadding,
             content = content,
         )
+    }
+
+    /**
+     * 整页加载：在顶栏与底栏之间的内容视口居中，不在页面顶部堆一条加载态。
+     *
+     * 只用于首屏 / 整页异步；已有内容的刷新不得把列表换成整页加载（也不该重置滚动）。
+     */
+    @Composable
+    fun pageLoading(
+        message: String,
+        modifier: Modifier = Modifier,
+    ) {
+        raw { env ->
+            PageLoadingState(
+                message = message,
+                modifier = modifier.padding(
+                    top = env.topPadding,
+                    bottom = env.bottomPadding,
+                ),
+            )
+        }
     }
 
     @Composable

@@ -71,7 +71,6 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.ui.component.feedback.LoadingState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.bindTopBarExpand
@@ -103,7 +102,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
- * 进程内上一份清单：退页再进先拿它铺满，缓存命中时连转圈都没有（[LoadingState] 一秒都不闪）。
+ * 进程内上一份清单：退页再进先拿它铺满，缓存命中时连整页加载都不出现（一秒都不闪）。
  * 只做「首次铺满」，进页仍会重查覆盖；授权变更时清掉。
  */
 private var cachedApps: List<AppInfo>? = null
@@ -253,6 +252,11 @@ fun RecentAppsBlocklistScreen(
             }
         },
     ) {
+        // 首屏加载占满内容视口居中；权限请求优先于加载，别让转圈盖住「去授权」。
+        if (showLoading && permissionState.isGranted) {
+            pageLoading(stringResource(R.string.loading))
+            return@LunoPage
+        }
         raw { env ->
             val topPadding = env.topPadding
             val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
@@ -302,7 +306,7 @@ fun RecentAppsBlocklistScreen(
                         }
                         // 搜索态隐藏滑杆：键盘 + 全宽搜索框 + 滑杆三重重叠，输入过滤本就无需跳字母。
                         // （横向滑杆 metrics 由 IndexBar 内部按自身可用宽度自算。）
-                        val showIndex = !showLoading && sections.isNotEmpty() && !searchExpanded
+                        val showIndex = sections.isNotEmpty() && !searchExpanded
                         val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
                         // 列表全屏（不压缩）：内容底部让位给悬浮底栏 + 键盘。列表滚到玻璃胶囊后面
                         // 被模糊（AppControlScreen 同款），不再露出 Scaffold 背景层盖住列表。
@@ -333,9 +337,7 @@ fun RecentAppsBlocklistScreen(
                             ),
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
-                            if (showLoading) {
-                                item { LoadingState(message = stringResource(R.string.loading)) }
-                            } else if (filteredApps.isEmpty()) {
+                            if (filteredApps.isEmpty()) {
                                 item {
                                     EmptyState(
                                         message = stringResource(hunoia.luno.design.R.string.no_matching_results),

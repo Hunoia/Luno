@@ -110,7 +110,8 @@ object PanelWidgetRegistry {
                 defaultSpanX = 4,
                 defaultSpanY = 2,
                 minSpanX = 2,
-                minSpanY = 1,
+                // 五键动作行 + 封面/文字：2×1 连键都排不下，最低 2×2。
+                minSpanY = 2,
             ) { scope ->
                 MediaControlCell(
                     modifier = scope.modifier,

@@ -1,36 +1,62 @@
 package hunoia.luno.ui.component.menu
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CheckableDropdownMenuItem
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.MenuInnerShape
-import hunoia.luno.ui.theme.MenuShape
+import hunoia.luno.ui.theme.MenuItemHorizontalPadding
+import hunoia.luno.ui.theme.MenuItemIconGap
+import hunoia.luno.ui.theme.MenuItemIconSize
+import hunoia.luno.ui.theme.MenuItemVerticalPadding
 import hunoia.luno.ui.theme.MinInteractiveSize
+import hunoia.luno.ui.theme.UiAppearance
+import hunoia.luno.ui.theme.menuItemPressedColor
 
 /**
- * [LunoDropdownMenu] 的菜单项：文案、前 / 后图标、选中态、禁用与破坏性色在此统一。
+ * [LunoDropdownMenu] 的菜单项（ui-guidelines §4.4.1）：文案、前 / 后图标、选中态、
+ * 禁用与破坏性色在此统一。
  *
- * - [selected]：走 M3 `CheckableDropdownMenuItem`，选中用 M3 selectable 高亮
- *   （`selectedContainerColor`）表达——不画行尾对勾，对勾语义由高亮块替代（ui-guidelines §4.4.1）。
- * - 边距与圆角（参考 FlClash `listItemRadiusOf` 的同心规则）：M3 把色块画成带硬编码
- *   4dp 水平内距的 Surface，容器列又固定 8dp 垂直外距。这里项不再加水平 padding，
- *   使色块左右距容器 = 0+4=4dp / 上下 = 0+8=8dp（左右贴得比上下近）。`contentPadding`
- *   只内衬文字（8dp 水平呼吸，文字仍距容器边 16dp，与改前一致），不决定色块位置。
- * - 去掉原 12/12 内距后，M3 项无强制最小高，用 `heightIn(min = MinInteractiveSize)` 保住
- *   48dp 点按区与色块高。
- * - 形状用 `MenuDefaults.itemShapes(shape = LargeShape, selectedShape = 选中块圆角)`，
- *   把高亮块收敛到 Luno 容器角色（§2.1.1），不沿用 M3 默认圆角矩形。
- * - [isError]：破坏性操作，文案用 `error` 色（如清空 / 删除），[enabled] 不影响该色。
- * - 关闭展开态由调用方在 [onClick] 里处理；[onCheckedChange] 即点击动作，不会因再次
- *   点击已选项而不触发。
+ * - **按下块**：手指滑过哪一行，哪一行铺 [menuItemPressedColor]（FlClash 同款灰块）；
+ *   按下块优先于选中块，松手后回到选中态。
+ * - **选中态**：选中块（`secondaryContainer`）+ 行尾对勾；[trailingIcon] 优先于对勾。
+ * - **合并圆角**：相邻两个高亮块（按下 ∪ 选中）之间那一侧改成直角（`UiAppearance.menuInnerShape`），
+ *   连续高亮读作「一整块」；两侧都不高亮时仍是 [MenuInnerShape]。
+ * - **`keepsOpen`**：连续切换类（系统应用显示、网页卡缩放）选中后菜单保持打开，
+ *   由 [LunoMenuState.commit] 统一处理；其余条目提交即关闭。
+ * - 条目在菜单作用域外（如 M3 `ButtonGroup` 的溢出菜单）降级为普通可点行：
+ *   不登记命中、不画按下块，行为与普通 `pressClickable` 行一致。
  */
 @Composable
 fun LunoDropdownMenuItem(
@@ -42,41 +68,135 @@ fun LunoDropdownMenuItem(
     selected: Boolean = false,
     enabled: Boolean = true,
     isError: Boolean = false,
+    keepsOpen: Boolean = false,
 ) {
-    CheckableDropdownMenuItem(
-        checked = selected,
-        onCheckedChange = { onClick() },
-        text = {
-            // 默认不设色交给 M3（enabled=false 时自动置灰）；isError 用 error 色。
+    val scope = LocalLunoMenuScope.current
+    val state = scope?.state
+    val itemId = remember(state) { state?.allocateItemId() ?: -1 }
+    val enabledState = rememberUpdatedState(enabled)
+    val keepsOpenState = rememberUpdatedState(keepsOpen)
+    val onClickState = rememberUpdatedState(onClick)
+    val register = remember(state, itemId) {
+        { bounds: Rect ->
+            state?.registerItem(
+                id = itemId,
+                boundsInWindow = bounds,
+                enabled = { enabledState.value },
+                keepsOpen = { keepsOpenState.value },
+                onClick = { onClickState.value() },
+            )
+        }
+    }
+    if (state != null) {
+        DisposableEffect(state, itemId) {
+            onDispose { state.unregisterItem(itemId) }
+        }
+    }
+
+    val pressed = state != null && state.pressedId == itemId
+    val highlighted = pressed || selected
+    if (state != null) {
+        // 合并圆角要读「相邻那一条是否高亮」，把高亮态存回状态里。
+        SideEffect {
+            if (state.highlighted[itemId] != highlighted) state.setHighlighted(itemId, highlighted)
+        }
+    }
+    val merge = if (state != null && highlighted) {
+        state.cornerMergeFor(itemId)
+    } else {
+        MenuCornerMerge(top = false, bottom = false)
+    }
+    val shape = if (merge.any) {
+        UiAppearance.menuInnerShape(squareTop = merge.top, squareBottom = merge.bottom)
+    } else {
+        MenuInnerShape
+    }
+
+    val background = when {
+        pressed -> menuItemPressedColor()
+        selected -> MaterialTheme.colorScheme.secondaryContainer
+        else -> Color.Transparent
+    }
+    val contentColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledAlpha)
+        isError -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    val hasTrailing = trailingIcon != null || selected
+    val fallbackClick = if (state == null) {
+        Modifier.pressClickable(enabled = enabled) { onClick() }
+    } else {
+        Modifier
+    }
+    val menuSemantics = if (state != null) {
+        Modifier.semantics(mergeDescendants = true) {
+            this.selected = selected
+            if (enabled) {
+                onClick {
+                    state.commit(itemId)
+                    true
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = MinInteractiveSize)
+            .clip(shape)
+            .background(background)
+            .then(fallbackClick)
+            .onGloballyPositioned { register(it.boundsInWindow()) }
+            .then(menuSemantics)
+            .padding(
+                start = MenuItemHorizontalPadding,
+                end = MenuItemHorizontalPadding,
+                top = MenuItemVerticalPadding,
+                bottom = MenuItemVerticalPadding,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            if (leadingIcon != null) {
+                Box(
+                    modifier = Modifier.size(MenuItemIconSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    leadingIcon()
+                }
+                Spacer(modifier = Modifier.width(MenuItemIconGap))
+            }
             Text(
                 text = text,
-                color = if (isError) MaterialTheme.colorScheme.error else Color.Unspecified,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-        },
-        shapes = MenuDefaults.itemShapes(
-            shape = MenuShape,
-            selectedShape = SelectedItemShape,
-        ),
-        // 色块左右边距 4dp：项不再加水平 padding，M3 色块硬编码 4dp 即成；上下仍 8dp（容器 8dp 垂直外距）。
-        // heightIn 在最外层保住 48dp 点按区与色块高（M3 项无强制最小高）。
-        modifier = modifier
-            .heightIn(min = MinInteractiveSize)
-            .padding(horizontal = 0.dp),
-        leadingIcon = leadingIcon,
-        trailingContent = trailingIcon,
-        enabled = enabled,
-        contentPadding = ItemContentPadding,
-        colors = MenuDefaults.selectableItemColors(
-            // 未选中 / 禁用：容器透明，去掉 M3 每项的内衬色块（两层背景的根因）。
-            containerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            // selectedContainerColor 保持 M3 默认：选中的那一行仍是高亮，作为选中指示。
-        ),
-    )
+            // 占满剩余宽度：`Row` 的 intrinsic 宽度会跳过带 weight 的子项，文案本身不能
+            // 带 weight（否则卡片恒等于 MenuMinWidth、长文案永远省略）；用尾部 Spacer 把
+            // trailing / 对勾顶到右缘。
+            Spacer(modifier = Modifier.weight(1f))
+            if (hasTrailing) {
+                Spacer(modifier = Modifier.width(MenuItemIconGap))
+                Box(
+                    modifier = Modifier.size(MenuItemIconSize),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (trailingIcon != null) {
+                        trailingIcon()
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = contentColor,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
-
-/** 文字内衬：水平 8dp + 垂直 0。只呼吸文字，不决定色块位置（色块由 modifier 4dp + M3 硬编码 4dp 定位）。 */
-private val ItemContentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-
-/** 选中高亮块：菜单圆角 − 8dp 内距（同心，§4.1），随菜单组设置联动（`ShapeRole.MenuInner`）。 */
-private val SelectedItemShape = MenuInnerShape

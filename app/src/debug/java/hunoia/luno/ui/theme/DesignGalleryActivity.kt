@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,10 @@ import hunoia.luno.config.model.BuiltinAlertPalettes
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.group
@@ -95,6 +100,31 @@ private fun DesignGalleryScreen() {
                     onValueChange = { text = it },
                     placeholder = "输入内容",
                 )
+            }
+            section(title = "菜单") {
+                dropdownRow(
+                    title = "短菜单",
+                    options = listOf("开", "关"),
+                    selectedIndex = selected,
+                    onSelect = { selected = it },
+                )
+                dropdownRow(
+                    title = "长菜单（滚动）",
+                    options = List(12) { "选项 ${it + 1}" },
+                    selectedIndex = 0,
+                    onSelect = {},
+                )
+                dropdownRow(
+                    title = "禁用",
+                    subtitle = "条件未满足时不展开",
+                    options = listOf("不可选"),
+                    selectedIndex = 0,
+                    onSelect = {},
+                    enabled = false,
+                )
+            }
+            block {
+                MenuTriggerRow()
             }
             section(title = "状态") {
                 item {
@@ -176,6 +206,39 @@ private fun DesignGalleryScreen() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MenuTriggerRow() {
+    val menu = rememberLunoMenuState()
+    var multi by remember { mutableStateOf(true) }
+    Row(
+        modifier = Modifier.padding(horizontal = PageGutter),
+        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LunoMenuIconButton(
+            state = menu,
+            icon = Icons.Default.MoreVert,
+            contentDescription = "菜单",
+        )
+        LunoDropdownMenu(state = menu) {
+            LunoDropdownMenuItem(text = "普通项", onClick = {})
+            LunoDropdownMenuItem(
+                text = "连续切换",
+                selected = multi,
+                keepsOpen = true,
+                onClick = { multi = !multi },
+            )
+            LunoDropdownMenuItem(text = "禁用项", enabled = false, onClick = {})
+            LunoDropdownMenuItem(text = "删除", isError = true, onClick = {})
+        }
+        Text(
+            text = "图标按钮按下即开 + 滑选",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

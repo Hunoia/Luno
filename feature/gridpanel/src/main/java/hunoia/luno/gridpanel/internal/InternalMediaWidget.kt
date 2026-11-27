@@ -3,9 +3,11 @@ package hunoia.luno.gridpanel.internal
 import android.content.Context
 import android.content.Intent
 import android.media.MediaMetadata
+import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.provider.Settings
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,18 +20,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,10 +48,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -51,6 +65,7 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.bridge.system.NotificationAccess
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.domain.AppLaunchAction
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.gridpanel.LastMediaApp
@@ -65,23 +80,44 @@ import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
 import hunoia.luno.ui.theme.containerShape
+import kotlinx.coroutines.delay
 import hunoia.luno.core.LunoLog as Log
 
 private const val TAG = "InternalMedia"
 
+/** 动作点击后等 App 重建 action 的窗口：图标换了 = 生效。 */
+private const val ActionAckMs = 2_000L
+
 /** 一个活跃媒体会话的渲染快照。 */
 private class SessionUiState {
-    var callbackRef: android.media.session.MediaController.Callback? = null
+    var callbackRef: MediaController.Callback? = null
     var title by mutableStateOf("")
     var artist by mutableStateOf("")
     var artwork by mutableStateOf<Any?>(null)
     var playing by mutableStateOf(false)
+
+    /** App 暴露的自定义动作；播放状态每次变化整体替换。 */
+    var actions by mutableStateOf<List<MediaAction>>(emptyList())
 }
 
+/** 已发送、等 App 回写的一次动作点击。 */
+private data class PendingAction(
+    val action: String,
+    /** 发送前的图标 id：变了就说明 App 重建了 action。 */
+    val iconId: Int,
+    val seq: Int,
+)
+
 /**
- * 媒体控制：默认 4×2，格数 = (spanX/2) × (spanY/2)，每会话一块 2×2。
- * 铺满 vs 网格：奇数 span 凑不出整块 → 铺满；单会话多格空间 → 铺满；其余走网格。
- * 超出容量只渲染前 N 个（播放中优先、本地优先），余量以「+N」角标提示。
+ * 媒体控制：单会话 now-playing 面板，默认 4×2。
+ *
+ * 布局只有一套：封面在左、歌名/歌手在右、底部通栏动作行
+ * （App 的第一个动作 + 上一首/播放暂停/下一首 + App 的第二个动作），
+ * 缩小时整体等比缩小。动作行的两个自定义动作完全按 App 给的顺序取前两个，
+ * 过滤车机专用（`ucar.*`）与传输键重复项，和系统媒体面板的口径一致：
+ * 图标直接画 App 给的 drawable，状态不推断。
+ *
+ * 多会话时只渲染当前会话（正在播放优先），右上角浮一个切台按钮循环切换。
  * 数据源 MediaSessionManager 需通知访问权限；无权限整格变「点此授权」，
  * 面板可见期间 registerCallback 实时回显、离组注销。
  */
@@ -90,14 +126,18 @@ fun MediaControlCell(
     modifier: Modifier = Modifier,
     spanX: Int = 4,
     spanY: Int = 2,
-    /** 编辑态=false：封面的点击与三键全禁，事件让给层根的拖拽/缩放。 */
+    /** 编辑态=false：封面/文字/按键全禁，事件让给层根的拖拽/缩放。 */
     enabled: Boolean = true,
 ) {
     val context = LocalContext.current
     var granted by remember(rememberResumeTick()) {
         mutableStateOf(NotificationAccess.isGranted(context))
     }
-    var sessions by remember { mutableStateOf<List<Pair<android.media.session.MediaController, SessionUiState>>>(emptyList()) }
+    var sessions by remember {
+        mutableStateOf<List<Pair<MediaController, SessionUiState>>>(emptyList())
+    }
+    // 用户手动切过的会话（按包名钉住）；null = 自动跟「正在播放优先」的第一个。
+    var selectedPackage by remember { mutableStateOf<String?>(null) }
     // 上次播放应用由进程级 LastMediaApp 常驻监听维护，跨面板关闭存活；这里只读（Compose 订阅）。
     LastMediaApp.ensureListening(context)
 
@@ -106,7 +146,7 @@ fun MediaControlCell(
         val manager = context.getSystemService(MediaSessionManager::class.java)
         val listenerComponent = NotificationAccess.listenerComponent(context)
 
-        val entries = LinkedHashMap<String, Pair<android.media.session.MediaController, SessionUiState>>()
+        val entries = LinkedHashMap<String, Pair<MediaController, SessionUiState>>()
 
         fun applyMetadata(state: SessionUiState, metadata: MediaMetadata?) {
             state.title = metadata?.getText(MediaMetadata.METADATA_KEY_TITLE)?.toString().orEmpty()
@@ -117,6 +157,16 @@ fun MediaControlCell(
 
         fun applyPlayback(state: SessionUiState, pb: PlaybackState?) {
             state.playing = pb?.state == PlaybackState.STATE_PLAYING
+            // custom action 的图标由 App 按状态重建；原样保留 extras 供 sendCustomAction 透传。
+            state.actions = pb?.customActions.orEmpty().map { action ->
+                MediaAction(
+                    action = action.action.orEmpty(),
+                    name = action.name?.toString().orEmpty(),
+                    iconId = action.icon,
+                    carPriority = action.extras?.containsKey(UCAR_PRIORITY_KEY) == true,
+                    extras = action.extras,
+                )
+            }
         }
 
         fun rebind() {
@@ -129,14 +179,14 @@ fun MediaControlCell(
                 // 只保留「真的在播/播过」的会话（谓词与 LastMediaApp 共用）。
                 .filter { LastMediaApp.isActiveSession(it) }
                 .sortedWith(
-                    compareByDescending<android.media.session.MediaController> {
+                    compareByDescending<MediaController> {
                         it.playbackState?.state == PlaybackState.STATE_PLAYING
                     },
                 )
             Log.i(TAG, "sessions=${picked.size} pkgs=${picked.map { it.packageName }}")
             // media.session.MediaController 不暴露 sessionId（那是 MediaSession 的）。
             // 用包名 + 实例身份做 key：同一进程内稳定，重绑后旧 key 自然被 retainAll 清掉。
-            fun keyOf(c: android.media.session.MediaController) = "${c.packageName}@${System.identityHashCode(c)}"
+            fun keyOf(c: MediaController) = "${c.packageName}@${System.identityHashCode(c)}"
             val alive = picked.map { keyOf(it) }.toHashSet()
             // 会话消失时先注销 callback：entries 被 retainAll 清掉后，onDispose 再也找不到它，
             // 每换一次播放器就会泄漏一份 callback + SessionUiState。
@@ -149,7 +199,7 @@ fun MediaControlCell(
                 val existing = entries[key]
                 if (existing != null) continue
                 val state = SessionUiState()
-                val callback = object : android.media.session.MediaController.Callback() {
+                val callback = object : MediaController.Callback() {
                     override fun onMetadataChanged(metadata: MediaMetadata?) = applyMetadata(state, metadata)
                     override fun onPlaybackStateChanged(pb: PlaybackState?) = applyPlayback(state, pb)
                 }
@@ -178,7 +228,6 @@ fun MediaControlCell(
         }
     }
 
-    val onCard = gridPanelOnCardColor
     val vertical = rememberVerticalSpan(spanX, spanY)
 
     if (!granted) {
@@ -220,161 +269,134 @@ fun MediaControlCell(
         return
     }
 
-    // 每会话占 2×2 → 格数 = (spanX/2)×(spanY/2)。
-    val cols = (spanX / 2).coerceAtLeast(1)
-    val gridRows = (spanY / 2).coerceAtLeast(1)
-    val capacity = cols * gridRows
-    val oddSpan = spanX % 2 != 0 || spanY % 2 != 0
-    val fill = oddSpan || (sessions.size == 1 && capacity >= 2)
+    val current = sessions.firstOrNull { it.first.packageName == selectedPackage } ?: sessions.first()
+    val currentIndex = sessions.indexOfFirst { it.first.packageName == current.first.packageName }
+    val next = if (sessions.size > 1) sessions[(currentIndex + 1) % sessions.size].first else null
 
-    if (fill) {
-        SingleSessionCell(sessions[0], vertical = vertical, enabled = enabled, modifier = modifier)
-        return
-    }
-
-    // 多会话网格；超出会话数的部分不渲染。
-    Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            for (row in 0 until gridRows) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                ) {
-                    for (col in 0 until cols) {
-                        val index = row * cols + col
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                        ) {
-                            // 空槽不画东西：容量按 span 算，用户把部件拖大后未必
-                            // 有那么多会话，留白比摆个占位图标干净。
-                            sessions.getOrNull(index)?.let { (controller, state) ->
-                                SessionBlock(controller, state, enabled)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    MediaPanel(
+        controller = current.first,
+        state = current.second,
+        actions = panelActions(current.second.actions),
+        nextSession = next,
+        enabled = enabled,
+        onSwitch = next?.let { c -> { selectedPackage = c.packageName } },
+        modifier = modifier,
+    )
 }
 
-/** 正方封面边长：[longSide] 为主依据（不低于 [min]），[limit] 是另一边越不得的上限。 */
-private fun artworkSide(longSide: Dp, limit: Dp, min: Dp = 48.dp): Dp = longSide.coerceAtLeast(min).coerceAtMost(limit)
+/** 车机动作的 extras 标记（网易云 `ucar.media.*`）；手机面板不展示这类按钮。 */
+private const val UCAR_PRIORITY_KEY = "ucar.media.bundle.PRIORITY"
 
 /**
- * 媒体部件排版参数，全部由内区尺寸推出（2×2 自动降级、4×2 自动放大）。
- * @property keySize 三键边长；keysVertical 一格放不下时改竖排；artSize 封面/缩略图边长；
- * artOnTop 封面置顶；titleLines 标题行数上限；artistFits 歌手是否可能与标题共存。
+ * 单会话面板本体。动作行顺序：App 动作 1、上一首、播放/暂停、下一首、App 动作 2。
  */
-private data class MediaMetrics(
-    val keySize: Dp,
-    val keysVertical: Boolean,
-    val artSize: Dp,
-    val artOnTop: Boolean,
-    val titleLines: Int,
-    val artistFits: Boolean,
-    /** 图标占三键的比例：2×2 块是唯一可见部分，比例更大。 */
-    val iconScale: Float,
-)
+@Composable
+private fun MediaPanel(
+    controller: MediaController,
+    state: SessionUiState,
+    actions: List<MediaAction>,
+    nextSession: MediaController?,
+    enabled: Boolean,
+    onSwitch: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val closePanel = LocalGridPanelClose.current
+    var pending by remember(controller) { mutableStateOf<PendingAction?>(null) }
+    var seq by remember(controller) { mutableIntStateOf(0) }
 
-/** 三键尺寸区间：小于下限点不准，大于上限抢戏。 */
-private val KeySizeMin = 24.dp
-private val KeySizeMax = 44.dp
-
-/** 键尺寸上限：铺满（4×2）与 2×2 块统一用更高上限，宽面板按钮能再大一点。 */
-private val KeySizeMaxThumb = 50.dp
-
-/** 图标占按钮的比例：按钮是透明 M3 IconButton，图标是唯一可见部分，统一放大。 */
-private val KeyIconScaleThumb = 0.80f
-
-/** 单行文字高：预留两行标题，标题占两行时歌手让位，键尺寸不被文字挤小。 */
-private val LineTitle = 24.dp
-private val LineArtist = 16.dp
-
-/** 竖排时封面置顶的下限：比这更小就退回封面在左（放不下反而更乱）。 */
-private val ArtStackMin = 40.dp
-
-/** 2×2 块里的小缩略图：与三键同尺寸，对齐成一条线。 */
-private val ThumbSize = 30.dp
-
-/** 文字列下限：封面在左时，右半至少要能放一个歌名。 */
-private val TextMinWidth = 56.dp
-
-private val MediaGap = 6.dp
-
-/** 2×2 块内间距：比铺满更紧，把垂直空间让给三键。 */
-private val MediaGapThumb = 4.dp
-
-/** 2×2 块内边距：比通用部件更小，三键能拿到更多宽。 */
-private val MediaThumbPadding = 2.dp
-
-/** 三键容器固定高度：Column 按整列高测量非 weight 子件，键尺寸须自己钉死，文字侧用 weight 吸收压力。 */
-private fun keysHeight(m: MediaMetrics): Dp = if (m.keysVertical) m.keySize * 3 + 4.dp else m.keySize
-
-/**
- * 按内区尺寸算媒体排版参数。
- *
- * @param thumbOnly 2×2 会话块走这个模式：封面缩成 [ThumbSize] 小方块，
- *   空间让给歌名与三键；铺满布局走大封面。
- */
-private fun mediaMetrics(
-    width: Dp,
-    height: Dp,
-    vertical: Boolean,
-    thumbOnly: Boolean,
-    /** 块内间距：铺满用 [MediaGap]，2×2 块用更紧的 [MediaGapThumb]。 */
-    gap: Dp = MediaGap,
-): MediaMetrics {
-    // 一格宽（内区约 32dp）横排三键要 10.8dp，点不准 —— 改竖排。
-    val keysVertical = (width / 3) < KeySizeMin
-    var keySize = minOf(width / 3, height * 0.42f).coerceIn(KeySizeMin, KeySizeMax)
-
-    val textMin = maxOf(TextMinWidth, keySize * 3)
-    val artOnTop = vertical && !thumbOnly &&
-        minOf(width, height - (keySize + LineTitle * 2) - gap) >= ArtStackMin
-
-    val artSize = when {
-        thumbOnly -> minOf(ThumbSize, height - keySize - gap * 2).coerceAtLeast(0.dp)
-        artOnTop -> artworkSide(width, height - (keySize + LineTitle * 2) - gap)
-        else -> artworkSide(height, width - textMin - gap)
+    // 回执：同一个 action 的图标变了 → App 已重建动作（等价于动作生效）。
+    LaunchedEffect(state.actions) {
+        val p = pending ?: return@LaunchedEffect
+        val now = state.actions.firstOrNull { it.action == p.action }
+        if (now == null || now.iconId != p.iconId) pending = null
+    }
+    // 超时仍没变化：只提示，不声称失败（App 可能静默执行、也可能没实现）。
+    LaunchedEffect(pending) {
+        val p = pending ?: return@LaunchedEffect
+        delay(ActionAckMs)
+        if (pending?.seq != p.seq) return@LaunchedEffect
+        val now = state.actions.firstOrNull { it.action == p.action }
+        if (now == null || now.iconId == p.iconId) {
+            showToast(R.string.grid_panel_media_action_stale)
+        }
+        pending = null
     }
 
-    if (keysVertical) {
-        keySize = KeySizeMin
-    } else {
-        // 键要落在**文字列**里，不能按整宽算：4×2 铺满时文字列只有 110dp，
-        // 按整宽 213dp 算出来的键会溢出文字列。
-        val keyBase = if (thumbOnly || artOnTop) width else width - artSize - gap
-        keySize = if (thumbOnly) {
-            // 2×2 块的键在 weight 行**之下**，拿得到整列高，不用给文字让位。
-            minOf(keyBase / 3, KeySizeMaxThumb)
-        } else {
-            // 键与文字共用列高：先扣两行标题 + 缝。不扣的话标题一长，键会被顶到下沿外被圆角裁掉。
-            // 只扣标题、不扣歌手：歌手让位给标题，键能拿回尺寸（4×2 下 26.6 → 36.9dp）。
-            val metaH = if (artOnTop) height - artSize - gap else height
-            minOf(keyBase / 3, metaH - LineTitle * 2 - gap)
-                .coerceIn(KeySizeMin, KeySizeMaxThumb)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(containerShape(ItemCorner))
+            .padding(WidgetInnerPadding),
+    ) {
+        val metrics = mediaPanelMetrics(maxWidth, maxHeight, keyCount = 3 + actions.size)
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(PanelGap),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(PanelGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SessionArtworkBox(
+                    bitmap = state.artwork,
+                    modifier = Modifier.size(metrics.artSize),
+                    onClick = if (enabled) {
+                        { if (launchPackage(context, controller.packageName)) closePanel() }
+                    } else {
+                        null
+                    },
+                    onLongClick = if (enabled) {
+                        { dispatchMiniWindow(context, controller.packageName, closePanel) }
+                    } else {
+                        null
+                    },
+                )
+                SessionTexts(
+                    controller = controller,
+                    state = state,
+                    metrics = metrics,
+                    // 右上角切台按钮会盖住内容：宽布局给文字让出尾部，2×2 没有余量就让它叠着。
+                    endInset = if (nextSession != null && !metrics.compact) 28.dp else 0.dp,
+                    enabled = enabled,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+            }
+            // 密集键行：关掉 M3 的 48dp 最小交互尺寸，否则 5 键在窄格会被撑开/挤爆。
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                MediaActionRow(
+                    controller = controller,
+                    state = state,
+                    actions = actions,
+                    metrics = metrics,
+                    enabled = enabled,
+                    onAction = { action ->
+                        seq += 1
+                        pending = PendingAction(action.action, action.iconId, seq)
+                        runCatching {
+                            controller.transportControls.sendCustomAction(action.action, action.extras)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(metrics.keySize),
+                )
+            }
+        }
+        if (nextSession != null && onSwitch != null) {
+            SessionSwitchButton(
+                nextPackage = nextSession.packageName,
+                enabled = enabled,
+                onClick = onSwitch,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
         }
     }
-
-    val metaH = when {
-        thumbOnly -> height
-        artOnTop -> height - artSize - gap
-        else -> height
-    }
-    val textBudget = metaH - gap - keySize
-    return MediaMetrics(
-        keySize = keySize,
-        keysVertical = keysVertical,
-        artSize = artSize,
-        artOnTop = artOnTop,
-        titleLines = if (textBudget >= LineTitle * 2) 2 else 1,
-        artistFits = textBudget >= LineTitle + LineArtist,
-        iconScale = KeyIconScaleThumb,
-    )
 }
 
 /** 封面框：底衬 + 圆角 +（可选）点击拉起 app。封面缺失时退化成音符占位。 */
@@ -382,13 +404,12 @@ private fun mediaMetrics(
 private fun SessionArtworkBox(
     bitmap: Any?,
     modifier: Modifier = Modifier,
-    cornerScale: Float = 0.5f,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
-            .clip(containerShape(ItemCorner * cornerScale))
+            .clip(containerShape(ItemCorner * 0.6f))
             // 封面缺失时的占位底衬：0.09 淡到几乎看不见，音符图标形同悬空；
             // 提到 0.18 才是一块「托得住」的底板。
             .background(gridPanelOnCardColor.copy(alpha = 0.18f))
@@ -423,94 +444,49 @@ private fun SessionArtworkBox(
     }
 }
 
-/** 上/下一曲 + 播放/暂停（无进度条）。三键同尺寸，尺寸由 [MediaMetrics] 给。 */
-@Composable
-private fun TransportKeys(
-    controller: android.media.session.MediaController,
-    playing: Boolean,
-    enabled: Boolean,
-    metrics: MediaMetrics,
-    modifier: Modifier = Modifier,
-) {
-    val onCard = gridPanelOnCardColor
-    val transport = controller.transportControls
-    val icon = @Composable { key: String ->
-        Icon(
-            imageVector = when (key) {
-                "prev" -> Icons.Default.SkipPrevious
-                "next" -> Icons.Default.SkipNext
-                else -> if (playing) Icons.Default.Pause else Icons.Default.PlayArrow
-            },
-            // icon-only 按钮必须带可访问名（ui-guidelines §8/§10）。
-            contentDescription = when (key) {
-                "prev" -> stringResource(R.string.grid_panel_media_previous)
-                "next" -> stringResource(R.string.grid_panel_media_next)
-                else -> stringResource(R.string.grid_panel_media_play_pause)
-            },
-            tint = onCard,
-            modifier = Modifier.size(metrics.keySize * metrics.iconScale),
-        )
-    }
-    val keys: @Composable () -> Unit = {
-        PressIconButton(
-            onClick = { transport.skipToPrevious() },
-            enabled = enabled,
-            modifier = Modifier.size(metrics.keySize),
-            content = { icon("prev") },
-        )
-        PressIconButton(
-            onClick = { if (playing) transport.pause() else transport.play() },
-            enabled = enabled,
-            modifier = Modifier.size(metrics.keySize),
-            content = { icon("play") },
-        )
-        PressIconButton(
-            onClick = { transport.skipToNext() },
-            enabled = enabled,
-            modifier = Modifier.size(metrics.keySize),
-            content = { icon("next") },
-        )
-    }
-    if (metrics.keysVertical) {
-        Column(
-            modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) { keys() }
-    } else {
-        Row(
-            modifier = modifier,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterHorizontally),
-        ) { keys() }
-    }
-}
-
-/** 歌名 + 歌手，**合计不超过两行**：标题占两行时歌手自动让位（实测行数判定）。 */
+/** 歌名 + 歌手，合计不超过两行：标题占两行时歌手自动让位。整块点按打开应用。 */
 @Composable
 private fun SessionTexts(
-    controller: android.media.session.MediaController,
+    controller: MediaController,
     state: SessionUiState,
-    vertical: Boolean,
-    metrics: MediaMetrics,
+    metrics: MediaPanelMetrics,
+    endInset: Dp,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val closePanel = LocalGridPanelClose.current
     val onCard = gridPanelOnCardColor
-    val align = if (vertical) TextAlign.Center else TextAlign.Start
     // onTextLayout 量出标题真实行数：短标题才留歌手，长标题把那一行让给标题。
     var titleLines by remember(state.title, metrics.titleLines) { mutableIntStateOf(1) }
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(1.dp),
-        horizontalAlignment = if (vertical) Alignment.CenterHorizontally else Alignment.Start,
+        modifier = modifier
+            .padding(end = endInset)
+            .then(
+                if (enabled) {
+                    Modifier.pressClickable(
+                        onClickLabel = stringResource(R.string.grid_panel_media_open_app),
+                        onClick = {
+                            if (launchPackage(context, controller.packageName)) closePanel()
+                        },
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.Start,
     ) {
         Text(
             text = state.title.ifBlank { controller.packageName },
-            style = MaterialTheme.typography.bodyMedium,
+            style = if (metrics.compact) {
+                MaterialTheme.typography.bodySmall
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
             color = onCard,
             maxLines = metrics.titleLines,
             overflow = TextOverflow.Ellipsis,
-            textAlign = align,
             onTextLayout = { titleLines = it.lineCount },
         )
         if (state.artist.isNotBlank() && metrics.artistFits && titleLines == 1) {
@@ -520,159 +496,241 @@ private fun SessionTexts(
                 color = onCard.copy(alpha = 0.6f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = align,
-            )
-        }
-    }
-}
-
-/** 2×2 会话块：小缩略图 + 歌名/歌手 + 三键。封面压到 [ThumbSize]，避免挤掉歌名。 */
-@Composable
-private fun SessionBlock(
-    controller: android.media.session.MediaController,
-    state: SessionUiState,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val closePanel = LocalGridPanelClose.current
-    val onArtwork = if (enabled) {
-        { if (launchPackage(context, controller.packageName)) closePanel() }
-    } else {
-        null
-    }
-    val onArtworkLong = if (enabled) {
-        { dispatchMiniWindow(context, controller.packageName, closePanel) }
-    } else {
-        null
-    }
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .clip(containerShape(ItemCorner))
-            .padding(MediaThumbPadding),
-    ) {
-        val m = mediaMetrics(maxWidth, maxHeight, vertical = false, thumbOnly = true, gap = MediaGapThumb)
-        Column(
-            Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(MediaGapThumb),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(MediaGapThumb),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SessionArtworkBox(
-                    bitmap = state.artwork,
-                    modifier = Modifier.size(m.artSize),
-                    onClick = onArtwork,
-                    onLongClick = onArtworkLong,
-                )
-                SessionTexts(
-                    controller = controller,
-                    state = state,
-                    vertical = false,
-                    metrics = m,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            TransportKeys(
-                controller = controller,
-                playing = state.playing,
-                enabled = enabled,
-                metrics = m,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(keysHeight(m)),
             )
         }
     }
 }
 
 /**
- * 铺满布局：单会话时占满整个部件。封面是大方块（比 2×2 块的小缩略图大得多），
- * 歌名/歌手 + 三键在另一半 —— 竖排时封面置顶。
+ * 底部动作行：App 动作 1、上一首、播放/暂停、下一首、App 动作 2。
+ * 没有第二个动作时只渲染 4 个键，键尺寸按实际键数分配。
  */
 @Composable
-private fun SingleSessionCell(
-    session: Pair<android.media.session.MediaController, SessionUiState>,
-    vertical: Boolean,
+private fun MediaActionRow(
+    controller: MediaController,
+    state: SessionUiState,
+    actions: List<MediaAction>,
+    metrics: MediaPanelMetrics,
     enabled: Boolean,
+    onAction: (MediaAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (controller, state) = session
-    val context = LocalContext.current
-    val closePanel = LocalGridPanelClose.current
-    val onArtwork = if (enabled) {
-        { if (launchPackage(context, controller.packageName)) closePanel() }
-    } else {
-        null
-    }
-    val onArtworkLong = if (enabled) {
-        { dispatchMiniWindow(context, controller.packageName, closePanel) }
-    } else {
-        null
-    }
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .clip(containerShape(ItemCorner))
-            .padding(WidgetInnerPadding),
+    val onCard = gridPanelOnCardColor
+    val transport = controller.transportControls
+    Row(
+        modifier = modifier,
+        // 5 键时正好铺满；少于 5 键时均匀留白，不挤到两端。
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val m = mediaMetrics(maxWidth, maxHeight, vertical, thumbOnly = false)
-        val texts: @Composable (Modifier) -> Unit = { m2 ->
-            Column(
-                modifier = m2,
-                verticalArrangement = Arrangement.spacedBy(MediaGap),
-            ) {
-                // weight(1f) 是关键：Column 先测非 weight 子件（键拿满），
-                // 再把剩下的分给这里 —— 标题再长也顶不动键，文字自己截断省略。
-                SessionTexts(
-                    controller = controller,
-                    state = state,
-                    vertical = m.artOnTop,
-                    metrics = m,
-                    modifier = Modifier.weight(1f),
-                )
-                TransportKeys(
-                    controller = controller,
-                    playing = state.playing,
-                    enabled = enabled,
-                    metrics = m,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        actions.getOrNull(0)?.let { action ->
+            AppActionKey(
+                packageName = controller.packageName,
+                action = action,
+                keySize = metrics.keySize,
+                enabled = enabled,
+                tint = onCard,
+            ) { onAction(action) }
         }
-        if (m.artOnTop) {
-            Column(
-                Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(MediaGap),
-            ) {
-                SessionArtworkBox(
-                    bitmap = state.artwork,
-                    cornerScale = 0.6f,
-                    modifier = Modifier.size(m.artSize),
-                    onClick = onArtwork,
-                    onLongClick = onArtworkLong,
-                )
-                texts(Modifier.weight(1f).fillMaxWidth())
-            }
+        TransportKey(
+            icon = Icons.Default.SkipPrevious,
+            labelRes = R.string.grid_panel_media_previous,
+            keySize = metrics.keySize,
+            enabled = enabled,
+            tint = onCard,
+        ) { transport.skipToPrevious() }
+        TransportKey(
+            icon = if (state.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+            labelRes = R.string.grid_panel_media_play_pause,
+            keySize = metrics.keySize,
+            enabled = enabled,
+            tint = onCard,
+        ) { if (state.playing) transport.pause() else transport.play() }
+        TransportKey(
+            icon = Icons.Default.SkipNext,
+            labelRes = R.string.grid_panel_media_next,
+            keySize = metrics.keySize,
+            enabled = enabled,
+            tint = onCard,
+        ) { transport.skipToNext() }
+        actions.getOrNull(1)?.let { action ->
+            AppActionKey(
+                packageName = controller.packageName,
+                action = action,
+                keySize = metrics.keySize,
+                enabled = enabled,
+                tint = onCard,
+            ) { onAction(action) }
+        }
+    }
+}
+
+@Composable
+private fun TransportKey(
+    icon: ImageVector,
+    labelRes: Int,
+    keySize: Dp,
+    enabled: Boolean,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    PressIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(keySize),
+    ) {
+        // icon-only 按钮必须带可访问名（ui-guidelines §8/§10）。
+        Icon(
+            imageVector = icon,
+            contentDescription = stringResource(labelRes),
+            tint = tint,
+            modifier = Modifier.size(keySize * KeyIconScale),
+        )
+    }
+}
+
+@Composable
+private fun AppActionKey(
+    packageName: String,
+    action: MediaAction,
+    keySize: Dp,
+    enabled: Boolean,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val kind = mediaActionKind(action)
+    val label = actionLabel(kind, action.name)
+    PressIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(keySize),
+    ) {
+        AppActionGlyph(
+            packageName = packageName,
+            iconId = action.iconId,
+            glyphSize = keySize * KeyIconScale,
+            tint = tint,
+            fallback = fallbackIcon(kind),
+            label = label,
+        )
+    }
+}
+
+/**
+ * 直接画 App 给的 action 图标（和系统媒体面板同款）：状态就是图标本身，不推断。
+ * 取不到（iconId=0 / 资源读取失败）时退回本地图标。
+ */
+@Composable
+private fun AppActionGlyph(
+    packageName: String,
+    iconId: Int,
+    glyphSize: Dp,
+    tint: Color,
+    fallback: ImageVector,
+    label: String,
+) {
+    val context = LocalContext.current
+    val drawable = remember(context, packageName, iconId) {
+        if (iconId == 0) {
+            null
         } else {
-            Row(
-                Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(MediaGap),
-            ) {
-                SessionArtworkBox(
-                    bitmap = state.artwork,
-                    cornerScale = 0.6f,
-                    modifier = Modifier.size(m.artSize),
-                    onClick = onArtwork,
-                    onLongClick = onArtworkLong,
-                )
-                texts(Modifier.weight(1f).fillMaxHeight())
-            }
+            runCatching {
+                context.packageManager
+                    .getResourcesForApplication(packageName)
+                    .getDrawable(iconId, null)
+                    ?.mutate()
+            }.getOrNull()
+        }
+    }
+    if (drawable == null) {
+        Icon(
+            imageVector = fallback,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(glyphSize),
+        )
+        return
+    }
+    val tintArgb = tint.toArgb()
+    Canvas(
+        modifier = Modifier
+            .size(glyphSize)
+            .semantics { contentDescription = label },
+    ) {
+        drawable.setTint(tintArgb)
+        drawable.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+        drawable.draw(drawContext.canvas.nativeCanvas)
+    }
+}
+
+@Composable
+private fun actionLabel(kind: MediaActionKind, rawName: String): String = when (kind) {
+    MediaActionKind.Favorite -> stringResource(R.string.grid_panel_media_favorite)
+    MediaActionKind.Lyrics -> stringResource(R.string.grid_panel_media_lyrics)
+    MediaActionKind.Shuffle -> stringResource(R.string.grid_panel_media_shuffle)
+    MediaActionKind.Repeat -> stringResource(R.string.grid_panel_media_repeat)
+    MediaActionKind.Other -> rawName.ifBlank { stringResource(R.string.grid_panel_media_action) }
+}
+
+private fun fallbackIcon(kind: MediaActionKind): ImageVector = when (kind) {
+    MediaActionKind.Favorite -> Icons.Default.FavoriteBorder
+    MediaActionKind.Lyrics, MediaActionKind.Other -> Icons.Default.MusicNote
+    MediaActionKind.Shuffle -> Icons.Default.Shuffle
+    MediaActionKind.Repeat -> Icons.Default.Repeat
+}
+
+/** 多会话切台：右上角小圆片，显示下一个会话的应用图标，点按循环。 */
+@Composable
+private fun SessionSwitchButton(
+    nextPackage: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val onCard = gridPanelOnCardColor
+    val appIcon = rememberAppDrawable("app/$nextPackage") {
+        AppIcons.drawable(context, nextPackage)
+    }
+    val appLabel = rememberAppLabel("label/$nextPackage", nextPackage) {
+        runCatching {
+            context.packageManager.getApplicationInfo(nextPackage, 0)
+                .let { context.packageManager.getApplicationLabel(it).toString() }
+        }.getOrNull()
+    }
+    val label = stringResource(R.string.grid_panel_media_switch, appLabel)
+    Box(
+        modifier = modifier
+            .padding(2.dp)
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(onCard.copy(alpha = 0.18f))
+            .semantics { contentDescription = label }
+            .then(
+                if (enabled) {
+                    Modifier.pressClickable {
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (appIcon != null) {
+            AsyncImage(
+                model = appIcon,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                imageLoader = context.imageLoader,
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.SwapHoriz,
+                contentDescription = null,
+                tint = onCard,
+                modifier = Modifier.size(14.dp),
+            )
         }
     }
 }

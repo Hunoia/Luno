@@ -12,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,9 +31,10 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -203,7 +205,6 @@ fun AlertPaletteManagerScreen(
                             trailing = {
                                 PaletteCardMenu(
                                     opened = menuId == palette.id,
-                                    onOpen = { menuId = palette.id },
                                     onDismiss = { menuId = null },
                                     builtin = false,
                                     onDuplicate = { copyInPlace(palette) },
@@ -225,7 +226,6 @@ fun AlertPaletteManagerScreen(
                         trailing = {
                             PaletteCardMenu(
                                 opened = menuId == palette.id,
-                                onOpen = { menuId = palette.id },
                                 onDismiss = { menuId = null },
                                 builtin = true,
                                 onDuplicate = { duplicateFrom(palette) },
@@ -257,13 +257,12 @@ private fun SectionLabel(text: String) {
  * 卡片右侧溢出菜单：⋮ 按钮 + 下拉。内置卡 = 以此新建 / 复制色值；
  * 自定义卡 = 复制一份 / 复制色值 / 删除。
  *
- * [opened] / [onOpen] / [onDismiss] 都由调用方按卡片 id 管，保证同一时刻只开一个菜单
- * （菜单自身不知道自己是哪张卡，拿不到那个 state）。
+ * [opened] / [onDismiss] 都由调用方按卡片 id 管，保证同一时刻只开一个菜单；
+ * ⋮ 按钮按下即开（内部 state 与受控入口双向同步）。
  */
 @Composable
 private fun PaletteCardMenu(
     opened: Boolean,
-    onOpen: () -> Unit,
     onDismiss: () -> Unit,
     builtin: Boolean,
     onDuplicate: () -> Unit,
@@ -281,10 +280,18 @@ private fun PaletteCardMenu(
     val copyHexLabel = stringResource(R.string.float_ball_capsule_alert_palette_copy_hex)
     val deleteLabel = stringResource(R.string.float_ball_capsule_alert_palette_delete)
 
+    val menuState = rememberLunoMenuState()
+    LaunchedEffect(opened) {
+        if (opened) menuState.openAt(null) else menuState.dismiss()
+    }
+    LaunchedEffect(menuState.isOpen) {
+        if (!menuState.isOpen && opened) onDismiss()
+    }
+
     // 不用 fillMaxWidth：这个 Box 是卡片右侧的 trailing 槽位，宽度由 Row 分配。
     Box {
-        PressIconButton(
-            onClick = onOpen,
+        LunoMenuButton(
+            state = menuState,
             modifier = Modifier.padding(horizontal = TileInnerPadding),
         ) {
             Icon(
@@ -293,29 +300,20 @@ private fun PaletteCardMenu(
                 tint = scheme.onSurfaceVariant,
             )
         }
-        LunoDropdownMenu(
-            expanded = opened,
-            onDismissRequest = onDismiss,
-        ) {
+        LunoDropdownMenu(state = menuState) {
             LunoDropdownMenuItem(
                 text = duplicateLabel,
                 leadingIcon = {
                     MenuItemIcon(Icons.Default.Add)
                 },
-                onClick = {
-                    onDismiss()
-                    onDuplicate()
-                },
+                onClick = onDuplicate,
             )
             LunoDropdownMenuItem(
                 text = copyHexLabel,
                 leadingIcon = {
                     MenuItemIcon(Icons.Default.ContentCopy)
                 },
-                onClick = {
-                    onDismiss()
-                    onCopyHex()
-                },
+                onClick = onCopyHex,
             )
             if (!builtin) {
                 LunoDropdownMenuItem(
@@ -324,10 +322,7 @@ private fun PaletteCardMenu(
                     leadingIcon = {
                         MenuItemIcon(Icons.Default.Delete)
                     },
-                    onClick = {
-                        onDismiss()
-                        onDelete()
-                    },
+                    onClick = onDelete,
                 )
             }
         }

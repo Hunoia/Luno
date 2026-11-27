@@ -56,11 +56,12 @@ import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.dragReorderPlacement
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -192,22 +193,18 @@ fun RecognitionSettingsScreen(
             }
         },
         actions = {
-            var menuOpen by remember { mutableStateOf(false) }
-            PressIconButton(onClick = { menuOpen = true }) {
+            val menuState = rememberLunoMenuState()
+            LunoMenuButton(state = menuState) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
                 )
             }
-            LunoDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
+            LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.recognition_export_file),
                     leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         fileExportLauncher.launch("recognition-rules.json")
                     },
                 )
@@ -215,7 +212,6 @@ fun RecognitionSettingsScreen(
                     text = stringResource(R.string.recognition_import_file),
                     leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         importFileLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream"),
                         )
@@ -225,7 +221,6 @@ fun RecognitionSettingsScreen(
                     text = stringResource(R.string.recognition_export),
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         showExportConfirm = true
                     },
                 )
@@ -233,7 +228,6 @@ fun RecognitionSettingsScreen(
                     text = stringResource(R.string.recognition_import),
                     leadingIcon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         scope.launch {
                             val text = runCatching {
                                 (ClipboardCenter.read() as? ClipboardContent.Text)?.text

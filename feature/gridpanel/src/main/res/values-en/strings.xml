@@ -127,6 +127,14 @@
     <string name="grid_panel_media_previous">Previous</string>
     <string name="grid_panel_media_play_pause">Play / pause</string>
     <string name="grid_panel_media_next">Next</string>
+    <string name="grid_panel_media_open_app">Open app</string>
+    <string name="grid_panel_media_favorite">Favorite</string>
+    <string name="grid_panel_media_lyrics">Lyrics</string>
+    <string name="grid_panel_media_shuffle">Shuffle</string>
+    <string name="grid_panel_media_repeat">Repeat mode</string>
+    <string name="grid_panel_media_action">Player action</string>
+    <string name="grid_panel_media_action_stale">Player didn\'t update</string>
+    <string name="grid_panel_media_switch">Switch to %1$s</string>
     <string name="grid_panel_volume_mute">Mute</string>
     <string name="grid_panel_volume_unmute">Unmute</string>
     <string name="grid_panel_brightness_auto">Auto brightness</string>

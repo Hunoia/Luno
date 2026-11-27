@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -57,6 +58,7 @@ import hunoia.luno.config.model.rainbowRing
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.theme.CanvasStrokeWidth
@@ -468,10 +470,14 @@ internal fun PaletteSwatchRow(
                             .fillMaxWidth()
                             .aspectRatio(1f),
                     )
-                    LunoDropdownMenu(
-                        expanded = menuForUid == item.uid,
-                        onDismissRequest = { menuForUid = null },
-                    ) {
+                    val swatchMenu = rememberLunoMenuState()
+                    LaunchedEffect(menuForUid) {
+                        if (menuForUid == item.uid) swatchMenu.openAt(null) else swatchMenu.dismiss()
+                    }
+                    LaunchedEffect(swatchMenu.isOpen) {
+                        if (!swatchMenu.isOpen && menuForUid == item.uid) menuForUid = null
+                    }
+                    LunoDropdownMenu(state = swatchMenu) {
                         LunoDropdownMenuItem(
                             text = stringResource(
                                 if (item.uid in locked) {
@@ -490,19 +496,13 @@ internal fun PaletteSwatchRow(
                                     contentDescription = null,
                                 )
                             },
-                            onClick = {
-                                menuForUid = null
-                                onToggleLock(item.uid)
-                            },
+                            onClick = { onToggleLock(item.uid) },
                         )
                         if (colors.size > 1) {
                             LunoDropdownMenuItem(
                                 text = stringResource(R.string.float_ball_capsule_alert_palette_remove_color),
                                 leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                onClick = {
-                                    menuForUid = null
-                                    onRemove(item.uid)
-                                },
+                                onClick = { onRemove(item.uid) },
                             )
                         }
                     }

@@ -30,6 +30,7 @@ import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.environment.BroadcastObserver
+import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.UiAppearance
 import kotlinx.coroutines.Dispatchers
@@ -177,36 +178,38 @@ class QuickSearchActivity : ComponentActivity() {
         )
         setContent {
             SideGestureTheme {
-                QuickSearchContent(
-                    index = index,
-                    clipboardText = clipState.value,
-                    closing = closingState.value,
-                    locked = lockedState.value,
-                    onClose = { requestClose() },
-                    onExitFinished = { finishAfterExit() },
-                    onResult = { result, confirmedQuery ->
-                        handleResultTap(result, confirmedQuery)
-                    },
-                    onAction = { action, confirmedQuery ->
-                        if (action !is SearchAction.SetQuery) {
-                            recordQuery(confirmedQuery)
-                        }
-                        executeAction(action)
-                    },
-                    onTogglePin = { query, key -> toggleResultPin(query, key) },
-                    onOpenAppSettings = {
-                        // 权限被勾不再询问时跳本应用详情页，手动开。
-                        runCatching {
-                            startActivity(
-                                Intent(
-                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    android.net.Uri.parse("package:$packageName"),
-                                ),
-                            )
-                        }
-                    },
-                    initialQuery = initialQuery.value,
-                )
+                LunoMenuHost {
+                    QuickSearchContent(
+                        index = index,
+                        clipboardText = clipState.value,
+                        closing = closingState.value,
+                        locked = lockedState.value,
+                        onClose = { requestClose() },
+                        onExitFinished = { finishAfterExit() },
+                        onResult = { result, confirmedQuery ->
+                            handleResultTap(result, confirmedQuery)
+                        },
+                        onAction = { action, confirmedQuery ->
+                            if (action !is SearchAction.SetQuery) {
+                                recordQuery(confirmedQuery)
+                            }
+                            executeAction(action)
+                        },
+                        onTogglePin = { query, key -> toggleResultPin(query, key) },
+                        onOpenAppSettings = {
+                            // 权限被勾不再询问时跳本应用详情页，手动开。
+                            runCatching {
+                                startActivity(
+                                    Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.parse("package:$packageName"),
+                                    ),
+                                )
+                            }
+                        },
+                        initialQuery = initialQuery.value,
+                    )
+                }
             }
         }
     }

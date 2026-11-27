@@ -68,6 +68,8 @@ import hunoia.luno.ui.component.HomeDockTab
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuState
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoTabPager
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
@@ -346,10 +348,10 @@ fun HomeScreen(
                 )
             },
             bottomBar = { hazeState ->
-                var showLibraryTypeMenu by remember { mutableStateOf(false) }
-                // 动作库页的功能球弹动作类型菜单；离开该页时顺手关掉，避免回来时菜单还挂着。
+                val libraryTypeMenu = rememberLunoMenuState()
+                // 动作库页的功能球按下即弹动作类型菜单；离开该页时顺手关掉，避免回来时菜单还挂着。
                 LaunchedEffect(mainTab) {
-                    if (mainTab != MainTab.ActionLibrary) showLibraryTypeMenu = false
+                    if (mainTab != MainTab.ActionLibrary) libraryTypeMenu.dismiss()
                 }
                 val navTabs = MainTab.entries.filter { it.group == HomeDockSide.NAV }
                 val recordTabs = MainTab.entries.filter { it.group == HomeDockSide.SECONDARY }
@@ -365,7 +367,7 @@ fun HomeScreen(
                     MainTab.ActionLibrary -> DockFunctionBall(
                         icon = Icons.Default.Add,
                         label = stringResource(hunoia.luno.actions.R.string.action_library_add),
-                        onClick = { showLibraryTypeMenu = true },
+                        onClick = {},
                     )
 
                     MainTab.Habits -> DockFunctionBall(
@@ -439,13 +441,12 @@ fun HomeScreen(
                         showFunctionBall = functionBall != null,
                         expandedSide = dockSide,
                         hazeState = hazeState,
+                        functionMenuState = libraryTypeMenu.takeIf { mainTab == MainTab.ActionLibrary },
                         functionMenu = {
                             if (mainTab == MainTab.ActionLibrary) {
                                 LibraryTypeMenu(
-                                    expanded = showLibraryTypeMenu,
-                                    onDismiss = { showLibraryTypeMenu = false },
+                                    state = libraryTypeMenu,
                                     onSelect = { typeId ->
-                                        showLibraryTypeMenu = false
                                         onNavToActionLibraryEdit(ACTION_LIBRARY_ENTRY_ID, typeId)
                                     },
                                 )
@@ -629,18 +630,14 @@ private class DockFunctionBall(
 /** 动作库 + 号的类型菜单：LunoDropdownMenu（同规则页优先级菜单风格），锚定 FAB。 */
 @Composable
 private fun LibraryTypeMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
+    state: LunoMenuState,
     onSelect: (String) -> Unit,
 ) {
-    val grouped = remember(expanded) {
+    val grouped = remember {
         ActionCatalog.libraryDefinitions()
             .sortedBy { libraryCategoryOf(it.typeId).ordinal }
     }
-    LunoDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-    ) {
+    LunoDropdownMenu(state = state) {
         grouped.forEach { def ->
             LunoDropdownMenuItem(
                 text = def.name,

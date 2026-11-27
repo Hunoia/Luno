@@ -34,9 +34,10 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -69,7 +70,7 @@ fun AlertPresetEditorScreen(
     val resources = LocalResources.current
     val facades = LocalFacades.current
     var leaving by remember { mutableStateOf(false) }
-    var menuOpen by remember { mutableStateOf(false) }
+    val menuState = rememberLunoMenuState()
     var confirmDelete by remember { mutableStateOf(false) }
     var expandedLayerId by remember { mutableStateOf<String?>(null) }
     var nameDraft by remember(presetId) {
@@ -173,22 +174,18 @@ fun AlertPresetEditorScreen(
             }
         },
         actions = {
-            PressIconButton(onClick = { menuOpen = true }) {
+            LunoMenuButton(state = menuState) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(R.string.float_ball_alert_more),
                 )
             }
-            LunoDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
+            LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_preset_delete),
                     leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
                     isError = true,
                     onClick = {
-                        menuOpen = false
                         confirmDelete = true
                     },
                 )

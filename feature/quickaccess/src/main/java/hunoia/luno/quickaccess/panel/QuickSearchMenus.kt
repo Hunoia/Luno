@@ -1,8 +1,8 @@
 package hunoia.luno.quickaccess.panel
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.PopupProperties
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchActionLabel
@@ -10,8 +10,15 @@ import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.quickaccess.query.isResultOverrideAllowed
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 
-/** 结果操作菜单：锚定行尾 3 点/钉住按钮，业务动作 + 通用 Pin。 */
+/**
+ * 结果操作菜单：锚定行尾 3 点/钉住按钮，业务动作 + 通用 Pin。
+ *
+ * **上下文菜单例外**：结果行的点按是主操作（执行结果），菜单只能由长按 / 行尾 3 点打开，
+ * 因此这里保留受控的 `expanded` 入口，不改成「按下即开 + carry」——否则行本身的点击会被
+ * 菜单抢走。菜单打开后，第二次按下仍然走同一套按下即高亮 / 滑动选择。
+ */
 @Composable
 internal fun ResultActionMenu(
     result: SearchResult,
@@ -37,21 +44,19 @@ internal fun ResultActionMenu(
         }
     }
     if (items.isEmpty()) return
-    // 非 focusable popup：弹出时不抢窗口焦点，键盘保持打开、锚点不动（默认 focusable
-    // 会顶掉输入框焦点，键盘收起连带 imePadding 塌缩，菜单跟着锚点跳）。外部点击关闭
-    // 走窗口级 ACTION_OUTSIDE，非 focusable 下依然生效；back 由面板层 BackHandler 收口。
-    LunoDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = false),
-    ) {
+    val state = rememberLunoMenuState()
+    // 受控入口与内部打开态双向同步：调用方置 true 时在行尾锚点打开；菜单自己关掉时回报。
+    LaunchedEffect(expanded) {
+        if (expanded) state.openAt(null) else state.dismiss()
+    }
+    LaunchedEffect(state.isOpen) {
+        if (!state.isOpen && expanded) onDismiss()
+    }
+    LunoDropdownMenu(state = state) {
         items.forEach { item ->
             LunoDropdownMenuItem(
                 text = item.label.resolve(),
-                onClick = {
-                    onDismiss()
-                    item.onClick()
-                },
+                onClick = item.onClick,
             )
         }
     }

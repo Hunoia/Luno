@@ -1446,7 +1446,7 @@ private fun EditAction(
     ) {
         if (pending) {
             LunoLoadingIndicator(
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(24.dp),
             )
         } else {
             AnimatedContent(

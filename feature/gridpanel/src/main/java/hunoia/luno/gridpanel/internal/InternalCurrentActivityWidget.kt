@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import hunoia.luno.runtime.environment.ForegroundActivityHub
 import hunoia.luno.runtime.surface.ActivityFloatDispatch
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.rememberAppLabel
 import hunoia.luno.ui.theme.containerShape
@@ -59,6 +61,7 @@ fun CurrentActivityCell(
     val scope = rememberCoroutineScope()
     val activity by ForegroundActivityHub.current.collectAsState()
     var menuOpen by remember { mutableStateOf(false) }
+    val menuState = rememberLunoMenuState()
 
     fun copyComponent() {
         val current = activity ?: return
@@ -130,23 +133,21 @@ fun CurrentActivityCell(
             }
         }
 
-        LunoDropdownMenu(
-            expanded = menuOpen,
-            onDismissRequest = { menuOpen = false },
-        ) {
+        // 长按是上下文菜单（点按是复制），保留受控入口；菜单自己关掉时回报。
+        LaunchedEffect(menuOpen) {
+            if (menuOpen) menuState.openAt(null) else menuState.dismiss()
+        }
+        LaunchedEffect(menuState.isOpen) {
+            if (!menuState.isOpen && menuOpen) menuOpen = false
+        }
+        LunoDropdownMenu(state = menuState) {
             LunoDropdownMenuItem(
                 text = stringResource(R.string.grid_panel_activity_copy),
-                onClick = {
-                    menuOpen = false
-                    copyComponent()
-                },
+                onClick = { copyComponent() },
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.grid_panel_activity_pin_float),
-                onClick = {
-                    menuOpen = false
-                    pinFloat()
-                },
+                onClick = { pinFloat() },
             )
         }
     }

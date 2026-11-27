@@ -57,6 +57,8 @@ import hunoia.luno.ui.component.dragReorderPlacement
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -214,22 +216,17 @@ fun SearchEngineSettingsScreen(
         onBack = onBack,
         bottomBar = actionBar,
         actions = {
-            var menuOpen by remember { mutableStateOf(false) }
-            PressIconButton(onClick = { menuOpen = true }) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
-                )
-            }
-            LunoDropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-            ) {
+            val menuState = rememberLunoMenuState()
+            LunoMenuIconButton(
+                state = menuState,
+                icon = Icons.Default.MoreVert,
+                contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
+            )
+            LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_export_file),
                     leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         fileExportLauncher.launch("search-engines.json")
                     },
                 )
@@ -237,7 +234,6 @@ fun SearchEngineSettingsScreen(
                     text = stringResource(R.string.search_engine_import_file),
                     leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         importFileLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream"),
                         )
@@ -247,7 +243,6 @@ fun SearchEngineSettingsScreen(
                     text = stringResource(R.string.search_engine_export),
                     leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         showExportConfirm = true
                     },
                 )
@@ -255,7 +250,6 @@ fun SearchEngineSettingsScreen(
                     text = stringResource(R.string.search_engine_import),
                     leadingIcon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
                     onClick = {
-                        menuOpen = false
                         scope.launch {
                             val text = runCatching {
                                 (ClipboardCenter.read() as? ClipboardContent.Text)?.text

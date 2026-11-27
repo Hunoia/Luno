@@ -79,10 +79,14 @@ import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.feedback.LunoLinearProgress
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.panelTeardownDelayMillis
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -119,7 +123,8 @@ internal fun WebCardContent(
     var canGoForward by remember { mutableStateOf(false) }
     var menuImageUrl by remember { mutableStateOf<String?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
-    var menuExpanded by remember { mutableStateOf(false) }
+    val topMenuState = rememberLunoMenuState()
+    val imageMenuState = rememberLunoMenuState()
     // 长按图片的卡内锚点与按点位置（px，相对网页区左上角）：setOnTouchListener 顺路记录。
     var menuAnchor by remember { mutableStateOf(Offset.Zero) }
     var lastTouch by remember { mutableStateOf(Offset.Zero) }
@@ -128,6 +133,18 @@ internal fun WebCardContent(
     fun showImageMenu(imageUrl: String, x: Float, y: Float) {
         menuAnchor = Offset(x, y)
         menuImageUrl = imageUrl
+    }
+
+    // 图片长按是上下文菜单（点按仍是选中图片），保留受控入口；菜单自己关掉时回报清空。
+    LaunchedEffect(menuImageUrl) {
+        if (menuImageUrl != null) imageMenuState.openAt(null) else imageMenuState.dismiss()
+    }
+    LaunchedEffect(imageMenuState.isOpen) {
+        if (!imageMenuState.isOpen && menuImageUrl != null) {
+            // 等退场播完再移出组合（宿主挂在 menuImageUrl != null 分支里）。
+            delay(panelTeardownDelayMillis())
+            menuImageUrl = null
+        }
     }
 
     val webView = remember {
@@ -354,21 +371,15 @@ internal fun WebCardContent(
                     textAlign = TextAlign.Center,
                 )
                 Box {
-                    LunoIconButton(
+                    LunoMenuIconButton(
+                        state = topMenuState,
                         icon = Icons.Default.MoreVert,
                         contentDescription = stringResource(R.string.web_card_more),
-                        onClick = { menuExpanded = true },
                     )
-                    LunoDropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
+                    LunoDropdownMenu(state = topMenuState) {
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.web_card_open_in_browser),
-                            onClick = {
-                                menuExpanded = false
-                                openInBrowser()
-                            },
+                            onClick = { openInBrowser() },
                             leadingIcon = {
                                 Icon(
                                     Icons.AutoMirrored.Filled.OpenInNew,
@@ -378,20 +389,14 @@ internal fun WebCardContent(
                         )
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.web_card_copy_page_link),
-                            onClick = {
-                                menuExpanded = false
-                                copyPageLink()
-                            },
+                            onClick = { copyPageLink() },
                             leadingIcon = {
                                 Icon(Icons.Default.Link, contentDescription = null)
                             },
                         )
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.web_card_share_page),
-                            onClick = {
-                                menuExpanded = false
-                                sharePage()
-                            },
+                            onClick = { sharePage() },
                             leadingIcon = {
                                 Icon(Icons.Default.Share, contentDescription = null)
                             },
@@ -449,10 +454,7 @@ internal fun WebCardContent(
                             )
                         },
                     ) {
-                        LunoDropdownMenu(
-                            expanded = true,
-                            onDismissRequest = { menuImageUrl = null },
-                        ) {
+                        LunoDropdownMenu(state = imageMenuState) {
                             LunoDropdownMenuItem(
                                 text = stringResource(R.string.web_card_save_image),
                                 onClick = { saveImage(imageUrl) },

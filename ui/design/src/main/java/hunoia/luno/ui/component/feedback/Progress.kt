@@ -1,7 +1,8 @@
 package hunoia.luno.ui.component.feedback
 
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,17 +12,19 @@ import hunoia.luno.ui.theme.trackSurfaceColor
 /**
  * 加载 / 进度指示器的唯一出口（ui-guidelines §4.5）。
  *
- * M3 1.5 的 wavy 指示器是稳定 API，但只允许在 `ui:design` 组合：页面 / feature 直接用
- * M3 `*ProgressIndicator` 会被 `UiBoundaryTest` 拦截，避免又出现「一处圆环、一处波浪」。
+ * 非确定加载用 M3 1.5 Expressive 的 [LoadingIndicator]：在 `MaterialShapes` 形状序列之间
+ * 旋转 + 连续变形。该 API 仍是实验性的，`@OptIn` 只留在本文件：页面 / feature 直接用
+ * M3 指示器会被 `UiBoundaryTest` 拦截，避免加载形态再次分裂。
  *
  * 颜色默认取主题 primary；需要跟容器走时显式传色，不在这里猜。
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LunoLoadingIndicator(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    CircularWavyProgressIndicator(modifier = modifier, color = color)
+    LoadingIndicator(modifier = modifier, color = color)
 }
 
 /**

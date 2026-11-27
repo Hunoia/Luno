@@ -7,10 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.LunoActionBar
@@ -19,6 +15,7 @@ import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumn
 import hunoia.luno.ui.component.page.LunoPageList
@@ -65,29 +62,24 @@ fun PanelListScreen(
     header: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
-    var showCreateMenu by remember { mutableStateOf(false) }
+    val createMenu = rememberLunoMenuState()
 
     // 底栏只放一个「新建」动作，菜单挂在它的锚点上（与旧 FAB 的下拉同款）。
     val actionBar: @Composable BoxScope.(HazeState) -> Unit = { hazeState ->
         LunoActionBar(hazeState) {
             Box {
                 LunoActionBarItem(
-                    onClick = { showCreateMenu = true },
+                    onClick = {},
                     icon = Icons.Default.Add,
                     contentDescription = createItems.firstOrNull()?.label.orEmpty(),
+                    menuState = createMenu,
                 )
-                LunoDropdownMenu(
-                    expanded = showCreateMenu,
-                    onDismissRequest = { showCreateMenu = false },
-                ) {
+                LunoDropdownMenu(state = createMenu) {
                     createItems.forEach { item ->
                         LunoDropdownMenuItem(
                             text = item.label,
                             leadingIcon = { Icon(item.icon, contentDescription = null) },
-                            onClick = {
-                                showCreateMenu = false
-                                item.onClick()
-                            },
+                            onClick = item.onClick,
                         )
                     }
                 }
