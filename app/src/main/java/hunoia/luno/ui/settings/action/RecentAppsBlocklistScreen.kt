@@ -52,7 +52,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.bridge.system.gotoAppDetailSettings
 import hunoia.luno.core.AppContext
@@ -77,10 +76,9 @@ import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.bindTopBarExpand
 import hunoia.luno.ui.component.page.entranceSettledLoading
-import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
-import hunoia.luno.ui.component.row.selectedSegmentedShape
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.swallowTouches
 import hunoia.luno.ui.icon.toIconBitmap
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
@@ -89,11 +87,13 @@ import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockMaxWidth
+import hunoia.luno.ui.theme.LetterBarCapsuleGap
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.TileInnerPadding
+import hunoia.luno.ui.theme.ToolbarIconGap
 import hunoia.luno.ui.theme.appHazeSource
 import hunoia.luno.ui.theme.glassCapsuleBackground
 import kotlinx.coroutines.Dispatchers
@@ -118,7 +118,7 @@ private var cachedApps: List<AppInfo>? = null
  * 为 null 的兜底，提交单元素列表），随即 [onBack]。高亮只标记 [current] 中该包名的行，
  * 且当 [selectedUserId] 非空时只高亮该用户下那一行（避免主应用/分身同时选中）。
  *
- * 列表按拼音字母分节（A–#、节内全拼序），风格跟随全局大卡/分割设置（[LunoGroup]），
+ * 列表按拼音字母分节（A–#、节内全拼序），风格跟随全局大卡/分割设置（[group]），
  * 右下角贴底限高拼音滑杆（[IndexBar]，最多 5 个字母）直接覆盖在列表上，搜索态隐藏。
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -310,6 +310,8 @@ fun RecentAppsBlocklistScreen(
                         // 时列表底部不跳，键盘 inset 逐帧跟手即可。
                         // 回到顶部时顶栏自动展开（与 LunoPageList 同一条规则）。
                         env.bindTopBarExpand(listState)
+                        // 逃生口：整屏自持滚动 + sticky 字母头 + 右侧索引条联动，超出页面 DSL 的表达范围
+                        // （门禁基线按文件保留 direct-lazy-column）。
                         LazyColumn(
                             state = listState,
                             modifier = Modifier
@@ -345,71 +347,67 @@ fun RecentAppsBlocklistScreen(
                                         LunoSectionTitle(section.letter.toString())
                                     }
                                     item(key = "app_body_${section.letter}") {
-                                        // LunoGroup 自动跟随全局大卡/分割：Segmented 时行各带圆角
+                                        // group 自动跟随全局大卡/分割：Segmented 时行各带圆角
                                         // 缝；CardDivided 时整节一张大卡、行间缩进分割线（页面不判风格）。
-                                        LunoGroup {
-                                            val sectionFlags = section.items.map {
-                                                if (singleSelect) {
-                                                    it.packageName in current &&
-                                                        (selectedUserId == null || it.userId == selectedUserId)
-                                                } else {
-                                                    RecentApp.blockKey(it.packageName, it.userId) in selected
-                                                }
-                                            }
-                                            section.items.forEachIndexed { index, item ->
-                                                val blockKey = RecentApp.blockKey(
-                                                    item.packageName,
-                                                    item.userId,
-                                                )
-                                                val iconKey = item.identity
-                                                val icon = appIcons[iconKey]
-                                                if (icon == null) {
-                                                    LaunchedEffect(iconKey) {
-                                                        // 快甩全量列表时每行都会进这里：限流，别让几百行同时发起
-                                                        // 图标加载（口径同 QuickLaunchContentState 的预热并发）。
-                                                        iconLoadGate.withPermit {
-                                                            val bitmap = withContext(Dispatchers.IO) {
-                                                                item.getIcon(AppContext.get())
-                                                                    ?.let { it.toIconBitmap(iconPx) }
-                                                            }
-                                                            if (bitmap != null) appIcons[iconKey] = bitmap
-                                                        }
-                                                    }
-                                                }
-                                                LunoSelectableRow(
-                                                    title = if (item.isClone) {
-                                                        "${item.label} · ${stringResource(hunoia.luno.actions.R.string.app_clone_label)}"
-                                                    } else {
-                                                        item.label
-                                                    },
-                                                    subtitle = item.packageName,
-                                                    iconBitmap = icon,
-                                                    selected = if (singleSelect) {
-                                                        item.packageName in current &&
-                                                            (selectedUserId == null || item.userId == selectedUserId)
+                                        // 可选中行全部带选中标记，组按「选中段切角」算形状（相邻同状态连成一段）。
+                                        // 外面这层 Column 只为提供本地 ColumnScope：页面内容槽的
+                                        // ColumnScope 是外层实例，被 LazyColumn 的 item 边界挡住，不能隐式调用。
+                                        Column {
+                                            group {
+                                                section.items.forEach { app ->
+                                                    val blockKey = RecentApp.blockKey(
+                                                        app.packageName,
+                                                        app.userId,
+                                                    )
+                                                    val iconKey = app.identity
+                                                    val icon = appIcons[iconKey]
+                                                    val isSelectedRow = if (singleSelect) {
+                                                        app.packageName in current &&
+                                                            (selectedUserId == null || app.userId == selectedUserId)
                                                     } else {
                                                         blockKey in selected
-                                                    },
-                                                    onSelectedChange = { isSelected ->
-                                                        if (singleSelect) {
-                                                            // 单选：点行即确认并返回（分身感知，`onPick` 带 userId）。
-                                                            onPick?.invoke(item.packageName, item.userId)
-                                                                ?: onSave(listOf(item.packageName))
-                                                            onBack()
-                                                        } else {
-                                                            selected = if (isSelected) {
-                                                                selected + blockKey
-                                                            } else {
-                                                                selected - blockKey
+                                                    }
+                                                    item(segmentFlag = isSelectedRow) { shape ->
+                                                        if (icon == null) {
+                                                            LaunchedEffect(iconKey) {
+                                                                // 快甩全量列表时每行都会进这里：限流，别让几百行同时发起
+                                                                // 图标加载（口径同 QuickLaunchContentState 的预热并发）。
+                                                                iconLoadGate.withPermit {
+                                                                    val bitmap = withContext(Dispatchers.IO) {
+                                                                        app.getIcon(AppContext.get())
+                                                                            ?.let { it.toIconBitmap(iconPx) }
+                                                                    }
+                                                                    if (bitmap != null) appIcons[iconKey] = bitmap
+                                                                }
                                                             }
                                                         }
-                                                    },
-                                                    shape = selectedSegmentedShape(
-                                                        index,
-                                                        section.items.size,
-                                                        sectionFlags,
-                                                    ),
-                                                )
+                                                        LunoSelectableRow(
+                                                            title = if (app.isClone) {
+                                                                "${app.label} · ${stringResource(hunoia.luno.actions.R.string.app_clone_label)}"
+                                                            } else {
+                                                                app.label
+                                                            },
+                                                            subtitle = app.packageName,
+                                                            iconBitmap = icon,
+                                                            selected = isSelectedRow,
+                                                            onSelectedChange = { isSelected ->
+                                                                if (singleSelect) {
+                                                                    // 单选：点行即确认并返回（分身感知，`onPick` 带 userId）。
+                                                                    onPick?.invoke(app.packageName, app.userId)
+                                                                        ?: onSave(listOf(app.packageName))
+                                                                    onBack()
+                                                                } else {
+                                                                    selected = if (isSelected) {
+                                                                        selected + blockKey
+                                                                    } else {
+                                                                        selected - blockKey
+                                                                    }
+                                                                }
+                                                            },
+                                                            shape = shape,
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -548,7 +546,7 @@ private fun ToolbarNormalContent(
     Row(
         modifier = Modifier.fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(ToolbarIconGap),
     ) {
         if (showSave) {
             PressIconButton(onClick = onSave) {
@@ -581,6 +579,3 @@ private val ToolbarReservedBottom =
         DockCapsuleHeight + BottomBarPadding * 2,
         BottomBarHeight + TileInnerPadding * 2 + BottomBarPadding,
     )
-
-/** 横向滑杆与悬浮胶囊之间的水平间隙。 */
-private val LetterBarCapsuleGap = 12.dp

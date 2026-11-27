@@ -16,7 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.config.model.GlobalGestureSettings
@@ -31,6 +30,7 @@ import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.theme.DialogScrollMaxHeight
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -214,7 +214,7 @@ fun ScreenPickSettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 320.dp)
+                    .heightIn(max = DialogScrollMaxHeight)
                     .verticalScroll(rememberScrollState()),
             )
             Row(

@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hunoia.luno.config.model.AlertFamily
 import hunoia.luno.config.model.AlertLayer
@@ -52,8 +51,10 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -287,8 +288,8 @@ internal fun AlertCategoryFilter(
     androidx.compose.foundation.lazy.LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            .padding(vertical = FilterRowVerticalPadding),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(CardInnerSpacing),
     ) {
         item(key = "all") {
             hunoia.luno.ui.component.PressFilterChip(
@@ -347,7 +348,7 @@ fun AlertPaletteRow(
         trailing = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
             ) {
                 if (index >= 0) {
                     PaletteSwatchStrip(palettes[index])

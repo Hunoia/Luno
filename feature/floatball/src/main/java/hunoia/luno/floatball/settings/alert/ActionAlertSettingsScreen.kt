@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.action.definitions.ActionDefinition
@@ -50,6 +49,9 @@ import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.FilterRowVerticalPadding
+import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
 
@@ -227,8 +229,8 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .padding(vertical = FilterRowVerticalPadding),
+                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PressFilterChip(
@@ -247,7 +249,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
+                            .height(MinInteractiveSize),
                         shape = CapsuleShape,
                         color = cardSurfaceColor(),
                     ) {

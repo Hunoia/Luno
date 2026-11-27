@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.BLANK_RECENT_LIMIT
 import hunoia.luno.config.model.MIN_HISTORY_CHARS
@@ -82,7 +81,7 @@ internal fun QuickSearchEmptyList(
     mediaLauncher: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
     permCtx: Context,
     pinnedSet: Set<String>,
-    onQueryChange: (TextFieldValue) -> Unit,
+    onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult, String) -> Unit,
     onMenuOpen: (SearchResult) -> Unit,
     onMenuDismiss: () -> Unit,
@@ -170,7 +169,7 @@ internal fun QuickSearchEmptyList(
                     text = clipText,
                     shape = segmentedShape(total - 1 - pos, total),
                     onClick = {
-                        onQueryChange(queryFieldValue(clipText))
+                        onQueryChange(backfillText(clipText))
                     },
                     onLongClick = { onMenuOpen(clipResult) },
                     pinned = clipText in pinnedSet,
@@ -195,7 +194,7 @@ internal fun QuickSearchEmptyList(
                     // clipSlotCount，否则历史最后一行会误拿整列底部的大圆角。
                     shape = segmentedShape(total - 1 - clipSlotCount - pos, total),
                     onClick = {
-                        onQueryChange(queryFieldValue(h))
+                        onQueryChange(backfillText(h))
                     },
                     onLongClick = { onDeleteHistory(h) },
                 )
@@ -339,7 +338,7 @@ internal fun QuickSearchEmptyList(
 @Composable
 internal fun QuickSearchTriggerHints(
     settings: QuickSearchSettings,
-    onQueryChange: (TextFieldValue) -> Unit,
+    onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hintSources = remember(settings) {
@@ -391,7 +390,7 @@ internal fun QuickSearchTriggerHints(
                     shape = segmentedShape(hintTotal - 1 - idx, hintTotal),
                     icon = h.third,
                     onClick = {
-                        onQueryChange(queryFieldValue(trigger))
+                        onQueryChange(backfillText(trigger))
                     },
                 )
             }
@@ -402,7 +401,7 @@ internal fun QuickSearchTriggerHints(
                     shape = segmentedShape(hintTotal - 1 - hintSources.size - idx, hintTotal),
                     textIcon = e.first.firstOrNull()?.toString()?.let { TextIcon(it) },
                     onClick = {
-                        onQueryChange(queryFieldValue(trigger))
+                        onQueryChange(backfillText(trigger))
                     },
                 )
             }

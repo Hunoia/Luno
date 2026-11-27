@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.AlertPalette
@@ -38,6 +37,7 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -285,7 +285,7 @@ private fun PaletteCardMenu(
     Box {
         PressIconButton(
             onClick = onOpen,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = TileInnerPadding),
         ) {
             Icon(
                 imageVector = Icons.Default.MoreVert,

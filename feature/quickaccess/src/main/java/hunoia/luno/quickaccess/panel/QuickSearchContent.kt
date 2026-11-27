@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,7 +32,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.AppUsageStats
@@ -192,10 +190,10 @@ internal fun QuickSearchContent(
         val (pinned, history) = clipHistoryState.searchPool()
         ClipPools(pinned = pinned, history = history)
     }
-    var query by remember { mutableStateOf(TextFieldValue("")) }
+    var query by remember { mutableStateOf("") }
     // 带词打开（识屏幽灵卡「搜索」）：预填并触发一次搜索；面板复用时随新词更新。
     LaunchedEffect(initialQuery) {
-        if (initialQuery.isNotBlank()) query = TextFieldValue(initialQuery)
+        if (initialQuery.isNotBlank()) query = initialQuery
     }
     var menuResult by remember { mutableStateOf<SearchResult?>(null) }
     // 图文双模式「每次询问」的待选动作（引擎条点击时置位）。
@@ -259,7 +257,7 @@ internal fun QuickSearchContent(
             // entries（动作库条目参与匹配，普通值走 entriesState）、usage（启动统计影响使用分）；
             // tick 已由 remember 的 key 带进闭包。
             SearchSnapshot(
-                query.text,
+                query,
                 entriesState.value,
                 usageState.value,
                 effectiveSearchSettings,
@@ -303,7 +301,7 @@ internal fun QuickSearchContent(
     // 首字无旧值则继续显示空态——搜索分支只挂完整数据，不挂半成品。
     val packet by searchFlow.collectAsState(initial = SearchPacket("", emptyList(), directive = false))
     val results = packet.results
-    val settled = packet.text == query.text
+    val settled = packet.text == query
     // 历史行共用：长按删单条（搜索态/空态同一语义）。
     val deleteHistory: (String) -> Unit = { h ->
         scope.launch {
@@ -406,8 +404,8 @@ internal fun QuickSearchContent(
         menuResult = null
     }
     // 当前 query 的结果级 Pin key 集：与索引层裁剪同一份口径（pinnedKeyList，含 MAX 截断）。
-    val resultPinnedKeys = remember(searchSettings.pinnedResults, query.text) {
-        searchSettings.pinnedKeyList(query.text).toSet()
+    val resultPinnedKeys = remember(searchSettings.pinnedResults, query) {
+        searchSettings.pinnedKeyList(query).toSet()
     }
     val safeAction: (SearchAction, String) -> Unit = { a, q ->
         if (!closing) {
@@ -448,10 +446,10 @@ internal fun QuickSearchContent(
             val displayResults = remember(results, locked) {
                 results.filterNot { locked && it.source == SRC_CLIP }
             }
-            if (query.text.isNotBlank() && displayResults.isNotEmpty()) {
+            if (query.isNotBlank() && displayResults.isNotEmpty()) {
                 // 搜索态：匹配的历史全部参展（点即回填，贴胶囊），结果排其上。
                 // 标识指令（bb 新闻 / sms 138）下历史不参展：纯目标结果。
-                val q = query.text.trim()
+                val q = query.trim()
                 // 指令态（bb 新闻 / sms 138）只回目标结果，历史行不参展：
                 // 标志由搜索流回报，面板不再单独判一次（判一次要摸裸标识列表，可能触发全量查包）。
                 val matches = if (packet.directive) {
@@ -466,7 +464,7 @@ internal fun QuickSearchContent(
                     results = displayResults,
                     matches = matches,
                     pinnedSet = pinnedSet,
-                    queryText = query.text,
+                    queryText = query,
                     menuResult = menuResult,
                     resultPinnedKeys = resultPinnedKeys,
                     listStyle = searchSettings.listStyle,
@@ -480,7 +478,7 @@ internal fun QuickSearchContent(
                     onDeleteHistory = deleteHistory,
                     modifier = Modifier.weight(1f),
                 )
-            } else if (query.text.isEmpty() || (!settled && query.text.isNotBlank())) {
+            } else if (query.isEmpty() || (!settled && query.isNotBlank())) {
                 // 空串，或首字在途（有字、无旧数据、结果没到）：继续显示空态。
                 // 剪贴板由 Activity.onWindowFocusChanged 喂进来（首开 composition 早于焦点）。
                 QuickSearchEmptyList(
@@ -489,7 +487,7 @@ internal fun QuickSearchContent(
                     clips = clips,
                     locked = locked,
                     used = topUsedApps,
-                    queryText = query.text,
+                    queryText = query,
                     menuResult = menuResult,
                     resultPinnedKeys = resultPinnedKeys,
                     grants = grants,
@@ -511,7 +509,7 @@ internal fun QuickSearchContent(
                     onOpenAppSettings = onOpenAppSettings,
                     modifier = Modifier.weight(1f),
                 )
-            } else if (query.text.isBlank()) {
+            } else if (query.isBlank()) {
                 // 全空格输入：标识提示（图标 来源名：标识），点即填入标识。
                 QuickSearchTriggerHints(
                     settings = searchSettings,
@@ -523,24 +521,19 @@ internal fun QuickSearchContent(
             }
             QuickSearchEngineBar(
                 engines = searchSettings.allEngines(),
-                queryText = query.text,
+                queryText = query,
                 onEngineAction = safeAction,
             )
             // 回车确认 = 右侧 Check：打列表首位。引擎兜底 tier -1 垫底，计算器排表头，
             // 所以直接取 firstOrNull 即为确认目标，无需跳过特例。
             val confirmFirst: () -> Unit = {
-                results.firstOrNull()?.let { safeResult(it, query.text.trim()) }
-            }
-            // 键盘动作对象 remember 住：每次重组新建 lambda 会让 OutlinedTextField 的
-            // keyboardActions 参数恒变，破坏它的跳过。
-            val keyboardActions = remember(results) {
-                KeyboardActions(onSearch = { confirmFirst() })
+                results.firstOrNull()?.let { safeResult(it, query.trim()) }
             }
             QuickSearchField(
                 value = query,
                 onValueChange = { query = it },
                 onConfirm = confirmFirst,
-                keyboardActions = keyboardActions,
+                onSearch = confirmFirst,
                 focusRequester = focusRequester,
                 asciiEnter = searchSettings.asciiEnterSearch,
             )

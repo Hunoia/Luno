@@ -487,6 +487,8 @@ private fun TargetPickerSheet(
                 VisibilityTargetMode.ONLY to stringResource(R.string.button_visibility_target_only),
                 VisibilityTargetMode.EXCEPT to stringResource(R.string.button_visibility_target_except),
             )
+            // 逃生口：sheet 内混排「模式单选 + 分区标题 + 目标多选」，组 DSL 不表达多段结构；
+            // 列表与页脚按钮共用同一滚动区（门禁基线按文件保留 direct-lazy-column）。
             LazyColumn(
                 contentPadding = PaddingValues(bottom = ContentBottom),
                 verticalArrangement = Arrangement.spacedBy(SegmentedGap),

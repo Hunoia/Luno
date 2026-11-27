@@ -23,9 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.TopBarPaddingExtra
+import hunoia.luno.ui.theme.TopBarTitlePadding
 
 /**
  * 整屏调整页（指针 / 小窗）的顶部按钮条：不画底、不加标题，
@@ -44,7 +46,7 @@ fun AdjustTopBar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = TopBarTitlePadding, vertical = TopBarPaddingExtra),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -54,7 +56,7 @@ fun AdjustTopBar(
             tint = Color.White,
             onClick = onCancel,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
             AdjustCircleButton(
                 icon = Icons.Default.Refresh,
                 contentDescription = stringResource(R.string.reset),

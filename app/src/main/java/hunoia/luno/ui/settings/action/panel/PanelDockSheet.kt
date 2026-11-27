@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.PanelDockDefaults
@@ -36,6 +35,7 @@ import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.RowLeadingGap
 import kotlinx.coroutines.launch
 
 /**
@@ -154,6 +154,6 @@ private fun dockLeading(entry: PanelDockEntry): @Composable () -> Unit = {
             size = RowIconSize,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(RowLeadingGap))
     }
 }

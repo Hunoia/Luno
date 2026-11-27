@@ -293,6 +293,8 @@ private fun SectorLabels(
 
 private const val MaxSectorWidthLabelCount = 4
 
+// 角度盘自绘几何：圆点 / 描边 / 标签卡都是画布坐标，不是页面间距，
+// 按基线保留裸 dp（同理见文件内联的其它绘制尺寸）。
 private val SectorLabelHeight = 18.dp
 
 private data class DialDragHint(val position: Offset, val degrees: Int)

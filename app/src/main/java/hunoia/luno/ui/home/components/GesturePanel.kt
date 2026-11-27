@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.aaron.compose.ktx.onSingleClick
 import hunoia.luno.R
 import hunoia.luno.config.model.GestureButton
@@ -31,7 +30,9 @@ import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.BadgeIconSize
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.MarkColorSize
+import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.toMarkColor
 enum class GesturePanelSection {
@@ -183,9 +184,9 @@ private fun LunoGroupScope.SectionHeader(
                 imageVector = Icons.Filled.Add,
                 contentDescription = addContentDescription,
                 onClick = onAdd,
-                // 分组头右侧空间充足：放大命中区（原 24dp 太小）与图标，去掉点击高亮
-                touchSize = 40.dp,
-                iconSize = 20.dp,
+                // 分组头右侧空间充足：命中区取标准下限（原 24dp 太小），图标取紧凑档。
+                touchSize = MinInteractiveSize,
+                iconSize = CompactControlIconSize,
             )
         },
     )

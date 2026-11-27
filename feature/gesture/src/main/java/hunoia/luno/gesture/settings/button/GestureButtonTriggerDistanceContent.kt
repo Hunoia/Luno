@@ -34,6 +34,7 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.DistanceStrokeWidth
 import hunoia.luno.ui.theme.DistanceTrackHeight
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
 import kotlin.math.roundToInt
 
@@ -177,7 +178,7 @@ fun GestureSlideTriggerDistanceContent(
         }
     }
     if (scrollState != null) {
-        LunoColumn(scrollState = scrollState, contentPadding = 0.dp) { content() }
+        LunoColumn(scrollState = scrollState, contentPadding = NoSpacing) { content() }
     } else {
         content()
     }

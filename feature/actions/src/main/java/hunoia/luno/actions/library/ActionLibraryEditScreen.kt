@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -58,8 +57,8 @@ import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoSelectableRow
+import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.selectedSegmentedShape
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -395,7 +394,6 @@ private fun ActivityPickerSheet(
             if (filtered.isEmpty()) {
                 EmptyState(message = stringResource(hunoia.luno.design.R.string.no_matching_results))
             } else {
-                val selectionFlags = filtered.map { it.className == selectedActivity }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -404,14 +402,18 @@ private fun ActivityPickerSheet(
                     contentPadding = PaddingValues(bottom = CardInnerSpacing),
                     verticalArrangement = Arrangement.spacedBy(SegmentedGap),
                 ) {
-                    itemsIndexed(filtered, key = { _, activity -> activity.className }) { index, activity ->
+                    chunkedGroup(
+                        items = filtered,
+                        keyPrefix = "action_library_activities",
+                        selectedFlags = { it.className == selectedActivity },
+                    ) { shape, _, activity ->
                         LunoSelectableRow(
                             title = activity.label,
                             subtitle = activity.className,
                             selected = activity.className == selectedActivity,
                             onSelectedChange = { onSelect(activity.className) },
                             singleSelect = true,
-                            shape = selectedSegmentedShape(index, filtered.size, selectionFlags),
+                            shape = shape,
                         )
                     }
                 }

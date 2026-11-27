@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
@@ -51,6 +54,12 @@ import hunoia.luno.ui.theme.glassCapsule
  * 高度由容器给（调用方用 glassCapsule 包裹并限定高度）；[focusRequester] 可选：
  * 动作选择页展开时自动聚焦用，常驻搜索框不传（进页不弹键盘）。
  * 清空语义遵循 ui-guidelines §8：框内 × 只清空 query。
+ *
+ * [trailing] 追加在清空 × 之后的尾槽内容（确认 / 语音等搜索框自有动作），默认空。
+ * [keyboardOptions] / [onKeyboardAction] 透传 BasicTextField（回车确认等 IME 动作），
+ * 默认不传即普通文本键盘、无动作回调。
+ * [maxLength] 非空时在输入层截断（`InputTransformation`）：调用方回调里丢弃超长文本不会回写
+ * state，字段显示与外部值会分叉，所以上限必须落在这里。
  */
 @Composable
 fun LunoSearchField(
@@ -59,10 +68,24 @@ fun LunoSearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    /** IME 动作回调（如回车搜索）。状态版 BasicTextField 只给无参处理器，imeAction 已由 [keyboardOptions] 定。 */
+    onKeyboardAction: KeyboardActionHandler? = null,
+    /** 单行输入的字数上限；超出部分在输入层直接截断。 */
+    maxLength: Int? = null,
+    /** 追加在框内清空 × 之后的尾槽内容（如确认 / 语音按钮）。 */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val textStyle = MaterialTheme.typography.bodyLarge
     val interactionSource = remember { MutableInteractionSource() }
     val fieldState = rememberControlledTextFieldState(query, onQueryChange)
+    val inputTransformation = remember(maxLength) {
+        maxLength?.let { limit ->
+            InputTransformation {
+                if (length > limit) replace(limit, length, "")
+            }
+        }
+    }
     Row(
         modifier = modifier
             .fillMaxHeight()
@@ -90,6 +113,9 @@ fun LunoSearchField(
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            inputTransformation = inputTransformation,
             decorator = TextFieldDecorator { innerTextField ->
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) {
@@ -117,6 +143,7 @@ fun LunoSearchField(
                 )
             }
         }
+        trailing?.invoke()
     }
 }
 

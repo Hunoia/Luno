@@ -16,6 +16,9 @@ val PalettePreviewHeight = 24.dp
 /** 调色板预览里相邻色点的间距。 */
 val PaletteDotSpacing = 4.dp
 
+/** 调色板色条内相邻色块之间的硬分段缝（与列表的 [SegmentedGap] 无关，色块边界语义）。 */
+val PaletteColorGap = 2.dp
+
 /**
  * 调色板色点的命中区（设置页「主色 seed」直选行）。
  *
@@ -55,6 +58,9 @@ val CompactControlIconSize = 20.dp
 val RowIconSize = 24.dp
 val BadgeIconSize = 16.dp
 
+/** 工具条内相邻图标按钮的间隙：只为拆开命中区，不是页面级留白。 */
+val ToolbarIconGap = 4.dp
+
 /**
  * 面板内应用图标的固定解码上限：请求不随面板拖拽 / 缩放尺寸逐帧变化，
  * 否则 Coil 会每帧重建请求并重新解码，表现就是图标不停闪（§4.6 性能约束）。
@@ -72,6 +78,13 @@ val LoadingIndicatorSize = 60.dp
 // Layout spacing
 val PageGutter: Dp get() = UiAppearance.pageGutter
 val ListSpacing: Dp get() = UiAppearance.listSpacing
+
+/** 显式「无间距」：`contentPadding = NoSpacing` 这类语义，避免调用点写裸 `0.dp`。 */
+val NoSpacing = 0.dp
+
+/** 横向筛选 chip 行（含搜索框下的引擎条）上下留白：行高由 chip 决定，这里只给呼吸空间。 */
+val FilterRowVerticalPadding = 4.dp
+
 val ListItemVerticalPadding = 12.dp
 val CardInnerSpacing = 8.dp
 
@@ -82,6 +95,12 @@ val SliderInnerPadding = 16.dp
 val SliderThumbWidth = 20.dp
 val ContentBottom = 24.dp
 val SheetListMaxHeight = 420.dp
+
+/**
+ * 弹层里可滚动诊断 / 说明文本的最大高度：超过后文本自己滚动，不把弹层撑到满屏
+ * （比 [SheetListMaxHeight] 矮，给标题与按钮留出空间）。
+ */
+val DialogScrollMaxHeight = 320.dp
 
 /**
  * 下拉 / 长按菜单的最大高度：内容超过时菜单内滚动，不为放下更多项而无限加高
@@ -168,6 +187,13 @@ val OcrChipMinHeight = 32.dp
 val RowIconBadgeSize = 32.dp
 val RowIconBadgeIconSize = 20.dp
 
+/** 主页运行状态卡的图标徽章圆底直径（内嵌 [RowIconSize] 图标）。 */
+val StatusBadgeSize = 40.dp
+
+/** 行首图标与标题、行尾多个部件之间的间距（行内，不是页面间距）。 */
+val RowLeadingGap = 12.dp
+val RowTrailingGap = 6.dp
+
 // Quick launcher panel
 // 面板底色只用 surfaceContainerHigh 一层，图标与按键都不自带底色方块，
 // 所以这里的间距 token 同时是图标尺寸算式的输入，改动要连带看 QuickLaunchBody.kt 的 iconSizePx。
@@ -206,6 +232,9 @@ val LetterIndexItemVerticalPadding = 2.dp
 val LetterIndexHorizontalPadding = 4.dp
 val LetterIndexBubbleSize = 40.dp
 val LetterIndexBubbleGap = 4.dp
+
+/** 应用选择页底部：字母滑杆与悬浮玻璃胶囊之间的水平间隙。 */
+val LetterBarCapsuleGap = 12.dp
 
 // 动作选择页底部字母拨盘（LetterDial）：收起一行 / 按压展开成圆盘，
 // 字母贴圆周、指针在正上方。展开盘只画指针附近的窗口个字母。

@@ -24,6 +24,13 @@ import hunoia.luno.ui.theme.SegmentedGap
 @PublishedApi
 internal class LunoRowSpec(
     val key: Any?,
+    /**
+     * 该行在「选中段切角」里的选中态；`null` = 不参与（组用普通分段形状）。
+     *
+     * 一组可见行**全部**带此标记时，组按 `selectedSegmentedShape(index, count, flags)`
+     * 让相邻同状态行连成一段；混合组（部分行无标记）退回普通 [segmentedShape]。
+     */
+    val segmentFlag: Boolean? = null,
     val content: @Composable (Shape) -> Unit,
 )
 
@@ -50,8 +57,14 @@ class LunoGroupScope @PublishedApi internal constructor() {
     @PublishedApi
     internal val nodes = mutableListOf<LunoGroupNode>()
 
-    private fun add(key: Any?, content: @Composable (Shape) -> Unit) {
-        nodes += LunoGroupNode.Row(LunoRowSpec(key = key, content = content))
+    private fun add(
+        key: Any?,
+        segmentFlag: Boolean? = null,
+        content: @Composable (Shape) -> Unit,
+    ) {
+        nodes += LunoGroupNode.Row(
+            LunoRowSpec(key = key, segmentFlag = segmentFlag, content = content),
+        )
     }
 
     /**
@@ -161,7 +174,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
         containerColor: Color? = null,
         selectedContainerColor: Color? = null,
         key: Any? = null,
-    ) = add(key) { shape ->
+    ) = add(key, segmentFlag = selected) { shape ->
         LunoSelectableRow(
             title = title,
             selected = selected,
@@ -267,11 +280,22 @@ class LunoGroupScope @PublishedApi internal constructor() {
     /**
      * 逃生口：自定义行内容，仍拿到组算好的 [Shape]。
      * 复杂行（图表、编辑器、非标准容器）用它，不要回退到手写 `segmentedShape`。
+     *
+     * [segmentFlag] 非空时该行参与组级「选中段切角」（整组都带标记才生效）；自定义
+     * 可选中行（自带 `LaunchedEffect` 等）用它，不必再手算 `selectedSegmentedShape`。
      */
-    fun item(key: Any? = null, content: @Composable (Shape) -> Unit) = add(key, content)
+    fun item(
+        key: Any? = null,
+        segmentFlag: Boolean? = null,
+        content: @Composable (Shape) -> Unit,
+    ) = add(key, segmentFlag, content)
 
     /** 无形状需求的自定义行（内容自己管容器）也可用这个别名。 */
-    fun customRow(key: Any? = null, content: @Composable (Shape) -> Unit) = item(key, content)
+    fun customRow(
+        key: Any? = null,
+        segmentFlag: Boolean? = null,
+        content: @Composable (Shape) -> Unit,
+    ) = item(key, segmentFlag, content)
 }
 
 /**
@@ -394,9 +418,22 @@ internal fun LunoGroupRows(
     }
     if (visibleRows.isEmpty()) return
     // 可见序列的形状（隐藏行拿不到）与「全展开」序列的兜底形状（折叠块退场途中用）。
-    val visibleShapes = visibleRows
-        .mapIndexed { index, spec -> spec to segmentedShape(index, visibleRows.size) }
-        .toMap()
+    // 整组可见行都带选中标记时按选中段切角（相邻同状态连成一段），否则用普通分段形状。
+    fun shapesFor(rows: List<LunoRowSpec>): Map<LunoRowSpec, Shape> {
+        val flags = rows.map { it.segmentFlag }
+        val useSelected = flags.all { it != null }
+        return rows
+            .mapIndexed { index, spec ->
+                spec to if (useSelected) {
+                    selectedSegmentedShape(index, rows.size, flags.map { it == true })
+                } else {
+                    segmentedShape(index, rows.size)
+                }
+            }
+            .toMap()
+    }
+
+    val visibleShapes = shapesFor(visibleRows)
     val allRows = buildList {
         nodes.forEach { node ->
             when (node) {
@@ -405,9 +442,7 @@ internal fun LunoGroupRows(
             }
         }
     }
-    val fallbackShapes = allRows
-        .mapIndexed { index, spec -> spec to segmentedShape(index, allRows.size) }
-        .toMap()
+    val fallbackShapes = shapesFor(allRows)
     val rowIndex = allRows.withIndex().associate { (index, spec) -> spec to index }
     fun shapeOf(spec: LunoRowSpec): Shape = visibleShapes[spec] ?: fallbackShapes.getValue(spec)
     val divided = LocalListStyle.current == ListStyle.CardDivided

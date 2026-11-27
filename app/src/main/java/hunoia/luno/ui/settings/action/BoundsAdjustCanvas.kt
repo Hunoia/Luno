@@ -51,6 +51,8 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+// 自绘调整画布：热区半径 / 框角 / 手柄 / 步进钮都是画布几何，与主题间距无关，
+// 不随字体或页面间距 token 变化（门禁基线按文件保留裸 dp 与字号）。
 private const val STEP = 0.01f
 private val HANDLE_TOLERANCE = 40.dp
 private val RECT_CORNER = 16.dp

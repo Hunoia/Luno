@@ -55,4 +55,27 @@ class LunoGroupDslTest {
         assertEquals(5, (chunks[1][0] as LunoGroupNode.Fold).rows.size)
         assertEquals(listOf("c"), chunks[2].map { (it as LunoGroupNode.Row).spec.key })
     }
+
+    @Test
+    fun `selectable rows carry their selected flag`() {
+        val scope = LunoGroupScope()
+        scope.selectableRow(selected = true, onSelectedChange = {}, title = "a")
+        scope.selectableRow(selected = false, onSelectedChange = {}, title = "b")
+        assertEquals(listOf<Boolean?>(true, false), scope.rowSpecs().map { it.segmentFlag })
+    }
+
+    @Test
+    fun `plain rows carry no segment flag`() {
+        val scope = LunoGroupScope()
+        scope.row(title = "a", onClick = {})
+        scope.item { }
+        assertEquals(listOf<Boolean?>(null, null), scope.rowSpecs().map { it.segmentFlag })
+    }
+
+    @Test
+    fun `item escape hatch can opt into selected segments`() {
+        val scope = LunoGroupScope()
+        scope.item(segmentFlag = true) { }
+        assertEquals(listOf<Boolean?>(true), scope.rowSpecs().map { it.segmentFlag })
+    }
 }

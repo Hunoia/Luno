@@ -50,7 +50,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPalette
@@ -65,6 +64,7 @@ import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.PaletteColorGap
 import hunoia.luno.ui.theme.PaletteDotSize
 import hunoia.luno.ui.theme.PaletteDotSpacing
 import hunoia.luno.ui.theme.PalettePreviewHeight
@@ -148,7 +148,7 @@ internal fun PaletteSwatchStrip(
             modifier = modifier
                 .size(width = PaletteStripHeight * 2, height = PaletteStripHeight)
                 .clip(CapsuleShape),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(PaletteColorGap),
         ) {
             val colors = palette.colors.take(AlertLimits.MaxPaletteColors)
                 .ifEmpty { listOf(0xFF9E9E9E.toInt()) }
@@ -174,7 +174,7 @@ internal fun PaletteStrip(
         modifier = modifier
             .height(height)
             .clip(CapsuleShape),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(PaletteColorGap),
     ) {
         val list = colors.ifEmpty { listOf(Color(0xFF9E9E9E)) }
         list.forEach { color ->

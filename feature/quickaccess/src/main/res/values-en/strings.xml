@@ -10,7 +10,6 @@
     <string name="quick_app_launcher_key_height">Key height</string>
     <string name="quick_launcher_start_failed">Failed to open launch panel</string>
     <string name="quick_search_app_disabled">Disabled</string>
-    <string name="quick_search_clear">Clear</string>
     <string name="quick_search_clipboard_locked">Locked; clipboard shows after unlocking</string>
     <string name="quick_search_grant_calendar">Grant calendar permission</string>
     <string name="quick_search_grant_calls">Grant call log permission</string>

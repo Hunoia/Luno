@@ -131,6 +131,7 @@ import hunoia.luno.runtime.floatball.alert.toColors
 import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.runtime.floatball.inbox.BallItem
 import hunoia.luno.runtime.floatball.inbox.BallSource
+import hunoia.luno.runtime.floatball.inbox.CapsuleWindow
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
@@ -194,7 +195,7 @@ internal class BallCapsuleWindow(
     private val idleDescription: String?,
     /** 有未读时的内容描述生成器；null = 智能球未读文案。 */
     private val badgeDescription: ((Int) -> String)?,
-) {
+) : CapsuleWindow {
 
     /**
      * 胶囊自己的几何与姿态：**不读悬浮球的任何状态**（尺寸 / 位置 / 静置 / 键盘让位 / 拖动）。
@@ -313,12 +314,12 @@ internal class BallCapsuleWindow(
      * 画面是否处于「展开 / 正在展开」：服务侧记账与画面不同步时用它自检。
      * 收起圆（相位 0）不算展开。
      */
-    val isExpandingOrOpen: Boolean
+    override val isExpandingOrOpen: Boolean
         get() = view != null &&
             (transition == Transition.EXPANDING || morphPhase > 0.001f)
 
     /** 收起圆的屏幕矩形（到达动效锚点用）：窗口未挂时返回 null。 */
-    internal fun visibleRectOnScreen(): BubbleAnchor? = if (view == null) null else frozenAnchor ?: capsuleAnchor()
+    override fun visibleRectOnScreen(): BubbleAnchor? = if (view == null) null else frozenAnchor ?: capsuleAnchor()
 
     // ---- 胶囊自己的锚点 ----
 
@@ -373,7 +374,7 @@ internal class BallCapsuleWindow(
      * 胶囊自己让位，不依赖悬浮球：球关掉、只有胶囊时键盘也得把圆抬起来，
      * 否则底部输入栏上的圆会被键盘盖住一半。
      */
-    fun updateIme(imeBottomPx: Int) {
+    override fun updateIme(imeBottomPx: Int) {
         if (imeBottomPx == this.imeBottomPx) return
         this.imeBottomPx = imeBottomPx
         if (circleDragging) return
@@ -577,7 +578,7 @@ internal class BallCapsuleWindow(
      * 窗口不在屏上时只改侧别（无对象可淡入淡出），下次上屏直接落在新侧；
      * 正在拖动 / 按压 / 形变时返回 false，由服务短重试。
      */
-    fun swapSide(left: Boolean): Boolean {
+    override fun swapSide(left: Boolean): Boolean {
         val targetRight = !left
         val v = view
         if (v == null) {
@@ -680,7 +681,7 @@ internal class BallCapsuleWindow(
     // ---- 窗口生命周期 ----
 
     /** 运行期替换圆面图标（通知 / 结果 / 最新通知应用图标）。 */
-    fun setFixedIcon(icon: Any?) {
+    override fun setFixedIcon(icon: Any?) {
         if (fixedIconState === icon || fixedIconState == icon) return
         fixedIconState = icon
     }
@@ -692,7 +693,7 @@ internal class BallCapsuleWindow(
      * 只按 [landscape] 早退会把旧屏宽算出的行宽与窗口原样留在新屏上——窗口比屏还宽，
      * 贴边侧内容直接被裁掉。
      */
-    fun setOrientation(landscape: Boolean): Boolean {
+    override fun setOrientation(landscape: Boolean): Boolean {
         val width = screenWidthPx
         val height = screenHeightPx
         val orientationChanged = this.landscape != landscape
@@ -729,19 +730,19 @@ internal class BallCapsuleWindow(
     }
 
     /** 锁屏 / 息屏：整个窗口不可见也不可点，解锁恢复。 */
-    fun setHidden(hidden: Boolean) {
+    override fun setHidden(hidden: Boolean) {
         lockHidden = hidden
         applyHiddenFlags()
     }
 
     /** 面板 / 临时隐藏：软隐藏——窗口保留，只置不可见不可点。 */
-    fun setPanelHidden(hidden: Boolean) {
+    override fun setPanelHidden(hidden: Boolean) {
         panelHidden = hidden
         applyHiddenFlags()
     }
 
     /** 收起圆上的未读数：null / 不可见 = 不画。 */
-    fun setCollapsedBadge(badge: BadgeState?) {
+    override fun setCollapsedBadge(badge: BadgeState?) {
         collapsedBadgeState = badge
         updateContentDescription()
     }
@@ -848,7 +849,7 @@ internal class BallCapsuleWindow(
     /** 每行实测宽度（行宽贴内容后行不再铺满窗宽）：命中与逐行描边都要按行宽收口。 */
     private val rowWidthsPx = mutableStateMapOf<String, Int>()
 
-    /** 行手势行为集：由 slot 随设置推送（[CapsuleSlot.updateSettings]）。 */
+    /** 行手势行为集：由 slot 随设置推送（[CapsuleSlot.updateWindowSettings]）。 */
     private var rowGesturesState by mutableStateOf(CapsuleRowGestures())
 
     /**
@@ -885,13 +886,13 @@ internal class BallCapsuleWindow(
     private var scrollThumbHide: Runnable? = null
 
     /** 同屏可见行数来源：slot 按胶囊各自设置注入（通知 / 结果各读各的）。 */
-    var visibleRowsSource: (() -> Int)? = null
+    override var visibleRowsSource: (() -> Int)? = null
 
     /** 最近一次真正落进窗口高的同屏行数：行数设置变更的判据（来源是服务侧实时值）。 */
     private var appliedVisibleRows = 0
 
-    /** 推送行手势行为集（slot 在 [CapsuleSlot.updateSettings] 里随设置更新）。 */
-    fun setRowGestures(next: CapsuleRowGestures) {
+    /** 推送行手势行为集（slot 在 [CapsuleSlot.updateWindowSettings] 里随设置更新）。 */
+    override fun setRowGestures(next: CapsuleRowGestures) {
         rowGesturesState = next
     }
 
@@ -1024,36 +1025,36 @@ internal class BallCapsuleWindow(
     )
 
     /** 正文点按（通知直达 / 结果项主动作）。[String] 是点中的条目 id（路由到具体行）。 */
-    var onBodyTapped: ((String) -> Unit)? = null
+    override var onBodyTapped: ((String) -> Unit)? = null
 
     /** 收起圆被点：胶囊自己要长开（不再经过悬浮球）。 */
-    var onExpandRequested: (() -> Unit)? = null
+    override var onExpandRequested: (() -> Unit)? = null
 
     /** 收起圆被长按：按胶囊设置的长按行为处理（清空队列 / 无）。 */
-    var onCollapsedLongPress: (() -> Unit)? = null
+    override var onCollapsedLongPress: (() -> Unit)? = null
 
     /** 结果项动作行 / 主动作回调。 */
-    var onResultAction: ((String, ResultAction) -> Unit)? = null
+    override var onResultAction: ((String, ResultAction) -> Unit)? = null
 
     /** 朝屏缘侧横滑：只收起，保留队列项、不标记 dismissed。 */
-    var onCollapsed: (() -> Unit)? = null
+    override var onCollapsed: (() -> Unit)? = null
 
     /** 反向横滑：移除按下那一行并翻下一条（多条）/ 收起（末条/单条）。参数是条目 id。 */
-    var onSwipedAway: ((String) -> Unit)? = null
+    override var onSwipedAway: ((String) -> Unit)? = null
 
     /** 按住状态：暂停 / 恢复自动收起。 */
-    var onPressStateChanged: ((Boolean) -> Unit)? = null
+    override var onPressStateChanged: ((Boolean) -> Unit)? = null
 
     /** 拖动收尾落点（归一 x/y，已含贴边侧别）：服务据此分向落盘（横竖屏各一份）。 */
-    var onDragFinished: ((Float, Float) -> Unit)? = null
+    override var onDragFinished: ((Float, Float) -> Unit)? = null
 
     /** 胶囊首帧真正画出来（行宽已收敛）：服务这时才结算徽标。 */
-    var onReady: (() -> Unit)? = null
+    override var onReady: (() -> Unit)? = null
 
     /** 组合失败 / 窗口不可用：服务收起胶囊，避免「空白窗 + 徽标挂不上」。 */
-    var onUnavailable: (() -> Unit)? = null
+    override var onUnavailable: (() -> Unit)? = null
 
-    fun updateCapsuleSettings(next: FloatBallSettings) {
+    override fun updateCapsuleSettings(next: FloatBallSettings) {
         capsuleSettings = next
         if (!positionRestored) {
             positionRestored = true
@@ -1100,7 +1101,7 @@ internal class BallCapsuleWindow(
     }
 
     /** 复制成功的短暂反馈：显示「已复制」。 */
-    fun showCopied(itemId: String) {
+    override fun showCopied(itemId: String) {
         menuItemId = null
         copiedItemId = itemId
     }
@@ -1109,28 +1110,28 @@ internal class BallCapsuleWindow(
      * 播放一次到达提示动效（仅胶囊本体脉冲 / 边框流光走这条；其他效果由独立 overlay 承载）。
      * 播放中的请求合并丢弃；播完由效果自己清空 [arrivalAlert]，收起 / 摘窗时也会被清。
      */
-    fun playArrivalAlert(plan: AlertLayerPlan, colorSpec: ColorSpec) {
+    override fun playArrivalAlert(plan: AlertLayerPlan, colorSpec: ColorSpec) {
         if (arrivalAlert != null) return
         arrivalAlert = plan
         arrivalColorSpec = colorSpec
     }
 
     /** 胶囊层动效是否在播：服务侧「在播不播」判定的一部分。 */
-    fun isAlertPlaying(): Boolean = arrivalAlert != null
+    override fun isAlertPlaying(): Boolean = arrivalAlert != null
 
     /** 立即停掉在播的到达提示动效（息屏 / 服务销毁）。 */
-    fun cancelArrivalAlert() {
+    override fun cancelArrivalAlert() {
         arrivalAlert = null
         arrivalColorSpec = ColorSpec.Unset
     }
 
     /** 清除「已复制」反馈（链接复制等不自动翻页的场景）。 */
-    fun clearCopied() {
+    override fun clearCopied() {
         copiedItemId = null
     }
 
     /** 只刷新列表（不抢当前页、不重置拖动偏移）：新内容在胶囊已展开时入队用。 */
-    fun updateItems(items: List<BallItem>, index: Int) {
+    override fun updateItems(items: List<BallItem>, index: Int) {
         if (items.isEmpty()) return
         // 收件箱每次变更都传 `state.copy(items = …)` 的新列表：内容没变就别再通知快照，
         // 否则 Compose 会为一次没变化的更新整树重组（所有行都读同一批状态）。
@@ -1154,7 +1155,7 @@ internal class BallCapsuleWindow(
      * 锚点、行高、侧别全部取自胶囊**自己**（屏缘 + 纵向落点 + 行高常量），不读悬浮球的
      * 位置 / 尺寸 / 静置 / 键盘让位——两边任何一边动，另一边都不该跟着抖。
      */
-    fun showCapsule(items: List<BallItem>, index: Int): Boolean {
+    override fun showCapsule(items: List<BallItem>, index: Int): Boolean {
         if (items.isEmpty()) return false
         val resuming = transition == Transition.COLLAPSING
         val fresh = view == null
@@ -1351,7 +1352,7 @@ internal class BallCapsuleWindow(
      * [onHidden] 是「胶囊已经不在屏上」的记账回调，**保证恰好交付一次**（[deliverCollapse]）：
      * 正常收尾、中途被展开打断、hide 幂等重入都算。
      */
-    fun hideCapsule(onHidden: (() -> Unit)? = null) {
+    override fun hideCapsule(onHidden: (() -> Unit)?) {
         if (onHidden != null) collapseCallback = onHidden
         // 横滑收起的接续速度/位移只服务「这一次」收起：取一次即清（自动收起不继承）。
         val entrySpeed = collapseEntrySpeedPx
@@ -1455,7 +1456,7 @@ internal class BallCapsuleWindow(
         callback.invoke()
     }
 
-    fun detachNow() {
+    override fun detachNow() {
         Log.d(LOG_TAG, "PROBE detachNow | ${snapshot()}")
         bodyArbiter.cancel()
         transition = Transition.NONE
@@ -1546,7 +1547,7 @@ internal class BallCapsuleWindow(
      * 侧别（[sideRight]）不在这里推导 —— 它是用户拖出来的状态，从锚点反推会在
      * 贴边缓动途中把自己翻回去。
      */
-    fun updateCapsuleAnchor() {
+    override fun updateCapsuleAnchor() {
         if (!isCapsule) return
         // 现推锚点接管：冻结值只服务一次形变。
         frozenAnchor = null

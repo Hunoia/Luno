@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import hunoia.luno.ui.component.input.LunoTextSlider
-import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.component.row.selectedSegmentedShape
 import hunoia.luno.ui.theme.PageGutter
 
 /**
@@ -28,21 +26,14 @@ internal fun SettingChoiceList(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
 ) {
-    val flags = List(options.size) { it == selectedIndex }
     group(title = title) {
         options.forEachIndexed { index, label ->
-            // DSL selectableRow 只注入位置形状；单选仍要「选中段切角」（相邻同状态
-            // 连成一段），走 item 逃生口保留 selectedSegmentedShape 的选中态合并。
-            item { _ ->
-                LunoSelectableRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = label,
-                    selected = index == selectedIndex,
-                    onSelectedChange = { checked -> if (checked) onSelect(index) },
-                    singleSelect = true,
-                    shape = selectedSegmentedShape(index, options.size, flags),
-                )
-            }
+            selectableRow(
+                selected = index == selectedIndex,
+                onSelectedChange = { checked -> if (checked) onSelect(index) },
+                title = label,
+                singleSelect = true,
+            )
         }
     }
 }
@@ -54,19 +45,13 @@ internal fun SettingMultiChoiceList(
     selectedIds: Set<String>,
     onToggle: (id: String, checked: Boolean) -> Unit,
 ) {
-    val flags = options.map { it.first in selectedIds }
     group(title = title) {
-        options.forEachIndexed { index, (id, label) ->
-            // 同 SettingChoiceList：多选也走选中段切角，item 逃生口保留手算形状。
-            item { _ ->
-                LunoSelectableRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    title = label,
-                    selected = id in selectedIds,
-                    onSelectedChange = { checked -> onToggle(id, checked) },
-                    shape = selectedSegmentedShape(index, options.size, flags),
-                )
-            }
+        options.forEach { (id, label) ->
+            selectableRow(
+                selected = id in selectedIds,
+                onSelectedChange = { checked -> onToggle(id, checked) },
+                title = label,
+            )
         }
     }
 }

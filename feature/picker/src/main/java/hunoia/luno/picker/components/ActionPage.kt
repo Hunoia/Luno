@@ -103,6 +103,7 @@ import hunoia.luno.ui.component.row.LunoGroup
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.groupItemSpacing
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.row.selectedSegmentedCorners
@@ -718,18 +719,20 @@ internal fun ActionPage(
                                             LunoSectionTitle(stringResource(id = category.displayNameRes))
                                         }
                                         item(key = "lib_body_${category.name}") {
-                                            LunoGroup {
-                                                val selectionFlags = entries.map { selectedRecord.isSelected(it.toStoredAction()) }
-                                                entries.forEachIndexed { index, entry ->
+                                            group {
+                                                entries.forEach { entry ->
                                                     val action = entry.toStoredAction()
-                                                    ActionItem(
-                                                        action = action,
-                                                        actionLabel = entry.name,
-                                                        selected = selectedRecord.isSelected(action),
-                                                        subtitle = actionLibraryParamSummary(entry, context),
-                                                        onSelect = { onSelectLibraryEntry(entry) },
-                                                        shape = selectedSegmentedShape(index, entries.size, selectionFlags),
-                                                    )
+                                                    val selected = selectedRecord.isSelected(action)
+                                                    item(segmentFlag = selected) { shape ->
+                                                        ActionItem(
+                                                            action = action,
+                                                            actionLabel = entry.name,
+                                                            selected = selected,
+                                                            subtitle = actionLibraryParamSummary(entry, context),
+                                                            onSelect = { onSelectLibraryEntry(entry) },
+                                                            shape = shape,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -739,18 +742,20 @@ internal fun ActionPage(
                                         LunoSectionTitle(stringResource(hunoia.luno.actions.R.string.action_library))
                                     }
                                     item(key = "lib_body_all") {
-                                        LunoGroup {
-                                            val selectionFlags = filteredLibraryEntries.map { selectedRecord.isSelected(it.toStoredAction()) }
-                                            filteredLibraryEntries.forEachIndexed { index, entry ->
+                                        group {
+                                            filteredLibraryEntries.forEach { entry ->
                                                 val action = entry.toStoredAction()
-                                                ActionItem(
-                                                    action = action,
-                                                    actionLabel = entry.name,
-                                                    selected = selectedRecord.isSelected(action),
-                                                    subtitle = actionLibraryParamSummary(entry, context),
-                                                    onSelect = { onSelectLibraryEntry(entry) },
-                                                    shape = selectedSegmentedShape(index, filteredLibraryEntries.size, selectionFlags),
-                                                )
+                                                val selected = selectedRecord.isSelected(action)
+                                                item(segmentFlag = selected) { shape ->
+                                                    ActionItem(
+                                                        action = action,
+                                                        actionLabel = entry.name,
+                                                        selected = selected,
+                                                        subtitle = actionLibraryParamSummary(entry, context),
+                                                        onSelect = { onSelectLibraryEntry(entry) },
+                                                        shape = shape,
+                                                    )
+                                                }
                                             }
                                         }
                                     }

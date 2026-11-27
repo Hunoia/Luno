@@ -675,6 +675,8 @@ private fun OcrResultScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                 )
 
+                                // 逃生口：OCR / 无障碍结果的整段文本编辑区，自持焦点与全屏编辑语义，
+                                // 不走设置行输入（门禁基线按文件保留 raw-text-input）。
                                 ContentKind.Editor -> OutlinedTextField(
                                     value = text,
                                     onValueChange = {
@@ -713,6 +715,8 @@ private fun OcrResultScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                 } else {
+                                    // 逃生口：结果块与顶部工具条共用一套滚动 / 定位（onGloballyPositioned + 指针拦截），
+                                    // 不是页面列表（门禁基线按文件保留 direct-lazy-column）。
                                     LazyColumn(
                                         modifier = Modifier
                                             .fillMaxWidth()

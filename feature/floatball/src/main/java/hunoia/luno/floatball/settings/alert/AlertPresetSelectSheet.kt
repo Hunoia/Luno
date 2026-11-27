@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertPreset
@@ -36,7 +35,11 @@ import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.MinInteractiveSize
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.raisedSurfaceColor
 
 /**
@@ -68,12 +71,12 @@ internal fun AlertPresetSelectSheet(
         Text(
             text = stringResource(R.string.float_ball_alert_preset_picker),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier.padding(bottom = CardInnerSpacing),
         )
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(MinInteractiveSize),
             shape = CapsuleShape,
             color = raisedSurfaceColor(),
         ) {
@@ -90,9 +93,9 @@ internal fun AlertPresetSelectSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 420.dp)
+                .heightIn(max = SheetListMaxHeight)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp),
+                .padding(bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(SegmentedGap),
         ) {
             val rows = segmentedRows {

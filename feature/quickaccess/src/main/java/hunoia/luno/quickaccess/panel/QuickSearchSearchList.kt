@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.QuickSearchListStyle
 import hunoia.luno.quickaccess.query.SearchAction
@@ -33,7 +32,7 @@ internal fun QuickSearchSearchList(
     menuResult: SearchResult?,
     resultPinnedKeys: Set<String>,
     listStyle: QuickSearchListStyle = QuickSearchListStyle.Flat,
-    onQueryChange: (TextFieldValue) -> Unit,
+    onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult, String) -> Unit,
     onMenuOpen: (SearchResult) -> Unit,
     onMenuDismiss: () -> Unit,
@@ -89,7 +88,7 @@ internal fun QuickSearchSearchList(
                 text = h,
                 shape = segmentedShape(total - 1 - pos, total),
                 onClick = {
-                    onQueryChange(queryFieldValue(h))
+                    onQueryChange(backfillText(h))
                 },
                 onLongClick = { onDeleteHistory(h) },
             )
@@ -114,7 +113,7 @@ internal fun QuickSearchSearchList(
                     text = setQuery,
                     shape = shape,
                     onClick = {
-                        onQueryChange(queryFieldValue(setQuery))
+                        onQueryChange(backfillText(setQuery))
                     },
                     onLongClick = { onMenuOpen(item) },
                     pinned = setQuery in pinnedSet,

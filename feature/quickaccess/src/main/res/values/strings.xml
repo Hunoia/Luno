@@ -10,7 +10,6 @@
     <string name="quick_app_launcher_key_height">按键高度</string>
     <string name="quick_launcher_start_failed">启动面板打开失败</string>
     <string name="quick_search_app_disabled">已停用</string>
-    <string name="quick_search_clear">清空</string>
     <string name="quick_search_clipboard_locked">已锁定，解锁后显示剪贴板</string>
     <string name="quick_search_grant_calendar">授予日历权限</string>
     <string name="quick_search_grant_calls">授予通话记录权限</string>

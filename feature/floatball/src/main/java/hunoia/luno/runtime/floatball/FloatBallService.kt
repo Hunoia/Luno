@@ -71,6 +71,7 @@ import hunoia.luno.runtime.floatball.alert.AlertEffectLocalHost
 import hunoia.luno.runtime.floatball.alert.AlertEnvironment
 import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
 import hunoia.luno.runtime.floatball.alert.AlertStageWindow
+import hunoia.luno.runtime.floatball.alert.PlayOutcome
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.runtime.floatball.alert.needsCapsule
@@ -82,6 +83,10 @@ import hunoia.luno.runtime.floatball.inbox.BallInboxReducer
 import hunoia.luno.runtime.floatball.inbox.BallInboxState
 import hunoia.luno.runtime.floatball.inbox.BallItem
 import hunoia.luno.runtime.floatball.inbox.BallSource
+import hunoia.luno.runtime.floatball.inbox.CapsuleSlot
+import hunoia.luno.runtime.floatball.inbox.CapsuleSlotEnv
+import hunoia.luno.runtime.floatball.inbox.CapsuleSlotHost
+import hunoia.luno.runtime.floatball.inbox.CoroutineSlotTimers
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.builtInSceneLinkIndex
@@ -138,7 +143,9 @@ import hunoia.luno.core.LunoLog as Log
  * 规则判定与执行都在本服务里：通知监听、剪贴板轮询、情景事件是三类输入，
  * 结果按规则的显示档分流（进结果胶囊 / 直接执行）。
  */
-class FloatBallService : Service() {
+class FloatBallService :
+    Service(),
+    CapsuleSlotHost {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -382,8 +389,8 @@ class FloatBallService : Service() {
             onDropZoneReleased = { cx, cy -> onBallDroppedInCenter(cx, cy) }
             onDragFinished = { x, y -> persistMainBallPosition(x, y) }
         }
-        notificationSlot = CapsuleSlot(BallSource.NOTIFICATION).also { it.attachWindows() }
-        resultSlot = CapsuleSlot(BallSource.RESULT).also { it.attachWindows() }
+        notificationSlot = buildCapsuleSlot(BallSource.NOTIFICATION)
+        resultSlot = buildCapsuleSlot(BallSource.RESULT)
         startInForeground()
 
         broadcastObserver = BroadcastObserver(
@@ -429,6 +436,149 @@ class FloatBallService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    // ---- CapsuleSlotHost ----
+
+    override fun dp2px(dp: Float): Int = DensityProvider.dp2px(dp)
+
+    override fun string(resId: Int): String = getString(resId)
+
+    override val contextPackageName: String get() = applicationContext.packageName
+
+    override val bellIcon: Any get() = Icons.Default.Notifications
+
+    override fun loadIcon(pkg: String, sizePx: Int, onLoaded: (Any?) -> Unit): Job? {
+        val job = scope.launch(Dispatchers.IO) {
+            SearchIconCache.ensureAll(
+                this@FloatBallService,
+                listOf(SearchIconCache.Key(pkg)),
+                sizePx,
+            )
+            val bitmap = SearchIconCache.get(pkg, sizePx)
+            withContext(Dispatchers.Main.immediate) {
+                onLoaded(bitmap)
+            }
+        }
+        return job
+    }
+
+    override fun launch(block: suspend () -> Unit): Job = scope.launch { block() }
+
+    private fun persistBallPosition(source: BallSource, x: Float, y: Float) = persistContentBallPosition(source, x, y)
+
+    override fun cancelPosted(notificationKey: String): Boolean = NotificationPulseListener.cancelPosted(notificationKey)
+
+    override fun playAlertPlan(plan: AlertPlayPlan, onStarted: () -> Unit): PlayOutcome = dispatchAlertPlan(plan = plan, onStarted = onStarted)
+
+    // ---- 槽位装配 ----
+
+    /** 构造槽位窗口并接线。窗口是 Android 实体，回调只回到槽位 / 宿主。 */
+    private fun buildCapsuleSlot(source: BallSource): CapsuleSlot {
+        val isNotification = source == BallSource.NOTIFICATION
+        val window = BallCapsuleWindow(
+            context = this,
+            source = source,
+            fixedIcon = if (isNotification) Icons.Default.Notifications else Icons.Default.Lightbulb,
+            idleDescription = getString(
+                if (isNotification) {
+                    R.string.notification_ball_content_desc
+                } else {
+                    R.string.result_ball_content_desc
+                },
+            ),
+            badgeDescription = {
+                getString(
+                    if (isNotification) {
+                        R.string.notification_ball_unread
+                    } else {
+                        R.string.result_ball_unread
+                    },
+                    it,
+                )
+            },
+        )
+        val slot = CapsuleSlot(
+            source = source,
+            host = this,
+            window = window,
+            timers = CoroutineSlotTimers(scope),
+            onDragFinished = { x, y -> persistBallPosition(source, x, y) },
+            onArrivalShown = { src, wasShowing -> onCapsuleArrivalShown(src, wasShowing) },
+            onOpenNotification = { item -> openNotificationItem(item) },
+            onResultAction = { itemId, action -> onResultAction(itemId, action) },
+        )
+        slot.wire()
+        slot.applySettings(buildSlotEnv(source))
+        return slot
+    }
+
+    /** 组装槽位设置快照。设置 / 识别规则变化时在 observeSettings 里调用。 */
+    private fun buildSlotEnv(source: BallSource): CapsuleSlotEnv {
+        val backgroundSpec = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.backgroundColor
+            BallSource.RESULT -> settings.resultCapsule.backgroundColor
+        }
+        val enabled = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.enabled
+            BallSource.RESULT -> recognition.rules.any { it.enabled && it.isValid }
+        }
+        val followHand = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.followHand
+            BallSource.RESULT -> settings.resultCapsule.followHand
+        }
+        val visibleRows = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.visibleRows
+            BallSource.RESULT -> settings.resultCapsule.visibleRows
+        }
+        val autoHideMs = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.autoHideMs
+            BallSource.RESULT -> settings.resultCapsule.autoHideMs
+        }
+        val rowHeight = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.capsuleRowHeightDp
+            BallSource.RESULT -> settings.resultCapsule.capsuleRowHeightDp
+        }
+        val ballLongPress = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.ballLongPressBehavior
+            BallSource.RESULT -> settings.resultCapsule.ballLongPressBehavior
+        }
+        val rowLongPress = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.rowLongPressBehavior
+            BallSource.RESULT -> settings.resultCapsule.rowLongPressBehavior
+        }
+        val rowSwipeAway = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.rowSwipeAwayBehavior
+            BallSource.RESULT -> settings.resultCapsule.rowSwipeAwayBehavior
+        }
+        val rowSwipeToward = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.rowSwipeTowardBehavior
+            BallSource.RESULT -> settings.resultCapsule.rowSwipeTowardBehavior
+        }
+        val dismissSuppressMs = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.dismissSuppressMs
+            BallSource.RESULT -> 0L
+        }
+        val dismissSuppressEnabled = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.dismissSuppressEnabled
+            BallSource.RESULT -> false
+        }
+        return CapsuleSlotEnv(
+            source = source,
+            enabled = enabled,
+            followHandEnabled = followHand,
+            autoHideMs = autoHideMs,
+            visibleRows = visibleRows,
+            windowSettings = settings.withColorSpec(backgroundSpec),
+            rowLongPress = rowLongPress,
+            rowSwipeAway = rowSwipeAway,
+            rowSwipeToward = rowSwipeToward,
+            ballLongPressBehavior = ballLongPress,
+            capsuleRowHeightDp = rowHeight,
+            sizeDp = settings.sizeDp,
+            dismissSuppressMs = dismissSuppressMs,
+            dismissSuppressEnabled = dismissSuppressEnabled,
+        )
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // 进入 onStartCommand 即 intent 已送达；此后才允许自停判定（observeSettings 首帧
@@ -608,8 +758,8 @@ class FloatBallService : Service() {
                     recognizer = Recognizer.compile(recognition)
                     gestureEnabledSnapshot = config.gestureEnabled
                     ballWindow.updateSettings(newSettings)
-                    notificationSlot.updateSettings()
-                    resultSlot.updateSettings()
+                    notificationSlot.applySettings(buildSlotEnv(BallSource.NOTIFICATION))
+                    resultSlot.applySettings(buildSlotEnv(BallSource.RESULT))
                     applyInboxSettings()
                     applyNotificationSourceEnabled()
                     applyResultSourceEnabled()
@@ -696,7 +846,7 @@ class FloatBallService : Service() {
     }
 
     /** 统一的窗口挂/摘入口。 */
-    private fun refreshWindows() {
+    override fun refreshWindows() {
         if (refreshingWindows) return
         refreshingWindows = true
         try {
@@ -813,8 +963,9 @@ class FloatBallService : Service() {
      * - 已有动效在播 → 不播（不排队、不打断）；
      * - 熄屏 / 锁屏 / 勿扰由 [shouldPlay] 判定——一次性读数，不轮询、不新增监听。
      */
-    private fun onCapsuleArrivalShown(slot: CapsuleSlot, wasShowing: Boolean) {
-        if (slot.source != BallSource.NOTIFICATION) return
+    private fun onCapsuleArrivalShown(source: BallSource, wasShowing: Boolean) {
+        if (source != BallSource.NOTIFICATION) return
+        val slot = notificationSlot
         if (!slot.showing) return
         val alert = settings.notificationCapsule.alert
         if (wasShowing && !alert.playOnEveryNotification) return
@@ -844,7 +995,7 @@ class FloatBallService : Service() {
             )
         }
         val plan = buildAlertPlan(pkg, content)
-        when (playAlertPlan(plan)) {
+        when (dispatchAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
 
             PlayOutcome.Busy ->
@@ -882,7 +1033,7 @@ class FloatBallService : Service() {
             tierFor = { kind -> profile.speedOf(kind.toMotionFamily()).factor },
             seed = Random.nextInt(),
         ).toPlayPlan()
-        when (playAlertPlan(plan)) {
+        when (dispatchAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
 
             PlayOutcome.Busy, PlayOutcome.Empty, PlayOutcome.Failed ->
@@ -959,7 +1110,7 @@ class FloatBallService : Service() {
             "lock moment start preset=$presetId layers=${plan.stageLayers.size} " +
                 "duration=${plan.durationMillis} closing=${plan.closing}",
         )
-        val outcome = playAlertPlan(
+        val outcome = dispatchAlertPlan(
             plan = plan,
             anchorProvider = {
                 AlertAnchor(
@@ -993,7 +1144,7 @@ class FloatBallService : Service() {
             tierFor = { kind -> profile.speedOf(kind.toMotionFamily()).factor },
             seed = Random.nextInt(),
         ).toPlayPlan()
-        playAlertPlan(plan = plan, anchorProvider = { holder.anchor })
+        dispatchAlertPlan(plan = plan, anchorProvider = { holder.anchor })
     }
 
     private fun moveTouchMoment(x: Float, y: Float) {
@@ -1044,9 +1195,6 @@ class FloatBallService : Service() {
         )
     }
 
-    /** 一次播放的落点：调用方据此决定失败提示 / 返回 handle。 */
-    private enum class PlayOutcome { Played, Queued, Busy, Empty, Failed }
-
     /**
      * 唯一的播放入口：预设自带的冲突策略在这里执行，调用方只管给出计划。
      *
@@ -1056,7 +1204,7 @@ class FloatBallService : Service() {
      *
      * [onStarted] 在真正起播时（含从队列起播）调用一次，试播的演示胶囊清理靠它跟着排队。
      */
-    private fun playAlertPlan(
+    private fun dispatchAlertPlan(
         plan: AlertPlayPlan,
         effectId: String? = null,
         onStarted: () -> Unit = {},
@@ -1180,7 +1328,7 @@ class FloatBallService : Service() {
             Log.i(TAG, "effect empty id=${request.id}")
             return null
         }
-        when (playAlertPlan(plan, effectId = request.id)) {
+        when (dispatchAlertPlan(plan, effectId = request.id)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
 
             PlayOutcome.Busy -> {
@@ -1270,7 +1418,7 @@ class FloatBallService : Service() {
                 }
                 return
             }
-            when (playAlertPlan(plan)) {
+            when (dispatchAlertPlan(plan)) {
                 PlayOutcome.Played, PlayOutcome.Queued -> Unit
 
                 PlayOutcome.Busy ->
@@ -1282,7 +1430,7 @@ class FloatBallService : Service() {
             return
         }
         // 只有舞台层：胶囊没开 / 没挂窗时也能试播。
-        when (playAlertPlan(plan)) {
+        when (dispatchAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
 
             PlayOutcome.Busy ->
@@ -1344,18 +1492,20 @@ class FloatBallService : Service() {
         }
     }
 
-    /** [key] 是否是我们自己藏起的；命中则摘记并返回 true（调用方跳过收件箱移除）。 */
-    private fun forgetCapsuleHidden(key: String): Boolean = capsuleHiddenKeys.remove(key) == true
+    /** [notificationKey] 是否是我们自己藏起的；命中则摘记并返回 true（调用方跳过收件箱移除）。 */
+    override fun forgetCapsuleHidden(notificationKey: String): Boolean = capsuleHiddenKeys.remove(notificationKey) == true
 
     /**
      * 瞬态浮层共用门控：悬浮窗权限 / 总闸 / 非锁屏 / 非面板占用。
      */
-    private fun transientOverlayAllowed(): Boolean = canDrawOverlays() &&
+    override fun transientOverlayAllowed(): Boolean = canDrawOverlays() &&
         gestureEnabledSnapshot &&
         !isScreenLocked() &&
         !visibility.isPanelHidden
 
-    private fun sceneAllows(targetId: String): Boolean = shouldShowSurface(
+    override fun isSoftHidden(): Boolean = softHidden
+
+    override fun sceneAllows(targetId: String): Boolean = shouldShowSurface(
         targetId = targetId,
         visibility = visibilitySettings,
         runtimeState = RuntimeStateHub.current(),
@@ -1972,7 +2122,7 @@ class FloatBallService : Service() {
         return imeBottom
     }
 
-    private fun ensureImeObserver() {
+    override fun ensureImeObserver() {
         if (imePushConfirmed) return
         if (imeJob?.isActive == true) return
         if (!imeWatchNeeded()) return
@@ -2111,7 +2261,8 @@ class FloatBallService : Service() {
                     .withPosition(landscape, base) { updated },
             )
         }
-        contentSlots().firstOrNull { it.source == source }?.updateSettings()
+        contentSlots().firstOrNull { it.source == source }
+            ?.applySettings(buildSlotEnv(source))
         scope.launch {
             runCatching {
                 hunoia.luno.domain.floatball.FloatBallSettingsCenter.updateActionSettings { current ->
@@ -2163,7 +2314,7 @@ class FloatBallService : Service() {
         ensureClipboardPoller()
     }
 
-    private fun isScreenLocked(): Boolean {
+    override fun isScreenLocked(): Boolean {
         val poweredOff = powerManager?.isInteractive == false
         val locked = runCatching { keyguardManager?.isKeyguardLocked == true }.getOrDefault(false)
         return poweredOff || locked
@@ -2567,768 +2718,6 @@ class FloatBallService : Service() {
 
     // ---- 单个内容球 + 胶囊 ----
 
-    private inner class CapsuleSlot(val source: BallSource) {
-
-        lateinit var window: BallCapsuleWindow
-
-        var state = BallInboxState()
-        var config = BallInboxConfig()
-        var showing = false
-        var visible = false
-        var bubblePressed = false
-        var timerJob: Job? = null
-        var ttlJob: Job? = null
-
-        /** 跟手换边的短重试（形变 / 拖动期间被拒时用）。 */
-        var followHandJob: Job? = null
-
-        /** 通知的 300ms settle 任务（规则结果不走 settle）。 */
-        val settleJobs = LinkedHashMap<String, Job>()
-
-        /** 通知滑掉后的同 key 重弹抑制（仅通知）：窗口与开关都来自用户设置。 */
-        val notificationSuppression = DismissSuppression(
-            nowMs = SystemClock::uptimeMillis,
-            windowMs = {
-                settings.notificationCapsule.dismissSuppressMs.coerceIn(
-                    FloatBallDefaults.CapsuleDismissSuppressMsMin,
-                    FloatBallDefaults.CapsuleDismissSuppressMsMax,
-                )
-            },
-            enabled = { settings.notificationCapsule.dismissSuppressEnabled },
-        )
-
-        /** 结果项滑掉后的同源重弹抑制（仅结果项）：固定窗口。 */
-        val resultSuppression = DismissSuppression(
-            nowMs = SystemClock::elapsedRealtime,
-            windowMs = { ResultDismissSuppressMs },
-        )
-
-        var pendingSensitivePop = false
-
-        /** 跟手换边：球未显示/胶囊展开时的待处理侧别与重试任务。 */
-        var pendingFollowHandSide: Boolean? = null
-        var followHandRetryJob: Job? = null
-
-        /** 通知球当前显示的应用图标包名；null = 铃铛。 */
-        var notificationIconPackage: String? = null
-        var notificationIconSizePx = 0
-        var notificationIconJob: Job? = null
-
-        /** 有胶囊档结果且没被显隐场景藏起来时就该在；没有开关——结果胶囊是规则结果的呈现面。 */
-        val enabled: Boolean
-            get() = when (source) {
-                BallSource.NOTIFICATION -> settings.notificationCapsule.enabled
-                BallSource.RESULT -> recognition.rules.any { it.enabled && it.isValid }
-            }
-
-        val followHandEnabled: Boolean
-            get() = when (source) {
-                BallSource.NOTIFICATION -> settings.notificationCapsule.followHand
-                BallSource.RESULT -> settings.resultCapsule.followHand
-            }
-
-        val visibilityTarget: String
-            get() = when (source) {
-                BallSource.NOTIFICATION -> VisibilityTargets.NOTIFICATION_CAPSULE
-                BallSource.RESULT -> VisibilityTargets.RESULT_CAPSULE
-            }
-
-        val allowed: Boolean
-            get() = enabled &&
-                transientOverlayAllowed() &&
-                !softHidden &&
-                sceneAllows(visibilityTarget)
-
-        fun attachWindows() {
-            val isNotification = source == BallSource.NOTIFICATION
-            window = BallCapsuleWindow(
-                context = this@FloatBallService,
-                source = source,
-                fixedIcon = if (isNotification) Icons.Default.Notifications else Icons.Default.Lightbulb,
-                idleDescription = getString(
-                    if (isNotification) {
-                        R.string.notification_ball_content_desc
-                    } else {
-                        R.string.result_ball_content_desc
-                    },
-                ),
-                badgeDescription = {
-                    getString(
-                        if (isNotification) {
-                            R.string.notification_ball_unread
-                        } else {
-                            R.string.result_ball_unread
-                        },
-                        it,
-                    )
-                },
-            ).apply {
-                // 两颗胶囊同构：多行栈；行数与手势行为按各自设置注入（见 updateSettings）。
-                visibleRowsSource = {
-                    when (source) {
-                        BallSource.NOTIFICATION -> settings.notificationCapsule.visibleRows
-                        BallSource.RESULT -> settings.resultCapsule.visibleRows
-                    }
-                }
-                onBodyTapped = { id -> onCapsuleTapped(id) }
-                // 收起圆点按 = 长开。**不读 showing**：服务侧记账一旦与画面不同步，
-                // 这个门禁就把圆钉死在收起态（“点了不展开”）。showCurrent 本身幂等。
-                onExpandRequested = { showCurrent() }
-                onCollapsedLongPress = { onBallLongPressed() }
-                onResultAction = { id, action -> onResultAction(id, action) }
-                onCollapsed = {
-                    hideCapsule()
-                    refreshBadge()
-                }
-                onSwipedAway = { id -> onSwipedAway(id) }
-                onDragFinished = { x, y -> persistContentBallPosition(source, x, y) }
-                onPressStateChanged = { pressed ->
-                    bubblePressed = pressed
-                    if (pressed) {
-                        timerJob?.cancel()
-                        timerJob = null
-                    } else if (showing) {
-                        scheduleAutoHide()
-                    }
-                }
-                onReady = {
-                    if (showing) refreshBadge()
-                }
-                onUnavailable = {
-                    if (showing) {
-                        Log.w(TAG, "capsule compose unavailable, collapsing to ball")
-                        hideCapsule()
-                    }
-                }
-            }
-            updateSettings()
-        }
-
-        /** 合成内容球设置：固定图标、无单击动作；跟手 / 图标 / 静置按各自配置。 */
-        fun updateSettings() {
-            val base = settings
-            val backgroundSpec = when (source) {
-                BallSource.NOTIFICATION -> base.notificationCapsule.backgroundColor
-                BallSource.RESULT -> base.resultCapsule.backgroundColor
-            }
-            // 胶囊只吃**自己**的设置（行色 / 行数 / 手势）：尺寸、落点、静置、键盘让位
-            // 都是它自己的几何常量，与悬浮球的设置无关。
-            window.updateCapsuleSettings(base.withColorSpec(backgroundSpec))
-            // 行手势：读归一化后的行为（非法组合已在设置层收口为出厂默认）。
-            window.setRowGestures(
-                CapsuleRowGestures(
-                    longPress = when (source) {
-                        BallSource.NOTIFICATION -> base.notificationCapsule.rowLongPressBehavior
-                        BallSource.RESULT -> base.resultCapsule.rowLongPressBehavior
-                    },
-                    swipeAway = when (source) {
-                        BallSource.NOTIFICATION -> base.notificationCapsule.rowSwipeAwayBehavior
-                        BallSource.RESULT -> base.resultCapsule.rowSwipeAwayBehavior
-                    },
-                    swipeToward = when (source) {
-                        BallSource.NOTIFICATION -> base.notificationCapsule.rowSwipeTowardBehavior
-                        BallSource.RESULT -> base.resultCapsule.rowSwipeTowardBehavior
-                    },
-                ),
-            )
-            val rowHeight = DensityProvider.dp2px(
-                when (source) {
-                    BallSource.NOTIFICATION -> base.notificationCapsule.capsuleRowHeightDp
-                    BallSource.RESULT -> base.resultCapsule.capsuleRowHeightDp
-                }.toFloat(),
-            )
-            if (source == BallSource.NOTIFICATION && rowHeight != notificationIconSizePx) {
-                notificationIconSizePx = rowHeight
-                refreshNotificationIcon(force = true)
-            }
-        }
-
-        fun applyConfig(next: BallInboxConfig) {
-            if (next == config) return
-            config = next
-            val trimmed = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.Trim,
-                SystemClock.elapsedRealtime(),
-                config,
-            )
-            if (trimmed.changed) state = trimmed.state
-            scheduleTtl()
-            refreshBadge()
-        }
-
-        /** 通知球图标跟队列最新一条走；[force] 用于球大小变化后按新尺寸重取。 */
-        fun refreshNotificationIcon(force: Boolean = false) {
-            if (source != BallSource.NOTIFICATION) return
-            val pkg = (state.items.firstOrNull() as? NotificationItem)?.packageName
-            if (!force && pkg == notificationIconPackage && notificationIconJob?.isActive != true) {
-                return
-            }
-            notificationIconPackage = pkg
-            notificationIconJob?.cancel()
-            notificationIconJob = null
-            if (pkg == null) {
-                window.setFixedIcon(Icons.Default.Notifications)
-                return
-            }
-            val sizePx = notificationIconSizePx.takeIf { it > 0 }
-                ?: DensityProvider.dp2px(settings.sizeDp)
-            notificationIconJob = scope.launch(Dispatchers.IO) {
-                SearchIconCache.ensureAll(
-                    this@FloatBallService,
-                    listOf(SearchIconCache.Key(pkg)),
-                    sizePx,
-                )
-                val bitmap = SearchIconCache.get(pkg, sizePx)
-                withContext(Dispatchers.Main.immediate) {
-                    if (notificationIconPackage == pkg) {
-                        window.setFixedIcon(bitmap ?: Icons.Default.Notifications)
-                    }
-                }
-            }
-        }
-
-        // ---- 跟手换边（每个内容球独立） ----
-        // 与主球的跟手换位同构，但门禁是胶囊自己的：
-        // - 关闭跟手 / 不在屏上 → 不搬；
-        // - 正在拖动 / 按压 / 形变中 → 拒绝，由调用方下一次再试（[BallCapsuleWindow.swapSide]）；
-        // - 已经在那一侧 → 直接算成功。
-
-        /** 请求把收起圆换到 [leftSide] 侧。返回是否接收（跟手关闭 = false）。 */
-        fun requestFollowHandSwap(leftSide: Boolean): Boolean {
-            if (!followHandEnabled) return false
-            // 形变 / 拖动 / 按压期间换边会把基准搬离屏缘：短重试几次，不把请求吞掉。
-            followHandJob?.cancel()
-            followHandJob = scope.launch {
-                repeat(FOLLOW_HAND_RETRY_MAX) {
-                    if (window.swapSide(leftSide)) return@launch
-                    delay(FOLLOW_HAND_RETRY_MS)
-                }
-            }
-            return true
-        }
-
-        /**
-         * 批量入队：按传入顺序倒序逐个 reduce，保证第 1 条在最上面。
-         * 只在最后 show 一次，避免中间项闪一下。
-         */
-        fun enqueueAll(items: List<BallItem>, makeCurrent: Boolean) {
-            if (items.isEmpty()) return
-            val wasShowing = showing
-            for (index in items.indices.reversed()) {
-                enqueue(items[index], makeCurrent = makeCurrent && index == 0, show = false)
-            }
-            showIfNeeded()
-            onCapsuleArrivalShown(this, wasShowing)
-        }
-
-        /**
-         * 试播胶囊层效果（设置页入口）：胶囊未显时插入一条带标记的演示通知拉起——
-         * 走真实展示管线（含展开动画与自动收起），播完移除演示行，不写用户真实队列的
-         * 语义（不走系统侧通知、不动抑制表）。重复试播按 key 去重合并，不堆叠演示行。
-         */
-        fun previewCapsuleAlert(plan: AlertPlayPlan): Boolean {
-            val demo = NotificationItem(
-                notificationKey = PreviewNotificationKey,
-                packageName = packageName,
-                title = getString(R.string.float_ball_capsule_alert_preview_title),
-                text = getString(R.string.float_ball_capsule_alert_preview_text),
-                receivedAtElapsedMs = SystemClock.elapsedRealtime(),
-            )
-            enqueue(demo, makeCurrent = true, show = false)
-            showIfNeeded()
-            val outcome = this@FloatBallService.playAlertPlan(
-                plan = plan,
-                onStarted = {
-                    // 播完（含一帧收尾余量）移除演示行；队列因此为空则随 removeById 收起。
-                    // 计时挂在真正起播时：排队期间演示行不能被提前摘掉。
-                    scope.launch {
-                        delay(plan.durationMillis.toLong() + PreviewCleanupSlackMs)
-                        removeById(demo.id)
-                    }
-                },
-            )
-            val accepted = outcome == PlayOutcome.Played || outcome == PlayOutcome.Queued
-            if (!accepted) removeById(demo.id)
-            return accepted
-        }
-
-        /** 当前收件箱里是否已经有这一屏的情景结果项、是否已有内置链接项、已用掉哪些规则链接：
-         *  见 BallItem.kt 的 hasSceneItems / hasBuiltInSceneLink / usedSceneRuleUrls。 */
-
-        /**
-         * 原位替换这一屏的内置链接项（链接补充专用）。
-         *
-         * 不动其余项、不动队列顺序；被替换的正好是当前项时，`currentId` 跟着换成新的 id。
-         * 返回 false = 这一屏没有链接项，交给完整路径处理。
-         */
-        fun replaceSceneLink(scanKey: String, item: ResultItem): Boolean {
-            val index = builtInSceneLinkIndex(state.items, scanKey)
-            if (index < 0) return false
-            val old = state.items[index] as ResultItem
-            val replacement = item.copy(pinned = old.pinned)
-            val items = state.items.toMutableList().also { it[index] = replacement }
-            state = state.copy(
-                items = items,
-                currentId = if (state.currentId == old.id) replacement.id else state.currentId,
-            )
-            if (showing) window.updateItems(state.items, state.currentIndex)
-            return true
-        }
-
-        /**
-         * 情景识别的整批替换：先丢掉别的界面留下的情景项，再入队这一屏的。
-         *
-         * [scanKey] 是本次扫描的界面指纹 —— 同屏重复推送时自己的项被保留（合并到队首），
-         * 不会闪一下；[scanKey] 为 null = 该功能刚关闭，清空全部情景项。
-         * 剪贴板 / 通知来源的项不受影响。
-         */
-        fun replaceScene(scanKey: String?, items: List<BallItem>, makeCurrent: Boolean) {
-            val dropped = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.DropScene(scanKey),
-                SystemClock.elapsedRealtime(),
-                config,
-            )
-            state = dropped.state
-            if (items.isNotEmpty()) {
-                enqueueAll(items, makeCurrent = makeCurrent)
-            } else {
-                when {
-                    state.items.isEmpty() -> {
-                        hideCapsule()
-                        refreshWindows()
-                    }
-
-                    showing -> showCurrent()
-
-                    else -> refreshBadge()
-                }
-                scheduleTtl()
-            }
-        }
-
-        fun enqueue(
-            item: BallItem,
-            makeCurrent: Boolean,
-            show: Boolean = true,
-        ): BallInboxChange {
-            val now = SystemClock.elapsedRealtime()
-            val change = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.Add(item, makeCurrent),
-                now,
-                config,
-            )
-            state = change.state
-            if (change.duplicate) {
-                refreshBadge()
-                scheduleTtl()
-                if (showing && state.currentId == item.id && !bubblePressed) scheduleAutoHide()
-                if (showing) window.updateItems(state.items, state.currentIndex)
-                return change
-            }
-            if (change.added == null) {
-                refreshBadge()
-                scheduleTtl()
-                return change
-            }
-            // 规则捕获的值（非链接）锁屏时不自动弹，解锁后补播。
-            if (item is ResultItem && item.fromCapture && isScreenLocked()) {
-                pendingSensitivePop = true
-            }
-            if (!allowed) {
-                if (showing) window.updateItems(state.items, state.currentIndex)
-                refreshBadge()
-                scheduleTtl()
-                return change
-            }
-            if (show) {
-                val wasShowing = showing
-                showIfNeeded()
-                onCapsuleArrivalShown(this, wasShowing)
-            }
-            return change
-        }
-
-        /** 有内容且允许展示时，保证胶囊处于展示态。 */
-        private fun showIfNeeded() {
-            if (state.current == null || !allowed) return
-            showCurrent()
-        }
-
-        fun showCurrent() {
-            val item = state.current
-            Log.d(
-                TAG,
-                "PROBE slot=$source showCurrent item=${item?.id} visible=$visible showing=$showing",
-            )
-            if (item == null || !allowed) {
-                hideCapsule()
-                refreshBadge()
-                return
-            }
-            detachAfterCollapse = false
-            if (!window.showCapsule(
-                    items = state.items,
-                    index = state.currentIndex.coerceAtLeast(0),
-                )
-            ) {
-                showing = false
-                refreshBadge()
-                return
-            }
-            showing = true
-            visible = true
-            // 有浮层上屏了：键盘让位观察器可能因为“屏幕上什么都没有”一直没启动（只开胶囊、关球）。
-            ensureImeObserver()
-            // 自检：服务侧记了 showing，画面却没在展开（停在收起圆）= “点了不展开”的前兆。
-            if (!window.isExpandingOrOpen) {
-                Log.w(TAG, "PROBE slot=$source show did not expand item=${item.id}")
-            }
-            refreshBadge()
-            scheduleAutoHide()
-            scheduleTtl()
-        }
-
-        /** 收起后的摘窗意图：功能关闭 / 场景不允许时才置位，由收起完成回调整体执行。 */
-        var detachAfterCollapse = false
-
-        /**
-         * 把窗口 / 胶囊对齐到「现在该是什么样」。
-         *
-         * 三层判断顺序固定：窗口该不该在（开关 / 权限 / 场景）→ 是不是软隐藏（面板）→
-         * 是不是该展开（有内容）。内容清空只切回球态，窗口留着承载徽标。
-         */
-        fun reconcile(globalHidden: Boolean) {
-            val allowed = gestureEnabledSnapshot &&
-                canDrawOverlays() &&
-                enabled &&
-                sceneAllows(visibilityTarget)
-            if (!allowed) {
-                // 窗口不该在：先收起，形变播完再摘窗（立即 detach 会把收起动画掐掉）。
-                detachAfterCollapse = true
-                hideCapsule()
-                return
-            }
-            detachAfterCollapse = false
-            if (globalHidden) {
-                // 面板 / 界面级隐藏：收起胶囊 + 软隐藏，关面板原地恢复。
-                hideCapsule()
-                window.setPanelHidden(true)
-                return
-            }
-            window.setPanelHidden(false)
-            if (!visible) {
-                // 没有窗口：有内容就让 showCapsule 建窗并展开，没内容就什么都不做。
-                if (state.items.isNotEmpty()) showCurrent()
-                return
-            }
-            // 内容空了：**没有球可留**。先播收起形变，形变播完再摘窗——常显一颗铃铛球
-            // 是上一版读错了「自动收起只是切回球态」（那句话说的是队列还有内容、被自动收起）。
-            if (state.items.isEmpty()) {
-                detachAfterCollapse = true
-                hideCapsule()
-            } else {
-                refreshBadge()
-            }
-        }
-
-        /** 收起收尾重入闩：prune() 在队列清空时会再调 hideCapsule()，没有它就会自递归。 */
-        private var settlingCollapse = false
-
-        fun hideCapsule() {
-            timerJob?.cancel()
-            timerJob = null
-            Log.d(TAG, "PROBE slot=$source hideCapsule showing=$showing visible=$visible")
-            if (!showing) {
-                // 已是球态：窗口.hideCapsule 无事可做，直接结账（摘窗意图也在这里兑现）。
-                onCapsuleCollapsed()
-                return
-            }
-            showing = false
-            window.hideCapsule { onCapsuleCollapsed() }
-        }
-
-        /**
-         * 收起收尾（形变播完 / 本就不在胶囊态）：把胶囊态的守卫一次结清。
-         *
-         * 这里以前是回调里的五条语句：漏一条就停在「半个球态」——球不能拖、不贴边、
-         * 徽标不回来，点一下（重新走一遍 push）才好。所以只留这一个出口，并且
-         * **不再从这里调 refreshWindows**：它会反过来再调 reconcile/hideCapsule，无限递归。
-         */
-        private fun onCapsuleCollapsed() {
-            if (settlingCollapse) return
-            settlingCollapse = true
-            try {
-                // 胶囊收起后清掉已过期项：验证码过期即失，不留在圆面角标里。
-                prune()
-                refreshBadge()
-                if (detachAfterCollapse) {
-                    detachAfterCollapse = false
-                    detachWindows()
-                    return
-                }
-            } finally {
-                settlingCollapse = false
-            }
-        }
-
-        /**
-         * 徽标：**始终下发**，由窗口自己决定看不看得到。
-         *
-         * 以前按 `showing` 屏蔽，一旦服务侧与画面不同步（服务以为展开、实际停在收起圆），
-         * 圆就既不能展开也看不到未读数。现在收起圆只在相位 0 可见，展开态它自己就隐了。
-         */
-        fun refreshBadge() {
-            window.setCollapsedBadge(state.badge.takeIf { it.visible })
-            // 通知球球面跟队列最新一条：所有队列变更最终都会走到这里。
-            refreshNotificationIcon()
-        }
-
-        fun scheduleAutoHide() {
-            val delayMs = when (source) {
-                BallSource.NOTIFICATION -> settings.notificationCapsule.autoHideMs
-                BallSource.RESULT -> settings.resultCapsule.autoHideMs
-            }
-            timerJob?.cancel()
-            timerJob = scope.launch {
-                delay(
-                    delayMs.coerceIn(
-                        FloatBallDefaults.CapsuleAutoHideMsMin,
-                        FloatBallDefaults.CapsuleAutoHideMsMax,
-                    ),
-                )
-                hideCapsule()
-            }
-        }
-
-        fun scheduleTtl() {
-            ttlJob?.cancel()
-            ttlJob = null
-            val keepId = if (showing) state.currentId else null
-            val next = state.nextExpiryAt(SystemClock.elapsedRealtime(), config, keepId) ?: return
-            ttlJob = scope.launch {
-                delay((next - SystemClock.elapsedRealtime()).coerceAtLeast(0))
-                prune()
-            }
-        }
-
-        private fun prune() {
-            val keepId = if (showing) state.currentId else null
-            val change = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.Prune(keepId),
-                SystemClock.elapsedRealtime(),
-                config,
-            )
-            state = change.state
-            if (change.isEmpty) {
-                hideCapsule()
-                refreshWindows()
-                return
-            }
-            if (change.currentChanged && showing) {
-                showCurrent()
-            } else {
-                refreshBadge()
-            }
-            scheduleTtl()
-        }
-
-        fun clear() {
-            if (state.items.isEmpty()) return
-            state = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.ClearSource(source),
-                SystemClock.elapsedRealtime(),
-                config,
-            ).state
-            hideCapsule()
-            refreshBadge()
-            refreshWindows()
-        }
-
-        fun removeItem(id: String) {
-            val change = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.Remove(id),
-                SystemClock.elapsedRealtime(),
-                config,
-            )
-            state = change.state
-            refreshBadge()
-            if (state.items.isEmpty()) refreshWindows()
-            scheduleTtl()
-        }
-
-        fun removeById(id: String) {
-            if (state.items.none { it.id == id }) return
-            removeItem(id)
-            when {
-                state.items.isEmpty() -> hideCapsule()
-
-                // 通知是滚动栈：系统侧移除一条时保留滚动位置，别把正在看的列表拉回顶部。
-                showing && source == BallSource.NOTIFICATION ->
-                    window.updateItems(state.items, state.currentIndex)
-
-                showing -> showCurrent()
-            }
-        }
-
-        /**
-         * 移除一行（长按忽略 / 滑掉 / 动作执行成功）：多行栈删行不收起、不跳回顶部，
-         * 保留其余行的阅读位置；删到空则收起并刷新可见性。
-         */
-        fun removeRow(id: String) {
-            val change = BallInboxReducer.reduce(
-                state,
-                BallInboxAction.Remove(id),
-                SystemClock.elapsedRealtime(),
-                config,
-            )
-            state = change.state
-            if (showing && state.items.isNotEmpty()) {
-                window.updateItems(state.items, state.currentIndex)
-            }
-            when {
-                state.items.isEmpty() -> {
-                    hideCapsule()
-                    refreshWindows()
-                }
-
-                else -> refreshBadge()
-            }
-            scheduleTtl()
-        }
-
-        fun onCapsuleTapped(id: String) {
-            val item = state.items.firstOrNull { it.id == id } ?: state.current ?: return
-            when (item) {
-                is NotificationItem -> openNotificationItem(item)
-                is ResultItem -> onResultAction(item.id, item.primaryAction())
-            }
-        }
-
-        /**
-         * 收起圆长按（可配，默认无行为）：清空队列后圆随可见性刷新自然消失。
-         * 触觉反馈由 [BallCapsuleWindow] 的长按接线统一给出（与主球同档）。
-         */
-        fun onBallLongPressed() {
-            val behavior = when (source) {
-                BallSource.NOTIFICATION -> settings.notificationCapsule.ballLongPressBehavior
-                BallSource.RESULT -> settings.resultCapsule.ballLongPressBehavior
-            }
-            if (behavior == CapsuleGestureBehavior.CLEAR_QUEUE) clear()
-        }
-
-        fun onSwipedAway(id: String) {
-            // 堆叠模式下横滑的是「按下那一行」，不是队列当前项。
-            val item = state.items.firstOrNull { it.id == id } ?: state.current ?: return
-            if (item.pinned) {
-                hideCapsule()
-                refreshBadge()
-                return
-            }
-            when (item) {
-                is NotificationItem -> {
-                    // 已「只显示胶囊」藏起的通知，滑掉时 key 早已离集合；再摘一次防竞态。
-                    forgetCapsuleHidden(item.notificationKey)
-                    if (!NotificationPulseListener.cancelPosted(item.notificationKey)) {
-                        Log.w(TAG, "capsule cancel failed pkg=${item.packageName}")
-                        return
-                    }
-                    notificationSuppression.markDismissed(item.notificationKey)
-                }
-
-                is ResultItem -> resultSuppression.markDismissed(item.sourceKey)
-            }
-            removeRow(item.id)
-        }
-
-        fun onCopied(item: ResultItem) {
-            if (state.items.none { it.id == item.id }) return
-            window.showCopied(item.id)
-            scope.launch {
-                delay(COPIED_FEEDBACK_MS)
-                if (item.fromCapture) {
-                    if (state.currentId == item.id) {
-                        removeRow(item.id)
-                    } else if (state.items.any { it.id == item.id }) {
-                        window.clearCopied()
-                    }
-                } else if (state.items.any { it.id == item.id }) {
-                    window.clearCopied()
-                }
-            }
-        }
-
-        fun applyTarget(itemId: String, packageName: String?, label: String?) {
-            val index = state.items.indexOfFirst { it.id == itemId }
-            if (index < 0) return
-            val item = state.items[index] as? ResultItem ?: return
-            if (item.targetPackage == packageName && item.targetLabel == label) return
-            val updated = item.copy(targetPackage = packageName, targetLabel = label)
-            val items = state.items.toMutableList().also { it[index] = updated }
-            state = state.copy(items = items)
-            if (showing && state.currentId == itemId) {
-                window.updateItems(state.items, state.currentIndex)
-            }
-        }
-
-        /** 锁屏期间是否还有未过期的捕获值项：解锁后据此补播。 */
-        fun hasUnexpiredSensitive(): Boolean {
-            val now = SystemClock.elapsedRealtime()
-            return state.items.any { item ->
-                item is ResultItem && item.fromCapture &&
-                    (now - item.receivedAtElapsedMs) in 0 until item.effectiveTtlMs(config)
-            }
-        }
-
-        fun consumePendingSensitivePop(): Boolean {
-            if (!pendingSensitivePop) return false
-            pendingSensitivePop = false
-            val now = SystemClock.elapsedRealtime()
-            val target = state.items.firstOrNull { item ->
-                item is ResultItem && item.fromCapture &&
-                    (now - item.receivedAtElapsedMs) in 0 until item.effectiveTtlMs(config)
-            } ?: return false
-            if (target.id != state.currentId) {
-                state = BallInboxReducer.reduce(
-                    state,
-                    BallInboxAction.Select(target.id),
-                    now,
-                    config,
-                ).state
-            }
-            return true
-        }
-
-        /** 该来源的抑制表是否压住这个 key；窗口、时钟与开关都注入在 [DismissSuppression] 里。 */
-        fun isDismissed(key: String?): Boolean = when (source) {
-            BallSource.RESULT -> resultSuppression.isSuppressed(key)
-            BallSource.NOTIFICATION -> notificationSuppression.isSuppressed(key)
-        }
-
-        fun destroy() {
-            timerJob?.cancel()
-            ttlJob?.cancel()
-            settleJobs.values.forEach { it.cancel() }
-            settleJobs.clear()
-            window.detachNow()
-        }
-
-        /** 长期摘窗（Surface 长态隐藏等）：合并窗口全摘，队列保留。 */
-        fun detachWindows() {
-            showing = false
-            visible = false
-            detachAfterCollapse = false
-            timerJob?.cancel()
-            timerJob = null
-            window.detachNow()
-        }
-    }
-
     companion object {
         private const val TAG = LOG_TAG
         private const val CHANNEL_ID = "float_ball"
@@ -3467,15 +2856,6 @@ class FloatBallService : Service() {
         /** 通知点击：跳板回执等待上限；超时按「被系统静默拦掉」走应用启动回退。 */
         private const val NOTIFICATION_OPEN_RESULT_TIMEOUT_MS = 1_500L
 
-        /** 结果来源的滑掉抑制窗口：与剪贴板 / 情景来源同口径。 */
-        private const val ResultDismissSuppressMs = 10_000L
-
-        /** 试播演示通知的 key：稳定 id 供去重与播后清理。 */
-        private const val PreviewNotificationKey = "capsule-alert-preview"
-
-        /** 试播演示行的清理余量（ms）：动画播完 + 一帧收尾。 */
-        private const val PreviewCleanupSlackMs = 300L
-
         /** 只有胶囊层的计划没有舞台回调：按总时长 + 一帧余量兜底收尾，起播待播槽。 */
         private const val PlaybackFinishSlackMs = 120L
 
@@ -3486,7 +2866,6 @@ class FloatBallService : Service() {
          * 复制同一段」变得没反应。
          */
         private const val ResultDirectDedupWindowMs = 10_000L
-        private const val COPIED_FEEDBACK_MS = 1_500L
 
         /** 悬浮窗关闭后等目标应用重新可交互再插入 / 粘贴。 */
         private const val CLIP_FLOAT_SETTLE_MS = 200L

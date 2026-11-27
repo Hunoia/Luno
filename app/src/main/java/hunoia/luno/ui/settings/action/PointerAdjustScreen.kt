@@ -39,6 +39,8 @@ import kotlinx.coroutines.launch
 /** 拖动目标是主光标还是跟随触发点。 */
 private enum class AdjustTarget { None, Cursor, Trigger }
 
+// 1:1 指针预览的命中 / 绘制半径是画布几何，不是页面间距（门禁基线按文件保留）。
+
 /** 跟随页演示触发点的默认位置（左下分区）。 */
 private val DefaultTriggerRatio = Offset(0.25f, 0.75f)
 

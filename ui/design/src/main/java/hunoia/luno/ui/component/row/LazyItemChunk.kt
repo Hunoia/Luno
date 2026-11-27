@@ -50,6 +50,9 @@ fun <T> LazyListScope.chunkedItems(
  *   （页面自定，含 / 不含组标题均可）；不给则不发 item，由页面自行处理空态。
  *
  * 需要拖拽换位等**全表语义**时用 [globalIndex]；只按块内排布的（如分段圆角）直接用 [Shape]。
+ *
+ * [selectedFlags] 非空时块内按「选中段切角」（相邻同状态连成一段）算形状；块间是独立卡，
+ * 选中段在块边界闭合。用于「整表可选中、且必须留在 `LazyColumn`」的列表（动作库选择等）。
  */
 fun <T> LazyListScope.chunkedGroup(
     items: List<T>,
@@ -57,6 +60,7 @@ fun <T> LazyListScope.chunkedGroup(
     title: @Composable () -> String? = { null },
     subtitle: @Composable () -> String? = { null },
     emptyContent: (@Composable () -> Unit)? = null,
+    selectedFlags: ((T) -> Boolean)? = null,
     rowContent: @Composable LazyItemScope.(shape: Shape, globalIndex: Int, item: T) -> Unit,
 ) {
     if (items.isEmpty()) {
@@ -66,13 +70,18 @@ fun <T> LazyListScope.chunkedGroup(
         return
     }
     chunkedItems(items, keyPrefix) { chunkIndex, chunk ->
+        val flags = selectedFlags?.let { selected -> chunk.map(selected) }
         LunoGroup(
             title = if (chunkIndex == 0) title().orEmpty() else "",
             subtitle = if (chunkIndex == 0) subtitle().orEmpty() else "",
         ) {
             chunk.forEachIndexed { blockIndex, item ->
                 rowContent(
-                    segmentedShape(blockIndex, chunk.size),
+                    if (flags != null) {
+                        selectedSegmentedShape(blockIndex, chunk.size, flags)
+                    } else {
+                        segmentedShape(blockIndex, chunk.size)
+                    },
                     chunkIndex * MaxRowsPerLazyItem + blockIndex,
                     item,
                 )

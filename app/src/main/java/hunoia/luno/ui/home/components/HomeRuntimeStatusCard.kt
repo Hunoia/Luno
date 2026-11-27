@@ -22,10 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,10 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.StatusBadgeSize
 
 private fun statusIcon(level: HomeRuntimeStatusLevel): ImageVector = when (level) {
     HomeRuntimeStatusLevel.Running -> Icons.Filled.TaskAlt
@@ -89,14 +89,12 @@ fun HomeRuntimeStatusCard(
         label = "statusContent",
     )
 
-    Card(
+    // 状态卡是纯色托底（无投影、无 tonal 抬升）：用 Surface 表达，不再走 Material Card。
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = hunoia.luno.ui.theme.LargeShape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
-        elevation = CardDefaults.cardElevation(0.dp),
+        shape = LargeShape,
+        color = containerColor,
+        contentColor = contentColor,
     ) {
         Row(
             modifier = Modifier
@@ -115,14 +113,14 @@ fun HomeRuntimeStatusCard(
             ) { level ->
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(StatusBadgeSize)
                         .background(color = contentColor.copy(alpha = 0.12f), shape = CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = statusIcon(level),
                         contentDescription = null,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(RowIconSize),
                     )
                 }
             }

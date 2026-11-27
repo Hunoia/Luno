@@ -35,7 +35,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxDoubleTapTriggerDelayMs
@@ -66,6 +65,7 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.OptimizedScrollState
+import hunoia.luno.ui.theme.CanvasThumbRadius
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
@@ -769,7 +769,7 @@ private fun ZoneBoundsDragOverlay(
                 if (dragging || mode == BoundsDragMode.Resize) {
                     drawCircle(
                         color = color,
-                        radius = 10.dp.toPx(),
+                        radius = CanvasThumbRadius.toPx(),
                         center = rect.bottomRight,
                     )
                 }
