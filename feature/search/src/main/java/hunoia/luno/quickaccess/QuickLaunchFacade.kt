@@ -28,7 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 object QuickLaunchFacade {
 
     /**
-     * 应用清单加载（AppPickerSheet / 黑名单 / 动作选择页共用）：统一清单来源
+     * 应用清单加载（应用选择器 / 黑名单 / 动作选择页共用）：统一清单来源
      * （主用户 + 分身 + 禁用应用 + [visibility] 追加的两类系统包），查询失败回退空表。
      * 调用方须在 IO 线程；[visibility] 由各列表自己的内存开关决定（默认都不含）。
      */

@@ -49,7 +49,6 @@
     <string name="auto_backup_fail_unsupported_location">Only internal storage directories are supported, please pick another</string>
     <string name="auto_backup_fail_unknown">An unknown error occurred</string>
     <string name="keep_alive_need_permission">Keep-alive requires the "Modify system settings" permission. Authorize via Shizuku first or run: adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
-    <string name="refresh">Refresh</string>
     <string name="action_panel_style">Action panel style</string>
     <string name="action_panel_style_group">Style</string>
     <string name="action_panel_list_group">Panels</string>
@@ -141,6 +140,7 @@
     <string name="appearance_radius">Radius</string>
     <string name="appearance_radius_value">%1$d dp</string>
     <string name="appearance_top_bar_glass">Top bar glass</string>
+    <string name="appearance_top_bar_capsule_glass">Top bar capsule glass</string>
     <string name="appearance_floating_glass">Floating glass</string>
     <string name="appearance_glass_blur">Blur radius</string>
     <string name="appearance_glass_off">Off</string>

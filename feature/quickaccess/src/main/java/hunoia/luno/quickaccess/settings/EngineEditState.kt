@@ -1,15 +1,18 @@
 package hunoia.luno.quickaccess.settings
 
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import hunoia.luno.config.model.EngineContentMode
 import hunoia.luno.config.model.EngineIconType
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.effectiveLaunch
+import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.quickaccess.R
 
 internal enum class EngineOpenMode { Default, App, Chooser, Share, ShareImage, Activity }
@@ -42,12 +45,13 @@ internal sealed interface TriggerConflict {
  * [existing] 是其它引擎（编辑时已排除自己），标识判重与模板判重都用它；
  * [sourceTriggers] 是来源标识（lowercase 标识 → 来源 key）——引擎标识撞来源标识会
  * 静默顶掉那个来源的直达入口，必须当场拦下。
- * [targetPackage] 由 AppPickerSheet 回填、跨组合存活，单独由调用方持有传入。
+ * [targetPackage] 由应用选择器回填（AppPicker 路由经 savedStateHandle 回传）、跨组合存活，
+ * 单独由调用方持有传入。
  */
 internal class EngineEditState(
-    initial: SearchEngine?,
-    private val existing: List<SearchEngine>,
-    private val sourceTriggers: Map<String, String>,
+    internal val initial: SearchEngine?,
+    internal val existing: List<SearchEngine>,
+    internal val sourceTriggers: Map<String, String>,
 ) {
     var name by mutableStateOf(initial?.name.orEmpty())
     var iconText by mutableStateOf(initial?.iconText.orEmpty())
@@ -277,6 +281,77 @@ internal fun rememberEngineEditState(
     initial: SearchEngine?,
     existing: List<SearchEngine>,
     sourceTriggers: Map<String, String>,
-): EngineEditState = remember(initial, existing, sourceTriggers) {
+): EngineEditState = rememberSaveable(
+    initial,
+    existing,
+    sourceTriggers,
+    saver = EngineEditStateSaver,
+) {
     EngineEditState(initial, existing, sourceTriggers)
 }
+
+/**
+ * 编辑态的 [Saver]：应用选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁，
+ * 编辑态靠它跨销毁存活；回页后经 `ConsumeAppPickerResult` 落到目标应用字段上。
+ *
+ * 保存三份构造输入（[EngineEditState.initial] / [EngineEditState.existing] /
+ * [EngineEditState.sourceTriggers]）是为了还原时能重建出正确的「进页基线」（脏检测用），
+ * 再叠加回全部可编辑字段 —— 否则恢复后 `isDirty()` 恒为 false，未保存改动的返回确认会失效。
+ */
+internal val EngineEditStateSaver: Saver<EngineEditState, Bundle> = Saver(
+    save = { state ->
+        Bundle().apply {
+            putString("initial", state.initial?.let { JsonSerializer.encodeToString(it) } ?: "")
+            putString("existing", JsonSerializer.encodeToString(state.existing))
+            putString("sourceTriggers", JsonSerializer.encodeToString(state.sourceTriggers))
+            putString("name", state.name)
+            putString("iconText", state.iconText)
+            putString("template", state.template)
+            putString("trigger", state.trigger)
+            putString("mode", state.mode.name)
+            putString("fallback", state.fallback)
+            putString("iconType", state.iconType.name)
+            putString("icon", state.icon)
+            putBoolean("imageShareEnabled", state.imageShareEnabled)
+            putString("imageTargetPackage", state.imageTargetPackage)
+            putString("contentMode", state.contentMode.name)
+            putBoolean("useCustomTabs", state.useCustomTabs)
+            putBoolean("useSmallWindow", state.useSmallWindow)
+            putString("targetActivity", state.targetActivity)
+            putString("externLink", state.externLink)
+            putBoolean("autoInputEnter", state.autoInputEnter)
+        }
+    },
+    restore = { bundle ->
+        val initial = bundle.getString("initial").orEmpty()
+            .takeIf { it.isNotEmpty() }
+            ?.let { runCatching { JsonSerializer.decodeFromString<SearchEngine>(it) }.getOrNull() }
+        val existing = runCatching {
+            JsonSerializer.decodeFromString<List<SearchEngine>>(bundle.getString("existing").orEmpty())
+        }.getOrDefault(emptyList())
+        val sourceTriggers = runCatching {
+            JsonSerializer.decodeFromString<Map<String, String>>(bundle.getString("sourceTriggers").orEmpty())
+        }.getOrDefault(emptyMap())
+        EngineEditState(initial, existing, sourceTriggers).apply {
+            name = bundle.getString("name").orEmpty()
+            iconText = bundle.getString("iconText").orEmpty()
+            template = bundle.getString("template").orEmpty()
+            trigger = bundle.getString("trigger").orEmpty()
+            mode = runCatching { EngineOpenMode.valueOf(bundle.getString("mode").orEmpty()) }
+                .getOrDefault(EngineOpenMode.Default)
+            fallback = bundle.getString("fallback").orEmpty()
+            iconType = runCatching { EngineIconType.valueOf(bundle.getString("iconType").orEmpty()) }
+                .getOrDefault(EngineIconType.Text)
+            icon = bundle.getString("icon").orEmpty()
+            imageShareEnabled = bundle.getBoolean("imageShareEnabled")
+            imageTargetPackage = bundle.getString("imageTargetPackage").orEmpty()
+            contentMode = runCatching { EngineContentMode.valueOf(bundle.getString("contentMode").orEmpty()) }
+                .getOrDefault(EngineContentMode.Text)
+            useCustomTabs = bundle.getBoolean("useCustomTabs")
+            useSmallWindow = bundle.getBoolean("useSmallWindow")
+            targetActivity = bundle.getString("targetActivity").orEmpty()
+            externLink = bundle.getString("externLink").orEmpty()
+            autoInputEnter = bundle.getBoolean("autoInputEnter")
+        }
+    },
+)

@@ -113,6 +113,11 @@ private var cachedApps: List<AppInfo>? = null
  * 通知胶囊黑名单等复用同一交互。选择只保存在本地草稿；点底栏「保存」才提交。
  * 直接返回（含系统返回键）不写配置，即取消。
  *
+ * [singleSelect]（应用选择单选）时切换为「点行即确认并返回」：底栏无保存按钮，
+ * 顶栏不提供「重置」；点行调 [onPick]（带 userId，分身感知）或 [onSave]（`[onPick]`
+ * 为 null 的兜底，提交单元素列表），随即 [onBack]。高亮只标记 [current] 中该包名的行，
+ * 且当 [selectedUserId] 非空时只高亮该用户下那一行（避免主应用/分身同时选中）。
+ *
  * 列表按拼音字母分节（A–#、节内全拼序），风格跟随全局大卡/分割设置（[LunoGroup]），
  * 右下角贴底限高拼音滑杆（[IndexBar]，最多 5 个字母）直接覆盖在列表上，搜索态隐藏。
  */
@@ -123,6 +128,12 @@ fun RecentAppsBlocklistScreen(
     current: List<String>,
     onSave: (List<String>) -> Unit,
     title: String = stringResource(R.string.recent_apps_blocklist),
+    /** 单选模式：点行即确认并返回，底栏无保存、顶栏无「重置」。 */
+    singleSelect: Boolean = false,
+    /** 单选点行回调（`packageName, userId`）；为 null 时退 [onSave]。 */
+    onPick: ((String, Int) -> Unit)? = null,
+    /** 单选高亮的用户：非空时只高亮该 userId 那一行（分身感知）。 */
+    selectedUserId: Int? = null,
 ) {
     // 以当前配置为草稿初值；用户改动不写盘，确认时才提交。
     var selected by remember(current) {
@@ -232,11 +243,13 @@ fun RecentAppsBlocklistScreen(
                         scope.launch { loadApps() }
                     },
                 )
-                LunoIconButton(
-                    icon = Icons.Default.RestartAlt,
-                    contentDescription = stringResource(hunoia.luno.design.R.string.reset),
-                    onClick = { selected = emptySet() },
-                )
+                if (!singleSelect) {
+                    LunoIconButton(
+                        icon = Icons.Default.RestartAlt,
+                        contentDescription = stringResource(hunoia.luno.design.R.string.reset),
+                        onClick = { selected = emptySet() },
+                    )
+                }
             }
         },
     ) {
@@ -336,7 +349,12 @@ fun RecentAppsBlocklistScreen(
                                         // 缝；CardDivided 时整节一张大卡、行间缩进分割线（页面不判风格）。
                                         LunoGroup {
                                             val sectionFlags = section.items.map {
-                                                RecentApp.blockKey(it.packageName, it.userId) in selected
+                                                if (singleSelect) {
+                                                    it.packageName in current &&
+                                                        (selectedUserId == null || it.userId == selectedUserId)
+                                                } else {
+                                                    RecentApp.blockKey(it.packageName, it.userId) in selected
+                                                }
                                             }
                                             section.items.forEachIndexed { index, item ->
                                                 val blockKey = RecentApp.blockKey(
@@ -366,12 +384,24 @@ fun RecentAppsBlocklistScreen(
                                                     },
                                                     subtitle = item.packageName,
                                                     iconBitmap = icon,
-                                                    selected = blockKey in selected,
+                                                    selected = if (singleSelect) {
+                                                        item.packageName in current &&
+                                                            (selectedUserId == null || item.userId == selectedUserId)
+                                                    } else {
+                                                        blockKey in selected
+                                                    },
                                                     onSelectedChange = { isSelected ->
-                                                        selected = if (isSelected) {
-                                                            selected + blockKey
+                                                        if (singleSelect) {
+                                                            // 单选：点行即确认并返回（分身感知，`onPick` 带 userId）。
+                                                            onPick?.invoke(item.packageName, item.userId)
+                                                                ?: onSave(listOf(item.packageName))
+                                                            onBack()
                                                         } else {
-                                                            selected - blockKey
+                                                            selected = if (isSelected) {
+                                                                selected + blockKey
+                                                            } else {
+                                                                selected - blockKey
+                                                            }
                                                         }
                                                     },
                                                     shape = selectedSegmentedShape(
@@ -470,6 +500,7 @@ fun RecentAppsBlocklistScreen(
                                                 ToolbarNormalContent(
                                                     onSave = { confirm() },
                                                     onToggleSearch = { searchExpanded = true },
+                                                    showSave = !singleSelect,
                                                 )
                                             }
                                         }
@@ -507,22 +538,25 @@ fun RecentAppsBlocklistScreen(
     }
 }
 
-/** 常态：保存 + 搜索（均图标按钮，与 AppControlToolbar 同一形态）。 */
+/** 常态：保存 + 搜索（均图标按钮，与 AppControlToolbar 同一形态）；[showSave] 为 false（单选）时不画保存。 */
 @Composable
 private fun ToolbarNormalContent(
     onSave: () -> Unit,
     onToggleSearch: () -> Unit,
+    showSave: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxHeight(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        PressIconButton(onClick = onSave) {
-            Icon(
-                Icons.Default.Save,
-                contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
-            )
+        if (showSave) {
+            PressIconButton(onClick = onSave) {
+                Icon(
+                    Icons.Default.Save,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
+                )
+            }
         }
         PressIconButton(onClick = onToggleSearch) {
             Icon(

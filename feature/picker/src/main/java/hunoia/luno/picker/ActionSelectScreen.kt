@@ -432,6 +432,7 @@ fun ActionSelectContent(
                             selectedRecord = uiState.selectedRecord,
                             permissionState = permissionState,
                             hazeState = hazeState,
+                            env = env,
                             // 底栏只承载 chip 与搜索；点一行仍即存即返回，没有完成键、没有多选中间态。
                             onSelect = { action -> vm.select(action) },
                             onUpdateAction = { old, new -> vm.updateActionParams(old, new) },

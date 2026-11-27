@@ -65,7 +65,6 @@ import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
-import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -181,10 +180,10 @@ fun AlertLayerEditorScreen(
                     },
                     icon = Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.float_ball_layer_preview),
-                    containerColor = if (playable) {
-                        MaterialTheme.colorScheme.primaryContainer
+                    contentColor = if (playable) {
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        trackSurfaceColor()
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }

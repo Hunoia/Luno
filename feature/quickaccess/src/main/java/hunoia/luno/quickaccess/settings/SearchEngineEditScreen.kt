@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -33,11 +34,14 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.theme.trackSurfaceColor
+import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import kotlinx.coroutines.launch
 
 /** 测试按钮用固定词：能直观看出 %s / %q 是否被正确替换。 */
 private const val EDIT_TEST_QUERY = "Luno"
+
+/** 「图片目标应用」选择器的结果 key：与主「目标应用」选择器区分，避免同一页两个选择器串写。 */
+private const val IMAGE_APP_PICKER_RESULT_KEY = "search_engine_image_app_picker_result"
 
 /** 进页一次性快照：目标引擎 + 判重输入（其它引擎 + 来源标识）；之后配置流变化不重建草稿。 */
 private data class EngineEditSnapshot(
@@ -102,7 +106,7 @@ fun SearchEngineEditScreen(
         existing = snap.existing,
         sourceTriggers = snap.sourceTriggers,
     )
-    var targetPackage by remember(engineId) {
+    var targetPackage by rememberSaveable(engineId) {
         mutableStateOf(
             (snap.engine?.effectiveLaunch() as? SearchLaunch.Url)?.packageName.orEmpty(),
         )
@@ -134,6 +138,15 @@ fun SearchEngineEditScreen(
     var showAppPicker by remember { mutableStateOf(false) }
     var showImageAppPicker by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
+    // 应用选择器回传：选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁，
+    // 草稿靠 rememberSaveable / EngineEditStateSaver 存活；结果经本 entry 的 savedStateHandle
+    // 回传，回页时各按自己的 resultKey 消费一次（主目标应用 / 图片目标应用分开）。
+    ConsumeAppPickerResult { result ->
+        targetPackage = result.packageNames.firstOrNull().orEmpty()
+    }
+    ConsumeAppPickerResult(IMAGE_APP_PICKER_RESULT_KEY) { result ->
+        editState.imageTargetPackage = result.packageNames.firstOrNull().orEmpty()
+    }
     val valid = editState.valid(targetPackage)
     val dirty = editState.isDirty() || targetPackage != initialPackage
     val guardedBack = { if (dirty) showDiscardConfirm = true else onBack() }
@@ -207,10 +220,10 @@ fun SearchEngineEditScreen(
                     },
                     icon = Icons.Default.Save,
                     contentDescription = stringResource(hunoia.luno.design.R.string.save),
-                    containerColor = if (valid) {
-                        MaterialTheme.colorScheme.primaryContainer
+                    contentColor = if (valid) {
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        trackSurfaceColor()
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }
@@ -263,6 +276,7 @@ fun SearchEngineEditScreen(
                                 showImageAppPicker = false
                             },
                             onSelect = null,
+                            resultKey = IMAGE_APP_PICKER_RESULT_KEY,
                         ),
                     )
                 }

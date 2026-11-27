@@ -95,6 +95,8 @@ import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.page.LunoPageEnv
+import hunoia.luno.ui.component.page.bindTopBarExpand
 import hunoia.luno.ui.component.row.GroupItemCorners
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoGroup
@@ -151,6 +153,8 @@ internal fun ActionPage(
     permissionState: hunoia.luno.ui.permission.PermissionState,
     /** 与内容层同一份 Haze 状态，给悬浮底栏做模糊底；由 [LunoPageRaw] 内容下发。 */
     hazeState: HazeState,
+    /** 页面环境：顶栏滚动行为本体，供列表回到顶部时自动展开（与 [LunoPageList] 同规则）。 */
+    env: LunoPageEnv,
     contentPadding: PaddingValues = PaddingValues(),
     /**
      * 桌面小部件：只有配网格面板时才有意义；true 时列表顶部多一颗「小部件」chip。
@@ -239,6 +243,8 @@ internal fun ActionPage(
             label = "actionType",
         ) { type ->
             val listState = rememberLazyListState()
+            // 内容回到顶部时顶栏自动展开（与 LunoPageList 同一条规则；甩动回顶也展开）。
+            env.bindTopBarExpand(listState)
             // 只取翻转值：列表滚动/停止状态用于让字母拨盘自动收起。
             val listScrollInProgress by remember(listState) {
                 derivedStateOf { listState.isScrollInProgress }

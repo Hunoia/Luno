@@ -49,7 +49,6 @@
     <string name="auto_backup_fail_unsupported_location">暂只支持备份到内部存储目录，请换一个目录</string>
     <string name="auto_backup_fail_unknown">发生未知错误</string>
     <string name="keep_alive_need_permission">保活需要授予「修改系统设置」权限，请先在 Shizuku 中授权或通过 ADB 执行：adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
-    <string name="refresh">刷新</string>
     <string name="action_panel_style">动作面板样式</string>
     <string name="action_panel_style_group">样式</string>
     <string name="action_panel_list_group">面板</string>
@@ -141,6 +140,7 @@
     <string name="appearance_radius">圆角</string>
     <string name="appearance_radius_value">%1$d dp</string>
     <string name="appearance_top_bar_glass">顶栏玻璃</string>
+    <string name="appearance_top_bar_capsule_glass">顶栏胶囊玻璃</string>
     <string name="appearance_floating_glass">悬浮玻璃</string>
     <string name="appearance_glass_blur">模糊半径</string>
     <string name="appearance_glass_off">关闭</string>

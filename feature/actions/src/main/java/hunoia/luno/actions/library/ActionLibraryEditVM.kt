@@ -30,7 +30,18 @@ class ActionLibraryEditVM : ViewModel() {
     private val _uiState = MutableStateFlow(NewEditState())
     val uiState: StateFlow<NewEditState> = _uiState
 
+    /**
+     * 已加载的目标（`entryId|typeId`）。编辑器 push 子页（如应用选择器导航路由）时本页组合被销毁，
+     * 返回后 [hunoia.luno.actions.library.ActionLibraryEditScreen] 的 `LaunchedEffect(entryId, typeId)`
+     * 会重跑 [load]；load 是无条件重置草稿的，若不拦会把刚选中的参数一起冲掉（静默丢失）。
+     * VM 随导航条目存活，同 key 直接跳过；进程被杀后是新 VM（[loadedKey] 为 null）才会重新加载。
+     */
+    private var loadedKey: String? = null
+
     suspend fun load(entryId: String, typeId: String?) {
+        val key = "$entryId|$typeId"
+        if (loadedKey == key) return
+        loadedKey = key
         val isNewEntry = entryId == ACTION_LIBRARY_NEW_ENTRY_ID
         val draft = if (isNewEntry) {
             buildNewDraft(typeId)

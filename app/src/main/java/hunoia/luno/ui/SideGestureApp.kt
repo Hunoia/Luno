@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +79,7 @@ import hunoia.luno.ui.component.page.pagePopExit
 import hunoia.luno.ui.component.page.pagePushEnter
 import hunoia.luno.ui.component.page.pagePushExit
 import hunoia.luno.ui.component.row.LocalListStyle
+import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_USER_ID
 import hunoia.luno.ui.component.sheet.LunoAppPicker
 import hunoia.luno.ui.home.HomeScreen
 import hunoia.luno.ui.home.MainTab
@@ -86,6 +88,7 @@ import hunoia.luno.ui.navigation.ActionLibraryEdit
 import hunoia.luno.ui.navigation.ActionPanelEdit
 import hunoia.luno.ui.navigation.ActionPanelList
 import hunoia.luno.ui.navigation.AppControl
+import hunoia.luno.ui.navigation.AppPicker
 import hunoia.luno.ui.navigation.AppearanceSettings
 import hunoia.luno.ui.navigation.AutoBackupSettings
 import hunoia.luno.ui.navigation.ButtonVisibility
@@ -122,6 +125,7 @@ import hunoia.luno.ui.navigation.MiniWindowAdjust
 import hunoia.luno.ui.navigation.MiniWindowSettings
 import hunoia.luno.ui.navigation.NotificationBlocklist
 import hunoia.luno.ui.navigation.NotificationSettings
+import hunoia.luno.ui.navigation.PendingAppPicker
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingHomeTab
@@ -392,6 +396,41 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             appPicker = { request -> LunoAppPicker(request) },
                         )
+                    }
+                    // 应用选择器：全屏导航路由（统一页面切换动画），读写经 PendingAppPicker。
+                    // 结果经「调用方 entry」的 savedStateHandle 回传（entry 作用域，不串页）。
+                    myComposable<AppPicker> {
+                        val request = remember { PendingAppPicker.consume() }
+                        val singleSelect = request?.confirmOnSelect ?: true
+                        if (request == null) {
+                            LaunchedEffect(Unit) { navController.popBackStack() }
+                        } else {
+                            fun deliverResult(packages: List<String>, userId: Int?) {
+                                val sh = navController.previousBackStackEntry?.savedStateHandle ?: return
+                                sh[request.resultKey] = packages
+                                sh[APP_PICKER_RESULT_USER_ID] = userId ?: -1
+                            }
+                            RecentAppsBlocklistScreen(
+                                title = stringResource(R.string.app_picker_select_title),
+                                current = request.selectedPackageNames,
+                                onSave = { ordered ->
+                                    deliverResult(ordered, null)
+                                    request.onConfirm(ordered)
+                                    // 单选：点行后调用方再调 onBack() 收页；多选保存即收页。
+                                    if (!singleSelect) {
+                                        request.onDismiss()
+                                        navController.popBackStack()
+                                    }
+                                },
+                                onBack = {
+                                    request.onDismiss()
+                                    navController.popBackStack()
+                                },
+                                singleSelect = singleSelect,
+                                onPick = if (singleSelect) request.onSelect else null,
+                                selectedUserId = if (singleSelect) request.selectedUserId else null,
+                            )
+                        }
                     }
                     myComposable<RecognitionRules> {
                         RecognitionSettingsScreen(

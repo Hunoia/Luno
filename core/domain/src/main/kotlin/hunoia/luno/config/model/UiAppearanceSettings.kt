@@ -30,6 +30,8 @@ data class UiAppearanceSettings(
     val capsule: ShapeModeSetting = ShapeModeSetting(),
     /** 顶栏玻璃：模糊与收起后的底色不透明度。 */
     val topBarGlass: GlassSetting = GlassSetting(blurDp = 40, alpha = 0.70f),
+    /** 顶栏动作胶囊玻璃：收起后返回键 / 动作组胶囊的模糊与不透明度（参考底栏悬浮玻璃，独立于整条顶栏磨砂）。 */
+    val topBarCapsuleGlass: GlassSetting = GlassSetting(blurDp = 25, alpha = 0.65f),
     /** 悬浮玻璃：底栏 / 搜索 / 玻璃胶囊的模糊、不透明度与阴影。 */
     val floatingGlass: GlassSetting =
         GlassSetting(

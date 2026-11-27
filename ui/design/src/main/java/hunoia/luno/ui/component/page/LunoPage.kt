@@ -154,7 +154,7 @@ fun LunoPage(
  * 页面内容槽：页面只选择内容形态，不再自己拼容器。
  *
  * - [list]：长页面 / 列表页面，默认。
- * - [column]：一屏能读完的短页面。
+ * - [column]：一屏能读完的短页面；内容超一屏仍可滚，回到顶部顶栏自动展开（与 [list] 同规则）。
  * - [raw]：内容自己持有滚动与 `weight(1f)`（动作选择页、黑名单页）。
  */
 class LunoPageScope internal constructor() {

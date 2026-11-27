@@ -18,6 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +48,8 @@ import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TopBarBlurRadius
+import hunoia.luno.ui.theme.TopBarCapsuleBlurRadius
+import hunoia.luno.ui.theme.TopBarCapsuleHazeAlpha
 import hunoia.luno.ui.theme.TopBarHazeAlpha
 import hunoia.luno.ui.theme.TopBarTitlePadding
 import hunoia.luno.ui.theme.appHazeEffect
@@ -198,9 +203,26 @@ fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
 }
 
 /**
+ * 顶栏提供的玻璃上下文：收拢进度 + haze，供 [TopBarActionGroup] 读。
+ * 页面在顶栏动作槽里自建的动作组（如删除胶囊）也自动跟随，无需逐页传参。
+ */
+@Immutable
+internal class TopBarGlassState(
+    val hazeState: HazeState?,
+    val collapsedFraction: Float,
+)
+
+internal val LocalTopBarGlass = compositionLocalOf<TopBarGlassState?> { null }
+
+/**
  * 顶栏动作单胶囊组（FlClash 顶栏动作组同款）：多个 icon-only 动作共享一个
- * `surfaceContainerHigh` 胶囊底，不逐按钮画圆底。恒可见、不随滚动淡出；收拢标题时
+ * 胶囊底，不逐按钮画圆底。恒可见、不随滚动淡出；收拢标题时
  * 动作组照常停在右上。返回键也用本组（单按钮胶囊，与动作组同款底）。
+ *
+ * 胶囊底随收拢切换（FlClash `SurfaceLevel`）：未收起 = 实色页面底（顶栏透明时
+ * 坐在页面上），收起 = 抬升层玻璃（独立可调模糊 / 不透明度，§2.5「顶栏胶囊玻璃」），
+ * 随收拢插值。玻璃参数读 [LocalTopBarGlass]（由 [TopBar] 提供），不在顶栏上下文时
+ * 退回实色底。
  *
  * 何时不用：动作里含文字按钮（如「保存」）时，文字按钮留在组外（页面传
  * `groupActions = false` 或自行只把图标包进本组）。
@@ -212,10 +234,23 @@ fun TopBarActionGroup(
     color: Color = raisedSurfaceColor(),
     content: @Composable RowScope.() -> Unit,
 ) {
+    val glass = LocalTopBarGlass.current
+    val background = if (glass != null && glass.hazeState != null) {
+        // 收起 = 玻璃（独立可调模糊 / 不透明度），未收起 = 实色（顶栏透明时按钮要有底）。
+        val fraction = glass.collapsedFraction
+        Modifier.appHazeEffect(
+            state = glass.hazeState,
+            background = color.copy(alpha = 1f + (TopBarCapsuleHazeAlpha - 1f) * fraction),
+            blurRadius = TopBarCapsuleBlurRadius * fraction,
+            solidBackground = color,
+        )
+    } else {
+        Modifier.background(color)
+    }
     Row(
         modifier = modifier
             .clip(CapsuleShape)
-            .background(color),
+            .then(background),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -286,55 +321,59 @@ fun TopBar(
                 solidBackground = raisedSurfaceColor().copy(alpha = fraction),
             ),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = statusBarInset, start = PageGutter, end = PageGutter),
-            verticalAlignment = Alignment.CenterVertically,
+        CompositionLocalProvider(
+            LocalTopBarGlass provides TopBarGlassState(hazeState, fraction),
         ) {
-            if (showBackIcon && onBack != null) {
-                // 返回键：与动作组同款单胶囊底（问题 2）。
-                TopBarActionGroup(color = groupColor) {
-                    PressIconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.go_back),
-                        )
-                    }
-                }
-            }
             Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = TopBarTitlePadding)
-                    .alpha(titleAlpha),
+                    .fillMaxSize()
+                    .padding(top = statusBarInset, start = PageGutter, end = PageGutter),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (titleContent != null) {
-                    titleContent()
-                } else {
-                    Text(
-                        modifier = Modifier.then(
-                            if (onTitleClick == null) {
-                                Modifier
-                            } else {
-                                Modifier.pressClickable(onClick = onTitleClick)
-                            },
-                        ),
-                        text = title,
-                        style = effectiveTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    postfixTitle?.invoke()
+                if (showBackIcon && onBack != null) {
+                    // 返回键：与动作组同款单胶囊底（问题 2）。
+                    TopBarActionGroup(color = groupColor) {
+                        PressIconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.go_back),
+                            )
+                        }
+                    }
                 }
-            }
-            val act = actions
-            if (act != null) {
-                if (groupActions) {
-                    TopBarActionGroup(color = groupColor) { act() }
-                } else {
-                    act()
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = TopBarTitlePadding)
+                        .alpha(titleAlpha),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (titleContent != null) {
+                        titleContent()
+                    } else {
+                        Text(
+                            modifier = Modifier.then(
+                                if (onTitleClick == null) {
+                                    Modifier
+                                } else {
+                                    Modifier.pressClickable(onClick = onTitleClick)
+                                },
+                            ),
+                            text = title,
+                            style = effectiveTitle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        postfixTitle?.invoke()
+                    }
+                }
+                val act = actions
+                if (act != null) {
+                    if (groupActions) {
+                        TopBarActionGroup(color = groupColor) { act() }
+                    } else {
+                        act()
+                    }
                 }
             }
         }

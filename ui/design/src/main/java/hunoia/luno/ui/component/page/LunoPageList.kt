@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -171,6 +172,10 @@ fun LunoPageColumn(
     content: @Composable LunoPageColumnScope.() -> Unit,
 ) {
     val env = LocalLunoPageEnv.current
+    // 内容回到顶部时顶栏自动展开（与 LunoPageList 同一条规则）；`column { }` 用 ScrollState，
+    // 甩动（惯性）回顶也展开。短页面（内容不超一屏）value 恒 0，只有首帧对齐、无副作用。
+    val scrollState = rememberScrollState()
+    env?.bindTopBarExpand(scrollState)
     val scope = remember { LunoPageColumnScope() }
     hunoia.luno.ui.component.LunoColumn(
         modifier = modifier
@@ -186,6 +191,7 @@ fun LunoPageColumn(
                     Modifier
                 },
             ),
+        scrollState = scrollState,
         topPadding = env?.topPadding ?: 0.dp,
         bottomPadding = (env?.bottomPadding ?: 0.dp) + bottomContentPadding,
         contentPadding = contentPadding,

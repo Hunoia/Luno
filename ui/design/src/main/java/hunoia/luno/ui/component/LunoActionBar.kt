@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,7 +86,7 @@ fun LunoActionBar(
     }
 }
 
-/** 底栏胶囊内的一个动作：40dp 圆形图标钮，容器色默认 `primaryContainer`。 */
+/** 底栏胶囊内的一个动作：图标钮，不带容器背景（图标直接落在玻璃胶囊上），默认 `onSurfaceVariant`。 */
 @Composable
 fun LunoActionBarItem(
     onClick: () -> Unit,
@@ -95,17 +94,13 @@ fun LunoActionBarItem(
     contentDescription: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color? = null,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     PressIconButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = containerColor,
-            contentColor = contentColor ?: contentColorFor(containerColor),
-        ),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
     ) {
         Icon(imageVector = icon, contentDescription = contentDescription)
     }

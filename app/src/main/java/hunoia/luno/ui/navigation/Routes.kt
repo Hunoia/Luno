@@ -282,6 +282,14 @@ data object AutoBackupSettings
 @Serializable
 data object AppControl
 
+/**
+ * 应用选择器（全屏页，[RecentAppsBlocklistScreen]）：从动作库 / 冻结 / 搜索引擎 /
+ * 识别规则 / 触钮显隐等编辑页注入打开，读写经 [PendingAppPicker]，走统一页面切换动画。
+ */
+@Keep
+@Serializable
+data object AppPicker
+
 /** 剪贴板管理页：历史 / 固定 / 批量 / 导入导出 / 记录设置。 */
 @Keep
 @Serializable

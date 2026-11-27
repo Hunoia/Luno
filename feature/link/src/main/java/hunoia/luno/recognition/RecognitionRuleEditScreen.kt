@@ -21,6 +21,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +43,7 @@ import hunoia.luno.config.model.RecognitionSource
 import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.config.model.removeRule
 import hunoia.luno.config.model.upsertRule
+import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.link.Links
 import hunoia.luno.link.R
@@ -57,7 +61,7 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
-import hunoia.luno.ui.theme.trackSurfaceColor
+import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -127,18 +131,39 @@ fun RecognitionRuleEditScreen(
     }
     if (initial == null) return
 
-    var enabled by remember(ruleId) { mutableStateOf(initial.enabled) }
-    var name by remember(ruleId) { mutableStateOf(initial.name) }
-    var sources by remember(ruleId) { mutableStateOf(initial.sources) }
-    var match by remember(ruleId) { mutableStateOf(initial.match) }
-    var output by remember(ruleId) { mutableStateOf(initial.output) }
-    var display by remember(ruleId) { mutableStateOf(initial.display) }
-    var directPromptEnabled by remember(ruleId) { mutableStateOf(initial.directPromptEnabled) }
-    var directPromptMode by remember(ruleId) { mutableStateOf(initial.directPromptMode) }
-    var testText by remember(ruleId) { mutableStateOf("") }
+    var enabled by rememberSaveable(ruleId) { mutableStateOf(initial.enabled) }
+    var name by rememberSaveable(ruleId) { mutableStateOf(initial.name) }
+    var sources by rememberSaveable(ruleId, stateSaver = RecognitionSourcesSaver) {
+        mutableStateOf(initial.sources)
+    }
+    var match by rememberSaveable(ruleId, stateSaver = RecognitionMatchSaver) {
+        mutableStateOf(initial.match)
+    }
+    var output by rememberSaveable(ruleId, stateSaver = RecognitionOutputSaver) {
+        mutableStateOf(initial.output)
+    }
+    var display by rememberSaveable(ruleId, stateSaver = RecognitionDisplaySaver) {
+        mutableStateOf(initial.display)
+    }
+    var directPromptEnabled by rememberSaveable(ruleId, stateSaver = NullableBooleanSaver) {
+        mutableStateOf(initial.directPromptEnabled)
+    }
+    var directPromptMode by rememberSaveable(ruleId, stateSaver = NullableToastSaver) {
+        mutableStateOf(initial.directPromptMode)
+    }
+    var testText by rememberSaveable(ruleId) { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
+
+    // 应用选择器回传：选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁、
+    // 草稿靠 rememberSaveable 存活；结果经本 entry 的 savedStateHandle 回传，回页时消费一次。
+    ConsumeAppPickerResult { result ->
+        val linkMatch = match as? RecognitionMatch.Link
+        if (linkMatch != null) {
+            match = linkMatch.copy(targetPackage = result.packageNames.firstOrNull().orEmpty())
+        }
+    }
 
     /** 本次「挑动作」的 token；非空时订阅事件回填 output。 */
     var pickedToken by remember(ruleId) { mutableStateOf<String?>(null) }
@@ -203,10 +228,10 @@ fun RecognitionRuleEditScreen(
                     onClick = { if (valid) save() else showToast(R.string.recognition_rule_invalid) },
                     icon = Icons.Default.Save,
                     contentDescription = stringResource(hunoia.luno.design.R.string.save),
-                    containerColor = if (valid) {
-                        MaterialTheme.colorScheme.primaryContainer
+                    contentColor = if (valid) {
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        trackSurfaceColor()
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }
@@ -812,3 +837,38 @@ private fun RecognitionBuiltin.hintRes(): Int = when (this) {
     RecognitionBuiltin.OpenLink -> R.string.recognition_output_open_link_hint
     RecognitionBuiltin.Share -> R.string.recognition_output_share
 }
+
+// ---------------------------------------------------------------------------
+// 草稿的 rememberSaveable Savers：应用选择器是独立导航路由（统一页面切换动画），
+// push 时本页组合被销毁，草稿靠这些 Saver 跨销毁存活；回页后经 ConsumeAppPickerResult 还原。
+// ---------------------------------------------------------------------------
+
+private val RecognitionSourcesSaver = listSaver<Set<RecognitionSource>, String>(
+    save = { sources -> sources.map { it.name } },
+    restore = { names -> names.map { RecognitionSource.valueOf(it) }.toSet() },
+)
+
+private val RecognitionMatchSaver = Saver<RecognitionMatch, String>(
+    save = { JsonSerializer.encodeToString(it) },
+    restore = { runCatching { JsonSerializer.decodeFromString<RecognitionMatch>(it) }.getOrNull() },
+)
+
+private val RecognitionOutputSaver = Saver<RecognitionOutput, String>(
+    save = { JsonSerializer.encodeToString(it) },
+    restore = { runCatching { JsonSerializer.decodeFromString<RecognitionOutput>(it) }.getOrNull() },
+)
+
+private val RecognitionDisplaySaver = Saver<RecognitionDisplay, String>(
+    save = { it.name },
+    restore = { RecognitionDisplay.valueOf(it) },
+)
+
+private val NullableBooleanSaver = Saver<Boolean?, String>(
+    save = { it?.toString() ?: "" },
+    restore = { if (it.isEmpty()) null else it.toBoolean() },
+)
+
+private val NullableToastSaver = Saver<ToastPresentation?, String>(
+    save = { it?.name ?: "" },
+    restore = { if (it.isEmpty()) null else ToastPresentation.valueOf(it) },
+)

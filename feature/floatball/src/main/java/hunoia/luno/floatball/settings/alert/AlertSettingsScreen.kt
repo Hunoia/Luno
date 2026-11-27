@@ -21,7 +21,6 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
-import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.launch
 
 /**
@@ -75,10 +74,10 @@ fun AlertSettingsScreen(
                     },
                     icon = Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.float_ball_capsule_alert_preview_all),
-                    containerColor = if (playable) {
-                        MaterialTheme.colorScheme.primaryContainer
+                    contentColor = if (playable) {
+                        MaterialTheme.colorScheme.primary
                     } else {
-                        trackSurfaceColor()
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
                 )
             }

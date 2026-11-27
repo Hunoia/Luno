@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -163,8 +162,7 @@ fun TrendDetailScreen(
                     onClick = { showRecord = true },
                     icon = Icons.Default.Add,
                     contentDescription = stringResource(R.string.trend_record_add),
-                    containerColor = baseColor,
-                    contentColor = if (baseColor.luminance() > 0.5f) Color.Black else Color.White,
+                    contentColor = baseColor,
                 )
             }
         },

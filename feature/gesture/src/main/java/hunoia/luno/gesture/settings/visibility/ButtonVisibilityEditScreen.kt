@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
 import hunoia.luno.config.model.VisibilityTargets
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
@@ -50,6 +52,7 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
@@ -80,12 +83,16 @@ fun ButtonVisibilityEditScreen(
     // activeId / persisted 必须 saveable：跳动作选择页会销毁本页组合，返回时
     // remember 会重新生成 uuid、persisted 归零 → 起一份空白新草稿，保存后与
     // 先前落盘的那条并存（列表里多出重复场景）。saveable 后按原 uuid 从配置
-    // 流找回草稿，写回与保存都落在同一条上。draft 不 saveable：落盘过的场景
-    // 由下方 LaunchedEffect 按 activeId 从配置恢复，未落盘的编辑丢弃可接受。
+    // 流找回草稿，写回与保存都落在同一条上。
+    // draft / loaded 也 saveable：应用选择器（AppPicker 路由）push 时会销毁本页组合，
+    // 返回后靠它们恢复未落盘的编辑——loaded=true 挡掉 LaunchedEffect 的配置重载
+    // （否则配置里的旧值会把恢复的草稿覆盖回去）。
     val activeId = rememberSaveable { if (isNew) UUID.randomUUID().toString() else profileId }
     var persisted by rememberSaveable { mutableStateOf(!isNew) }
-    var draft by remember { mutableStateOf<VisibilityProfile?>(null) }
-    var loaded by remember(profileId) { mutableStateOf(false) }
+    var draft by rememberSaveable(stateSaver = VisibilityProfileSaver) {
+        mutableStateOf<VisibilityProfile?>(null)
+    }
+    var loaded by rememberSaveable(profileId) { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
     var showScreenPicker by remember { mutableStateOf(false) }
     var showEffectPicker by remember { mutableStateOf(false) }
@@ -130,6 +137,12 @@ fun ButtonVisibilityEditScreen(
             }
         }
         return
+    }
+
+    // 应用选择器回传：选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁、
+    // 草稿靠 rememberSaveable 存活；结果经本 entry 的 savedStateHandle 回传，回页时消费一次。
+    ConsumeAppPickerResult { result ->
+        draft = current.copy(packageNames = result.packageNames.toSet())
     }
 
     /** 落盘当前草稿后执行 [onDone]；添加触发动作前也走这里，保证选择页写回能找到场景。 */
@@ -551,3 +564,16 @@ private fun TargetPickerSheet(
         }
     }
 }
+
+// 草稿的 rememberSaveable Saver：应用选择器是独立导航路由（统一页面切换动画），
+// push 时本页组合被销毁，草稿靠它跨销毁存活；回页后经 ConsumeAppPickerResult 还原。
+private val VisibilityProfileSaver = Saver<VisibilityProfile?, String>(
+    save = { it?.let { profile -> JsonSerializer.encodeToString(profile) } ?: "" },
+    restore = {
+        if (it.isEmpty()) {
+            null
+        } else {
+            runCatching { JsonSerializer.decodeFromString<VisibilityProfile>(it) }.getOrNull()
+        }
+    },
+)

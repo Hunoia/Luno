@@ -35,6 +35,10 @@ val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
 val TopBarBlurRadius: Dp get() = UiAppearance.topBarBlur
 val TopBarHazeAlpha: Float get() = UiAppearance.topBarAlpha
 
+/** 顶栏动作胶囊专用模糊半径 / 底色透明度：独立于整条顶栏磨砂（§4.7 顶栏条目）。 */
+val TopBarCapsuleBlurRadius: Dp get() = UiAppearance.topBarCapsuleBlur
+val TopBarCapsuleHazeAlpha: Float get() = UiAppearance.topBarCapsuleAlpha
+
 /** 屏幕级 Haze 状态：内容层 hazeSource，TopBar/底栏 hazeEffect，共用同一实例。 */
 @Composable
 fun rememberAppHazeState(): HazeState = rememberHazeState()

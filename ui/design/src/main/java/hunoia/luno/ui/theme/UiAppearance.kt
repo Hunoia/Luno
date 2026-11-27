@@ -177,11 +177,15 @@ object UiAppearance {
     val topBarBlur: Dp get() = settings.topBarGlass.blurDp.dp
     val topBarAlpha: Float get() = settings.topBarGlass.alpha
 
+    val topBarCapsuleBlur: Dp get() = settings.topBarCapsuleGlass.blurDp.dp
+    val topBarCapsuleAlpha: Float get() = settings.topBarCapsuleGlass.alpha
+
     val floatingBlur: Dp get() = settings.floatingGlass.blurDp.dp
     val floatingAlpha: Float get() = settings.floatingGlass.alpha
     val floatingShadow: ShadowStrength get() = settings.floatingGlass.shadow
 
     val topBarGlass: GlassSetting get() = settings.topBarGlass
+    val topBarCapsuleGlass: GlassSetting get() = settings.topBarCapsuleGlass
     val floatingGlass: GlassSetting get() = settings.floatingGlass
 }
 

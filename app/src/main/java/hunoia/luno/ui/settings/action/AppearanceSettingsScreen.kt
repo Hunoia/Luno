@@ -457,6 +457,38 @@ private fun GlassSection(
             steps = 0,
         )
 
+        // 顶栏动作胶囊玻璃：收拢后返回键 / 动作组胶囊的模糊与不透明度（独立于整条顶栏磨砂）。
+        val capsule = ui.topBarCapsuleGlass
+        var capsuleBlur by remember(capsule.blurDp) {
+            mutableFloatStateOf(capsule.blurDp.toFloat())
+        }
+        sliderRow(
+            value = capsuleBlur,
+            onValueChange = { capsuleBlur = it },
+            onValueChangeFinished = {
+                onChange(ui.copy(topBarCapsuleGlass = capsule.copy(blurDp = capsuleBlur.roundToInt())))
+            },
+            text = stringResource(R.string.appearance_top_bar_capsule_glass) + " · " +
+                stringResource(R.string.appearance_glass_blur),
+            valueDisplay = { v -> if (v <= 0f) blurOff else "${v.roundToInt()} dp" },
+            valueRange = UiAppearancePresets.BlurDp.first.toFloat()..UiAppearancePresets.BlurDp.last.toFloat(),
+            steps = 0,
+        )
+        var capsuleAlpha by remember(capsule.alpha) { mutableFloatStateOf(capsule.alpha) }
+        sliderRow(
+            value = capsuleAlpha,
+            onValueChange = { capsuleAlpha = it },
+            onValueChangeFinished = {
+                onChange(ui.copy(topBarCapsuleGlass = capsule.copy(alpha = capsuleAlpha)))
+            },
+            enabled = capsule.blurDp > 0,
+            text = stringResource(R.string.appearance_top_bar_capsule_glass) + " · " +
+                stringResource(R.string.appearance_glass_alpha),
+            valueDisplay = { "${(it * 100).roundToInt()}%" },
+            valueRange = 0.4f..0.9f,
+            steps = 0,
+        )
+
         val floating = ui.floatingGlass
         var floatingBlur by remember(floating.blurDp) {
             mutableFloatStateOf(floating.blurDp.toFloat())
