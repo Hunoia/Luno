@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
@@ -26,11 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.LunoMenuState
-import hunoia.luno.ui.theme.BottomBarHeight
+import hunoia.luno.ui.theme.ActionBarHeight
+import hunoia.luno.ui.theme.ActionBarItemGap
+import hunoia.luno.ui.theme.ActionBarItemSize
+import hunoia.luno.ui.theme.BottomBarIconSize
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TileInnerPadding
@@ -42,8 +45,11 @@ import hunoia.luno.ui.theme.glassCapsuleBackground
  *
  * 替代右下角 FAB：FAB 是悬浮的一个点，胶囊是「一条可放多动作的底栏」，且高度由
  * [hunoia.luno.ui.component.page.LunoPage] 实测回传给内容层，页面不再写固定留白常量。
- * 几何与冻结管理页的底栏同源
- * （`glassCapsuleBackground` + `TileInnerPadding` + `BottomBarHeight`）。
+ *
+ * 几何与主页三球停靠栏同源：外高 [ActionBarHeight] = `DockCapsuleHeight` 60、内容高
+ * [ActionBarItemSize] = `DockTabHeight` 52、槽距 [ActionBarItemGap] = `DockGap` 6，
+ * 图标 `BottomBarIconSize` 30——单动作时胶囊正好 60×60，与导航球是同一个对象；
+ * 差异只有对齐：停靠栏居中，这里靠右（右边缘贴 `PageGutter`）。
  *
  * 约定：
  * - 主操作放最右（拇指热区），次要操作依次向左，一次最多三个；
@@ -81,7 +87,7 @@ fun LunoActionBar(
             Row(
                 modifier = Modifier
                     .padding(TileInnerPadding)
-                    .height(BottomBarHeight),
+                    .height(ActionBarHeight - TileInnerPadding * 2),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ActionBarItemGap),
                 content = content,
@@ -90,7 +96,10 @@ fun LunoActionBar(
     }
 }
 
-/** 底栏胶囊内的一个动作：图标钮，不带容器背景（图标直接落在玻璃胶囊上），默认 `onSurfaceVariant`。 */
+/**
+ * 底栏胶囊内的一个动作：52×52 槽位里居中一颗 30dp 图标钮，不带容器背景
+ * （图标直接落在玻璃胶囊上），默认 `onSurfaceVariant`。
+ */
 @Composable
 fun LunoActionBarItem(
     onClick: () -> Unit,
@@ -102,22 +111,23 @@ fun LunoActionBarItem(
     /** 非空时该动作按下即开菜单（[onClick] 不再被触发，仅为兼容保留）。 */
     menuState: LunoMenuState? = null,
 ) {
+    // 槽位显式固定 52×52：M3 IconButton / minimumInteractiveComponentSize 的 48 下限
+    // 不再决定胶囊宽度，单动作时槽位 + 内边距正好 60×60。
+    val slot = modifier.size(ActionBarItemSize)
     if (menuState != null) {
-        LunoMenuButton(state = menuState, modifier = modifier, enabled = enabled) {
+        LunoMenuButton(state = menuState, modifier = slot, enabled = enabled) {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
-                Icon(imageVector = icon, contentDescription = contentDescription)
+                Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
             }
         }
         return
     }
     PressIconButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = slot,
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
     ) {
-        Icon(imageVector = icon, contentDescription = contentDescription)
+        Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
     }
 }
-
-private val ActionBarItemGap = 4.dp

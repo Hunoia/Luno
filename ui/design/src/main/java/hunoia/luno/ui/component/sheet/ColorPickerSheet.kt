@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.palette.graphics.Palette
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ThemeColorKey
+import hunoia.luno.config.model.UiAppearancePresets
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
@@ -93,6 +94,7 @@ import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.displayNameRes
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.resolveColor
+import hunoia.luno.ui.theme.shiftTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,6 +114,10 @@ fun ColorPickerBottomSheet(
      * 也不依赖数据层的单口）。为 null 时不展示复制按钮。
      */
     onCopyColor: ((String) -> Unit)? = null,
+    /** 初始明度偏移（HCT tone ±）；仅 [onToneOffsetSelected] 非空时生效。 */
+    initialToneOffset: Int = 0,
+    /** 非空时显示「明度偏移」滑杆（[UiAppearancePresets.LayerToneOffset]），确定时回传。 */
+    onToneOffsetSelected: ((Int) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val startColor = when (initialSelection) {
@@ -125,6 +131,7 @@ fun ColorPickerBottomSheet(
     var selectedThemeKey by remember(initialSelection) {
         mutableStateOf((initialSelection as? ColorSelection.Theme)?.key)
     }
+    var toneOffset by remember(initialToneOffset) { mutableIntStateOf(initialToneOffset) }
     // 标准色板 / 提取色板里点选的色（ARGB）；切回自定义 tab 时清除，让圆盘/滑块重新主导。
     var swatchArgb by remember(initialSelection) { mutableStateOf<Int?>(null) }
     var alpha by remember(initialSelection) { mutableFloatStateOf(startColor.alpha) }
@@ -143,11 +150,13 @@ fun ColorPickerBottomSheet(
 
     val hsvColor by remember { derivedStateOf { Color.hsv(hue, saturation, value) } }
     val resolvedColor by remember(hsvColor, alpha) { derivedStateOf { hsvColor.copy(alpha = alpha) } }
-    val previewColor = when (selectedTab) {
+    val previewBase = when (selectedTab) {
         1 -> selectedThemeKey?.resolveColor(scheme) ?: resolvedColor
         2, 3 -> swatchArgb?.let { Color(it) } ?: resolvedColor
         else -> resolvedColor
     }
+    // 明度偏移只改预览与输出，不改底下的 HSV 状态：切 tab / 再开选择器不串味。
+    val previewColor = previewBase.shiftTone(if (onToneOffsetSelected != null) toneOffset else 0)
     val previewHex = remember(previewColor) { formatHex(previewColor) }
 
     var hexField by remember(initialSelection) { mutableStateOf(formatHex(startColor)) }
@@ -345,6 +354,23 @@ fun ColorPickerBottomSheet(
                         )
                     }
                 }
+
+                // 明度偏移（容器色阶专用）：在所选颜色上做 HCT tone ± 微调，预览实时反映。
+                if (onToneOffsetSelected != null) {
+                    val toneRange = UiAppearancePresets.LayerToneOffset
+                    ColorSlider(
+                        value = toneOffset.toFloat(),
+                        onValueChange = { toneOffset = it.roundToInt() },
+                        brush = Brush.horizontalGradient(
+                            listOf(
+                                previewBase.shiftTone(toneRange.first),
+                                previewBase.shiftTone(toneRange.last),
+                            ),
+                        ),
+                        label = stringResource(id = R.string.color_picker_tone),
+                        valueText = if (toneOffset > 0) "+$toneOffset" else toneOffset.toString(),
+                    )
+                }
             }
 
             // 操作条贴卡片底：卡片本身已经停在导航栏 / 键盘上沿，这里不再自己叠 inset。
@@ -430,6 +456,7 @@ fun ColorPickerBottomSheet(
                             }
                             RecentColors.push(selection.toArgb(scheme))
                             onColorSelected(selection)
+                            onToneOffsetSelected?.invoke(toneOffset)
                             onDismissRequest()
                         },
                     )

@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,7 +47,8 @@ import hunoia.luno.ui.theme.menuItemPressedColor
  *
  * - **按下块**：手指滑过哪一行，哪一行铺 [menuItemPressedColor]（FlClash 同款灰块）；
  *   按下块优先于选中块，松手后回到选中态。
- * - **选中态**：选中块（`secondaryContainer`）+ 行尾对勾；[trailingIcon] 优先于对勾。
+ * - **选中态**：只铺选中块（`secondaryContainer`），**不画行尾对勾**；
+ *   [trailingIcon] 是调用方自己的内容，与选中态无关。
  * - **合并圆角**：相邻两个高亮块（按下 ∪ 选中）之间那一侧改成直角（`UiAppearance.menuInnerShape`），
  *   连续高亮读作「一整块」；两侧都不高亮时仍是 [MenuInnerShape]。
  * - **`keepsOpen`**：连续切换类（系统应用显示、网页卡缩放）选中后菜单保持打开，
@@ -122,7 +120,7 @@ fun LunoDropdownMenuItem(
         isError -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurface
     }
-    val hasTrailing = trailingIcon != null || selected
+    val hasTrailing = trailingIcon != null
     val fallbackClick = if (state == null) {
         Modifier.pressClickable(enabled = enabled) { onClick() }
     } else {
@@ -178,7 +176,7 @@ fun LunoDropdownMenuItem(
             )
             // 占满剩余宽度：`Row` 的 intrinsic 宽度会跳过带 weight 的子项，文案本身不能
             // 带 weight（否则卡片恒等于 MenuMinWidth、长文案永远省略）；用尾部 Spacer 把
-            // trailing / 对勾顶到右缘。
+            // trailing 顶到右缘。
             Spacer(modifier = Modifier.weight(1f))
             if (hasTrailing) {
                 Spacer(modifier = Modifier.width(MenuItemIconGap))
@@ -186,15 +184,7 @@ fun LunoDropdownMenuItem(
                     modifier = Modifier.size(MenuItemIconSize),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (trailingIcon != null) {
-                        trailingIcon()
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = contentColor,
-                        )
-                    }
+                    trailingIcon()
                 }
             }
         }

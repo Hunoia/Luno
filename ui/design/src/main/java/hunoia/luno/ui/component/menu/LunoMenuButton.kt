@@ -14,24 +14,29 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.ui.theme.DisabledAlpha
 
 /**
- * 图标按钮形态的菜单触发器（顶栏 `⋮`、FAB、结果行操作按钮）。
+ * 菜单触发按钮：内容 + 按下即开（[lunoMenuTrigger]）+ 禁用置灰。
  *
  * 与 [hunoia.luno.ui.component.PressIconButton] 的区别：菜单在**按下**时打开并 carry，
- * 不能挂 `clickable`（否则 UP 还会再触发一次点击、锚点被改写）；因此这里只画图标 +
- * `pressScale` 之外的命中区，按下反馈由菜单本身出现承担（ui-guidelines §4.4.1）。
+ * 不能挂 `clickable`（否则 UP 还会再触发一次点击、锚点被改写）；按下反馈由菜单本身
+ * 出现承担（ui-guidelines §4.4.1）。
+ *
+ * 默认 `inScrollable = true`（100ms 内滑过 touch slop 让给父级列表滚动，不展开）：
+ * 顶栏与列表行内的 ⋮ 用同一套默认值，行内起手滑动不再误触打开菜单；
+ * 宿主确定不在滚动容器里（如停靠栏）才显式传 `inScrollable = false` 立即展开。
  */
 @Composable
 fun LunoMenuButton(
     state: LunoMenuState,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    inScrollable: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .alpha(if (enabled) 1f else DisabledAlpha)
-            .lunoMenuTrigger(state = state, enabled = enabled, inScrollable = false),
+            .lunoMenuTrigger(state = state, enabled = enabled, inScrollable = inScrollable),
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -45,9 +50,10 @@ fun LunoMenuIconButton(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    inScrollable: Boolean = true,
     tint: Color = LocalContentColor.current,
 ) {
-    LunoMenuButton(state = state, modifier = modifier, enabled = enabled) {
+    LunoMenuButton(state = state, modifier = modifier, enabled = enabled, inScrollable = inScrollable) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,

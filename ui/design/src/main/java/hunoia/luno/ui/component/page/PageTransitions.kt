@@ -6,16 +6,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import hunoia.luno.ui.theme.MotionPageSlideSettle
 import hunoia.luno.ui.theme.MotionTabSwitch
 import hunoia.luno.ui.theme.pageSlideSpec
-import kotlinx.coroutines.delay
 
 /**
  * 二级页 push 时被它盖住的页后撤的屏宽比例。
@@ -63,27 +55,4 @@ fun tabSwitchEnter(direction: Float): EnterTransition = slideInHorizontally(twee
 /** tab 切换时旧页：与 [tabSwitchEnter] 同速反向滑出，像翻一整页。 */
 fun tabSwitchExit(direction: Float): ExitTransition = slideOutHorizontally(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
     (-full * direction).toInt()
-}
-
-/**
- * 页面进场的「内容切换保护」：目的页滑入的这段时间里，**不许把加载态整块换成内容**。
- *
- * 异步列表（冻结页、最近应用黑名单、动作库条目）常常在滑入途中才拿到数据；那一帧要一次
- * 组合十几行（分组头、吸顶节、图标请求），滑入就被垫成「卡一下」。这里在进场窗口内冻结
- * 加载开关：进页时就在加载 → 继续显示加载态，滑入停下（[MotionPageSlideSettle]）后再按真实
- * 状态切换。进页时本来就有内容的页面不受影响（不会平白闪一下加载态）。
- *
- * 只在**进页确实在加载**时才延迟：数据在首帧之前就位（有进程缓存）的页面一秒都不等；
- * 进场之后的状态变化（刷新、搜索）一律立即生效。
- */
-@Composable
-fun entranceSettledLoading(loading: Boolean): Boolean {
-    // 进页首帧的加载态：无 key 的 remember，只取第一次组合的值。
-    val loadingAtEntry = remember { loading }
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(MotionPageSlideSettle.toLong())
-        settled = true
-    }
-    return if (!settled && loadingAtEntry) true else loading
 }

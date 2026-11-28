@@ -74,7 +74,6 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.bindTopBarExpand
-import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.group
@@ -164,8 +163,8 @@ fun RecentAppsBlocklistScreen(
     BackHandler(enabled = searchExpanded) { closeSearch() }
     // 首帧起就是「加载中」：数据没到之前不画空态（那会闪一下「没有应用」再换列表）。
     var loading by remember { mutableStateOf(cachedApps == null) }
-    // 滑入途中不把「加载中」换成整张列表（同上：一次组合十几行会把进场垫成一顿）。
-    val showLoading = entranceSettledLoading(loading)
+    // 数据就绪即切列表（entranceSettledLoading 已废）：滑入途中到了就直接出内容。
+    val showLoading = loading
     var loaded by remember { mutableStateOf(false) }
     // 页内内存开关：默认关、不记忆；两类（无界面组件 / 有界面无入口）各自独立，展开重查。
     var systemVisibility by remember { mutableStateOf(SystemAppsVisibility()) }

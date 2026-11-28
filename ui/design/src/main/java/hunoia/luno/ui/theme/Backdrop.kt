@@ -3,6 +3,7 @@ package hunoia.luno.ui.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -13,8 +14,10 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.materialkolor.hct.Hct
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
@@ -22,7 +25,10 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import hunoia.luno.config.model.LayerColorSetting
+import hunoia.luno.config.model.LayerColorsSetting
 import hunoia.luno.config.model.ShadowStrength
+import hunoia.luno.config.model.UiAppearancePresets
 import hunoia.luno.ui.theme.CapsuleShape
 
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
@@ -161,34 +167,31 @@ fun topBarMask(): Brush {
  * 亮暗两套都逐级**提亮**（暗色里提亮 = 抬升），只有 page 跟随主题的 `surface`。所有层级都从主题色板取，不新增色值；页面与 feature 只读 token，不直读
  * `colorScheme.surface*`（门禁 `raw-surface-color`）。
  *
- * 以前菜单用 `surfaceContainerHigh`（亮 92）比页面（94）还暗，下拉看起来是凹进去的：
- * 抬升层必须是全阶梯最亮，菜单 / 顶栏胶囊 / sheet 都归这一层。
+ * 亮色侧阶梯：页面 94（surfaceContainer）→ 卡 = 抬升 98（surfaceBright，带 seed 色调）。
+ * 抬升曾用 `surfaceContainerLowest`（tone 100 纯白），换色板后 sheet / 菜单永远死白，
+ * 读作「没走主题色」；亮色侧「抬升比卡片亮」因此放宽为「不低于卡片」。
+ * 每层可被用户覆盖（§2.5 容器色阶，[UiAppearance.settings.layerColors]）。
  */
+
+/** 页面层：sheet 背后的内容页。 */
 @Composable
 @ReadOnlyComposable
-fun pageSurfaceColor(): Color = if (isSystemInDarkTheme()) {
-    MaterialTheme.colorScheme.surface
-} else {
-    MaterialTheme.colorScheme.surfaceContainer
-}
+fun pageSurfaceColor(): Color = layerColor(ContainerLayer.Page, UiAppearance.settings.layerColors.page)
 
 /** 卡片层：组卡 / 行 / 空态 / 卡内输入底。 */
 @Composable
 @ReadOnlyComposable
-fun cardSurfaceColor(): Color = if (isSystemInDarkTheme()) {
-    MaterialTheme.colorScheme.surfaceContainer
-} else {
-    MaterialTheme.colorScheme.surfaceBright
-}
+fun cardSurfaceColor(): Color = layerColor(ContainerLayer.Card, UiAppearance.settings.layerColors.card)
 
-/** 抬升层：顶栏收起底、顶栏图标胶囊、下拉菜单、sheet / dialog。 */
+/**
+ * 抬升层：顶栏收起底、顶栏图标胶囊、下拉菜单、sheet / dialog。
+ *
+ * 亮色默认 `surfaceBright`（tone 98，带 seed 色调）：曾用 `surfaceContainerLowest`
+ * （tone 100 纯白），换主题色板后 sheet / 菜单永远死白，读作「没走主题色」。
+ */
 @Composable
 @ReadOnlyComposable
-fun raisedSurfaceColor(): Color = if (isSystemInDarkTheme()) {
-    MaterialTheme.colorScheme.surfaceContainerHigh
-} else {
-    MaterialTheme.colorScheme.surfaceContainerLowest
-}
+fun raisedSurfaceColor(): Color = layerColor(ContainerLayer.Raised, UiAppearance.settings.layerColors.raised)
 
 /**
  * 浮层：底栏胶囊 / 搜索胶囊 / 面板底栏。几何与 [raisedSurfaceColor] 同层，
@@ -214,12 +217,72 @@ fun overlayGlassColor(): Color = if (HazeBlurRadius > 0.dp) {
 /** 轨道层：进度轨、chip 底、图表网格。 */
 @Composable
 @ReadOnlyComposable
-fun trackSurfaceColor(): Color = MaterialTheme.colorScheme.surfaceContainerHighest
+fun trackSurfaceColor(): Color = layerColor(ContainerLayer.Track, UiAppearance.settings.layerColors.track)
 
 /** 次级层：图标占位、徽标底。 */
 @Composable
 @ReadOnlyComposable
-fun subtleSurfaceColor(): Color = MaterialTheme.colorScheme.surfaceVariant
+fun subtleSurfaceColor(): Color = layerColor(ContainerLayer.Subtle, UiAppearance.settings.layerColors.subtle)
+
+/** 容器色阶的 5 层（ui-guidelines §2.2）：默认映射与设置页共用一份。 */
+enum class ContainerLayer { Page, Card, Raised, Track, Subtle }
+
+/** 层的默认映射（亮 / 暗两套，§2.2 色阶表）。 */
+fun defaultLayerColor(layer: ContainerLayer, dark: Boolean, scheme: ColorScheme): Color = when (layer) {
+    ContainerLayer.Page -> if (dark) scheme.surface else scheme.surfaceContainer
+    ContainerLayer.Card -> if (dark) scheme.surfaceContainer else scheme.surfaceBright
+    ContainerLayer.Raised -> if (dark) scheme.surfaceContainerHigh else scheme.surfaceBright
+    ContainerLayer.Track -> scheme.surfaceContainerHighest
+    ContainerLayer.Subtle -> scheme.surfaceVariant
+}
+
+/** 一层在当前用户覆盖下的最终颜色：默认映射 → 覆盖 → 明度偏移。 */
+fun layerColor(
+    layer: ContainerLayer,
+    setting: LayerColorSetting,
+    dark: Boolean,
+    scheme: ColorScheme,
+): Color = (setting.spec?.toColor(scheme) ?: defaultLayerColor(layer, dark, scheme))
+    .shiftTone(setting.toneOffset)
+
+/** Compose 便捷入口：读 [isSystemInDarkTheme] 与当前 [ColorScheme]。 */
+@Composable
+@ReadOnlyComposable
+fun layerColor(layer: ContainerLayer, setting: LayerColorSetting): Color = layerColor(
+    layer,
+    setting,
+    dark = isSystemInDarkTheme(),
+    scheme = MaterialTheme.colorScheme,
+)
+
+/** [UiAppearanceSettings.layerColors] 按层取值。 */
+fun LayerColorsSetting.settingOf(layer: ContainerLayer): LayerColorSetting = when (layer) {
+    ContainerLayer.Page -> page
+    ContainerLayer.Card -> card
+    ContainerLayer.Raised -> raised
+    ContainerLayer.Track -> track
+    ContainerLayer.Subtle -> subtle
+}
+
+/** 按层写回，返回新 [LayerColorsSetting]。 */
+fun LayerColorsSetting.withLayer(
+    layer: ContainerLayer,
+    setting: LayerColorSetting,
+): LayerColorsSetting = when (layer) {
+    ContainerLayer.Page -> copy(page = setting)
+    ContainerLayer.Card -> copy(card = setting)
+    ContainerLayer.Raised -> copy(raised = setting)
+    ContainerLayer.Track -> copy(track = setting)
+    ContainerLayer.Subtle -> copy(subtle = setting)
+}
+
+/** HCT 明度偏移：tone 夹在 0..100（设置页滑杆范围 ±12）。 */
+fun Color.shiftTone(offset: Int): Color {
+    if (offset == 0) return this
+    val hct = Hct.fromInt(toArgb())
+    val tone = (hct.tone + offset).coerceIn(0.0, 100.0)
+    return Color(Hct.from(hct.hue, hct.chroma, tone).toInt())
+}
 
 /**
  * 菜单条目的按下块（ui-guidelines §4.4.1）：亮色 40% 黑、暗色 25% 白，叠在抬升层上

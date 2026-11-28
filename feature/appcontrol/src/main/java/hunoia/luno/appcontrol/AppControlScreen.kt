@@ -74,7 +74,6 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuIconButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -113,8 +112,8 @@ fun AppControlScreen(
     vm: AppControlVM = viewModel(),
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
-    // 滑入途中不把「加载中」换成整张列表（十几行一次组合会把进场垫成一顿）。
-    val loading = entranceSettledLoading(state.loading)
+    // 数据就绪即切列表（entranceSettledLoading 已废）：滑入途中到了就直接出内容。
+    val loading = state.loading
     val context = LocalContext.current
     val iconSizePx = with(LocalDensity.current) { 40.dp.toPx().toInt() }
     var showPicker by remember { mutableStateOf(false) }

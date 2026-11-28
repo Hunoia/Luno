@@ -41,8 +41,34 @@ data class UiAppearanceSettings(
         ),
     /** 页面边距与列表间距。 */
     val spacing: SpacingSetting = SpacingSetting(),
+    /** 容器色阶 5 层的用户覆盖（页面 / 卡片 / 抬升 / 轨道 / 次级）。 */
+    val layerColors: LayerColorsSetting = LayerColorsSetting(),
     /** 主题色：跟随系统动态取色，或选一套色板。 */
     val theme: ThemePaletteSetting = ThemePaletteSetting(),
+)
+
+/**
+ * 容器色阶一层的覆盖（ui-guidelines §2.2 / §2.5）。
+ *
+ * [spec] 为 null = 跟随默认映射；非空时按 `ColorSpec.toColor(ColorScheme)` 解析。
+ * [toneOffset] 在解析结果（默认或覆盖）上做 HCT 明度偏移，写入前由设置页夹取。
+ */
+@Serializable
+@Keep
+data class LayerColorSetting(
+    val spec: ColorSpec? = null,
+    val toneOffset: Int = 0,
+)
+
+/** 容器色阶 5 层：页面 / 卡片 / 抬升（sheet、菜单、顶栏收起底、dialog、浮层胶囊）/ 轨道 / 次级。 */
+@Serializable
+@Keep
+data class LayerColorsSetting(
+    val page: LayerColorSetting = LayerColorSetting(),
+    val card: LayerColorSetting = LayerColorSetting(),
+    val raised: LayerColorSetting = LayerColorSetting(),
+    val track: LayerColorSetting = LayerColorSetting(),
+    val subtle: LayerColorSetting = LayerColorSetting(),
 )
 
 /** 主题色模式：系统动态 / 选定色板。 */
@@ -181,4 +207,7 @@ object UiAppearancePresets {
     val PageGutter = listOf(12, 16, 20, 24)
     val ListSpacing = listOf(8, 12, 16, 20)
     val BlurDp = 0..40
+
+    /** 容器色阶明度偏移（HCT tone ±），设置页滑杆与解析 clamp 共用。 */
+    val LayerToneOffset = -12..12
 }

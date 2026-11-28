@@ -40,7 +40,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 再抬手会把手指底下那一项顺手选掉——用户只是想打开菜单。没动就抬手 = 只是打开，
  * 菜单保持打开、不提交、也不高亮。
  *
- * [inScrollable] 为 false（图标按钮，不在列表里）时立即展开，不做滚动让位。
+ * [inScrollable] 为 false（宿主确定不在滚动容器里，如停靠栏）时立即展开，不做滚动让位；
+ * [LunoMenuButton] 默认 true，列表行内的 ⋮ 起手滑动不误触打开。
  *
  * 这里**不挂 `clickable`**：菜单动作在按下时就已完成，再走一次点击会重复打开；
  * 无障碍的点击入口是 [semantics] 里的 `onClick`（锚在行尾，不带 carry）。

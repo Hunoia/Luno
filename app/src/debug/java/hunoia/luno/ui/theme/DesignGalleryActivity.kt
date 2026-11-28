@@ -6,7 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +35,7 @@ import hunoia.luno.config.model.BuiltinAlertPalettes
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
+import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuIconButton
@@ -40,6 +43,7 @@ import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.theme.LoadingIndicatorSize
 
 /**
  * 组件画廊（**仅 debug 变体**）：新页面前先在这里对照一套行 / 组 / 按钮 / 状态 / 色板。
@@ -134,6 +138,53 @@ private fun DesignGalleryScreen() {
                 }
                 item {
                     LoadingState(message = "正在加载")
+                }
+            }
+            // 加载组件（M3E 形状变形）：常驻演示，进页面就能看清形状序列；
+            // 正式页面加载太快往往只播前一两帧，看起来像普通圆圈。
+            section(title = "加载（M3E 形状变形）") {
+                item {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        LunoLoadingIndicator(modifier = Modifier.size(LoadingIndicatorSize))
+                        Text(
+                            text = "默认 60dp · primary",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(32.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            LunoLoadingIndicator(modifier = Modifier.size(32.dp))
+                            Text(
+                                text = "小 32dp",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            LunoLoadingIndicator(
+                                modifier = Modifier.size(LoadingIndicatorSize),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "中性色",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
                 }
             }
             block {

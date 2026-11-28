@@ -16,7 +16,7 @@ import hunoia.luno.ui.component.menu.rememberLunoMenuState
 
 /**
  * 应用列表顶栏的「系统应用显示」开关：一个 Android 图标，按下即开 Luno 下拉菜单，两项各为
- * 一类——无界面系统组件 / 有界面无入口系统应用，选中态用高亮块 + 对勾表达（不放 Switch）。
+ * 一类——无界面系统组件 / 有界面无入口系统应用，选中态用高亮块表达（不放 Switch，也不画对勾）。
  * 图标点亮 = 至少一类开启。
  *
  * 点击项不收起菜单（[LunoDropdownMenuItem.keepsOpen]），便于连续切换两类；

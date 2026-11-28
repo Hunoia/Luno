@@ -1,5 +1,6 @@
 package hunoia.luno.ui.settings.action
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,11 +12,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -24,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -31,8 +38,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.BuildConfig
 import hunoia.luno.R
 import hunoia.luno.config.model.AlertLibrary
+import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.MotionTuningSettings
@@ -40,6 +49,7 @@ import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ShapeMode
 import hunoia.luno.config.model.ShapeModeSetting
 import hunoia.luno.config.model.ShapeSetting
+import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.ThemeContrast
 import hunoia.luno.config.model.ThemeMode
 import hunoia.luno.config.model.ThemePaletteSetting
@@ -49,24 +59,34 @@ import hunoia.luno.config.model.UiAppearanceSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.settings.alert.AlertPaletteRow
 import hunoia.luno.ui.component.MotionTuningPreview
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
+import hunoia.luno.ui.component.sheet.ColorSelection
+import hunoia.luno.ui.component.sheet.toColorSpec
+import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ContainerLayer
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.LunoPaletteScheme
 import hunoia.luno.ui.theme.PaletteDotSize
 import hunoia.luno.ui.theme.PaletteDotSpacing
 import hunoia.luno.ui.theme.PaletteDotTouchSize
+import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.ShapeRole
 import hunoia.luno.ui.theme.SliderInnerPadding
 import hunoia.luno.ui.theme.SliderRowMinHeight
 import hunoia.luno.ui.theme.UiAppearance
+import hunoia.luno.ui.theme.layerColor
 import hunoia.luno.ui.theme.radiusOptions
+import hunoia.luno.ui.theme.settingOf
 import hunoia.luno.ui.theme.toProfile
+import hunoia.luno.ui.theme.withLayer
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -83,6 +103,7 @@ import kotlin.math.roundToInt
 @Composable
 fun AppearanceSettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val advanced by TuneConfig.advanced
         .collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
     val ui = advanced.ui
@@ -152,6 +173,9 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 ThemeSection(ui = ui, onChange = { next -> updateUi { next } })
             }
             block {
+                LayerColorsSection(ui = ui, onChange = { next -> updateUi { next } })
+            }
+            block {
                 ShapeSection(ui = ui, onChange = { next -> updateUi { next } })
             }
             block {
@@ -166,6 +190,23 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                         title = stringResource(R.string.appearance_reset),
                         onClick = { updateUi { UiAppearanceSettings() } },
                     )
+                    if (BuildConfig.DEBUG) {
+                        row(
+                            title = stringResource(R.string.settings_debug_gallery),
+                            subtitle = stringResource(R.string.settings_debug_gallery_hint),
+                            onClick = {
+                                // 画廊 Activity 只在 debug 变体（app/src/debug）里，release 主源集
+                                // 看不见这个类：反射拿，拿不到就不跳（外层 BuildConfig.DEBUG 已挡）。
+                                runCatching {
+                                    Class.forName("hunoia.luno.ui.theme.DesignGalleryActivity")
+                                }.getOrNull()?.let { clazz ->
+                                    context.startActivity(
+                                        Intent(context, clazz).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -632,3 +673,96 @@ private fun motionSpeedOptions(): List<String> = listOf(
     stringResource(R.string.motion_speed_slower),
     stringResource(R.string.motion_speed_slowest),
 )
+
+/**
+ * 容器色阶（ui-guidelines §2.2 / §2.5）：5 层（页面 / 卡片 / 浮层 / 轨道 / 次级）各自可
+ * 覆盖色源（主题角色或自定义色）+ 明度偏移（[UiAppearancePresets.LayerToneOffset]）。
+ *
+ * 选色复用 [ColorPickerBottomSheet]（主题 / 自定义 / 标准 / 提取四 tab + 明度滑杆），
+ * 确定即落盘、实时生效；行尾「重置」恢复该层跟随默认。
+ */
+@Composable
+private fun LayerColorsSection(
+    ui: UiAppearanceSettings,
+    onChange: (UiAppearanceSettings) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    var editing by remember { mutableStateOf<ContainerLayer?>(null) }
+    val layers = listOf(
+        ContainerLayer.Page to R.string.appearance_layer_page,
+        ContainerLayer.Card to R.string.appearance_layer_card,
+        ContainerLayer.Raised to R.string.appearance_layer_raised,
+        ContainerLayer.Track to R.string.appearance_layer_track,
+        ContainerLayer.Subtle to R.string.appearance_layer_subtle,
+    )
+    group(title = stringResource(R.string.appearance_group_layers)) {
+        layers.forEach { (layer, labelRes) ->
+            val setting = ui.layerColors.settingOf(layer)
+            val overridden = setting.spec != null || setting.toneOffset != 0
+            val resetCd = stringResource(R.string.appearance_layer_reset_cd)
+            val dotCd = stringResource(R.string.appearance_layer_color_cd)
+            row(
+                title = stringResource(labelRes),
+                key = layer.name,
+                onClick = { editing = layer },
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (overridden) {
+                            PressIconButton(
+                                onClick = {
+                                    onChange(
+                                        ui.copy(
+                                            layerColors = ui.layerColors.withLayer(
+                                                layer,
+                                                LayerColorSetting(),
+                                            ),
+                                        ),
+                                    )
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Restore,
+                                    contentDescription = resetCd,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(RowIconSize),
+                                )
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(PaletteDotTouchSize)
+                                .clip(CircleShape)
+                                .background(layerColor(layer, setting))
+                                .border(
+                                    width = CanvasStrokeWidth,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = CircleShape,
+                                )
+                                .semantics { contentDescription = dotCd },
+                        )
+                    }
+                },
+            )
+        }
+    }
+    editing?.let { layer ->
+        val setting = ui.layerColors.settingOf(layer)
+        var pendingTone by remember(editing) { mutableIntStateOf(setting.toneOffset) }
+        ColorPickerBottomSheet(
+            onDismissRequest = { editing = null },
+            initialSelection = setting.spec?.toInitialSelection(scheme)
+                ?: ColorSelection.Theme(ThemeColorKey.Primary),
+            initialToneOffset = setting.toneOffset,
+            onToneOffsetSelected = { pendingTone = it },
+            onColorSelected = { selection ->
+                val spec = selection.toColorSpec(scheme)
+                val tone = pendingTone
+                onChange(
+                    ui.copy(
+                        layerColors = ui.layerColors.withLayer(layer, LayerColorSetting(spec, tone)),
+                    ),
+                )
+            },
+        )
+    }
+}

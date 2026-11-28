@@ -53,7 +53,6 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.page.entranceSettledLoading
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
@@ -62,7 +61,7 @@ import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.SheetHeader
-import hunoia.luno.ui.theme.BottomBarHeight
+import hunoia.luno.ui.theme.ActionBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ElevationSmall
@@ -70,7 +69,6 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -100,8 +98,9 @@ fun ActionLibraryEditScreen(
     }
     val draft = state.draft
     val definition = draft?.definition
-    // 滑入途中不把「加载中」换成整页表单：首屏组装成本不落在进场动画里。
-    val loading = entranceSettledLoading(draft == null || definition == null)
+    // 滑入期间数据就绪即切表单（entranceSettledLoading 已废）：新建是内存构造、编辑走
+    // 本地 DataStore，都在 1–2 帧内就绪，不再为此锁 320ms 加载页。
+    val loading = draft == null || definition == null
     val guardedBack: () -> Unit = {
         if (state.isDirty) showDiscardConfirm = true else onBack()
     }
@@ -167,11 +166,11 @@ fun ActionLibraryEditScreen(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .windowInsetsPadding(WindowInsets.navigationBars)
-                            // 底部抬到动作底栏上方：底栏高 = BottomBarHeight + 玻璃胶囊内边距，加一段间隙。
+                            // 底部抬到动作底栏上方：底栏外高 ActionBarHeight，加一段间隙。
                             .padding(
                                 start = PageGutter,
                                 end = PageGutter,
-                                bottom = BottomBarPadding + BottomBarHeight + TileInnerPadding * 2 + ListSpacing,
+                                bottom = BottomBarPadding + ActionBarHeight + ListSpacing,
                             )
                             .fillMaxWidth(),
                     )
