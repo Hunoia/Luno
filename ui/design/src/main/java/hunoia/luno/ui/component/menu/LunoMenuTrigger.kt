@@ -140,6 +140,9 @@ private suspend fun AwaitPointerEventScope.awaitPressOutcome(
             return PressOutcome.Scrolled
         }
         if (change.changedToUpIgnoreConsumed()) {
+            // Tapped：把抬手吃掉。菜单在 DOWN 时已经打开，父级 clickable / itemDrag
+            // 若也收到这次抬手就会重复执行（典型：剪贴板卡片 ⋮ 点了又触发复制）。
+            change.consume()
             return PressOutcome.Tapped
         }
     }

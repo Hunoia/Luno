@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.overlay
 
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.runtime.recognition.RecognizedItem
@@ -11,11 +10,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 识屏幽灵卡的**卡片几何**与**松手结算**。
+ * 识屏幽灵卡的**卡片几何**与**动作集**。
  *
- * 工具条本身的几何 / 命中已收口到 `:ui:design` 的 `EdgeBarLayout`（与剪贴板部件的拖拽
- * 动作条共用，门禁 `EdgeBarLayoutTest`）；这里只保留「卡片怎么让位」「松手怎么结算」
- * 与「动作集怎么派生」—— 三者仍要求渲染与判定同源。
+ * 工具条本身的几何 / 命中 / 松手结算已收口到 `:ui:design` 的 `EdgeBarLayout` +
+ * `EdgeBarDragState`（与剪贴板部件、剪贴板页共用，门禁 `EdgeBarDragStateTest`）；
+ * 这里只保留「卡片怎么让位」与「动作集怎么派生」—— 两者仍要求渲染与判定同源。
  */
 class PortalLayoutTest {
 
@@ -31,43 +30,6 @@ class PortalLayoutTest {
         count = count,
         insets = EdgeBarLayout.Insets(top = 60f, bottom = 40f),
     )
-
-    // ---- 松手结算 ----
-
-    @Test
-    fun `release on a slot runs it`() {
-        val b = bar(Offset(500f, 1940f))!!
-        val point = Offset(b.slots[1].center.x, b.slots[1].center.y)
-        val release = resolvePortalRelease(b, point, PortalReleaseMode.Cancel)
-        assertTrue(release is PortalRelease.Act)
-        assertEquals(1, (release as PortalRelease.Act).index)
-    }
-
-    @Test
-    fun `release off the bar obeys the setting`() {
-        val b = bar(Offset(500f, 1940f))!!
-        val miss = Offset(500f, 700f)
-        assertEquals(
-            PortalRelease.Cancel,
-            resolvePortalRelease(b, miss, PortalReleaseMode.Cancel),
-        )
-        assertEquals(
-            PortalRelease.Stay,
-            resolvePortalRelease(b, miss, PortalReleaseMode.StayInPicker),
-        )
-    }
-
-    @Test
-    fun `release without any bar obeys the setting`() {
-        assertEquals(
-            PortalRelease.Cancel,
-            resolvePortalRelease(null, Offset(500f, 1000f), PortalReleaseMode.Cancel),
-        )
-        assertEquals(
-            PortalRelease.Stay,
-            resolvePortalRelease(null, Offset(500f, 1000f), PortalReleaseMode.StayInPicker),
-        )
-    }
 
     // ---- 卡片几何 ----
 

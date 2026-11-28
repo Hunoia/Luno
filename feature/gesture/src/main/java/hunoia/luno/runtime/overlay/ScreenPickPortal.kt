@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.QrCode
@@ -47,12 +48,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.gesture.R
 import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.runtime.recognition.RecognizedItem
-import hunoia.luno.ui.component.overlay.EdgeActionBar
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.overlay.EdgeBar
 import hunoia.luno.ui.overlay.EdgeBarEdge
@@ -225,34 +224,6 @@ object PortalLayout {
     }
 }
 
-/** 松手时的结局：执行某一格 / 取消（按设置决定关层或留在识屏页）。 */
-sealed interface PortalRelease {
-    data class Act(val index: Int) : PortalRelease
-    data object Cancel : PortalRelease
-    data object Stay : PortalRelease
-}
-
-/**
- * 松手结算：命中工具条格就执行；否则按 [mode] 决定撤卡关层还是留在识屏页。
- *
- * 与 [EdgeBarLayout.hit] 同源（同一份 [EdgeBar]），渲染与结算不会分叉。
- */
-fun resolvePortalRelease(
-    bar: EdgeBar?,
-    point: Offset,
-    mode: PortalReleaseMode,
-): PortalRelease {
-    val index = EdgeBarLayout.hit(bar, point)
-    return if (index != null) {
-        PortalRelease.Act(index)
-    } else {
-        when (mode) {
-            PortalReleaseMode.Cancel -> PortalRelease.Cancel
-            PortalReleaseMode.StayInPicker -> PortalRelease.Stay
-        }
-    }
-}
-
 private fun PortalAction.icon(): ImageVector = when (this) {
     PortalAction.Copy -> Icons.Default.ContentCopy
     PortalAction.Search -> Icons.Default.Search
@@ -313,12 +284,11 @@ private fun PortalSlot.icon(): ImageVector = when (this) {
  * 封顶 [PortalLayout.CardMaxWidthDp] 并保底 [PortalLayout.CardMinWidthDp]；高度封顶
  * [PortalLayout.CardMaxHeightDp]；文字最多两行（动作仍拿全文，不截断）。
  *
- * 卡片上**没有按钮**：动作只在边缘工具条上松手结算（见 [EdgeBarLayout.bar] /
- * [resolvePortalRelease]）。
+ * 卡片上**没有按钮**：动作只在边缘工具条上松手结算（见 [EdgeBarLayout.bar] 与
+ * [hunoia.luno.ui.component.overlay.EdgeBarDragState]）。
  *
  * @param finger 手指位置（视图坐标）
  * @param bar 工具条几何（视图坐标）；null = 还没拖到任何一条边
- * @param activeSlot 当前指到的格；-1 = 没有
  * @param cardWidthPx 卡片当前测量宽度（px）；0 时回退封顶宽，用于首帧与命中判定对齐
  * @param cardHeightPx 卡片当前测量高度（px）
  */
@@ -329,9 +299,11 @@ internal fun PortalLayer(
     resolving: Boolean,
     slots: List<PortalSlot>,
     bar: EdgeBar?,
-    activeSlot: Int,
     cardHeightPx: Float,
     cardWidthPx: Float = 0f,
+    edge: hunoia.luno.ui.component.overlay.EdgeBarDragState,
+    originX: Int = 0,
+    originY: Int = 0,
     onCardSize: (IntSize) -> Unit,
 ) {
     val screenWidthPx = DensityProvider.screenWidthPx.toFloat()
@@ -427,12 +399,28 @@ internal fun PortalLayer(
             }
         }
         if (bar != null && slots.isNotEmpty()) {
-            EdgeActionBar(
-                bar = bar,
-                slots = slots.map { EdgeBarSlot(icon = it.icon(), label = it.label()) },
-                activeSlot = activeSlot,
-                screenWidthPx = screenWidthPx,
-                screenHeightPx = screenHeightPx,
+            val moreLabel = stringResource(R.string.screen_pick_portal_more)
+            val allSlots = slots.map { slot ->
+                EdgeBarSlot(icon = slot.icon(), label = slot.label())
+            }
+            val hasOverflow = allSlots.size > hunoia.luno.ui.component.overlay.EdgeBarDragState.MaxSlots
+            val visible = if (hasOverflow) {
+                allSlots.take(hunoia.luno.ui.component.overlay.EdgeBarDragState.MaxSlots - 1) +
+                    EdgeBarSlot(Icons.Default.MoreHoriz, moreLabel)
+            } else {
+                allSlots
+            }
+            val overflowSlots = if (hasOverflow) {
+                allSlots.drop(hunoia.luno.ui.component.overlay.EdgeBarDragState.MaxSlots - 1)
+            } else {
+                emptyList()
+            }
+            hunoia.luno.ui.component.overlay.EdgeActionBarHost(
+                state = edge,
+                visibleSlots = visible,
+                overflowSlots = overflowSlots,
+                modifier = Modifier.fillMaxSize(),
+                origin = Offset(originX.toFloat(), originY.toFloat()),
             )
         }
     }

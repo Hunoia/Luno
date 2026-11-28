@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -124,6 +125,7 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.capability.ocr.OcrLine
 import hunoia.luno.capability.ocr.OcrTokenizer
 import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.domain.ocr.ClipboardOcrLauncher
 import hunoia.luno.quickaccess.QuickSearchActivity
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
@@ -158,8 +160,10 @@ import androidx.compose.ui.semantics.selected as selectedSemantics
 /**
  * 框选 / 长按 OCR 的结果页：透明 Activity + 底部卡片。
  *
- * 住在 `:service`，与 `ScreenPickOverlay` / OCR 引擎同进程；结果通过 [OcrResultHandoff]
- * 交接，不把大文本或位图塞进 Intent。Activity 只做展示、选择与动作发起，不直接持 OCR 引擎。
+ * 住在 `:service`，与 `ScreenPickOverlay` / OCR 引擎同进程。识屏路径经
+ * [OcrResultHandoff] 直接交接对象（大文本 / 位图不进 Intent）；剪贴板页在主进程，
+ * 走 [startText] / [startImage] 的 Intent 入口（文本随 extra，图片只随 URI，由本页解码）。
+ * Activity 只做展示、选择与动作发起，不直接持 OCR 引擎。
  *
  * 三种内容同屏可选：a11y 文本、OCR 文本、裁剪图，各自来自同一次识屏。
  * 文本命中时 OCR 可延迟到用户切到 OCR 来源，默认先展示无障碍文本。
@@ -167,6 +171,12 @@ import androidx.compose.ui.semantics.selected as selectedSemantics
 class OcrResultActivity : ComponentActivity() {
 
     private var payload by mutableStateOf(OcrResultPayload())
+
+    /**
+     * 跨进程图片入口的解码占位：结果页是透明 Activity，解码期间什么都不画，
+     * 只把这几帧留给下面的应用，解完再出卡（比先画一张空卡再替换干净）。
+     */
+    private var loading by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -180,52 +190,54 @@ class OcrResultActivity : ComponentActivity() {
         }
         setContent {
             SideGestureTheme {
-                // 新结果换掉 payload 时整页状态重置（singleTask 复用同一 Activity）。
-                key(payload) {
-                    OcrResultScreen(
-                        payload = payload,
-                        onClose = { finish() },
-                        onCopy = { value ->
-                            if (value.isBlank()) {
-                                showToast(R.string.ocr_result_empty)
-                            } else {
-                                ClipboardCenter.writeTextImmediate(value, "ocr_result")
-                                showToast(R.string.ocr_result_copied)
-                            }
-                        },
-                        // 搜索 / 分享成功返回 true，由结果页播退场动画后再 finish。
-                        onSearch = { value ->
-                            when {
-                                value.isBlank() -> {
+                if (!loading) {
+                    // 新结果换掉 payload 时整页状态重置（singleTask 复用同一 Activity）。
+                    key(payload) {
+                        OcrResultScreen(
+                            payload = payload,
+                            onClose = { finish() },
+                            onCopy = { value ->
+                                if (value.isBlank()) {
                                     showToast(R.string.ocr_result_empty)
-                                    false
+                                } else {
+                                    ClipboardCenter.writeTextImmediate(value, "ocr_result")
+                                    showToast(R.string.ocr_result_copied)
                                 }
+                            },
+                            // 搜索 / 分享成功返回 true，由结果页播退场动画后再 finish。
+                            onSearch = { value ->
+                                when {
+                                    value.isBlank() -> {
+                                        showToast(R.string.ocr_result_empty)
+                                        false
+                                    }
 
-                                QuickSearchActivity.start(this, value) -> true
+                                    QuickSearchActivity.start(this, value) -> true
 
-                                else -> {
-                                    showToast(R.string.ocr_result_failed)
-                                    false
+                                    else -> {
+                                        showToast(R.string.ocr_result_failed)
+                                        false
+                                    }
                                 }
-                            }
-                        },
-                        onShare = { value ->
-                            when {
-                                value.isBlank() -> {
-                                    showToast(R.string.ocr_result_empty)
-                                    false
-                                }
+                            },
+                            onShare = { value ->
+                                when {
+                                    value.isBlank() -> {
+                                        showToast(R.string.ocr_result_empty)
+                                        false
+                                    }
 
-                                share(value) -> true
+                                    share(value) -> true
 
-                                else -> {
-                                    showToast(R.string.ocr_result_failed)
-                                    false
+                                    else -> {
+                                        showToast(R.string.ocr_result_failed)
+                                        false
+                                    }
                                 }
-                            }
-                        },
-                        onImageAction = ::onImageAction,
-                    )
+                            },
+                            onImageAction = ::onImageAction,
+                        )
+                    }
                 }
             }
         }
@@ -242,15 +254,48 @@ class OcrResultActivity : ComponentActivity() {
         if (!applyIntent(intent)) finish()
     }
 
+    /**
+     * 把 Intent 换成本次结果页的内容。
+     *
+     * 三条来源，按代价从低到高：
+     * 1. [OcrResultHandoff] 会话（识屏浮窗与本页同在 `:service`，进程内直接交接对象）；
+     * 2. `EXTRA_TEXT`（剪贴板页在主进程，分词只带一段文本，走 Intent 最省事）；
+     * 3. `EXTRA_IMAGE_URI`（同上，图片在主进程解码不了跨进程位图，交给本页解码）。
+     */
     private fun applyIntent(intent: Intent?): Boolean {
         val id = intent?.getLongExtra(EXTRA_SESSION, -1L) ?: -1L
-        val next = OcrResultHandoff.take(id) ?: return false
-        if (next.isEmpty) {
-            next.image?.recycle()
-            return false
+        val handed = OcrResultHandoff.take(id)
+        if (handed != null) {
+            if (handed.isEmpty) {
+                handed.image?.recycle()
+                return false
+            }
+            loading = false
+            payload = handed
+            return true
         }
-        payload = next
-        return true
+        val text = intent?.getStringExtra(EXTRA_TEXT)
+        if (!text.isNullOrBlank()) {
+            loading = false
+            payload = OcrResultPayload(ocrText = text)
+            return true
+        }
+        val imageUri = intent?.getStringExtra(EXTRA_IMAGE_URI)?.let(Uri::parse)
+        if (imageUri != null) {
+            loading = true
+            lifecycleScope.launch {
+                val loaded = ClipboardOcrLauncher.payloadFor(this@OcrResultActivity, imageUri)
+                loading = false
+                if (loaded == null) {
+                    showToast(R.string.ocr_result_image_decode_failed)
+                    finish()
+                } else {
+                    payload = loaded
+                }
+            }
+            return true
+        }
+        return false
     }
 
     /** 图片动作：选区内裁剪后与识屏拾取共用 [ImageOutput]。 */
@@ -326,6 +371,12 @@ class OcrResultActivity : ComponentActivity() {
     companion object {
         internal const val EXTRA_SESSION = "hunoia.luno.ocr.extra.SESSION"
 
+        /** 跨进程文本（剪贴板页分词）：一段文本，不进 Binder 事务上限。 */
+        internal const val EXTRA_TEXT = "hunoia.luno.ocr.extra.TEXT"
+
+        /** 跨进程图片（剪贴板页 OCR）：只带 URI，位图由本页在 `:service` 解码。 */
+        internal const val EXTRA_IMAGE_URI = "hunoia.luno.ocr.extra.IMAGE_URI"
+
         /**
          * 从识屏浮窗拉起结果页。返回 false = 启动失败，调用方提示并收层。
          *
@@ -342,6 +393,25 @@ class OcrResultActivity : ComponentActivity() {
             val ok = runCatching { context.startActivity(intent) }.isSuccess
             if (!ok) OcrResultHandoff.discard(id)
             return ok
+        }
+
+        /** 文本分词：跨进程只带文本（剪贴板页在主进程调用）。 */
+        fun startText(context: Context, text: String): Boolean {
+            if (text.isBlank()) return false
+            val intent = Intent(context, OcrResultActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_TEXT, text)
+            }
+            return runCatching { context.startActivity(intent) }.isSuccess
+        }
+
+        /** 图片 OCR：跨进程只带 URI，解码与识别都在本页的进程里做。 */
+        fun startImage(context: Context, uri: Uri): Boolean {
+            val intent = Intent(context, OcrResultActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(EXTRA_IMAGE_URI, uri.toString())
+            }
+            return runCatching { context.startActivity(intent) }.isSuccess
         }
     }
 }

@@ -778,8 +778,9 @@ fun GridPanelRoot(
     val dragGhost = LocalGridPanelDragGhost.current
 
     // 根 Box：点按 + 长按空白进出编辑。
-    // 长按只收**空白**的事件：项的手势层会在触发时消费同一路事件，
-    // detectTapGestures 见 consumed 即取消 —— 消费链天然就是判定域。
+    // 长按的判定域是**卡外遮罩**：卡内长按属于内容（⋮ 菜单 / 条目拖拽 / 图表），
+    // 由下面的 cardBounds 显式排除 —— 只靠消费链不够，按住⋮不动时没有任何事件被消费，
+    // 根层的长按计时照样会到点。
     // 底栏是唯一例外：它是卡的兄弟、不在卡内，必须显式按矩形排除，否则点胶囊等于点空白。
     val dockBounds = remember { mutableStateOf<Rect?>(null) }
     // 卡片在窗口里的矩形：卡内空白点击不关面板。部件里的图表、摘要、滚动区尾部都没有手势，
@@ -809,6 +810,9 @@ fun GridPanelRoot(
 
     fun handlePanelLongPress(offset: Offset) {
         if (dockBounds.value?.contains(offset) == true) return
+        // 卡内长按归内容（⋮ 菜单 / 条目拖拽 / 图表），**不进编辑态**：卡面几乎占满屏，
+        // 若让卡内长按也进编辑态，长按卡上的⋮会连带把面板切进编辑态。
+        if (cardBounds?.contains(offset) == true) return
         if (closing || editState.value) return
         view.hapticLongPress()
         editState.value = true

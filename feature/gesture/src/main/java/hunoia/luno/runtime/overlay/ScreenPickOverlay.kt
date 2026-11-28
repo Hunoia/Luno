@@ -93,6 +93,10 @@ import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognitionInput
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.runtime.recognition.Recognizer
+import hunoia.luno.ui.component.overlay.EdgeActionBarHost
+import hunoia.luno.ui.component.overlay.EdgeBarDragState
+import hunoia.luno.ui.component.overlay.EdgeBarResolution
+import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.selection.SelectionHandle
 import hunoia.luno.ui.component.selection.handleAt
 import hunoia.luno.ui.component.selection.moved
@@ -100,6 +104,7 @@ import hunoia.luno.ui.component.selection.resized
 import hunoia.luno.ui.overlay.EdgeBar
 import hunoia.luno.ui.overlay.EdgeBarEdge
 import hunoia.luno.ui.overlay.EdgeBarLayout
+import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -144,8 +149,8 @@ private const val AdjustMinSizeDp = 16f
  * 卡片几何由 [PortalLayout] 算；工具条几何（含命中判定）由 `:ui:design` 的
  * [EdgeBarLayout] 统一计算（剪贴板部件的拖拽动作条读同一份）。
  *
- * [bar] / [activeSlot] / [slots] 是「拖到哪条边 + 指到哪一格」，由松手前的 MOVE 一路更新；
- * 松手结算用同一份 [EdgeBar]，渲染与命中不会分叉。
+ * [bar] / [slots] 是「拖到哪条边 + 有哪些格」，由松手前的 MOVE 一路更新；指到哪一格由
+ * [edge] 状态机持有，松手结算也走它 —— 渲染与命中不会分叉。
  */
 private data class PortalState(
     val anchor: Offset?,
@@ -154,7 +159,7 @@ private data class PortalState(
     val resolving: Boolean,
     val slots: List<PortalSlot>,
     val bar: EdgeBar?,
-    val activeSlot: Int,
+    val edge: EdgeBarDragState,
 )
 
 /** 框选动作条的动作（关闭走 onDismiss，不在此枚举）。 */
@@ -303,7 +308,9 @@ class ScreenPickOverlay(
      * [portalBar] 为 null = 手指没在任一条边的带宽内（工具条不出现，松手按设置取消）。
      */
     private var portalBar by mutableStateOf<EdgeBar?>(null)
-    private var portalActiveSlot by mutableStateOf(-1)
+
+    /** 共享边缘条状态机：几何 / 命中 / 溢出面板与剪贴板部件、剪贴板页同一份。 */
+    private val portalEdge = EdgeBarDragState()
 
     /**
      * 工具条浮出的锚点（屏幕坐标下的原边）：工具条**浮出后不再跟手**，否则整条随手指
@@ -369,27 +376,31 @@ class ScreenPickOverlay(
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             applyOverlayViewTreeOwners(host)
             setContent {
-                ScreenPickScreen(
-                    captured = captured,
-                    originX = originX,
-                    originY = originY,
-                    portal = PortalState(
-                        anchor = portalAnchor,
-                        finger = portalFinger,
-                        content = portalContent,
-                        resolving = portalResolving,
-                        slots = portalSlots,
-                        bar = portalBar,
-                        activeSlot = portalActiveSlot,
-                    ),
-                    showQr = qrEnabled,
-                    onSelectionAction = ::onSelectionAction,
-                    onPortalStart = ::beginPortalAtView,
-                    onPortalMove = ::movePortalAtView,
-                    onPortalRelease = ::releasePortalAtView,
-                    onFrameSelectStart = ::dismissPortal,
-                    onDismiss = ::close,
-                )
+                // 套上全站主题：识屏浮窗自己不带主题时 `MaterialTheme.colorScheme` 会退回
+                // M3 默认色板，工具条 / 幽灵卡的颜色就和剪贴板页、部件对不上。
+                SideGestureTheme {
+                    ScreenPickScreen(
+                        captured = captured,
+                        originX = originX,
+                        originY = originY,
+                        portal = PortalState(
+                            anchor = portalAnchor,
+                            finger = portalFinger,
+                            content = portalContent,
+                            resolving = portalResolving,
+                            slots = portalSlots,
+                            bar = portalBar,
+                            edge = portalEdge,
+                        ),
+                        showQr = qrEnabled,
+                        onSelectionAction = ::onSelectionAction,
+                        onPortalStart = ::beginPortalAtView,
+                        onPortalMove = ::movePortalAtView,
+                        onPortalRelease = ::releasePortalAtView,
+                        onFrameSelectStart = ::dismissPortal,
+                        onDismiss = ::close,
+                    )
+                }
             }
         }
         // 先挂窗再截屏：截屏在 captured 置位前才发，此时本层渲染为空（全透明），
@@ -489,10 +500,12 @@ class ScreenPickOverlay(
     }
 
     /**
-     * 全局长按松手：按工具条结算。
+     * 全局长按松手：按共享状态机结算（与剪贴板部件 / 剪贴板页同一份命中逻辑）。
      *
-     * - 落在某一格 → 执行该格动作并撤卡（内容动作直接关层，OCR 交接完再关层）；
-     * - 没落在格上 → 按 [hunoia.luno.config.model.PortalReleaseMode] 撤卡关层或留在识屏页。
+     * - 落在条上某格 → 执行该格动作并撤卡（内容动作直接关层，OCR 交接完再关层）；
+     * - 落在展开的溢出面板某行 → 执行第 5 项及之后的那一格；
+     * - 其余（停在「更多」上 / 面板开着落空 / 整体落空）→ 按
+     *   [hunoia.luno.config.model.PortalReleaseMode] 撤卡关层或留在识屏页。
      *
      * 卡片上没有任何按钮：动作只在这一刻确定，避免「松手后还得再点一下」。
      */
@@ -501,34 +514,29 @@ class ScreenPickOverlay(
         val point = Offset(x.toFloat(), y.toFloat())
         portalFinger = point
         refreshPortalBar(point)
-        settlePortal(portalBar, point)
-    }
+        val mode = screenPickSettings().portalReleaseMode
+        when (val result = portalEdge.resolve(point)) {
+            is EdgeBarResolution.Bar -> {
+                val slot = portalSlots.getOrNull(result.index)
+                if (slot == null) cancelPortalKeepPicker(mode) else onPortalSlot(slot)
+            }
 
-    /** 工具条几何（屏幕坐标）：没有格子（还在识别中 / 无内容）时不出现。 */
-    private fun portalBarFor(
-        finger: Offset,
-        insets: EdgeBarLayout.Insets,
-        edge: EdgeBarEdge?,
-        anchor: Offset?,
-    ): EdgeBar? {
-        if (portalSlots.isEmpty() || edge == null) return null
-        // 锚点只在同一条边上有效（换边时 refreshPortalBar 会重新锁）。
-        val axis = anchor?.let {
-            if (edge == EdgeBarEdge.LEFT || edge == EdgeBarEdge.RIGHT) it.y else it.x
+            is EdgeBarResolution.Overflow -> {
+                val slot = portalSlots.getOrNull(EdgeBarDragState.MaxSlots - 1 + result.index)
+                if (slot == null) cancelPortalKeepPicker(mode) else onPortalSlot(slot)
+            }
+
+            EdgeBarResolution.Dismissed,
+            EdgeBarResolution.None,
+            -> cancelPortalKeepPicker(mode)
         }
-        return EdgeBarLayout.bar(
-            finger = finger,
-            screenWidth = DensityProvider.screenWidthPx.toFloat(),
-            screenHeight = DensityProvider.screenHeightPx.toFloat(),
-            density = DensityProvider.density,
-            count = portalSlots.size,
-            insets = insets,
-            anchorAxis = axis,
-        )
+        portalBar = portalEdge.bar
     }
 
-    /** 锚点当前锁在哪条边上；null = 没有锚点。 */
-    private var anchorEdge: EdgeBarEdge? = null
+    /** 锚点作废：工具条收起 / 换会话时调用，下一次浮出按当时手指位置重新锁定。 */
+    private fun clearPortalBarAnchor() {
+        portalBarAnchor = null
+    }
 
     private fun systemBars(): hunoia.luno.bridge.ui.SystemBarsSafeArea = host.context.windowManager().systemBarsSafeAreaOrNull()
         ?: hunoia.luno.bridge.ui.SystemBarsSafeArea.None
@@ -541,56 +549,20 @@ class ScreenPickOverlay(
      */
     private fun refreshPortalBar(finger: Offset) {
         val area = systemBars()
-        val insets = EdgeBarLayout.Insets(top = area.top.toFloat(), bottom = area.bottom.toFloat())
-        val edge = EdgeBarLayout.edgeFor(
-            finger = finger,
-            screenWidth = DensityProvider.screenWidthPx.toFloat(),
-            screenHeight = DensityProvider.screenHeightPx.toFloat(),
+        portalEdge.setScreenMetrics(
+            size = IntSize(DensityProvider.screenWidthPx, DensityProvider.screenHeightPx),
             density = DensityProvider.density,
-            insets = insets,
+            insets = EdgeBarLayout.Insets(top = area.top.toFloat(), bottom = area.bottom.toFloat()),
         )
-        if (edge == null) {
-            // 手指移回屏幕中间：工具条收起，锚点作废（下次浮出重新锁）。
-            clearPortalBarAnchor()
-        } else if (edge != anchorEdge) {
-            portalBarAnchor = finger
-            anchorEdge = edge
+        val overflow = if (portalSlots.size > EdgeBarDragState.MaxSlots) {
+            portalSlots.size - (EdgeBarDragState.MaxSlots - 1)
+        } else {
+            0
         }
-        val bar = portalBarFor(finger, insets, edge, portalBarAnchor)
-        portalBar = bar
-        portalActiveSlot = EdgeBarLayout.hit(bar, finger) ?: -1
-    }
-
-    /** 锚点作废：工具条收起 / 换会话时调用，下一次浮出按当时手指位置重新锁定。 */
-    private fun clearPortalBarAnchor() {
-        portalBarAnchor = null
-        anchorEdge = null
-    }
-
-    /**
-     * 松手结算。落在格上就执行该格；否则按设置撤卡关层或留在识屏页
-     * （留在识屏页时半透明拾取层保持不动，可继续长按取词 / 拖动框选，点空白仍是关层）。
-     */
-    private fun settlePortal(bar: EdgeBar?, point: Offset) {
-        val mode = screenPickSettings().portalReleaseMode
-        when (val release = resolvePortalRelease(bar, point, mode)) {
-            is PortalRelease.Act -> {
-                val slot = portalSlots.getOrNull(release.index)
-                if (slot == null) {
-                    cancelPortalKeepPicker(mode)
-                } else {
-                    onPortalSlot(slot)
-                }
-            }
-
-            PortalRelease.Cancel -> {
-                cancelPortalKeepPicker(PortalReleaseMode.Cancel)
-            }
-
-            PortalRelease.Stay -> {
-                cancelPortalKeepPicker(PortalReleaseMode.StayInPicker)
-            }
-        }
+        val visible = if (overflow > 0) EdgeBarDragState.MaxSlots else portalSlots.size
+        portalEdge.setSlotCounts(visible, overflow)
+        portalEdge.move(finger)
+        portalBar = portalEdge.bar
     }
 
     /** 撤卡；[mode] 决定顺带关层还是保留识屏层。 */
@@ -1067,9 +1039,9 @@ class ScreenPickOverlay(
 
     /** 工具条随卡片一起消失：边 / 矩形 / 当前格全部复位。 */
     private fun resetPortalBar() {
+        portalEdge.cancel()
         portalSlots = emptyList()
         portalBar = null
-        portalActiveSlot = -1
         clearPortalBarAnchor()
     }
 
@@ -2302,9 +2274,11 @@ private fun ScreenPickScreen(
                     -originX.toFloat(),
                     -originY.toFloat(),
                 ),
-                activeSlot = portal.activeSlot,
                 cardHeightPx = cardHeightPx,
                 cardWidthPx = cardWidthPx,
+                edge = portal.edge,
+                originX = originX,
+                originY = originY,
                 onCardSize = {
                     cardWidthPx = it.width.toFloat()
                     cardHeightPx = it.height.toFloat()

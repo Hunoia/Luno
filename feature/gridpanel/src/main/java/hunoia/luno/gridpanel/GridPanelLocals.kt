@@ -47,32 +47,30 @@ class GridPanelDragGhost {
 
     // ---- 拖拽动作条（剪贴板等条目用） ----
 
-    /** 动作条的槽位（空 = 无动作条）。文案由调用方本地化后传入，这里不认具体动作枚举。 */
+    /** 共享的边缘条几何/溢出状态机（与剪贴板页、识屏同一份实现）。 */
+    val edge = hunoia.luno.ui.component.overlay.EdgeBarDragState()
+
+    /** 槽位点击 / 命中回调：参数是槽位 id（条上与溢出面板共用）。 */
+    var onActionById: ((String) -> Unit)? = null
+
+    /** 条上可见槽（含「更多」；文案由调用方本地化后传入）。 */
     var dragSlots by mutableStateOf<List<EdgeBarSlot>>(emptyList())
         private set
 
+    /** 溢出面板里的槽（第 5 项及之后）。 */
+    var overflowSlots by mutableStateOf<List<EdgeBarSlot>>(emptyList())
+        private set
+
     /** 手指的屏幕坐标（动作条锚定 + 命中用）。 */
-    var dragScreenPos by mutableStateOf(Offset.Zero)
-        private set
+    val dragScreenPos: Offset get() = edge.screenPosition
 
-    // 面板根（全屏）尺寸 / dp→px 系数 / 系统栏避让量（px，顶+底）：由根层经
-    // [setDragScreenMetrics] 一次写入，写入即重算条体（渲染与结算共用同一份几何）。
-    private var dragScreenSize by mutableStateOf(IntSize.Zero)
-    private var dragDensity by mutableStateOf(1f)
-    private var dragInsets by mutableStateOf(EdgeBarLayout.Insets())
-
-    /** 当前动作条几何（[moveDrag] 计算；渲染 + 卡片让位 + 松手结算共用同一份）。 */
-    var dragBar by mutableStateOf<EdgeBar?>(null)
-        private set
-
-    /** 锚点锁在哪条边 / 哪个手指位置（条体首次浮出时锁定，沿边不跟手）。 */
-    private var dragBarEdge: EdgeBarEdge? = null
-    private var dragBarAnchor: Offset? = null
+    /** 当前动作条几何（渲染 + 卡片让位 + 松手结算共用同一份）。 */
+    val dragBar: EdgeBar? get() = edge.bar
 
     val active: Boolean get() = text.isNotEmpty()
 
-    /** 是否处于「带动作条的拖拽」。 */
-    val dragActive: Boolean get() = dragSlots.isNotEmpty()
+    /** 是否处于「带动作条的拖拽」（条浮出或溢出面板打开）。 */
+    val dragActive: Boolean get() = edge.active || edge.overflowOpen
 
     fun begin(text: String, windowPosition: Offset) {
         if (text.isEmpty()) return
@@ -98,115 +96,77 @@ class GridPanelDragGhost {
         text = ""
     }
 
-    /**
-     * 根层写入屏幕几何（尺寸 / 密度 / 系统栏避让）并立即重算条体。
-     *
-     * 首次拖拽时 [beginDrag] 早于动作条层组合，读到的是 Zero 尺寸；只写不算是
-     * 「越过阈值后条体要等下一次移动才浮出」的根因，所以写入后统一重算一次。
-     */
+    /** 根层写入屏幕几何（尺寸 / 密度 / 系统栏避让）并立即重算条体。 */
     fun setDragScreenMetrics(size: IntSize, density: Float, insets: EdgeBarLayout.Insets) {
-        dragScreenSize = size
-        dragDensity = density
-        dragInsets = insets
-        refreshDragBar()
+        edge.setScreenMetrics(size, density, insets)
     }
 
-    /** 拖拽成立（越过阈值）：挂上动作条槽位并重算条体。 */
-    fun beginDrag(slots: List<EdgeBarSlot>) {
-        dragSlots = slots
-        dragBarEdge = null
-        dragBarAnchor = null
-        refreshDragBar()
+    /** 拖拽成立（越过阈值）：挂上可见槽与溢出槽并重算条体。 */
+    fun beginDrag(visible: List<EdgeBarSlot>, overflow: List<EdgeBarSlot>) {
+        dragSlots = visible
+        overflowSlots = overflow
+        edge.begin(visible.size, overflow.size)
     }
 
-    /** 拖拽中更新手指屏幕坐标（动作条按最近边浮出 / 换边重锁 / 移回中间收起）。 */
+    /** 拖拽中更新手指屏幕坐标。 */
     fun moveDrag(screenPosition: Offset) {
-        dragScreenPos = screenPosition
-        refreshDragBar()
+        edge.move(screenPosition)
     }
 
-    /**
-     * 松手：按手指屏幕坐标解析动作条命中；未命中返回 null（调用方按默认处理）。
-     * 返回命中槽位的 [EdgeBarSlot.id]，由调用方映射回自己的动作。
-     * 无论命中与否都清掉槽位（一次拖拽只结算一次），条体随即消失。
-     */
-    fun resolveDrag(screenPosition: Offset): String? {
-        if (dragSlots.isEmpty()) {
-            endDrag()
-            return null
+    /** 松手结算：条上命中 / 面板命中 / 只收起（不执行）/ 完全落空。 */
+    fun resolveDrag(screenPosition: Offset): DragHitResolution {
+        val result = edge.resolve(screenPosition)
+        val id: String? = when (result) {
+            is hunoia.luno.ui.component.overlay.EdgeBarResolution.Bar ->
+                dragSlots.getOrNull(result.index)?.id
+
+            is hunoia.luno.ui.component.overlay.EdgeBarResolution.Overflow ->
+                overflowSlots.getOrNull(result.index)?.id
+
+            else -> null
         }
-        val size = dragScreenSize
-        if (size.width <= 0 || size.height <= 0) {
-            endDrag()
-            return null
-        }
-        dragScreenPos = screenPosition
-        refreshDragBar()
-        val bar = dragBar
-        if (bar == null) {
-            endDrag()
-            return null
-        }
-        val hit = EdgeBarLayout.hit(bar, screenPosition)
-        val id = hit?.let { dragSlots.getOrNull(it)?.id }
-        endDrag()
-        return id
+        dragSlots = emptyList()
+        overflowSlots = emptyList()
+        return DragHitResolution(
+            target = when (result) {
+                is hunoia.luno.ui.component.overlay.EdgeBarResolution.Bar -> DragTarget.BAR
+
+                is hunoia.luno.ui.component.overlay.EdgeBarResolution.Overflow -> DragTarget.OVERFLOW
+
+                // 「更多」/面板开着时落空：只收起，**不能**回退成默认插入。
+                hunoia.luno.ui.component.overlay.EdgeBarResolution.Dismissed -> DragTarget.DISMISSED
+
+                hunoia.luno.ui.component.overlay.EdgeBarResolution.None -> DragTarget.NONE
+            },
+            id = id,
+        )
     }
 
     /** 清掉动作条状态（取消或已结算）。 */
     fun endDrag() {
+        edge.cancel()
         dragSlots = emptyList()
-        dragBar = null
-        dragBarEdge = null
-        dragBarAnchor = null
-    }
-
-    /**
-     * 按当前手指位置重算动作条：锚点只在条体**浮出那一刻**（或换了另一条边）锁定一次，
-     * 之后不动 —— 手指沿边滑动只改变指到哪一格，不改变整条的位置（同识屏口径）。
-     * 手指移回屏幕中间（带宽外）时条体收起、锚点作废，下次浮出重新锁。
-     */
-    private fun refreshDragBar() {
-        val size = dragScreenSize
-        if (size.width <= 0 || size.height <= 0 || dragSlots.isEmpty()) {
-            dragBar = null
-            dragBarEdge = null
-            dragBarAnchor = null
-            return
-        }
-        val edge = EdgeBarLayout.edgeFor(
-            finger = dragScreenPos,
-            screenWidth = size.width.toFloat(),
-            screenHeight = size.height.toFloat(),
-            density = dragDensity,
-        )
-        if (edge == null) {
-            dragBar = null
-            dragBarEdge = null
-            dragBarAnchor = null
-            return
-        }
-        if (edge != dragBarEdge) {
-            dragBarEdge = edge
-            dragBarAnchor = dragScreenPos
-        }
-        val axis = dragBarAnchor?.let {
-            if (edge == EdgeBarEdge.LEFT || edge == EdgeBarEdge.RIGHT) it.y else it.x
-        }
-        dragBar = EdgeBarLayout.bar(
-            finger = dragScreenPos,
-            screenWidth = size.width.toFloat(),
-            screenHeight = size.height.toFloat(),
-            count = dragSlots.size,
-            density = dragDensity,
-            anchorAxis = axis,
-            insets = dragInsets,
-        )
+        overflowSlots = emptyList()
     }
 }
 
 /** 当前面板的拖拽幽灵；不在网格面板内（或不需要该能力）时为 null。 */
 val LocalGridPanelDragGhost = staticCompositionLocalOf<GridPanelDragGhost?> { null }
+
+/** 一次拖拽松手的命中类别。 */
+enum class DragTarget {
+    BAR,
+    OVERFLOW,
+
+    /** 只收起工具条（停在「更多」上 / 面板开着时落在面板外），不执行任何动作。 */
+    DISMISSED,
+
+    /** 完全落空：调用方按自己的默认处理（剪贴板部件 = 插入到落点）。 */
+    NONE,
+}
+
+/** 命中槽位 id（[DragTarget.DISMISSED]/[DragTarget.NONE] 时为空）。 */
+data class DragHitResolution(val target: DragTarget, val id: String?)
 
 /**
  * 网格面板「加项 / 换动作」请求。只带面板自身的参数，选择页路由由宿主映射，

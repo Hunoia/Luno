@@ -487,6 +487,13 @@ class SideGestureService :
         hunoia.luno.runtime.surface.GestureCommand.pasteImageAt = { path, mime, x, y ->
             pasteImageAt(path, mime, x, y)
         }
+        hunoia.luno.runtime.surface.GestureCommand.showOcrSegmentText = { text ->
+            hunoia.luno.domain.ocr.ClipboardOcrLauncher.launchSegmentText(this, text)
+        }
+        hunoia.luno.runtime.surface.GestureCommand.showClipboardOcr = { uri, mime ->
+            hunoia.luno.domain.ocr.ClipboardOcrLauncher.launchImage(this, uri, mime) is
+                hunoia.luno.core.domain.ActionResult.Success
+        }
         // 长按建议球「立即扫一次当前界面」：扫描器惰性创建，开关判定在协调器侧。
         // 网格面板「加项」要起选择页：路由与宿主 Activity 都在 :app，面板模块只发中性请求。
         hunoia.luno.gridpanel.GridPanelCommand.openItemPicker = { pick ->

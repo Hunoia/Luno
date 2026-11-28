@@ -348,6 +348,30 @@ object ClipboardCenter {
 
     suspend fun unpin(id: String) = setPinned(id, false)
 
+    /**
+     * 手动添加一条文本记录：默认固定、不受「记录剪贴板」开关影响（显式动作优先于自动捕获）。
+     *
+     * 空白 / 超长（[ClipboardMaxTextChars]）直接拒绝；同内容命中时走 [ClipboardHistory.record]
+     * 的去重口径，`pinned` 只升不降——已存在的普通条目也会升级为固定并置顶。
+     * 只写入历史，不改系统剪贴板。
+     */
+    suspend fun addPinnedText(text: String): Boolean {
+        if (text.isBlank()) return false
+        if (text.trim().toByteArray(Charsets.UTF_8).size > ClipboardMaxTextChars) return false
+        val settings = runCatching { ConfigProvider.getClipboardSettings() }.getOrNull()
+        val maxEntries = settings?.maxEntries ?: ClipboardSettings().maxEntries
+        val entry =
+            ClipboardEntry(
+                kind = ClipKind.TEXT,
+                text = text,
+                pinned = true,
+                time = System.currentTimeMillis(),
+            )
+        val updated = ConfigProvider.recordClipboardEntry(entry, maxEntries) ?: return false
+        pruneImages(updated)
+        return true
+    }
+
     suspend fun remove(id: String) {
         val history = ConfigProvider.updateClipboardHistory { it.remove(id) } ?: return
         pruneImages(history)

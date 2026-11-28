@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import hunoia.luno.R
 import hunoia.luno.capability.ocr.OcrText
 import hunoia.luno.config.model.OcrScript
 import hunoia.luno.core.domain.ActionFailure
@@ -19,7 +18,12 @@ import kotlinx.coroutines.withContext
  * `SurfaceActionRuntime.surfaces` 共用，避免两处复制模型检查 / 解码 / loader 逻辑。
  *
  * 与识屏路径不同：这里不持有 `ScreenPickOverlay` 的 a11y 取词，只处理剪贴板内容。
- * 结果页在 `:service` 进程，与本 helper 同进程，经 `OcrResultHandoff` 直接交接。
+ *
+ * **进程边界**：结果页 `OcrResultActivity` 住在 `:service`，而剪贴板页在主进程。
+ * 因此内容一律随 Intent 交给结果页（文本走 `EXTRA_TEXT`、图片走 `EXTRA_IMAGE_URI`，
+ * 由结果页在自己的进程里解码），不能用 `OcrResultHandoff` —— 它是进程内单例，跨进程
+ * `take()` 只会拿到 null，结果页会立刻 finish，看起来就是「点了没反应」。
+ * [payloadFor] 只给同进程（`:service`）调用方与结果页自己用。
  */
 object ClipboardOcrLauncher {
     /** 解码长边上限：够看清内容，又不把几十 MB 位图塞进结果页（与识屏裁剪同口径）。 */
@@ -32,27 +36,29 @@ object ClipboardOcrLauncher {
     fun launchSegmentText(
         context: Context,
         text: String,
-    ): Boolean = OcrResultActivity.start(context, OcrResultPayload(ocrText = text))
+    ): Boolean = OcrResultActivity.startText(context, text)
 
     /**
-     * 剪贴板 OCR：解码 → 懒加载 OCR → 拉起结果页。
+     * 剪贴板 OCR：把图片 URI 交给结果页，由它在 `:service` 进程里解码 + 懒加载识别。
      *
-     * 解码失败 / 拉起失败按执行失败收口。识别本身在结果页后台跑
-     * （[OcrResultPayload.ocrLoader]），不阻塞开页。图片解码是文件 IO，切
-     * `Dispatchers.IO` 不占主线程。
+     * 解码失败由结果页提示并自行结束（解码不再发生在调用方进程里，跨进程也能用）。
      */
     suspend fun launchImage(
         context: Context,
         uri: Uri,
         mimeType: String,
-    ): ActionResult {
-        val bitmap = withContext(Dispatchers.IO) { decode(context, uri) }
-        if (bitmap == null) {
-            return ActionResult.Failed(
-                reason = ActionFailure.ExecutionFailed,
-                userMessage = context.getString(R.string.ocr_result_image_decode_failed),
-            )
-        }
+    ): ActionResult = if (OcrResultActivity.startImage(context, uri)) {
+        ActionResult.Success()
+    } else {
+        ActionResult.Failed(ActionFailure.ExecutionFailed)
+    }
+
+    /**
+     * 解码 + 组装结果页 payload（图片 + 懒加载 OCR）。
+     * 解码失败返回 null；同进程调用方（识屏 / 结果页自己）使用。
+     */
+    suspend fun payloadFor(context: Context, uri: Uri): OcrResultPayload? {
+        val bitmap = withContext(Dispatchers.IO) { decode(context, uri) } ?: return null
         val engine = OcrEngineHolder.get(context)
         val loader: suspend (Bitmap) -> String? = { input ->
             val source =
@@ -74,23 +80,12 @@ object ClipboardOcrLauncher {
                 }
             }
         }
-        // 启动失败时 OcrResultActivity.start 已经 OcrResultHandoff.discard 回收图片，
-        // 这里不再重复回收；返回失败由动作三态反馈提示。
-        val opened =
-            OcrResultActivity.start(
-                context,
-                OcrResultPayload(
-                    image = bitmap,
-                    ocrLoader = loader,
-                    preferOcr = true,
-                    preferImage = true,
-                ),
-            )
-        return if (opened) {
-            ActionResult.Success()
-        } else {
-            ActionResult.Failed(ActionFailure.ExecutionFailed)
-        }
+        return OcrResultPayload(
+            image = bitmap,
+            ocrLoader = loader,
+            preferOcr = true,
+            preferImage = true,
+        )
     }
 
     /** 按长边上限解码剪贴板图片；失败返回 null（URI 失效 / 解码异常）。 */

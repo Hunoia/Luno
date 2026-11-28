@@ -51,6 +51,17 @@ class ClipboardHistoryTest {
     }
 
     @Test
+    fun `recording the same text as pinned upgrades an unpinned entry`() {
+        val out =
+            ClipboardHistory()
+                .record(text("manual"), now = 1_000L)
+                .record(text("manual", pinned = true), now = 2_000L)
+
+        assertEquals(1, out.entries.size)
+        assertTrue(out.entries.first().pinned)
+    }
+
+    @Test
     fun `trim only drops oldest unpinned entries`() {
         var out = ClipboardHistory().record(text("pinned", pinned = true), now = 0L)
         repeat(12) { i -> out = out.record(text("u$i"), now = 1L + i) }
@@ -182,6 +193,18 @@ class ClipboardHistoryTest {
         assertEquals(listOf("plain", "fixed", "code"), exported.map { it.text })
         assertFalse(exported.first().pinned)
         assertTrue(exported.last().pinned)
+    }
+
+    @Test
+    fun `export all kinds keeps every text entry and skips images`() {
+        val out =
+            ClipboardHistory()
+                .record(image("a.jpg"), now = 1L)
+                .record(text("code", pinned = true), now = 2L)
+                .record(text("plain"), now = 3L)
+
+        val exported = out.exportableEntries(kind = null)
+        assertEquals(listOf("plain", "code"), exported.map { it.text })
     }
 
     @Test

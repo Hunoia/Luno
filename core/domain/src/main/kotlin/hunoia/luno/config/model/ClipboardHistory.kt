@@ -207,10 +207,11 @@ fun ClipboardHistory.mergePinned(imported: List<ClipboardEntry>): ClipboardHisto
 
 /**
  * 导入 / 导出用：某内容类型的全部文本条目（固定与普通都带 `pinned` 标记），按新→旧。
- * 图片正文为空串，天然空列表。
+ * `kind = null` 时返回全部类型的文本条目。图片正文为空串，天然空列表。
  */
-fun ClipboardHistory.exportableEntries(kind: ClipKind = ClipKind.TEXT): List<ClipboardExportEntry> = entries
-    .filter { it.kind == kind && it.text.isNotBlank() }
+fun ClipboardHistory.exportableEntries(kind: ClipKind? = ClipKind.TEXT): List<ClipboardExportEntry> = entries
+    // `kind = null` = 全部类型（图片本身不进导出，过滤后等价于全部文本）。
+    .filter { (kind == null || it.kind == kind) && it.text.isNotBlank() }
     .map { ClipboardExportEntry(text = it.text, pinned = it.pinned) }
 
 /**

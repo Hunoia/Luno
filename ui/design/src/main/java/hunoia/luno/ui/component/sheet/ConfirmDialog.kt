@@ -156,7 +156,15 @@ private fun ColumnScope.ConfirmCardContent(
     )
 }
 
-/** 单字段输入：IME Done 等同确认；[confirmEnabled] 为 false 时确认禁用。 */
+/**
+ * 单字段输入：IME Done 等同确认；[confirmEnabled] 为 false 时确认禁用。
+ *
+ * - [singleLine] / [minLines]：默认单行；需要多行文本（剪贴板手动添加）时传
+ *   `singleLine = false`，并用 [keyboardOptions] 把 IME 动作改成 `Default`，回车才会换行。
+ * - [requireNonBlank]：开启后空白输入不允许确认。
+ * - [validator]：返回非空字符串 = 校验失败并作为错误提示展示；返回 `null` = 通过。
+ *   通过前确认按钮一直禁用。原 [isError] / [supportingText] 仍可叠加使用。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextInputDialog(
@@ -169,6 +177,10 @@ fun TextInputDialog(
     isError: Boolean = false,
     supportingText: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+    singleLine: Boolean = true,
+    minLines: Int = 1,
+    requireNonBlank: Boolean = false,
+    validator: ((String) -> String?)? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
     // 按 initialValue 复位：同一调用点切换目标（换引擎/换重命名对象）时不能残留上次的输入。
@@ -192,8 +204,13 @@ fun TextInputDialog(
         },
         imeAutoShow = true,
     ) { dismiss ->
+        val validationError = validator?.invoke(textValue.text)
+        val canSubmit = confirmEnabled &&
+            (!requireNonBlank || textValue.text.isNotBlank()) &&
+            validationError == null
+
         fun submit() {
-            if (!confirmEnabled) return
+            if (!canSubmit) return
             // 不在确认时收键盘：AnchoredDialog 退场会 hide，键盘自己滑完；提前 hide 会让
             // 键盘下滑与卡片退场各跑一段。
             pendingText = textValue.text
@@ -217,18 +234,20 @@ fun TextInputDialog(
             value = textValue,
             onValueChange = { textValue = it },
             label = label,
-            singleLine = true,
-            isError = isError,
+            singleLine = singleLine,
+            minLines = minLines,
+            isError = isError || validationError != null,
             focusRequester = focusRequester,
             keyboardOptions = keyboardOptions,
             keyboardActions = KeyboardActions(onDone = { submit() }),
         )
-        // supportingText 常驻占位：无错时空字符串，避免错误出现/消失时弹窗高度跳动
-        if (supportingText.isNotEmpty()) {
+        // supportingText 常驻占位：无错时空字符串，避免错误出现/消失时弹窗高度跳动。
+        val hint = validationError ?: supportingText
+        if (hint.isNotEmpty()) {
             Text(
-                text = supportingText,
+                text = hint,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isError) {
+                color = if (isError || validationError != null) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
@@ -246,7 +265,7 @@ fun TextInputDialog(
             }
             PressTextButton(
                 onClick = { submit() },
-                enabled = confirmEnabled,
+                enabled = canSubmit,
             ) {
                 Text(stringResource(R.string.confirm))
             }

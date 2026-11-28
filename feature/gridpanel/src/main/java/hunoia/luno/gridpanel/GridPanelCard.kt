@@ -71,6 +71,7 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.core.EdgeAutoScroll
 import hunoia.luno.gridpanel.core.GridPanelState
 import hunoia.luno.gridpanel.core.PageDrop
+import hunoia.luno.gridpanel.geometry.AddActionBand
 import hunoia.luno.gridpanel.geometry.GridMetrics
 import hunoia.luno.gridpanel.geometry.GridPadding
 import hunoia.luno.gridpanel.geometry.IndicatorHeight
@@ -98,6 +99,7 @@ import hunoia.luno.gridpanel.ui.pinchToColumns
 import hunoia.luno.ui.component.panel.panelAppear
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PanelAppearSlide
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.trackSurfaceColor
@@ -448,9 +450,12 @@ fun GridPanelCard(
                             .weight(1f)
                             .fillMaxWidth()
                             .padding(horizontal = GridPadding)
-                            // 底部与顶部预留块等高（IndicatorHeight）：进编辑态卡高不跳变，
-                            // 卡面上下对称。
-                            .padding(bottom = IndicatorHeight),
+                            // 底部：运行态与顶部预留块等高（IndicatorHeight），进编辑态再让出
+                            // 「加项」按钮带（AddActionBand）——按钮因此不会压在最后一行格子上。
+                            // 这块只减视口高，不计入 cardH：网格容量 / 分页不受影响（最多多滚一点）。
+                            .padding(
+                                bottom = if (editMode) IndicatorHeight + AddActionBand else IndicatorHeight,
+                            ),
                     ) {
                         HorizontalPager(
                             state = pagerState,
@@ -590,37 +595,33 @@ fun GridPanelCard(
                         )
                     }
                 }
-                // 编辑态加项入口：默认右下角；面板手柄占右下角时让到左下，两个抓手不叠。
+                // 编辑态加项入口：**固定在底部居中**（不再是右下/左下轮换）。
+                // 缩放手柄住四个角，居中按钮永远不跟它抢位置，位置也不会随面板移动跳来跳去；
+                // 底部已按 AddActionBand 让出空白带，所以它不压格子。
                 // 拖拽中隐藏：此时加项没有意义，而且它会挡住底部的页拾取浮层。
                 AnimatedVisibility(
                     visible = editMode && singleContent == null && state.draggingId == null,
                     modifier = Modifier
-                        .align(
-                            if (editMode && resizeCorner == ResizeCorner.BOTTOM_END) {
-                                Alignment.BottomStart
-                            } else {
-                                Alignment.BottomEnd
-                            },
-                        )
-                        .padding(16.dp),
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 8.dp),
                     enter = fadeIn(tween(hunoia.luno.ui.theme.MotionCellIn)) + scaleIn(tween(hunoia.luno.ui.theme.MotionCellIn), initialScale = 0.8f),
                     exit = fadeOut(tween(hunoia.luno.ui.theme.MotionCellOut)) + scaleOut(tween(hunoia.luno.ui.theme.MotionCellOut), targetScale = 0.8f),
                 ) {
-                    // 加项是全卡唯一主操作：40dp 胶囊按钮（不是 M3 FAB），
-                    // 用 primary 底色 + onPrimary 图标，深色方案下黑卡上看得见。
+                    // 加项是全卡唯一主操作：48dp 圆形按钮（满足命中区基线，不做 M3 FAB），
+                    // primary 底 + onPrimary 图标，深色方案下黑卡上也看得见。
                     Box(
                         modifier = Modifier
-                            .height(40.dp)
+                            .size(MinInteractiveSize)
                             .clip(CapsuleShape)
                             .background(MaterialTheme.colorScheme.primary)
-                            .pressClickable(onClick = onAdd)
-                            .padding(horizontal = 16.dp),
+                            .pressClickable(onClick = onAdd),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = stringResource(R.string.grid_panel_add_item),
                             tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }

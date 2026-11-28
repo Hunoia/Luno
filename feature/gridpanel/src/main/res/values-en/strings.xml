@@ -119,6 +119,10 @@
     <string name="grid_panel_clipboard_copy">Copy</string>
     <string name="grid_panel_clipboard_pin">Pin</string>
     <string name="grid_panel_clipboard_unpin">Unpin</string>
+    <string name="grid_panel_clipboard_recognize">Recognize</string>
+    <string name="grid_panel_clipboard_search">Search</string>
+    <string name="grid_panel_clipboard_more_slot">More</string>
+    <string name="grid_panel_clipboard_suggestion">Suggestion</string>
     <string name="grid_panel_clipboard_share">Share</string>
     <string name="grid_panel_clipboard_pinned">Pinned</string>
     <string name="grid_panel_clipboard_delete">Delete</string>
@@ -157,7 +161,7 @@
     <string name="grid_panel_move_down">Move down one cell</string>
     <string name="grid_panel_widget_failed">Widget load failed</string>
     <string name="grid_panel_empty_items">Empty panel. Long-press blank space to edit and add items.</string>
-    <string name="grid_panel_empty_items_edit">This page is still empty. Tap "+" at the top-right to add an action or widget.</string>
+    <string name="grid_panel_empty_items_edit">This page is still empty. Tap "+" at the bottom to add an action or widget.</string>
     <string name="todo_add">Add todo</string>
     <string name="todo_delete">Delete</string>
     <string name="todo_empty">No todos yet</string>

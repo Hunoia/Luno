@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -108,23 +106,18 @@ fun EdgeActionBar(
 
 @Composable
 private fun EdgeBarIcon(slot: EdgeBarSlot, active: Boolean) {
+    // 不给图标加底片：条体本身就是背景，再加一层圆形会让每一格都像按钮。
+    // 高亮只靠颜色 + 缩放表达（inversePrimary 是 M3 给「inverseSurface 上的强调色」
+    // 的 token，深浅主题都与条体对比得住）；当前格名字仍由 [EdgeBarLabel] 浮出。
     val tint = if (active) {
-        MaterialTheme.colorScheme.onPrimary
+        MaterialTheme.colorScheme.inversePrimary
     } else {
-        MaterialTheme.colorScheme.inverseOnSurface
+        MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.8f)
     }
     Box(
         modifier = Modifier
             .size(EdgeBarLayout.SlotDp.dp)
-            .scale(if (active) 1.1f else 1f)
-            .background(
-                if (active) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.9f)
-                } else {
-                    Color.White.copy(alpha = 0.10f)
-                },
-                CircleShape,
-            ),
+            .scale(if (active) 1.1f else 1f),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

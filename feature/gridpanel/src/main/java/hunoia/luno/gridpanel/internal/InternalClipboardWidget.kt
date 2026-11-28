@@ -1,6 +1,7 @@
 package hunoia.luno.gridpanel.internal
 
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -24,8 +25,10 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.TextFields
@@ -69,16 +72,27 @@ import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardHistory
+import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.domain.gridpanel.GridPanelCenter
+import hunoia.luno.gridpanel.DragTarget
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.LocalGridPanelDragGhost
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
+import hunoia.luno.quickaccess.QuickSearchActivity
+import hunoia.luno.runtime.recognition.RecognitionHosts
+import hunoia.luno.runtime.recognition.RecognitionInput
+import hunoia.luno.runtime.recognition.RecognizedItem
+import hunoia.luno.runtime.recognition.Recognizer
 import hunoia.luno.runtime.surface.ClipFloatDispatch
+import hunoia.luno.runtime.surface.GestureCommand
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
+import hunoia.luno.ui.component.overlay.EdgeBarDragState
+import hunoia.luno.ui.component.overlay.EdgeBarResolution
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressScale
@@ -92,6 +106,7 @@ import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.panelTileContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 与 `InternalSysMonitorWidget` 同一口径：部件自有几何，不进主题 token（ui-guidelines §2.1）。
@@ -158,14 +173,7 @@ fun ClipboardPageCell(
             }
         }
         ?: if (textEntries.isEmpty() && imageEntries.isNotEmpty()) ClipKind.IMAGE else ClipKind.TEXT
-    // 拖拽动作条槽位：文案走 stringResource（配置变化会跟着重组；Context.getString 不会）。
-    val dragSlots = ClipDragAction.entries.map { action ->
-        EdgeBarSlot(
-            icon = action.icon,
-            label = stringResource(action.labelRes),
-            id = action.name,
-        )
-    }
+    // 拖拽动作条的槽位由每个条目按自身类型 / 规则命中动态生成（HistoryCell 内）。
 
     // 打开部件补捕获一次（新 ROM 后台可能不投递监听回调；同内容幂等）。
     LaunchedEffect(Unit) {
@@ -327,21 +335,20 @@ fun ClipboardPageCell(
                                     ghost?.move(windowPos)
                                     ghost?.moveDrag(screenPos)
                                 },
-                                onDragThresholdPassed = {
-                                    ghost?.hideChrome()
-                                    ghost?.beginDrag(dragSlots)
-                                },
                                 onDragEnd = { screenPos ->
-                                    val action = ghost?.resolveDrag(screenPos)
-                                        ?.let { id -> ClipDragAction.entries.firstOrNull { it.name == id } }
-                                    when (action) {
-                                        // 落空（条体范围外松手）= 默认插入到落点；命中「取消」则反悔。
-                                        ClipDragAction.CANCEL -> {
-                                            ghost.showChrome()
-                                            ghost.end()
+                                    val hit = ghost?.resolveDrag(screenPos)
+                                    when (hit?.target) {
+                                        null -> Unit
+
+                                        // 只收起（停在「更多」上 / 面板开着时落在面板外）：
+                                        // 不执行动作，也**不能**回退成默认插入。
+                                        DragTarget.DISMISSED -> {
+                                            ghost?.showChrome()
+                                            ghost?.end()
                                         }
 
-                                        null -> when {
+                                        // 落空 = 默认插入到落点。
+                                        DragTarget.NONE -> when {
                                             entry.kind == ClipKind.TEXT && entry.text.isNotBlank() ->
                                                 dropToInput(entry.text, screenPos)
 
@@ -354,21 +361,8 @@ fun ClipboardPageCell(
                                                     }
                                         }
 
-                                        ClipDragAction.COPY -> {
-                                            ghost.end()
-                                            copyAndClose(entry)
-                                        }
-
-                                        ClipDragAction.FLOAT -> {
-                                            ghost.end()
-                                            ClipFloatDispatch.show?.invoke(context, entry.id)
-                                            closePanel()
-                                        }
-
-                                        ClipDragAction.SHARE -> {
-                                            ghost.end()
-                                            share(entry)
-                                        }
+                                        DragTarget.BAR, DragTarget.OVERFLOW ->
+                                            hit.id?.let { id -> ghost?.onActionById?.invoke(id) }
                                     }
                                 },
                                 onDragCancel = {
@@ -421,8 +415,6 @@ private fun HistoryCell(
     onDrag: (windowPos: Offset, screenPos: Offset) -> Unit,
     onDragEnd: (screenPos: Offset) -> Unit,
     onDragCancel: () -> Unit,
-    /** 位移越过 8dp 阈值（一次拖拽成立）：调用方把面板本体淡出。 */
-    onDragThresholdPassed: () -> Unit,
 ) {
     val onCard = gridPanelOnCardColor
     val context = LocalContext.current
@@ -437,6 +429,138 @@ private fun HistoryCell(
     val imageDesc = stringResource(R.string.grid_panel_clipboard_image)
     val pinnedState = stringResource(R.string.grid_panel_clipboard_pinned)
     val copyLabel = stringResource(R.string.grid_panel_clipboard_copy)
+    val moreLabel = stringResource(R.string.grid_panel_clipboard_more_slot)
+    val suggestionLabel = stringResource(R.string.grid_panel_clipboard_suggestion)
+    val scope = rememberCoroutineScope()
+    val ghost = LocalGridPanelDragGhost.current
+    val closePanelLocal = LocalGridPanelClose.current
+    var ruleItems by remember(entry.id, entry.text) {
+        mutableStateOf<List<RecognizedItem>>(emptyList())
+    }
+    // 规则建议：文本条目按 Clipboard 来源预跑；最多保留 2 条（工具条 5 格约束）。
+    LaunchedEffect(entry.id, entry.text, entry.kind) {
+        ruleItems = if (entry.kind == ClipKind.TEXT && entry.text.isNotBlank()) {
+            runCatching {
+                val settings = GridPanelCenter.recognitionSettings()
+                withContext(Dispatchers.Default) {
+                    Recognizer.match(
+                        settings,
+                        RecognitionInput(RecognitionSource.Clipboard, entry.text),
+                    )
+                }.take(2)
+            }.getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+    }
+    val ruleSlots = ruleItems.map { item ->
+        EdgeBarSlot(
+            icon = Icons.Default.AutoAwesome,
+            label = item.ruleName.ifBlank { suggestionLabel },
+            id = "rule:${item.ruleId}",
+        )
+    }
+    val actionSlots = buildList {
+        add(ClipDragAction.RECOGNIZE)
+        add(ClipDragAction.COPY)
+        if (entry.kind == ClipKind.TEXT) add(ClipDragAction.SEARCH)
+        add(ClipDragAction.SHARE)
+        add(ClipDragAction.FLOAT)
+        add(ClipDragAction.CANCEL)
+    }.map { action ->
+        EdgeBarSlot(
+            icon = action.icon,
+            label = stringResource(action.labelRes),
+            id = "action:${action.name}",
+        )
+    }
+    val allSlots = ruleSlots + actionSlots
+    val visibleSlots = if (allSlots.size <= EdgeBarDragState.MaxSlots) {
+        allSlots
+    } else {
+        allSlots.take(EdgeBarDragState.MaxSlots - 1) +
+            EdgeBarSlot(Icons.Default.MoreHoriz, moreLabel, "more")
+    }
+    val overflowSlots = if (allSlots.size <= EdgeBarDragState.MaxSlots) {
+        emptyList()
+    } else {
+        allSlots.drop(EdgeBarDragState.MaxSlots - 1)
+    }
+
+    fun runTool(id: String) {
+        when {
+            id == "more" -> Unit
+
+            id.startsWith("rule:") -> {
+                val ruleId = id.removePrefix("rule:")
+                val item = ruleItems.firstOrNull { it.ruleId == ruleId } ?: return
+                ghost?.end()
+                scope.launch {
+                    runCatching {
+                        val settings = GridPanelCenter.recognitionSettings()
+                        RecognitionHosts.executor.execute(
+                            item = item,
+                            settings = settings,
+                            label = "clipboard_widget",
+                            idempotencyKey = "clipdrag:${entry.id}:$ruleId",
+                        )
+                    }
+                    closePanelLocal()
+                }
+            }
+
+            id.startsWith("action:") -> when (ClipDragAction.valueOf(id.removePrefix("action:"))) {
+                ClipDragAction.CANCEL -> {
+                    ghost?.showChrome()
+                    ghost?.end()
+                    ghost?.endDrag()
+                }
+
+                ClipDragAction.COPY -> {
+                    ghost?.end()
+                    onCopy()
+                }
+
+                ClipDragAction.SHARE -> {
+                    ghost?.end()
+                    onShare()
+                }
+
+                ClipDragAction.FLOAT -> {
+                    ghost?.end()
+                    onFloat()
+                }
+
+                ClipDragAction.SEARCH -> {
+                    ghost?.end()
+                    if (entry.text.isNotBlank()) {
+                        QuickSearchActivity.start(context, entry.text)
+                        closePanelLocal()
+                    }
+                }
+
+                ClipDragAction.RECOGNIZE -> {
+                    ghost?.end()
+                    if (entry.kind == ClipKind.TEXT) {
+                        GestureCommand.showOcrSegmentText?.invoke(entry.text)
+                        closePanelLocal()
+                    } else {
+                        val file = ClipboardCenter.imageFile(entry.imagePath.orEmpty())
+                        if (file != null) {
+                            scope.launch {
+                                GestureCommand.showClipboardOcr?.invoke(
+                                    Uri.fromFile(file),
+                                    entry.mime ?: "image/*",
+                                )
+                                closePanelLocal()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ghost?.onActionById = { id -> runTool(id) }
     // 图片缩略图高度：按宽高比推（宽图 → 扁条、方图 → 方形、长图 → 高），夹到上下限；
     // 比例用 BitmapFactory 只读文件头（不解码像素），按路径缓存；读不到/异常兜底方形。
     val imageHeight = remember(entry.imagePath) {
@@ -469,70 +593,81 @@ private fun HistoryCell(
             )
             // 与外层格子同心：外角 ItemCorner、内边距 WidgetInnerPadding（ui-guidelines §2.1.4）。
             .clip(containerShape(ItemCorner - WidgetInnerPadding))
-            .then(
-                if (enabled) {
-                    Modifier.itemDrag(
-                        key = entry.id,
-                        draggable = draggable,
-                        interactionSource = interactions,
-                        handlers = ItemDragHandlers(
-                            onTap = onCopy,
-                            onDragStart = onDragStart,
-                            onDrag = onDrag,
-                            onDragEnd = onDragEnd,
-                            onDragCancel = onDragCancel,
-                            onDragThresholdPassed = onDragThresholdPassed,
-                        ),
-                    )
-                } else {
-                    Modifier
-                },
-            )
             // 与动作格 / 键盘键同一块面板方块色（不是不透明的卡色：面板卡透明度/模糊仍透得过来）。
-            .background(panelTileContainer())
-            .pressScale(interactions)
-            .semantics {
-                if (entry.kind == ClipKind.IMAGE) contentDescription = imageDesc
-                if (entry.pinned) stateDescription = pinnedState
-                onClick(label = copyLabel) {
-                    onCopy()
-                    true
-                }
-            },
+            .background(panelTileContainer()),
     ) {
-        when (entry.kind) {
-            ClipKind.TEXT -> Text(
-                text = entry.text,
-                style = MaterialTheme.typography.bodySmall,
-                color = onCard,
-                // 高度随内容（1–5 行），长文本省略；行高随 fontScale 长高（ui-guidelines §3）。
-                minLines = 1,
-                maxLines = 5,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth()
-                    // 三点菜单浮在文字右上角上（不占整卡竖向空间）：右留白只留 4dp 让文字
-                    // 延伸到按钮下方；上留白收紧到 10/8dp（紧凑档）。固定徽标（左上）同为覆盖式。
-                    .padding(
-                        start = CardInnerSpacing,
-                        end = if (enabled) 4.dp else CardInnerSpacing,
-                        top = if (compact) 8.dp else 10.dp,
-                        bottom = CardInnerSpacing,
-                    ),
-            )
-
-            ClipKind.IMAGE -> {
-                val file = remember(entry.imagePath) { ClipboardCenter.imageFile(entry.imagePath) }
-                AsyncImage(
-                    model = file,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    // 满幅贴边：宽按 [cardW]、高按宽高比（已夹上下限），直接裁到格子圆角，
-                    // 不再叠一层看不见的内角裁切；超长/超宽只裁多余的那一维。
-                    modifier = Modifier.fillMaxSize(),
-                    imageLoader = context.imageLoader,
+        // 手势层与角标/菜单分层：菜单按钮必须是手势层的**兄弟**，否则长按 ⋮ 会同时开菜单
+        // 和触发整卡拖拽（消费抬手只能救点击，救不了长按计时）。
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (entry.kind == ClipKind.IMAGE) Modifier.fillMaxSize() else Modifier)
+                .then(
+                    if (enabled) {
+                        Modifier.itemDrag(
+                            key = entry.id,
+                            draggable = draggable,
+                            interactionSource = interactions,
+                            handlers = ItemDragHandlers(
+                                onTap = onCopy,
+                                onDragStart = onDragStart,
+                                onDrag = onDrag,
+                                onDragEnd = onDragEnd,
+                                onDragCancel = onDragCancel,
+                                onDragThresholdPassed = {
+                                    ghost?.hideChrome()
+                                    ghost?.beginDrag(visibleSlots, overflowSlots)
+                                },
+                            ),
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
+                .pressScale(interactions)
+                .semantics {
+                    if (entry.kind == ClipKind.IMAGE) contentDescription = imageDesc
+                    if (entry.pinned) stateDescription = pinnedState
+                    onClick(label = copyLabel) {
+                        onCopy()
+                        true
+                    }
+                },
+        ) {
+            when (entry.kind) {
+                ClipKind.TEXT -> Text(
+                    text = entry.text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = onCard,
+                    // 高度随内容（1–5 行），长文本省略；行高随 fontScale 长高（ui-guidelines §3）。
+                    minLines = 1,
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .fillMaxWidth()
+                        // 三点菜单浮在文字右上角上（不占整卡竖向空间）：右留白只留 4dp 让文字
+                        // 延伸到按钮下方；上留白收紧到 10/8dp（紧凑档）。固定徽标（左上）同为覆盖式。
+                        .padding(
+                            start = CardInnerSpacing,
+                            end = if (enabled) 4.dp else CardInnerSpacing,
+                            top = if (compact) 8.dp else 10.dp,
+                            bottom = CardInnerSpacing,
+                        ),
+                )
+
+                ClipKind.IMAGE -> {
+                    val file = remember(entry.imagePath) { ClipboardCenter.imageFile(entry.imagePath) }
+                    AsyncImage(
+                        model = file,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        // 满幅贴边：宽按 [cardW]、高按宽高比（已夹上下限），直接裁到格子圆角，
+                        // 不再叠一层看不见的内角裁切；超长/超宽只裁多余的那一维。
+                        modifier = Modifier.fillMaxSize(),
+                        imageLoader = context.imageLoader,
+                    )
+                }
             }
         }
         // 固定徽标（左上）：盖在内容角上，给个底片保证图片上可读。

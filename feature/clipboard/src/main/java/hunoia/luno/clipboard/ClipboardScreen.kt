@@ -1,26 +1,27 @@
 package hunoia.luno.clipboard
 
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -30,19 +31,25 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,23 +60,31 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -82,50 +97,67 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardMaxEntriesRange
+import hunoia.luno.config.model.ClipboardMaxTextChars
+import hunoia.luno.config.model.ClipboardSettings
+import hunoia.luno.facade.ClipboardRecognitionSuggestion
 import hunoia.luno.ui.component.FloatingBarLayout
-import hunoia.luno.ui.component.FloatingBottomBarDefaults
-import hunoia.luno.ui.component.FloatingTabRow
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.LunoCapsuleSearch
+import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.LunoMenuDivider
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
+import hunoia.luno.ui.component.overlay.EdgeBarResolution
+import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.bindTopBarExpand
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.facade.LocalFacades
-import hunoia.luno.ui.theme.BottomBarIconSize
+import hunoia.luno.ui.theme.ActionBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.BottomBarTabWidth
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockGutter
 import hunoia.luno.ui.theme.DockMaxWidth
 import hunoia.luno.ui.theme.DockTabHeight
+import hunoia.luno.ui.theme.GridCellSpacing
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.MediumShape
+import hunoia.luno.ui.theme.MenuItemIconSize
+import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionSwapIn
-import hunoia.luno.ui.theme.MotionSwapOut
-import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.NoSpacing
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.SheetContentTopPadding
+import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.TileInnerPadding
+import hunoia.luno.ui.theme.appHazeSource
+import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.glassCapsule
+import kotlinx.coroutines.launch
 
 /**
  * 剪贴板管理页：历史唯一来源 + 固定 / 删除 / 清空 / 搜索 / 批量 / 导入导出。
  *
  * 记录与捕获规则都在 `ClipboardCenter`：页面只消费流、发事件；进入页面补一次幂等
- * [ClipboardVM.refresh]（覆盖后台收不到系统回调的机型）。行点按 = 写回剪贴板；
- * 敏感项先显示，再点一次进入二次确认。
+ * [ClipboardVM.refresh]（覆盖后台收不到系统回调的机型）。卡点按 = 写回剪贴板。
  *
- * 底栏分段为 文本 / 图片 / 设置 三段（[ClipboardTab]，顺序即底栏顺序，默认文本），
- * 玻璃胶囊分段控件 + 右端搜索槽（ui-guidelines §4.2 类型 chip 底栏 / §4.3 搜索型底栏，与动作
- * 选择页底栏同源）；搜索展开与分段同格互换，有搜索词时跨内容两类匹配（§4.3，设置段不参与）。
- * 文本 / 图片两类各自管理固定项：页内固定项组置顶，互不混合；设置段承载记录设置组
- * （记录剪贴板 / 未固定条目上限），文本 / 图片页不显示设置组；本次会话（敏感）组仅文本段顶部显示。
- * 清空 / 导出按当前页执行（保留当前页固定项）。行菜单固定 / 分享 / 悬浮显示 / 删除。
- * 选中态：删除移到顶栏右上角（退出按钮左侧），底栏只留 [已选 N / 全选 / 固定]。
+ * 内容为双列瀑布流：文本卡按行数自适应高度、图片卡按宽高比，固定项置顶、不插分组标题；
+ * 文本与图片合流，右上角菜单可「隐藏图片」（持久化到 [ClipboardSettings.hideImages]）。
+ * 底栏常态是添加 / 搜索两个靠右的玻璃动作（ui-guidelines §4.2 动作底栏）；搜索点开展开为通栏双胶囊（§4.3）；选中态底栏保持 已选 N / 全选 / 固定 / 退出，删除在顶栏。记录设置（记录开关 /
+ * 上限）收进右上角菜单打开的 sheet，数据菜单（导出 / 导入 / 清空全部）同处。
  */
 @Composable
 fun ClipboardScreen(
@@ -135,7 +167,140 @@ fun ClipboardScreen(
     val state by vm.uiState.collectAsStateWithLifecycle()
     val facades = LocalFacades.current
     val context = LocalContext.current
-    val listState = rememberLazyListState()
+    val gridState = rememberLazyStaggeredGridState()
+    val scope = rememberCoroutineScope()
+    val dragState = remember { ClipboardDragState() }
+
+    // 工具条文案（组合期取，配置变化会跟着重组）。
+    val copyLabel = stringResource(R.string.clipboard_copy)
+    val recognizeLabel = stringResource(R.string.clipboard_recognize)
+    val searchLabel = stringResource(R.string.clipboard_search)
+    val shareLabel = stringResource(R.string.clipboard_share)
+    val floatLabel = stringResource(R.string.clipboard_float)
+    val pinLabel = stringResource(R.string.clipboard_pin)
+    val deleteLabel = stringResource(R.string.clipboard_delete)
+    val moreLabel = stringResource(R.string.clipboard_more)
+    val suggestionLabel = stringResource(R.string.clipboard_suggestion)
+
+    fun buildSlots(
+        entry: hunoia.luno.config.model.ClipboardEntry,
+        suggestions: List<ClipboardRecognitionSuggestion>,
+    ): Pair<List<EdgeBarSlot>, List<EdgeBarSlot>> {
+        val ruleSlots = suggestions.take(2).map { item ->
+            EdgeBarSlot(Icons.Default.AutoAwesome, item.label.ifBlank { suggestionLabel }, "rule:${item.ruleId}")
+        }
+        val actions = buildList {
+            add(ClipboardToolAction.RECOGNIZE)
+            add(ClipboardToolAction.COPY)
+            if (entry.kind == hunoia.luno.config.model.ClipKind.TEXT) add(ClipboardToolAction.SEARCH)
+            add(ClipboardToolAction.SHARE)
+            add(ClipboardToolAction.FLOAT)
+            add(ClipboardToolAction.PIN)
+            add(ClipboardToolAction.DELETE)
+        }
+        val actionSlots = actions.map { action ->
+            val label = when (action) {
+                ClipboardToolAction.RECOGNIZE -> recognizeLabel
+                ClipboardToolAction.COPY -> copyLabel
+                ClipboardToolAction.SEARCH -> searchLabel
+                ClipboardToolAction.SHARE -> shareLabel
+                ClipboardToolAction.FLOAT -> floatLabel
+                ClipboardToolAction.PIN -> pinLabel
+                ClipboardToolAction.DELETE -> deleteLabel
+            }
+            EdgeBarSlot(action.icon, label, "action:${action.name}")
+        }
+        return splitClipboardSlots(
+            ruleSlots + actionSlots,
+            EdgeBarSlot(Icons.Default.MoreHoriz, moreLabel, "more"),
+        )
+    }
+
+    fun runTool(id: String, entry: hunoia.luno.config.model.ClipboardEntry) {
+        when {
+            id == "more" -> Unit
+
+            id.startsWith("rule:") -> {
+                val ruleId = id.removePrefix("rule:")
+                scope.launch {
+                    runCatching { facades.clipboard.executeRecognitionSuggestion(context, entry.text, ruleId) }
+                    dragState.end()
+                }
+            }
+
+            id.startsWith("action:") -> {
+                when (ClipboardToolAction.valueOf(id.removePrefix("action:"))) {
+                    ClipboardToolAction.RECOGNIZE -> {
+                        dragState.end()
+                        if (entry.kind == hunoia.luno.config.model.ClipKind.TEXT) {
+                            facades.clipboard.segmentText(context, entry.text)
+                        } else {
+                            val file = ClipboardCenter.imageFile(entry.imagePath.orEmpty())
+                            if (file != null) {
+                                scope.launch {
+                                    facades.clipboard.ocrImage(
+                                        context,
+                                        android.net.Uri.fromFile(file),
+                                        entry.mime ?: "image/*",
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    ClipboardToolAction.COPY -> {
+                        dragState.end()
+                        vm.copy(entry)
+                    }
+
+                    ClipboardToolAction.SEARCH -> {
+                        dragState.end()
+                        facades.clipboard.searchText(context, entry.text)
+                    }
+
+                    ClipboardToolAction.SHARE -> {
+                        dragState.end()
+                        vm.share(context, entry)
+                    }
+
+                    ClipboardToolAction.FLOAT -> {
+                        dragState.end()
+                        facades.clipFloat.show(context, entry.id)
+                    }
+
+                    ClipboardToolAction.PIN -> {
+                        dragState.end()
+                        vm.togglePin(entry)
+                    }
+
+                    ClipboardToolAction.DELETE -> {
+                        dragState.end()
+                        vm.delete(entry)
+                    }
+                }
+            }
+        }
+    }
+
+    fun startDrag(
+        entry: hunoia.luno.config.model.ClipboardEntry,
+        window: Offset,
+        screen: Offset,
+    ) {
+        val base = buildSlots(entry, emptyList())
+        dragState.begin(entry, window, screen, base.first, base.second)
+        if (entry.kind == hunoia.luno.config.model.ClipKind.TEXT && entry.text.isNotBlank()) {
+            val id = entry.id
+            scope.launch {
+                val suggestions = runCatching { facades.clipboard.recognitionSuggestions(entry.text) }
+                    .getOrDefault(emptyList())
+                if (dragState.entry?.id == id) {
+                    val slots = buildSlots(entry, suggestions)
+                    dragState.updateSlots(slots.first, slots.second)
+                }
+            }
+        }
+    }
 
     LaunchedEffect(Unit) { vm.refresh() }
     LaunchedEffect(Unit) {
@@ -149,57 +314,34 @@ fun ClipboardScreen(
         }
     }
 
-    // 分段 / 查询变化主动回顶（ui-guidelines §3.2 第 6 条）；首位恒是设置组或会话 / 内容组，scrollToItem 安全。
-    LaunchedEffect(state.contentTab, state.query) {
-        listState.scrollToItem(0)
+    // 查询 / 隐藏图片变化主动回顶（ui-guidelines §3.2 第 6 条）。
+    LaunchedEffect(state.query, state.settings.hideImages) {
+        gridState.scrollToItem(0)
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        // 按当前页导出：设置页无内容，kind 为空时忽略（菜单在设置页已禁用导出）。
-        uri?.let { u -> state.contentTab.kind?.let { k -> vm.export(context, u, k) } }
-    }
+    ) { uri -> uri?.let { vm.export(context, it) } }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri -> uri?.let { vm.import(context, it) } }
 
-    // 有搜索词 → 跨内容两类匹配（§4.3 底栏内搜索口径，设置段不参与）；空查询 → 当前分段。
-    // 设置段不是内容：inTab(SETTINGS) 恒 false，空查询下 visible 恒空。
-    val visible = remember(state.entries, state.query, state.contentTab) {
-        val query = state.query.trim()
-        if (query.isNotEmpty()) {
-            state.entries.filter { it.matchesQuery(query) }
-        } else {
-            state.entries.filter { it.inTab(state.contentTab) }
-        }
+    val visible = remember(state.entries, state.query, state.settings.hideImages) {
+        clipboardVisibleEntries(state.entries, state.query, state.settings.hideImages)
     }
-    // 设置段：仅当空查询时渲染记录设置组（搜索时同样搜记录，清空后回设置页）。
-    val settingsTab = state.contentTab == ClipboardTab.SETTINGS && state.query.isBlank()
-    // 当前页对应的内容类型；设置页无内容。
-    val contentKind = state.contentTab.kind
-
-    @Composable
-    fun EntryRow(entry: ClipboardEntry, shape: androidx.compose.ui.graphics.Shape) {
-        ClipboardRow(
-            entry = entry,
-            shape = shape,
-            selectionMode = state.selectionMode,
-            selected = entry.id in state.selectedIds,
-            pinned = entry.pinned,
-            onClick = { vm.onEntryClick(entry) },
-            onTogglePin = { vm.togglePin(entry) },
-            onDelete = { vm.delete(entry) },
-            onShare = { vm.share(context, entry) },
-            onFloat = { facades.clipFloat.show(context, entry.id) },
-        )
+    val emptyMessage = when {
+        state.entries.isEmpty() -> R.string.clipboard_empty
+        state.query.isNotBlank() -> R.string.clipboard_empty_search
+        state.settings.hideImages -> R.string.clipboard_empty_hidden
+        else -> R.string.clipboard_empty_search
     }
 
     LunoPage(
         title = stringResource(R.string.clipboard_title),
         onBack = onBack,
+        bottomBarInitialHeight = ActionBarHeight + BottomBarPadding,
         actions = {
-            // 常态：选择入口 + 数据菜单；选中态：删除（退出左侧）+ 退出，数据菜单隐藏。
+            // 常态：选择入口 + 数据 / 设置菜单；选中态：删除（退出左侧）+ 退出，菜单隐藏。
             if (state.selectionMode) {
                 PressIconButton(
                     onClick = { vm.deleteSelected() },
@@ -226,18 +368,21 @@ fun ClipboardScreen(
                         contentDescription = stringResource(R.string.clipboard_select),
                     )
                 }
-                ClipboardDataMenu(
+                ClipboardTopMenu(
+                    hideImages = state.settings.hideImages,
+                    onToggleHideImages = { vm.setHideImages(!it) },
+                    onSettings = { vm.openSettingsSheet() },
                     onExport = { exportLauncher.launch("luno_clipboard.json") },
                     onImport = { importLauncher.launch("application/json") },
                     onClearAll = { vm.requestClear() },
-                    contentEnabled = contentKind != null,
+                    // 导出只含文本（图片不进导出）；清空按全部类型算，隐藏图片时也照样能清。
+                    exportEnabled = state.entries.any { it.kind == ClipKind.TEXT && it.text.isNotBlank() },
+                    clearEnabled = state.entries.isNotEmpty(),
                 )
             }
         },
         bottomBar = { hazeState ->
-            // 底栏高度会被骨架实测并回传给内容（作为列表底部让位）：这里只包一层
-            // 「撑满宽、贴底」的容器，不要 fillMaxSize —— 那会被量成整屏高，内容底部凭空多出
-            // 一整屏空白，能把内容整段划出屏幕。
+            // 只包一层「撑满宽、贴底」的容器（见 LunoPage 底栏高度契约），不要 fillMaxSize。
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 ClipboardToolbar(
                     hazeState = hazeState,
@@ -245,151 +390,155 @@ fun ClipboardScreen(
                     selectedCount = state.selectedIds.size,
                     query = state.query,
                     searchExpanded = state.searchExpanded,
-                    tab = state.contentTab,
-                    onTabChange = { vm.setTab(it) },
                     onQueryChange = { vm.setQuery(it) },
                     onToggleSearch = { vm.toggleSearch() },
+                    onAdd = { vm.openAddDialog() },
                     onSelectAll = { vm.selectAll(visible.map { it.id }) },
                     onPinSelected = { vm.pinSelected() },
                     onExitSelection = { vm.toggleSelectionMode() },
                 )
             }
         },
+        sheets = {
+            if (state.settingsSheet) {
+                ClipboardSettingsSheet(
+                    settings = state.settings,
+                    onRecordEnabledChange = { vm.setRecordEnabled(it) },
+                    onMaxEntriesChange = { vm.setMaxEntries(it) },
+                    onDismiss = { vm.dismissSettingsSheet() },
+                )
+            }
+        },
         dialogs = {
+            if (state.addDialog) {
+                val tooLong = stringResource(R.string.clipboard_add_too_long)
+                TextInputDialog(
+                    title = stringResource(R.string.clipboard_add_text),
+                    label = stringResource(R.string.clipboard_add_text_label),
+                    initialValue = "",
+                    onDismissRequest = { vm.dismissAddDialog() },
+                    onConfirm = { vm.addText(it) },
+                    singleLine = false,
+                    minLines = 3,
+                    requireNonBlank = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    validator = { text ->
+                        if (text.trim().toByteArray(Charsets.UTF_8).size > ClipboardMaxTextChars) tooLong else null
+                    },
+                )
+            }
             if (state.clearConfirm) {
                 ConfirmDialog(
                     title = stringResource(R.string.clipboard_clear_confirm_title),
                     text = stringResource(R.string.clipboard_clear_confirm_desc),
                     destructive = true,
                     onDismissRequest = { vm.dismissClear() },
-                    onConfirm = { state.contentTab.kind?.let { vm.confirmClear(it) } },
+                    onConfirm = { vm.confirmClear() },
                 )
             }
         },
+        floatingContent = { _ ->
+            if (dragState.active) {
+                ClipboardDragLayer(state = dragState)
+            }
+        },
     ) {
-        list(state = listState) {
-            lazy {
-                if (settingsTab) {
-                    // 设置段：只渲染记录设置组（无空态 / 会话 / 内容）。
-                    item(key = "settings") {
-                        group(title = stringResource(R.string.clipboard_settings_group)) {
-                            switchRow(
-                                title = stringResource(R.string.clipboard_record_enabled),
-                                subtitle = stringResource(R.string.clipboard_record_enabled_hint),
-                                checked = state.settings.recordEnabled,
-                                onCheckedChange = { vm.setRecordEnabled(it) },
-                            )
-                            row(
-                                title = stringResource(R.string.clipboard_max_entries),
-                                trailing = {
-                                    MaxEntriesControls(
-                                        value = state.settings.maxEntries,
-                                        onValueChange = { vm.setMaxEntries(it) },
-                                    )
-                                },
-                            )
-                        }
+        raw { env ->
+            env.bindTopBarExpand(gridState)
+            val hazeState = env.hazeState
+            val scrollConnection = env.nestedScrollConnection
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(2),
+                state = gridState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .then(
+                        if (hazeState != null) Modifier.appHazeSource(hazeState) else Modifier,
+                    )
+                    .then(
+                        if (scrollConnection != null) {
+                            Modifier.nestedScroll(scrollConnection)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentPadding = PaddingValues(
+                    start = PageGutter,
+                    end = PageGutter,
+                    top = env.topPadding,
+                    bottom = env.bottomPadding + ContentBottom,
+                ),
+                // 双列瀑布流的行列间距用网格 cell 的 4dp（比列表 16dp 紧凑一档）。
+                verticalItemSpacing = GridCellSpacing,
+                horizontalArrangement = Arrangement.spacedBy(GridCellSpacing),
+            ) {
+                if (visible.isEmpty()) {
+                    item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
+                        EmptyState(message = stringResource(emptyMessage))
                     }
                 } else {
-                    val searching = state.query.isNotBlank()
-                    val pinnedItems = visible.filter { it.pinned }
-                    val restItems = visible.filterNot { it.pinned }
+                    // 固定项由 `clipboardVisibleEntries` 置顶；卡高随内容 / 图片比例，列间错落。
+                    items(visible, key = { it.id }) { entry ->
+                        Box(Modifier.fillMaxWidth().animateItem()) {
+                            ClipboardCard(
+                                entry = entry,
+                                selectionMode = state.selectionMode,
+                                selected = entry.id in state.selectedIds,
+                                onClick = { vm.onEntryClick(entry) },
+                                onTogglePin = { vm.togglePin(entry) },
+                                onDelete = { vm.delete(entry) },
+                                onShare = { vm.share(context, entry) },
+                                onFloat = { facades.clipFloat.show(context, entry.id) },
+                                onDragStart = { window, screen -> startDrag(entry, window, screen) },
+                                onDrag = { window, screen -> dragState.move(window, screen) },
+                                onDragEnd = { screen ->
+                                    when (val result = dragState.resolve(screen)) {
+                                        is EdgeBarResolution.Bar ->
+                                            dragState.visibleSlots.getOrNull(result.index)?.id
+                                                ?.let { runTool(it, entry) }
 
-                    // 固定项组置顶（文本 / 图片各自管理；搜索时搜索结果平铺，不再分组）。
-                    if (!searching && pinnedItems.isNotEmpty()) {
-                        chunkedGroup(
-                            pinnedItems,
-                            "pinned",
-                            title = { stringResource(R.string.clipboard_pinned_group) },
-                        ) { shape, _, entry ->
-                            EntryRow(entry, shape)
-                        }
-                    }
+                                        is EdgeBarResolution.Overflow ->
+                                            dragState.overflowSlots.getOrNull(result.index)?.id
+                                                ?.let { runTool(it, entry) }
 
-                    if (searching) {
-                        // 搜索结果可达数百条，同内容组一样按块拆（§3.2 第 10 条）。
-                        chunkedGroup(
-                            visible,
-                            "search",
-                            title = { stringResource(R.string.clipboard_search_results_group) },
-                            emptyContent = {
-                                EmptyState(message = stringResource(R.string.clipboard_empty_search))
-                            },
-                        ) { shape, _, entry ->
-                            EntryRow(entry, shape)
-                        }
-                    } else if (pinnedItems.isEmpty() && restItems.isEmpty()) {
-                        // 当前页完全为空（无固定、无内容）。
-                        item(key = "empty") {
-                            EmptyState(
-                                message = stringResource(
-                                    if (state.entries.isEmpty()) {
-                                        R.string.clipboard_empty
-                                    } else {
-                                        R.string.clipboard_category_empty
-                                    },
-                                ),
+                                        // 只收起：停在「更多」上（停留不足）/ 面板开着落在面板外。
+                                        EdgeBarResolution.Dismissed,
+                                        EdgeBarResolution.None,
+                                        -> dragState.end()
+                                    }
+                                },
+                                onDragCancel = { dragState.end() },
                             )
                         }
-                    } else if (restItems.isNotEmpty()) {
-                        // 内容组可达数百条，是合成上限的主要来源（§3.2 第 10 条）。
-                        chunkedGroup(
-                            restItems,
-                            "content",
-                            title = { stringResource(state.contentTab.labelRes) },
-                        ) { shape, _, entry ->
-                            EntryRow(entry, shape)
-                        }
                     }
-                    // 只有固定项（无未固定内容）时：固定组已渲染，不再渲染空态或内容组。
                 }
             }
         }
     }
 }
 
-/** 工具条三种形态；搜索优先于选中态（两者互斥，见 [ClipboardVM.toggleSelectionMode]）。 */
-private enum class ToolbarMode { Search, Selection, Normal }
+/** 卡上浮层（固定徽标 / 菜单 / 勾选）的底片透明度：保证压在图片上也读得清。 */
+private const val CardOverlayScrimAlpha = 0.78f
 
-/** 单条记录是否命中查询（跨内容两类搜索用，§4.3）。 */
-private fun ClipboardEntry.matchesQuery(query: String): Boolean = when (kind) {
-    ClipKind.TEXT -> text.contains(query, ignoreCase = true)
-    ClipKind.IMAGE -> mime?.contains(query, ignoreCase = true) == true
-}
+/** 卡内文本上限：瀑布流里再长也没有意义，超过即省略（点按复制仍是全文）。 */
+private const val CardTextMaxLines = 8
 
-/** 分段底栏的图标（无文字，contentDescription 用 [ClipboardTab.labelRes]）。 */
-private val ClipboardTab.icon: ImageVector
-    get() = when (this) {
-        ClipboardTab.TEXT -> Icons.Default.TextFields
-        ClipboardTab.IMAGE -> Icons.Default.Image
-        ClipboardTab.SETTINGS -> Icons.Default.Settings
-    }
+/** 图片卡高度按宽高比推，夹在此范围：下限兼作命中区，上限避免超长图把一列拉得过长。 */
+private val CardImageMinHeight = 48.dp
+private val CardImageMaxHeight = 220.dp
 
-/** 当前分段对应的内容类型；设置段不是内容，返回 null（导出 / 清空据此按页执行）。 */
-private val ClipboardTab.kind: ClipKind?
-    get() = when (this) {
-        ClipboardTab.TEXT -> ClipKind.TEXT
-        ClipboardTab.IMAGE -> ClipKind.IMAGE
-        ClipboardTab.SETTINGS -> null
-    }
-
-/** 单条记录是否属于当前内容分段（文本 / 图片两类；设置段不是内容，恒 false）。 */
-private fun ClipboardEntry.inTab(tab: ClipboardTab): Boolean = when (tab) {
-    ClipboardTab.TEXT -> kind == ClipKind.TEXT
-    ClipboardTab.IMAGE -> kind == ClipKind.IMAGE
-    ClipboardTab.SETTINGS -> false
-}
-
-/**
- * 顶部「数据」下拉菜单：导出 / 导入 / 清空本页（清空用破坏性色）。导出与清空按当前页执行，
- * 设置页无内容时禁用（[contentEnabled]）。替代原列表底部的「数据」组（ui-guidelines §4.4）。
- */
+/** 顶部「数据 / 设置」下拉菜单：记录设置、隐藏图片、导出 / 导入、清空全部。 */
 @Composable
-private fun ClipboardDataMenu(
+private fun ClipboardTopMenu(
+    hideImages: Boolean,
+    onToggleHideImages: (Boolean) -> Unit,
+    onSettings: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
     onClearAll: () -> Unit,
-    contentEnabled: Boolean,
+    exportEnabled: Boolean,
+    clearEnabled: Boolean,
 ) {
     val menuState = rememberLunoMenuState()
     Box {
@@ -401,18 +550,31 @@ private fun ClipboardDataMenu(
         }
         LunoDropdownMenu(state = menuState) {
             LunoDropdownMenuItem(
+                text = stringResource(R.string.clipboard_settings_group),
+                onClick = onSettings,
+            )
+            LunoDropdownMenuItem(
+                text = stringResource(R.string.clipboard_hide_images),
+                onClick = { onToggleHideImages(hideImages) },
+                // 选中态只铺高亮底块，不画行尾对勾（ui-guidelines §4.4.1）。
+                selected = hideImages,
+                keepsOpen = true,
+            )
+            // 记录设置 / 显示开关 与 导入导出 / 破坏性操作 分成两组。
+            LunoMenuDivider()
+            LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_export),
                 onClick = onExport,
-                enabled = contentEnabled,
+                enabled = exportEnabled,
             )
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_import),
                 onClick = onImport,
             )
             LunoDropdownMenuItem(
-                text = stringResource(R.string.clipboard_clear_page),
+                text = stringResource(R.string.clipboard_clear_all),
                 onClick = onClearAll,
-                enabled = contentEnabled,
+                enabled = clearEnabled,
                 isError = true,
             )
         }
@@ -420,13 +582,14 @@ private fun ClipboardDataMenu(
 }
 
 /**
- * 底部玻璃胶囊底栏（ui-guidelines §4.2 / §4.3，与动作选择页底栏同源）：左 = 分段控件
- * （文本 / 图片 / 设置），右 = 搜索槽（搜索展开与分段同格互换，胶囊宽固定不重算）；
- * 选中态替换为 [已选 N / 全选 / 固定]，尾槽换成退出。
+ * 底部工具条（ui-guidelines §4.2 / §4.3）。
  *
- * 几何复刻 [ActionSelectBottomBar]：`FloatingBarLayout` 算宽、`glassCapsule` 容器、窄屏压缩
- * chip 宽、宽屏限宽 600dp 居中。IME 与安全区处理同款：键盘/导航取并集、先收键盘再清 query、
- * 返回键先收搜索框、`onGloballyPositioned` 后取焦点、`swallowTouches` 防穿透。
+ * - 常态：靠右玻璃动作胶囊，添加（左）+ 搜索（右）两个动作；
+ * - 搜索态：通栏双玻璃胶囊（`LunoCapsuleSearch`），与常态叠层 alpha 互换；
+ * - 选中态：居中玻璃胶囊（已选 N / 全选 / 固定 / 退出），几何保持原样。
+ *
+ * IME 与安全区处理同原实现：键盘 / 导航取并集、先收键盘再清 query、返回键先收搜索框、
+ * 输入框节点保留到键盘滑完再移除、`swallowTouches` 防穿透。
  */
 @Composable
 private fun ClipboardToolbar(
@@ -435,10 +598,9 @@ private fun ClipboardToolbar(
     selectedCount: Int,
     query: String,
     searchExpanded: Boolean,
-    tab: ClipboardTab,
-    onTabChange: (ClipboardTab) -> Unit,
     onQueryChange: (String) -> Unit,
     onToggleSearch: () -> Unit,
+    onAdd: () -> Unit,
     onSelectAll: () -> Unit,
     onPinSelected: () -> Unit,
     onExitSelection: () -> Unit,
@@ -451,9 +613,8 @@ private fun ClipboardToolbar(
         derivedStateOf { imeInsets.getBottom(density) > 0 }
     }
 
-    // 收起：hide 键盘 + 清 query + 关搜索态**立即**（收起动画立即播）；输入框节点由叠层保留到
-    // 键盘滑完（`imeVisible=false`）才移除，不在下滑途中销毁 → 焦点/InputConnection 不断 →
-    // 键盘有完整下滑动画、不回弹。动画与键盘是两条独立驱动源、互不等待（FlClash 同款）。
+    // 收起：hide 键盘 + 清 query + 关搜索态**立即**；输入框节点保留到键盘滑完（imeVisible=false）
+    // 才移除，焦点 / InputConnection 不断 → 键盘有完整下滑动画（FlClash 同款）。
     fun closeSearch() {
         keyboard?.hide()
         onQueryChange("")
@@ -466,199 +627,158 @@ private fun ClipboardToolbar(
     val bottomInsets = WindowInsets.navigationBars
         .only(WindowInsetsSides.Bottom)
         .union(WindowInsets.ime.only(WindowInsetsSides.Bottom))
+    val searchAlpha by animateFloatAsState(
+        targetValue = if (searchExpanded) 1f else 0f,
+        animationSpec = tween(MotionSwapIn),
+        label = "clipboardSearchAlpha",
+    )
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .swallowTouches()
-            .windowInsetsPadding(bottomInsets)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-            .padding(start = DockGutter, end = DockGutter, bottom = BottomBarPadding),
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center,
-        ) {
-            val dockWidth = FloatingBarLayout.barWidth(maxWidth)
-            val searchSlot = DockTabHeight
-            val chipCount = ClipboardTab.entries.size
-            val rawChipWidth = (dockWidth - searchSlot - TileInnerPadding * 2) / chipCount
-            // 极窄屏连 48dp 下限都放不下时按可用宽压缩，宁可窄一点也不让胶囊溢出。
-            val chipWidth = min(
-                FloatingBarLayout.tabWidth(
-                    barWidth = dockWidth,
-                    tabCount = chipCount,
-                    maxTabWidth = BottomBarTabWidth,
-                    innerPadding = TileInnerPadding,
-                    reservedWidth = searchSlot,
-                ),
-                rawChipWidth,
-            )
-            val capsuleWidth = FloatingBarLayout.capsuleWidth(
-                tabWidth = chipWidth,
-                tabCount = chipCount,
-                innerPadding = TileInnerPadding,
-                trailingSlot = searchSlot,
-            )
-
-            // 搜索态 ↔ 常态/选择：叠层交叉淡入淡出（FlClash 式）。搜索层与常态层同时组合，
-            // 视觉 alpha 由 searchAlpha 立即驱动；搜索层节点保留到键盘滑完（searchExpanded || imeVisible），
-            // 输入框不在下滑途中销毁 → 焦点/InputConnection 不断 → 键盘有完整下滑动画、不回弹。
-            val searchAlpha by animateFloatAsState(
-                targetValue = if (searchExpanded) 1f else 0f,
-                animationSpec = tween(MotionSwapIn),
-                label = "clipboardSearchAlpha",
-            )
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
+    Box(Modifier.fillMaxWidth()) {
+        if (!searchExpanded) {
+            if (selectionMode) {
+                SelectionBar(
+                    hazeState = hazeState,
+                    selectedCount = selectedCount,
+                    onSelectAll = onSelectAll,
+                    onPin = onPinSelected,
+                    onExitSelection = onExitSelection,
+                )
+            } else {
+                // 靠右动作底栏：添加（左）+ 搜索（右）；alpha 与搜索层交叉淡出。
+                LunoActionBar(
+                    hazeState = hazeState,
+                    modifier = Modifier.graphicsLayer { alpha = 1f - searchAlpha },
+                ) {
+                    LunoActionBarItem(
+                        onClick = onAdd,
+                        icon = Icons.Default.Add,
+                        contentDescription = stringResource(R.string.clipboard_add_text),
+                    )
+                    LunoActionBarItem(
+                        onClick = { onToggleSearch() },
+                        icon = Icons.Default.Search,
+                        contentDescription = stringResource(R.string.clipboard_search_hint),
+                    )
+                }
+            }
+        }
+        // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
+        if (searchExpanded || imeVisible) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .swallowTouches()
+                    .windowInsetsPadding(bottomInsets)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(start = PageGutter, end = PageGutter, bottom = BottomBarPadding)
+                    .graphicsLayer { alpha = searchAlpha },
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (!searchExpanded) {
-                    // 玻璃胶囊容器（阴影/裁形/毛玻璃/描边/内边距），与页面级悬浮胶囊共用同一份样式。
-                    Column(
-                        modifier = Modifier
-                            .width(capsuleWidth)
-                            .glassCapsule(hazeState)
-                            .graphicsLayer { alpha = 1f - searchAlpha },
-                    ) {
-                        val mode = when {
-                            selectionMode -> ToolbarMode.Selection
-                            else -> ToolbarMode.Normal
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(DockTabHeight),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            // 分段 / 选中态同一行互换：不把底栏撑高，列表留白不跳。
-                            AnimatedContent(
-                                targetState = mode,
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
-                                transitionSpec = {
-                                    fadeIn(tween(MotionSwapIn)) togetherWith fadeOut(tween(MotionSwapOut))
-                                },
-                                label = "clipboardToolbarMode",
-                            ) { m ->
-                                when (m) {
-                                    ToolbarMode.Selection -> ToolbarSelectionContent(
-                                        selectedCount = selectedCount,
-                                        onSelectAll = onSelectAll,
-                                        onPin = onPinSelected,
-                                    )
-
-                                    ToolbarMode.Normal -> TabSegments(
-                                        tab = tab,
-                                        chipWidth = chipWidth,
-                                        onTabChange = onTabChange,
-                                    )
-
-                                    // 搜索态已在分支外，这里不会出现。
-                                    ToolbarMode.Search -> Unit
-                                }
-                            }
-                            // 尾槽：常态搜索 / 选中态退出（删除在顶栏，退出回到底栏右侧）。
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxHeight()
-                                    .width(searchSlot),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                when (mode) {
-                                    ToolbarMode.Selection -> SlotButton(
-                                        onClick = onExitSelection,
-                                        icon = Icons.Default.Close,
-                                        contentDescription = stringResource(R.string.clipboard_clear_selection),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-
-                                    ToolbarMode.Normal -> SlotButton(
-                                        onClick = { onToggleSearch() },
-                                        icon = Icons.Default.Search,
-                                        contentDescription = stringResource(R.string.clipboard_search_hint),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-
-                                    ToolbarMode.Search -> Unit
-                                }
-                            }
-                        }
-                    }
-                }
-                // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
-                if (searchExpanded || imeVisible) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer { alpha = searchAlpha },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LunoCapsuleSearch(
-                            query = query,
-                            onQueryChange = onQueryChange,
-                            placeholder = stringResource(R.string.clipboard_search_hint),
-                            onCancel = { closeSearch() },
-                            cancelContentDescription = stringResource(R.string.clipboard_search_collapse),
-                            hazeState = hazeState,
-                            focusRequester = focusRequester,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .widthIn(max = DockMaxWidth)
-                                .height(DockCapsuleHeight),
-                        )
-                    }
-                }
+                LunoCapsuleSearch(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    placeholder = stringResource(R.string.clipboard_search_hint),
+                    onCancel = { closeSearch() },
+                    cancelContentDescription = stringResource(R.string.clipboard_search_collapse),
+                    hazeState = hazeState,
+                    focusRequester = focusRequester,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = DockMaxWidth)
+                        .height(DockCapsuleHeight),
+                )
             }
         }
     }
 }
 
 /**
- * 分段控件：3 段（文本 / 图片 / 设置）点选即切，滑动指示 pill 与主页底栏同源
- * （ui-guidelines §4.2）。直接复用 [FloatingTabRow]：手势宽度实时读取，转屏后仍跟手。
+ * 选中态底栏（保持原样）：居中玻璃胶囊，已选数量 + 全选 / 固定 + 尾槽退出。
+ * 几何仍按三段 chip 的总宽算，切换选中态时胶囊宽不变。
  */
 @Composable
-private fun TabSegments(
-    tab: ClipboardTab,
-    chipWidth: Dp,
-    onTabChange: (ClipboardTab) -> Unit,
-    modifier: Modifier = Modifier,
+private fun SelectionBar(
+    hazeState: HazeState,
+    selectedCount: Int,
+    onSelectAll: () -> Unit,
+    onPin: () -> Unit,
+    onExitSelection: () -> Unit,
 ) {
-    val tabs = ClipboardTab.entries
-    val selectedIndex = tabs.indexOf(tab).coerceAtLeast(0)
-    FloatingTabRow(
-        modifier = modifier,
-        items = tabs,
-        selectedIndex = { selectedIndex },
-        onSelected = { index -> onTabChange(tabs[index]) },
-        tabWidth = chipWidth,
-        tabHeight = DockTabHeight,
-        colors = FloatingBottomBarDefaults.colors(),
-        rubberBand = true,
-    ) { item, _ ->
-        // 选中态由底下滑动的 pill 表达；图标继承 tab tint（active=primary / 其他=onSurfaceVariant）。
-        Icon(
-            imageVector = item.icon,
-            contentDescription = stringResource(item.labelRes),
-            modifier = Modifier.size(BottomBarIconSize),
-        )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .swallowTouches()
+            .windowInsetsPadding(
+                WindowInsets.navigationBars
+                    .only(WindowInsetsSides.Bottom)
+                    .union(WindowInsets.ime.only(WindowInsetsSides.Bottom)),
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .padding(start = DockGutter, end = DockGutter, bottom = BottomBarPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            // 沿用原 chip 底栏的总宽（3 槽 + 尾槽），选中态胶囊宽与常态不跳。
+            val dockWidth = FloatingBarLayout.barWidth(maxWidth)
+            val rawChipWidth = (dockWidth - DockTabHeight - TileInnerPadding * 2) / SelectionChipCount
+            // 极窄屏连 48dp 下限都放不下时按可用宽压缩，宁可窄一点也不让胶囊溢出。
+            val chipWidth = min(
+                FloatingBarLayout.tabWidth(
+                    barWidth = dockWidth,
+                    tabCount = SelectionChipCount,
+                    maxTabWidth = BottomBarTabWidth,
+                    innerPadding = TileInnerPadding,
+                    reservedWidth = DockTabHeight,
+                ),
+                rawChipWidth,
+            )
+            val capsuleWidth = FloatingBarLayout.capsuleWidth(
+                tabWidth = chipWidth,
+                tabCount = SelectionChipCount,
+                innerPadding = TileInnerPadding,
+                trailingSlot = DockTabHeight,
+            )
+            Row(
+                modifier = Modifier
+                    .width(capsuleWidth)
+                    .height(DockTabHeight + TileInnerPadding * 2)
+                    .glassCapsule(hazeState),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ToolbarSelectionContent(
+                    selectedCount = selectedCount,
+                    onSelectAll = onSelectAll,
+                    onPin = onPin,
+                    modifier = Modifier.weight(1f).height(DockTabHeight),
+                )
+                SlotButton(
+                    onClick = onExitSelection,
+                    icon = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.clipboard_clear_selection),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
+/** 选中态胶囊宽沿用的槽位数（原底栏文本 / 图片 / 设置三段）。 */
+private const val SelectionChipCount = 3
+
 /**
  * 尾槽单颗图标按钮：自己画点击区（不用 IconButton——其固定 48dp 与尾槽见方不对齐），
- * 点在死区上不穿透（swallowTouches 已兜底整块矩形）。
+ * 点在死区上不穿透（整条底栏已 swallowTouches）。
  */
 @Composable
 private fun SlotButton(
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
-    tint: Color,
+    tint: androidx.compose.ui.graphics.Color,
 ) {
     Box(
         modifier = Modifier
-            .fillMaxSize()
+            .size(DockTabHeight)
             .clip(CircleShape)
             .pressClickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -671,15 +791,16 @@ private fun SlotButton(
     }
 }
 
-/** 选中态：已选数量 + 全选 / 固定（删除在顶栏、退出在顶栏与尾槽）。 */
+/** 选中态：已选数量 + 全选 / 固定（删除在顶栏、退出在尾槽）。 */
 @Composable
 private fun ToolbarSelectionContent(
     selectedCount: Int,
     onSelectAll: () -> Unit,
     onPin: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -706,8 +827,8 @@ private fun ToolbarSelectionContent(
 }
 
 /**
- * 只吃事件、不做任何事：把落在工具条矩形范围内的触摸从下层列表手里拿回来。
- * 工具条悬浮在列表之上（`floatingContent`），没挂 pointerInput 的空白区域会穿透到列表行。
+ * 只吃事件、不做任何事：把落在工具条矩形范围内的触摸从下层网格手里拿回来。
+ * 工具条悬浮在内容之上（`bottomBar`），没挂 pointerInput 的空白区域会穿透到卡片。
  */
 private fun Modifier.swallowTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
@@ -717,112 +838,328 @@ private fun Modifier.swallowTouches(): Modifier = pointerInput(Unit) {
     }
 }
 
-/** 单条历史行：预览 + 元信息 + 三点菜单；批量模式用勾选框替代菜单。行菜单固定/分享/悬浮显示/删除。 */
+/** 记录设置 sheet：记录开关 + 未固定条目上限（原「设置」分段的内容）。 */
 @Composable
-private fun ClipboardRow(
+private fun ClipboardSettingsSheet(
+    settings: ClipboardSettings,
+    onRecordEnabledChange: (Boolean) -> Unit,
+    onMaxEntriesChange: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    LunoSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.clipboard_settings_group),
+    ) {
+        LunoColumn(
+            contentPadding = NoSpacing,
+            topPadding = SheetContentTopPadding,
+            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+        ) {
+            group {
+                switchRow(
+                    title = stringResource(R.string.clipboard_record_enabled),
+                    subtitle = stringResource(R.string.clipboard_record_enabled_hint),
+                    checked = settings.recordEnabled,
+                    onCheckedChange = onRecordEnabledChange,
+                )
+                row(
+                    title = stringResource(R.string.clipboard_max_entries),
+                    trailing = {
+                        MaxEntriesControls(
+                            value = settings.maxEntries,
+                            onValueChange = onMaxEntriesChange,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 双列瀑布流里的一张卡：文本卡按行数自适应、图片卡按宽高比；固定徽标左上，
+ * ⋮ 菜单 / 选中勾选右上，点按复制。
+ */
+@Composable
+private fun ClipboardCard(
     entry: ClipboardEntry,
-    shape: androidx.compose.ui.graphics.Shape,
     selectionMode: Boolean,
     selected: Boolean,
-    pinned: Boolean,
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
     onShare: () -> Unit,
-    onFloat: (() -> Unit)?,
+    onFloat: () -> Unit,
+    onDragStart: (window: Offset, screen: Offset) -> Unit,
+    onDrag: (window: Offset, screen: Offset) -> Unit,
+    onDragEnd: (screen: Offset) -> Unit,
+    onDragCancel: () -> Unit,
+) {
+    if (entry.kind == ClipKind.IMAGE) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val ratio = remember(entry.imagePath) { imageAspectRatio(entry.imagePath) }
+            val height = if (ratio == null) {
+                maxWidth
+            } else {
+                (maxWidth / ratio).coerceIn(CardImageMinHeight, CardImageMaxHeight)
+            }
+            CardShell(
+                entry = entry,
+                height = height,
+                selectionMode = selectionMode,
+                selected = selected,
+                onClick = onClick,
+                onTogglePin = onTogglePin,
+                onDelete = onDelete,
+                onShare = onShare,
+                onFloat = onFloat,
+                onDragStart = onDragStart,
+                onDrag = onDrag,
+                onDragEnd = onDragEnd,
+                onDragCancel = onDragCancel,
+            )
+        }
+    } else {
+        CardShell(
+            entry = entry,
+            height = null,
+            selectionMode = selectionMode,
+            selected = selected,
+            onClick = onClick,
+            onTogglePin = onTogglePin,
+            onDelete = onDelete,
+            onShare = onShare,
+            onFloat = onFloat,
+            onDragStart = onDragStart,
+            onDrag = onDrag,
+            onDragEnd = onDragEnd,
+            onDragCancel = onDragCancel,
+        )
+    }
+}
+
+@Composable
+private fun CardShell(
+    entry: ClipboardEntry,
+    height: Dp?,
+    selectionMode: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onTogglePin: () -> Unit,
+    onDelete: () -> Unit,
+    onShare: () -> Unit,
+    onFloat: () -> Unit,
+    onDragStart: (window: Offset, screen: Offset) -> Unit,
+    onDrag: (window: Offset, screen: Offset) -> Unit,
+    onDragEnd: (screen: Offset) -> Unit,
+    onDragCancel: () -> Unit,
 ) {
     val context = LocalContext.current
-    val title = when (entry.kind) {
-        ClipKind.TEXT -> entry.text.replace('\n', ' ').trim()
-        ClipKind.IMAGE -> stringResource(R.string.clipboard_image)
+    val copyLabel = stringResource(R.string.clipboard_copy)
+    val imageLabel = stringResource(R.string.clipboard_image)
+    val pinnedLabel = stringResource(R.string.clipboard_pinned_badge)
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var lastScreen by remember { mutableStateOf(Offset.Zero) }
+    val background = if (selected) {
+        MaterialTheme.colorScheme.secondaryContainer
+    } else {
+        cardSurfaceColor()
     }
-    val metadata = buildList {
-        if (pinned) add(stringResource(R.string.clipboard_pinned_badge))
-        val time = ClipboardVM.formatTime(entry.time)
-        if (time.isNotEmpty()) add(time)
-    }.joinToString(" · ")
 
-    LunoSettingsRow(
-        title = title,
-        subtitle = metadata,
-        shape = shape,
-        modifier = Modifier.fillMaxWidth(),
-        leading = if (entry.kind == ClipKind.IMAGE) {
-            {
-                var imageFailed by remember(entry.imagePath) { mutableStateOf(false) }
-                val file = remember(entry.imagePath) { ClipboardCenter.imageFile(entry.imagePath) }
-                if (file != null && !imageFailed) {
-                    AsyncImage(
-                        model = file,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        imageLoader = context.imageLoader,
-                        onError = { imageFailed = true },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(SmallShape),
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Image,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-        } else {
-            null
-        },
-        onClick = onClick,
-        trailing = {
-            if (selectionMode) {
-                Checkbox(checked = selected, onCheckedChange = null)
-            } else {
-                Box {
-                    val rowMenu = rememberLunoMenuState()
-                    LunoMenuButton(state = rowMenu) {
-                        Icon(
-                            Icons.Default.MoreVert,
-                            contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    LunoDropdownMenu(state = rowMenu) {
-                        LunoDropdownMenuItem(
-                            text = stringResource(
-                                if (pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
-                            ),
-                            onClick = {
-                                onTogglePin()
-                            },
-                        )
-                        LunoDropdownMenuItem(
-                            text = stringResource(R.string.clipboard_share),
-                            onClick = {
-                                onShare()
-                            },
-                        )
-                        if (onFloat != null) {
-                            LunoDropdownMenuItem(
-                                text = stringResource(R.string.clipboard_float),
-                                onClick = {
-                                    onFloat()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (height != null) Modifier.height(height) else Modifier.heightIn(min = MinInteractiveSize))
+            .clip(MediumShape)
+            .background(background)
+            .onGloballyPositioned { coords = it },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (height != null) Modifier.fillMaxSize() else Modifier)
+                .then(
+                    if (selectionMode) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(entry.id) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { local ->
+                                    val window = coords?.localToWindow(local) ?: local
+                                    val screen = coords?.localToScreen(local) ?: local
+                                    lastScreen = screen
+                                    onDragStart(window, screen)
                                 },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val window = coords?.localToWindow(change.position) ?: change.position
+                                    val screen = coords?.localToScreen(change.position) ?: change.position
+                                    lastScreen = screen
+                                    onDrag(window, screen)
+                                },
+                                onDragEnd = { onDragEnd(lastScreen) },
+                                onDragCancel = { onDragCancel() },
                             )
                         }
-                        LunoDropdownMenuItem(
-                            text = stringResource(R.string.clipboard_delete),
-                            onClick = {
-                                onDelete()
-                            },
-                            isError = true,
+                    },
+                )
+                .pressClickable(
+                    role = if (selectionMode) Role.Checkbox else Role.Button,
+                    onClickLabel = if (selectionMode) null else copyLabel,
+                    onClick = onClick,
+                )
+                .semantics {
+                    if (entry.kind == ClipKind.IMAGE) contentDescription = imageLabel
+                    if (entry.pinned) stateDescription = pinnedLabel
+                    if (selectionMode) this.selected = selected
+                },
+        ) {
+            when (entry.kind) {
+                ClipKind.TEXT -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            // 右留白让出右上角的菜单 / 勾选浮层；有固定徽标时首行整体下移一格。
+                            .padding(
+                                start = CardInnerSpacing,
+                                end = SubMinInteractiveSize + GridCellSpacing,
+                                top = if (entry.pinned) RowIconSize + GridCellSpacing else CardInnerSpacing,
+                                bottom = CardInnerSpacing,
+                            ),
+                    ) {
+                        Text(
+                            text = entry.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = CardTextMaxLines,
+                            minLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
+                        val time = ClipboardVM.formatTime(entry.time)
+                        if (time.isNotEmpty()) {
+                            Text(
+                                text = time,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = GridCellSpacing),
+                            )
+                        }
+                    }
+                }
+
+                ClipKind.IMAGE -> {
+                    var imageFailed by remember(entry.imagePath) { mutableStateOf(false) }
+                    val file = remember(entry.imagePath) { ClipboardCenter.imageFile(entry.imagePath) }
+                    if (file != null && !imageFailed) {
+                        AsyncImage(
+                            model = file,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            imageLoader = context.imageLoader,
+                            onError = { imageFailed = true },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Image,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
-        },
-    )
+        }
+
+        if (entry.pinned) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(GridCellSpacing)
+                    .size(RowIconSize)
+                    .background(
+                        MaterialTheme.colorScheme.surface.copy(alpha = CardOverlayScrimAlpha),
+                        CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PushPin,
+                    contentDescription = pinnedLabel,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(MenuItemIconSize),
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(GridCellSpacing)
+                .size(SubMinInteractiveSize)
+                .background(
+                    MaterialTheme.colorScheme.surface.copy(alpha = CardOverlayScrimAlpha),
+                    CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selectionMode) {
+                Checkbox(
+                    checked = selected,
+                    onCheckedChange = null,
+                    modifier = Modifier.size(RowIconSize),
+                )
+            } else {
+                val rowMenu = rememberLunoMenuState()
+                LunoMenuButton(state = rowMenu, modifier = Modifier.size(SubMinInteractiveSize)) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
+                        modifier = Modifier.size(MenuItemIconSize),
+                    )
+                }
+                LunoDropdownMenu(state = rowMenu) {
+                    LunoDropdownMenuItem(
+                        text = stringResource(
+                            if (entry.pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
+                        ),
+                        onClick = onTogglePin,
+                    )
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.clipboard_share),
+                        onClick = onShare,
+                    )
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.clipboard_float),
+                        onClick = onFloat,
+                    )
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.clipboard_delete),
+                        onClick = onDelete,
+                        isError = true,
+                    )
+                }
+            }
+        }
+    }
 }
+
+/** 图片宽高比：只读文件头（不解码像素），读不到 / 异常时返回 null（卡按方形兜底）。 */
+private fun imageAspectRatio(path: String?): Float? = path
+    ?.let { ClipboardCenter.imageFile(it) }
+    ?.let { file ->
+        runCatching {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, options)
+            if (options.outWidth > 0 && options.outHeight > 0) {
+                options.outWidth.toFloat() / options.outHeight
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
 
 /** 上限调整：滑杆粒度太细，这里用 10 条一档的“减 / 加”按钮。 */
 @Composable

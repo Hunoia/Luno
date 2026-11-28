@@ -16,6 +16,8 @@ data class ClipboardSettings(
     val recordEnabled: Boolean = true,
     /** 未固定条目上限；超出范围时由 [coerced] 收敛。 */
     val maxEntries: Int = ClipboardHistoryMaxEntries,
+    /** 剪贴板页只显示文本、隐藏图片记录（页面筛选偏好，进备份；不影响捕获）。 */
+    val hideImages: Boolean = false,
     /** 剪贴板悬浮窗：位置 / 缩放 / 透明度。 */
     val clipFloat: ClipFloatSettings = ClipFloatSettings(),
 ) {

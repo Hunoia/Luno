@@ -2,6 +2,7 @@ package hunoia.luno.ui.component.page
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -50,6 +51,28 @@ fun LunoPageEnv.bindTopBarExpand(listState: LazyListState) {
             .collect { canScrollBack ->
                 if (!synced) {
                     // 首次 = 进页 / 切到该 tab：先按恢复的滚动位置对齐一次。
+                    synced = true
+                    behavior.syncToContent(atTop = !canScrollBack)
+                } else if (!canScrollBack) {
+                    behavior.expandFromTop()
+                }
+            }
+    }
+}
+
+/**
+ * 把顶栏绑定到「内容位置」的瀑布流版：与 [LazyListState] 版同语义（首帧对齐 + 回顶展开），
+ * 供 `LazyVerticalStaggeredGrid` 自持滚动的页面使用。
+ */
+@Composable
+fun LunoPageEnv.bindTopBarExpand(gridState: LazyStaggeredGridState) {
+    val behavior = topBarBehavior ?: return
+    LaunchedEffect(behavior, gridState) {
+        var synced = false
+        snapshotFlow { gridState.canScrollBackward }
+            .distinctUntilChanged()
+            .collect { canScrollBack ->
+                if (!synced) {
                     synced = true
                     behavior.syncToContent(atTop = !canScrollBack)
                 } else if (!canScrollBack) {

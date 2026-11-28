@@ -67,4 +67,10 @@ object GestureCommand {
             y: Int,
         ) -> ImageInsertResult
     )? = null
+
+    /** 文本分词：把文本送进 OCR 结果页的分词视图；返回是否成功弹起。 */
+    var showOcrSegmentText: ((text: String) -> Boolean)? = null
+
+    /** 剪贴板图片 OCR：解码并拉起 OCR 结果页；返回是否成功弹起。 */
+    var showClipboardOcr: (suspend (uri: android.net.Uri, mimeType: String) -> Boolean)? = null
 }
