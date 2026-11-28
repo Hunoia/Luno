@@ -15,7 +15,13 @@ fun WindowManager.safeAddView(view: View?, params: WindowManager.LayoutParams): 
     val target = view ?: return false
     return runCatching { addView(target, params) }
         .onFailure { error ->
-            Log.e(LOG_TAG, "overlay addView failed: ${error::class.simpleName} ${error.message}")
+            // 带上 type：`TYPE_ACCESSIBILITY_OVERLAY` 的 token 会随无障碍服务解绑立刻作废，
+            // 借它的调用方（`AlertStageWindow`）必须回落重挂，日志里能一眼分辨。
+            Log.e(
+                LOG_TAG,
+                "overlay addView failed: type=${params.type} " +
+                    "${error::class.simpleName} ${error.message}",
+            )
         }
         .isSuccess
 }

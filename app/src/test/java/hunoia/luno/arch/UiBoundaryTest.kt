@@ -162,6 +162,35 @@ class UiBoundaryTest {
     }
 
     @Test
+    fun `底部弹层只在 ui design 封装里实现`() {
+        // 所有底部弹层走 LunoSheet（ui-guidelines §4.4）：M3 弹层只有 Hidden / Expanded
+        // 两个锚点，做不出「medium → large」两段式与浮卡；直接引 M3 会绕开停靠点 / 遮罩 /
+        // 滚动优先的契约。
+        val forbidden =
+            setOf(
+                "androidx.compose.material3.ModalBottomSheet",
+                "androidx.compose.material3.BottomSheet",
+                "androidx.compose.material3.BottomSheetScaffold",
+                "androidx.compose.material3.BottomSheetDefaults",
+                "androidx.compose.material3.SheetState",
+                "androidx.compose.material3.SheetValue",
+                "androidx.compose.material3.rememberModalBottomSheetState",
+                "androidx.compose.material3.rememberBottomSheetState",
+            )
+        val problems =
+            productionFiles
+                .flatMap { file ->
+                    file.imports
+                        .map { it.name }
+                        .filter { it in forbidden }
+                        .map {
+                            "${file.repoPath()} 直接引用 M3 弹层组件（走 LunoSheet）"
+                        }
+                }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
     fun `加载与进度指示器只在 ui design 封装里实现`() {
         // 所有加载 / 进度指示器走 LunoLoadingIndicator / LunoLinearProgress（ui-guidelines §4.5）：
         // 页面 / feature 直接引 M3 指示器会又出现「一处圆环、一处波浪」。实验性的

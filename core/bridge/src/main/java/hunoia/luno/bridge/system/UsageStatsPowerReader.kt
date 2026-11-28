@@ -1,10 +1,8 @@
 package hunoia.luno.bridge.system
 
 import android.annotation.SuppressLint
-import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.os.Process
 import hunoia.luno.core.LunoLog
 
 /** 降级路径下单个应用的前台时长估算。 */
@@ -31,18 +29,9 @@ class UsageStatsPowerReader(
 ) {
     private val appContext = context.applicationContext
     private val usageManager = appContext.getSystemService(UsageStatsManager::class.java)
-    private val appOps = appContext.getSystemService(AppOpsManager::class.java)
 
     /** 用户是否已授予「使用情况访问」。 */
-    fun hasUsageAccess(): Boolean = runCatching {
-        val mode =
-            appOps.unsafeCheckOpNoThrow(
-                AppOpsManager.OPSTR_GET_USAGE_STATS,
-                Process.myUid(),
-                appContext.packageName,
-            )
-        mode == AppOpsManager.MODE_ALLOWED
-    }.getOrDefault(false)
+    fun hasUsageAccess(): Boolean = UsageAccess.isGranted(appContext)
 
     /**
      * 上次充满以来的各包前台时长，按时长降序。

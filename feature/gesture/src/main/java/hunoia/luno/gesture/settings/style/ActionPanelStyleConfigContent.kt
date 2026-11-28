@@ -4,7 +4,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,7 +15,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -56,11 +54,11 @@ fun ActionPanelStyleConfigContent(
         mutableFloatStateOf(actionPanelLongPressMs.toFloat())
     }
 
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.85f).dp
+    // 高度交给 `LunoSheet` 的两段式停靠点（medium / large），内容不再自己夹 `heightIn`
+    // ——自己夹会把「撑到中段上限 = 长内容」的判定破掉，两段式退化成单段（§4.4）。
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = maxHeight)
             .verticalScroll(scrollState)
             .padding(top = PageGutter, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),

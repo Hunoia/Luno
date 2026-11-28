@@ -9,6 +9,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
@@ -119,6 +120,17 @@ class FloatBallLifecycleOwner private constructor() :
                 createAndAttachTo(this, active = true)
             }
             return compose to root
+        }
+
+        /**
+         * 丢弃一个**从未挂窗**的窗口根（借无障碍浮层失败、改用 app 窗口重建时用）。
+         *
+         * owner 只在 `onViewDetachedFromWindow` 里销毁；从没 attach 过的根永远等不到那次回调，
+         * 它的 `ViewModelStore` / 生命周期就会一直挂着。这里显式收掉。
+         */
+        fun discardWindowRoot(root: android.view.View) {
+            val owner = root.findViewTreeLifecycleOwner()
+            if (owner is FloatBallLifecycleOwner) owner.destroy()
         }
     }
 }

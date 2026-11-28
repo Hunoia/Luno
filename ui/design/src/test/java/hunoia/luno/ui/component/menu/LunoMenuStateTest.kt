@@ -130,4 +130,21 @@ class LunoMenuStateTest {
 
         assertEquals(MenuCornerMerge(top = false, bottom = false), state.cornerMergeFor(1))
     }
+
+    @Test
+    fun `host dismisses the open menu before the window root closes`() {
+        val host = LunoMenuHostState()
+        val open = LunoMenuState()
+        val idle = LunoMenuState()
+        host.entries[open] = LunoMenuEntry(LunoMenuScope(open)) { }
+        host.entries[idle] = LunoMenuEntry(LunoMenuScope(idle)) { }
+        open.openAt(null)
+
+        assertTrue(host.dismissOpen())
+        assertFalse(open.isOpen)
+        assertFalse(idle.isOpen)
+
+        // 没有打开的菜单：不消费返回键，窗口根继续自己的逻辑。
+        assertFalse(host.dismissOpen())
+    }
 }

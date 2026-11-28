@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
@@ -29,6 +28,7 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ListSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -86,27 +86,20 @@ fun TrendEntryEditSheet(
     LunoSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .imePadding(),
+                .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.trend_entry_edit_title, metric.name),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                PressIconButton(onClick = { showDeleteConfirm = true }) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.trend_entry_delete),
-                    )
-                }
-            }
+            SheetHeader(
+                title = stringResource(R.string.trend_entry_edit_title, metric.name),
+                trailing = {
+                    PressIconButton(onClick = { showDeleteConfirm = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.trend_entry_delete),
+                        )
+                    }
+                },
+            )
             Text(
                 text = stringResource(R.string.trend_entry_time, timeLabel),
                 style = MaterialTheme.typography.bodyMedium,

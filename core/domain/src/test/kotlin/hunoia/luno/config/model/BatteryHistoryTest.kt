@@ -94,4 +94,133 @@ class BatteryHistoryTest {
                 .appended(sample(3_000L, 78))
         assertEquals(listOf(79, 78), history.since(2_000L).map { it.levelPct })
     }
+
+    @Test
+    fun `charging keeps the previous session and unplug starts a new one`() {
+        val start = 1_000L
+        val history = BatteryHistory().appended(sample(start, 100))
+        assertEquals(ChargeSession(start, 100), history.session)
+
+        val charging = history.appended(sample(start + 10_000L, 100, BatteryPowerStatus.CHARGING))
+        assertEquals(ChargeSession(start, 100), charging.session)
+
+        // 拔电瞬间可能先来一条 UNKNOWN；它不能把「充电后的新会话」弄丢。
+        val unknown = charging.appended(
+            sample(start + 15_000L, 100, BatteryPowerStatus.UNKNOWN),
+        )
+        val unplugged = unknown.appended(
+            sample(start + 20_000L, 99, BatteryPowerStatus.DISCHARGING),
+        )
+        assertEquals(ChargeSession(start + 20_000L, 99), unplugged.session)
+    }
+
+    @Test
+    fun `a level jump after an unobserved charge starts a new session`() {
+        val start = 1_000L
+        val history = BatteryHistory().appended(sample(start, 100))
+        val drained = history.appended(sample(start + 10_000L, 60))
+        assertEquals(ChargeSession(start, 100), drained.session)
+
+        // 中间没有任何 CHARGING 采样（服务没起来），但电量从 60 跳到 100。
+        val recharged = drained.appended(sample(start + 20_000L, 100))
+        assertEquals(ChargeSession(start + 20_000L, 100), recharged.session)
+    }
+
+    @Test
+    fun `unknown status keeps the session`() {
+        val start = 1_000L
+        val history = BatteryHistory().appended(sample(start, 90))
+        val unknown = history.appended(sample(start + 1_000L, 90, BatteryPowerStatus.UNKNOWN))
+        assertEquals(ChargeSession(start, 90), unknown.session)
+    }
+
+    @Test
+    fun `remaining hours uses percentage drop since the session`() {
+        val start = 1_000_000L
+        val session = ChargeSession(start, 100)
+        // 10 小时掉 20% → 每小时 2%，剩 80% 约 40 小时。
+        assertEquals(
+            40f,
+            estimateRemainingHours(
+                session = session,
+                currentLevelPct = 80,
+                nowMillis = start + 10 * 3_600_000L,
+            )!!,
+            0.01f,
+        )
+        // 部分充电：80% → 70%，5 小时。
+        assertEquals(
+            35f,
+            estimateRemainingHours(
+                session = ChargeSession(start, 80),
+                currentLevelPct = 70,
+                nowMillis = start + 5 * 3_600_000L,
+            )!!,
+            0.01f,
+        )
+    }
+
+    @Test
+    fun `remaining hours refuses short no-drop and charging windows`() {
+        val start = 1_000_000L
+        val session = ChargeSession(start, 100)
+        assertEquals(
+            null,
+            estimateRemainingHours(session, 100, start + 10 * 60_000L),
+        )
+        assertEquals(
+            null,
+            estimateRemainingHours(session, 100, start + 10 * 3_600_000L),
+        )
+        assertEquals(
+            null,
+            estimateRemainingHours(session, 80, start + 10 * 3_600_000L, BatteryPowerStatus.CHARGING),
+        )
+        assertEquals(
+            null,
+            estimateRemainingHours(null, 80, start + 10 * 3_600_000L),
+        )
+        assertEquals(
+            null,
+            estimateRemainingHours(session, 140, start + 10 * 3_600_000L),
+        )
+    }
+
+    @Test
+    fun `derived session picks the last discharge run`() {
+        val history = BatteryHistory(
+            samples = listOf(
+                sample(1_000L, 100),
+                sample(2_000L, 90),
+                sample(3_000L, 100, BatteryPowerStatus.CHARGING),
+                sample(4_000L, 100),
+                sample(5_000L, 95),
+            ),
+        )
+        assertEquals(ChargeSession(4_000L, 100), history.derivedSession())
+    }
+
+    @Test
+    fun `derived session splits on an unobserved charge level jump`() {
+        val history = BatteryHistory(
+            samples = listOf(
+                sample(1_000L, 100),
+                sample(2_000L, 60),
+                sample(3_000L, 100),
+                sample(4_000L, 95),
+            ),
+        )
+        assertEquals(ChargeSession(3_000L, 100), history.derivedSession())
+    }
+
+    @Test
+    fun `derived session is null without a discharge sample`() {
+        val history = BatteryHistory(
+            samples = listOf(
+                sample(1_000L, 100, BatteryPowerStatus.CHARGING),
+                sample(2_000L, 100, BatteryPowerStatus.FULL),
+            ),
+        )
+        assertEquals(null, history.derivedSession())
+    }
 }

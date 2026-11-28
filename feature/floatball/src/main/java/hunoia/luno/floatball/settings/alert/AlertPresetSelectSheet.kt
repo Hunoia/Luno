@@ -6,16 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,12 +31,11 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.CapsuleShape
-import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.raisedSurfaceColor
 
 /**
@@ -68,11 +64,7 @@ internal fun AlertPresetSelectSheet(
     val mine = filtered
 
     LunoSheet(onDismissRequest = onDismiss) {
-        Text(
-            text = stringResource(R.string.float_ball_alert_preset_picker),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(bottom = CardInnerSpacing),
-        )
+        SheetHeader(title = stringResource(R.string.float_ball_alert_preset_picker))
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -93,7 +85,6 @@ internal fun AlertPresetSelectSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = SheetListMaxHeight)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(SegmentedGap),

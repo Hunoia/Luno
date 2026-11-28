@@ -79,6 +79,7 @@ import hunoia.luno.gridpanel.ui.PanelDockTabMinWidth
 import hunoia.luno.gridpanel.widget.WidgetGoneListener
 import hunoia.luno.gridpanel.widget.addWidgetGoneListener
 import hunoia.luno.gridpanel.widget.removeWidgetGoneListener
+import hunoia.luno.ui.component.menu.LocalLunoMenuBackDispatcher
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.theme.panelSpec
 import hunoia.luno.ui.theme.tween
@@ -742,8 +743,12 @@ fun GridPanelRoot(
     // 面板切换会重建 state，旧闭包不能留着。
     // 编辑态走 panelBackAction 现读 editState.value：本处理器只在 state 变化时重注册，
     // 读组合期 editMode 会停在 false —— 表现就是「编辑态按返回把面板关了」。
-    LaunchedEffect(state) {
-        onRegisterBackHandler?.invoke {
+    // 菜单在最上层：浮窗没有 OnBackPressedDispatcherOwner，返回键链路必须自己先问一句，
+    // 否则「菜单开着按返回」会越过菜单直接关面板（剪贴板 / 当前活动 / 耗电都中招）。
+    val dismissMenu = LocalLunoMenuBackDispatcher.current
+    LaunchedEffect(state, dismissMenu) {
+        onRegisterBackHandler?.invoke back@{
+            if (dismissMenu()) return@back true
             when (panelBackAction(state.draggingId, state.resizingId, editState.value)) {
                 PanelBackAction.CancelDrag -> {
                     state.cancelDrag()
@@ -777,6 +782,10 @@ fun GridPanelRoot(
     // detectTapGestures 见 consumed 即取消 —— 消费链天然就是判定域。
     // 底栏是唯一例外：它是卡的兄弟、不在卡内，必须显式按矩形排除，否则点胶囊等于点空白。
     val dockBounds = remember { mutableStateOf<Rect?>(null) }
+    // 卡片在窗口里的矩形：卡内空白点击不关面板。部件里的图表、摘要、滚动区尾部都没有手势，
+    // 以前会被根层当成「点空白」直接关掉（单功能面板整张都是内容，等于一点就没）。
+    // 编辑态不参与排除：点空白仍然退出编辑，否则用户会被困在编辑态里。
+    var cardBounds by remember { mutableStateOf<Rect?>(null) }
     // 面板 id 也走 rememberUpdatedState：手势节点只装一次，日志要打当前面板而不是首帧那块。
     val currentPanelId by rememberUpdatedState(panel.id)
 
@@ -792,6 +801,8 @@ fun GridPanelRoot(
             exitEditMode()
             suppressItemTapUntil = SystemClock.elapsedRealtime() + ExitEditTapGuardMillis
         } else {
+            // 卡内空白不是「点空白」：关面板只认卡外遮罩、返回键与底栏。
+            if (cardBounds?.contains(offset) == true) return
             onClose()
         }
     }
@@ -828,6 +839,7 @@ fun GridPanelRoot(
         ) {
             GridPanelCard(
                 panelId = panel.id,
+                onCardBounds = { cardBounds = it },
                 editMode = editMode,
                 pageCount = pageCount,
                 showIndicator = singleContent == null && (pageCount > 1 || editMode),

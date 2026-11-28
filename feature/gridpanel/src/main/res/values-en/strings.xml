@@ -41,14 +41,14 @@
 
     <!-- Power usage widget -->
     <string name="grid_panel_power_title">Power · since last charge</string>
-    <string name="grid_panel_power_source_measured">measured</string>
+    <string name="grid_panel_power_source_measured">system stats</string>
     <string name="grid_panel_power_source_estimated">estimated</string>
     <string name="grid_panel_power_total">Total %1$s</string>
     <string name="grid_panel_power_sort_name">Sort by name</string>
     <string name="grid_panel_power_show_system">Include system apps</string>
     <string name="grid_panel_power_empty">No data</string>
     <string name="grid_panel_power_need_source">Shizuku or usage access is required to measure power use</string>
-    <string name="grid_panel_power_grant_shizuku">Grant Shizuku (measured)</string>
+    <string name="grid_panel_power_grant_shizuku">Grant Shizuku (system stats)</string>
     <string name="grid_panel_power_grant_usage">Enable usage access (estimated)</string>
     <string name="grid_panel_power_row_desc">%1$s, %2$s, %3$s of total</string>
     <string name="grid_panel_power_desc">Total %1$s across %2$d apps</string>
@@ -70,9 +70,15 @@
     <string name="grid_panel_power_detail_cached">Cached</string>
     <string name="grid_panel_power_app_info">App info</string>
     <string name="grid_panel_power_no_history">No history yet</string>
-    <string name="grid_panel_power_range">Time range</string>
+    <string name="grid_panel_power_range_toggle">Switch time range</string>
     <string name="grid_panel_power_range_24h">24h</string>
-    <string name="grid_panel_power_range_7d">7d</string>
+    <string name="grid_panel_power_range_session">Since charge</string>
+    <string name="grid_panel_power_remaining">%1$s left</string>
+    <string name="grid_panel_power_session">Since charge %1$s</string>
+    <string name="grid_panel_power_session_unknown">Session unknown</string>
+    <string name="grid_panel_power_chart_desc">Battery chart, %1$s; icons mark when high-drain apps were active</string>
+    <string name="grid_panel_power_expand">Expand</string>
+    <string name="grid_panel_power_collapse">Collapse</string>
     <string name="grid_panel_power_comp_screen">Screen</string>
     <string name="grid_panel_power_comp_cpu">CPU</string>
     <string name="grid_panel_power_comp_audio">Audio</string>

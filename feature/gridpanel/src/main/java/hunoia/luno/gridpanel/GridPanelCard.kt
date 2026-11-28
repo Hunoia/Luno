@@ -50,9 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -169,6 +171,11 @@ fun GridPanelCard(
     dockReservePx: Float = 0f,
     /** 底栏冻结位置（非 null = 卡片以底栏为锚点：底边永远 = 底栏上沿 − 间距）。 */
     dockAnchorPlacement: PanelDockPlacement? = null,
+    /**
+     * 卡片在窗口里的矩形：根层用它判断「这次点击是不是落在卡内」，
+     * 卡内空白不再当作点空白关面板。只在布局变化时回调。
+     */
+    onCardBounds: (Rect) -> Unit = {},
     /** 卡与底栏之间的间距 px（仅 [dockAnchorPlacement] 非 null 时用）。 */
     dockGapPx: Float = 0f,
     /** 底栏定位信息上报口：底栏是卡片的兄弟，需要跟着卡的位移 / 尺寸 / 进场进度走。 */
@@ -371,6 +378,8 @@ fun GridPanelCard(
                 with(density) { metrics.cardW.toDp() },
                 with(density) { metrics.cardH.toDp() },
             )
+            // 窗口坐标（= 面板根 Box 的 local 坐标）：根层拿它排除「卡内空白点击」。
+            .onGloballyPositioned { onCardBounds(it.boundsInWindow()) }
             .panelAppear(
                 progress = { appearance },
                 originForSize = { appearOrigin },

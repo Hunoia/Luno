@@ -34,7 +34,6 @@ import hunoia.luno.ui.component.screen.PanelListRow
 import hunoia.luno.ui.component.screen.PanelListScreen
 import hunoia.luno.ui.component.screen.PanelListSection
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.settings.action.gridpanel.PanelAppearanceConfigContent
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -182,8 +181,6 @@ fun ActionPanelListScreen(
     if (showStyle) {
         LunoSheet(
             onDismissRequest = { showStyle = false },
-            showDragHandle = true,
-            scrollState = OptimizedScrollState.Scroll(styleScrollState),
         ) {
             ActionPanelStyleConfigContent(
                 currentStyle = actionSettings.actionPanelStyle,
@@ -206,8 +203,6 @@ fun ActionPanelListScreen(
     if (showAppearance) {
         LunoSheet(
             onDismissRequest = { showAppearance = false },
-            showDragHandle = true,
-            scrollState = OptimizedScrollState.Scroll(appearanceScrollState),
         ) {
             PanelAppearanceConfigContent(
                 appearance = actionSettings.panelAppearance,

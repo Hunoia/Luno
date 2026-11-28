@@ -31,7 +31,6 @@ import hunoia.luno.gridpanel.ui.PanelDockGlyph
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
@@ -66,8 +65,6 @@ fun PanelDockSheet(
 
     LunoSheet(
         onDismissRequest = onDismissRequest,
-        showDragHandle = true,
-        scrollState = OptimizedScrollState.Scroll(scrollState),
     ) {
         Column(
             modifier = Modifier

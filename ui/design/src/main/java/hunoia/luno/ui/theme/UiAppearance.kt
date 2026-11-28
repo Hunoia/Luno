@@ -156,6 +156,26 @@ object UiAppearance {
         }
     }
 
+    /**
+     * 底部弹层卡片的形状（ui-guidelines §4.4）：顶角跟 [ShapeRole.SheetTop]，底角跟
+     * [ShapeRole.Sheet] 并按浮起进度收放——medium 停靠时四角全圆（浮卡），large 停靠时
+     * 底角归零（贴底通栏）。
+     *
+     * 逐帧插值：拖拽 / 停靠动画里底角连续变化，不会在某个位置硬切。
+     */
+    fun sheetShape(bottomProgress: Float): Shape {
+        val top = resolvedRadius(ShapeRole.SheetTop)
+        val bottom = resolvedRadius(ShapeRole.Sheet) * bottomProgress.coerceIn(0f, 1f)
+        val setting = settings.settingOf(ShapeRole.Sheet)
+        return SquircleShape(
+            topStart = top.dp,
+            topEnd = top.dp,
+            bottomStart = bottom.dp,
+            bottomEnd = bottom.dp,
+            smoothing = containerSmoothing(setting.mode),
+        )
+    }
+
     private fun build(role: ShapeRole, mode: ShapeMode, radiusDp: Int): Shape = when (role) {
         ShapeRole.Capsule -> PercentSquircleShape(
             percent = 50f / (1f + capsuleSmoothing(mode) / 100f),

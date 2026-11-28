@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +61,7 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.BottomBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -70,7 +70,6 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import kotlinx.coroutines.Dispatchers
@@ -379,11 +378,7 @@ private fun ActivityPickerSheet(
     }
     LunoSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = PageGutter)) {
-            Text(
-                text = stringResource(R.string.select_activity_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(vertical = CardInnerSpacing),
-            )
+            SheetHeader(title = stringResource(R.string.select_activity_title))
             AppSearchBar(
                 query = query,
                 onQueryChange = { query = it },
@@ -398,7 +393,6 @@ private fun ActivityPickerSheet(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = SheetListMaxHeight)
                         .padding(top = CardInnerSpacing),
                     contentPadding = PaddingValues(bottom = CardInnerSpacing),
                     verticalArrangement = Arrangement.spacedBy(SegmentedGap),

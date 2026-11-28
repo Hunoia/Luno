@@ -34,7 +34,6 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.floatball.settings.alert.displayName
 import hunoia.luno.floatball.settings.alert.selectedPreset
-import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet

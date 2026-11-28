@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ListSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -75,15 +75,10 @@ fun TrendRecordSheet(
     LunoSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .imePadding(),
+                .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
-            Text(
-                text = stringResource(R.string.trend_record_title, metric.name),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            SheetHeader(title = stringResource(R.string.trend_record_title, metric.name))
             Text(
                 text = stringResource(R.string.trend_record_now, timeLabel),
                 style = MaterialTheme.typography.bodyMedium,

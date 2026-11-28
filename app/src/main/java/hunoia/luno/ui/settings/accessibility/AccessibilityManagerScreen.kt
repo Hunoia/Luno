@@ -36,9 +36,9 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
-import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
@@ -203,13 +203,12 @@ private fun ServiceDetailSheet(
     entry: A11yServiceEntry,
     onDismissRequest: () -> Unit,
 ) {
-    LunoSheet(onDismissRequest = onDismissRequest, showDragHandle = true) {
+    LunoSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.padding(bottom = ListSpacing),
             ) {
-                Text(text = entry.label, style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.size(CardInnerSpacing))
+                SheetHeader(title = entry.label)
                 Text(
                     text = entry.description.ifBlank {
                         stringResource(R.string.a11y_detail_no_description)

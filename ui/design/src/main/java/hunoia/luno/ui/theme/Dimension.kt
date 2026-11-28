@@ -97,6 +97,51 @@ val ContentBottom = 24.dp
 val SheetListMaxHeight = 420.dp
 
 /**
+ * 底部弹层的两个停靠点（ui-guidelines §4.4）：先露 9/16 屏，上拉到大段 90% 屏。
+ *
+ * 与 FlClash `snapSheetDetents` 同档；内容比中段矮时贴着内容高停靠（两段合一），
+ * 不硬撑出一片空白。
+ */
+const val SheetMediumFraction = 9f / 16f
+const val SheetLargeFraction = 0.9f
+
+/** 浮卡几何：medium 停靠时左右 / 底部各内缩一档，四角全圆；large 停靠通栏贴底。 */
+val SheetFloatInset = 8.dp
+
+/** 卡片顶边距状态栏的最小留白：键盘抬起、卡片上浮时也不钻到状态栏底下。 */
+val SheetTopMargin = 8.dp
+
+/**
+ * 上拉越过 large 停靠点的橡皮筋（FlClash `_rubberBand` 同档）：最多拉伸 [SheetRubberBandExtent]，
+ * 阻尼系数 [SheetRubberBandCoefficient]。不加的话上拉到底就是硬停，手感是死的。
+ */
+val SheetRubberBandExtent = 100.dp
+const val SheetRubberBandCoefficient = 0.55f
+
+/**
+ * 松手收口的投影时间：按 `UIScrollView.DecelerationRate.fast` 投影 0.099s 的位置挑最近停靠点。
+ * 位置阈值（「拖过一半」）在 medium ↔ large 之间要拖很久才翻段，投影则是甩一下就过去。
+ */
+const val SheetProjectionTime = 0.099f
+
+/**
+ * 甩动收口：朝目标方向带一点冲过停靠点（FlClash `_thrownRatio` / `_fullThrow` / `_hardestThrow`）。
+ * 朝反方向的甩动直接丢掉，不反向弹。
+ */
+const val SheetThrownRatio = 0.8f
+const val SheetFullThrow = 0.3f
+const val SheetHardestThrow = 0.75f
+
+/** 鼠标滚轮：两次事件间隔小于它算同一次滚动，一次滚动只翻一段停靠点。 */
+const val SheetWheelTurnGapMillis = 500L
+
+/** 拖拽手柄：28×4（FlClash `SheetDragHandle` 同款），上下各留 6dp 呼吸。 */
+val SheetDragHandleWidth = 28.dp
+val SheetDragHandleThickness = 4.dp
+val SheetDragHandleTopPadding = 6.dp
+val SheetDragHandleBottomPadding = 6.dp
+
+/**
  * 弹层里可滚动诊断 / 说明文本的最大高度：超过后文本自己滚动，不把弹层撑到满屏
  * （比 [SheetListMaxHeight] 矮，给标题与按钮留出空间）。
  */
@@ -186,7 +231,8 @@ val ToolbarShape: Shape = DelegatingShape(ShapeRole.Toolbar)
 /** 菜单选中块：菜单圆角 − 8dp（同心，§4.1）。 */
 val MenuInnerShape: Shape = DelegatingShape(ShapeRole.MenuInner)
 val ExtraLargeShape: Shape = DelegatingShape(ShapeRole.Sheet)
-val SheetTopShape: Shape = DelegatingShape(ShapeRole.SheetTop)
+// 底部弹层的形状不再是单一 token：底角随停靠进度插值、按浮起进度收放，
+// 一律走 `UiAppearance.sheetShape(bottomProgress)`（§4.4），这里不再导出静态 `SheetTopShape`。
 
 // 胶囊：零直边百分比 50/(1+s)，随高度自适应，不写 dp（§2.1.2 第 2 条）。
 // 底栏、指示 pill、chip、玻璃胶囊、固定高度单行输入都用它，不再按尺寸开 dp token。

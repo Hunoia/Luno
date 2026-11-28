@@ -64,7 +64,6 @@ import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.theme.CanvasThumbRadius
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.ListSpacing
@@ -335,7 +334,7 @@ fun GlobalGestureTriggerEditorScreen(
         },
         sheets = {
             if (showAngleEditor) {
-                LunoSheet(onDismissRequest = { showAngleEditor = false }, showDragHandle = true) {
+                LunoSheet(onDismissRequest = { showAngleEditor = false }) {
                     GestureButtonAngleContent(
                         angle = trigger.angle,
                         onDismissRequest = { showAngleEditor = false },
@@ -899,7 +898,6 @@ private fun AddTriggerSheet(
     val scrollState = rememberScrollState()
     LunoSheet(
         onDismissRequest = onDismissRequest,
-        scrollState = OptimizedScrollState.Scroll(scrollState),
     ) {
         Column(
             modifier = Modifier

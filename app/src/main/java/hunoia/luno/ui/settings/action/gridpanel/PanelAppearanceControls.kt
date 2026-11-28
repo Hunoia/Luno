@@ -4,7 +4,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -109,11 +108,11 @@ internal fun PanelAppearanceConfigContent(
 ) {
     val landscape = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.85f).dp
+    // 高度交给 `LunoSheet` 的停靠点（§4.4）：内容自己夹 `heightIn` 会让短内容也撑到上限，
+    // 单段 / 两段判定失效。
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = maxHeight)
             .verticalScroll(scrollState)
             .padding(top = PageGutter, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),

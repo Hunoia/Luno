@@ -89,7 +89,6 @@ fun SubGestureSettingsScreen(
         if (showGestureAngles) {
             LunoSheet(
                 onDismissRequest = { showGestureAngles = false },
-                showDragHandle = true,
             ) {
                 SubGestureAngleContent(
                     angle = gesture.angle,
@@ -105,7 +104,6 @@ fun SubGestureSettingsScreen(
         if (showSubVibrationSettings) {
             LunoSheet(
                 onDismissRequest = { showSubVibrationSettings = false },
-                showDragHandle = true,
             ) {
                 SubGestureVibrationContent(
                     gesture = gesture,
@@ -116,7 +114,6 @@ fun SubGestureSettingsScreen(
         if (showSubTriggerDistanceSettings) {
             LunoSheet(
                 onDismissRequest = { showSubTriggerDistanceSettings = false },
-                showDragHandle = true,
             ) {
                 SubGestureTriggerDistanceContent(
                     gesture = gesture,

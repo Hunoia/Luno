@@ -1,5 +1,6 @@
 package hunoia.luno.gridpanel.internal
 
+import hunoia.luno.config.model.ChargeSession
 import hunoia.luno.config.model.PowerStatsWidgetParams
 import hunoia.luno.core.domain.JsonSerializer
 import java.util.Locale
@@ -11,7 +12,7 @@ import kotlin.math.roundToInt
  * 口径说明（重要，UI 文案要跟着这个走）：
  *  - batterystats 的 mAh 是**框架按功耗模型估算**出来的，不是电表读数。同一份 dump 里
  *    `Computed drain` 与 `actual drain` 本来就允许有差；我们展示的是 `Computed drain`
- *    口径下各 uid 的分项，因此只能叫「估算」。
+ *    口径下各 uid 的分项，因此不能叫「实测」——UI 标「系统统计」，与 usage stats 的「估算」区分。
  *  - 统计窗口是 `dumpsys batterystats --charged`，即**上次充满以来**。不提供重置：
  *    `--reset` 会清掉全系统统计，属于破坏性操作，不该由面板部件触发。
  *  - 段内 `Global` 与各 `(on battery, screen on/off)` 子段是整机汇总，不是应用条目，
@@ -283,11 +284,13 @@ internal fun encodePowerStatsParams(
     sort: PowerSort,
     includeSystem: Boolean,
     range: PowerRange,
+    breakdownExpanded: Boolean = false,
 ): String = JsonSerializer.encodeToString(
     PowerStatsWidgetParams(
         sort = sort.key,
         includeSystem = includeSystem,
         chartRange = range.key,
+        breakdownExpanded = breakdownExpanded,
     ),
 )
 
@@ -302,13 +305,26 @@ internal enum class PowerSort(val key: String) {
     }
 }
 
-/** 曲线时间范围。 */
-internal enum class PowerRange(val key: String, val durationMs: Long) {
-    H24(PowerStatsWidgetParams.RANGE_24H, 24L * 60 * 60 * 1000),
-    D7(PowerStatsWidgetParams.RANGE_7D, 7L * 24 * 60 * 60 * 1000),
+/**
+ * 曲线时间范围：24 小时 / 自上次充电。
+ *
+ * `SESSION` 的起点来自应用观测到的 [ChargeSession]；调用方必须先判空，
+ * 拿不到会话时回退 [H24] 并在界面标「会话未知」——这里只给一个可打印的兜底起点，
+ * 不允许把兜底值伪装成真实拔电时刻。
+ */
+internal enum class PowerRange(val key: String) {
+    H24(PowerStatsWidgetParams.RANGE_24H),
+    SESSION(PowerStatsWidgetParams.RANGE_SESSION),
     ;
 
+    fun startMillis(nowMillis: Long, session: ChargeSession?): Long = when (this) {
+        H24 -> nowMillis - DayMillis
+        SESSION -> session?.startedAtMillis ?: (nowMillis - DayMillis)
+    }
+
     companion object {
+        private const val DayMillis = 24L * 60 * 60 * 1000
+
         fun of(key: String?): PowerRange = entries.firstOrNull { it.key == key } ?: H24
     }
 }
@@ -338,7 +354,7 @@ internal data class PowerRow(
 /**
  * 排序：按百分比 1% 为一档，同档内保持上一帧相对顺序。
  *
- * 不做精确值重排的理由与资源监控一致：60s 刷新一次，若每帧按精确值排序，
+ * 不做精确值重排的理由与资源监控一致：5 分钟刷新一次，若每帧按精确值排序，
  * 相邻行会整体洗牌，用户读不稳也点不到。
  */
 internal fun sortPowerRows(
@@ -389,5 +405,32 @@ internal fun formatDuration(ms: Long): String {
         hours > 0 -> "${hours}h ${minutes}m"
         minutes > 0 -> "${minutes}m"
         else -> "${seconds}s"
+    }
+}
+
+/**
+ * 顶栏口径文字：`来源•范围`，例如 `系统统计•自上次充电`。
+ *
+ * 来源缺失（完全没有数据源）时只留范围。会话缺失之类的**状态**由调用方放到第二行，
+ * 不在这里拼进去——三件事塞一行一定会被截断。
+ */
+internal fun powerHeaderLabel(source: String?, range: String): String = if (source.isNullOrBlank()) range else "$source•$range"
+
+/**
+ * 剩余小时 → `1d 16h` / `3h 20m` / `45m`。
+ *
+ * 单位用 `d / h / m`（与 [formatDuration] 一致）而不是中文，避免纯函数里写死语言；
+ * 「预计可用」这层文案由 UI 的 string resource 提供。
+ */
+internal fun formatRemainingHours(hours: Float?): String? {
+    if (hours == null || !hours.isFinite() || hours <= 0f) return null
+    val totalMinutes = (hours * 60f).roundToInt().coerceAtLeast(1)
+    val days = totalMinutes / (24 * 60)
+    val hourPart = (totalMinutes % (24 * 60)) / 60
+    val minutePart = totalMinutes % 60
+    return when {
+        days > 0 -> "${days}d ${hourPart}h"
+        hourPart > 0 -> "${hourPart}h ${minutePart}m"
+        else -> "${minutePart}m"
     }
 }

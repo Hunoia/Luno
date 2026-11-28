@@ -41,14 +41,14 @@
 
     <!-- 耗电统计部件 -->
     <string name="grid_panel_power_title">耗电 · 本次充电以来</string>
-    <string name="grid_panel_power_source_measured">实测</string>
+    <string name="grid_panel_power_source_measured">系统统计</string>
     <string name="grid_panel_power_source_estimated">估算</string>
     <string name="grid_panel_power_total">总计 %1$s</string>
     <string name="grid_panel_power_sort_name">按名称排序</string>
     <string name="grid_panel_power_show_system">含系统应用</string>
     <string name="grid_panel_power_empty">暂无数据</string>
     <string name="grid_panel_power_need_source">需要 Shizuku 或使用情况访问才能统计耗电</string>
-    <string name="grid_panel_power_grant_shizuku">授权 Shizuku（实测）</string>
+    <string name="grid_panel_power_grant_shizuku">授权 Shizuku（系统统计）</string>
     <string name="grid_panel_power_grant_usage">开启使用情况访问（估算）</string>
     <string name="grid_panel_power_row_desc">%1$s，耗电 %2$s，占比 %3$s</string>
     <string name="grid_panel_power_desc">耗电总计 %1$s，共 %2$d 个应用</string>
@@ -70,9 +70,15 @@
     <string name="grid_panel_power_detail_cached">缓存</string>
     <string name="grid_panel_power_app_info">应用信息</string>
     <string name="grid_panel_power_no_history">暂无历史</string>
-    <string name="grid_panel_power_range">时间范围</string>
+    <string name="grid_panel_power_range_toggle">切换时间范围</string>
     <string name="grid_panel_power_range_24h">24 小时</string>
-    <string name="grid_panel_power_range_7d">7 天</string>
+    <string name="grid_panel_power_range_session">自上次充电</string>
+    <string name="grid_panel_power_remaining">预计 %1$s</string>
+    <string name="grid_panel_power_session">自上次充电 %1$s</string>
+    <string name="grid_panel_power_session_unknown">会话未知</string>
+    <string name="grid_panel_power_chart_desc">电量曲线，%1$s；图标为高耗电应用的活跃时段</string>
+    <string name="grid_panel_power_expand">展开</string>
+    <string name="grid_panel_power_collapse">收起</string>
     <string name="grid_panel_power_comp_screen">屏幕</string>
     <string name="grid_panel_power_comp_cpu">CPU</string>
     <string name="grid_panel_power_comp_audio">音频</string>

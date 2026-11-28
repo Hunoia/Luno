@@ -312,7 +312,7 @@ fun ActionSettingsTab(
         }
 
         if (showFontScale) {
-            LunoSheet(onDismissRequest = { showFontScale = false }, showDragHandle = true) {
+            LunoSheet(onDismissRequest = { showFontScale = false }) {
                 FontScaleControls(
                     current = fontScale,
                     onCommit = ::commitFontScale,

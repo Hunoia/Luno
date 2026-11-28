@@ -21,14 +21,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -64,7 +61,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -92,7 +88,6 @@ import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.SheetTopShape
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.displayNameRes
@@ -200,19 +195,19 @@ fun ColorPickerBottomSheet(
     val context = LocalContext.current
     val copiedHint = stringResource(R.string.color_picker_copied)
 
-    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
     val scrollState = rememberScrollState()
 
     LunoSheet(
         onDismissRequest = onDismissRequest,
-        scrollState = OptimizedScrollState.Scroll(scrollState),
-        // 颜色盘底部是通栏操作条（自带顶角与内容内边距），整层不再叠 gutter。
+        // 颜色盘要 90% 高才放得下色轮 + 底部操作条；打开即 large，可下拉到 medium。
+        initialDetent = SheetDetent.Large,
+        // 颜色盘底部是通栏操作条（自带内容内边距），整层不再叠 gutter。
         horizontalPadding = 0.dp,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxSheetHeight),
+                .weight(1f),
         ) {
             Column(
                 modifier = Modifier
@@ -352,13 +347,11 @@ fun ColorPickerBottomSheet(
                 }
             }
 
-            // 按钮背景延伸到 sheet 底部：底边距 + 手势导航区都在 Surface 内，背景全包。
+            // 操作条贴卡片底：卡片本身已经停在导航栏 / 键盘上沿，这里不再自己叠 inset。
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
                     .animateContentSize(),
-                shape = SheetTopShape,
                 color = raisedSurfaceColor(),
             ) {
                 val confirmEnabled = when (selectedTab) {

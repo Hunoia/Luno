@@ -94,7 +94,7 @@ internal class AlertStageWindow(private val context: Context) {
         // 锁屏关闭动效整段画在无障碍浮层里：普通 app overlay 在状态栏 / 导航栏之下，
         // 最后一刻仍会把系统栏或底部内容露出来（用户实测“不是全黑”）。
         val overlayContext = if (closing) AccessibilityOverlayHost.context else null
-        val windowContext = overlayContext ?: context
+        var windowContext = overlayContext ?: context
         val accessibility = overlayContext != null
         val coverMillis = if (closing) closingCoverMillis(plan.durationMillis) else plan.durationMillis
         var notified = false
@@ -113,38 +113,68 @@ internal class AlertStageWindow(private val context: Context) {
             "stage show closing=$closing accessibility=$accessibility " +
                 "duration=${plan.durationMillis} cover=$coverMillis",
         )
-        val (_, frame) = FloatBallLifecycleOwner.createWindowRoot(windowContext) {
-            AlertStageContent(
-                plan = plan,
-                anchor = anchor,
-                colorSpec = colorSpec,
-                onFinished = {
-                    mainHandler.post {
-                        // 普通动效先摘窗再回调：回调可能立刻排队下一条，窗口必须先空出来。
-                        // 关闭态保持黑屏，等真正息屏（或兜底）再摘。
-                        if (!closing) {
-                            detachNow()
-                            notifyFinished()
-                        } else {
-                            // Compose 黑层之外再加一道根视图纯黑兜底：不依赖 surface alpha
-                            // 或图层合成，压黑点到就是 #FF000000。
-                            Log.i(TAG, "stage closing covered: hold black until screen off")
-                            root?.setBackgroundColor(AndroidColor.BLACK)
-                            notifyFinished()
+
+        // 窗口根必须用**它将要挂进去的那个 context** 建：无障碍服务的 context 有自己的主题 /
+        // 资源（以及那个会随时作废的窗口 token）。借浮层失败后改挂 app overlay 时必须重建，
+        // 不能把 service context 的视图树塞进 app 的 WindowManager（部分 ROM 上资源解析直接抛
+        // `Resources$NotFoundException`）。
+        fun buildFrame(host: Context): FrameLayout {
+            val (_, frame) = FloatBallLifecycleOwner.createWindowRoot(host) {
+                AlertStageContent(
+                    plan = plan,
+                    anchor = anchor,
+                    colorSpec = colorSpec,
+                    onFinished = {
+                        mainHandler.post {
+                            // 普通动效先摘窗再回调：回调可能立刻排队下一条，窗口必须先空出来。
+                            // 关闭态保持黑屏，等真正息屏（或兜底）再摘。
+                            if (!closing) {
+                                detachNow()
+                                notifyFinished()
+                            } else {
+                                // Compose 黑层之外再加一道根视图纯黑兜底：不依赖 surface alpha
+                                // 或图层合成，压黑点到就是 #FF000000。
+                                Log.i(TAG, "stage closing covered: hold black until screen off")
+                                root?.setBackgroundColor(AndroidColor.BLACK)
+                                notifyFinished()
+                            }
                         }
-                    }
-                },
-                anchorProvider = anchorProvider,
-            )
+                    },
+                    anchorProvider = anchorProvider,
+                )
+            }
+            return frame
         }
-        val lp = layoutParams(accessibility)
-        val wm = windowContext.windowManager()
+
+        var frame = buildFrame(windowContext)
+        var lp = layoutParams(accessibility)
+        var wm = windowContext.windowManager()
         this.windowContext = windowContext
         if (!wm.safeAddView(frame, lp)) {
-            // 挂窗失败（权限 / 窗口被拒）：丢弃根视图，本次不播。
-            this.windowContext?.removeWindow(frame)
-            this.windowContext = null
-            return false
+            // 无障碍服务刚解绑时它的窗口 token 立刻作废（logcat `BadTokenException ...
+            // token android.os.BinderProxy@… is not valid`），而 `onDestroy` 里的 `detach()`
+            // 要晚几十毫秒才到。此时改 `type` 没用——`AccessibilityService` 的
+            // `WindowManagerImpl` 绑的就是死 token，必须换回普通 app 上下文重挂一次。
+            if (overlayContext == null) {
+                this.windowContext?.removeWindow(frame)
+                this.windowContext = null
+                return false
+            }
+            Log.w(TAG, "stage accessibility overlay rejected, falling back to app overlay")
+            AccessibilityOverlayHost.invalidate(overlayContext)
+            // 旧根从没挂进窗口，`onViewDetachedFromWindow` 不会来，owner 得手动收。
+            FloatBallLifecycleOwner.discardWindowRoot(frame)
+            windowContext = context
+            frame = buildFrame(context)
+            lp = layoutParams(accessibility = false)
+            wm = context.windowManager()
+            this.windowContext = context
+            if (!wm.safeAddView(frame, lp)) {
+                // 挂窗失败（权限 / 窗口被拒）：丢弃根视图，本次不播。
+                context.removeWindow(frame)
+                this.windowContext = null
+                return false
+            }
         }
         root = frame
         // 熔断兜底：末帧回调因任何原因（重组丢失 / 挂起被打断）没来，也保证回调 / 摘窗。

@@ -1,5 +1,6 @@
 package hunoia.luno.gridpanel.internal
 
+import hunoia.luno.config.model.ChargeSession
 import hunoia.luno.config.model.PowerStatsWidgetParams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -270,11 +271,17 @@ class PowerStatsModelTest {
 
     @Test
     fun `params round trip and normalize unknown sort`() {
-        val encoded = encodePowerStatsParams(PowerSort.NAME, includeSystem = true, range = PowerRange.D7)
+        val encoded = encodePowerStatsParams(
+            PowerSort.NAME,
+            includeSystem = true,
+            range = PowerRange.SESSION,
+            breakdownExpanded = true,
+        )
         val parsed = parsePowerStatsParams(encoded)
         assertEquals(PowerStatsWidgetParams.SORT_NAME, parsed.sort)
         assertTrue(parsed.includeSystem)
-        assertEquals(PowerStatsWidgetParams.RANGE_7D, parsed.chartRange)
+        assertTrue(parsed.breakdownExpanded)
+        assertEquals(PowerStatsWidgetParams.RANGE_SESSION, parsed.chartRange)
 
         // 未知 sort / range 归一化为默认值。
         val unknown = parsePowerStatsParams("""{"sort":"bogus","chartRange":"bogus"}""")
@@ -293,8 +300,39 @@ class PowerStatsModelTest {
         assertEquals(PowerSort.POWER, PowerSort.of(null))
 
         assertEquals(PowerRange.H24, PowerRange.of("24h"))
-        assertEquals(PowerRange.D7, PowerRange.of("7d"))
+        assertEquals(PowerRange.SESSION, PowerRange.of("session"))
+        // 旧版本的 7 天配置没有兼容承诺：归一化回 24 小时。
+        assertEquals(PowerRange.H24, PowerRange.of("7d"))
         assertEquals(PowerRange.H24, PowerRange.of("bogus"))
         assertEquals(PowerRange.H24, PowerRange.of(null))
+    }
+
+    @Test
+    fun `remaining hours format days hours and minutes`() {
+        assertEquals("1d 16h", formatRemainingHours(40f))
+        assertEquals("3h 20m", formatRemainingHours(200f / 60f))
+        assertEquals("45m", formatRemainingHours(0.75f))
+        assertNull(formatRemainingHours(null))
+        assertNull(formatRemainingHours(0f))
+        assertNull(formatRemainingHours(Float.NaN))
+    }
+
+    @Test
+    fun `session range starts at the observed discharge session`() {
+        val now = 10_000_000L
+        val session = ChargeSession(startedAtMillis = 4_000_000L, startLevelPct = 100)
+        assertEquals(now - 24 * 60 * 60 * 1000L, PowerRange.H24.startMillis(now, session))
+        assertEquals(4_000_000L, PowerRange.SESSION.startMillis(now, session))
+        // 会话未知时只给兜底起点；UI 负责标注「会话未知」，不能把兜底当真实拔电时刻。
+        assertEquals(now - 24 * 60 * 60 * 1000L, PowerRange.SESSION.startMillis(now, null))
+    }
+
+    @Test
+    fun `header label joins source and range with a middle dot`() {
+        assertEquals("系统统计•自上次充电", powerHeaderLabel("系统统计", "自上次充电"))
+        // 没有数据源时只剩范围，不留一个悬空的分隔符。
+        assertEquals("24 小时", powerHeaderLabel(null, "24 小时"))
+        assertEquals("24 小时", powerHeaderLabel("", "24 小时"))
+        assertEquals("24 小时", powerHeaderLabel("   ", "24 小时"))
     }
 }

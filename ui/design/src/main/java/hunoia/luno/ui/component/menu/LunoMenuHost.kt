@@ -78,7 +78,26 @@ import kotlin.math.roundToInt
 @Stable
 class LunoMenuHostState internal constructor() {
     internal val entries = mutableStateMapOf<LunoMenuState, LunoMenuEntry>()
+
+    /**
+     * 关掉当前打开的菜单（如果有），返回是否消费了这次返回键。
+     *
+     * 服务浮窗没有 `OnBackPressedDispatcherOwner`，[MenuLayer] 里的 `BackHandler` 不会注册；
+     * 窗口根必须自己在返回键链路里先问这一句，否则「菜单开着按返回」会越过菜单直接关面板。
+     */
+    fun dismissOpen(): Boolean {
+        val open = entries.keys.firstOrNull { it.isOpen } ?: return false
+        open.dismiss()
+        return true
+    }
 }
+
+/**
+ * 返回键的菜单兜底：没有 `OnBackPressedDispatcherOwner` 的窗口根（服务浮窗）用它先关菜单。
+ *
+ * 默认返回 false（没有菜单宿主 / 当前没有打开的菜单），调用方继续自己的返回逻辑。
+ */
+val LocalLunoMenuBackDispatcher = staticCompositionLocalOf<() -> Boolean> { { false } }
 
 internal class LunoMenuEntry(
     val scope: LunoMenuScope,
@@ -99,8 +118,13 @@ fun LunoMenuHost(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val host = remember { LunoMenuHostState() }
+    // 固定一份 lambda：每次重组新建实例会连带重组所有读它的窗口根。
+    val dismissMenu: () -> Boolean = remember(host) { { host.dismissOpen() } }
     Box(modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalLunoMenuHost provides host) { content() }
+        CompositionLocalProvider(
+            LocalLunoMenuHost provides host,
+            LocalLunoMenuBackDispatcher provides dismissMenu,
+        ) { content() }
         MenuLayer(host)
     }
 }

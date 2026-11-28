@@ -1,11 +1,16 @@
 package hunoia.luno.ui.component.sheet
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -15,16 +20,69 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.MenuShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetDragHandleBottomPadding
+import hunoia.luno.ui.theme.SheetDragHandleThickness
+import hunoia.luno.ui.theme.SheetDragHandleTopPadding
+import hunoia.luno.ui.theme.SheetDragHandleWidth
 import hunoia.luno.ui.theme.raisedSurfaceColor
+
+/**
+ * 拖拽手柄（ui-guidelines §4.4，FlClash `SheetDragHandle` 同款）：28×4 的胶囊，上下留白。
+ *
+ * 两段式下它是「可以拖」的唯一可见提示，默认常显。`onClick` 非空时点按在 medium / large
+ * 之间切换（TalkBack 用户没法跟手拖，需要一个等效动作）。
+ */
+@Composable
+fun SheetDragHandle(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val dragHandleLabel = stringResource(R.string.sheet_drag_handle)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick == null) {
+                    Modifier
+                } else {
+                    Modifier
+                        .semantics { contentDescription = dragHandleLabel }
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            onClick = onClick,
+                        )
+                },
+            )
+            .padding(
+                top = SheetDragHandleTopPadding,
+                bottom = SheetDragHandleBottomPadding,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(SheetDragHandleWidth)
+                .height(SheetDragHandleThickness)
+                .clip(CapsuleShape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant),
+        )
+    }
+}
 
 /** 弹层标题行：左右边距由 [LunoSheet] 统一提供，这里只留纵向呼吸空间。 */
 @Composable

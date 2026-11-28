@@ -97,12 +97,12 @@ fun GestureButtonSettingsScreen(
             sheets = {
                 val sheetButton = uiState.gestureButton
                 if (showVibrationSettings && sheetButton != null) {
-                    LunoSheet(onDismissRequest = { showVibrationSettings = false }, showDragHandle = true) {
+                    LunoSheet(onDismissRequest = { showVibrationSettings = false }) {
                         GestureButtonVibrationContent(button = sheetButton, vm = vm)
                     }
                 }
                 if (showGestureAngles && sheetButton != null) {
-                    LunoSheet(onDismissRequest = { showGestureAngles = false }, showDragHandle = true) {
+                    LunoSheet(onDismissRequest = { showGestureAngles = false }) {
                         GestureButtonAngleContent(
                             angle = sheetButton.angle,
                             onDismissRequest = { showGestureAngles = false },
@@ -114,7 +114,7 @@ fun GestureButtonSettingsScreen(
                     }
                 }
                 if (showTriggerDistanceSettings && sheetButton != null) {
-                    LunoSheet(onDismissRequest = { showTriggerDistanceSettings = false }, showDragHandle = true) {
+                    LunoSheet(onDismissRequest = { showTriggerDistanceSettings = false }) {
                         GestureButtonTriggerDistanceContent(button = sheetButton, vm = vm)
                     }
                 }

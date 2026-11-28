@@ -52,6 +52,7 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.PageGutter
@@ -240,11 +241,7 @@ fun ButtonVisibilityEditScreen(
             if (showScreenPicker) {
                 LunoSheet(onDismissRequest = { showScreenPicker = false }) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.button_visibility_screens),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(vertical = PageGutter),
-                        )
+                        SheetHeader(title = stringResource(R.string.button_visibility_screens))
                         group {
                             val screens = VisibilityScreen.entries
                             screens.forEach { screen ->
@@ -269,11 +266,7 @@ fun ButtonVisibilityEditScreen(
             if (showEffectPicker) {
                 LunoSheet(onDismissRequest = { showEffectPicker = false }) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.button_visibility_visible),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(vertical = PageGutter),
-                        )
+                        SheetHeader(title = stringResource(R.string.button_visibility_visible))
                         // 三态：null = 本场景不改显隐（纯动作场景），true/false = 显示 / 隐藏。
                         val effects = listOf(
                             null to stringResource(R.string.button_visibility_effect_none),
@@ -317,11 +310,7 @@ fun ButtonVisibilityEditScreen(
             if (showCooldownPicker) {
                 LunoSheet(onDismissRequest = { showCooldownPicker = false }) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.button_visibility_trigger_cooldown),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(vertical = PageGutter),
-                        )
+                        SheetHeader(title = stringResource(R.string.button_visibility_trigger_cooldown))
                         val options = listOf(0, 1, 3, 10, 30)
                         group {
                             options.forEach { seconds ->
@@ -477,11 +466,7 @@ private fun TargetPickerSheet(
 ) {
     LunoSheet(onDismissRequest = onDismissRequest) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(R.string.button_visibility_target),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(vertical = PageGutter),
-            )
+            SheetHeader(title = stringResource(R.string.button_visibility_target))
             val modes = listOf(
                 VisibilityTargetMode.ALL to stringResource(R.string.button_visibility_target_all),
                 VisibilityTargetMode.ONLY to stringResource(R.string.button_visibility_target_only),

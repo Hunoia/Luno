@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,7 +27,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.domain.tune.TuneConfig
@@ -37,6 +34,7 @@ import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
@@ -110,18 +108,14 @@ private fun LinkSheetChrome(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    LunoSheet(onDismissRequest = onDismissRequest, showDragHandle = true) {
+    LunoSheet(onDismissRequest = onDismissRequest) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = PageGutter),
         ) {
-            Text(
-                modifier = Modifier.padding(vertical = 8.dp),
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-            )
+            SheetHeader(title = title)
             content()
         }
     }

@@ -24,7 +24,6 @@ import hunoia.luno.picker.components.rowsettings.ActionRowSettingsRegistry
 import hunoia.luno.picker.components.rowsettings.RowSettingsEditorScope
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.OptimizedScrollState
 import hunoia.luno.ui.component.sheet.SheetFooterActions
 import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ListSpacing
@@ -86,7 +85,6 @@ fun ActionRowSettingsSheet(
 
     LunoSheet(
         onDismissRequest = onDismiss,
-        scrollState = OptimizedScrollState.Scroll(scrollState),
     ) {
         Column(
             modifier = Modifier

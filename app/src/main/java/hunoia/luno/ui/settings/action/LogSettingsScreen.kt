@@ -2,7 +2,6 @@ package hunoia.luno.ui.settings.action
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -32,10 +31,10 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.SheetListMaxHeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -207,17 +206,13 @@ fun LogSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showPreview) {
-        LunoSheet(onDismissRequest = { showPreview = false }, showDragHandle = true) {
+        LunoSheet(onDismissRequest = { showPreview = false }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = PageGutter),
             ) {
-                Text(
-                    text = stringResource(R.string.log_settings_preview_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                SheetHeader(title = stringResource(R.string.log_settings_preview_title))
                 SelectionContainer {
                     Text(
                         text = preview.ifBlank {
@@ -225,7 +220,6 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = SheetListMaxHeight)
                             .verticalScroll(rememberScrollState())
                             .padding(top = PageGutter),
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -239,17 +233,13 @@ fun LogSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showIncidents) {
-        LunoSheet(onDismissRequest = { showIncidents = false }, showDragHandle = true) {
+        LunoSheet(onDismissRequest = { showIncidents = false }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = PageGutter),
             ) {
-                Text(
-                    text = stringResource(R.string.incident_sheet_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                SheetHeader(title = stringResource(R.string.incident_sheet_title))
                 SelectionContainer {
                     Text(
                         text = incidentText.ifBlank {
@@ -257,7 +247,6 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = SheetListMaxHeight)
                             .verticalScroll(rememberScrollState())
                             .padding(top = PageGutter),
                         style = MaterialTheme.typography.bodySmall.copy(

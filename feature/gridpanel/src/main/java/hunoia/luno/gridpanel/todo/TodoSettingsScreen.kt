@@ -2,8 +2,6 @@ package hunoia.luno.gridpanel.todo
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +20,7 @@ import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ContentBottom
 import kotlinx.coroutines.launch
 
@@ -98,11 +97,7 @@ fun TodoSettingsScreen(
         sheets = {
             if (showRetentionSheet) {
                 LunoSheet(onDismissRequest = { showRetentionSheet = false }) {
-                    Text(
-                        text = stringResource(R.string.todo_done_retention),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    SheetHeader(title = stringResource(R.string.todo_done_retention))
                     Column(modifier = Modifier.fillMaxWidth()) {
                         RetentionOptions.forEach { days ->
                             LunoSelectableRow(

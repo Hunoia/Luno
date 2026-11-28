@@ -31,12 +31,10 @@ import hunoia.luno.config.model.ActivityFloatSettings
 import hunoia.luno.config.model.AlertPlaybackPolicy
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.ButtonVisibilitySettings
-import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.FLOATBALL_NOTIFICATION_ID
-import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.config.model.RecognitionDisplay
 import hunoia.luno.config.model.RecognitionOutput
@@ -76,12 +74,7 @@ import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.runtime.floatball.alert.needsCapsule
 import hunoia.luno.runtime.floatball.alert.shouldPlay
-import hunoia.luno.runtime.floatball.inbox.BallInboxAction
-import hunoia.luno.runtime.floatball.inbox.BallInboxChange
 import hunoia.luno.runtime.floatball.inbox.BallInboxConfig
-import hunoia.luno.runtime.floatball.inbox.BallInboxReducer
-import hunoia.luno.runtime.floatball.inbox.BallInboxState
-import hunoia.luno.runtime.floatball.inbox.BallItem
 import hunoia.luno.runtime.floatball.inbox.BallSource
 import hunoia.luno.runtime.floatball.inbox.CapsuleSlot
 import hunoia.luno.runtime.floatball.inbox.CapsuleSlotEnv
@@ -89,8 +82,6 @@ import hunoia.luno.runtime.floatball.inbox.CapsuleSlotHost
 import hunoia.luno.runtime.floatball.inbox.CoroutineSlotTimers
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
-import hunoia.luno.runtime.floatball.inbox.builtInSceneLinkIndex
-import hunoia.luno.runtime.floatball.inbox.effectiveTtlMs
 import hunoia.luno.runtime.floatball.inbox.hasBuiltInSceneLink
 import hunoia.luno.runtime.floatball.inbox.hasSceneItems
 import hunoia.luno.runtime.floatball.inbox.stableHash
@@ -105,7 +96,6 @@ import hunoia.luno.runtime.floatball.result.deliverResults
 import hunoia.luno.runtime.floatball.result.isCopyOutcome
 import hunoia.luno.runtime.floatball.routing.PulseRoute
 import hunoia.luno.runtime.floatball.routing.PulseRouter
-import hunoia.luno.runtime.floatball.suppression.DismissSuppression
 import hunoia.luno.runtime.notification.NotificationPulseHub
 import hunoia.luno.runtime.recognition.CompiledRecognizer
 import hunoia.luno.runtime.recognition.RecognitionDelivery

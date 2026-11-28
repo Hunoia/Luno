@@ -49,7 +49,7 @@ import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.OptimizedScrollState
+import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.LargeShape
@@ -367,7 +367,6 @@ fun AlertPaletteRow(
         val sheetScroll = rememberScrollState()
         LunoSheet(
             onDismissRequest = { showSheet = false },
-            scrollState = OptimizedScrollState.Scroll(sheetScroll),
         ) {
             Column(
                 modifier = Modifier
@@ -376,11 +375,7 @@ fun AlertPaletteRow(
                     .padding(vertical = PageGutter),
                 verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = CardInnerSpacing),
-                )
+                SheetHeader(title = title)
                 FollowPaletteCard(
                     label = followLabel,
                     selected = index < 0,

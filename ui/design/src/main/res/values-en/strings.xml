@@ -77,6 +77,8 @@
     <string name="no_matching_results">No matching results</string>
     <string name="dispatch_service_not_ready">Gesture service not ready; action not executed</string>
     <string name="close">Close</string>
+    <!-- Sheet drag handle: tap toggles between the medium and large detents. -->
+    <string name="sheet_drag_handle">Expand or collapse sheet</string>
     <string name="save">Save</string>
     <string name="more_options">More options</string>
     <string name="copied">Copied</string>
