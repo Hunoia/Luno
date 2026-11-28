@@ -30,17 +30,20 @@ import hunoia.luno.R
 import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.shizuku.ShizukuManager
+import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.NoSpacing
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -203,12 +206,18 @@ private fun ServiceDetailSheet(
     entry: A11yServiceEntry,
     onDismissRequest: () -> Unit,
 ) {
-    LunoSheet(onDismissRequest = onDismissRequest) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+    LunoSheet(
+        onDismissRequest = onDismissRequest,
+        title = entry.label,
+    ) {
+        LunoColumn(
+            contentPadding = NoSpacing,
+            topPadding = SheetContentTopPadding,
+            bottomPadding = PageGutter,
+        ) {
             Column(
                 modifier = Modifier.padding(bottom = ListSpacing),
             ) {
-                SheetHeader(title = entry.label)
                 Text(
                     text = entry.description.ifBlank {
                         stringResource(R.string.a11y_detail_no_description)

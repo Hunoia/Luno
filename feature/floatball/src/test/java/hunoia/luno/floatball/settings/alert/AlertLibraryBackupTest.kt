@@ -80,6 +80,33 @@ class AlertLibraryBackupTest {
     }
 
     @Test
+    fun `export carries favorites but not recent`() {
+        val library = AlertLibrary(
+            favoritePaletteIds = listOf("p1"),
+            recentPaletteIds = listOf("p2"),
+        )
+        val export = library.toExport(now = 1L)
+        assertEquals(listOf("p1"), export.favoritePaletteIds)
+    }
+
+    @Test
+    fun `import remaps favorite ids to rebuilt palette ids`() {
+        val existing = AlertLibrary(
+            palettes = listOf(AlertPalette(id = "p1", name = "夜色", colors = listOf(1))),
+            favoritePaletteIds = listOf("p1"),
+        )
+        val export = AlertLibraryExport(
+            palettes = listOf(AlertPalette(id = "p1", name = "夜色", colors = listOf(2))),
+            favoritePaletteIds = listOf("p1"),
+        )
+        val merged = existing.mergeImport(export)!!
+        val rebuiltId = merged.palettes.first { it.colors == listOf(2) }.id
+        assertNotEquals("p1", rebuiltId)
+        assertTrue(rebuiltId in merged.favoritePaletteIds)
+        assertTrue("p1" in merged.favoritePaletteIds)
+    }
+
+    @Test
     fun `higher schema version is rejected`() {
         val merged = AlertLibrary().mergeImport(
             AlertLibraryExport(schemaVersion = 99, presets = listOf(preset("u", "n"))),

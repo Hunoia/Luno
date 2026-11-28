@@ -2,6 +2,7 @@ package hunoia.luno.gridpanel.todo
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,8 +21,9 @@ import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ContentBottom
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
 
 /**
@@ -96,9 +98,15 @@ fun TodoSettingsScreen(
         },
         sheets = {
             if (showRetentionSheet) {
-                LunoSheet(onDismissRequest = { showRetentionSheet = false }) {
-                    SheetHeader(title = stringResource(R.string.todo_done_retention))
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                LunoSheet(
+                    onDismissRequest = { showRetentionSheet = false },
+                    title = stringResource(R.string.todo_done_retention),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                    ) {
                         RetentionOptions.forEach { days ->
                             LunoSelectableRow(
                                 title = stringResource(R.string.todo_done_retention_value, days),

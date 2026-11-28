@@ -181,6 +181,7 @@ fun ActionPanelListScreen(
     if (showStyle) {
         LunoSheet(
             onDismissRequest = { showStyle = false },
+            title = stringResource(R.string.action_panel_style),
         ) {
             ActionPanelStyleConfigContent(
                 currentStyle = actionSettings.actionPanelStyle,
@@ -203,6 +204,7 @@ fun ActionPanelListScreen(
     if (showAppearance) {
         LunoSheet(
             onDismissRequest = { showAppearance = false },
+            title = stringResource(R.string.panel_appearance),
         ) {
             PanelAppearanceConfigContent(
                 appearance = actionSettings.panelAppearance,

@@ -267,6 +267,18 @@ data class FloatBallAlertPaletteEdit(
     val paletteId: String,
 )
 
+/** 到达提示·调色板查看页：整套 / 单色 pager。 */
+@Keep
+@Serializable
+data class FloatBallAlertPaletteView(
+    val paletteId: String,
+)
+
+/** 到达提示·从照片创建调色板。 */
+@Keep
+@Serializable
+data object FloatBallAlertPalettePhoto
+
 /** 运行日志：开关、最近日志预览、清空与导出。 */
 @Keep
 @Serializable

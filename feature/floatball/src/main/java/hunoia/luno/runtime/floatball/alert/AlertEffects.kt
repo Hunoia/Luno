@@ -101,17 +101,22 @@ private const val TwoPi = (Math.PI * 2.0).toFloat()
 /**
  * 调色板 AGSL 声明与取色助手：`paletteCount` + [hunoia.luno.config.model.AlertLimits.MaxPaletteColors] 色。
  *
- * `paletteAt` 在相邻两色之间**线性插值**（末色接回首色）：分桶取色会让多色在屏缘上
- * 读作几段硬色带，与「沿屏缘渐变」的取色口径不符；单色恒 `palette0`。
+ * `paletteAt` 默认在相邻两色之间**线性插值**（末色接回首色）；`paletteHard > 0.5` 时
+ * 改为按段取纯色（与 CPU 侧 `sampleArgb(..., hardBands = true)` 同口径）。单色恒 `palette0`。
  */
 private const val PALETTE_DECL = """
     uniform float paletteCount;
+    uniform float paletteHard;
     layout(color) uniform half4 palette0;
     layout(color) uniform half4 palette1;
     layout(color) uniform half4 palette2;
     layout(color) uniform half4 palette3;
     layout(color) uniform half4 palette4;
     layout(color) uniform half4 palette5;
+    layout(color) uniform half4 palette6;
+    layout(color) uniform half4 palette7;
+    layout(color) uniform half4 palette8;
+    layout(color) uniform half4 palette9;
 
     half4 paletteNth(float fi) {
         float i = mod(fi, max(paletteCount, 1.0));
@@ -120,13 +125,18 @@ private const val PALETTE_DECL = """
         if (i < 2.5) return palette2;
         if (i < 3.5) return palette3;
         if (i < 4.5) return palette4;
-        return palette5;
+        if (i < 5.5) return palette5;
+        if (i < 6.5) return palette6;
+        if (i < 7.5) return palette7;
+        if (i < 8.5) return palette8;
+        return palette9;
     }
 
     half4 paletteAt(float s) {
         if (paletteCount < 1.5) return palette0;
         float x = s * paletteCount;
         float fi = floor(x);
+        if (paletteHard > 0.5) return paletteNth(fi);
         half4 c0 = paletteNth(fi);
         half4 c1 = paletteNth(fi + 1.0);
         half f = half(x - fi);
@@ -2351,17 +2361,15 @@ private fun decodeAppIcon(context: Context, appPackage: String?): androidx.compo
     return bitmap.asImageBitmap()
 }
 
-/** 写入调色板 AGSL uniforms（paletteCount + 上限色；空色表回退首色）。 */
+/** 写入调色板 AGSL uniforms（paletteCount + 上限色 + 硬分段；空色表回退首色）。 */
 private fun setPaletteUniforms(shader: RuntimeShader, palette: AlertPaletteColors) {
     val n = palette.colors.size.coerceIn(1, hunoia.luno.config.model.AlertLimits.MaxPaletteColors)
     shader.setFloatUniform("paletteCount", n.toFloat())
+    shader.setFloatUniform("paletteHard", if (palette.hardBands) 1f else 0f)
     val argb = palette.colors.map { it.copy(alpha = 1f).toArgb() }
-    shader.setColorUniform("palette0", argb[0 % argb.size])
-    shader.setColorUniform("palette1", argb[1 % argb.size])
-    shader.setColorUniform("palette2", argb[2 % argb.size])
-    shader.setColorUniform("palette3", argb[3 % argb.size])
-    shader.setColorUniform("palette4", argb[4 % argb.size])
-    shader.setColorUniform("palette5", argb[5 % argb.size])
+    for (i in 0 until hunoia.luno.config.model.AlertLimits.MaxPaletteColors) {
+        shader.setColorUniform("palette$i", argb[i % argb.size])
+    }
 }
 
 /** AGSL 编译失败不连坐整窗：失败只记日志并跳过该层（否则构造异常会把窗口一起带走）。 */

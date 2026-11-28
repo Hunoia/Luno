@@ -41,7 +41,7 @@ internal fun generatePalette(
             }
 
             PaletteGenerateAlgo.Complementary -> {
-                // 基色 / 补色交替；补色明度略降，避免 6 色平板。
+                // 基色 / 补色交替；补色明度略降，避免多色平板。
                 val onBase = i % 2 == 0
                 val v = if (onBase) value else value * 0.78f
                 hsvToArgb(hue + if (onBase) 0f else 180f, sat, v)

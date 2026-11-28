@@ -52,11 +52,11 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -239,9 +239,15 @@ fun ButtonVisibilityEditScreen(
                 }
             }
             if (showScreenPicker) {
-                LunoSheet(onDismissRequest = { showScreenPicker = false }) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        SheetHeader(title = stringResource(R.string.button_visibility_screens))
+                LunoSheet(
+                    onDismissRequest = { showScreenPicker = false },
+                    title = stringResource(R.string.button_visibility_screens),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                    ) {
                         group {
                             val screens = VisibilityScreen.entries
                             screens.forEach { screen ->
@@ -264,9 +270,15 @@ fun ButtonVisibilityEditScreen(
                 }
             }
             if (showEffectPicker) {
-                LunoSheet(onDismissRequest = { showEffectPicker = false }) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        SheetHeader(title = stringResource(R.string.button_visibility_visible))
+                LunoSheet(
+                    onDismissRequest = { showEffectPicker = false },
+                    title = stringResource(R.string.button_visibility_visible),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                    ) {
                         // 三态：null = 本场景不改显隐（纯动作场景），true/false = 显示 / 隐藏。
                         val effects = listOf(
                             null to stringResource(R.string.button_visibility_effect_none),
@@ -308,9 +320,15 @@ fun ButtonVisibilityEditScreen(
                 )
             }
             if (showCooldownPicker) {
-                LunoSheet(onDismissRequest = { showCooldownPicker = false }) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        SheetHeader(title = stringResource(R.string.button_visibility_trigger_cooldown))
+                LunoSheet(
+                    onDismissRequest = { showCooldownPicker = false },
+                    title = stringResource(R.string.button_visibility_trigger_cooldown),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = SheetContentTopPadding, bottom = PageGutter),
+                    ) {
                         val options = listOf(0, 1, 3, 10, 30)
                         group {
                             options.forEach { seconds ->
@@ -464,9 +482,11 @@ private fun TargetPickerSheet(
     onModeChange: (VisibilityTargetMode) -> Unit,
     onTargetToggle: (String, Boolean) -> Unit,
 ) {
-    LunoSheet(onDismissRequest = onDismissRequest) {
+    LunoSheet(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(R.string.button_visibility_target),
+    ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            SheetHeader(title = stringResource(R.string.button_visibility_target))
             val modes = listOf(
                 VisibilityTargetMode.ALL to stringResource(R.string.button_visibility_target_all),
                 VisibilityTargetMode.ONLY to stringResource(R.string.button_visibility_target_only),
@@ -475,7 +495,10 @@ private fun TargetPickerSheet(
             // 逃生口：sheet 内混排「模式单选 + 分区标题 + 目标多选」，组 DSL 不表达多段结构；
             // 列表与页脚按钮共用同一滚动区（门禁基线按文件保留 direct-lazy-column）。
             LazyColumn(
-                contentPadding = PaddingValues(bottom = ContentBottom),
+                contentPadding = PaddingValues(
+                    top = SheetContentTopPadding,
+                    bottom = ContentBottom,
+                ),
                 verticalArrangement = Arrangement.spacedBy(SegmentedGap),
             ) {
                 items(modes) { (mode, label) ->

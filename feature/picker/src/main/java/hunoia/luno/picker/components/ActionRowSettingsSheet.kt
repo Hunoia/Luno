@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,12 +25,11 @@ import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.picker.R
 import hunoia.luno.picker.components.rowsettings.ActionRowSettingsRegistry
 import hunoia.luno.picker.components.rowsettings.RowSettingsEditorScope
-import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetFooterActions
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -85,22 +87,35 @@ fun ActionRowSettingsSheet(
 
     LunoSheet(
         onDismissRequest = onDismiss,
+        title = stringResource(descriptor.titleRes),
+        actions = {
+            PressIconButton(onClick = { draft = descriptor.resetDraft(action.params) }) {
+                Icon(
+                    imageVector = Icons.Default.Restore,
+                    contentDescription = stringResource(R.string.row_settings_reset),
+                )
+            }
+            PressIconButton(
+                onClick = {
+                    onConfirm(action.copy(params = descriptor.canonicalize(draft)))
+                    onDismiss()
+                },
+                enabled = descriptor.isValid(draft),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
+                )
+            }
+        },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
-            SheetHeader(
-                title = stringResource(descriptor.titleRes),
-                trailing = {
-                    PressTextButton(onClick = { draft = descriptor.resetDraft(action.params) }) {
-                        Text(stringResource(R.string.row_settings_reset))
-                    }
-                },
-            )
             // 编辑器自己带左右留白：分组标题走 LunoGroup 的 PageGutter，卡片/滑块自己加，
             // 避免外层再套一层 padding 造成双重缩进。
             Column(
@@ -109,15 +124,6 @@ fun ActionRowSettingsSheet(
             ) {
                 descriptor.editor(scope)
             }
-            SheetFooterActions(
-                onDismissRequest = onDismiss,
-                onConfirm = {
-                    onConfirm(action.copy(params = descriptor.canonicalize(draft)))
-                    onDismiss()
-                },
-                confirmLabel = stringResource(R.string.ok),
-                confirmEnabled = descriptor.isValid(draft),
-            )
         }
     }
 }

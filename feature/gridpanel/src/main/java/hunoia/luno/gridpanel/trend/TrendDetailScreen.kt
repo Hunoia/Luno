@@ -168,7 +168,7 @@ fun TrendDetailScreen(
         },
         sheets = {
             if (showRecord) {
-                TrendRecordSheet(
+                TrendRecordDialog(
                     metric = metric,
                     onDismiss = { showRecord = false },
                     onSave = { readings, atMillis ->
@@ -180,7 +180,7 @@ fun TrendDetailScreen(
                 )
             }
             editingEntry?.let { entry ->
-                TrendEntryEditSheet(
+                TrendEntryEditDialog(
                     metric = metric,
                     entry = entry,
                     onDismiss = { editingEntryId = null },

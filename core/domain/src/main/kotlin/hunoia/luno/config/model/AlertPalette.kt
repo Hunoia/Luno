@@ -34,6 +34,11 @@ data class AlertPalette(
     val rainbowValMax: Int = 100,
     /** 彩虹取色方向（默认顺时针）。 */
     val rainbowReverse: Boolean = false,
+    /**
+     * 多色取色口径：true = 硬分段（每段一个纯色，默认）；
+     * false = 沿边 / 角度相邻两色线性插值。彩虹恒插值，忽略本开关。
+     */
+    val hardBands: Boolean = true,
 )
 
 /**
@@ -243,7 +248,7 @@ object BuiltinAlertPalettes {
      */
     val rainbowColors: List<Int> get() = Rainbow.rainbowRing()
 
-    /** 内置全集（顺序即设置页展示顺序）。 */
+    /** 内置全集（顺序即设置页展示顺序：终端主题 → 灵感库 → 彩虹）。 */
     val all: List<AlertPalette> =
         listOf(
             CatppuccinMocha,
@@ -262,8 +267,7 @@ object BuiltinAlertPalettes {
             Monokai,
             AyuDark,
             MaterialDeep,
-            Rainbow,
-        )
+        ) + builtinExtraPalettes() + listOf(Rainbow)
 
     /** id → 内置调色板（选择 / 回退用）。 */
     fun builtin(id: String): AlertPalette? = all.firstOrNull { it.id == id }
@@ -279,10 +283,32 @@ fun AlertLibrary.paletteById(id: String?): AlertPalette? {
 }
 
 /** 删除素材库调色板；引用它的槽位由设置页 / 播放计划回落为跟随预设颜色。 */
-fun AlertLibrary.removePalette(id: String): AlertLibrary = copy(palettes = palettes.filterNot { it.id == id })
+fun AlertLibrary.removePalette(id: String): AlertLibrary = copy(
+    palettes = palettes.filterNot { it.id == id },
+    favoritePaletteIds = favoritePaletteIds.filterNot { it == id },
+    recentPaletteIds = recentPaletteIds.filterNot { it == id },
+)
 
 /** 新增或替换一个素材库调色板（按 id）。 */
 fun AlertLibrary.upsertPalette(palette: AlertPalette): AlertLibrary {
     val next = palettes.filterNot { it.id == palette.id } + palette
     return copy(palettes = next)
 }
+
+/** 收藏 / 取消收藏（内置与自定义都按 id 存）。 */
+fun AlertLibrary.toggleFavoritePalette(id: String): AlertLibrary = copy(
+    favoritePaletteIds = if (id in favoritePaletteIds) {
+        favoritePaletteIds.filterNot { it == id }
+    } else {
+        favoritePaletteIds + id
+    },
+)
+
+/** 记录一次使用：移到最前，最多保留 [RecentPaletteLimit] 条。 */
+fun AlertLibrary.recordRecentPalette(id: String): AlertLibrary = copy(recentPaletteIds = (listOf(id) + recentPaletteIds.filterNot { it == id }).take(RecentPaletteLimit))
+
+/** 最近使用上限：本机习惯，不参与导出。 */
+const val RecentPaletteLimit = 8
+
+/** id → 调色板是否存在（内置或素材库）。 */
+fun AlertLibrary.containsPalette(id: String): Boolean = BuiltinAlertPalettes.builtin(id) != null || palettes.any { it.id == id }

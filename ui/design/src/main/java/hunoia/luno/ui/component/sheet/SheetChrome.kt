@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -26,13 +25,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressButton
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.MenuShape
 import hunoia.luno.ui.theme.MinInteractiveSize
-import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetDragHandleBottomPadding
 import hunoia.luno.ui.theme.SheetDragHandleThickness
 import hunoia.luno.ui.theme.SheetDragHandleTopPadding
@@ -84,29 +81,6 @@ fun SheetDragHandle(
     }
 }
 
-/** 弹层标题行：左右边距由 [LunoSheet] 统一提供，这里只留纵向呼吸空间。 */
-@Composable
-fun SheetHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = CardInnerSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-    ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-        )
-        trailing?.invoke()
-    }
-}
-
 /** 澎湃样式大按钮：中性灰调实心，用于取消键。 */
 @Composable
 private fun SheetActionButton(
@@ -131,7 +105,7 @@ private fun SheetActionButton(
 
 /**
  * Sheet 底部单动作按钮（与 [SheetActionButtons] 的确认键同款澎湃实心）：
- * 只有一个确认类动作、没有取消对的 sheet 用（如取色器的「确认」）。
+ * 弹窗里只有一个确认类动作、没有取消对时用。
  */
 @Composable
 internal fun SheetSingleActionButton(
@@ -222,30 +196,5 @@ fun SheetActionButtons(
                 )
             },
         )
-    }
-}
-
-@Composable
-fun SheetFooterActions(
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit,
-    modifier: Modifier = Modifier,
-    confirmLabel: String = stringResource(R.string.confirm),
-    dismissLabel: String = stringResource(R.string.cancel),
-    confirmEnabled: Boolean = true,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.End,
-    ) {
-        PressTextButton(onClick = onDismissRequest) {
-            Text(dismissLabel)
-        }
-        PressTextButton(onClick = onConfirm, enabled = confirmEnabled) {
-            Text(confirmLabel)
-        }
     }
 }

@@ -1,13 +1,10 @@
 package hunoia.luno.gridpanel.trend
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,12 +20,10 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.TrendEntry
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.gridpanel.R
-import hunoia.luno.ui.component.PressButton
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.theme.ListSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -43,9 +38,12 @@ import java.util.Locale
  *
  * 行数取 `max(当前槽位数, 该条已有的读数个数)`：指标后来减了槽位时，旧记录多出的读数仍然
  * 看得见、改得掉，不会被静默裁掉。
+ *
+ * 形态是 **AnchoredDialog 输入弹窗**（与快速记录同口径）：居中卡片、打开即弹键盘、
+ * IME Done 等同保存；删除动作在卡片动作区，二次确认叠 `ConfirmDialog`。
  */
 @Composable
-fun TrendEntryEditSheet(
+fun TrendEntryEditDialog(
     metric: TrendMetric,
     entry: TrendEntry,
     onDismiss: () -> Unit,
@@ -73,60 +71,62 @@ fun TrendEntryEditSheet(
     }
     val readings = parseTrendReadings(texts, metric.safeDecimals)
 
-    fun submit() {
-        val values = readings ?: return
-        onSave(values)
-        onDismiss()
-    }
+    AnchoredDialog(
+        onDismiss = onDismiss,
+        imeAutoShow = true,
+    ) { dismiss ->
+        fun submitAndClose() {
+            if (readings == null) return
+            onSave(readings)
+            dismiss()
+        }
 
-    LaunchedEffect(entry.id) {
-        runCatching { focusRequesters.firstOrNull()?.requestFocus() }
-    }
+        LaunchedEffect(entry.id) {
+            runCatching { focusRequesters.firstOrNull()?.requestFocus() }
+        }
 
-    LunoSheet(onDismissRequest = onDismiss) {
-        Column(
+        Text(
+            text = stringResource(R.string.trend_entry_edit_title, metric.name),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.trend_entry_time, timeLabel),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TrendReadingsForm(
+            metric = metric,
+            texts = texts,
+            onTextChange = { index, newValue ->
+                texts = texts.toMutableList().also { it[index] = newValue }
+            },
+            focusRequesters = focusRequesters,
+            onDone = ::submitAndClose,
+            // 键盘弹起后可用高度只剩半屏：槽位多时表单自己滚，动作区始终留在卡片内。
             modifier = Modifier
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        )
+        // 动作区：删除（destructive 文字钮，二次确认）+ 取消/保存两列等宽。
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SheetHeader(
-                title = stringResource(R.string.trend_entry_edit_title, metric.name),
-                trailing = {
-                    PressIconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(R.string.trend_entry_delete),
-                        )
-                    }
-                },
-            )
-            Text(
-                text = stringResource(R.string.trend_entry_time, timeLabel),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TrendReadingsForm(
-                metric = metric,
-                texts = texts,
-                onTextChange = { index, newValue ->
-                    texts = texts.toMutableList().also { it[index] = newValue }
-                },
-                focusRequesters = focusRequesters,
-                onDone = ::submit,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                PressTextButton(onClick = onDismiss) {
-                    Text(stringResource(hunoia.luno.design.R.string.cancel))
-                }
-                PressButton(onClick = ::submit, enabled = readings != null) {
-                    Text(stringResource(R.string.trend_record_save))
-                }
+            PressTextButton(onClick = { showDeleteConfirm = true }) {
+                Text(
+                    text = stringResource(R.string.trend_entry_delete),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
+            SheetActionButtons(
+                onDismiss = dismiss,
+                onConfirm = ::submitAndClose,
+                confirmLabel = stringResource(R.string.trend_record_save),
+                confirmEnabled = readings != null,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 

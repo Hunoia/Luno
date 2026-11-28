@@ -66,6 +66,55 @@ object ImageOutput {
         Log.e(Tag, "save image failed: ${it.message}")
     }.getOrNull()
 
+    /** 无损 PNG 写入图库（色卡导出用；JPEG 会把纯色块压出振铃/色带）。 */
+    fun savePngToGallery(context: Context, bitmap: Bitmap, prefix: String = "palette"): Uri? = runCatching {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "${prefix}_${System.currentTimeMillis()}.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(
+                MediaStore.Images.Media.RELATIVE_PATH,
+                "${Environment.DIRECTORY_PICTURES}/Luno",
+            )
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: return@runCatching null
+        val written = runCatching {
+            resolver.openOutputStream(uri)?.use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            } ?: false
+        }.getOrDefault(false)
+        if (!written) {
+            runCatching { resolver.delete(uri, null, null) }
+            return@runCatching null
+        }
+        values.clear()
+        values.put(MediaStore.Images.Media.IS_PENDING, 0)
+        resolver.update(uri, values, null, null)
+        uri
+    }.onFailure {
+        Log.e(Tag, "save png failed: ${it.message}")
+    }.getOrNull()
+
+    /** PNG 写入缓存，经 FileProvider 分享。 */
+    fun savePngToCache(
+        context: Context,
+        bitmap: Bitmap,
+        prefix: String = "palette",
+        dirName: String = "palette",
+    ): Uri? = runCatching {
+        val dir = File(context.cacheDir, dirName).apply { mkdirs() }
+        cleanCache(dir)
+        val file = File(dir, "${prefix}_${System.currentTimeMillis()}.png")
+        file.outputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    }.onFailure {
+        Log.e(Tag, "save png cache failed: ${it.message}")
+    }.getOrNull()
+
     /** MIME → 图库文件扩展名；识别不了的落 `.img`（媒体扫描仍按 MIME 入库）。 */
     private fun mimeToExtension(mime: String): String = when (mime.substringBefore('/').lowercase()) {
         "image" -> when (mime.substringAfter('/').lowercase()) {
@@ -151,9 +200,14 @@ object ImageOutput {
      * 必须同时带 clipData：只给 EXTRA_STREAM 时部分应用拿不到读取授权，
      * 会把图片当普通文件/附件显示。
      */
-    fun share(context: Context, uri: Uri, label: String = "luno"): Boolean {
+    fun share(
+        context: Context,
+        uri: Uri,
+        label: String = "luno",
+        mime: String = "image/jpeg",
+    ): Boolean {
         val share = Intent(Intent.ACTION_SEND).apply {
-            type = "image/jpeg"
+            type = mime
             putExtra(Intent.EXTRA_STREAM, uri)
             clipData = ClipData.newUri(context.contentResolver, label, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.androidx.savedstate)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.unit)
+    implementation(libs.androidx.palette.ktx)
     implementation(libs.rikka.shizuku.api)
     implementation(libs.hiddenapibypass)
     implementation(libs.jetbrains.kotlin.serialization)

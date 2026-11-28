@@ -22,14 +22,34 @@ val PaletteColorGap = 2.dp
 /**
  * 调色板色点的命中区（设置页「主色 seed」直选行）。
  *
- * 18dp 的可视色点套 36dp 命中区：这是 §1 第 6 条允许下调的情形（外部几何压死 —— 一行最多
- * 6 色、相邻命中区不重叠、色块边界可辨），低于默认 48dp 但守住 `SubMinInteractiveSize`。
+ * 18dp 的可视色点套 36dp 命中区：这是 §1 第 6 条允许下调的情形（外部几何压死 —— 5 列换行、
+ * 相邻命中区不重叠、色块边界可辨），低于默认 48dp 但守住 `SubMinInteractiveSize`。
  */
 val PaletteDotTouchSize = 36.dp
 
 /** 调色板编辑页的可视化色块边长与圆角条高度。同为固定尺寸色块语义，不随字体缩放。 */
 val PaletteSwatchSize = 48.dp
 val PaletteStripHeight = 32.dp
+
+/** 调色板库大卡上方的完整色带高度。 */
+val PaletteCardStripHeight = 104.dp
+
+/** 调色板编辑页顶部的「整套效果」色带高度（比列表缩略条更高）。 */
+val PaletteEditorStripHeight = 44.dp
+
+/** 调色板色块下方 HEX 标签的最小行高；实际行高按 fontScale 放大，避免大字体裁切。 */
+val PaletteHexLabelHeight = 16.dp
+
+/** 从照片创建页的色块边长（与编辑网格的 48dp 区分：横向更紧凑）。 */
+val PalettePhotoSwatchSize = 44.dp
+
+/** 查看页底部 pager 色点的命中区下限（= SubMinInteractiveSize）与可视直径。 */
+val PalettePagerDotTouchSize = 36.dp
+val PalettePagerDotSelectedSize = 16.dp
+val PalettePagerDotSize = 10.dp
+
+/** 查看页彩虹模式的竖向采样色带高度。 */
+val PaletteRainbowStripHeight = 120.dp
 
 /**
  * 列表行（`LunoRowBase` 一族：设置行 / 开关行 / 多选行 / 输入行）的最小高。
@@ -140,6 +160,25 @@ val SheetDragHandleWidth = 28.dp
 val SheetDragHandleThickness = 4.dp
 val SheetDragHandleTopPadding = 6.dp
 val SheetDragHandleBottomPadding = 6.dp
+
+/** Sheet 悬浮顶栏工具行高（FlClash `sheetToolbarHeight` 48 同款）。 */
+val SheetTopBarHeight = 48.dp
+
+/**
+ * 内建顶栏占用的总高度：手柄（上 [SheetDragHandleTopPadding] + [SheetDragHandleThickness] +
+ * 下 [SheetDragHandleBottomPadding]）+ 工具行 [SheetTopBarHeight]。
+ *
+ * 带内建顶栏的 sheet 由内容自己滚动，调用方要把该值计入滚动内容的 `top` padding：
+ * 首项因此从顶栏下方开始，上滑后仍可从顶栏后方穿过。
+ */
+val SheetTopBarBlockHeight = SheetTopBarHeight + SheetDragHandleTopPadding + SheetDragHandleThickness + SheetDragHandleBottomPadding
+
+/**
+ * 带内建顶栏的 sheet 滚动内容首项让位：顶栏块高 + 页面边距。
+ *
+ * 用 getter 读取 [PageGutter]，用户改页面边距时立即生效。
+ */
+val SheetContentTopPadding: Dp get() = SheetTopBarBlockHeight + PageGutter
 
 /**
  * 弹层里可滚动诊断 / 说明文本的最大高度：超过后文本自己滚动，不把弹层撑到满屏

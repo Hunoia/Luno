@@ -97,24 +97,28 @@ fun GestureButtonSettingsScreen(
             sheets = {
                 val sheetButton = uiState.gestureButton
                 if (showVibrationSettings && sheetButton != null) {
-                    LunoSheet(onDismissRequest = { showVibrationSettings = false }) {
+                    LunoSheet(
+                        onDismissRequest = { showVibrationSettings = false },
+                        title = stringResource(R.string.gesture_button_vibration),
+                    ) {
                         GestureButtonVibrationContent(button = sheetButton, vm = vm)
                     }
                 }
                 if (showGestureAngles && sheetButton != null) {
-                    LunoSheet(onDismissRequest = { showGestureAngles = false }) {
-                        GestureButtonAngleContent(
-                            angle = sheetButton.angle,
-                            onDismissRequest = { showGestureAngles = false },
-                            onConfirm = {
-                                vm.updateGestureButtonAngle(it)
-                                showGestureAngles = false
-                            },
-                        )
-                    }
+                    GestureButtonAngleContent(
+                        angle = sheetButton.angle,
+                        onDismissRequest = { showGestureAngles = false },
+                        onConfirm = {
+                            vm.updateGestureButtonAngle(it)
+                            showGestureAngles = false
+                        },
+                    )
                 }
                 if (showTriggerDistanceSettings && sheetButton != null) {
-                    LunoSheet(onDismissRequest = { showTriggerDistanceSettings = false }) {
+                    LunoSheet(
+                        onDismissRequest = { showTriggerDistanceSettings = false },
+                        title = stringResource(R.string.gesture_button_trigger_distance),
+                    ) {
                         GestureButtonTriggerDistanceContent(button = sheetButton, vm = vm)
                     }
                 }

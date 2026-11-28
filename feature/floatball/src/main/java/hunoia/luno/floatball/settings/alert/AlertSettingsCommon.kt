@@ -2,14 +2,20 @@ package hunoia.luno.floatball.settings.alert
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,23 +44,30 @@ import hunoia.luno.config.model.AlertLimit
 import hunoia.luno.config.model.AlertParticleShape
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.NotificationAlertSettings
+import hunoia.luno.config.model.PaletteCategory
 import hunoia.luno.config.model.ParticleArea
 import hunoia.luno.config.model.ParticleHaloStyle
 import hunoia.luno.config.model.ParticlePath
 import hunoia.luno.config.model.RevealPattern
 import hunoia.luno.config.model.category
+import hunoia.luno.config.model.categoryOf
+import hunoia.luno.config.model.recordRecentPalette
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
+import hunoia.luno.ui.component.LunoSearchField
+import hunoia.luno.ui.component.PressFilterChip
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowTrailingGap
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -316,10 +329,25 @@ internal fun AlertCategoryFilter(
     }
 }
 
+/** 调色板选择 sheet 的筛选档。 */
+private enum class PaletteSheetFilter {
+    All,
+    Favorites,
+    Recent,
+    Custom,
+    Terminal,
+    ChineseTraditional,
+    Museum,
+    Nature,
+    Mood,
+    Rainbow,
+}
+
 /**
- * 调色板单选：点行弹底部 sheet，sheet 内单列卡片（第一张「跟随」，其余素材库全部调色板，
- * 每卡带色条预览，选中卡高亮描边）。预设级（组合调色板）/ 层级（颜色）共用；
- * 外观页的主题色板选择也走这里（[includeRainbow] = false 过滤彩虹、[followLabel] 换语义）。
+ * 调色板单选：点行弹底部 sheet（搜索 + 收藏 / 最近 / 分类筛选 + 单列大卡）。
+ * 点卡直接应用并关闭（同时记最近）；[onInspect] 非空时卡片右侧有 ⓘ 进查看页。
+ * 预设级（组合调色板）/ 层级（颜色）共用；外观页主题色板选择也走这里
+ * （[includeRainbow] = false 过滤彩虹、[followLabel] 换语义）。
  */
 @Composable
 fun AlertPaletteRow(
@@ -331,15 +359,66 @@ fun AlertPaletteRow(
     onSelect: (String?) -> Unit,
     /** 是否列出彩虹色板（主题选择排除：彩虹没有单 seed）。 */
     includeRainbow: Boolean = true,
+    /** 查看页入口；null = 不显示 ⓘ（默认，保持 sheet 轻量）。 */
+    onInspect: ((String) -> Unit)? = null,
 ) {
-    val palettes = if (includeRainbow) {
+    val allPalettes = if (includeRainbow) {
         library.paletteChoices()
     } else {
         library.paletteChoices().filterNot { it.rainbow }
     }
-    val index = palettes.indexOfFirst { it.id == selectedId }
+    val index = allPalettes.indexOfFirst { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
-    val currentName = if (index < 0) followLabel else palettes[index].name
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf(PaletteSheetFilter.All) }
+    val currentName = if (index < 0) followLabel else allPalettes[index].name
+    val scope = rememberCoroutineScope()
+    val categoryLabels = mapOf(
+        PaletteCategory.Terminal to stringResource(R.string.float_ball_capsule_alert_palette_category_terminal),
+        PaletteCategory.ChineseTraditional to stringResource(R.string.float_ball_capsule_alert_palette_category_chinese),
+        PaletteCategory.Museum to stringResource(R.string.float_ball_capsule_alert_palette_category_museum),
+        PaletteCategory.Nature to stringResource(R.string.float_ball_capsule_alert_palette_category_nature),
+        PaletteCategory.Mood to stringResource(R.string.float_ball_capsule_alert_palette_category_mood),
+        PaletteCategory.Rainbow to stringResource(R.string.float_ball_capsule_alert_palette_category_rainbow),
+        PaletteCategory.Custom to stringResource(R.string.float_ball_capsule_alert_palette_custom),
+    )
+
+    fun categoryLabel(palette: hunoia.luno.config.model.AlertPalette): String = categoryLabels.getValue(categoryOf(palette))
+
+    fun matchesFilter(palette: hunoia.luno.config.model.AlertPalette): Boolean = when (filter) {
+        PaletteSheetFilter.All -> true
+        PaletteSheetFilter.Favorites -> palette.id in library.favoritePaletteIds
+        PaletteSheetFilter.Recent -> palette.id in library.recentPaletteIds
+        PaletteSheetFilter.Custom -> categoryOf(palette) == PaletteCategory.Custom
+        PaletteSheetFilter.Terminal -> categoryOf(palette) == PaletteCategory.Terminal
+        PaletteSheetFilter.ChineseTraditional -> categoryOf(palette) == PaletteCategory.ChineseTraditional
+        PaletteSheetFilter.Museum -> categoryOf(palette) == PaletteCategory.Museum
+        PaletteSheetFilter.Nature -> categoryOf(palette) == PaletteCategory.Nature
+        PaletteSheetFilter.Mood -> categoryOf(palette) == PaletteCategory.Mood
+        PaletteSheetFilter.Rainbow -> categoryOf(palette) == PaletteCategory.Rainbow
+    }
+
+    fun matchesQuery(palette: hunoia.luno.config.model.AlertPalette): Boolean {
+        if (query.isBlank()) return true
+        val value = query.trim()
+        return palette.name.contains(value, ignoreCase = true) ||
+            categoryLabel(palette).contains(value, ignoreCase = true)
+    }
+
+    fun use(id: String?) {
+        showSheet = false
+        onSelect(id)
+        if (id != null) {
+            scope.launch {
+                persistLibraryNow { it.recordRecentPalette(id) }
+                TuneConfig.syncActionSnapshot()
+            }
+        }
+    }
+
+    val palettes = allPalettes
+        .filter { matchesFilter(it) && matchesQuery(it) }
+        .sortedBy { if (categoryOf(it) == PaletteCategory.Custom) 0 else 1 }
 
     LunoSettingsRow(
         title = title,
@@ -351,7 +430,7 @@ fun AlertPaletteRow(
                 horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
             ) {
                 if (index >= 0) {
-                    PaletteSwatchStrip(palettes[index])
+                    PaletteSwatchStrip(allPalettes[index])
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -367,31 +446,102 @@ fun AlertPaletteRow(
         val sheetScroll = rememberScrollState()
         LunoSheet(
             onDismissRequest = { showSheet = false },
+            title = title,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(sheetScroll)
-                    .padding(vertical = PageGutter),
+                    .padding(top = SheetContentTopPadding, bottom = PageGutter),
                 verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
             ) {
-                SheetHeader(title = title)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(MinInteractiveSize)
+                        .clip(hunoia.luno.ui.theme.CapsuleShape)
+                        .background(hunoia.luno.ui.theme.trackSurfaceColor()),
+                ) {
+                    LunoSearchField(
+                        query = query,
+                        onQueryChange = { query = it },
+                        placeholder = stringResource(R.string.float_ball_capsule_alert_palette_search),
+                        modifier = Modifier.fillMaxHeight(),
+                    )
+                }
+                val filters = if (includeRainbow) {
+                    PaletteSheetFilter.entries.toList()
+                } else {
+                    PaletteSheetFilter.entries.filterNot { it == PaletteSheetFilter.Rainbow }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
+                    items(filters, key = { it.name }) { option ->
+                        PressFilterChip(
+                            selected = filter == option,
+                            onClick = { filter = option },
+                            label = {
+                                Text(
+                                    when (option) {
+                                        PaletteSheetFilter.All -> stringResource(R.string.float_ball_capsule_alert_palette_filter_all)
+                                        PaletteSheetFilter.Favorites -> stringResource(R.string.float_ball_capsule_alert_palette_filter_favorites)
+                                        PaletteSheetFilter.Recent -> stringResource(R.string.float_ball_capsule_alert_palette_filter_recent)
+                                        PaletteSheetFilter.Custom -> stringResource(R.string.float_ball_capsule_alert_palette_custom)
+                                        PaletteSheetFilter.Terminal -> stringResource(R.string.float_ball_capsule_alert_palette_category_terminal)
+                                        PaletteSheetFilter.ChineseTraditional -> stringResource(R.string.float_ball_capsule_alert_palette_category_chinese)
+                                        PaletteSheetFilter.Museum -> stringResource(R.string.float_ball_capsule_alert_palette_category_museum)
+                                        PaletteSheetFilter.Nature -> stringResource(R.string.float_ball_capsule_alert_palette_category_nature)
+                                        PaletteSheetFilter.Mood -> stringResource(R.string.float_ball_capsule_alert_palette_category_mood)
+                                        PaletteSheetFilter.Rainbow -> stringResource(R.string.float_ball_capsule_alert_palette_category_rainbow)
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
                 FollowPaletteCard(
                     label = followLabel,
                     selected = index < 0,
-                    onClick = {
-                        showSheet = false
-                        onSelect(null)
-                    },
+                    onClick = { use(null) },
                 )
+                if (palettes.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.float_ball_capsule_alert_palette_empty_search),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 palettes.forEach { palette ->
                     PaletteCard(
                         palette = palette,
                         selected = palette.id == selectedId,
-                        onClick = {
-                            showSheet = false
-                            onSelect(palette.id)
+                        subtitle = if (palette.rainbow) {
+                            categoryLabel(palette)
+                        } else {
+                            "${categoryLabel(palette)} · ${
+                                stringResource(
+                                    R.string.float_ball_capsule_alert_palette_color_count,
+                                    palette.colors.size,
+                                )
+                            }"
                         },
+                        trailing = onInspect?.let { inspect ->
+                            {
+                                PressIconButton(
+                                    onClick = {
+                                        showSheet = false
+                                        inspect(palette.id)
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = stringResource(
+                                            R.string.float_ball_capsule_alert_palette_view,
+                                        ),
+                                    )
+                                }
+                            }
+                        },
+                        onClick = { use(palette.id) },
                     )
                 }
             }

@@ -35,6 +35,7 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
 
 /**
@@ -65,11 +66,12 @@ fun PanelDockSheet(
 
     LunoSheet(
         onDismissRequest = onDismissRequest,
+        title = stringResource(R.string.panel_dock),
     ) {
         Column(
             modifier = Modifier
                 .verticalScroll(scrollState)
-                .padding(bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
             group {

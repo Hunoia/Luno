@@ -31,11 +31,11 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
 
 /**
@@ -63,11 +63,14 @@ internal fun AlertPresetSelectSheet(
     }
     val mine = filtered
 
-    LunoSheet(onDismissRequest = onDismiss) {
-        SheetHeader(title = stringResource(R.string.float_ball_alert_preset_picker))
+    LunoSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.float_ball_alert_preset_picker),
+    ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = SheetContentTopPadding)
                 .height(MinInteractiveSize),
             shape = CapsuleShape,
             color = raisedSurfaceColor(),

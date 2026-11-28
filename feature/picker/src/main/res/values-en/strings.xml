@@ -18,7 +18,6 @@
     <string name="grid_panel_widget_pick_failed">Could not open the widget picker</string>
     <string name="long1">Long swipe</string>
     <string name="mini_window_position_short">Mini window</string>
-    <string name="ok">OK</string>
     <string name="row_settings_reset">Reset</string>
     <string name="save_failure">Save failed</string>
     <string name="save_success">Save succeeded</string>

@@ -17,7 +17,6 @@
     <string name="grid_panel_widget_pick_failed">无法打开小部件选择器</string>
     <string name="long1">长滑</string>
     <string name="mini_window_position_short">小窗</string>
-    <string name="ok">确定</string>
     <string name="row_settings_reset">重置</string>
     <string name="save_failure">保存失败</string>
     <string name="save_success">保存成功</string>

@@ -17,12 +17,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import hunoia.luno.R
+import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlin.math.roundToInt
 
@@ -38,10 +40,10 @@ internal fun FontScaleControls(
     var draft by remember(current) { mutableFloatStateOf(current) }
     val density = LocalDensity.current
 
-    Column(
-        modifier = Modifier
-            .padding(vertical = PageGutter)
-            .padding(bottom = ContentBottom),
+    LunoColumn(
+        contentPadding = NoSpacing,
+        topPadding = SheetContentTopPadding,
+        bottomPadding = PageGutter,
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
         group(title = stringResource(R.string.font_scale_sheet_group)) {

@@ -3,10 +3,13 @@ package hunoia.luno.floatball.settings.alert
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,10 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPalette
@@ -41,7 +46,7 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.PaletteStripHeight
+import hunoia.luno.ui.theme.PaletteEditorStripHeight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -61,14 +66,11 @@ private const val PaletteNameCommitDebounceMs = 400L
 private const val PaletteAppearWaitMs = 900L
 
 /**
- * 到达提示·调色板编辑页（自定义）：名称、彩虹开关、可视化色块编辑（顶部整条预览 +
- * 长按拖拽排序 / 点色块取色 / 移除 / 锁定 / 生成和谐色；[AlertLimits.MaxPaletteColors] 色，
- * 至少保留 1 色）、彩虹参数（色相偏移 / 方向）与删除调色板。
- * 删除会清空引用它的分类的 `paletteId`；彩虹模式忽略色表，色表整块隐藏。
+ * 到达提示·调色板编辑页（自定义）：名称、彩虹开关、1–10 色步进器、5×2 色块网格
+ * （点选改色 / 长按锁定或复制色值 / 跨行拖拽）、渐变-硬分段、和谐色生成与彩虹参数。
  *
- * 改动走本地即显状态（[rememberAlertEditor]，与动效设置页同口径），写盘异步回推不稳，
- * 不能只靠配置流刷新。名称是本地草稿 + 防抖落盘（失焦立即写）；「页面在组合期直接调
- * onBack」属于副作用，这里等配置流给出真值后再判定（见 [PaletteAppearWaitMs]）。
+ * 颜色数量由步进器管理：增色按首个未锁定色生成，减色从末尾丢未锁定色；不再有
+ * 「添加颜色 / 移除该色」两个入口（数量是唯一事实源）。
  */
 @Composable
 fun AlertPaletteEditScreen(
@@ -76,13 +78,9 @@ fun AlertPaletteEditScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    // 本地即显 + 异步落盘：写盘不保证立刻回推给活跃订阅者，颜色 / 彩虹开关必须当场可见
-    // （与动效设置页同一口径，见 rememberAlertEditor）。
     val editor = rememberAlertEditor()
     val palette = editor.library.palettes.firstOrNull { it.id == paletteId }
 
-    // 不在组合期导航：先等配置流（新建调色板的写盘回推窗口），仍没有才回管理页；
-    // 等到真值后把本地状态同步过来（管理页已先 syncActionSnapshot，正常路径不会走到这）。
     LaunchedEffect(paletteId) {
         if (palette == null) {
             val appeared = withTimeoutOrNull(PaletteAppearWaitMs) {
@@ -96,15 +94,16 @@ fun AlertPaletteEditScreen(
     if (palette == null) return
 
     var editingColorIndex by remember { mutableIntStateOf(-1) }
-    // 「添加颜色」先取色再入表：取色那一刻还没有新下标，不能拿旧色表算索引。
-    var addingColor by remember { mutableStateOf(false) }
     var nameDraft by remember(paletteId) { mutableStateOf(palette.name) }
-    // 生成时不被覆盖的下标（生成期 UI 态，不落盘）；彩虹模式无意义，随 id 重置。
+    // 生成 / 增色时不被覆盖的下标（生成期 UI 态，不落盘）；彩虹模式无意义，随 id 重置。
     var lockedColors by remember(paletteId) { mutableStateOf(setOf<Int>()) }
-    // 连点 / 返回与删除并发时只允许离开一次（第二次 pop 会弹掉管理页）。
     var leaving by remember { mutableStateOf(false) }
-    // 顶栏删除按钮的二次确认弹窗（删除不可逆，且会连带影响引用它的分类）。
     var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    val colorLimitHint = stringResource(R.string.float_ball_capsule_alert_palette_color_limit)
+    val lockedTooManyHint = stringResource(R.string.float_ball_capsule_alert_palette_shrink_locked)
+    val hexCopiedHint = stringResource(R.string.float_ball_capsule_alert_palette_hex_copied)
+    val hexCopyFailedHint = stringResource(R.string.float_ball_capsule_alert_palette_hex_copy_failed)
 
     fun updatePalette(transform: (AlertPalette) -> AlertPalette) {
         editor.updateLibrary { current ->
@@ -116,13 +115,19 @@ fun AlertPaletteEditScreen(
         }
     }
 
+    // 历史 / 外部导入的空色表：至少保留一色，否则步进器与渲染都没有可编辑对象。
+    LaunchedEffect(paletteId, palette.colors.isEmpty()) {
+        if (palette.colors.isEmpty()) {
+            updatePalette { it.copy(colors = listOf(DefaultNewPaletteColor)) }
+        }
+    }
+
     /** 待落盘的名称：空 = 无改动（输入被清空时回落原名）。 */
     fun pendingName(): String? {
         val name = nameDraft.trim()
         return if (name.isNotEmpty() && name != palette.name) name else null
     }
 
-    /** 名称落盘：空名视为放弃编辑（回落原名），否则去空白后写入。 */
     fun commitName() {
         val name = pendingName()
         if (name == null) {
@@ -133,7 +138,6 @@ fun AlertPaletteEditScreen(
         updatePalette { it.copy(name = name) }
     }
 
-    /** 返回前落盘：先写完再 pop，避免页面 scope 被销毁把最后一次改名吞掉。 */
     fun commitNameAndBack() {
         if (leaving) return
         leaving = true
@@ -155,7 +159,6 @@ fun AlertPaletteEditScreen(
         }
     }
 
-    /** 删除确认后的落盘 + 返回：先写完再 pop（页面 scope 销毁会吞掉最后一次写盘）。 */
     fun confirmDelete() {
         if (leaving) return
         leaving = true
@@ -166,7 +169,30 @@ fun AlertPaletteEditScreen(
         }
     }
 
-    // 停止输入 [PaletteNameCommitDebounceMs] 后落盘；失焦（点其它行 / 返回）立即落盘。
+    fun copyColorHex(index: Int) {
+        val argb = palette.colors.getOrNull(index) ?: return
+        val ok = ClipboardCenter.writeTextImmediate("#%06X".format(argb and 0xFFFFFF), "Luno color")
+        showToast(if (ok) hexCopiedHint else hexCopyFailedHint)
+    }
+
+    fun decreaseCount() {
+        val target = palette.colors.size - 1
+        if (target < 1) return
+        val result = shrinkPaletteColors(palette.colors, lockedColors, target)
+        updatePalette { it.copy(colors = result.colors) }
+        lockedColors = result.locked
+        if (result.colors.size > target) showToast(lockedTooManyHint)
+        if (editingColorIndex >= result.colors.size) editingColorIndex = -1
+    }
+
+    fun increaseCount() {
+        val target = palette.colors.size + 1
+        if (target > AlertLimits.MaxPaletteColors) return
+        val next = growPaletteColors(palette.colors, lockedColors, target)
+        if (next.size == palette.colors.size) return
+        updatePalette { it.copy(colors = next) }
+    }
+
     LaunchedEffect(nameDraft, palette.id) {
         if (pendingName() != null) {
             delay(PaletteNameCommitDebounceMs)
@@ -174,7 +200,6 @@ fun AlertPaletteEditScreen(
         }
     }
 
-    // 系统返回也走「先写完再 pop」：防抖窗口内返回不会吞掉最后一次改名。
     BackHandler { commitNameAndBack() }
 
     LunoPage(
@@ -197,9 +222,7 @@ fun AlertPaletteEditScreen(
                         R.string.float_ball_capsule_alert_palette_delete_confirm_title,
                         palette.name,
                     ),
-                    text = stringResource(
-                        R.string.float_ball_capsule_alert_palette_delete_subtitle,
-                    ),
+                    text = stringResource(R.string.float_ball_capsule_alert_palette_delete_subtitle),
                     confirmLabel = stringResource(
                         R.string.float_ball_capsule_alert_palette_delete_confirm,
                     ),
@@ -213,19 +236,11 @@ fun AlertPaletteEditScreen(
             }
         },
         sheets = {
-            if (addingColor || editingColorIndex >= 0) {
+            if (editingColorIndex >= 0) {
                 val scheme = MaterialTheme.colorScheme
-                // 「添加」还没有新下标：用默认色起手，选定后再入表。
-                val pickerArgb = if (addingColor) {
-                    DefaultNewPaletteColor
-                } else {
-                    palette.colors.getOrNull(editingColorIndex) ?: DefaultNewPaletteColor
-                }
+                val pickerArgb = palette.colors.getOrNull(editingColorIndex) ?: DefaultNewPaletteColor
                 ColorPickerBottomSheet(
-                    onDismissRequest = {
-                        addingColor = false
-                        editingColorIndex = -1
-                    },
+                    onDismissRequest = { editingColorIndex = -1 },
                     onCopyColor = { hex -> ClipboardCenter.writeTextImmediate(hex, "Luno color") },
                     initialSelection = ColorSpec(
                         source = ColorSource.Custom,
@@ -233,22 +248,15 @@ fun AlertPaletteEditScreen(
                     ).toInitialSelection(scheme = scheme, primaryFallback = false),
                     onColorSelected = { selection ->
                         val argb = selection.toColorSpec(scheme).customColor
-                        if (addingColor) {
-                            updatePalette { p ->
-                                p.copy(colors = (p.colors + argb).take(AlertLimits.MaxPaletteColors))
-                            }
-                        } else {
-                            updatePalette { p ->
-                                val index = editingColorIndex
-                                    .coerceIn(0, p.colors.lastIndex.coerceAtLeast(0))
-                                if (p.colors.isEmpty()) {
-                                    p
-                                } else {
-                                    p.copy(colors = p.colors.toMutableList().also { it[index] = argb })
-                                }
+                        updatePalette { p ->
+                            val index = editingColorIndex
+                                .coerceIn(0, p.colors.lastIndex.coerceAtLeast(0))
+                            if (p.colors.isEmpty()) {
+                                p
+                            } else {
+                                p.copy(colors = p.colors.toMutableList().also { it[index] = argb })
                             }
                         }
-                        addingColor = false
                         editingColorIndex = -1
                     },
                 )
@@ -279,26 +287,83 @@ fun AlertPaletteEditScreen(
                             checked = palette.rainbow,
                             onCheckedChange = { checked -> updatePalette { it.copy(rainbow = checked) } },
                         )
+                        if (!palette.rainbow) {
+                            switchRow(
+                                title = stringResource(R.string.float_ball_capsule_alert_palette_hard_bands),
+                                subtitle = stringResource(R.string.float_ball_capsule_alert_palette_hard_bands_subtitle),
+                                checked = palette.hardBands,
+                                onCheckedChange = { checked ->
+                                    updatePalette { it.copy(hardBands = checked) }
+                                },
+                            )
+                        }
                     }
                 }
-                // 彩虹模式忽略色表：整块隐藏（无效项不显示）；色表可删到只剩 1 色。
                 if (!palette.rainbow) {
                     item(key = "colors") {
                         group(
                             title = stringResource(R.string.float_ball_capsule_alert_palette_colors),
-                            subtitle = stringResource(R.string.float_ball_capsule_alert_palette_color_limit),
+                            subtitle = colorLimitHint,
                         ) {
-                            // 全锁时没有可用的基色，整行禁用（副标题直接说明原因）。
                             val allLocked = lockedColors.size >= palette.colors.size
-                            // 四个算法名先取好：stringResource 不能在 map 等非组合 lambda 里调。
                             val generateOptions = listOf(
                                 stringResource(R.string.float_ball_capsule_alert_palette_gen_analogous),
                                 stringResource(R.string.float_ball_capsule_alert_palette_gen_complementary),
                                 stringResource(R.string.float_ball_capsule_alert_palette_gen_triadic),
                                 stringResource(R.string.float_ball_capsule_alert_palette_gen_shades),
                             )
-                            // 色块区整块包 LunoGroupItem：分段风格才有卡色与圆角，大卡风格才由
-                            // 整卡托底并在上沿补分割线（组内非行内容不包会变成悬空内容）。
+                            // 数量步进器：颜色数是唯一事实源，新增 / 移除不再单独存在。
+                            item { shape ->
+                                LunoGroupItem(shape = shape) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(CardInnerSpacing),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.float_ball_capsule_alert_palette_color_count_label,
+                                                ),
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                            Text(
+                                                text = stringResource(
+                                                    R.string.float_ball_capsule_alert_palette_color_count_value,
+                                                    palette.colors.size,
+                                                    AlertLimits.MaxPaletteColors,
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        PressIconButton(
+                                            onClick = ::decreaseCount,
+                                            enabled = palette.colors.size > 1,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Remove,
+                                                contentDescription = stringResource(
+                                                    R.string.float_ball_capsule_alert_palette_color_less,
+                                                ),
+                                            )
+                                        }
+                                        PressIconButton(
+                                            onClick = ::increaseCount,
+                                            enabled = palette.colors.size < AlertLimits.MaxPaletteColors && !allLocked,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Add,
+                                                contentDescription = stringResource(
+                                                    R.string.float_ball_capsule_alert_palette_color_more,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             item { shape ->
                                 LunoGroupItem(shape = shape) {
                                     Column(
@@ -307,15 +372,15 @@ fun AlertPaletteEditScreen(
                                             .padding(CardInnerSpacing),
                                         verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                                     ) {
-                                        // 效果条：比列表里的缩略条更高，一眼看出整套配色走向。
                                         PaletteStrip(
                                             colors = palette.colors
                                                 .take(AlertLimits.MaxPaletteColors)
                                                 .map { Color(it) },
                                             modifier = Modifier.fillMaxWidth(),
                                             height = PaletteEditorStripHeight,
+                                            gradient = !palette.hardBands,
                                         )
-                                        PaletteSwatchRow(
+                                        PaletteSwatchGrid(
                                             colors = palette.colors.take(AlertLimits.MaxPaletteColors),
                                             locked = lockedColors,
                                             onToggleLock = { index ->
@@ -326,43 +391,16 @@ fun AlertPaletteEditScreen(
                                                 }
                                             },
                                             onSelect = { editingColorIndex = it },
-                                            onRemove = { index ->
-                                                updatePalette { p ->
-                                                    p.copy(
-                                                        colors = p.colors.filterIndexed { i, _ -> i != index },
-                                                    )
-                                                }
-                                                lockedColors = lockedColors.filterNot { it == index }
-                                                    .map { if (it > index) it - 1 else it }.toSet()
-                                                if (editingColorIndex == index) {
-                                                    editingColorIndex = -1
-                                                }
-                                            },
+                                            onCopyHex = ::copyColorHex,
                                             onMove = { from, to ->
                                                 updatePalette { p ->
-                                                    val list = p.colors.toMutableList()
-                                                    if (from in list.indices && to in list.indices) {
-                                                        val item = list.removeAt(from)
-                                                        list.add(to, item)
-                                                    }
-                                                    p.copy(colors = list)
+                                                    p.copy(
+                                                        colors = movePaletteColor(p.colors, from, to),
+                                                    )
                                                 }
-                                                // 锁定下标跟随移动。
-                                                lockedColors = lockedColors.map {
-                                                    when {
-                                                        it == from -> to
-                                                        from < to && it in (from + 1)..to -> it - 1
-                                                        to < from && it in to until from -> it + 1
-                                                        else -> it
-                                                    }
-                                                }.toSet()
-                                            },
-                                            onAdd = {
-                                                addingColor = true
-                                                editingColorIndex = -1
+                                                lockedColors = remapLockedColors(lockedColors, from, to)
                                             },
                                         )
-                                        // 手势说明：拖拽 / 长按菜单都不显眼，第一次进来容易找不到。
                                         Text(
                                             text = stringResource(
                                                 R.string.float_ball_capsule_alert_palette_colors_hint,
@@ -373,7 +411,6 @@ fun AlertPaletteEditScreen(
                                     }
                                 }
                             }
-                            // 生成配色：下拉菜单。原来是并排 4 个 chip，窄屏会被挤成省略号。
                             item { shape ->
                                 LunoDropdownRow(
                                     title = stringResource(R.string.float_ball_capsule_alert_palette_generate),
@@ -396,7 +433,7 @@ fun AlertPaletteEditScreen(
                                             val next = generatePalette(
                                                 baseArgb = base,
                                                 algo = PaletteGenerateAlgo.entries[index],
-                                                count = AlertLimits.MaxPaletteColors,
+                                                count = palette.colors.size,
                                             )
                                             updatePalette { p ->
                                                 p.copy(
@@ -412,12 +449,8 @@ fun AlertPaletteEditScreen(
                         }
                     }
                 } else {
-                    // 彩虹参数组：色相偏移 / 饱和度范围 / 亮度范围 / 方向。
-                    // 默认值 = 原固定色相环（全饱和 / 全亮度 / 无偏移），滑杆拖动预览、松手落盘。
                     item(key = "rainbowParams") {
                         group(title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_params)) {
-                            // 当前效果预览：滑杆一动就跟着变，用户能看出「彩虹是什么样」。
-                            // 与渲染端共用 rainbowRing，预览色 = 播放色。
                             item { _ ->
                                 PalettePreview(
                                     palette = palette,
@@ -497,7 +530,9 @@ fun AlertPaletteEditScreen(
                             switchRow(
                                 title = stringResource(R.string.float_ball_capsule_alert_palette_rainbow_reverse),
                                 checked = palette.rainbowReverse,
-                                onCheckedChange = { checked -> updatePalette { it.copy(rainbowReverse = checked) } },
+                                onCheckedChange = { checked ->
+                                    updatePalette { it.copy(rainbowReverse = checked) }
+                                },
                             )
                         }
                     }
@@ -509,6 +544,3 @@ fun AlertPaletteEditScreen(
 
 /** 新增颜色的起始色（与「新建调色板」的默认色一致）。 */
 private val DefaultNewPaletteColor = 0xFFE53935.toInt()
-
-/** 编辑页效果条高度：比列表卡里的缩略条（[PaletteStripHeight]）更高，作为「整套效果」主角。 */
-private val PaletteEditorStripHeight = PaletteStripHeight + CardInnerSpacing

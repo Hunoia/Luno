@@ -54,6 +54,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.NoSpacing
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.toMarkColor
 
@@ -87,23 +88,20 @@ fun SubGestureSettingsScreen(
         }
         val gesture = uiState.subGesture ?: return@UDFComponent
         if (showGestureAngles) {
-            LunoSheet(
+            SubGestureAngleContent(
+                angle = gesture.angle,
                 onDismissRequest = { showGestureAngles = false },
-            ) {
-                SubGestureAngleContent(
-                    angle = gesture.angle,
-                    onDismissRequest = { showGestureAngles = false },
-                    onConfirm = { newAngle ->
-                        vm.updateAngle(newAngle)
-                        showGestureAngles = false
-                    },
-                    color = gesture.colorSpec.toColor(),
-                )
-            }
+                onConfirm = { newAngle ->
+                    vm.updateAngle(newAngle)
+                    showGestureAngles = false
+                },
+                color = gesture.colorSpec.toColor(),
+            )
         }
         if (showSubVibrationSettings) {
             LunoSheet(
                 onDismissRequest = { showSubVibrationSettings = false },
+                title = stringResource(R.string.gesture_button_vibration),
             ) {
                 SubGestureVibrationContent(
                     gesture = gesture,
@@ -114,6 +112,7 @@ fun SubGestureSettingsScreen(
         if (showSubTriggerDistanceSettings) {
             LunoSheet(
                 onDismissRequest = { showSubTriggerDistanceSettings = false },
+                title = stringResource(R.string.gesture_button_trigger_distance),
             ) {
                 SubGestureTriggerDistanceContent(
                     gesture = gesture,
@@ -343,7 +342,11 @@ private fun SubGestureVibrationContent(
     gesture: SubGesture,
     vm: SubGestureSettingsVM,
 ) {
-    LunoColumn(contentPadding = NoSpacing, verticalArrangement = Arrangement.spacedBy(ListSpacing)) {
+    LunoColumn(
+        contentPadding = NoSpacing,
+        topPadding = SheetContentTopPadding,
+        verticalArrangement = Arrangement.spacedBy(ListSpacing),
+    ) {
         group(title = stringResource(R.string.vibration_group_slide)) {
             switchRow(
                 onCheckedChange = { vm.onSubSlideVibrateChange(it) },
@@ -400,21 +403,20 @@ private fun SubGestureTriggerDistanceContent(
     gesture: SubGesture,
     vm: SubGestureSettingsVM,
 ) {
-    LunoColumn(contentPadding = NoSpacing, verticalArrangement = Arrangement.spacedBy(ListSpacing)) {
-        GestureSlideTriggerDistanceContent(
-            slideTriggerDistance = gesture.triggerDistance,
-            onSlideTriggerDistanceChange = vm::onSubTriggerDistanceChange,
-            slideTriggerDistanceRange = MinSubGestureTriggerDistance.toFloat()..MaxSubGestureTriggerDistance.toFloat(),
-            longSlideTriggerDistance = gesture.longSlideTriggerDistance,
-            onLongSlideTriggerDistanceChange = vm::onSubLongSlideTriggerDistanceChange,
-            longSlideTriggerDistanceRange = MinSubGestureLongSlideTriggerDistance.toFloat()..MaxSubGestureLongSlideTriggerDistance.toFloat(),
-            slideHoldTriggerDelayMs = gesture.slideHoldTriggerDelayMs,
-            onSlideHoldTriggerDelayMsChange = vm::onSubSlideHoldTriggerDelayMsChange,
-            longSlideHoldTriggerDelayMs = gesture.longSlideHoldTriggerDelayMs,
-            onLongSlideHoldTriggerDelayMsChange = vm::onSubLongSlideHoldTriggerDelayMsChange,
-            holdFireOnRelease = gesture.holdFireOnRelease,
-            onHoldFireOnReleaseChange = vm::onSubHoldFireOnReleaseChange,
-            onValueChangeFinished = vm::persistSubGesture,
-        )
-    }
+    GestureSlideTriggerDistanceContent(
+        slideTriggerDistance = gesture.triggerDistance,
+        onSlideTriggerDistanceChange = vm::onSubTriggerDistanceChange,
+        slideTriggerDistanceRange = MinSubGestureTriggerDistance.toFloat()..MaxSubGestureTriggerDistance.toFloat(),
+        longSlideTriggerDistance = gesture.longSlideTriggerDistance,
+        onLongSlideTriggerDistanceChange = vm::onSubLongSlideTriggerDistanceChange,
+        longSlideTriggerDistanceRange = MinSubGestureLongSlideTriggerDistance.toFloat()..MaxSubGestureLongSlideTriggerDistance.toFloat(),
+        slideHoldTriggerDelayMs = gesture.slideHoldTriggerDelayMs,
+        onSlideHoldTriggerDelayMsChange = vm::onSubSlideHoldTriggerDelayMsChange,
+        longSlideHoldTriggerDelayMs = gesture.longSlideHoldTriggerDelayMs,
+        onLongSlideHoldTriggerDelayMsChange = vm::onSubLongSlideHoldTriggerDelayMsChange,
+        holdFireOnRelease = gesture.holdFireOnRelease,
+        onHoldFireOnReleaseChange = vm::onSubHoldFireOnReleaseChange,
+        topPadding = SheetContentTopPadding,
+        onValueChangeFinished = vm::persistSubGesture,
+    )
 }

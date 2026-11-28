@@ -25,7 +25,7 @@ import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlin.math.roundToInt
 
 /** 样式项数量：6 个滑杆 + 3 个边距滑杆 + 1 个振动开关。 */
@@ -60,7 +60,7 @@ fun ActionPanelStyleConfigContent(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(scrollState)
-            .padding(top = PageGutter, bottom = ContentBottom),
+            .padding(top = SheetContentTopPadding, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
         group {

@@ -8,12 +8,13 @@ import kotlin.math.abs
  * 解析好的调色板（Compose 侧）：1–[hunoia.luno.config.model.AlertLimits.MaxPaletteColors] 色或彩虹。
  *
  * 取色口径（需求确认）：边缘按周长、粒子按序号、胶囊 / 球环按角度；单色恒纯色。
- * 周长 / 角度采样走 [sampleArgb] 的**环形插值**（末色接回首色）—— 多色在屏缘上读作
- * 连续渐变，不会出现几段硬色带；粒子按序号取色本就是逐颗离散，仍走 [at]。
+ * 周长 / 角度采样默认走 [sampleArgb] 的**硬分段**（每段一个纯色）；调用方关闭
+ * [hardBands] 时走环形插值（末色接回首色）。粒子按序号取色本就是逐颗离散，仍走 [at]。
  */
 internal class AlertPaletteColors(
     val colors: List<Color>,
     val rainbow: Boolean,
+    val hardBands: Boolean = true,
 ) {
     init {
         require(colors.isNotEmpty()) { "palette needs at least one color" }
@@ -24,8 +25,8 @@ internal class AlertPaletteColors(
 
     val isSingle: Boolean get() = colors.size == 1 && !rainbow
 
-    /** 归一化位置（周长 / 相位）取色；单色返回唯一色，多色环形插值。 */
-    fun sample(t: Float): Color = if (isSingle) colors[0] else Color(sampleArgb(argb, t))
+    /** 归一化位置（周长 / 相位）取色；单色返回唯一色，多色按 [hardBands] 插值或分桶。 */
+    fun sample(t: Float): Color = if (isSingle) colors[0] else Color(sampleArgb(argb, t, hardBands))
 
     /** 按序号取色（粒子）；单色返回唯一色。 */
     fun at(index: Int): Color {
@@ -43,11 +44,13 @@ internal fun AlertPaletteSpec.toColors(fallback: Color): AlertPaletteColors {
         return AlertPaletteColors(
             colors = ring.map { Color(it) },
             rainbow = true,
+            hardBands = false,
         )
     }
     val list = colors.map { Color(it) }
     return AlertPaletteColors(
         colors = if (list.isEmpty()) listOf(fallback) else list,
         rainbow = false,
+        hardBands = hardBands,
     )
 }

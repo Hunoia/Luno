@@ -3,6 +3,7 @@ package hunoia.luno.floatball.settings.alert
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertLibraryExport
 import hunoia.luno.config.model.AlertLibraryExportVersion
+import hunoia.luno.config.model.containsPalette
 import java.util.UUID
 
 internal const val AlertLibraryImportMaxPresets = 200
@@ -13,6 +14,8 @@ internal fun AlertLibrary.toExport(now: Long): AlertLibraryExport = AlertLibrary
     exportedAt = now,
     palettes = palettes,
     presets = presets,
+    // 收藏跟库走；最近使用是本机习惯，不导出。
+    favoritePaletteIds = favoritePaletteIds,
 )
 
 /**
@@ -59,5 +62,10 @@ internal fun AlertLibrary.mergeImport(export: AlertLibraryExport): AlertLibrary?
             layers = mappedLayers,
         )
     }
-    return copy(palettes = newPalettes, presets = presets + imported)
+    val merged = copy(palettes = newPalettes, presets = presets + imported)
+    // 收藏 id 跟调色板 id 一起重映射；外部文件里指向不存在调色板的 id 直接丢掉。
+    val mergedFavorites = (
+        favoritePaletteIds + export.favoritePaletteIds.map { paletteIdMap[it] ?: it }
+        ).distinct().filter { merged.containsPalette(it) }
+    return merged.copy(favoritePaletteIds = mergedFavorites)
 }

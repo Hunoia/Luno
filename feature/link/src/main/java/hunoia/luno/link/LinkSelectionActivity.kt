@@ -34,10 +34,10 @@ import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -108,14 +108,16 @@ private fun LinkSheetChrome(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    LunoSheet(onDismissRequest = onDismissRequest) {
+    LunoSheet(
+        onDismissRequest = onDismissRequest,
+        title = title,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = PageGutter),
         ) {
-            SheetHeader(title = title)
             content()
         }
     }

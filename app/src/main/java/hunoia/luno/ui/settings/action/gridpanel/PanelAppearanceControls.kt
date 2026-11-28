@@ -24,7 +24,7 @@ import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
-import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlin.math.roundToInt
 
 /** 面板外观滑杆：卡透明度、背景模糊、跟随触发点的三个边距。全局与单面板编辑共用。 */
@@ -114,7 +114,7 @@ internal fun PanelAppearanceConfigContent(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(scrollState)
-            .padding(top = PageGutter, bottom = ContentBottom),
+            .padding(top = SheetContentTopPadding, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
         group {

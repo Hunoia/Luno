@@ -101,7 +101,10 @@ import kotlin.math.roundToInt
  * 容器高推出；切换形态后越界会被明确改到该形态的最大合法档（不做静默 clamp）。
  */
 @Composable
-fun AppearanceSettingsScreen(onBack: () -> Unit) {
+fun AppearanceSettingsScreen(
+    onBack: () -> Unit,
+    onInspectPalette: (String) -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val advanced by TuneConfig.advanced
@@ -170,7 +173,11 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
                 MotionTuningPreview(profile = advanced.motion.toProfile())
             }
             block {
-                ThemeSection(ui = ui, onChange = { next -> updateUi { next } })
+                ThemeSection(
+                    ui = ui,
+                    onChange = { next -> updateUi { next } },
+                    onInspectPalette = onInspectPalette,
+                )
             }
             block {
                 LayerColorsSection(ui = ui, onChange = { next -> updateUi { next } })
@@ -225,6 +232,7 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
 private fun ThemeSection(
     ui: UiAppearanceSettings,
     onChange: (UiAppearanceSettings) -> Unit,
+    onInspectPalette: (String) -> Unit,
 ) {
     val library = rememberUiThemeLibrary()
     val theme = ui.theme
@@ -238,6 +246,7 @@ private fun ThemeSection(
                 followLabel = stringResource(R.string.appearance_theme_system),
                 shape = shape,
                 includeRainbow = false,
+                onInspect = onInspectPalette,
                 onSelect = { paletteId ->
                     onChange(
                         ui.copy(
@@ -304,7 +313,15 @@ private fun ThemeSection(
 @Composable
 private fun rememberUiThemeLibrary(): AlertLibrary {
     val customPalettes = UiAppearance.customPalettes
-    return remember(customPalettes) { AlertLibrary(palettes = customPalettes) }
+    val action by TuneConfig.action.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())
+    val library = action.floatBall.notificationCapsule.alertLibrary
+    return remember(customPalettes, library.favoritePaletteIds, library.recentPaletteIds) {
+        AlertLibrary(
+            palettes = customPalettes,
+            favoritePaletteIds = library.favoritePaletteIds,
+            recentPaletteIds = library.recentPaletteIds,
+        )
+    }
 }
 
 /**
@@ -323,8 +340,8 @@ private fun ThemeSeedRow(
     if (colors.isEmpty()) return
     val current = theme.seedIndex.coerceIn(0, colors.lastIndex)
     LunoGroupItem(shape = shape) {
-        // 标题与色点上下排：6 色 × 36dp 命中区 + 标题并排在大字体下会横向溢出，
-        // 竖排后色点恒有整行宽度（与滑杆行的「标题 + 控件」同一口径）。
+        // 标题与色点上下排：10 色 × 36dp 命中区 + 标题并排会横向溢出，
+        // 竖排后色点按 5 列换行（与滑杆行的「标题 + 控件」同一口径）。
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -338,16 +355,16 @@ private fun ThemeSeedRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(PaletteDotSpacing),
-            ) {
-                colors.forEachIndexed { index, argb ->
-                    SeedDot(
-                        argb = argb,
-                        label = stringResource(R.string.appearance_theme_seed_color, index + 1),
-                        selected = index == current,
-                        onClick = { onSeedChange(index) },
-                    )
+            colors.withIndex().chunked(5).forEach { rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(PaletteDotSpacing)) {
+                    rowItems.forEach { (index, argb) ->
+                        SeedDot(
+                            argb = argb,
+                            label = stringResource(R.string.appearance_theme_seed_color, index + 1),
+                            selected = index == current,
+                            onClick = { onSeedChange(index) },
+                        )
+                    }
                 }
             }
         }
@@ -364,7 +381,7 @@ private fun SeedDot(
 ) {
     val color = Color(argb)
     // 色点是固定尺寸图形（不随字体缩放）：36dp 命中区低于默认 48dp，按 §1 第 6 条判据
-    // 下调（外部几何压死——一行最多 6 色、相邻命中区不重叠、色块边界可辨）。
+    // 下调（外部几何压死——5 列换行、相邻命中区不重叠、色块边界可辨）。
     Box(
         modifier = Modifier
             .size(PaletteDotTouchSize)

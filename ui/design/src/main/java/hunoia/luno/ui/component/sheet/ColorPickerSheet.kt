@@ -1,22 +1,12 @@
 package hunoia.luno.ui.component.sheet
 
-import android.annotation.SuppressLint
-import android.app.WallpaperManager
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
 import android.os.Environment
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,13 +25,13 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -68,12 +58,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.palette.graphics.Palette
+import hunoia.luno.bridge.system.PaletteExtractor
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.UiAppearancePresets
@@ -89,17 +77,16 @@ import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.displayNameRes
-import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.resolveColor
 import hunoia.luno.ui.theme.shiftTone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
-import kotlin.math.min
 import kotlin.math.roundToInt
 import android.graphics.Color as AndroidColor
 
@@ -132,7 +119,7 @@ fun ColorPickerBottomSheet(
         mutableStateOf((initialSelection as? ColorSelection.Theme)?.key)
     }
     var toneOffset by remember(initialToneOffset) { mutableIntStateOf(initialToneOffset) }
-    // 标准色板 / 提取色板里点选的色（ARGB）；切回自定义 tab 时清除，让圆盘/滑块重新主导。
+    // 标准色板 / 提取色板里点选的色（ARGB）；点主题色或动圆盘/滑块时清除，让对应控件重新主导。
     var swatchArgb by remember(initialSelection) { mutableStateOf<Int?>(null) }
     var alpha by remember(initialSelection) { mutableFloatStateOf(startColor.alpha) }
     var hue by remember(initialSelection) { mutableFloatStateOf(0f) }
@@ -152,12 +139,47 @@ fun ColorPickerBottomSheet(
     val resolvedColor by remember(hsvColor, alpha) { derivedStateOf { hsvColor.copy(alpha = alpha) } }
     val previewBase = when (selectedTab) {
         1 -> selectedThemeKey?.resolveColor(scheme) ?: resolvedColor
-        2, 3 -> swatchArgb?.let { Color(it) } ?: resolvedColor
-        else -> resolvedColor
+        else -> swatchArgb?.let { Color(it) } ?: resolvedColor
     }
     // 明度偏移只改预览与输出，不改底下的 HSV 状态：切 tab / 再开选择器不串味。
     val previewColor = previewBase.shiftTone(if (onToneOffsetSelected != null) toneOffset else 0)
     val previewHex = remember(previewColor) { formatHex(previewColor) }
+    // 确认可用性：主题档要选了角色、自定义档恒可选（色轮 / 标准色 / 提取色都在此档）。
+    val confirmEnabled = when (selectedTab) {
+        1 -> selectedThemeKey != null
+        else -> true
+    }
+
+    // 色板点选后把 HSV / alpha 一并对齐：否则同屏的色轮 / 滑杆仍停在旧值，
+    // 随手调一下明度或透明度就会跳回上一个自定义色。
+    fun selectSwatch(argb: Int) {
+        val hsv = FloatArray(3)
+        AndroidColor.colorToHSV(argb, hsv)
+        hue = hsv[0]
+        saturation = hsv[1]
+        value = hsv[2]
+        alpha = AndroidColor.alpha(argb) / 255f
+        swatchArgb = argb
+        selectedTab = 0
+    }
+
+    fun confirm() {
+        val selection = when (selectedTab) {
+            1 -> {
+                val key = selectedThemeKey ?: return
+                ColorSelection.Theme(key)
+            }
+
+            else -> {
+                val argb = swatchArgb
+                if (argb != null) ColorSelection.Custom(Color(argb)) else ColorSelection.Custom(resolvedColor)
+            }
+        }
+        RecentColors.push(selection.toArgb(scheme))
+        onColorSelected(selection)
+        onToneOffsetSelected?.invoke(toneOffset)
+        onDismissRequest()
+    }
 
     var hexField by remember(initialSelection) { mutableStateOf(formatHex(startColor)) }
     var hexFocused by remember { mutableStateOf(false) }
@@ -170,6 +192,7 @@ fun ColorPickerBottomSheet(
     fun applyHex(digits: String) {
         if (digits.length != 6 && digits.length != 8) return
         val argb = runCatching { AndroidColor.parseColor("#$digits") }.getOrNull() ?: return
+        swatchArgb = null
         val hsv = FloatArray(3)
         AndroidColor.colorToHSV(argb, hsv)
         hue = hsv[0]
@@ -208,10 +231,33 @@ fun ColorPickerBottomSheet(
 
     LunoSheet(
         onDismissRequest = onDismissRequest,
-        // 颜色盘要 90% 高才放得下色轮 + 底部操作条；打开即 large，可下拉到 medium。
-        initialDetent = SheetDetent.Large,
-        // 颜色盘底部是通栏操作条（自带内容内边距），整层不再叠 gutter。
-        horizontalPadding = 0.dp,
+        // 动作区在顶部（FlClash sheet 同款）：复制 / 确认进悬浮顶栏胶囊，
+        // 关闭走遮罩、返回键与下拉。
+        title = stringResource(R.string.color_picker_title),
+        actions = {
+            if (onCopyColor != null) {
+                PressIconButton(
+                    onClick = {
+                        onCopyColor.invoke(previewHex)
+                        showToast(copiedHint)
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ContentCopy,
+                        contentDescription = stringResource(R.string.color_picker_copy),
+                    )
+                }
+            }
+            PressIconButton(
+                enabled = confirmEnabled,
+                onClick = ::confirm,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(R.string.confirm),
+                )
+            }
+        },
     ) {
         Column(
             modifier = Modifier
@@ -223,8 +269,11 @@ fun ColorPickerBottomSheet(
                     .weight(1f, fill = false)
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = PageGutter)
-                    .padding(top = PageGutter, bottom = ListItemVerticalPadding),
+                    // 内建顶栏是 overlay：首项要主动让开手柄 + 工具行，上滑后再从顶栏后穿过。
+                    .padding(
+                        top = SheetContentTopPadding,
+                        bottom = ListItemVerticalPadding,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(ListSpacing),
             ) {
                 Row(
@@ -271,20 +320,6 @@ fun ColorPickerBottomSheet(
                             }
                         },
                     )
-                    if (onCopyColor != null) {
-                        PressIconButton(
-                            onClick = {
-                                onCopyColor.invoke(previewHex)
-                                showToast(copiedHint)
-                            },
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ContentCopy,
-                                contentDescription = stringResource(R.string.color_picker_copy),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
                 }
 
                 // 最近使用色（进程内 MRU，跨页共享）：点选即作为待定自定义色。
@@ -302,10 +337,7 @@ fun ColorPickerBottomSheet(
                                     .background(Color(argb))
                                     .border(CanvasStrokeWidth, scheme.outlineVariant, CircleShape)
                                     .pressClickable(
-                                        onClick = {
-                                            swatchArgb = argb
-                                            selectedTab = 0
-                                        },
+                                        onClick = { selectSwatch(argb) },
                                         role = Role.Button,
                                     ),
                             ) {}
@@ -313,45 +345,90 @@ fun ColorPickerBottomSheet(
                     }
                 }
 
-                AnimatedContent(
+                // 两档 chip（4 档合并）：主题色一档；自定义一档 = 色轮 + 标准色板同屏，
+                // 提取（图片/壁纸）是自定义档内的入口行。chip 不再横滚。
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                ) {
+                    listOf(
+                        stringResource(R.string.color_picker_custom_tab) to 0,
+                        stringResource(R.string.color_picker_theme_tab) to 1,
+                    ).forEach { (label, index) ->
+                        val selected = selectedTab == index
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = MinInteractiveSize)
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .pressClickable(onClick = { selectedTab = index }, role = Role.Button)
+                                .padding(horizontal = PageGutter),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = label,
+                                maxLines = 1,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+                    }
+                }
+
+                Crossfade(
                     targetState = selectedTab,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "colorPickerTab",
                 ) { tab ->
                     when (tab) {
-                        0 -> CustomColorContent(
-                            hue = hue,
-                            saturation = saturation,
-                            value = value,
-                            alpha = alpha,
-                            onHueSaturationChanged = { newHue, newSaturation ->
-                                hue = newHue
-                                saturation = newSaturation
-                                swatchArgb = null
-                            },
-                            onValueChanged = {
-                                value = it
-                                swatchArgb = null
-                            },
-                            onAlphaChanged = { alpha = it },
-                        )
+                        1 -> Column(
+                            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                        ) {
+                            ThemeColorPalette(
+                                selectedKey = selectedThemeKey,
+                                onSelect = {
+                                    selectedThemeKey = it
+                                    swatchArgb = null
+                                },
+                            )
+                        }
 
-                        1 -> ThemeColorPalette(
-                            selectedKey = selectedThemeKey,
-                            onSelect = {
-                                selectedThemeKey = it
-                                swatchArgb = null
-                            },
-                        )
-
-                        2 -> StandardColorPalette(
-                            selectedArgb = swatchArgb,
-                            onSelect = { swatchArgb = it },
-                        )
-
-                        else -> ExtractColorContent(
-                            onSelect = { swatchArgb = it },
-                        )
+                        else -> Column(
+                            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                        ) {
+                            StandardColorPalette(
+                                selectedArgb = swatchArgb,
+                                onSelect = ::selectSwatch,
+                            )
+                            CustomColorContent(
+                                hue = hue,
+                                saturation = saturation,
+                                value = value,
+                                alpha = alpha,
+                                onHueSaturationChanged = { newHue, newSaturation ->
+                                    hue = newHue
+                                    saturation = newSaturation
+                                    swatchArgb = null
+                                },
+                                onValueChanged = {
+                                    value = it
+                                    swatchArgb = null
+                                },
+                                onAlphaChanged = {
+                                    alpha = it
+                                    swatchArgb = null
+                                },
+                            )
+                            ExtractColorEntry(onSelect = ::selectSwatch)
+                        }
                     }
                 }
 
@@ -369,96 +446,6 @@ fun ColorPickerBottomSheet(
                         ),
                         label = stringResource(id = R.string.color_picker_tone),
                         valueText = if (toneOffset > 0) "+$toneOffset" else toneOffset.toString(),
-                    )
-                }
-            }
-
-            // 操作条贴卡片底：卡片本身已经停在导航栏 / 键盘上沿，这里不再自己叠 inset。
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .animateContentSize(),
-                color = raisedSurfaceColor(),
-            ) {
-                val confirmEnabled = when (selectedTab) {
-                    1 -> selectedThemeKey != null
-                    2, 3 -> swatchArgb != null
-                    else -> true
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                ) {
-                    // tab 区 weight(1f) + 横向滚动：4 个 tab 在窄屏（320dp）放不下，
-                    // 也不能把右侧「确定」挤出屏幕（tab 是辅助导航，按钮必须完整可见）。
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = MinInteractiveSize)
-                            .horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                    ) {
-                        val tabs = listOf(
-                            stringResource(id = R.string.custom) to 0,
-                            stringResource(id = R.string.color_picker_theme_tab) to 1,
-                            stringResource(id = R.string.color_picker_standard_tab) to 2,
-                            stringResource(id = R.string.color_picker_extract_tab) to 3,
-                        )
-                        tabs.forEach { (label, index) ->
-                            val selected = selectedTab == index
-                            Box(
-                                modifier = Modifier
-                                    .heightIn(min = MinInteractiveSize)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (selected) {
-                                            MaterialTheme.colorScheme.primaryContainer
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                    )
-                                    .pressClickable(onClick = { selectedTab = index }, role = Role.Button)
-                                    .padding(horizontal = PageGutter),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = label,
-                                    maxLines = 1,
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.onPrimaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    SheetSingleActionButton(
-                        text = stringResource(id = R.string.confirm),
-                        enabled = confirmEnabled,
-                        onClick = {
-                            val selection = when (selectedTab) {
-                                1 -> {
-                                    val key = selectedThemeKey ?: return@SheetSingleActionButton
-                                    ColorSelection.Theme(key)
-                                }
-
-                                2, 3 -> {
-                                    val argb = swatchArgb ?: return@SheetSingleActionButton
-                                    ColorSelection.Custom(Color(argb))
-                                }
-
-                                else -> ColorSelection.Custom(resolvedColor)
-                            }
-                            RecentColors.push(selection.toArgb(scheme))
-                            onColorSelected(selection)
-                            onToneOffsetSelected?.invoke(toneOffset)
-                            onDismissRequest()
-                        },
                     )
                 }
             }
@@ -624,10 +611,8 @@ private fun StandardColorPalette(
 
 // ---------------------------------------------------------------- 提取
 
-private const val TAG = "ColorPicker"
-
 @Composable
-private fun ExtractColorContent(
+private fun ExtractColorEntry(
     onSelect: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -656,9 +641,7 @@ private fun ExtractColorContent(
             busy = true
             scope.launch {
                 val result = withContext(Dispatchers.IO) {
-                    runCatching { extractFromImage(context, uri) }
-                        .onFailure { Log.w(TAG, "image extract failed", it) }
-                        .getOrNull()
+                    PaletteExtractor.extractFromUri(context, uri)
                 }
                 busy = false
                 if (result.isNullOrEmpty()) showToast(extractingFailed) else swatches = result
@@ -670,6 +653,11 @@ private fun ExtractColorContent(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
+        Text(
+            text = stringResource(R.string.color_picker_extract_entry),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
@@ -689,9 +677,7 @@ private fun ExtractColorContent(
                     busy = true
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
-                            runCatching { extractFromWallpaper(context) }
-                                .onFailure { Log.w(TAG, "wallpaper extract failed", it) }
-                                .getOrNull()
+                            PaletteExtractor.extractFromWallpaper(context)
                         }
                         busy = false
                         if (result.isNullOrEmpty()) showToast(extractingFailed) else swatches = result
@@ -716,7 +702,7 @@ private fun ExtractColorContent(
             )
         }
         if (swatches.isNotEmpty()) {
-            val shown = swatches.take(6)
+            val shown = swatches.take(10)
             ColorSwatchGrid(count = shown.size) { index, cardModifier ->
                 val argb = shown[index]
                 ColorSwatchCard(
@@ -730,61 +716,4 @@ private fun ExtractColorContent(
             }
         }
     }
-}
-
-/** 相册图片 → 主色（解码时降采样 + 强制软件位图，IO 线程）。 */
-private fun extractFromImage(context: android.content.Context, uri: android.net.Uri): List<Int> {
-    // ImageDecoder 默认分配 HARDWARE 位图（API 28+），HARDWARE 调 getPixels 直接抛
-    // IllegalStateException（Palette 量化第一步就是 getPixels）；显式 SOFTWARE。
-    // setTargetSampleSize 解码期降采样，控制大图内存。
-    val source = ImageDecoder.createSource(context.contentResolver, uri)
-    val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-        val maxDim = if (info.size.width > info.size.height) info.size.width else info.size.height
-        val sample = (maxDim + 255) / 256
-        decoder.setTargetSampleSize(sample.coerceAtLeast(1))
-        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE)
-    }
-    return extractPaletteColors(bitmap)
-}
-
-/**
- * 壁纸 → 主色。调用方已按「所有文件访问」授权 gate（Android 14 起未授权直接抛
- * SecurityException），这里 drawable 转位图后走统一量化。IO 线程。
- */
-@SuppressLint("MissingPermission")
-private fun extractFromWallpaper(context: android.content.Context): List<Int> {
-    val drawable = WallpaperManager.getInstance(context).drawable ?: return emptyList()
-    val bitmap = createBitmap(
-        drawable.intrinsicWidth.coerceAtLeast(1),
-        drawable.intrinsicHeight.coerceAtLeast(1),
-        Bitmap.Config.ARGB_8888,
-    )
-    val canvas = android.graphics.Canvas(bitmap)
-    drawable.setBounds(0, 0, bitmap.width, bitmap.height)
-    drawable.draw(canvas)
-    return extractPaletteColors(bitmap)
-}
-
-/** Palette 量化出最多 6 个主色（ARGB）；bitmap 长边降采样到 256，控制量化开销。 */
-private fun extractPaletteColors(bitmap: Bitmap): List<Int> {
-    val w = bitmap.width
-    val h = bitmap.height
-    val scale = min(256f / w, 256f / h).coerceAtMost(1f)
-    val small = if (scale < 1f) {
-        bitmap.scale(
-            (w * scale).toInt().coerceAtLeast(1),
-            (h * scale).toInt().coerceAtLeast(1),
-            filter = true,
-        )
-    } else {
-        bitmap
-    }
-    return runCatching {
-        val palette = Palette.from(small).maximumColorCount(16).generate()
-        // 默认过滤器会滤掉纯黑 / 纯白 / 近红 I 线：极端图（纯色墙纸等）可能一条不剩，
-        // 兜底主色（按 population 最大），不让提取整趟白跑。
-        palette.swatches.ifEmpty {
-            palette.dominantSwatch?.let { listOf(it) } ?: emptyList()
-        }.map { it.rgb }.take(6)
-    }.getOrElse { emptyList() }
 }

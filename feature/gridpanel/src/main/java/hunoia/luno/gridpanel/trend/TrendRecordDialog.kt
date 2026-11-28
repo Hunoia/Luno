@@ -1,10 +1,7 @@
 package hunoia.luno.gridpanel.trend
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,16 +10,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.gridpanel.R
-import hunoia.luno.ui.component.PressButton
-import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
+import hunoia.luno.ui.component.sheet.AnchoredDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.theme.ListSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -42,9 +36,12 @@ import java.util.Locale
  * [onSave] 回传的 [atMillis] 由本面板在**打开时**捕获，与顶部显示的时间标签同源：
  * 调用方不得自己再取一次 `System.currentTimeMillis()`，否则面板开着慢慢输的几分钟
  * 会让「显示 09:00、落盘 09:07」，图表上的点也偏到真实记录时间之后。
+ *
+ * 形态是 **AnchoredDialog 输入弹窗**（N 槽位数值表单不是 sheet）：居中卡片、
+ * 打开即弹键盘、IME Done 等同保存。
  */
 @Composable
-fun TrendRecordSheet(
+fun TrendRecordDialog(
     metric: TrendMetric,
     onDismiss: () -> Unit,
     onSave: (readings: List<Double>, atMillis: Long) -> Unit,
@@ -62,51 +59,49 @@ fun TrendRecordSheet(
     }
     val readings = parseTrendReadings(texts.value, metric.safeDecimals)
 
-    fun submit() {
-        val values = readings ?: return
-        onSave(values, atMillis)
-        onDismiss()
-    }
-
-    LaunchedEffect(Unit) {
-        runCatching { focusRequesters.first().requestFocus() }
-    }
-
-    LunoSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(ListSpacing),
-        ) {
-            SheetHeader(title = stringResource(R.string.trend_record_title, metric.name))
-            Text(
-                text = stringResource(R.string.trend_record_now, timeLabel),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            TrendReadingsForm(
-                metric = metric,
-                texts = texts.value,
-                onTextChange = { index, newValue ->
-                    texts.value = texts.value.toMutableList().also { it[index] = newValue }
-                },
-                focusRequesters = focusRequesters,
-                onDone = ::submit,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.weight(1f))
-                PressTextButton(onClick = onDismiss) {
-                    Text(stringResource(hunoia.luno.design.R.string.cancel))
-                }
-                PressButton(onClick = ::submit, enabled = readings != null) {
-                    Text(stringResource(R.string.trend_record_save))
-                }
-            }
+    AnchoredDialog(
+        onDismiss = onDismiss,
+        imeAutoShow = true,
+    ) { dismiss ->
+        fun submitAndClose() {
+            if (readings == null) return
+            onSave(readings, atMillis)
+            dismiss()
         }
+
+        LaunchedEffect(Unit) {
+            runCatching { focusRequesters.first().requestFocus() }
+        }
+
+        Text(
+            text = stringResource(R.string.trend_record_title, metric.name),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.trend_record_now, timeLabel),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TrendReadingsForm(
+            metric = metric,
+            texts = texts.value,
+            onTextChange = { index, newValue ->
+                texts.value = texts.value.toMutableList().also { it[index] = newValue }
+            },
+            focusRequesters = focusRequesters,
+            onDone = ::submitAndClose,
+            // 键盘弹起后可用高度只剩半屏：槽位多时表单自己滚，动作区始终留在卡片内。
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        )
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = ::submitAndClose,
+            confirmLabel = stringResource(R.string.trend_record_save),
+            confirmEnabled = readings != null,
+        )
     }
 }
 

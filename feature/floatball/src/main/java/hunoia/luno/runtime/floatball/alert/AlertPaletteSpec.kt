@@ -15,30 +15,45 @@ import kotlin.math.roundToInt
 data class AlertPaletteSpec(
     val colors: List<Int> = emptyList(),
     val rainbow: Boolean = false,
+    /** 多色取色口径：true = 硬分段（默认）；false = 相邻插值。彩虹恒插值。 */
+    val hardBands: Boolean = true,
 ) {
     val isRainbow: Boolean get() = rainbow
     val isSingle: Boolean get() = !rainbow && colors.size == 1
 }
 
 internal fun AlertPalette.toSpec(): AlertPaletteSpec = if (rainbow) {
-    AlertPaletteSpec(colors = rainbowRing(), rainbow = true)
+    // 彩虹是参数化色相环，硬分段对它没有语义；始终插值。
+    AlertPaletteSpec(colors = rainbowRing(), rainbow = true, hardBands = false)
 } else {
-    AlertPaletteSpec(colors = colors.take(AlertLimits.MaxPaletteColors), rainbow = false)
+    AlertPaletteSpec(
+        colors = colors.take(AlertLimits.MaxPaletteColors),
+        rainbow = false,
+        hardBands = hardBands,
+    )
 }
 
 /**
- * 多色**环形**取色（纯 JVM，可单测）：把 [t] 归一化到 0..1 后定位相邻两色并线性插值，
- * 末色与首色相接。
+ * 多色**环形**取色（纯 JVM，可单测）：把 [t] 归一化到 0..1 后按 [hardBands] 分桶或
+ * 定位相邻两色并线性插值，末色与首色相接。
  *
- * 「环形插值」而非「分桶」是取色口径本身：5 色分桶在屏缘上就是 5 段硬色带，与
- * ui-guidelines §2.4 的「沿边缘渐变」不符。单色恒返回唯一色；空表返回 0（透明），
- * 调用方（[AlertPaletteSpec.toColors]）已先把空表回退成单色。
+ * 默认硬分段（与 AGSL 的 paletteNth 同口径），调用方显式关闭时走环形插值。
+ * 单色恒返回唯一色；空表返回 0（透明），调用方（[AlertPaletteSpec.toColors]）
+ * 已先把空表回退成单色。
  */
-internal fun sampleArgb(colors: IntArray, t: Float): Int {
+internal fun sampleArgb(
+    colors: IntArray,
+    t: Float,
+    hardBands: Boolean = true,
+): Int {
     if (colors.isEmpty()) return 0
     if (colors.size == 1) return colors[0]
     val n = colors.size
     val norm = ((t % 1f) + 1f) % 1f
+    if (hardBands) {
+        // 与 AGSL 的 paletteNth(floor(s * paletteCount)) 同口径：一段一个纯色。
+        return colors[(norm * n).toInt().coerceIn(0, n - 1)]
+    }
     val x = norm * n
     val index = x.toInt().coerceIn(0, n - 1)
     return lerpArgb(colors[index], colors[(index + 1) % n], x - index)

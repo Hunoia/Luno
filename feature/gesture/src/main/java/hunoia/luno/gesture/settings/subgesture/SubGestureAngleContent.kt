@@ -20,12 +20,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,14 +57,19 @@ import hunoia.luno.config.model.sectorCenterDegrees
 import hunoia.luno.config.model.sectorWidthDegrees
 import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.DirectionLabels
+import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.directionLabel
-import hunoia.luno.ui.component.sheet.SheetActionButtons
+import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CanvasHitRadius
+import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CanvasThumbRadius
-import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ExtraLargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.NoSpacing
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.PI
 import kotlin.math.cos
@@ -76,12 +83,23 @@ fun SubGestureAngleContent(
     onConfirm: (SubGestureAngle) -> Unit,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    DirectionAngleContent(
-        boundaries = angle.boundaries,
+    val state = rememberDirectionAngleEditorState(angle.boundaries)
+    LunoSheet(
         onDismissRequest = onDismissRequest,
-        onConfirm = { onConfirm(SubGestureAngle(boundaries = it)) },
-        color = color,
-    )
+        title = stringResource(R.string.sub_gesture_angles),
+        actions = {
+            PressIconButton(
+                onClick = { onConfirm(SubGestureAngle(boundaries = state.boundaries)) },
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
+                )
+            }
+        },
+    ) {
+        DirectionAngleContent(state = state, color = color)
+    }
 }
 
 @Composable
@@ -91,12 +109,23 @@ fun GestureButtonAngleContent(
     onConfirm: (GestureButtonAngle) -> Unit,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
-    DirectionAngleContent(
-        boundaries = angle.boundaries,
+    val state = rememberDirectionAngleEditorState(angle.boundaries)
+    LunoSheet(
         onDismissRequest = onDismissRequest,
-        onConfirm = { onConfirm(GestureButtonAngle(boundaries = it)) },
-        color = color,
-    )
+        title = stringResource(R.string.gesture_angles),
+        actions = {
+            PressIconButton(
+                onClick = { onConfirm(GestureButtonAngle(boundaries = state.boundaries)) },
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
+                )
+            }
+        },
+    ) {
+        DirectionAngleContent(state = state, color = color)
+    }
 }
 
 /**
@@ -105,46 +134,63 @@ fun GestureButtonAngleContent(
  * 方向数变化时保留槽 0 起点并等分圆周；确认后由调用方按「数量是否变化」决定清空动作组。
  * 扇区宽度仍可单独拖动（允许拖成 0° 关闭该方向）。
  */
-@Composable
-private fun DirectionAngleContent(
-    boundaries: List<Float>,
-    onDismissRequest: () -> Unit,
-    onConfirm: (List<Float>) -> Unit,
-    color: Color = MaterialTheme.colorScheme.primary,
-) {
-    var draftBoundaries by remember(boundaries) { mutableStateOf(boundaries) }
-    var dragHint by remember { mutableStateOf<DialDragHint?>(null) }
+@Stable
+internal class DirectionAngleEditorState(initialBoundaries: List<Float>) {
+    var boundaries by mutableStateOf(initialBoundaries)
+        private set
 
-    fun changeCount(count: Int) {
-        if (count == draftBoundaries.size) return
-        draftBoundaries = evenBoundaries(count, draftBoundaries.first())
+    fun setCount(count: Int) {
+        if (count == boundaries.size) return
+        boundaries = evenBoundaries(count, boundaries.first())
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = ListItemVerticalPadding),
+    fun reset() {
+        boundaries = DirectionLayoutDefaults.defaultBoundaries(boundaries.size)
+    }
+
+    fun update(next: List<Float>) {
+        boundaries = next
+    }
+}
+
+@Composable
+internal fun rememberDirectionAngleEditorState(
+    initialBoundaries: List<Float>,
+): DirectionAngleEditorState = remember(initialBoundaries) {
+    DirectionAngleEditorState(initialBoundaries)
+}
+
+@Composable
+private fun DirectionAngleContent(
+    state: DirectionAngleEditorState,
+    color: Color = MaterialTheme.colorScheme.primary,
+) {
+    var dragHint by remember { mutableStateOf<DialDragHint?>(null) }
+
+    LunoColumn(
+        contentPadding = NoSpacing,
+        topPadding = SheetContentTopPadding,
+        bottomPadding = PageGutter,
+        verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            PressIconButton(onClick = {
-                draftBoundaries = DirectionLayoutDefaults.defaultBoundaries(draftBoundaries.size)
-            }) {
+            PressIconButton(onClick = state::reset) {
                 Icon(
                     Icons.Default.Restore,
                     contentDescription = stringResource(id = hunoia.luno.design.R.string.reset),
                 )
             }
             DirectionCountStepper(
-                count = draftBoundaries.size,
-                onCountChange = ::changeCount,
+                count = state.boundaries.size,
+                onCountChange = state::setCount,
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(ListItemVerticalPadding))
 
         Box(
             modifier = Modifier
@@ -155,33 +201,27 @@ private fun DirectionAngleContent(
                     shape = ExtraLargeShape,
                 )
                 .border(
-                    width = 1.dp,
+                    width = CanvasStrokeWidth,
                     color = MaterialTheme.colorScheme.outlineVariant,
                     shape = ExtraLargeShape,
                 )
-                .padding(16.dp),
+                .padding(PageGutter),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 SubGestureAngleDial(
                     modifier = Modifier.fillMaxSize(),
-                    boundaries = draftBoundaries,
-                    onBoundariesChange = { draftBoundaries = it },
+                    boundaries = state.boundaries,
+                    onBoundariesChange = state::update,
                     onDragHint = { dragHint = it },
                     color = color,
                 )
                 SectorLabels(
-                    boundaries = draftBoundaries,
+                    boundaries = state.boundaries,
                     color = color,
                 )
                 dragHint?.let { DialDragHintChip(it) }
             }
         }
-
-        SheetActionButtons(
-            onDismiss = onDismissRequest,
-            onConfirm = { onConfirm(draftBoundaries) },
-            modifier = Modifier.padding(top = ContentBottom),
-        )
     }
 }
 

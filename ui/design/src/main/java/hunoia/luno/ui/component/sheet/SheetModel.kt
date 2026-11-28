@@ -412,7 +412,8 @@ internal class SheetModel(
  * 手势归属锁存（FlClash `_SheetContentDrag.startedAtEdge` / `_sheetHeld` 的 Compose 版）。
  *
  * nested scroll 没有「手势开始」信号，所以用两个可观测的事实锁存：
- * - **上拉**：`onPreScroll` 阶段 sheet 先抢（内容在顶时先展开到 large），余量自动交给内容。
+ * - **上拉**：`onPreScroll` 阶段 sheet 先抢——medium 段整段手势归 sheet（含越过 large
+ *   的橡皮筋），下一次从 large 起手才归内容。
  * - **下拉**：内容先滚。本次手势**第一条**下拉事件里内容没吃掉位移 = 内容本来就在顶，
  *   这一整段手势归 sheet；否则整段都不动 sheet（复刻「拖到顶也不收起」）。
  *
@@ -443,7 +444,7 @@ internal class SheetGestureLatch {
 
 /**
  * nested scroll 三向接线（ui-guidelines §4.4）：
- * - 上拉 → `onPreScroll`：sheet 优先；sheet 满了余量自动落到内容。
+ * - 上拉 → `onPreScroll`：medium 段 sheet 优先；large 段归内容。
  * - 下拉 → `onPostScroll`：内容优先；首次事件定归属（[SheetGestureLatch]）。
  * - 松手 → `onPostFling`：按投影收口。
  */
@@ -454,8 +455,8 @@ internal class SheetNestedScroll(
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput || available.y == 0f) return Offset.Zero
         if (available.y < 0f) {
-            // 上拉（手指向上）：内容已经归自己就不抢；已经在 large 也不抢。
-            if (latch.contentOwns) return Offset.Zero
+            // 上拉（手指向上）：medium 段手势**一律归 sheet**——内容在 medium 里本就
+            // 不该滚（视口被卡高夹住），先滚再展开的协调层已删；到 large 后归内容。
             if (model.detent == SheetDetent.Large) {
                 latch.claimContent()
                 return Offset.Zero
@@ -483,6 +484,18 @@ internal class SheetNestedScroll(
         return Offset(0f, -model.dragBy(-available.y))
     }
 
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        // 轻滑直展：手势归 sheet 且上滑甩速过阈值 → 不投影、不比距离，直接展开到 large。
+        // `onPostFling` 只拿内容甩完的余速，轻滑时衰减到翻不过中点，弹回 medium。
+        if (latch.sheetHeld && model.detent == SheetDetent.Medium &&
+            -available.y > SheetFlickExpandVelocity
+        ) {
+            model.settleToDetent(SheetDetent.Large)
+            return available
+        }
+        return Velocity.Zero
+    }
+
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
         model.dragEnd(-available.y)
         return Velocity.Zero
@@ -494,6 +507,13 @@ private const val NANOS_PER_SECOND = 1_000_000_000.0
 /** 停靠收口：位移 0.5px / 速度 10px·s⁻¹ 以内算落定（FlClash `_settleTolerance`）。 */
 private const val SettleDistanceTolerance = 0.5f
 private const val SettleVelocityTolerance = 10f
+
+/**
+ * 轻滑直展阈值：手势归 sheet 时上滑速度超过它直接展开到 large，不看位移、不投影。
+ * nested scroll 的 `onPostFling` 拿到的是内容甩完后的余速、卡片 `draggable` 又被投影
+ * 系数打折——轻划一下两个路径都翻不过 medium↔large 中点，表现是「展开一点又弹回」。
+ */
+internal const val SheetFlickExpandVelocity = 600f
 
 /** 进出场：更紧，必须精确落在 0 / 1 上，否则退场最后一帧会闪。 */
 private const val PresentationDistanceTolerance = 0.001f

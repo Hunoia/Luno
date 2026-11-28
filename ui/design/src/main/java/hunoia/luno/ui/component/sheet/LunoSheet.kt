@@ -10,19 +10,24 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -32,7 +37,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -46,20 +53,25 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import hunoia.luno.ui.component.TopBarActionGroup
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetFloatInset
 import hunoia.luno.ui.theme.SheetRubberBandExtent
+import hunoia.luno.ui.theme.SheetTopBarHeight
 import hunoia.luno.ui.theme.SheetTopMargin
 import hunoia.luno.ui.theme.SheetWheelTurnGapMillis
 import hunoia.luno.ui.theme.UiAppearance
+import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
@@ -93,8 +105,7 @@ private val SheetDialogProperties = DialogProperties(
  * 上下小幅度抖」+ 输入指示器闪烁。所以：
  * - 停靠点只按 `navigationBars` 算（`place()` 也不含 IME）；
  * - 键盘**抬升**只写在 `graphicsLayer.translationY` 里（读快照状态只让图层失效，不重测、
- *   不重排），把卡片抬到键盘上沿——否则输入框底部的操作条（趋势录入的「保存」、取色器的
- *   「确定」）会落在键盘下面，直接点不到；
+ *   不重排），把卡片抬到键盘上沿——否则输入框周边的内容会落在键盘下面，直接点不到；
  * - 键盘**是否在场**再通过「浮起解除」的 0/1 目标参与绘制（`Animatable` 弹簧，不直通 inset）。
  *
  * 为什么套一层 `Dialog`：焦点陷阱 / TalkBack / 返回键 / IME inset 由窗口提供，卡片几何
@@ -112,9 +123,21 @@ fun LunoSheet(
     initialDetent: SheetDetent = SheetDetent.Medium,
     horizontalPadding: Dp = PageGutter,
     /**
-     * 无障碍窗格标题（TalkBack 进入弹层时播报）。默认 null = 不设：**不要给一个通用文案**，
-     * 否则每张弹层都播同一句「底部弹层」，挡掉内容里的真标题。内容有 `SheetHeader` 时由
-     * 调用方把同一份标题传进来。
+     * 内建**固定悬浮顶栏**（FlClash `FloatingHeaderBody` 同款）：标题 + 动作胶囊组钉在
+     * 卡片顶（Stack overlay），内容全高滚动。sheet 一定画顶栏，内容里不再拼标题行。
+     * 调用方要把 `SheetContentTopPadding` 计入滚动内容的 `top` padding，
+     * 首项才会落在顶栏下方；上滑后内容从顶栏后方穿过，顶栏自带渐变底避免压字。
+     */
+    title: String,
+    /**
+     * [title] 的动作胶囊组内容（icon-only：确认 ✓ / 复制 / 重置等）。
+     *
+     * 不提供关闭按钮：关闭统一走遮罩点击、返回键与下拉。
+     */
+    actions: (@Composable RowScope.() -> Unit)? = null,
+    /**
+     * 无障碍窗格标题（TalkBack 进入弹层时播报）。默认取 [title]；只有标题不是最佳播报
+     * 文案时才显式覆盖。**不要给一个通用文案**，否则每张弹层都播同一句「底部弹层」。
      */
     paneTitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -201,8 +224,11 @@ fun LunoSheet(
                 model = model,
                 showDragHandle = showDragHandle,
                 horizontalPadding = horizontalPadding,
-                paneTitle = paneTitle,
+                // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
+                paneTitle = paneTitle ?: title,
                 unfloat = { unfloat.value },
+                title = title,
+                actions = actions,
                 content = content,
             )
         }
@@ -240,6 +266,8 @@ private fun BoxScope.SheetSurface(
     horizontalPadding: Dp,
     paneTitle: String?,
     unfloat: () -> Float,
+    title: String,
+    actions: (@Composable RowScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -341,7 +369,14 @@ private fun BoxScope.SheetSurface(
                         .draggable(
                             state = dragState,
                             orientation = Orientation.Vertical,
-                            onDragStopped = { velocity -> model.dragEnd(-velocity) },
+                            onDragStopped = { velocity ->
+                                // 轻滑直展（同 nested scroll 路径）：手柄/标题区轻划一下也展开。
+                                if (model.detent == SheetDetent.Medium && -velocity > SheetFlickExpandVelocity) {
+                                    model.settleToDetent(SheetDetent.Large)
+                                } else {
+                                    model.dragEnd(-velocity)
+                                }
+                            },
                         ),
                 ) {
                     Column(
@@ -349,13 +384,17 @@ private fun BoxScope.SheetSurface(
                             .fillMaxWidth()
                             .padding(horizontal = horizontalPadding),
                     ) {
-                        if (showDragHandle) {
-                            SheetDragHandle(
-                                onClick = if (model.single) null else model::toggleDetent,
-                            )
-                        }
                         content()
                     }
+                    // 内建固定悬浮顶栏（FlClash `FloatingHeaderBody`）：手柄 + 标题 + 动作
+                    // 胶囊钉在卡片顶；调用方给滚动内容留出 top padding，上滑后内容从顶栏后穿过。
+                    SheetTopBar(
+                        title = title,
+                        actions = actions,
+                        dragHandle = showDragHandle,
+                        onHandleClick = if (model.single) null else model::toggleDetent,
+                        horizontalPadding = horizontalPadding,
+                    )
                     if (model.settling) {
                         // 停靠弹簧未落定：吞掉点击，避免「还在动就点中一行」（Q4）。
                         Box(
@@ -393,6 +432,64 @@ private fun BoxScope.SheetSurface(
 /** 入场浮起门的普通字段：只在绘制阶段读写，不需要快照。 */
 private class RisenFlag {
     var value = false
+}
+
+/**
+ * Sheet 固定悬浮顶栏：手柄 + 标题 + 动作胶囊组（FlClash compact 工具栏同款）。
+ *
+ * 栏本体 48dp（FlClash `sheetToolbarHeight`），标题 `titleMedium` 在胶囊外，动作折进
+ * 一枚 [TopBarActionGroup]（卡片层底——sheet 自身是抬升层，同色胶囊会隐形）。
+ * 背景是 FlClash `FloatingHeader` 同款渐变：上半段实色、下半段渐隐到透明，内容从顶栏后
+ * 穿过时不会与标题叠字。
+ * 手柄常显（短内容也保留「可拖」提示），非短内容时可点按切换停靠点（TalkBack 等效动作）。
+ * 整条顶栏自身不拦垂直拖拽——拖拽由卡片的
+ * `draggable` 接。
+ */
+@Composable
+private fun SheetTopBar(
+    title: String,
+    actions: (@Composable RowScope.() -> Unit)?,
+    dragHandle: Boolean,
+    onHandleClick: (() -> Unit)?,
+    horizontalPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val scrim = raisedSurfaceColor()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(
+                Brush.verticalGradient(
+                    0f to scrim,
+                    0.5f to scrim,
+                    1f to scrim.copy(alpha = 0f),
+                ),
+            ),
+    ) {
+        if (dragHandle) {
+            SheetDragHandle(onClick = onHandleClick)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding)
+                .heightIn(min = SheetTopBarHeight),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+        ) {
+            Text(
+                modifier = Modifier.weight(1f),
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (actions != null) {
+                TopBarActionGroup(color = cardSurfaceColor()) { actions() }
+            }
+        }
+    }
 }
 
 /** 滚轮翻段：500ms 内的连续事件算同一次滚动；只有**真的翻了一段**才记时间。 */

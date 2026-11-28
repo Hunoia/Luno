@@ -1,0 +1,422 @@
+package hunoia.luno.floatball.settings.alert
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import hunoia.luno.config.model.AlertLimits
+import hunoia.luno.config.model.AlertPalette
+import hunoia.luno.config.model.BuiltinAlertPalettes
+import hunoia.luno.config.model.PaletteCategory
+import hunoia.luno.config.model.categoryOf
+import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.removePalette
+import hunoia.luno.config.model.toggleFavoritePalette
+import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.floatball.R
+import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.FilterRowVerticalPadding
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.PaletteColorGap
+import hunoia.luno.ui.theme.PalettePagerDotSelectedSize
+import hunoia.luno.ui.theme.PalettePagerDotSize
+import hunoia.luno.ui.theme.PalettePagerDotTouchSize
+import hunoia.luno.ui.theme.PaletteRainbowStripHeight
+import hunoia.luno.ui.theme.floatingSurfaceColor
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * 调色板查看页（photoo 同款全屏 pager）：第 1 页整套色带，之后每种颜色一页整屏铺色；
+ * 文字按底色亮度自动黑 / 白。顶栏浮层只做返回与标题，动作在底部胶囊。
+ *
+ * 分享导出当前页：整套 → 等高分横带卡，单色 → 整屏单色卡。彩虹只有一页渐变。
+ */
+@Composable
+fun AlertPaletteViewScreen(
+    paletteId: String,
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    onSetTheme: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val editor = rememberAlertEditor()
+    val palette = editor.library.palettes.firstOrNull { it.id == paletteId }
+        ?: BuiltinAlertPalettes.builtin(paletteId)
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var exportPage by remember { mutableStateOf<PaletteCardPage?>(null) }
+
+    LaunchedEffect(paletteId, palette) {
+        if (palette == null) onBack()
+    }
+    if (palette == null) return
+
+    val colors = if (palette.rainbow) {
+        palette.rainbowRing().take(AlertLimits.MaxPaletteColors)
+    } else {
+        palette.colors.take(AlertLimits.MaxPaletteColors).ifEmpty { listOf(0xFF9E9E9E.toInt()) }
+    }
+    val hasAllPage = !palette.rainbow && colors.size > 1
+    val pageCount = if (palette.rainbow) 1 else colors.size + if (hasAllPage) 1 else 0
+    val pagerState = rememberPagerState { pageCount }
+    LaunchedEffect(pageCount) {
+        if (pagerState.currentPage > pageCount - 1) pagerState.scrollToPage(0)
+    }
+    val current = pagerState.currentPage
+    val singleIndex = if (hasAllPage) (current - 1).coerceAtLeast(0) else current
+
+    fun shareCurrent() {
+        exportPage = if (palette.rainbow || (hasAllPage && current == 0)) {
+            PaletteCardPage.All
+        } else {
+            PaletteCardPage.Single(singleIndex.coerceIn(0, colors.lastIndex))
+        }
+    }
+
+    fun toggleFavorite() {
+        scope.launch {
+            persistLibraryNow { it.toggleFavoritePalette(palette.id) }
+            editor.refresh()
+            TuneConfig.syncActionSnapshot()
+        }
+    }
+
+    fun edit() {
+        if (categoryOf(palette) == PaletteCategory.Custom) {
+            onEdit(palette.id)
+            return
+        }
+        scope.launch {
+            val copy = palette.copy(
+                id = "custom_${UUID.randomUUID()}",
+                name = palette.name,
+            )
+            persistLibraryNow { it.copy(palettes = it.palettes + copy) }
+            TuneConfig.syncActionSnapshot()
+            editor.refresh()
+            onEdit(copy.id)
+        }
+    }
+
+    LunoPage(
+        title = palette.name,
+        onBack = onBack,
+        postfixTitle = {
+            Text(
+                text = if (palette.rainbow) {
+                    stringResource(R.string.float_ball_capsule_alert_palette_category_rainbow)
+                } else {
+                    "${stringResource(R.string.float_ball_capsule_alert_palette_color_count, colors.size)} · ${
+                        stringResource(
+                            if (palette.hardBands) {
+                                R.string.float_ball_capsule_alert_palette_hard_bands
+                            } else {
+                                R.string.float_ball_capsule_alert_palette_gradient
+                            },
+                        )
+                    }"
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+    ) {
+        raw {
+            Box(modifier = Modifier.fillMaxSize()) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    when {
+                        palette.rainbow -> RainbowPage(colors)
+
+                        hasAllPage && page == 0 -> AllColorsPage(colors)
+
+                        else -> {
+                            val index = if (hasAllPage) page - 1 else page
+                            SingleColorPage(colors.getOrElse(index) { colors.first() })
+                        }
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                ) {
+                    if (!palette.rainbow) {
+                        PageDots(
+                            colors = colors,
+                            current = current,
+                            onClick = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .clip(CapsuleShape)
+                            .background(floatingSurfaceColor())
+                            .padding(horizontal = CardInnerSpacing, vertical = FilterRowVerticalPadding),
+                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PressIconButton(onClick = ::toggleFavorite) {
+                            Icon(
+                                imageVector = if (palette.id in editor.library.favoritePaletteIds) {
+                                    Icons.Filled.Star
+                                } else {
+                                    Icons.Outlined.StarBorder
+                                },
+                                contentDescription = stringResource(
+                                    if (palette.id in editor.library.favoritePaletteIds) {
+                                        R.string.float_ball_capsule_alert_palette_unfavorite
+                                    } else {
+                                        R.string.float_ball_capsule_alert_palette_favorite
+                                    },
+                                ),
+                            )
+                        }
+                        PressIconButton(onClick = ::shareCurrent) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = stringResource(
+                                    R.string.float_ball_capsule_alert_palette_export_title,
+                                ),
+                            )
+                        }
+                        PressIconButton(onClick = ::edit) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = stringResource(
+                                    if (categoryOf(palette) == PaletteCategory.Custom) {
+                                        R.string.float_ball_capsule_alert_palette_edit
+                                    } else {
+                                        R.string.float_ball_capsule_alert_palette_duplicate
+                                    },
+                                ),
+                            )
+                        }
+                        if (!palette.rainbow) {
+                            PressIconButton(onClick = { onSetTheme(palette.id) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Palette,
+                                    contentDescription = stringResource(
+                                        R.string.float_ball_capsule_alert_palette_set_theme,
+                                    ),
+                                )
+                            }
+                        }
+                        if (categoryOf(palette) == PaletteCategory.Custom) {
+                            PressIconButton(onClick = { showDeleteConfirm = true }) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = stringResource(
+                                        R.string.float_ball_capsule_alert_palette_delete,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showDeleteConfirm) {
+        ConfirmDialog(
+            title = stringResource(
+                R.string.float_ball_capsule_alert_palette_delete_confirm_title,
+                palette.name,
+            ),
+            text = stringResource(R.string.float_ball_capsule_alert_palette_delete_subtitle),
+            confirmLabel = stringResource(R.string.float_ball_capsule_alert_palette_delete_confirm),
+            destructive = true,
+            onDismissRequest = { showDeleteConfirm = false },
+            onConfirm = {
+                showDeleteConfirm = false
+                scope.launch {
+                    persistLibraryNow { it.removePalette(palette.id) }
+                    TuneConfig.syncActionSnapshot()
+                    onBack()
+                }
+            },
+        )
+    }
+
+    exportPage?.let { page ->
+        PaletteExportSheet(
+            palette = palette,
+            page = page,
+            onDismiss = { exportPage = null },
+        )
+    }
+}
+
+/** 整套页：等高分横带，HEX 居中。 */
+@Composable
+private fun AllColorsPage(colors: List<Int>) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        colors.forEach { argb ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(Color(argb)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "#%06X".format(argb and 0xFFFFFF),
+                    color = contentColorFor(argb),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** 单色页：整屏铺该色 + HEX / RGB。 */
+@Composable
+private fun SingleColorPage(argb: Int) {
+    val textColor = contentColorFor(argb)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(argb)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "#%06X".format(argb and 0xFFFFFF),
+                color = textColor,
+                style = MaterialTheme.typography.displaySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                ),
+            )
+            Text(
+                text = "RGB  ${(argb ushr 16) and 0xFF}  ${(argb ushr 8) and 0xFF}  ${argb and 0xFF}",
+                color = textColor.copy(alpha = 0.72f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+/** 彩虹页：竖向渐变 + 采样色点。 */
+@Composable
+private fun RainbowPage(colors: List<Int>) {
+    val brush = Brush.verticalGradient(colors.map { Color(it) } + Color(colors.first()))
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(brush),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(PageGutter)
+                .clip(CapsuleShape),
+            horizontalArrangement = Arrangement.spacedBy(PaletteColorGap),
+        ) {
+            colors.forEach { argb ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(PaletteRainbowStripHeight)
+                        .background(Color(argb)),
+                )
+            }
+        }
+    }
+}
+
+/** 底部色点指示：点哪个跳哪页。 */
+@Composable
+private fun PageDots(
+    colors: List<Int>,
+    current: Int,
+    onClick: (Int) -> Unit,
+) {
+    val pages = colors.size + if (colors.size > 1) 1 else 0
+    Row(
+        modifier = Modifier
+            .clip(CapsuleShape)
+            .background(floatingSurfaceColor())
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = CardInnerSpacing, vertical = FilterRowVerticalPadding),
+        horizontalArrangement = Arrangement.spacedBy(PaletteColorGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(pages) { index ->
+            val color = if (index == 0) colors.first() else colors[(index - 1).coerceIn(0, colors.lastIndex)]
+            Box(
+                modifier = Modifier
+                    .size(PalettePagerDotTouchSize)
+                    .pressClickable(onClick = { onClick(index) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(
+                            if (index == current) {
+                                PalettePagerDotSelectedSize
+                            } else {
+                                PalettePagerDotSize
+                            },
+                        )
+                        .clip(CircleShape)
+                        .background(Color(color)),
+                )
+            }
+        }
+    }
+}

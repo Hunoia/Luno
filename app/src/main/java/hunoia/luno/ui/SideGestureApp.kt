@@ -45,6 +45,8 @@ import hunoia.luno.floatball.settings.alert.AlertLayerAddScreen
 import hunoia.luno.floatball.settings.alert.AlertLayerEditorScreen
 import hunoia.luno.floatball.settings.alert.AlertPaletteEditScreen
 import hunoia.luno.floatball.settings.alert.AlertPaletteManagerScreen
+import hunoia.luno.floatball.settings.alert.AlertPalettePhotoScreen
+import hunoia.luno.floatball.settings.alert.AlertPaletteViewScreen
 import hunoia.luno.floatball.settings.alert.AlertPresetEditorScreen
 import hunoia.luno.floatball.settings.alert.AlertPresetLibraryScreen
 import hunoia.luno.floatball.settings.alert.AlertSettingsScreen
@@ -102,6 +104,8 @@ import hunoia.luno.ui.navigation.FloatBallAlertLayerAdd
 import hunoia.luno.ui.navigation.FloatBallAlertLayerEditor
 import hunoia.luno.ui.navigation.FloatBallAlertPaletteEdit
 import hunoia.luno.ui.navigation.FloatBallAlertPaletteManager
+import hunoia.luno.ui.navigation.FloatBallAlertPalettePhoto
+import hunoia.luno.ui.navigation.FloatBallAlertPaletteView
 import hunoia.luno.ui.navigation.FloatBallAlertPresetEditor
 import hunoia.luno.ui.navigation.FloatBallAlertPresetLibrary
 import hunoia.luno.ui.navigation.FloatBallButtonAlert
@@ -524,7 +528,12 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         DynamicShortcutsScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<AppearanceSettings> {
-                        AppearanceSettingsScreen(onBack = { navController.popBackStack() })
+                        AppearanceSettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            onInspectPalette = { paletteId ->
+                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                            },
+                        )
                     }
                     myComposable<PointerAdjust> {
                         PointerAdjustScreen(
@@ -607,6 +616,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                                 navController.navigate(FloatBallAlertLayerAdd(route.presetId))
                             },
                             onGone = { navController.popBackStack() },
+                            onInspectPalette = { paletteId ->
+                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                            },
                         )
                     }
                     myComposable<FloatBallAlertLayerAdd> { entry ->
@@ -631,13 +643,50 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             layerId = route.layerId,
                             onBack = { navController.popBackStack() },
                             onGone = { navController.popBackStack() },
+                            onInspectPalette = { paletteId ->
+                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                            },
                         )
                     }
                     myComposable<FloatBallAlertPaletteManager> {
                         AlertPaletteManagerScreen(
                             onBack = { navController.popBackStack() },
-                            onEditPalette = { paletteId ->
+                            onViewPalette = { paletteId ->
+                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                            },
+                            onPhotoPalette = {
+                                navController.navigate(FloatBallAlertPalettePhoto)
+                            },
+                        )
+                    }
+                    myComposable<FloatBallAlertPaletteView> { entry ->
+                        val route = entry.toRoute<FloatBallAlertPaletteView>()
+                        val scope = androidx.compose.runtime.rememberCoroutineScope()
+                        AlertPaletteViewScreen(
+                            paletteId = route.paletteId,
+                            onBack = { navController.popBackStack() },
+                            onEdit = { paletteId ->
                                 navController.navigate(FloatBallAlertPaletteEdit(paletteId))
+                            },
+                            onSetTheme = { paletteId ->
+                                scope.launch {
+                                    val current = hunoia.luno.domain.tune.TuneConfig
+                                        .latestAdvanced().ui.theme
+                                    hunoia.luno.domain.tune.TuneConfig.updateAdvanced { advanced ->
+                                        advanced.copy(
+                                            ui = advanced.ui.copy(
+                                                theme = current.copy(
+                                                    mode = hunoia.luno.config.model.ThemeMode.Palette,
+                                                    paletteId = paletteId,
+                                                    seedIndex = current.seedIndex.coerceIn(
+                                                        0,
+                                                        hunoia.luno.config.model.AlertLimits.MaxPaletteColors - 1,
+                                                    ),
+                                                ),
+                                            ),
+                                        )
+                                    }
+                                }
                             },
                         )
                     }
@@ -646,6 +695,15 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         AlertPaletteEditScreen(
                             paletteId = route.paletteId,
                             onBack = { navController.popBackStack() },
+                        )
+                    }
+                    myComposable<FloatBallAlertPalettePhoto> {
+                        AlertPalettePhotoScreen(
+                            onBack = { navController.popBackStack() },
+                            onSaved = { paletteId ->
+                                navController.popBackStack()
+                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                            },
                         )
                     }
                     myComposable<FloatBallAlertBlocklist> {

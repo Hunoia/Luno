@@ -60,7 +60,6 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.theme.ActionBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -69,6 +68,7 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -375,9 +375,15 @@ private fun ActivityPickerSheet(
                 it.label.contains(query, ignoreCase = true)
         }
     }
-    LunoSheet(onDismissRequest = onDismissRequest) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = PageGutter)) {
-            SheetHeader(title = stringResource(R.string.select_activity_title))
+    LunoSheet(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(R.string.select_activity_title),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = SheetContentTopPadding, bottom = PageGutter),
+        ) {
             AppSearchBar(
                 query = query,
                 onQueryChange = { query = it },

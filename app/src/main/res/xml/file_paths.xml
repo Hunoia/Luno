@@ -12,6 +12,10 @@
     <cache-path
         name="logs_export"
         path="logs_export/" />
+    <!-- 调色板色卡 PNG：cacheDir/palette/，经 FileProvider 分享。 -->
+    <cache-path
+        name="palette_export"
+        path="palette/" />
     <!-- 剪贴板图片副本：filesDir/clipboard_images/，页面预览与 OCR 经 FileProvider 读取。 -->
     <files-path
         name="clipboard_images"

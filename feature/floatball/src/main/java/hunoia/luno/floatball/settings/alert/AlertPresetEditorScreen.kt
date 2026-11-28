@@ -56,6 +56,7 @@ fun AlertPresetEditorScreen(
     onEditLayer: (layerId: String) -> Unit,
     onAddLayer: () -> Unit,
     onGone: () -> Unit,
+    onInspectPalette: (String) -> Unit = {},
 ) {
     val editor = rememberAlertEditor()
     val scope = rememberCoroutineScope()
@@ -260,6 +261,7 @@ fun AlertPresetEditorScreen(
                                 ),
                                 shape = shape,
                                 onSelect = { id -> update { it.copy(paletteId = id) } },
+                                onInspect = onInspectPalette,
                             )
                         }
                     }

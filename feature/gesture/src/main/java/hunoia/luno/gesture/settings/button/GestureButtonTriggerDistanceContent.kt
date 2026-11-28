@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.config.defaults.SettingsUiDefaults.MaxDoubleTapTriggerDelayMs
@@ -36,6 +37,7 @@ import hunoia.luno.ui.theme.DistanceTrackHeight
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlin.math.roundToInt
 
 @Composable
@@ -61,6 +63,7 @@ fun GestureButtonTriggerDistanceContent(
         holdFireOnRelease = button.holdFireOnRelease,
         onHoldFireOnReleaseChange = vm::onHoldFireOnReleaseChange,
         scrollState = scrollState,
+        topPadding = SheetContentTopPadding,
         onValueChangeFinished = vm::saveSettings,
     )
 }
@@ -84,7 +87,8 @@ fun GestureSlideTriggerDistanceContent(
     /** 非 null 时在停留时长组下方渲染「停留触发时机」开关；触钮与子手势页都传。 */
     holdFireOnRelease: Boolean? = null,
     onHoldFireOnReleaseChange: ((Boolean) -> Unit)? = null,
-    scrollState: androidx.compose.foundation.ScrollState? = null,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    topPadding: Dp = NoSpacing,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val slideTriggerDistanceDp = slideTriggerDistance.pxToDp()
@@ -177,9 +181,11 @@ fun GestureSlideTriggerDistanceContent(
             }
         }
     }
-    if (scrollState != null) {
-        LunoColumn(scrollState = scrollState, contentPadding = NoSpacing) { content() }
-    } else {
+    LunoColumn(
+        scrollState = scrollState,
+        contentPadding = NoSpacing,
+        topPadding = topPadding,
+    ) {
         content()
     }
 }

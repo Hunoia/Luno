@@ -31,10 +31,10 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.SheetHeader
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -206,13 +206,15 @@ fun LogSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showPreview) {
-        LunoSheet(onDismissRequest = { showPreview = false }) {
+        LunoSheet(
+            onDismissRequest = { showPreview = false },
+            title = stringResource(R.string.log_settings_preview_title),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = PageGutter),
             ) {
-                SheetHeader(title = stringResource(R.string.log_settings_preview_title))
                 SelectionContainer {
                     Text(
                         text = preview.ifBlank {
@@ -221,7 +223,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(top = PageGutter),
+                            .padding(top = SheetContentTopPadding),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                         ),
@@ -233,13 +235,15 @@ fun LogSettingsScreen(onBack: () -> Unit) {
     }
 
     if (showIncidents) {
-        LunoSheet(onDismissRequest = { showIncidents = false }) {
+        LunoSheet(
+            onDismissRequest = { showIncidents = false },
+            title = stringResource(R.string.incident_sheet_title),
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = PageGutter),
             ) {
-                SheetHeader(title = stringResource(R.string.incident_sheet_title))
                 SelectionContainer {
                     Text(
                         text = incidentText.ifBlank {
@@ -248,7 +252,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(top = PageGutter),
+                            .padding(top = SheetContentTopPadding),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                         ),

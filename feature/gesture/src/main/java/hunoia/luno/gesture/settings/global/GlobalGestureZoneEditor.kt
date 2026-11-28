@@ -69,6 +69,7 @@ import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -334,16 +335,14 @@ fun GlobalGestureTriggerEditorScreen(
         },
         sheets = {
             if (showAngleEditor) {
-                LunoSheet(onDismissRequest = { showAngleEditor = false }) {
-                    GestureButtonAngleContent(
-                        angle = trigger.angle,
-                        onDismissRequest = { showAngleEditor = false },
-                        onConfirm = { angle ->
-                            updateTrigger { it.copy(angle = angle) }
-                            showAngleEditor = false
-                        },
-                    )
-                }
+                GestureButtonAngleContent(
+                    angle = trigger.angle,
+                    onDismissRequest = { showAngleEditor = false },
+                    onConfirm = { angle ->
+                        updateTrigger { it.copy(angle = angle) }
+                        showAngleEditor = false
+                    },
+                )
             }
             if (showFingers) {
                 TriggerFingersSheet(
@@ -898,11 +897,12 @@ private fun AddTriggerSheet(
     val scrollState = rememberScrollState()
     LunoSheet(
         onDismissRequest = onDismissRequest,
+        title = stringResource(R.string.gesture_global_trigger_add),
     ) {
         Column(
             modifier = Modifier
                 .verticalScroll(scrollState)
-                .padding(bottom = PageGutter),
+                .padding(top = SheetContentTopPadding, bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
             group(title = stringResource(R.string.gesture_global_trigger_kind)) {
@@ -927,15 +927,20 @@ private fun TriggerFingersSheet(
     onSelect: (Int) -> Unit,
 ) {
     val fingers = (1..3).filter { trigger.kind.allowsFingers(it) }
-    LunoSheet(onDismissRequest = onDismissRequest) {
-        group(title = stringResource(R.string.gesture_global_trigger_fingers)) {
-            fingers.forEach { count ->
-                selectableRow(
-                    title = stringResource(R.string.gesture_global_trigger_fingers_value, count),
-                    selected = trigger.fingers == count,
-                    singleSelect = true,
-                    onSelectedChange = { onSelect(count) },
-                )
+    LunoSheet(
+        onDismissRequest = onDismissRequest,
+        title = stringResource(R.string.gesture_global_trigger_fingers),
+    ) {
+        Column(modifier = Modifier.padding(top = SheetContentTopPadding)) {
+            group(title = stringResource(R.string.gesture_global_trigger_fingers)) {
+                fingers.forEach { count ->
+                    selectableRow(
+                        title = stringResource(R.string.gesture_global_trigger_fingers_value, count),
+                        selected = trigger.fingers == count,
+                        singleSelect = true,
+                        onSelectedChange = { onSelect(count) },
+                    )
+                }
             }
         }
     }

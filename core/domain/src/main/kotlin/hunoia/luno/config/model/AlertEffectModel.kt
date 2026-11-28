@@ -140,7 +140,7 @@ object AlertLimits {
     const val MaxDelayMillis = 3000
 
     /** 调色板颜色数上限（1–[MaxPaletteColors]）；渲染 AGSL 与环形采样共用同一上限。 */
-    const val MaxPaletteColors = 6
+    const val MaxPaletteColors = 10
 
     /** UI 下限取 50：0 会让效果完全不可见（外部请求仍可用 0..2 的倍率）。 */
     const val IntensityMin = 50
@@ -196,6 +196,10 @@ data class AlertColorRef(
 data class AlertLibrary(
     val palettes: List<AlertPalette> = emptyList(),
     val presets: List<AlertPreset> = emptyList(),
+    /** 收藏的调色板 id（含内置）；跟素材库导出走。 */
+    val favoritePaletteIds: List<String> = emptyList(),
+    /** 最近使用的调色板 id（本机习惯，不进导出）。 */
+    val recentPaletteIds: List<String> = emptyList(),
 )
 
 /**
@@ -945,7 +949,9 @@ data class AlertLibraryExport(
     val exportedAt: Long = 0L,
     val palettes: List<AlertPalette> = emptyList(),
     val presets: List<AlertPreset> = emptyList(),
+    /** 收藏 id；导入时按调色板重建后的 id 重映射。最近使用属于本机习惯，不导出。 */
+    val favoritePaletteIds: List<String> = emptyList(),
 )
 
-/** 当前导出格式版本（v7 = 三层参数：通用 / 族 / 形态）。 */
-const val AlertLibraryExportVersion: Int = 7
+/** 当前导出格式版本（v8 = 调色板 10 色 / 硬分段 / 收藏）。 */
+const val AlertLibraryExportVersion: Int = 8
