@@ -1,6 +1,6 @@
 package hunoia.luno.gridpanel.trend
 
-import android.text.format.DateFormat
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -13,18 +13,20 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,55 +35,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.TrendEntry
+import hunoia.luno.config.model.TrendFieldStats
+import hunoia.luno.config.model.TrendGoalDirection
 import hunoia.luno.config.model.TrendMetric
-import hunoia.luno.config.model.TrendStats
-import hunoia.luno.config.model.seriesEntries
+import hunoia.luno.config.model.samplesFor
 import hunoia.luno.config.model.trendEntry
-import hunoia.luno.config.model.trendFormulaValue
-import hunoia.luno.config.model.trendStats
+import hunoia.luno.config.model.trendFieldStats
+import hunoia.luno.config.model.valueFor
 import hunoia.luno.domain.gridpanel.TrendCenter
 import hunoia.luno.gridpanel.R
+import hunoia.luno.gridpanel.internal.rememberTodayEpochDay
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressFilterChip
+import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.TileInnerPadding
+import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.toColor
-import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
-/** 详情页最多渲染多少条历史记录；更早的数据仍在配置里，图表也仍会画。 */
-private const val TrendRecordPreviewLimit = 200
+/** 详情页首次渲染多少条记录；「加载更多」每次追加这么多。 */
+private const val TrendRecordPageSize = 200
+
+/** 记录表的时间列宽：补录空心态 + 时刻，表头与数据行共用。 */
+private val TrendRecordTimeColumn = 64.dp
 
 /**
- * 趋势详情：摘要 + 真实时间轴折线 + 按日分组的记录。
+ * 趋势详情：一张分析卡（最新值 + 范围 chip + 图例 + 折线）+ 每个字段的分布条 + 记录表。
+ *
+ * 统计不再用一排文字胶囊：范围条用位置表达 min / avg / max / 最新 / 目标，
+ * 斜率与达标率各用一个短符号，读数交给 TalkBack 文案与记录表。
  *
  * [openRecord] 来自面板部件主体点击 / 提醒通知：首次进入自动弹快速记录，
  * 用户关掉后不再重开（局部状态消费一次）。
- *
- * 多读数槽位：每个槽位是一条独立的时间序列，摘要逐槽位一行 chip，图表逐条画线；
- * 指标设了公式时再补一枚「本条内计算」chip。范围选择放在进程内 [TrendViewState]，
- * 切走再回来仍然保留。
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -115,44 +123,59 @@ fun TrendDetailScreen(
     var editingEntryId by remember(metricId) { mutableStateOf<String?>(null) }
     val editingEntry = editingEntryId?.let { id -> entries.firstOrNull { it.id == id } }
     val zone = remember { ZoneId.systemDefault() }
+    val todayEpochDay = rememberTodayEpochDay()
+    val today = remember(todayEpochDay) { LocalDate.ofEpochDay(todayEpochDay) }
+    val now = remember(entries, range, todayEpochDay) { System.currentTimeMillis() }
 
-    // 单指标上限 2 万条：统计与系列投影是 O(n) 的，绝不能每次重组重算一遍。
-    val slotStats = remember(entries, metric.valueCount, metric.target, metric.goalDirection, zone) {
-        List(metric.valueCount) { index ->
-            trendStats(seriesEntries(entries, index), metric.target, metric.goalDirection, zone)
-        }
+    val samplesByField = remember(metric, entries) {
+        metric.fields.associate { field -> field.id to metric.samplesFor(entries, field) }
     }
-    // 指标色与暗色主题在组合态解析一次：`toColor()` 是 @Composable（要读当前主题），不能放进 remember 的 lambda。
-    val baseColor = metric.colorSpec.toColor()
-    val dark = isSystemInDarkTheme()
-    val series = remember(entries, metric.valueCount, baseColor, dark) {
-        List(metric.valueCount) { index ->
-            TrendSeries(
-                entries = seriesEntries(entries, index),
-                color = trendSeriesColor(baseColor, index, metric.valueCount, dark),
+    val allSamples = remember(samplesByField) { samplesByField.values.flatten() }
+    val window = remember(allSamples, range, now) { trendWindow(allSamples, range, now) }
+    val statsByField = remember(metric, samplesByField, window, todayEpochDay) {
+        metric.fields.associate { field ->
+            field.id to trendFieldStats(
+                samples = samplesByField[field.id].orEmpty().filter { it.atMillis in window.first..window.last },
+                target = field.target,
+                direction = field.goalDirection,
+                todayEpochDay = todayEpochDay,
+                zone = zone,
             )
         }
     }
-    // 槽位名是 @Composable（未命名要取 string resource），只能在组合里显式循环生成。
-    val slotLabels = ArrayList<String>(metric.valueCount)
-    for (index in 0 until metric.valueCount) {
-        slotLabels += if (metric.valueCount > 1) trendSlotLabel(metric, index) else metric.name
+    var visibleFieldIds by remember(metric.id, metric.fields) {
+        mutableStateOf(metric.fields.filter { it.visible }.map { it.id }.toSet().ifEmpty { metric.fields.map { it.id }.toSet() })
     }
-    val formulaValue = remember(entries, metric.formula, metric.valueCount) {
-        trendFormulaValue(metric, entries.lastOrNull())
+    val baseColor = metric.colorSpec.toColor()
+    val dark = isSystemInDarkTheme()
+    // 字段颜色按指标内固定下标分配：开关某个字段时其余颜色不跟着漂移。
+    val fieldColors = remember(metric, baseColor, dark) {
+        metric.fields.associate { field ->
+            field.id to trendSeriesColor(baseColor, metric.fields.indexOf(field), metric.fields.size, dark)
+        }
     }
-    val latestEntry = entries.lastOrNull()
-    val today = LocalDate.now(zone)
-    val dayGroups = remember(entries, zone) {
-        trendDayGroups(entries, TrendRecordPreviewLimit, zone)
+    val visibleFields = metric.fields.filter { it.id in visibleFieldIds }
+    val series = remember(visibleFields, samplesByField, fieldColors) {
+        visibleFields.map { field ->
+            TrendSeries(
+                samples = samplesByField[field.id].orEmpty(),
+                color = fieldColors.getValue(field.id),
+                label = field.name.ifBlank { if (field.isDerived) "" else metric.name },
+                target = field.target,
+            )
+        }
     }
+    val primaryField = metric.primaryField
+    val primaryStats = primaryField?.let { statsByField[it.id] }
+    val latestEntry = primaryStats?.latestAtMillis?.let { at -> entries.lastOrNull { it.atMillis == at } }
+    var recordLimit by remember(metric.id) { mutableIntStateOf(TrendRecordPageSize) }
+    val dayGroups = remember(entries, zone, recordLimit) { trendDayGroups(entries, recordLimit, zone) }
 
     LunoPage(
         title = metric.name,
         onBack = onBack,
         bottomBar = { hazeState ->
             LunoActionBar(hazeState) {
-                // 次要操作：编辑指标；主操作：记一笔（最右，拇指热区）。
                 LunoActionBarItem(
                     onClick = { onEditMetric(metric.id) },
                     icon = Icons.Default.Edit,
@@ -171,9 +194,12 @@ fun TrendDetailScreen(
                 TrendRecordDialog(
                     metric = metric,
                     onDismiss = { showRecord = false },
-                    onSave = { readings, atMillis ->
+                    onSave = { values, atMillis, note, recordedAt ->
                         scope.launch {
-                            val added = TrendCenter.addEntry(metric.id, trendEntry(atMillis, readings))
+                            val added = TrendCenter.addEntry(
+                                metric.id,
+                                trendEntry(atMillis, values, note = note, recordedAt = recordedAt),
+                            )
                             if (!added) showToast(R.string.trend_record_full)
                         }
                     },
@@ -184,9 +210,7 @@ fun TrendDetailScreen(
                     metric = metric,
                     entry = entry,
                     onDismiss = { editingEntryId = null },
-                    onSave = { readings ->
-                        scope.launch { TrendCenter.updateEntryReadings(metric.id, entry.id, readings) }
-                    },
+                    onSave = { updated -> scope.launch { TrendCenter.updateEntry(metric.id, updated) } },
                     onDelete = { scope.launch { TrendCenter.deleteEntry(metric.id, entry.id) } },
                 )
             }
@@ -194,30 +218,69 @@ fun TrendDetailScreen(
     ) {
         list {
             lazy {
-                item(key = "trend_summary") {
-                    TrendSummary(
-                        metric = metric,
-                        stats = slotStats,
-                        formulaValue = formulaValue,
-                        latestEntry = latestEntry,
-                    )
-                }
-                item(key = "trend_chart") {
-                    TrendChartGroup(
+                item(key = "trend_analysis") {
+                    TrendAnalysisGroup(
                         metric = metric,
                         series = series,
-                        labels = slotLabels,
+                        visibleFieldIds = visibleFieldIds,
+                        fieldColors = fieldColors,
+                        onToggleField = { fieldId ->
+                            visibleFieldIds = if (fieldId in visibleFieldIds) {
+                                visibleFieldIds - fieldId
+                            } else {
+                                visibleFieldIds + fieldId
+                            }
+                        },
                         range = range,
-                        dark = dark,
+                        primaryStats = primaryStats,
+                        backfilled = latestEntry?.isBackfilled == true,
                     )
                 }
+                val bandFields = metric.fields.filter { field ->
+                    field.id in visibleFieldIds && statsByField[field.id]?.hasData == true
+                }
+                if (bandFields.isNotEmpty()) {
+                    item(key = "trend_bands") {
+                        group {
+                            bandFields.forEach { field ->
+                                item(key = "band-${field.id}") { shape ->
+                                    LunoGroupItem(shape = shape) {
+                                        TrendFieldBandRow(
+                                            name = trendFieldLabel(metric, field, metric.fields.indexOf(field)),
+                                            stats = statsByField.getValue(field.id),
+                                            target = field.target,
+                                            direction = field.goalDirection,
+                                            decimals = metric.safeDecimals,
+                                            unit = metric.unit,
+                                            color = fieldColors.getValue(field.id),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 stickyHeader(key = "trend_records_header") {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface),
+                            .background(pageSurfaceColor()),
                     ) {
-                        LunoSectionTitle(stringResource(R.string.trend_detail_records))
+                        LunoSectionTitle(
+                            title = stringResource(R.string.trend_detail_records),
+                            trailing = {
+                                if (metric.unit.isNotBlank()) {
+                                    Text(
+                                        text = metric.unit,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            },
+                        )
+                        if (entries.isNotEmpty()) {
+                            TrendRecordHeader(metric = metric)
+                        }
                     }
                 }
                 if (entries.isEmpty()) {
@@ -239,29 +302,33 @@ fun TrendDetailScreen(
                     dayGroups.forEach { dayGroup ->
                         item(key = "trend-day-${dayGroup.day}") {
                             group(title = trendDayTitle(dayGroup.day, today)) {
-                                // 组内按时间倒序：最新一条在最近的位置。
-                                val ordered = dayGroup.entries.asReversed()
-                                ordered.forEach { entry ->
-                                    row(
-                                        title = trendEntryTitle(entry, metric, slotLabels),
-                                        subtitle = trendEntryTime(entry.atMillis, zone),
-                                        onClick = { editingEntryId = entry.id },
-                                    )
+                                dayGroup.entries.asReversed().forEach { entry ->
+                                    item(key = "trend-entry-${entry.id}") { shape ->
+                                        LunoGroupItem(shape = shape) {
+                                            TrendRecordRow(
+                                                metric = metric,
+                                                entry = entry,
+                                                zone = zone,
+                                                onClick = { editingEntryId = entry.id },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                    if (entries.size > TrendRecordPreviewLimit) {
-                        item(key = "trend_records_truncated") {
-                            Text(
-                                text = stringResource(
-                                    R.string.trend_detail_records_truncated,
-                                    TrendRecordPreviewLimit,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = PageGutter, vertical = 8.dp),
-                            )
+                    if (entries.size > recordLimit) {
+                        item(key = "trend_records_more") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PageGutter, vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                PressTextButton(onClick = { recordLimit += TrendRecordPageSize }) {
+                                    Text(stringResource(R.string.trend_records_load_more))
+                                }
+                            }
                         }
                     }
                 }
@@ -270,21 +337,22 @@ fun TrendDetailScreen(
     }
 }
 
-/**
- * 摘要：最新一条记录的大数值 + 时间 / 目标一行 + 每个读数槽位一行 chip。
- *
- * 多槽位不再一个槽位铺三整行；信息量不降（较上次 / 7 天前 / 距目标都在），只是从纵向堆叠
- * 变成可折行的 chip 行，主值重新成为视觉焦点。
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrendSummary(
+private fun TrendAnalysisGroup(
     metric: TrendMetric,
-    stats: List<TrendStats>,
-    formulaValue: Double?,
-    latestEntry: TrendEntry?,
+    series: List<TrendSeries>,
+    visibleFieldIds: Set<String>,
+    fieldColors: Map<String, Color>,
+    onToggleField: (fieldId: String) -> Unit,
+    range: TrendRange,
+    primaryStats: TrendFieldStats?,
+    backfilled: Boolean,
 ) {
-    val unit = metric.unit
+    val direction = metric.primaryField?.goalDirection ?: TrendGoalDirection.NEUTRAL
+    val shownLabel = stringResource(R.string.trend_field_shown)
+    val hiddenLabel = stringResource(R.string.trend_field_hidden)
+    val backfilledLabel = stringResource(R.string.trend_backfilled)
     group {
         item { shape ->
             LunoGroupItem(shape = shape) {
@@ -294,284 +362,206 @@ private fun TrendSummary(
                         .padding(horizontal = PageGutter, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                 ) {
-                    if (latestEntry == null) {
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         Text(
-                            text = stringResource(R.string.trend_detail_no_entries),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        val readings = latestEntry.readings.take(metric.valueCount.coerceAtLeast(1))
-                        Text(
-                            text = readings.joinToString(" · ") {
-                                formatTrendValue(it, metric.safeDecimals)
-                            }.let { if (unit.isNotBlank()) "$it $unit" else it },
-                            style = if (metric.valueCount <= 1) {
-                                MaterialTheme.typography.headlineMedium
-                            } else {
-                                MaterialTheme.typography.headlineSmall
-                            },
+                            text = primaryStats?.latest?.let { formatTrendValue(it, metric.safeDecimals) + metric.unit } ?: "—",
+                            style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        val targetText = metric.target?.let {
-                            stringResource(
-                                R.string.trend_summary_target,
-                                formatTrendValue(it, metric.safeDecimals) + unit,
+                        primaryStats?.deltaFromPrevious?.let { delta ->
+                            Text(
+                                text = trendDeltaArrow(delta, metric.safeDecimals) + metric.unit,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = trendDeltaColor(delta, direction),
                             )
-                        } ?: stringResource(R.string.trend_summary_no_target)
+                        }
+                        primaryStats?.deltaFromSevenDays?.let { delta ->
+                            Text(
+                                text = stringResource(R.string.trend_summary_seven_days_short) + " " +
+                                    trendDeltaArrow(delta, metric.safeDecimals) + metric.unit,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = trendDeltaColor(delta, direction),
+                            )
+                        }
+                    }
+                    val latestAt = primaryStats?.latestAtMillis
+                    if (latestAt != null) {
                         Text(
-                            text = trendMomentLabel(latestEntry.atMillis) + " · " + targetText,
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = buildString {
+                                append(trendMomentLabel(latestAt))
+                                if (backfilled) append(" · ").append(backfilledLabel)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        stats.forEachIndexed { index, slotStats ->
-                            if (metric.valueCount > 1) {
-                                Text(
-                                    text = trendSlotLabel(metric, index),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                            ) {
-                                TrendDeltaChip(
-                                    label = stringResource(R.string.trend_summary_since_previous),
-                                    value = slotStats.deltaFromPrevious,
-                                    metric = metric,
-                                )
-                                TrendDeltaChip(
-                                    label = stringResource(R.string.trend_summary_since_seven_days),
-                                    value = slotStats.deltaFromSevenDays,
-                                    metric = metric,
-                                )
-                                TrendDeltaChip(
-                                    label = stringResource(R.string.trend_summary_to_target),
-                                    value = slotStats.distanceToTarget,
-                                    metric = metric,
-                                    reached = slotStats.goalReached,
-                                )
-                            }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                    ) {
+                        TrendRange.entries.forEach { item ->
+                            PressFilterChip(
+                                selected = item == range,
+                                onClick = { TrendViewState.selectRange(item) },
+                                label = { Text(trendRangeLabel(item)) },
+                            )
                         }
-                        if (formulaValue != null) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                            ) {
-                                TrendStatChip(
-                                    label = stringResource(R.string.trend_summary_formula),
-                                    value = formatTrendValue(formulaValue, metric.safeDecimals) + unit,
-                                    valueColor = MaterialTheme.colorScheme.onSurface,
-                                )
+                    }
+                    if (metric.fields.size > 1) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            metric.fields.forEachIndexed { index, field ->
+                                val visible = field.id in visibleFieldIds
+                                Row(
+                                    modifier = Modifier
+                                        .heightIn(min = 32.dp)
+                                        .pressClickable(
+                                            role = Role.Checkbox,
+                                            onClickLabel = if (visible) hiddenLabel else shownLabel,
+                                            onClick = { onToggleField(field.id) },
+                                        )
+                                        .semantics {
+                                            stateDescription = if (visible) shownLabel else hiddenLabel
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                fieldColors.getValue(field.id).copy(alpha = if (visible) 1f else 0.3f),
+                                            ),
+                                    )
+                                    Text(
+                                        text = trendFieldLabel(metric, field, index),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                            alpha = if (visible) 1f else 0.5f,
+                                        ),
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
+                    TrendSeriesChart(
+                        series = series,
+                        decimals = metric.safeDecimals,
+                        unit = metric.unit,
+                        range = range,
+                        onShowAll = { TrendViewState.selectRange(TrendRange.ALL) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                    )
                 }
             }
         }
     }
 }
 
-/** 单个变化 chip：`较上次 -0.3 kg`。没有基线时显示 `—`，不假装是 0。 */
+/** 记录表头：字段名只出现这一次，数据行只放数字。 */
 @Composable
-private fun TrendDeltaChip(
-    label: String,
-    value: Double?,
-    metric: TrendMetric,
-    reached: Boolean? = null,
-) {
-    val text = when {
-        value == null -> "—"
-
-        reached == true -> stringResource(
-            R.string.trend_summary_reached,
-            formatTrendDelta(value, metric.safeDecimals) + metric.unit,
-        )
-
-        else -> formatTrendDelta(value, metric.safeDecimals) + metric.unit
-    }
-    TrendStatChip(
-        label = label,
-        value = text,
-        valueColor = if (value == null) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            trendDeltaColor(value, metric.goalDirection)
-        },
-    )
-}
-
-/** chip 本体：小号说明 + 带涨跌色的数值；胶囊角色，一行放不下由外部 FlowRow 折行。 */
-@Composable
-private fun TrendStatChip(
-    label: String,
-    value: String,
-    valueColor: Color,
-) {
-    Surface(
-        shape = CapsuleShape,
-        color = trackSurfaceColor().copy(alpha = 0.6f),
+private fun TrendRecordHeader(metric: TrendMetric) {
+    if (metric.fields.size <= 1) return
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = PageGutter + TrendRecordTimeColumn, end = PageGutter, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = CardInnerSpacing, vertical = TileInnerPadding),
-            horizontalArrangement = Arrangement.spacedBy(TileInnerPadding),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        metric.fields.forEach { field ->
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
+                text = trendFieldLabel(metric, field, metric.fields.indexOf(field)),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelLarge,
-                color = valueColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-/** 图表组：范围 chip + 多系列图例（可折行）+ 折线图。 */
-@OptIn(ExperimentalLayoutApi::class)
+/** 一条记录：时间 + 各字段数值列对齐；备注有内容时才占第二行。 */
 @Composable
-private fun TrendChartGroup(
+private fun TrendRecordRow(
     metric: TrendMetric,
-    series: List<TrendSeries>,
-    labels: List<String>,
-    range: TrendRange,
-    dark: Boolean,
+    entry: TrendEntry,
+    zone: ZoneId,
+    onClick: () -> Unit,
 ) {
-    val baseColor = metric.colorSpec.toColor()
-    group(title = stringResource(R.string.trend_detail_chart)) {
-        item { shape ->
-            LunoGroupItem(shape = shape) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = PageGutter, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                ) {
-                    TrendRange.entries.forEach { item ->
-                        PressFilterChip(
-                            selected = item == range,
-                            onClick = { TrendViewState.selectRange(item) },
-                            label = { Text(trendRangeLabel(item)) },
+    val backfillLabel = stringResource(R.string.trend_backfilled)
+    val backfillColor = MaterialTheme.colorScheme.tertiary
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressClickable(onClick = onClick)
+            .padding(horizontal = PageGutter, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.width(TrendRecordTimeColumn),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (entry.isBackfilled) {
+                    Canvas(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .semantics { contentDescription = backfillLabel },
+                    ) {
+                        drawCircle(
+                            color = backfillColor,
+                            radius = size.minDimension / 2f,
+                            style = Stroke(width = 1.dp.toPx()),
                         )
                     }
                 }
+                Text(
+                    text = trendTimeText(entry.atMillis, zone),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
-        }
-        if (metric.valueCount > 1) {
-            item { shape ->
-                LunoGroupItem(shape = shape) {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = PageGutter, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                        verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                    ) {
-                        for (index in 0 until metric.valueCount) {
-                            val color = trendSeriesColor(baseColor, index, metric.valueCount, dark)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(color),
-                                )
-                                Text(
-                                    text = labels.getOrElse(index) { "#${index + 1}" },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = TileInnerPadding),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        item { shape ->
-            LunoGroupItem(shape = shape) {
-                TrendSeriesChart(
-                    series = series,
-                    target = metric.target,
-                    decimals = metric.safeDecimals,
-                    unit = metric.unit,
-                    range = range,
-                    labels = labels,
-                    onShowAll = { TrendViewState.selectRange(TrendRange.ALL) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .padding(horizontal = PageGutter, vertical = 12.dp),
+            metric.fields.forEach { field ->
+                val value = metric.valueFor(entry, field)
+                Text(
+                    text = value?.let { formatTrendValue(it, metric.safeDecimals) } ?: "—",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (field.isDerived) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
                 )
             }
         }
+        if (entry.note.isNotBlank()) {
+            Text(
+                text = entry.note,
+                modifier = Modifier.padding(start = TrendRecordTimeColumn),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
-
-/** 记录行标题：单值直接显示数值；多值按槽位名逐个显示，让「哪条是哪个读数」一眼可辨。 */
-private fun trendEntryTitle(
-    entry: TrendEntry,
-    metric: TrendMetric,
-    labels: List<String>,
-): String {
-    val values = entry.readings.map { formatTrendValue(it, metric.safeDecimals) + metric.unit }
-    if (metric.valueCount <= 1) return values.joinToString(" · ")
-    return values.mapIndexed { index, value ->
-        val name = labels.getOrNull(index)?.takeIf { it.isNotBlank() }
-        if (name == null) value else "$name $value"
-    }.joinToString(" · ")
-}
-
-/** 记录行副标题：只给时刻（日期已经在组头上），并按系统区域格式化。 */
-private fun trendEntryTime(atMillis: Long, zone: ZoneId): String = Instant.ofEpochMilli(atMillis)
-    .atZone(zone)
-    .format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(Locale.getDefault()))
-
-@Composable
-private fun trendMomentLabel(atMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String {
-    // LocalConfiguration.current 是配置感知的可观察来源（lint: NonObservableLocale 禁止在
-    // composable 里裸读 Locale.getDefault()——配置变化会读到过期区域）。
-    val locale = LocalConfiguration.current.locales[0]
-    val dateTime = Instant.ofEpochMilli(atMillis).atZone(zone)
-    val time = dateTime.format(
-        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale),
-    )
-    val today = LocalDate.now(zone)
-    return when (dateTime.toLocalDate()) {
-        today -> stringResource(R.string.trend_time_today, time)
-        today.minusDays(1) -> stringResource(R.string.trend_time_yesterday, time)
-        else -> trendDateText(dateTime.toLocalDate(), today) + " " + time
-    }
-}
-
-@Composable
-private fun trendDayTitle(day: LocalDate, today: LocalDate): String = when (day) {
-    today -> stringResource(R.string.trend_day_today)
-    today.minusDays(1) -> stringResource(R.string.trend_day_yesterday)
-    else -> trendDateText(day, today)
-}
-
-/** 本地化日期：同年省年份，跨年带年份；用系统日期骨架，不硬编码「月日」顺序。 */
-private fun trendDateText(day: LocalDate, today: LocalDate): String {
-    val locale = Locale.getDefault()
-    val skeleton = if (day.year == today.year) "MMMd" else "yMMMd"
-    val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
-    return day.format(DateTimeFormatter.ofPattern(pattern, locale))
-}
-
-@Composable
-private fun trendRangeLabel(range: TrendRange): String = stringResource(
-    when (range) {
-        TrendRange.DAYS_7 -> R.string.trend_range_7
-        TrendRange.DAYS_30 -> R.string.trend_range_30
-        TrendRange.DAYS_90 -> R.string.trend_range_90
-        TrendRange.YEAR -> R.string.trend_range_year
-        TrendRange.ALL -> R.string.trend_range_all
-    },
-)

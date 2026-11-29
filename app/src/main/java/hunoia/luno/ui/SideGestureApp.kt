@@ -66,6 +66,8 @@ import hunoia.luno.gridpanel.habit.HabitDetailScreen
 import hunoia.luno.gridpanel.habit.HabitEditScreen
 import hunoia.luno.gridpanel.todo.TodoListRequests
 import hunoia.luno.gridpanel.todo.TodoSettingsScreen
+import hunoia.luno.gridpanel.trend.TrendBatchRecordScreen
+import hunoia.luno.gridpanel.trend.TrendCompareScreen
 import hunoia.luno.gridpanel.trend.TrendDetailScreen
 import hunoia.luno.gridpanel.trend.TrendEditScreen
 import hunoia.luno.picker.ActionSelect
@@ -151,6 +153,8 @@ import hunoia.luno.ui.navigation.SearchSourceSettings
 import hunoia.luno.ui.navigation.SinglePanelEdit
 import hunoia.luno.ui.navigation.StatusBarIconSettings
 import hunoia.luno.ui.navigation.TodoSettings
+import hunoia.luno.ui.navigation.TrendBatchRecord
+import hunoia.luno.ui.navigation.TrendCompare
 import hunoia.luno.ui.navigation.TrendDetail
 import hunoia.luno.ui.navigation.TrendEdit
 import hunoia.luno.ui.settings.accessibility.AccessibilityManagerScreen
@@ -206,7 +210,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             PendingTrendRecord.consume()
             val metricId = open.metricId
             if (metricId == null) {
-                PendingHomeTab.request(MainTab.Trends)
+                PendingHomeTab.request(MainTab.Records)
                 navController.popBackStack(Home, inclusive = false)
             } else {
                 navController.navigate(TrendDetail(metricId, open.openRecord)) { launchSingleTop = true }
@@ -345,6 +349,12 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             },
                             onNavToTrendDetail = { metricId ->
                                 navController.navigate(TrendDetail(metricId))
+                            },
+                            onNavToTrendBatch = {
+                                navController.navigate(TrendBatchRecord)
+                            },
+                            onNavToTrendCompare = {
+                                navController.navigate(TrendCompare)
                             },
                             onNavToScreenPickSettings = {
                                 navController.navigate(ScreenPickSettings)
@@ -866,6 +876,12 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             metricId = it.toRoute<TrendEdit>().metricId.takeIf { id -> id.isNotBlank() },
                             onBack = { navController.popBackStack() },
                         )
+                    }
+                    myComposable<TrendBatchRecord> {
+                        TrendBatchRecordScreen(onBack = { navController.popBackStack() })
+                    }
+                    myComposable<TrendCompare> {
+                        TrendCompareScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<SearchEngineSettings> {
                         SearchEngineSettingsScreen(

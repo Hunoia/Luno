@@ -12,7 +12,7 @@ class TrendDayGroupsTest {
 
     private fun at(day: Int, hour: Int): Long = LocalDate.of(2026, 1, day).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private fun entry(id: String, day: Int, hour: Int) = TrendEntry(id = id, atMillis = at(day, hour), value = 1.0)
+    private fun entry(id: String, day: Int, hour: Int) = TrendEntry(id = id, atMillis = at(day, hour), fieldValues = mapOf("f1" to 1.0))
 
     @Test
     fun `groups newest day first and keeps entries ascending`() {
@@ -49,7 +49,7 @@ class TrendDayGroupsTest {
             .atZone(ZoneId.of("UTC"))
             .toInstant()
             .toEpochMilli()
-        val entry = TrendEntry(id = "x", atMillis = millis, value = 1.0)
+        val entry = TrendEntry(id = "x", atMillis = millis, fieldValues = mapOf("f1" to 1.0))
         assertEquals(
             LocalDate.of(2026, 1, 10),
             trendDayGroups(listOf(entry), zone = ZoneId.of("UTC")).single().day,

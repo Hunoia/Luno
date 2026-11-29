@@ -50,7 +50,7 @@ internal class ConfigBackupRepository(
         val quickSearchDeferred = async { stores._quickSearchSettings.data.first() }
         val habitDeferred = async { stores._habitConfig.data.first() }
         val todoDeferred = async { stores._todoConfig.data.first() }
-        val trendDeferred = async { stores._trendConfig.data.first() }
+        val trendDeferred = async { stores._trendConfig.data.first().normalized() }
         val annotateDeferred = async { stores._annotateSettings.data.first() }
         val clipboardSettingsDeferred = async { stores._clipboardSettings.data.first() }
         val clipboardHistoryDeferred = async { stores._clipboardHistory.data.first() }
@@ -106,7 +106,7 @@ internal class ConfigBackupRepository(
         launch { backup.quickSearchSettings?.let { v -> writeSection("quickSearchSettings") { stores._quickSearchSettings.updateData { v.withUniqueEngineTriggers() } } } }
         launch { backup.habitConfig?.let { v -> writeSection("habitConfig") { stores._habitConfig.updateData { v } } } }
         launch { backup.todoConfig?.let { v -> writeSection("todoConfig") { stores._todoConfig.updateData { v } } } }
-        launch { backup.trendConfig?.let { v -> writeSection("trendConfig") { stores._trendConfig.updateData { v } } } }
+        launch { backup.trendConfig?.let { v -> writeSection("trendConfig") { stores._trendConfig.updateData { v.normalized() } } } }
         launch { backup.annotateSettings?.let { v -> writeSection("annotateSettings") { stores._annotateSettings.updateData { v } } } }
         launch { backup.clipboardSettings?.let { v -> writeSection("clipboardSettings") { stores._clipboardSettings.updateData { v.coerced() } } } }
         // 固定项合并而不是覆盖：备份里的固定项是用户资产，不能顺手抹掉本机现有历史。

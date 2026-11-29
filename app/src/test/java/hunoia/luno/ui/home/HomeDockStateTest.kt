@@ -17,7 +17,7 @@ class HomeDockStateTest {
         assertEquals(HomeDockSide.NAV, MainTab.Settings.group)
         assertEquals(HomeDockSide.SECONDARY, MainTab.Habits.group)
         assertEquals(HomeDockSide.SECONDARY, MainTab.Todos.group)
-        assertEquals(HomeDockSide.SECONDARY, MainTab.Trends.group)
+        assertEquals(HomeDockSide.SECONDARY, MainTab.Records.group)
     }
 
     @Test
@@ -40,15 +40,15 @@ class HomeDockStateTest {
         )
         assertEquals(
             MainTab.Home,
-            collapsedBallTab(MainTab.Trends, HomeDockSide.NAV, MainTab.Habits),
+            collapsedBallTab(MainTab.Records, HomeDockSide.NAV, MainTab.Habits),
         )
     }
 
     @Test
     fun `组外点中球回到上次记录页`() {
         assertEquals(
-            MainTab.Trends,
-            collapsedBallTab(MainTab.Home, HomeDockSide.SECONDARY, MainTab.Trends),
+            MainTab.Records,
+            collapsedBallTab(MainTab.Home, HomeDockSide.SECONDARY, MainTab.Records),
         )
         assertEquals(
             MainTab.Todos,

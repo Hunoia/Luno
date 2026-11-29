@@ -168,7 +168,7 @@ fun HabitListContent(
 }
 
 /** 一次打卡 / 撤销的确认上下文：弹层文案从这里派生，写完由 [HabitListContent] 清空。 */
-private data class PendingHabitCheck(
+internal data class PendingHabitCheck(
     val habitId: String,
     val name: String,
     val checked: Boolean,
@@ -178,7 +178,7 @@ private data class PendingHabitCheck(
 )
 
 @Composable
-private fun habitStatusText(row: HabitToday): String = when {
+internal fun habitStatusText(row: HabitToday): String = when {
     row.checkedToday -> if (row.target > 1) {
         stringResource(R.string.habit_status_progress, row.count, row.target, row.streak)
     } else {
@@ -217,7 +217,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.habitGroupItem(
     }
 }
 
-private fun HabitToday.toPendingCheck(): PendingHabitCheck = PendingHabitCheck(
+internal fun HabitToday.toPendingCheck(): PendingHabitCheck = PendingHabitCheck(
     habitId = habitId,
     name = name,
     checked = !checkedToday,
@@ -230,7 +230,7 @@ private fun HabitToday.toPendingCheck(): PendingHabitCheck = PendingHabitCheck(
  * 行点按 = 详情页；打卡按钮点按 = 确认弹层（每次 +1 / 撤销今天）。
  */
 @Composable
-private fun HabitTodayRow(
+internal fun HabitTodayRow(
     row: HabitToday,
     subtitle: String,
     onOpen: () -> Unit,
@@ -294,7 +294,7 @@ private fun HabitTodayRow(
 
 /** 近 7 天点阵：纯展示，不可点（避免 7 个命中区挤在行尾）。 */
 @Composable
-private fun HabitTodayDots(
+internal fun HabitTodayDots(
     dots: List<HabitDot>,
     primary: Color,
 ) {
@@ -337,7 +337,7 @@ private fun HabitTodayDots(
  * 未达标 = 空心描边（进行中画进度弧）。
  */
 @Composable
-private fun HabitCheckButton(
+internal fun HabitCheckButton(
     row: HabitToday,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

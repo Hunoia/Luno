@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -17,67 +18,63 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
+import hunoia.luno.config.model.TrendBackfillThresholdMillis
 import hunoia.luno.config.model.TrendEntry
+import hunoia.luno.config.model.TrendMaxNoteLength
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.theme.ListSpacing
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 
 /**
- * 已保存记录的编辑：只允许改读数，时间显示为只读。
+ * 已保存记录的编辑：字段值、备注、记录时间都可改；删除单独二次确认。
  *
- * 删除单独二次确认；确认文案明确「只删这一条，不影响指标」。
- *
- * 行数取 `max(当前槽位数, 该条已有的读数个数)`：指标后来减了槽位时，旧记录多出的读数仍然
- * 看得见、改得掉，不会被静默裁掉。
- *
- * 形态是 **AnchoredDialog 输入弹窗**（与快速记录同口径）：居中卡片、打开即弹键盘、
- * IME Done 等同保存；删除动作在卡片动作区，二次确认叠 `ConfirmDialog`。
+ * 只允许改这一条，不影响指标或其他记录。
  */
 @Composable
 fun TrendEntryEditDialog(
     metric: TrendMetric,
     entry: TrendEntry,
     onDismiss: () -> Unit,
-    onSave: (readings: List<Double>) -> Unit,
+    onSave: (TrendEntry) -> Unit,
     onDelete: () -> Unit,
 ) {
-    val existing = entry.readings
-    val rowCount = maxOf(metric.valueCount, existing.size)
-    var texts by remember(entry.id, rowCount) {
+    val measured = metric.measuredFields
+    var texts by remember(entry.id, metric.fields) {
         mutableStateOf(
-            List(rowCount) { index ->
-                existing.getOrNull(index)?.let { formatTrendValue(it, metric.safeDecimals) } ?: ""
+            measured.map { field ->
+                entry.valueOf(field.id)?.let { formatTrendValue(it, metric.safeDecimals) }.orEmpty()
             },
         )
     }
+    var note by remember(entry.id) { mutableStateOf(entry.note) }
+    var atMillis by remember(entry.id) { mutableLongStateOf(entry.atMillis) }
+    var showTimePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    val focusRequesters = remember(rowCount) { List(rowCount) { FocusRequester() } }
-    val timeLabel = remember(entry.atMillis) {
-        Instant.ofEpochMilli(entry.atMillis)
-            .atZone(ZoneId.systemDefault())
-            .format(
-                DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
-                    .withLocale(Locale.getDefault()),
-            )
-    }
-    val readings = parseTrendReadings(texts, metric.safeDecimals)
+    val focusRequesters = remember(measured.size) { List(measured.size) { FocusRequester() } }
+    val parsed = parseTrendFieldValues(metric, texts)
+    val future = atMillis > System.currentTimeMillis() + 5 * 60 * 1000L
+    val backfilled = atMillis < System.currentTimeMillis() - TrendBackfillThresholdMillis
 
     AnchoredDialog(
         onDismiss = onDismiss,
         imeAutoShow = true,
     ) { dismiss ->
         fun submitAndClose() {
-            if (readings == null) return
-            onSave(readings)
+            val values = parsed.values ?: return
+            if (parsed.invalid || future) return
+            onSave(
+                entry.copy(
+                    atMillis = atMillis,
+                    fieldValues = values,
+                    note = note.take(TrendMaxNoteLength),
+                    recordedAt = if (atMillis == entry.atMillis) entry.recordedAt else System.currentTimeMillis(),
+                ),
+            )
             dismiss()
         }
 
@@ -90,25 +87,52 @@ fun TrendEntryEditDialog(
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Text(
-            text = stringResource(R.string.trend_entry_time, timeLabel),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PressTextButton(onClick = { showTimePicker = true }) {
+                Text(
+                    text = stringResource(R.string.trend_record_time_value, trendDateTimeLabel(atMillis)),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (backfilled) {
+                Text(
+                    text = stringResource(R.string.trend_backfilled),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        }
+        if (future) {
+            Text(
+                text = stringResource(R.string.trend_record_future_time),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         TrendReadingsForm(
             metric = metric,
             texts = texts,
-            onTextChange = { index, newValue ->
-                texts = texts.toMutableList().also { it[index] = newValue }
+            onTextChange = { index, value ->
+                texts = texts.toMutableList().also { it[index] = value }
             },
             focusRequesters = focusRequesters,
             onDone = ::submitAndClose,
-            // 键盘弹起后可用高度只剩半屏：槽位多时表单自己滚，动作区始终留在卡片内。
             modifier = Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
         )
-        // 动作区：删除（destructive 文字钮，二次确认）+ 取消/保存两列等宽。
+        LunoDialogField(
+            value = note,
+            onValueChange = { note = it.take(TrendMaxNoteLength) },
+            label = stringResource(R.string.trend_record_note),
+            placeholder = stringResource(R.string.trend_record_note_hint),
+            singleLine = false,
+            minLines = 2,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(ListSpacing),
@@ -124,16 +148,27 @@ fun TrendEntryEditDialog(
                 onDismiss = dismiss,
                 onConfirm = ::submitAndClose,
                 confirmLabel = stringResource(R.string.trend_record_save),
-                confirmEnabled = readings != null,
+                confirmEnabled = parsed.values != null && !parsed.invalid && !future,
                 modifier = Modifier.weight(1f),
             )
         }
     }
 
+    if (showTimePicker) {
+        TrendDateTimePickerDialog(
+            initialMillis = atMillis,
+            onDismiss = { showTimePicker = false },
+            onConfirm = {
+                atMillis = it
+                showTimePicker = false
+            },
+        )
+    }
+
     if (showDeleteConfirm) {
         ConfirmDialog(
             title = stringResource(R.string.trend_entry_delete_confirm_title),
-            text = stringResource(R.string.trend_entry_delete_confirm_text, timeLabel),
+            text = stringResource(R.string.trend_entry_delete_confirm_text, trendDateTimeLabel(atMillis)),
             confirmLabel = stringResource(R.string.trend_entry_delete),
             destructive = true,
             onDismissRequest = { showDeleteConfirm = false },

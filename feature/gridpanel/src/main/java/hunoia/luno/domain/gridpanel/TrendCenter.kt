@@ -21,11 +21,14 @@ object TrendCenter {
 
     suspend fun getTrendConfig(): TrendConfig = ConfigProvider.getTrendConfig()
 
-    /** 追加一条记录；指标不存在或达到单指标上限时返回 false。 */
+    /** 追加一条记录；指标不存在、没有测量值或达到单指标上限时返回 false。 */
     suspend fun addEntry(metricId: String, entry: TrendEntry): Boolean = ConfigProvider.addTrendEntry(metricId, entry)
 
-    /** 只改读数（时间不可改，趋势不支持补录）；单值指标传只有一个元素的列表。 */
-    suspend fun updateEntryReadings(metricId: String, entryId: String, readings: List<Double>) = ConfigProvider.updateTrendEntryReadings(metricId, entryId, readings)
+    /** 批量追加；只写一次盘。返回实际写入条数。 */
+    suspend fun addEntries(items: List<Pair<String, TrendEntry>>): Int = ConfigProvider.addTrendEntries(items)
+
+    /** 更新一条记录的值 / 时间 / 备注。 */
+    suspend fun updateEntry(metricId: String, entry: TrendEntry) = ConfigProvider.updateTrendEntry(metricId, entry)
 
     suspend fun deleteEntry(metricId: String, entryId: String) = ConfigProvider.deleteTrendEntry(metricId, entryId)
 

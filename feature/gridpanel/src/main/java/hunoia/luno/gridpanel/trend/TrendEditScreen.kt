@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
@@ -27,19 +26,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.ThemeColorKey
-import hunoia.luno.config.model.TrendFormulaIssue
+import hunoia.luno.config.model.TrendField
+import hunoia.luno.config.model.TrendFieldKind
 import hunoia.luno.config.model.TrendGoalDirection
 import hunoia.luno.config.model.TrendMaxDecimals
-import hunoia.luno.config.model.TrendMaxValues
+import hunoia.luno.config.model.TrendMaxDerivedFields
+import hunoia.luno.config.model.TrendMaxMeasuredFields
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.config.model.checkTrendFormula
 import hunoia.luno.domain.gridpanel.TrendCenter
@@ -52,7 +51,6 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
@@ -71,8 +69,8 @@ private const val DefaultMetricColor = 0xFF4CAF50.toInt()
 /**
  * 新建 / 编辑趋势指标。
  *
- * 与记录不同，指标定义可以随时改：名称、单位、小数位、颜色、目标、提醒。
- * 单位只改显示标签，历史数值不换算（页面里明确提示一次）。
+ * 字段是 v2 的核心：测量字段直接录入，派生字段由 `{f1}-{f2}` 公式算出。
+ * 单位/小数位作用于指标内全部字段；不同量纲请拆指标，在对比页比较。
  */
 @Composable
 fun TrendEditScreen(
@@ -82,7 +80,6 @@ fun TrendEditScreen(
     val configOrNull by TrendCenter.trendConfig.collectAsStateWithLifecycle(initialValue = null)
     val config = configOrNull
     if (config == null) {
-        // 首帧还没读到 DataStore：不渲染表单，避免「先空后填」闪一下。
         LunoPage(
             title = stringResource(R.string.trend_edit_title),
             onBack = onBack,
@@ -111,10 +108,10 @@ private fun TrendEditForm(
     metric: TrendMetric?,
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     var name by remember(metric?.id) { mutableStateOf(metric?.name.orEmpty()) }
+    var category by remember(metric?.id) { mutableStateOf(metric?.category.orEmpty()) }
     var unit by remember(metric?.id) { mutableStateOf(metric?.unit.orEmpty()) }
     var decimals by remember(metric?.id) { mutableIntStateOf(metric?.safeDecimals ?: 1) }
     var colorSpec by remember(metric?.id) {
@@ -126,37 +123,42 @@ private fun TrendEditForm(
             ),
         )
     }
-    var targetText by remember(metric?.id) {
-        mutableStateOf(metric?.target?.let { formatTrendValue(it, metric.safeDecimals) }.orEmpty())
-    }
-    var direction by remember(metric?.id) {
-        mutableStateOf(metric?.goalDirection ?: TrendGoalDirection.NEUTRAL)
-    }
-    var reminderEnabled by remember(metric?.id) {
-        mutableStateOf(metric?.reminderEnabled ?: false)
-    }
-    var reminderHour by remember(metric?.id) { mutableIntStateOf(metric?.reminderHour ?: 8) }
-    var reminderMinute by remember(metric?.id) { mutableIntStateOf(metric?.reminderMinute ?: 0) }
-    var createdAt by remember(metric?.id) { mutableStateOf(metric?.createdAt ?: System.currentTimeMillis()) }
-    // 读数槽位：单值指标历史上存的是空列表，这里统一补到 1 个，UI 上就是「1」。
-    var valueNames by remember(metric?.id) {
+    var fields by remember(metric?.id) {
         mutableStateOf(
-            (metric?.valueNames.orEmpty()).let { names ->
-                List(maxOf(1, names.size)) { index -> names.getOrNull(index).orEmpty() }
-            },
+            metric?.fields?.takeIf { it.isNotEmpty() }
+                ?: listOf(TrendField(id = "f1", name = "", kind = TrendFieldKind.MEASURED)),
         )
     }
-    var formula by remember(metric?.id) { mutableStateOf(metric?.formula.orEmpty()) }
+    var reminderEnabled by remember(metric?.id) { mutableStateOf(metric?.reminderEnabled ?: false) }
+    var reminderHour by remember(metric?.id) { mutableIntStateOf(metric?.reminderHour ?: 8) }
+    var reminderMinute by remember(metric?.id) { mutableIntStateOf(metric?.reminderMinute ?: 0) }
+    val createdAt = remember(metric?.id) { metric?.createdAt ?: System.currentTimeMillis() }
+    var editingFieldId by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var fieldToDelete by remember { mutableStateOf<TrendField?>(null) }
 
-    /** 增减读数槽位：只追加 / 截断空名，已有的名字不动。 */
-    fun setValueCount(count: Int) {
-        valueNames = valueNames.toMutableList().also { list ->
-            if (count < list.size) list.subList(count, list.size).clear()
-            while (list.size < count) list += ""
+    fun nextMeasuredId(): String {
+        val used = fields.map { it.id }.toSet()
+        return (1..TrendMaxMeasuredFields).map { "f$it" }.firstOrNull { it !in used } ?: "f${fields.size + 1}"
+    }
+
+    fun nextDerivedId(): String {
+        val used = fields.map { it.id }.toSet()
+        return (1..TrendMaxDerivedFields).map { "d$it" }.firstOrNull { it !in used } ?: "d${fields.size + 1}"
+    }
+
+    fun updateField(next: TrendField) {
+        fields = fields.map { if (it.id == next.id) next else it }
+    }
+
+    fun removeField(field: TrendField) {
+        if (field.isMeasured && fields.count { it.isMeasured } <= 1) {
+            showToast(R.string.trend_field_keep_one)
+            return
         }
+        fieldToDelete = field
     }
 
     fun save() {
@@ -165,39 +167,40 @@ private fun TrendEditForm(
             showToast(R.string.trend_edit_name_required)
             return
         }
-        val target = targetText.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toDoubleOrNull()
-        if (targetText.isNotBlank() && (target == null || !target.isFinite())) {
-            showToast(R.string.trend_edit_target_invalid)
+        val measured = fields.filter { it.isMeasured }
+        val derived = fields.filter { it.isDerived }
+        if (measured.isEmpty()) {
+            showToast(R.string.trend_field_keep_one)
             return
         }
-        val formulaText = formula.trim()
-        val formulaIssue = checkTrendFormula(formulaText, valueNames.size)
-        if (formulaIssue != null) {
-            showToast(
-                when (formulaIssue) {
-                    TrendFormulaIssue.SYNTAX -> R.string.trend_edit_formula_syntax
-                    TrendFormulaIssue.BAD_PLACEHOLDER -> R.string.trend_edit_formula_placeholder
-                },
-            )
+        if (measured.size > TrendMaxMeasuredFields || derived.size > TrendMaxDerivedFields) {
+            showToast(R.string.trend_field_too_many)
             return
         }
-        val names = valueNames.map { it.trim() }
+        val measuredIds = measured.map { it.id }
+        derived.forEach { field ->
+            if (field.formula.isBlank() || checkTrendFormula(field.formula, measuredIds) != null) {
+                showToast(R.string.trend_edit_formula_syntax)
+                return
+            }
+        }
         val base = metric ?: TrendMetric(createdAt = createdAt)
         val updated = base.copy(
             name = trimmedName,
+            category = category.trim(),
             unit = unit.trim(),
             decimals = decimals.coerceIn(0, TrendMaxDecimals),
             colorSource = colorSpec.source,
             colorThemeKey = colorSpec.themeKey,
             color = colorSpec.customColor,
-            target = target,
-            goalDirection = direction,
+            fields = fields,
             reminderEnabled = reminderEnabled,
             reminderHour = reminderHour,
             reminderMinute = reminderMinute,
-            // 单值指标存空列表（历史口径），多值才落槽位名，`valueCount` 由此派生。
-            valueNames = if (names.size <= 1) emptyList() else names,
-            formula = formulaText,
+            legacyValueNames = emptyList(),
+            legacyFormula = "",
+            legacyTarget = null,
+            legacyGoalDirection = TrendGoalDirection.NEUTRAL,
         )
         scope.launch {
             if (metric == null) TrendCenter.addMetric(updated) else TrendCenter.updateMetric(updated)
@@ -205,12 +208,13 @@ private fun TrendEditForm(
         }
     }
 
+    val editingField = editingFieldId?.let { id -> fields.firstOrNull { it.id == id } }
+
     LunoPage(
         title = stringResource(
             if (metric == null) R.string.trend_create_title else R.string.trend_edit_title,
         ),
         onBack = onBack,
-        // 含文字按钮「保存」：不进单胶囊动作组，删除图标单独成组。
         groupActions = false,
         actions = {
             if (metric != null) {
@@ -241,6 +245,24 @@ private fun TrendEditForm(
                             TrendCenter.deleteMetric(metric.id)
                             onBack()
                         }
+                    },
+                )
+            }
+            fieldToDelete?.let { field ->
+                val fallback = if (field.isDerived) {
+                    stringResource(R.string.trend_field_default_derived)
+                } else {
+                    stringResource(R.string.trend_field_name)
+                }
+                ConfirmDialog(
+                    title = stringResource(R.string.trend_field_delete_confirm_title),
+                    text = stringResource(R.string.trend_field_delete_confirm_text, field.name.ifBlank { fallback }),
+                    confirmLabel = stringResource(R.string.trend_field_delete),
+                    destructive = true,
+                    onDismissRequest = { fieldToDelete = null },
+                    onConfirm = {
+                        fields = fields.filterNot { it.id == field.id }
+                        fieldToDelete = null
                     },
                 )
             }
@@ -278,6 +300,12 @@ private fun TrendEditForm(
                     onValueChange = { name = it },
                     placeholder = stringResource(R.string.trend_edit_name_hint),
                 )
+                inputRow(
+                    label = stringResource(R.string.trend_edit_category),
+                    value = category,
+                    onValueChange = { category = it },
+                    placeholder = stringResource(R.string.trend_edit_category_hint),
+                )
             }
             section {
                 inputRow(
@@ -310,67 +338,65 @@ private fun TrendEditForm(
                     }
                 }
             }
-            section(title = stringResource(R.string.trend_edit_values)) {
-                // 多值时才需要给槽位起名；第 1 个槽位也可以命名（旧版从第 2 个才开始，导致图例永远是「值 1」）。
-                val nameRows = if (valueNames.size > 1) valueNames.size else 0
-                item { shape ->
-                    LunoGroupItem(shape = shape) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = PageGutter, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                        ) {
-                            (1..TrendMaxValues).forEach { count ->
-                                PressFilterChip(
-                                    selected = valueNames.size == count,
-                                    onClick = { setValueCount(count) },
-                                    label = { Text(stringResource(R.string.trend_edit_values_count, count)) },
+            section(title = stringResource(R.string.trend_edit_fields)) {
+                fields.forEachIndexed { index, field ->
+                    row(
+                        title = field.name.trim().ifEmpty {
+                            if (field.isDerived) {
+                                stringResource(R.string.trend_field_default_derived)
+                            } else {
+                                val measuredIndex = fields.filter { it.isMeasured }
+                                    .indexOfFirst { it.id == field.id }
+                                stringResource(
+                                    R.string.trend_slot_value,
+                                    (measuredIndex.takeIf { it >= 0 } ?: index) + 1,
                                 )
                             }
-                        }
-                    }
-                }
-                for (index in 0 until nameRows) {
-                    inputRow(
-                        label = stringResource(R.string.trend_edit_value_name, index + 1),
-                        value = valueNames[index],
-                        onValueChange = { newValue ->
-                            valueNames = valueNames.toMutableList().also { it[index] = newValue }
                         },
-                        placeholder = stringResource(R.string.trend_edit_value_name_hint),
-                    )
-                }
-            }
-            section(title = stringResource(R.string.trend_edit_formula)) {
-                val formulaIssue = if (formula.isNotBlank()) {
-                    checkTrendFormula(formula.trim(), valueNames.size)
-                } else {
-                    null
-                }
-                item { shape ->
-                    LunoCardInput(
-                        value = formula,
-                        onValueChange = { formula = it },
-                        placeholder = stringResource(R.string.trend_edit_formula_hint),
-                        singleLine = false,
-                        minLines = 3,
-                        supportingText = if (formulaIssue == null) {
-                            stringResource(R.string.trend_edit_formula_note)
+                        subtitle = if (field.isDerived) {
+                            stringResource(R.string.trend_field_derived_summary, field.formula.ifBlank { "—" })
                         } else {
-                            stringResource(
-                                when (formulaIssue) {
-                                    TrendFormulaIssue.SYNTAX -> R.string.trend_edit_formula_syntax
-                                    TrendFormulaIssue.BAD_PLACEHOLDER -> R.string.trend_edit_formula_placeholder
-                                },
+                            stringResource(R.string.trend_field_measured_summary)
+                        },
+                        leading = {
+                            Box(
+                                Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (field.isDerived) {
+                                            MaterialTheme.colorScheme.tertiary
+                                        } else {
+                                            colorSpec.toColor()
+                                        },
+                                    ),
                             )
                         },
-                        isError = formulaIssue != null,
-                        shape = shape,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                        trailing = {
+                            PressIconButton(onClick = { removeField(field) }) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.trend_field_delete),
+                                )
+                            }
+                        },
+                        onClick = { editingFieldId = field.id },
                     )
                 }
+                row(
+                    title = stringResource(R.string.trend_field_add_measured),
+                    enabled = fields.count { it.isMeasured } < TrendMaxMeasuredFields,
+                    onClick = {
+                        fields = fields + TrendField(id = nextMeasuredId(), kind = TrendFieldKind.MEASURED)
+                    },
+                )
+                row(
+                    title = stringResource(R.string.trend_field_add_derived),
+                    enabled = fields.count { it.isDerived } < TrendMaxDerivedFields,
+                    onClick = {
+                        fields = fields + TrendField(id = nextDerivedId(), kind = TrendFieldKind.DERIVED)
+                    },
+                )
             }
             section {
                 row(
@@ -385,39 +411,6 @@ private fun TrendEditForm(
                     },
                     onClick = { showColorPicker = true },
                 )
-            }
-            section {
-                inputRow(
-                    label = stringResource(R.string.trend_edit_target),
-                    value = targetText,
-                    onValueChange = { targetText = it },
-                    placeholder = stringResource(R.string.trend_edit_target_hint),
-                    subtitle = stringResource(R.string.trend_edit_target_note),
-                    subtitleMaxLines = 2,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    trailing = unit.takeIf { it.isNotBlank() }?.let { suffix ->
-                        { Text(suffix, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    },
-                )
-                item { shape ->
-                    LunoGroupItem(shape = shape) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = PageGutter, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                        ) {
-                            TrendGoalDirection.entries.forEach { item ->
-                                PressFilterChip(
-                                    selected = direction == item,
-                                    onClick = { direction = item },
-                                    label = { Text(trendGoalLabel(item)) },
-                                )
-                            }
-                        }
-                    }
-                }
             }
             section(title = stringResource(R.string.trend_edit_reminder)) {
                 switchRow(
@@ -449,18 +442,44 @@ private fun TrendEditForm(
             }
         }
     }
+
+    editingField?.let { field ->
+        val index = fields.indexOfFirst { it.id == field.id }
+        TrendFieldEditorDialog(
+            field = field,
+            measuredFields = fields.filter { it.isMeasured },
+            onDismiss = { editingFieldId = null },
+            onSave = { next ->
+                updateField(next)
+                editingFieldId = null
+            },
+            onMoveUp = if (index > 0) {
+                {
+                    fields = fields.toMutableList().also { list ->
+                        val previous = list[index - 1]
+                        list[index - 1] = list[index]
+                        list[index] = previous
+                    }
+                }
+            } else {
+                null
+            },
+            onMoveDown = if (index in 0 until fields.lastIndex) {
+                {
+                    fields = fields.toMutableList().also { list ->
+                        val next = list[index + 1]
+                        list[index + 1] = list[index]
+                        list[index] = next
+                    }
+                }
+            } else {
+                null
+            },
+        )
+    }
 }
 
-@Composable
-private fun trendGoalLabel(direction: TrendGoalDirection): String = stringResource(
-    when (direction) {
-        TrendGoalDirection.LOWER_IS_BETTER -> R.string.trend_goal_lower
-        TrendGoalDirection.HIGHER_IS_BETTER -> R.string.trend_goal_higher
-        TrendGoalDirection.NEUTRAL -> R.string.trend_goal_neutral
-    },
-)
-
-/** 提醒时间选择：M3 表盘（[LunoTimePicker]）装在底部锚定卡片里，与习惯提醒同一套。 */
+/** 提醒时间选择：M3 表盘装在底部锚定卡片里，与习惯提醒同一套。 */
 @Composable
 private fun TrendTimePickerDialog(
     initialHour: Int,
@@ -469,9 +488,7 @@ private fun TrendTimePickerDialog(
     onConfirm: (hour: Int, minute: Int) -> Unit,
 ) {
     val state = rememberLunoTimePickerState(initialHour, initialMinute)
-    AnchoredDialog(
-        onDismiss = onDismiss,
-    ) { dismiss ->
+    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
         Text(
             text = stringResource(R.string.trend_edit_reminder_time),
             style = MaterialTheme.typography.headlineSmall,

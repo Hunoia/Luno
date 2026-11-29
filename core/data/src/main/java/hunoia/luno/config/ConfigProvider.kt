@@ -135,7 +135,7 @@ object ConfigProvider {
     val todoConfig: Flow<TodoConfig> = todoCache.observe(stores.todoConfig)
 
     /** 趋势配置：指标定义 + 按指标分组的数值记录。部件与管理页都订阅它。 */
-    val trendConfig: Flow<TrendConfig> = trendCache.observe(stores.trendConfig)
+    val trendConfig: Flow<TrendConfig> = trendCache.observe(stores.trendConfig.map { it.normalized() })
 
     suspend fun getInitialSettings(): InitialSettings = stores._initialSettings.data.first()
 
@@ -391,10 +391,12 @@ object ConfigProvider {
     // 记录 / 增删改是应用内状态变更（配置写入），走 domain 门面写回；
     // 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
 
-    suspend fun getTrendConfig(): TrendConfig = stores._trendConfig.data.first()
+    suspend fun getTrendConfig(): TrendConfig = stores._trendConfig.data.first().normalized()
 
     suspend fun updateTrendConfig(transform: suspend (TrendConfig) -> TrendConfig) {
-        stores._trendConfig.updateData(transform)
+        stores._trendConfig.updateData { current ->
+            transform(current.normalized()).normalized()
+        }
     }
 
     suspend fun addTrendMetric(metric: TrendMetric) {
@@ -421,13 +423,20 @@ object ConfigProvider {
         return added
     }
 
-    /** 只改一条记录的全部读数；单值指标传只有一个元素的列表。 */
-    suspend fun updateTrendEntryReadings(
-        metricId: String,
-        entryId: String,
-        readings: List<Double>,
-    ) {
-        updateTrendConfig { it.updateEntryReadings(metricId, entryId, readings) }
+    /** 批量追加；只触发一次写盘。返回实际写入的条数。 */
+    suspend fun addTrendEntries(items: List<Pair<String, TrendEntry>>): Int {
+        var added = 0
+        updateTrendConfig { config ->
+            items.fold(config) { acc, (metricId, entry) ->
+                acc.addEntry(metricId, entry)?.also { added++ } ?: acc
+            }
+        }
+        return added
+    }
+
+    /** 更新一条记录的值 / 时间 / 备注。 */
+    suspend fun updateTrendEntry(metricId: String, entry: TrendEntry) {
+        updateTrendConfig { it.updateEntry(metricId, entry) }
     }
 
     suspend fun deleteTrendEntry(

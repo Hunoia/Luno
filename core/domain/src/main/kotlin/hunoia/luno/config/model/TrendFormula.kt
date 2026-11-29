@@ -1,12 +1,12 @@
 package hunoia.luno.config.model
 
 /**
- * 一条趋势记录**内部**的读数计算（如「晚重 − 晨重」）。
+ * 一条趋势记录**内部**的读数计算（如「差值 = 上围 − 下围」）。
  *
- * 只作用于同一条记录的几个读数之间；跨记录的变化由 [TrendStats] 的「较上次 / 较 7 天前」给出，
- * 两者不混用。公式是纯函数，不做任何 IO，可在 JVM 单测里直接验。
+ * 只作用于同一条记录的测量字段之间；跨记录的变化由统计给出，两者不混用。
+ * 公式是纯函数，不做任何 IO，可在 JVM 单测里直接验。
  *
- * 语法：数字、`#1`..`#n`（第 n 个读数）、`+ - * /`、括号与空白；`#n` 从 1 开始编号。
+ * 语法：数字、`{fieldId}`（推荐）、legacy `#n`（第 n 个测量字段）、`+ - * /`、括号与空白。
  * 用递归下降解析，不用 `eval` / 反射 / `ScriptEngine`。
  */
 sealed interface TrendFormulaResult {
@@ -16,58 +16,58 @@ sealed interface TrendFormulaResult {
     ) : TrendFormulaResult
 
     /**
-     * 公式合法，但这条记录算不出：引用的读数槽位在这条记录里不存在，或除零。
+     * 公式合法，但这条记录算不出：引用的字段在这条记录里没有值，或除零。
      * UI 显示占位态，不报错。
      */
     data object NotApplicable : TrendFormulaResult
 
-    /** 公式本身写错（语法或占位符编号越界），编辑页不允许保存。原因由 [checkTrendFormula] 单独给出。 */
+    /** 公式本身写错（语法或未知字段 id），编辑页不允许保存。原因由 [checkTrendFormula] 单独给出。 */
     data object Invalid : TrendFormulaResult
 }
 
 /** 公式非法的两种原因；文案由 UI 侧给，这里只传原因。 */
-enum class TrendFormulaIssue { SYNTAX, BAD_PLACEHOLDER }
+enum class TrendFormulaIssue { SYNTAX, UNKNOWN_FIELD }
 
 /**
- * 代入 [readings] 求值 [formula]。
+ * 代入 [values] 求值 [formula]。
  *
- * [slotCount] 是指标声明的读数槽位数（通常 [TrendMetric.valueCount]）：占位符编号超过它属于
- * **公式写错**（[TrendFormulaIssue.BAD_PLACEHOLDER]），而不是「这条记录缺数据」。
+ * [measuredFieldIds] 是测量字段 id（顺序用于 legacy `#n`）。`{id}` 不在其中属于**公式写错**
+ * （[TrendFormulaIssue.UNKNOWN_FIELD]），而不是「这条记录缺数据」。
  * 公式为空 = 不做计算，返回 [TrendFormulaResult.NotApplicable]。
  */
 fun evaluateTrendFormula(
-    readings: List<Double>,
+    values: Map<String, Double>,
     formula: String,
-    slotCount: Int = readings.size,
+    measuredFieldIds: List<String>,
 ): TrendFormulaResult {
     val text = formula.trim()
     if (text.isEmpty()) return TrendFormulaResult.NotApplicable
     return try {
-        val value = TrendFormulaParser(text, readings, slotCount).run()
+        val value = TrendFormulaParser(text, values, measuredFieldIds).run()
         if (value.isFinite()) TrendFormulaResult.Ok(value) else TrendFormulaResult.NotApplicable
     } catch (e: TrendFormulaSyntax) {
         TrendFormulaResult.Invalid
-    } catch (e: TrendFormulaBadPlaceholder) {
+    } catch (e: TrendFormulaUnknownField) {
         TrendFormulaResult.Invalid
     } catch (e: TrendFormulaNotApplicable) {
         TrendFormulaResult.NotApplicable
     }
 }
 
-/** 只校验语法与占位符编号（不代入数据），供指标编辑页保存前即时反馈；合法返回 null。 */
+/** 只校验语法与字段引用（不代入数据），供指标编辑页保存前即时反馈；合法返回 null。 */
 fun checkTrendFormula(
     formula: String,
-    slotCount: Int,
+    measuredFieldIds: List<String>,
 ): TrendFormulaIssue? {
     val text = formula.trim()
     if (text.isEmpty()) return null
     return try {
-        TrendFormulaParser(text, emptyList(), slotCount, validateOnly = true).run()
+        TrendFormulaParser(text, emptyMap(), measuredFieldIds, validateOnly = true).run()
         null
     } catch (e: TrendFormulaSyntax) {
         TrendFormulaIssue.SYNTAX
-    } catch (e: TrendFormulaBadPlaceholder) {
-        TrendFormulaIssue.BAD_PLACEHOLDER
+    } catch (e: TrendFormulaUnknownField) {
+        TrendFormulaIssue.UNKNOWN_FIELD
     } catch (e: TrendFormulaNotApplicable) {
         null
     }
@@ -75,16 +75,16 @@ fun checkTrendFormula(
 
 private class TrendFormulaSyntax : Exception()
 
-private class TrendFormulaBadPlaceholder : Exception()
+private class TrendFormulaUnknownField : Exception()
 
 private class TrendFormulaNotApplicable : Exception()
 
 /** 递归下降解析器：expression → term → factor → primary。 */
 private class TrendFormulaParser(
     private val src: String,
-    private val readings: List<Double>,
-    private val slotCount: Int,
-    /** 只校验语法 / 占位符编号（[checkTrendFormula]）时没有真实数据可代入。 */
+    private val values: Map<String, Double>,
+    private val measuredFieldIds: List<String>,
+    /** 只校验语法 / 字段引用（[checkTrendFormula]）时没有真实数据可代入。 */
     private val validateOnly: Boolean = false,
 ) {
     private var pos = 0
@@ -111,9 +111,7 @@ private class TrendFormulaParser(
                     left = left - parseTerm()
                 }
 
-                else -> {
-                    return left
-                }
+                else -> return left
             }
         }
     }
@@ -135,9 +133,7 @@ private class TrendFormulaParser(
                     left = left / right
                 }
 
-                else -> {
-                    return left
-                }
+                else -> return left
             }
         }
     }
@@ -155,9 +151,7 @@ private class TrendFormulaParser(
                 parseFactor()
             }
 
-            else -> {
-                parsePrimary()
-            }
+            else -> parsePrimary()
         }
     }
 
@@ -172,9 +166,9 @@ private class TrendFormulaParser(
                 inner
             }
 
-            '#' -> {
-                placeholder()
-            }
+            '{' -> fieldReference()
+
+            '#' -> legacyPlaceholder()
 
             else -> {
                 if (c.isDigit()) number() else throw TrendFormulaSyntax()
@@ -182,17 +176,30 @@ private class TrendFormulaParser(
         }
     }
 
-    private fun placeholder(): Double {
+    /** `{fieldId}`：推荐写法；字段 id 必须存在。 */
+    private fun fieldReference(): Double {
+        pos++
+        val start = pos
+        while (pos < src.length && src[pos] != '}') pos++
+        if (pos >= src.length) throw TrendFormulaSyntax()
+        val id = src.substring(start, pos).trim()
+        pos++
+        if (id.isEmpty() || id !in measuredFieldIds) throw TrendFormulaUnknownField()
+        if (validateOnly) return 0.0
+        return values[id] ?: throw TrendFormulaNotApplicable()
+    }
+
+    /** legacy `#n`：第 n 个测量字段；迁移时会转成 `{fN}`，这里保留读取能力。 */
+    private fun legacyPlaceholder(): Double {
         pos++
         val start = pos
         while (pos < src.length && src[pos].isDigit()) pos++
         val digits = src.substring(start, pos)
         if (digits.isEmpty()) throw TrendFormulaSyntax()
         val index = digits.toIntOrNull() ?: throw TrendFormulaSyntax()
-        if (index < 1 || index > slotCount) throw TrendFormulaBadPlaceholder()
-        if (!validateOnly && index > readings.size) throw TrendFormulaNotApplicable()
-        // 校验模式没有数据可代入，返回 0 占位：只关心语法能不能走通。
-        return if (validateOnly) 0.0 else readings[index - 1]
+        if (index < 1 || index > measuredFieldIds.size) throw TrendFormulaUnknownField()
+        if (validateOnly) return 0.0
+        return values[measuredFieldIds[index - 1]] ?: throw TrendFormulaNotApplicable()
     }
 
     private fun number(): Double {

@@ -297,8 +297,6 @@
     <!-- 趋势记录 -->
     <string name="trend_list_title">趋势</string>
     <string name="trend_add">新建指标</string>
-    <string name="trend_empty">还没有趋势指标，先创建一个吧</string>
-    <string name="trend_list_group">指标</string>
     <string name="trend_metric_missing">指标已删除</string>
     <string name="trend_create_title">新建指标</string>
     <string name="trend_edit_title">编辑指标</string>
@@ -314,20 +312,10 @@
     <string name="trend_edit_unit_note">单位只改显示标签，历史数值不会换算。</string>
     <string name="trend_edit_decimals">小数位</string>
     <string name="trend_edit_decimals_value">%1$d 位</string>
-    <string name="trend_edit_values">读数</string>
-    <string name="trend_edit_values_count">%1$d 个</string>
-    <string name="trend_edit_value_name">第 %1$d 个读数</string>
-    <string name="trend_edit_value_name_hint">如：晨重、晚重</string>
-    <string name="trend_edit_formula">本条内计算</string>
-    <string name="trend_edit_formula_hint">如：#2-#1</string>
-    <string name="trend_edit_formula_note">只算同一条记录里的几个读数：#1、#2 是第 1、2 个读数，支持 + - * / 与括号。</string>
     <string name="trend_edit_formula_syntax">公式写法有误</string>
     <string name="trend_edit_formula_placeholder">公式引用了不存在的读数</string>
     <string name="trend_edit_color">颜色</string>
-    <string name="trend_edit_target">目标</string>
     <string name="trend_edit_target_hint">留空则不画目标线</string>
-    <string name="trend_edit_target_note">目标线只用于对比，不会限制记录。</string>
-    <string name="trend_edit_target_invalid">目标值无效</string>
     <string name="trend_goal_lower">越低越好</string>
     <string name="trend_goal_higher">越高越好</string>
     <string name="trend_goal_neutral">仅参考</string>
@@ -336,19 +324,10 @@
     <string name="trend_edit_reminder_time">提醒时间</string>
     <string name="trend_edit_reminder_time_value">%1$02d:%2$02d</string>
     <string name="trend_edit_reminder_note">今天已记录则跳过当天提醒。</string>
-    <string name="trend_detail_chart">图表</string>
     <string name="trend_detail_records">记录</string>
     <string name="trend_detail_no_entries">还没有记录</string>
-    <string name="trend_summary_target">目标 %1$s</string>
-    <string name="trend_summary_no_target">未设目标</string>
-    <string name="trend_summary_since_previous">较上次</string>
-    <string name="trend_summary_since_seven_days">较 7 天前</string>
-    <string name="trend_summary_to_target">距目标</string>
-    <string name="trend_summary_reached">已达标 · %1$s</string>
-    <string name="trend_summary_formula">本条内计算</string>
     <string name="trend_delta_from_previous">较上次 %1$s</string>
     <string name="trend_formula_preview">本条内计算 %1$s = %2$s</string>
-    <string name="trend_record_missing_slots">还有读数没填：前面的读数留空时，后面的不能单独填</string>
     <string name="trend_chart_target">目标 %1$s</string>
     <string name="trend_range_7">7 天</string>
     <string name="trend_range_30">30 天</string>
@@ -356,12 +335,10 @@
     <string name="trend_range_year">1 年</string>
     <string name="trend_range_all">全部</string>
     <string name="trend_record_title">记录 %1$s</string>
-    <string name="trend_record_now">现在 %1$s</string>
     <string name="trend_record_hint">输入数值</string>
     <string name="trend_record_save">保存</string>
     <string name="trend_record_add">记录一次</string>
     <string name="trend_entry_edit_title">编辑 %1$s 记录</string>
-    <string name="trend_entry_time">记录时间 %1$s</string>
     <string name="trend_entry_delete">删除</string>
     <string name="trend_entry_delete_confirm_title">删除这条记录？</string>
     <string name="trend_entry_delete_confirm_text">仅删除 %1$s 这条记录，不影响其他记录。</string>
@@ -373,7 +350,6 @@
     <string name="trend_pick_title">选择趋势指标</string>
     <string name="trend_pick_empty">还没有趋势指标，请先创建</string>
     <string name="trend_record_full">该指标记录数已达上限</string>
-    <string name="trend_detail_records_truncated">仅显示最近 %1$d 条记录</string>
     <string name="trend_slot_value">值 %1$d</string>
     <string name="trend_chart_empty_range">该范围内没有记录</string>
     <string name="trend_chart_description">图表：最新 %1$s，范围内 %2$d 条记录</string>
@@ -411,4 +387,76 @@
 <string name="trend_reminder_title">记录 %1$s</string>
 <string name="trend_reminder_text">今天还没有记录「%1$s」，点按补上。</string>
 <string name="trend_reminder_channel_desc">每个指标每天最多提醒一次；当天已记录则跳过</string>
+
+    <!-- 记录中心 / 趋势 v2 -->
+    <string name="record_center_empty">今天还没有要记录的内容</string>
+    <string name="record_center_view_all">查看全部 %1$d 项</string>
+    <string name="trend_category_uncategorized">未分类</string>
+    <string name="trend_records_load_more">加载更多</string>
+    <string name="trend_backfilled">补录</string>
+    <string name="trend_record_time_title">记录时间</string>
+    <string name="trend_record_time_value">记录时间 %1$s</string>
+    <string name="trend_record_future_time">不能记录未来时间</string>
+    <string name="trend_record_note">备注（可选）</string>
+    <string name="trend_record_note_hint">如：运动后、饭后</string>
+    <string name="trend_record_invalid_number">有输入不是有效数字</string>
+    <string name="trend_field_default_derived">计算值</string>
+    <string name="trend_field_edit_measured">编辑测量字段</string>
+    <string name="trend_field_edit_derived">编辑派生字段</string>
+    <string name="trend_field_name">字段名</string>
+    <string name="trend_field_name_hint">如：上胸围、下胸围</string>
+    <string name="trend_field_formula">公式</string>
+    <string name="trend_field_formula_note">用下方字段插入 {f1} 这类引用，支持 + - * / 与括号</string>
+    <string name="trend_field_target">目标</string>
+    <string name="trend_field_visible">在图表中显示</string>
+    <string name="trend_field_keep_one">至少保留一个测量字段</string>
+    <string name="trend_field_too_many">字段数量超出上限</string>
+    <string name="trend_field_delete">删除字段</string>
+    <string name="trend_field_measured_summary">测量字段</string>
+    <string name="trend_field_derived_summary">派生：%1$s</string>
+    <string name="trend_field_add_measured">添加测量字段</string>
+    <string name="trend_field_add_derived">添加派生字段</string>
+    <string name="trend_edit_category">分类</string>
+    <string name="trend_edit_category_hint">如：身体、训练、情绪</string>
+    <string name="trend_edit_fields">字段</string>
+    <string name="trend_stats_day">天</string>
+    <string name="trend_batch_title">批量记录</string>
+    <string name="trend_batch_only_pending">只看今天未记录</string>
+    <string name="trend_batch_time">记录时间</string>
+    <string name="trend_batch_empty">没有可保存的记录</string>
+    <string name="trend_batch_saved">已保存</string>
+    <string name="trend_compare_title">对比</string>
+    <string name="trend_compare_pick">选择指标 / 字段（最多 4 个）</string>
+    <string name="trend_compare_range">范围</string>
+    <string name="trend_compare_need_two">至少选择两个指标或字段</string>
+    <string name="trend_compare_correlation">相关性</string>
+    <string name="trend_compare_insufficient">样本不足（n=%1$d）</string>
+    <string name="trend_compare_max">最多选择 4 个</string>
+    <string name="record_center_title">记录</string>
+    <string name="record_center_add">新建</string>
+    <string name="trend_field_delete_confirm_title">删除字段？</string>
+    <string name="trend_field_delete_confirm_text">将删除「%1$s」及其全部历史值，保存后不可恢复。</string>
+    <string name="trend_field_move_up">上移</string>
+    <string name="trend_field_move_down">下移</string>
+
+    <!-- 记录中心 / 趋势图表化 -->
+    <string name="record_gauge_habits">习惯</string>
+    <string name="record_gauge_todos">待办</string>
+    <string name="record_gauge_metrics">指标</string>
+    <string name="record_gauge_a11y">%1$s，已完成 %2$s</string>
+    <string name="record_gauge_overdue_a11y">%1$d 项已过期</string>
+    <string name="trend_today_recorded">今天已记录</string>
+    <string name="trend_card_chart_a11y">%1$s，最新 %2$s%3$s</string>
+    <string name="trend_card_target_a11y">，目标 %1$s</string>
+    <string name="trend_summary_seven_days_short">7天</string>
+    <string name="trend_field_shown">显示中</string>
+    <string name="trend_field_hidden">已隐藏</string>
+    <string name="trend_band_a11y">%1$s：最小 %2$s，均值 %3$s，最大 %4$s，最新 %5$s</string>
+    <string name="trend_goal_rate_a11y">达标率 %1$d%%</string>
+    <string name="trend_correlation_a11y">%1$s 与基准的相关系数 %2$.2f，共 %3$d 天</string>
+    <string name="trend_correlation_insufficient_a11y">%1$s 与基准样本不足，共 %2$d 天</string>
+    <string name="trend_compare_chart">走势</string>
+    <string name="trend_compare_baseline">基准：%1$s</string>
+    <string name="trend_compare_r_compact">r %1$.2f · n %2$d</string>
+    <string name="trend_band_target_a11y">目标 %1$s</string>
 </resources>

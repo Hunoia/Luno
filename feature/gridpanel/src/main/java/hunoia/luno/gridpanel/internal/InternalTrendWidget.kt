@@ -30,7 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.TrendConfig
 import hunoia.luno.config.model.TrendWidgetParams
-import hunoia.luno.config.model.trendStats
+import hunoia.luno.config.model.samplesFor
+import hunoia.luno.config.model.trendFieldStats
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.domain.gridpanel.TrendCenter
 import hunoia.luno.gridpanel.LocalGridPanelClose
@@ -76,7 +77,16 @@ internal fun TrendWidgetCell(
         return
     }
     val entries = config.entriesOf(metric.id)
-    val stats = trendStats(entries, metric.target, metric.goalDirection)
+    val primary = metric.primaryField
+    val samples = primary?.let { metric.samplesFor(entries, it) }.orEmpty()
+    val stats = primary?.let {
+        trendFieldStats(
+            samples = samples,
+            target = it.target,
+            direction = it.goalDirection,
+            todayEpochDay = java.time.LocalDate.now().toEpochDay(),
+        )
+    }
     val color = metric.colorSpec.toColor()
     val context = LocalContext.current
     val closePanel = LocalGridPanelClose.current
@@ -142,7 +152,7 @@ internal fun TrendWidgetCell(
                 ),
         ) {
             Column(Modifier.fillMaxSize()) {
-                val latest = stats.latest
+                val latest = stats?.latest
                 if (latest == null) {
                     Text(
                         text = stringResource(R.string.trend_detail_no_entries),
@@ -152,7 +162,7 @@ internal fun TrendWidgetCell(
                 } else {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            text = formatTrendValue(latest.value, metric.safeDecimals),
+                            text = formatTrendValue(latest, metric.safeDecimals),
                             style = MaterialTheme.typography.headlineSmall,
                             color = onCard,
                             maxLines = 1,
@@ -166,7 +176,7 @@ internal fun TrendWidgetCell(
                             )
                         }
                     }
-                    stats.deltaFromPrevious?.let { delta ->
+                    stats?.deltaFromPrevious?.let { delta ->
                         Text(
                             text = stringResource(
                                 R.string.trend_delta_from_previous,
@@ -178,9 +188,9 @@ internal fun TrendWidgetCell(
                         )
                     }
                 }
-                if (entries.isNotEmpty()) {
+                if (samples.isNotEmpty()) {
                     TrendMiniChart(
-                        entries = entries,
+                        samples = samples,
                         color = color,
                         modifier = Modifier
                             .fillMaxWidth()

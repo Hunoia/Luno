@@ -126,6 +126,16 @@ data class TrendEdit(
     val metricId: String = "",
 )
 
+/** 批量记录：一屏填多个指标，一次保存。 */
+@Keep
+@Serializable
+data object TrendBatchRecord
+
+/** 多指标/字段对比：归一化叠加 + 相关性。 */
+@Keep
+@Serializable
+data object TrendCompare
+
 @Keep
 @Serializable
 data object SearchEngineSettings

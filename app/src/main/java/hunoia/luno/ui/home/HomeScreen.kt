@@ -20,9 +20,11 @@ import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material.icons.twotone.CheckCircle
 import androidx.compose.material.icons.twotone.Checklist
+import androidx.compose.material.icons.twotone.CompareArrows
+import androidx.compose.material.icons.twotone.EditNote
 import androidx.compose.material.icons.twotone.Home
 import androidx.compose.material.icons.twotone.Settings
-import androidx.compose.material.icons.twotone.ShowChart
+import androidx.compose.material.icons.twotone.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,7 +61,7 @@ import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.facade.missingHomePermissions
 import hunoia.luno.gridpanel.habit.HabitListContent
 import hunoia.luno.gridpanel.todo.TodoListContent
-import hunoia.luno.gridpanel.trend.TrendListContent
+import hunoia.luno.gridpanel.trend.TrendCenterScreen
 import hunoia.luno.ui.component.DefaultHomeDockSide
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
@@ -95,7 +97,7 @@ enum class MainTab(
     Home(Icons.TwoTone.Home, HomeDockSide.NAV),
     Habits(Icons.TwoTone.CheckCircle, HomeDockSide.SECONDARY),
     Todos(Icons.TwoTone.Checklist, HomeDockSide.SECONDARY),
-    Trends(Icons.TwoTone.ShowChart, HomeDockSide.SECONDARY),
+    Records(Icons.TwoTone.Today, HomeDockSide.SECONDARY),
     ActionLibrary(Icons.AutoMirrored.TwoTone.LibraryBooks, HomeDockSide.NAV),
     Settings(Icons.TwoTone.Settings, HomeDockSide.NAV),
 }
@@ -106,7 +108,7 @@ val MainTab.contentDescriptionRes: Int
         MainTab.Home -> R.string.home_tab
         MainTab.Habits -> hunoia.luno.gridpanel.R.string.habit_list_title
         MainTab.Todos -> hunoia.luno.gridpanel.R.string.todo_list_title
-        MainTab.Trends -> hunoia.luno.gridpanel.R.string.trend_list_title
+        MainTab.Records -> hunoia.luno.gridpanel.R.string.record_center_title
         MainTab.ActionLibrary -> hunoia.luno.actions.R.string.action_library
         MainTab.Settings -> R.string.settings
     }
@@ -184,6 +186,8 @@ fun HomeScreen(
     onNavToTodoSettings: () -> Unit = {},
     onNavToTrendEdit: (metricId: String?) -> Unit = {},
     onNavToTrendDetail: (metricId: String) -> Unit = {},
+    onNavToTrendBatch: () -> Unit = {},
+    onNavToTrendCompare: () -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
     vmFactory: (hunoia.luno.facade.Facades) -> HomeVM = { HomeVM(it) },
@@ -194,7 +198,7 @@ fun HomeScreen(
     val libraryListState = rememberLazyListState()
     val habitListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
-    val trendListState = rememberLazyListState()
+    val recordListState = rememberLazyListState()
     val navigationWindowInsets = WindowInsets.navigationBars.only(
         WindowInsetsSides.Bottom,
     )
@@ -307,6 +311,24 @@ fun HomeScreen(
                         )
                     }
                 }
+                if (mainTab == MainTab.Records) {
+                    PressIconButton(onClick = onNavToTrendCompare) {
+                        Icon(
+                            imageVector = Icons.TwoTone.CompareArrows,
+                            contentDescription = stringResource(
+                                hunoia.luno.gridpanel.R.string.trend_compare_title,
+                            ),
+                        )
+                    }
+                    PressIconButton(onClick = onNavToTrendBatch) {
+                        Icon(
+                            imageVector = Icons.TwoTone.EditNote,
+                            contentDescription = stringResource(
+                                hunoia.luno.gridpanel.R.string.trend_batch_title,
+                            ),
+                        )
+                    }
+                }
             },
             sheets = {
                 if (colorPickerTarget != null) {
@@ -349,9 +371,11 @@ fun HomeScreen(
             },
             bottomBar = { hazeState ->
                 val libraryTypeMenu = rememberLunoMenuState()
-                // 动作库页的功能球按下即弹动作类型菜单；离开该页时顺手关掉，避免回来时菜单还挂着。
+                val recordAddMenu = rememberLunoMenuState()
+                // 动作库 / 记录页的功能球按下即弹菜单；离开该页时顺手关掉，避免回来时菜单还挂着。
                 LaunchedEffect(mainTab) {
                     if (mainTab != MainTab.ActionLibrary) libraryTypeMenu.dismiss()
+                    if (mainTab != MainTab.Records) recordAddMenu.dismiss()
                 }
                 val navTabs = MainTab.entries.filter { it.group == HomeDockSide.NAV }
                 val recordTabs = MainTab.entries.filter { it.group == HomeDockSide.SECONDARY }
@@ -382,10 +406,10 @@ fun HomeScreen(
                         onClick = { todoAddRequest++ },
                     )
 
-                    MainTab.Trends -> DockFunctionBall(
-                        icon = Icons.Default.AddChart,
-                        label = stringResource(hunoia.luno.gridpanel.R.string.trend_add),
-                        onClick = { onNavToTrendEdit(null) },
+                    MainTab.Records -> DockFunctionBall(
+                        icon = Icons.Default.Add,
+                        label = stringResource(hunoia.luno.gridpanel.R.string.record_center_add),
+                        onClick = {},
                     )
 
                     MainTab.Home, MainTab.Settings -> null
@@ -441,15 +465,31 @@ fun HomeScreen(
                         showFunctionBall = functionBall != null,
                         expandedSide = dockSide,
                         hazeState = hazeState,
-                        functionMenuState = libraryTypeMenu.takeIf { mainTab == MainTab.ActionLibrary },
+                        functionMenuState = when (mainTab) {
+                            MainTab.ActionLibrary -> libraryTypeMenu
+                            MainTab.Records -> recordAddMenu
+                            else -> null
+                        },
                         functionMenu = {
-                            if (mainTab == MainTab.ActionLibrary) {
-                                LibraryTypeMenu(
+                            when (mainTab) {
+                                MainTab.ActionLibrary -> LibraryTypeMenu(
                                     state = libraryTypeMenu,
                                     onSelect = { typeId ->
                                         onNavToActionLibraryEdit(ACTION_LIBRARY_ENTRY_ID, typeId)
                                     },
                                 )
+
+                                MainTab.Records -> RecordAddMenu(
+                                    state = recordAddMenu,
+                                    onHabit = { onNavToHabitEdit(null) },
+                                    onTodo = {
+                                        selectTab(MainTab.Todos)
+                                        todoAddRequest++
+                                    },
+                                    onMetric = { onNavToTrendEdit(null) },
+                                )
+
+                                else -> Unit
                             }
                         },
                         colors = FloatingBottomBarDefaults.colors(
@@ -579,11 +619,20 @@ fun HomeScreen(
                         )
                     }
 
-                    MainTab.Trends -> TrendListContent(
-                        onOpenMetric = onNavToTrendDetail,
-                        onNewMetric = { onNavToTrendEdit(null) },
-                        state = trendListState,
-                    )
+                    MainTab.Records -> {
+                        val navBottom = navigationWindowInsets.asPaddingValues()
+                            .calculateBottomPadding()
+                        TrendCenterScreen(
+                            onOpenHabit = onNavToHabitDetail,
+                            onOpenMetric = onNavToTrendDetail,
+                            onOpenHabitsTab = { selectTab(MainTab.Habits) },
+                            onOpenTodosTab = { selectTab(MainTab.Todos) },
+                            onNewHabit = { onNavToHabitEdit(null) },
+                            onNewMetric = { onNavToTrendEdit(null) },
+                            state = recordListState,
+                            undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
+                        )
+                    }
 
                     MainTab.ActionLibrary -> ActionLibraryScreen(
                         listState = libraryListState,
@@ -626,6 +675,33 @@ private class DockFunctionBall(
     val label: String,
     val onClick: () -> Unit,
 )
+
+/** 记录页 + 号：新建习惯 / 待办 / 指标。 */
+@Composable
+private fun RecordAddMenu(
+    state: LunoMenuState,
+    onHabit: () -> Unit,
+    onTodo: () -> Unit,
+    onMetric: () -> Unit,
+) {
+    LunoDropdownMenu(state = state) {
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.gridpanel.R.string.habit_add),
+            leadingIcon = { Icon(Icons.Default.AddTask, contentDescription = null) },
+            onClick = onHabit,
+        )
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.gridpanel.R.string.todo_add),
+            leadingIcon = { Icon(Icons.Default.PlaylistAdd, contentDescription = null) },
+            onClick = onTodo,
+        )
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.gridpanel.R.string.trend_add),
+            leadingIcon = { Icon(Icons.Default.AddChart, contentDescription = null) },
+            onClick = onMetric,
+        )
+    }
+}
 
 /** 动作库 + 号的类型菜单：LunoDropdownMenu（同规则页优先级菜单风格），锚定 FAB。 */
 @Composable

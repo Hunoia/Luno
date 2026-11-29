@@ -23,11 +23,10 @@ import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.theme.ListSpacing
 
 /**
- * 记录 / 编辑两个面板共用的读数输入区：逐槽位一个输入框 + 公式预览 + 漏填提示。
+ * 记录 / 编辑 / 批量记录共用的字段输入区。
  *
- * 状态留在调用方（保存按钮要用解析结果），这里只负责呈现：
- * - 漏填提示只在「用户已经输入过」之后出现，空表单不再一打开就报红；
- * - 单值指标用指标名做输入框标签，多值指标用槽位名（未命名回落「值 N」）。
+ * 与 v1 的「槽位前缀」不同：每个测量字段独立，允许只填一部分；派生字段只读预览。
+ * 状态留在调用方（保存按钮要用解析结果），这里只负责呈现。
  */
 @Composable
 internal fun TrendReadingsForm(
@@ -38,15 +37,15 @@ internal fun TrendReadingsForm(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val rowCount = texts.size
-    val showSlotLabel = rowCount > 1
-    val readings = parseTrendReadings(texts, metric.safeDecimals)
-    val hasTyped = texts.any { it.isNotBlank() }
-    val formula = remember(readings, metric.formula, rowCount) {
-        if (metric.formula.isBlank()) {
-            null
-        } else {
-            evaluateTrendFormula(readings ?: emptyList(), metric.formula, rowCount)
+    val measured = metric.measuredFields
+    val parsed = parseTrendFieldValues(metric, texts)
+    val derivedPreviews = remember(parsed, metric) {
+        metric.derivedFields.map { field ->
+            field to (
+                parsed.values?.let { values ->
+                    (evaluateTrendFormula(values, field.formula, measured.map { it.id }) as? TrendFormulaResult.Ok)?.value
+                }
+                )
         }
     }
 
@@ -55,15 +54,19 @@ internal fun TrendReadingsForm(
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
         texts.forEachIndexed { index, text ->
-            val isLast = index == rowCount - 1
-            val slotLabel = if (showSlotLabel) trendSlotLabel(metric, index) else metric.name
+            val isLast = index == texts.lastIndex
+            val field = measured.getOrNull(index) ?: return@forEachIndexed
+            val slotLabel = field.name.trim().ifEmpty {
+                if (measured.size == 1) metric.name else stringResource(R.string.trend_slot_value, index + 1)
+            }
             LunoDialogField(
                 value = text,
                 onValueChange = { newValue -> onTextChange(index, newValue) },
                 label = slotLabel,
                 placeholder = stringResource(R.string.trend_record_hint),
                 trailing = metric.unit.takeIf { it.isNotBlank() }?.let { unit -> { Text(unit) } },
-                focusRequester = focusRequesters[index],
+                focusRequester = focusRequesters.getOrNull(index),
+                isError = parsed.invalid && text.isNotBlank() && text.trim().replace(',', '.').toDoubleOrNull() == null,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
@@ -71,28 +74,58 @@ internal fun TrendReadingsForm(
                 keyboardActions = KeyboardActions(
                     onDone = { onDone() },
                     onNext = {
-                        if (!isLast) runCatching { focusRequesters[index + 1].requestFocus() }
+                        if (!isLast) runCatching { focusRequesters.getOrNull(index + 1)?.requestFocus() }
                     },
                 ),
             )
         }
-        if (hasTyped && readings == null) {
+        if (parsed.invalid) {
             Text(
-                text = stringResource(R.string.trend_record_missing_slots),
+                text = stringResource(R.string.trend_record_invalid_number),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        if (formula != null) {
-            val formulaText = when (formula) {
-                is TrendFormulaResult.Ok -> formatTrendValue(formula.value, metric.safeDecimals) + metric.unit
-                else -> "—"
-            }
+        derivedPreviews.forEach { (field, value) ->
+            val name = field.name.trim().ifEmpty { stringResource(R.string.trend_field_default_derived) }
+            val text = value?.let { formatTrendValue(it, metric.safeDecimals) + metric.unit } ?: "—"
             Text(
-                text = stringResource(R.string.trend_formula_preview, metric.formula.trim(), formulaText),
+                text = stringResource(R.string.trend_formula_preview, name, text),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+/** 解析结果：values = null 表示全空；invalid = 有非空但非法的输入。 */
+internal data class TrendParsedValues(
+    val values: Map<String, Double>?,
+    val invalid: Boolean,
+)
+
+/**
+ * 把按测量字段顺序排列的文本解析成 fieldId -> 值。
+ *
+ * 允许部分字段为空；空白字段跳过。非空但不是合法有限数字 → invalid。
+ */
+internal fun parseTrendFieldValues(
+    metric: TrendMetric,
+    texts: List<String>,
+): TrendParsedValues {
+    val measured = metric.measuredFields
+    val values = LinkedHashMap<String, Double>()
+    var invalid = false
+    texts.forEachIndexed { index, text ->
+        val field = measured.getOrNull(index) ?: return@forEachIndexed
+        val trimmed = text.trim().replace(',', '.')
+        if (trimmed.isEmpty()) return@forEachIndexed
+        val parsed = trimmed.toDoubleOrNull()?.takeIf { it.isFinite() }
+        if (parsed == null) {
+            invalid = true
+            return@forEachIndexed
+        }
+        values[field.id] = roundTrendValue(parsed, metric.safeDecimals)
+    }
+    return TrendParsedValues(values = values.takeIf { it.isNotEmpty() }, invalid = invalid)
 }

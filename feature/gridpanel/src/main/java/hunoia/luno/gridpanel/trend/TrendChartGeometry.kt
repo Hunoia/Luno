@@ -1,6 +1,6 @@
 package hunoia.luno.gridpanel.trend
 
-import hunoia.luno.config.model.TrendEntry
+import hunoia.luno.config.model.TrendSample
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -35,12 +35,12 @@ private const val DayMillis = 24L * 60L * 60L * 1000L
  * - 单点（首尾相同）向两侧各扩半天，保证 x 归一化不除零、点落在中间。
  */
 fun trendWindow(
-    entries: List<TrendEntry>,
+    samples: List<TrendSample>,
     range: TrendRange,
     now: Long,
 ): LongRange {
-    val first = entries.firstOrNull()?.atMillis
-    val last = entries.lastOrNull()?.atMillis
+    val first = samples.minOfOrNull { it.atMillis }
+    val last = samples.maxOfOrNull { it.atMillis }
     val end = if (range.days == null) {
         last ?: now
     } else {
@@ -64,32 +64,14 @@ data class TrendPlotPoint(
     val fractionY: Float,
     val value: Double,
     val atMillis: Long,
+    val backfilled: Boolean = false,
 )
 
 /** X 轴刻度：`fraction` 是 0..1 的位置。 */
 data class TrendAxisTick(val fraction: Float, val label: String)
 
-/**
- * 一张图的绘制数据（纯数据，可单测）。
- *
- * [points] 已按像素桶降采样，但仍保持时间升序；降采样只影响画线，不写回配置。
- * [valueMin] / [valueMax] 是 Y 轴边界，已包含目标值并留出上下留白。
- */
-data class TrendChartData(
-    val points: List<TrendPlotPoint>,
-    val valueMin: Double,
-    val valueMax: Double,
-    val targetFractionY: Float?,
-    val axisTicks: List<TrendAxisTick>,
-    val visibleCount: Int,
-    val spanMillis: Long,
-) {
-    val hasData: Boolean get() = points.isNotEmpty()
-    val isSinglePoint: Boolean get() = visibleCount == 1
-}
-
-/** 只截取视窗内的记录（输入按时间升序）。 */
-fun entriesInWindow(entries: List<TrendEntry>, window: LongRange): List<TrendEntry> = entries.filter { it.atMillis in window.first..window.last }
+/** 只截取视窗内的样本（输入按时间升序）。 */
+fun samplesInWindow(samples: List<TrendSample>, window: LongRange): List<TrendSample> = samples.filter { it.atMillis in window.first..window.last }
 
 /**
  * 按像素桶做 min/max 降采样：每个桶保留最早的最小值点与最大值点（按时间排序）。
@@ -98,41 +80,44 @@ fun entriesInWindow(entries: List<TrendEntry>, window: LongRange): List<TrendEnt
  * min/max 能把每个像素列的真实上下边界都保住。首尾点始终保留，保证线不断在视窗外。
  */
 fun downsampleForWidth(
-    entries: List<TrendEntry>,
+    samples: List<TrendSample>,
     window: LongRange,
     widthPx: Float,
     maxPoints: Int = 600,
-): List<TrendEntry> {
-    if (entries.size <= maxPoints) return entries
+): List<TrendSample> {
+    if (samples.size <= maxPoints) return samples
     val span = (window.last - window.first).coerceAtLeast(1L)
     val buckets = widthPx.roundToInt().coerceIn(1, maxPoints / 2)
-    val grouped = LinkedHashMap<Int, MutableList<TrendEntry>>()
-    entries.forEach { entry ->
-        val index = (((entry.atMillis - window.first).toDouble() / span) * buckets)
+    val grouped = LinkedHashMap<Int, MutableList<TrendSample>>()
+    samples.forEach { sample ->
+        val index = (((sample.atMillis - window.first).toDouble() / span) * buckets)
             .toInt()
             .coerceIn(0, buckets - 1)
-        grouped.getOrPut(index) { mutableListOf() } += entry
+        grouped.getOrPut(index) { mutableListOf() } += sample
     }
-    val result = ArrayList<TrendEntry>(grouped.size * 2)
+    val result = ArrayList<TrendSample>(grouped.size * 2)
     grouped.values.forEach { bucket ->
-        var minEntry = bucket.first()
-        var maxEntry = bucket.first()
-        bucket.forEach { entry ->
-            if (entry.value < minEntry.value) minEntry = entry
-            if (entry.value > maxEntry.value) maxEntry = entry
+        var minSample = bucket.first()
+        var maxSample = bucket.first()
+        bucket.forEach { sample ->
+            if (sample.value < minSample.value) minSample = sample
+            if (sample.value > maxSample.value) maxSample = sample
         }
         val picked = when {
-            minEntry === maxEntry -> listOf(minEntry)
-            minEntry.atMillis <= maxEntry.atMillis -> listOf(minEntry, maxEntry)
-            else -> listOf(maxEntry, minEntry)
+            minSample === maxSample -> listOf(minSample)
+            minSample.atMillis <= maxSample.atMillis -> listOf(minSample, maxSample)
+            else -> listOf(maxSample, minSample)
         }
-        picked.forEach { if (result.lastOrNull()?.id != it.id) result += it }
+        picked.forEach { sample ->
+            if (result.lastOrNull()?.atMillis != sample.atMillis || result.lastOrNull()?.value != sample.value) {
+                result += sample
+            }
+        }
     }
-    // 桶边界可能把首尾切掉（视窗端点没有记录时不会发生，但时钟漂移后仍可能），显式补齐。
-    val first = entries.first()
-    val last = entries.last()
-    if (result.firstOrNull()?.id != first.id) result.add(0, first)
-    if (result.lastOrNull()?.id != last.id) result += last
+    val first = samples.first()
+    val last = samples.last()
+    if (result.firstOrNull()?.atMillis != first.atMillis) result.add(0, first)
+    if (result.lastOrNull()?.atMillis != last.atMillis) result += last
     return result
 }
 
@@ -140,25 +125,29 @@ fun downsampleForWidth(
 data class TrendSeriesData(
     val points: List<TrendPlotPoint>,
     val visibleCount: Int,
+    val targetValue: Double? = null,
 )
 
 /**
  * 一张图的绘制数据（可多系列）。
  *
  * 所有系列共享同一套 X 视窗（[spanMillis]）与 Y 边界（[valueMin] / [valueMax]）：
- * 一条记录里的几个读数（晨重 / 晚重）是同一量纲的几组序列，必须同轴同界，
- * 否则两条线各自拉伸到满幅就看不出差别。[axisTicks] 只算一次。
- * [series] 顺序与入参一致，每条已按像素桶降采样，仍保持时间升序；降采样只影响画线，不写回配置。
+ * 一个指标里的几个字段同量纲，必须同轴同界，否则各条线各自拉伸到满幅就看不出差别。
+ * 目标值也参与 Y 边界，避免目标线画到画布外。
  */
 data class TrendChartLayout(
     val series: List<TrendSeriesData>,
     val valueMin: Double,
     val valueMax: Double,
-    val targetFractionY: Float?,
     val axisTicks: List<TrendAxisTick>,
     val spanMillis: Long,
 ) {
     val hasData: Boolean get() = series.any { it.points.isNotEmpty() }
+
+    fun targetFractionY(value: Double): Float {
+        val span = (valueMax - valueMin).coerceAtLeast(1e-9)
+        return ((valueMax - value) / span).toFloat().coerceIn(0f, 1f)
+    }
 }
 
 /**
@@ -167,40 +156,42 @@ data class TrendChartLayout(
  * @param widthPx 画布宽度，用于决定降采样桶数；传 0 时按 [defaultWidthPx] 处理。
  */
 fun buildTrendChartLayout(
-    seriesEntries: List<List<TrendEntry>>,
+    seriesSamples: List<List<TrendSample>>,
     range: TrendRange,
     now: Long,
-    target: Double?,
+    targets: List<Double?> = emptyList(),
     widthPx: Float,
     zone: ZoneId = ZoneId.systemDefault(),
     defaultWidthPx: Float = 360f,
 ): TrendChartLayout {
-    // 各系列内部按时间升序（视窗取首尾、降采样补首尾都依赖升序），合并后再排一次。
-    val ordered = seriesEntries.map { list -> list.sortedBy { entry -> entry.atMillis } }
+    val ordered = seriesSamples.map { list -> list.sortedBy { it.atMillis } }
     val window = trendWindow(ordered.flatten(), range, now)
     val span = (window.last - window.first).coerceAtLeast(1L)
     val ticks = trendAxisTicks(window, zone)
-    val visiblePerSeries = ordered.map { entriesInWindow(it, window) }
+    val visiblePerSeries = ordered.map { samplesInWindow(it, window) }
     if (visiblePerSeries.all { it.isEmpty() }) {
         return TrendChartLayout(
-            series = ordered.map { TrendSeriesData(points = emptyList(), visibleCount = 0) },
+            series = ordered.mapIndexed { index, _ ->
+                TrendSeriesData(points = emptyList(), visibleCount = 0, targetValue = targets.getOrNull(index))
+            },
             valueMin = 0.0,
             valueMax = 1.0,
-            targetFractionY = null,
             axisTicks = ticks,
             spanMillis = span,
         )
     }
-    var minValue = Double.MAX_VALUE
-    var maxValue = Double.MIN_VALUE
-    visiblePerSeries.flatten().forEach { entry ->
-        minValue = min(minValue, entry.value)
-        maxValue = max(maxValue, entry.value)
+    var minValue = Double.POSITIVE_INFINITY
+    var maxValue = Double.NEGATIVE_INFINITY
+    visiblePerSeries.flatten().forEach { sample ->
+        minValue = min(minValue, sample.value)
+        maxValue = max(maxValue, sample.value)
     }
-    if (target != null) {
+    targets.filterNotNull().forEach { target ->
         minValue = min(minValue, target)
         maxValue = max(maxValue, target)
     }
+    if (!minValue.isFinite()) minValue = 0.0
+    if (!maxValue.isFinite()) maxValue = 1.0
     if (minValue == maxValue) {
         // 全平的一组值 / 只有一个点：给一个对称的展示区间，避免除零。
         val margin = max(abs(minValue) * 0.05, 1.0)
@@ -211,68 +202,34 @@ fun buildTrendChartLayout(
         minValue -= margin
         maxValue += margin
     }
-    val valueSpan = maxValue - minValue
+    val valueSpan = (maxValue - minValue).coerceAtLeast(1e-9)
     val effectiveWidth = if (widthPx > 0f) widthPx else defaultWidthPx
-    val series = visiblePerSeries.map { visible ->
+    val series = visiblePerSeries.mapIndexed { index, visible ->
         val sampled = downsampleForWidth(
-            entries = visible,
+            samples = visible,
             window = window,
             widthPx = effectiveWidth,
         )
         TrendSeriesData(
-            points = sampled.map { entry ->
+            points = sampled.map { sample ->
                 TrendPlotPoint(
-                    fractionX = ((entry.atMillis - window.first).toDouble() / span).toFloat().coerceIn(0f, 1f),
-                    fractionY = ((maxValue - entry.value) / valueSpan).toFloat().coerceIn(0f, 1f),
-                    value = entry.value,
-                    atMillis = entry.atMillis,
+                    fractionX = ((sample.atMillis - window.first).toDouble() / span).toFloat().coerceIn(0f, 1f),
+                    fractionY = ((maxValue - sample.value) / valueSpan).toFloat().coerceIn(0f, 1f),
+                    value = sample.value,
+                    atMillis = sample.atMillis,
+                    backfilled = sample.backfilled,
                 )
             },
             visibleCount = visible.size,
+            targetValue = targets.getOrNull(index),
         )
     }
     return TrendChartLayout(
         series = series,
         valueMin = minValue,
         valueMax = maxValue,
-        targetFractionY = target?.let { ((maxValue - it) / valueSpan).toFloat().coerceIn(0f, 1f) },
         axisTicks = ticks,
         spanMillis = span,
-    )
-}
-
-/**
- * 单系列图表数据：多系列的退化形态，小曲线（列表 / 面板部件）用它。
- *
- * 与 [buildTrendChartLayout] 共用同一套视窗 / Y 边界 / 降采样逻辑，避免两条口径漂移。
- */
-fun buildTrendChart(
-    entries: List<TrendEntry>,
-    range: TrendRange,
-    now: Long,
-    target: Double?,
-    widthPx: Float,
-    zone: ZoneId = ZoneId.systemDefault(),
-    defaultWidthPx: Float = 360f,
-): TrendChartData {
-    val layout = buildTrendChartLayout(
-        seriesEntries = listOf(entries),
-        range = range,
-        now = now,
-        target = target,
-        widthPx = widthPx,
-        zone = zone,
-        defaultWidthPx = defaultWidthPx,
-    )
-    val first = layout.series.firstOrNull()
-    return TrendChartData(
-        points = first?.points.orEmpty(),
-        valueMin = layout.valueMin,
-        valueMax = layout.valueMax,
-        targetFractionY = layout.targetFractionY,
-        axisTicks = layout.axisTicks,
-        visibleCount = first?.visibleCount ?: 0,
-        spanMillis = layout.spanMillis,
     )
 }
 

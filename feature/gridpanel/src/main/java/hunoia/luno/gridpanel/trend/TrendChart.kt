@@ -39,7 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TrendEntry
+import hunoia.luno.config.model.TrendSample
 import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -49,13 +49,18 @@ import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.abs
 
-/** 一条折线：一个读数槽位的序列 + 它的颜色。 */
-data class TrendSeries(val entries: List<TrendEntry>, val color: Color)
+/** 一条折线：一个字段的样本 + 颜色 + 可选目标。 */
+data class TrendSeries(
+    val samples: List<TrendSample>,
+    val color: Color,
+    val label: String = "",
+    val target: Double? = null,
+)
 
 /**
  * 多系列折线色：第 0 条用指标本色，后面的沿明度轴拉开。
  *
- * 亮色主题往黑压暗、暗色主题往白提亮，只动明度不动色相：同一指标的几个读数用同族颜色，
+ * 亮色主题往黑压暗、暗色主题往白提亮，只动明度不动色相：同一指标的几个字段用同族颜色，
  * 读图时「谁是谁」靠图例 + 深浅，不靠红绿对照（红绿已经在涨跌语义里被占用）。
  */
 fun trendSeriesColor(base: Color, index: Int, count: Int, dark: Boolean = false): Color {
@@ -65,7 +70,7 @@ fun trendSeriesColor(base: Color, index: Int, count: Int, dark: Boolean = false)
     return lerp(base, if (dark) Color.White else Color.Black, amount)
 }
 
-/** 十字线命中的点：该点 + 所属系列下标（读数卡要按系列名对齐）。 */
+/** 十字线命中的点：该点 + 所属系列下标。 */
 private data class TrendNearestPoint(val seriesIndex: Int, val point: TrendPlotPoint)
 
 /**
@@ -78,17 +83,14 @@ private data class TrendNearestPoint(val seriesIndex: Int, val point: TrendPlotP
  * 交互：按下 / 横向拖动出十字线读某条记录的值，松手消失；竖向拖动交给外层列表滚动。
  * 只有一条记录时画水平参考线 + 单点，不再是一张空白图。
  *
- * @param labels 每个系列的图例名，用于十字线读数；缺失时回落 `#N`。
  * @param onShowAll 当前范围内没有记录但历史有数据时的「查看全部」去向。
  */
 @Composable
 fun TrendSeriesChart(
     series: List<TrendSeries>,
-    target: Double?,
     decimals: Int,
     unit: String,
     range: TrendRange,
-    labels: List<String> = emptyList(),
     modifier: Modifier = Modifier,
     onShowAll: (() -> Unit)? = null,
 ) {
@@ -99,7 +101,6 @@ fun TrendSeriesChart(
     val chipColor = trackSurfaceColor()
     val emptyText = stringResource(R.string.trend_detail_no_entries)
     val emptyRangeText = stringResource(R.string.trend_chart_empty_range)
-    val targetLabel = stringResource(R.string.trend_chart_target, formatTrendValue(target ?: 0.0, decimals))
     val showAllLabel = stringResource(R.string.trend_range_all)
     // 文本样式在组合态解析；Canvas 的 DrawScope 里不能再调用 @Composable。
     val readoutBodyStyle = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
@@ -107,17 +108,17 @@ fun TrendSeriesChart(
 
     BoxWithConstraints(modifier) {
         val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
-        val layout = remember(series, target, range, widthPx, now) {
+        val layout = remember(series, range, widthPx, now) {
             buildTrendChartLayout(
-                seriesEntries = series.map { it.entries },
+                seriesSamples = series.map { it.samples },
                 range = range,
                 now = now,
-                target = target,
+                targets = series.map { it.target },
                 widthPx = widthPx,
             )
         }
         if (!layout.hasData) {
-            val hasHistory = series.any { it.entries.isNotEmpty() }
+            val hasHistory = series.any { it.samples.isNotEmpty() }
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -155,20 +156,22 @@ fun TrendSeriesChart(
         val colors = series.map { it.color }
         val lineColor = colors.firstOrNull() ?: onSurfaceVariant
         val drawFill = series.size == 1
-
-        val visibleCount = remember(series, range, now) {
-            val all = series.flatMap { it.entries }.sortedBy { it.atMillis }
-            val window = trendWindow(all, range, now)
-            all.asSequence()
-                .filter { it.atMillis in window.first..window.last }
-                .map { it.atMillis }
-                .distinct()
-                .count()
+        val targetLabels = series.map { item ->
+            item.target?.let { target ->
+                stringResource(R.string.trend_chart_target, formatTrendValue(target, decimals) + unit)
+            }
         }
-        val latestValue = series.asSequence()
-            .flatMap { it.entries.asSequence() }
-            .maxByOrNull { it.atMillis }
-            ?.value
+
+        val visibleWindow = remember(series, range, now) {
+            trendWindow(series.flatMap { it.samples }, range, now)
+        }
+        val visibleSamples = remember(series, visibleWindow) {
+            series.flatMap { it.samples }.filter { it.atMillis in visibleWindow.first..visibleWindow.last }
+        }
+        val visibleCount = remember(visibleSamples) {
+            visibleSamples.map { it.atMillis }.distinct().size
+        }
+        val latestValue = visibleSamples.maxByOrNull { it.atMillis }?.value
         val description = stringResource(
             R.string.trend_chart_description,
             latestValue?.let { formatTrendValue(it, decimals) + unit } ?: emptyText,
@@ -228,23 +231,38 @@ fun TrendSeriesChart(
                 drawText(textLayoutResult = textLayout, topLeft = Offset(labelX, labelY))
             }
 
-            val targetY = layout.targetFractionY?.let { it * plotHeight }
-            if (targetY != null) {
+            // 0 线：归一化对比、差值字段都靠它判断「在基准之上还是之下」。
+            // 只有 0 落在当前 Y 范围内才画，普通体重曲线不会被多画一条线。
+            if (layout.valueMin < 0.0 && layout.valueMax > 0.0) {
+                val zeroY = layout.targetFractionY(0.0) * plotHeight
                 drawLine(
-                    color = lineColor.copy(alpha = 0.65f),
+                    color = onSurfaceVariant.copy(alpha = 0.28f),
+                    start = Offset(plotLeft, zeroY),
+                    end = Offset(plotRight, zeroY),
+                    strokeWidth = 1.dp.toPx(),
+                )
+            }
+
+            // 目标线：<=2 个字段全画，多于 2 个只画主字段，避免横线糊成一片。
+            val targetSeries = series.mapIndexedNotNull { index, item -> item.target?.let { index to it } }
+            targetSeries.take(if (targetSeries.size <= 2) targetSeries.size else 1).forEach { (index, target) ->
+                val color = colors.getOrElse(index) { lineColor }
+                val targetY = layout.targetFractionY(target) * plotHeight
+                drawLine(
+                    color = color.copy(alpha = 0.55f),
                     start = Offset(plotLeft, targetY),
                     end = Offset(plotRight, targetY),
                     strokeWidth = 1.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
                 )
                 drawTargetLabel(
-                    label = targetLabel,
+                    label = targetLabels.getOrNull(index).orEmpty(),
                     targetY = targetY,
                     plotLeft = plotLeft,
                     plotRight = plotRight,
                     barTop = 0f,
                     measurer = measurer,
-                    style = axisStyle.copy(color = onSurfaceVariant.copy(alpha = 0.9f)),
+                    style = axisStyle.copy(color = color.copy(alpha = 0.9f)),
                 )
             }
 
@@ -296,14 +314,28 @@ fun TrendSeriesChart(
                     )
                 }
                 // 点太多时只留首尾，避免变成一条毛边；短范围保留每个真实记录点。
-                val dots = if (offsets.size <= 80) offsets else listOf(offsets.first(), offsets.last())
-                dots.forEach { center ->
-                    drawCircle(color = color, radius = 3.dp.toPx(), center = center)
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.85f),
-                        radius = 1.1.dp.toPx(),
-                        center = center,
-                    )
+                val dots = if (offsets.size <= 80) {
+                    seriesData.points.zip(offsets)
+                } else {
+                    listOf(seriesData.points.first() to offsets.first(), seriesData.points.last() to offsets.last())
+                }
+                dots.forEach { (point, center) ->
+                    if (point.backfilled) {
+                        // 补录：空心点，和当场记录区分。
+                        drawCircle(
+                            color = color,
+                            radius = 3.dp.toPx(),
+                            center = center,
+                            style = Stroke(width = 1.5.dp.toPx()),
+                        )
+                    } else {
+                        drawCircle(color = color, radius = 3.dp.toPx(), center = center)
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.85f),
+                            radius = 1.1.dp.toPx(),
+                            center = center,
+                        )
+                    }
                 }
                 // 末点额外强调：外圈用系列色，内圈用画布底色。
                 val last = offsets.last()
@@ -353,7 +385,7 @@ fun TrendSeriesChart(
                         end = Offset(x, plotBottom),
                         strokeWidth = 1.dp.toPx(),
                     )
-                    // 同一时刻的其他系列也一起标出来（多读数记录共用同一个时间戳）。
+                    // 同一时刻的其他系列也一起标出来（多字段记录共用同一个时间戳）。
                     layout.series.forEachIndexed { index, seriesData ->
                         val point = seriesData.points.firstOrNull { it.atMillis == anchor.atMillis }
                             ?: seriesData.points.minByOrNull { abs(it.fractionX - anchor.fractionX) }
@@ -374,7 +406,7 @@ fun TrendSeriesChart(
                     val valueText = layout.series.mapIndexedNotNull { index, seriesData ->
                         val point = seriesData.points.firstOrNull { it.atMillis == anchor.atMillis }
                             ?: return@mapIndexedNotNull null
-                        val name = labels.getOrNull(index)?.takeIf { it.isNotBlank() } ?: "#${index + 1}"
+                        val name = series.getOrNull(index)?.label?.takeIf { it.isNotBlank() } ?: "#${index + 1}"
                         "$name ${formatTrendValue(point.value, decimals)}$unit"
                     }.joinToString(" · ")
                     drawScrubReadout(
@@ -399,18 +431,24 @@ fun TrendSeriesChart(
 /** 列表 / 面板部件用的小曲线：不画坐标轴、目标和网格，只保留走势。 */
 @Composable
 fun TrendMiniChart(
-    entries: List<TrendEntry>,
+    samples: List<TrendSample>,
     color: Color,
     modifier: Modifier = Modifier,
     range: TrendRange = TrendRange.ALL,
 ) {
-    val now = remember(entries, range) { System.currentTimeMillis() }
+    val now = remember(samples, range) { System.currentTimeMillis() }
     BoxWithConstraints(modifier) {
         val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
-        val data = remember(entries, range, widthPx, now) {
-            buildTrendChart(entries = entries, range = range, now = now, target = null, widthPx = widthPx)
+        val layout = remember(samples, range, widthPx, now) {
+            buildTrendChartLayout(
+                seriesSamples = listOf(samples),
+                range = range,
+                now = now,
+                widthPx = widthPx,
+            )
         }
-        if (!data.hasData) return@BoxWithConstraints
+        if (!layout.hasData) return@BoxWithConstraints
+        val data = layout.series.first()
         Canvas(Modifier.fillMaxSize()) {
             val offsets = data.points.map {
                 Offset(it.fractionX * size.width, it.fractionY * size.height)
@@ -431,6 +469,115 @@ fun TrendMiniChart(
                 )
             }
             drawCircle(color = color, radius = 2.dp.toPx(), center = offsets.last())
+        }
+    }
+}
+
+/**
+ * 卡片用的 sparkline：面积渐变 + 目标虚线 + 末点；不画坐标轴、网格与十字线。
+ *
+ * 单点时画水平参考线 + 点（不伪造趋势）；目标值参与 Y 轴范围，避免虚线画到画布外。
+ * 图表本身是装饰性图形，读数由调用方的 [contentDescription] 与独立文字承担。
+ */
+@Composable
+fun TrendSparkline(
+    samples: List<TrendSample>,
+    color: Color,
+    modifier: Modifier = Modifier,
+    target: Double? = null,
+    range: TrendRange = TrendRange.ALL,
+    contentDescription: String? = null,
+    decimals: Int = 0,
+    unit: String = "",
+) {
+    val now = remember(samples, range) { System.currentTimeMillis() }
+    val measurer = rememberTextMeasurer()
+    val targetStyle = MaterialTheme.typography.labelSmall.copy(color = color.copy(alpha = 0.9f))
+    val targetLabel = target?.let {
+        stringResource(R.string.trend_chart_target, formatTrendValue(it, decimals) + unit)
+    }
+    val targetTextLayout = remember(targetLabel, targetStyle, measurer) {
+        targetLabel?.let { measurer.measure(it, targetStyle) }
+    }
+    BoxWithConstraints(modifier) {
+        val widthPx = with(LocalDensity.current) { maxWidth.toPx() }
+        val layout = remember(samples, range, widthPx, now, target) {
+            buildTrendChartLayout(
+                seriesSamples = listOf(samples),
+                range = range,
+                now = now,
+                targets = listOf(target),
+                widthPx = widthPx,
+            )
+        }
+        if (!layout.hasData) return@BoxWithConstraints
+        val data = layout.series.first()
+        val semanticsModifier = if (contentDescription != null) {
+            Modifier.semantics { this.contentDescription = contentDescription }
+        } else {
+            Modifier
+        }
+        Canvas(Modifier.fillMaxSize().then(semanticsModifier)) {
+            val offsets = data.points.map {
+                Offset(it.fractionX * size.width, it.fractionY * size.height)
+            }
+            if (offsets.size >= 2) {
+                val line = Path().apply {
+                    moveTo(offsets.first().x, offsets.first().y)
+                    offsets.drop(1).forEach { lineTo(it.x, it.y) }
+                }
+                val fill = Path().apply {
+                    addPath(line)
+                    lineTo(offsets.last().x, size.height)
+                    lineTo(offsets.first().x, size.height)
+                    close()
+                }
+                drawPath(
+                    path = fill,
+                    brush = Brush.verticalGradient(
+                        listOf(color.copy(alpha = 0.26f), color.copy(alpha = 0f)),
+                        startY = 0f,
+                        endY = size.height,
+                    ),
+                )
+                drawPath(
+                    path = line,
+                    color = color,
+                    style = Stroke(
+                        width = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+                )
+            } else {
+                // 单点：先画水平参考线，再画点；不连出一条假趋势。
+                val only = offsets.first()
+                drawLine(
+                    color = color.copy(alpha = 0.35f),
+                    start = Offset(0f, only.y),
+                    end = Offset(size.width, only.y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+                )
+            }
+            if (target != null) {
+                val y = layout.targetFractionY(target) * size.height
+                drawLine(
+                    color = color.copy(alpha = 0.5f),
+                    start = Offset(0f, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+                )
+                targetTextLayout?.let { textLayout ->
+                    val x = (size.width - textLayout.size.width).coerceAtLeast(0f)
+                    val labelY = (y - textLayout.size.height - 2.dp.toPx()).coerceAtLeast(0f)
+                    drawText(textLayoutResult = textLayout, topLeft = Offset(x, labelY))
+                }
+            }
+            val last = offsets.last()
+            drawCircle(color = color.copy(alpha = 0.22f), radius = 6.dp.toPx(), center = last)
+            drawCircle(color = color, radius = 3.4.dp.toPx(), center = last)
         }
     }
 }
