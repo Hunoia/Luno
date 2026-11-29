@@ -1,7 +1,6 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -95,15 +94,6 @@ data class TrendMetric(
     val reminderHour: Int = 8,
     val reminderMinute: Int = 0,
     val createdAt: Long = 0L,
-    // ---------- v1 迁移字段：只用于读取旧 JSON，normalized() 后清空 ----------
-    @SerialName("valueNames")
-    val legacyValueNames: List<String> = emptyList(),
-    @SerialName("formula")
-    val legacyFormula: String = "",
-    @SerialName("target")
-    val legacyTarget: Double? = null,
-    @SerialName("goalDirection")
-    val legacyGoalDirection: TrendGoalDirection = TrendGoalDirection.NEUTRAL,
 ) {
     /** 渲染端统一入口：按 [colorSource] 解析，主题切换时实时跟随。 */
     val colorSpec: ColorSpec
@@ -133,9 +123,7 @@ data class TrendMetric(
  * 一条趋势记录。
  *
  * [fieldValues] 只存测量字段；派生字段读取时计算。允许只填部分字段。
- * [recordedAt] 是保存时刻，用来判断补录；旧数据没有该字段，迁移时置为 [atMillis]。
- *
- * v1 的 `value` / `values` 只用于读取旧 JSON，`normalized()` 后清空。
+ * [recordedAt] 是保存时刻，用来判断补录。
  */
 @Serializable
 @Keep
@@ -146,13 +134,8 @@ data class TrendEntry(
     /** fieldId -> 数值；只含测量字段。 */
     val fieldValues: Map<String, Double> = emptyMap(),
     val note: String = "",
-    /** 保存时刻；0 = 迁移/未知。 */
+    /** 保存时刻；0 = 未知。 */
     val recordedAt: Long = 0L,
-    // ---------- v1 迁移字段 ----------
-    @SerialName("values")
-    val legacyValues: List<Double> = emptyList(),
-    @SerialName("value")
-    val legacyValue: Double = 0.0,
 ) {
     fun valueOf(fieldId: String): Double? = fieldValues[fieldId]
 
@@ -183,9 +166,6 @@ fun trendEntry(
  *
  * [entries] 的 key 是 metricId，value 按 [TrendEntry.atMillis] 升序保存；
  * 删除指标时连带删除其记录。
- *
- * v1 数据通过 [normalized] 惰性转换：旧 `valueNames` / `formula` / `values` 列表
- * 在第一次读取时就地映射成 v2 字段/映射，下一次写盘自然落成 v2。转换幂等。
  */
 @Serializable
 @Keep
@@ -218,7 +198,7 @@ data class TrendConfig(
             }
         }
         return copy(
-            metrics = metrics.map { if (it.id == metric.id) metric.withoutLegacy() else it },
+            metrics = metrics.map { if (it.id == metric.id) metric else it },
             entries = nextEntries,
         )
     }
@@ -276,111 +256,9 @@ data class TrendConfig(
             entries = if (next.isEmpty()) entries - metricId else entries + (metricId to next),
         )
     }
-
-    /**
-     * 把 v1 的槽位/公式/值列表转换成 v2 字段/映射。幂等；没有旧字段时原样返回。
-     *
-     * 旧字段在转换后清空，下一次写盘只落 v2；因此不需要单独的迁移版本号或文件。
-     * 旧备份恢复后第一次读取也会走这里。
-     */
-    fun normalized(): TrendConfig {
-        var changed = false
-        val nextMetrics = metrics.map { metric ->
-            val next = metric.normalized()
-            if (next != metric) changed = true
-            next
-        }
-        val nextEntries = entries.mapValues { (metricId, list) ->
-            val metric = nextMetrics.firstOrNull { it.id == metricId } ?: return@mapValues list
-            var listChanged = false
-            val nextList = list.map { entry ->
-                val next = entry.normalized(metric)
-                if (next != entry) listChanged = true
-                next
-            }
-            if (listChanged) {
-                changed = true
-                nextList
-            } else {
-                list
-            }
-        }
-        return if (changed) copy(metrics = nextMetrics, entries = nextEntries) else this
-    }
 }
 
 /** 面板部件参数：`internal.trend` 指向的具体指标。 */
 @Serializable
 @Keep
 data class TrendWidgetParams(val metricId: String)
-
-private fun TrendMetric.withoutLegacy(): TrendMetric = if (legacyValueNames.isEmpty() && legacyFormula.isBlank() && legacyTarget == null &&
-    legacyGoalDirection == TrendGoalDirection.NEUTRAL
-) {
-    this
-} else {
-    copy(
-        legacyValueNames = emptyList(),
-        legacyFormula = "",
-        legacyTarget = null,
-        legacyGoalDirection = TrendGoalDirection.NEUTRAL,
-    )
-}
-
-private fun TrendMetric.normalized(): TrendMetric {
-    val alreadyV2 = fields.isNotEmpty()
-    if (alreadyV2) return withoutLegacy()
-
-    val names = legacyValueNames.take(TrendMaxMeasuredFields)
-    val measuredCount = names.size.coerceAtLeast(1)
-    val measured = (0 until measuredCount).map { index ->
-        TrendField(
-            id = "f${index + 1}",
-            name = names.getOrNull(index).orEmpty(),
-            kind = TrendFieldKind.MEASURED,
-            target = if (index == 0) legacyTarget else null,
-            goalDirection = if (index == 0) legacyGoalDirection else TrendGoalDirection.NEUTRAL,
-        )
-    }
-    val derived = if (legacyFormula.isBlank()) {
-        emptyList()
-    } else {
-        listOf(
-            TrendField(
-                id = "d1",
-                name = "",
-                kind = TrendFieldKind.DERIVED,
-                formula = convertLegacyFormula(legacyFormula),
-            ),
-        )
-    }
-    return copy(
-        fields = measured + derived,
-        legacyValueNames = emptyList(),
-        legacyFormula = "",
-        legacyTarget = null,
-        legacyGoalDirection = TrendGoalDirection.NEUTRAL,
-    )
-}
-
-private fun TrendEntry.normalized(metric: TrendMetric): TrendEntry {
-    val measuredIds = metric.measuredFields.map { it.id }
-    if (fieldValues.isNotEmpty()) {
-        return if (legacyValues.isEmpty() && legacyValue == 0.0) {
-            this
-        } else {
-            copy(legacyValues = emptyList(), legacyValue = 0.0)
-        }
-    }
-    val readings = if (legacyValues.isNotEmpty()) legacyValues else listOf(legacyValue)
-    val values = measuredIds.zip(readings).toMap()
-    return copy(
-        fieldValues = values,
-        recordedAt = if (recordedAt == 0L) atMillis else recordedAt,
-        legacyValues = emptyList(),
-        legacyValue = 0.0,
-    )
-}
-
-/** v1 的 `#1`..`#n` → v2 的 `{f1}`..`{fn}`。 */
-private fun convertLegacyFormula(formula: String): String = Regex("#(\\d+)").replace(formula.trim()) { match -> "{f${match.groupValues[1]}}" }

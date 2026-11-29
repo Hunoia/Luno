@@ -42,7 +42,6 @@ import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.badgeText
-import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.domain.search.SearchCenter
@@ -330,7 +329,7 @@ fun SearchEngineSettingsScreen(
                         }
                     },
                 ) { shape, position, engine ->
-                    val launch = engine.effectiveLaunch()
+                    val launch = engine.launch
                     val template = when (launch) {
                         is SearchLaunch.Url -> launch.template
                         is SearchLaunch.Chooser -> launch.template

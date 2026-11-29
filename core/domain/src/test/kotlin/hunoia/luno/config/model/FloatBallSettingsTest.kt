@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 悬浮球设置：三球落点、容量拆分，以及旧剪贴板球坐标的推导。 */
+/** 悬浮球设置：三球落点、容量拆分。 */
 class FloatBallSettingsTest {
     @Test
     fun `defaults place notification and result balls on the right edge`() {
@@ -19,42 +19,6 @@ class FloatBallSettingsTest {
         assertEquals(FloatBallDefaults.ResultBallY, settings.resultBall(landscape = true).y)
         assertNull(settings.inbox.notificationCapacity)
         assertNull(settings.inbox.resultCapacity)
-    }
-
-    @Test
-    fun `legacy clipboard ball position seeds the result ball`() {
-        val decoded =
-            JsonSerializer.decodeFromString<FloatBallSettings>(
-                """
-                {
-                  "resultCapsule": { "x": 0.0, "y": 0.61, "respondToImages": false }
-                }
-                """.trimIndent(),
-            )
-
-        val position = decoded.resultBall(landscape = false)
-        assertEquals(0.0f, position.x)
-        assertEquals(0.61f, position.y)
-    }
-
-    @Test
-    fun `explicit result ball position wins over the legacy value`() {
-        val decoded =
-            JsonSerializer.decodeFromString<FloatBallSettings>(
-                """
-                {
-                  "resultCapsule": { "x": 0.0, "y": 0.61 },
-                  "resultBallPosition": {
-                    "portrait": { "x": 1.0, "y": 0.72 }
-                  }
-                }
-                """.trimIndent(),
-            )
-
-        assertEquals(0.72f, decoded.resultBall(landscape = false).y)
-        assertEquals(1.0f, decoded.resultBall(landscape = false).x)
-        // 横屏没写过：仍按旧值推导。
-        assertEquals(0.61f, decoded.resultBall(landscape = true).y)
     }
 
     @Test

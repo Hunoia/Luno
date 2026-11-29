@@ -35,7 +35,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
-import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.enginePrimaryAction
@@ -66,7 +65,7 @@ internal fun QuickSearchEngineBar(
     // 空查询时也能点的引擎：纯图片引擎 + 图文双模式（contentMode 非 Text）。
     fun imageCapable(engine: SearchEngine): Boolean = engine.imageTarget().isNotBlank() &&
         (
-            engine.effectiveLaunch() is SearchLaunch.ShareImage ||
+            engine.launch is SearchLaunch.ShareImage ||
                 engine.contentMode != hunoia.luno.config.model.EngineContentMode.Text
             )
     val hasImageEngine = engines.any(::imageCapable)

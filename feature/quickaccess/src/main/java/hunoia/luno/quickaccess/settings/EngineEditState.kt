@@ -11,25 +11,11 @@ import hunoia.luno.config.model.EngineContentMode
 import hunoia.luno.config.model.EngineIconType
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
-import hunoia.luno.config.model.effectiveLaunch
+import hunoia.luno.config.model.editableTemplate
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.quickaccess.R
 
 internal enum class EngineOpenMode { Default, App, Chooser, Share, ShareImage, Activity }
-
-/** 引擎的可编辑模板：各打开方式共用的那份（无模板的方式回退旧 urlTemplate / 空串）。 */
-private fun SearchEngine.editableTemplate(): String {
-    val launchTemplate = when (val launch = effectiveLaunch()) {
-        is SearchLaunch.Url -> launch.template
-        is SearchLaunch.Chooser -> launch.template
-        is SearchLaunch.Share -> launch.textTemplate
-        is SearchLaunch.Action -> launch.copyTemplate
-        is SearchLaunch.ShareImage -> ""
-        is SearchLaunch.Activity -> ""
-        null -> ""
-    }
-    return launchTemplate.ifBlank { urlTemplate }
-}
 
 /** 标识撞了谁：报错要指名道姓，用户才知道去哪改。 */
 internal sealed interface TriggerConflict {
@@ -55,10 +41,10 @@ internal class EngineEditState(
 ) {
     var name by mutableStateOf(initial?.name.orEmpty())
     var iconText by mutableStateOf(initial?.iconText.orEmpty())
-    var template by mutableStateOf(initial?.editableTemplate().orEmpty())
+    var template by mutableStateOf(initial?.launch?.editableTemplate().orEmpty())
     var trigger by mutableStateOf(initial?.trigger.orEmpty())
     var mode by mutableStateOf(
-        when (val launch = initial?.effectiveLaunch()) {
+        when (val launch = initial?.launch) {
             is SearchLaunch.Chooser -> EngineOpenMode.Chooser
 
             is SearchLaunch.Share -> EngineOpenMode.Share
@@ -74,7 +60,7 @@ internal class EngineEditState(
         },
     )
     var fallback by mutableStateOf(
-        (initial?.effectiveLaunch() as? SearchLaunch.Url)?.fallbackTemplate.orEmpty(),
+        (initial?.launch as? SearchLaunch.Url)?.fallbackTemplate.orEmpty(),
     )
 
     // 引擎图标（参考 GestureEVO IconType）。
@@ -88,23 +74,23 @@ internal class EngineEditState(
 
     // URL 打开方式：Custom Tabs（参考 GestureEVO useCustomTabs）。
     var useCustomTabs by mutableStateOf(
-        (initial?.effectiveLaunch() as? SearchLaunch.Url)?.useCustomTabs ?: false,
+        (initial?.launch as? SearchLaunch.Url)?.useCustomTabs ?: false,
     )
 
     // URL 打开方式：Luno 小窗卡片（优先级高于 Custom Tabs）。
     var useSmallWindow by mutableStateOf(
-        (initial?.effectiveLaunch() as? SearchLaunch.Url)?.useSmallWindow ?: false,
+        (initial?.launch as? SearchLaunch.Url)?.useSmallWindow ?: false,
     )
 
     // 跳转并注入查询词（参考 GestureEVO JUMP_TO_ACTIVITY / EXTERN_JUMP_LINK + autoInputEnter）。
     var targetActivity by mutableStateOf(
-        (initial?.effectiveLaunch() as? SearchLaunch.Activity)?.targetActivity.orEmpty(),
+        (initial?.launch as? SearchLaunch.Activity)?.targetActivity.orEmpty(),
     )
     var externLink by mutableStateOf(
-        (initial?.effectiveLaunch() as? SearchLaunch.Activity)?.externLink.orEmpty(),
+        (initial?.launch as? SearchLaunch.Activity)?.externLink.orEmpty(),
     )
     var autoInputEnter by mutableStateOf(
-        (initial?.effectiveLaunch() as? SearchLaunch.Activity)?.autoInputEnter ?: false,
+        (initial?.launch as? SearchLaunch.Activity)?.autoInputEnter ?: false,
     )
 
     /** 进页快照：脏检测用（targetPackage 由页面自行对比）。 */
@@ -188,7 +174,7 @@ internal class EngineEditState(
     val templateDuplicate: Boolean
         get() = !isShareImage && !isActivity &&
             template.isNotBlank() &&
-            existing.any { it.editableTemplate().trim() == template.trim() }
+            existing.any { it.launch.editableTemplate().trim() == template.trim() }
 
     fun targetMissing(targetPackage: String): Boolean = (mode == EngineOpenMode.App || isShare || isShareImage || isActivity) && targetPackage.isBlank()
 

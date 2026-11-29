@@ -70,7 +70,19 @@ sealed interface SearchLaunch {
     ) : SearchLaunch
 }
 
-fun SearchEngine.effectiveLaunch(): SearchLaunch = launch ?: SearchLaunch.Url(urlTemplate)
+/**
+ * 引擎的可编辑模板：各打开方式共用的那份 URL/文本模板。
+ * 没有模板概念的方式（ShareImage / Activity）返回空串。
+ */
+fun SearchLaunch.editableTemplate(): String = when (this) {
+    is SearchLaunch.Url -> template
+    is SearchLaunch.Chooser -> template
+    is SearchLaunch.Share -> textTemplate
+    is SearchLaunch.Action -> copyTemplate
+    is SearchLaunch.ShareImage,
+    is SearchLaunch.Activity,
+    -> ""
+}
 
 /** 查询词填入模板：%s = URL 编码，%q = 原词。 */
 private const val RAW_QUERY_TOKEN = "\u0000LUNO_RAW_QUERY\u0000"

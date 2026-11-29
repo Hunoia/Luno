@@ -20,7 +20,6 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.allEngines
-import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.domain.search.SearchCenter
 import hunoia.luno.quickaccess.R
@@ -108,7 +107,7 @@ fun SearchEngineEditScreen(
     )
     var targetPackage by rememberSaveable(engineId) {
         mutableStateOf(
-            (snap.engine?.effectiveLaunch() as? SearchLaunch.Url)?.packageName.orEmpty(),
+            (snap.engine?.launch as? SearchLaunch.Url)?.packageName.orEmpty(),
         )
     }
     // 目标应用显示名：包名解析失败（已卸载等）回退显示包名本身。
@@ -122,7 +121,7 @@ fun SearchEngineEditScreen(
         }
     }
     val initialPackage = remember(engineId) {
-        (snap.engine?.effectiveLaunch() as? SearchLaunch.Url)?.packageName.orEmpty()
+        (snap.engine?.launch as? SearchLaunch.Url)?.packageName.orEmpty()
     }
     // 图片双模式目标应用（独立于主目标应用）：以编辑状态为唯一来源，选择器直接回写。
     val imageTargetPackage = editState.imageTargetPackage
@@ -159,7 +158,6 @@ fun SearchEngineEditScreen(
                         customEngines = current.customEngines +
                             SearchEngine(
                                 name = result.name,
-                                urlTemplate = result.template,
                                 trigger = result.trigger,
                                 launch = result.launch,
                                 iconText = result.iconText,
@@ -176,7 +174,6 @@ fun SearchEngineEditScreen(
                             if (it.id == engineId) {
                                 it.copy(
                                     name = result.name,
-                                    urlTemplate = result.template,
                                     trigger = result.trigger,
                                     launch = result.launch,
                                     iconText = result.iconText,

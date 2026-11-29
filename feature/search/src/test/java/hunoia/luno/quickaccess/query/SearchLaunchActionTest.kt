@@ -36,7 +36,6 @@ class SearchLaunchActionTest {
         val engine = hunoia.luno.config.model.SearchEngine(
             id = "share",
             name = "Share",
-            urlTemplate = "https://example/?q=%s",
             launch = SearchLaunch.Share("搜索：%q", "com.example"),
         )
         val decoded = hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.SearchEngine>(

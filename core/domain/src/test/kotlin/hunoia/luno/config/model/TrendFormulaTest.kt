@@ -19,12 +19,6 @@ class TrendFormulaTest {
     }
 
     @Test
-    fun `legacy placeholder still works`() {
-        val result = eval(mapOf("f1" to 92.0, "f2" to 78.0), "#1-#2")
-        assertEquals(14.0, (result as TrendFormulaResult.Ok).value, 0.0001)
-    }
-
-    @Test
     fun `operators and parentheses`() {
         val result = eval(mapOf("f1" to 10.0, "f2" to 4.0, "f3" to 2.0), "({f1}+{f2})/{f3}")
         assertEquals(7.0, (result as TrendFormulaResult.Ok).value, 0.0001)

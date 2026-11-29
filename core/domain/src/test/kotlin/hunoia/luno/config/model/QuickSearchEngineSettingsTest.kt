@@ -12,7 +12,7 @@ class QuickSearchEngineSettingsTest {
     ) = SearchEngine(
         id = id,
         name = id,
-        urlTemplate = "https://$id/?q=%s",
+        launch = SearchLaunch.Url("https://$id/?q=%s"),
         trigger = trigger,
     )
 
@@ -29,15 +29,15 @@ class QuickSearchEngineSettingsTest {
     /** 首装 seed 门禁：三条默认引擎自身合法（原预设表门禁的收窄版）。 */
     @Test
     fun `default seed engines are well formed`() {
-        val templates = DefaultSearchEngines.mapTo(mutableSetOf()) { it.urlTemplate }
+        val templates = DefaultSearchEngines.mapTo(mutableSetOf()) { it.launch.editableTemplate() }
         val triggers = DefaultSearchEngines.mapTo(mutableSetOf()) { it.trigger.lowercase() }
         for (engine in DefaultSearchEngines) {
             assertTrue("name: ${engine.name}", engine.name.isNotBlank())
             assertTrue("icon: ${engine.name}", engine.badgeText.isNotBlank())
             assertTrue("trigger: ${engine.name}", engine.trigger.isNotBlank())
-            assertTrue("template: ${engine.name}", engine.urlTemplate.startsWith("https://"))
-            assertTrue("placeholder: ${engine.name}", engine.urlTemplate.contains("%s"))
-            assertTrue("launch: ${engine.name}", engine.effectiveLaunch() is SearchLaunch.Url)
+            assertTrue("template: ${engine.name}", engine.launch.editableTemplate().startsWith("https://"))
+            assertTrue("placeholder: ${engine.name}", engine.launch.editableTemplate().contains("%s"))
+            assertTrue("launch: ${engine.name}", engine.launch is SearchLaunch.Url)
         }
         assertEquals("templates must be unique", DefaultSearchEngines.size, templates.size)
         assertEquals("triggers must be unique", DefaultSearchEngines.size, triggers.size)

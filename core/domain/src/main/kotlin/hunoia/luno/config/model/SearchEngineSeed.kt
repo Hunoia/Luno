@@ -15,21 +15,18 @@ val DefaultSearchEngines: List<SearchEngine> =
         SearchEngine(
             name = "必应",
             trigger = "bing",
-            urlTemplate = "https://www.bing.com/search?q=%s",
             launch = SearchLaunch.Url("https://www.bing.com/search?q=%s"),
             iconText = "必",
         ),
         SearchEngine(
             name = "谷歌",
             trigger = "google",
-            urlTemplate = "https://www.google.com/search?q=%s",
             launch = SearchLaunch.Url("https://www.google.com/search?q=%s"),
             iconText = "G",
         ),
         SearchEngine(
             name = "DuckDuckGo",
             trigger = "ddg",
-            urlTemplate = "https://duckduckgo.com/?q=%s",
             launch = SearchLaunch.Url("https://duckduckgo.com/?q=%s"),
             iconText = "D",
         ),

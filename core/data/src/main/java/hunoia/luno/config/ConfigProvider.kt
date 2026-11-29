@@ -135,7 +135,7 @@ object ConfigProvider {
     val todoConfig: Flow<TodoConfig> = todoCache.observe(stores.todoConfig)
 
     /** 趋势配置：指标定义 + 按指标分组的数值记录。部件与管理页都订阅它。 */
-    val trendConfig: Flow<TrendConfig> = trendCache.observe(stores.trendConfig.map { it.normalized() })
+    val trendConfig: Flow<TrendConfig> = trendCache.observe(stores.trendConfig)
 
     suspend fun getInitialSettings(): InitialSettings = stores._initialSettings.data.first()
 
@@ -391,11 +391,11 @@ object ConfigProvider {
     // 记录 / 增删改是应用内状态变更（配置写入），走 domain 门面写回；
     // 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
 
-    suspend fun getTrendConfig(): TrendConfig = stores._trendConfig.data.first().normalized()
+    suspend fun getTrendConfig(): TrendConfig = stores._trendConfig.data.first()
 
     suspend fun updateTrendConfig(transform: suspend (TrendConfig) -> TrendConfig) {
         stores._trendConfig.updateData { current ->
-            transform(current.normalized()).normalized()
+            transform(current)
         }
     }
 

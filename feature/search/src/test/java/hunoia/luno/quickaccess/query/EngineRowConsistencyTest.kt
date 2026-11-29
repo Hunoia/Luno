@@ -1,6 +1,7 @@
 package hunoia.luno.quickaccess.query
 
 import hunoia.luno.config.model.SearchEngine
+import hunoia.luno.config.model.SearchLaunch
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -13,7 +14,7 @@ class EngineRowConsistencyTest {
     private val engine = SearchEngine(
         id = "bing",
         name = "Bing",
-        urlTemplate = "https://www.bing.com/search?q=%s",
+        launch = SearchLaunch.Url("https://www.bing.com/search?q=%s"),
         trigger = "bb",
         iconText = "丙",
     )

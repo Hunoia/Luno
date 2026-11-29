@@ -124,8 +124,6 @@ private const val TYPE_LIBRARY_AND_RULE = "action_library"
 /** 应用与快捷方式合成一颗 chip：两者都是「从别的 app 取入口」，合并后底栏少一格。 */
 const val TYPE_APP = "app"
 
-/** 旧版本单独保存的快捷方式筛选值，恢复时并到合并后的 chip。 */
-const val TYPE_SHORTCUT_LEGACY = "shortcut"
 private const val TYPE_WIDGET = "widget"
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -171,8 +169,6 @@ internal fun ActionPage(
     onSelectedTypeChange: (String?) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    // 旧版本「快捷方式」是独立 chip；合并后归一化，避免恢复出任何 chip 都不匹配的空列表。
-    val normalizedType = if (selectedType == TYPE_SHORTCUT_LEGACY) TYPE_APP else selectedType
     // 应用区按字母分节，每个应用行各自可展开；不再有顶层「应用 / 快捷方式」两个折叠组。
     var settingsAction by remember { mutableStateOf<StoredAction?>(null) }
 
@@ -223,7 +219,7 @@ internal fun ActionPage(
             modifier = Modifier
                 .fillMaxSize()
                 .appHazeSource(hazeState),
-            targetState = normalizedType,
+            targetState = selectedType,
             transitionSpec = {
                 val forward = chipIndexOf(targetState) > chipIndexOf(initialState)
                 val enter = slideInHorizontally(
@@ -878,7 +874,7 @@ internal fun ActionPage(
             query = query,
             onQueryChange = { query = it },
             typeChips = typeChips,
-            selectedType = normalizedType,
+            selectedType = selectedType,
             onSelectedTypeChange = onSelectedTypeChange,
             hazeState = hazeState,
             onHeightChange = { bottomBarHeightPx = it },

@@ -136,7 +136,6 @@ fun ActionSelectContent(
             .collectAsStateWithLifecycle(initialValue = TrendCenter.latestTrendConfig())
         // 当前 chip 提升到宿主：顶栏才能按「应用tab」显示系统应用开关。
         var selectedType by rememberSaveable { mutableStateOf<String?>(null) }
-        val normalizedType = if (selectedType == TYPE_SHORTCUT_LEGACY) TYPE_APP else selectedType
 
         // 内容是自带 weight(1f) 的嵌套列表，内容容器自拼（Scaffold/TopBar/backdrop 由模板提供）
         LunoPage(
@@ -144,7 +143,7 @@ fun ActionSelectContent(
             onBack = onDismissRequest,
             actions = {
                 // 应用tab：系统应用两类开关（页内内存开关，默认关、不记忆）。
-                if (normalizedType == TYPE_APP) {
+                if (selectedType == TYPE_APP) {
                     SystemAppsMenuButton(
                         showUILess = uiState.systemVisibility.showUILess,
                         showNoEntry = uiState.systemVisibility.showNoEntry,

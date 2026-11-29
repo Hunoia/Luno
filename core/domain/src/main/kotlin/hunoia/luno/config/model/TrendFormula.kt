@@ -6,7 +6,7 @@ package hunoia.luno.config.model
  * 只作用于同一条记录的测量字段之间；跨记录的变化由统计给出，两者不混用。
  * 公式是纯函数，不做任何 IO，可在 JVM 单测里直接验。
  *
- * 语法：数字、`{fieldId}`（推荐）、legacy `#n`（第 n 个测量字段）、`+ - * /`、括号与空白。
+ * 语法：数字、`{fieldId}`、`+ - * /`、括号与空白。
  * 用递归下降解析，不用 `eval` / 反射 / `ScriptEngine`。
  */
 sealed interface TrendFormulaResult {
@@ -31,7 +31,7 @@ enum class TrendFormulaIssue { SYNTAX, UNKNOWN_FIELD }
 /**
  * 代入 [values] 求值 [formula]。
  *
- * [measuredFieldIds] 是测量字段 id（顺序用于 legacy `#n`）。`{id}` 不在其中属于**公式写错**
+ * [measuredFieldIds] 是测量字段 id。`{id}` 不在其中属于**公式写错**
  * （[TrendFormulaIssue.UNKNOWN_FIELD]），而不是「这条记录缺数据」。
  * 公式为空 = 不做计算，返回 [TrendFormulaResult.NotApplicable]。
  */
@@ -168,8 +168,6 @@ private class TrendFormulaParser(
 
             '{' -> fieldReference()
 
-            '#' -> legacyPlaceholder()
-
             else -> {
                 if (c.isDigit()) number() else throw TrendFormulaSyntax()
             }
@@ -187,19 +185,6 @@ private class TrendFormulaParser(
         if (id.isEmpty() || id !in measuredFieldIds) throw TrendFormulaUnknownField()
         if (validateOnly) return 0.0
         return values[id] ?: throw TrendFormulaNotApplicable()
-    }
-
-    /** legacy `#n`：第 n 个测量字段；迁移时会转成 `{fN}`，这里保留读取能力。 */
-    private fun legacyPlaceholder(): Double {
-        pos++
-        val start = pos
-        while (pos < src.length && src[pos].isDigit()) pos++
-        val digits = src.substring(start, pos)
-        if (digits.isEmpty()) throw TrendFormulaSyntax()
-        val index = digits.toIntOrNull() ?: throw TrendFormulaSyntax()
-        if (index < 1 || index > measuredFieldIds.size) throw TrendFormulaUnknownField()
-        if (validateOnly) return 0.0
-        return values[measuredFieldIds[index - 1]] ?: throw TrendFormulaNotApplicable()
     }
 
     private fun number(): Double {

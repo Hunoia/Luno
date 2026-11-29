@@ -169,13 +169,12 @@ data class FloatBallSettings(
         ?: FloatBallPosition(x = FloatBallDefaults.X, y = FloatBallDefaults.NotificationBallY)
 
     /**
-     * 结果球落点：新字段没写过时从旧 `resultCapsule.x/y` 推导，
-     * 旧值也为空才用右缘 y=0.54。
+     * 结果球落点：新字段没写过时用右缘 y=0.54。
      */
     fun resultBall(landscape: Boolean): FloatBallPosition = resultBallPosition.position(landscape)
         ?: FloatBallPosition(
-            x = resultCapsule.x ?: FloatBallDefaults.X,
-            y = resultCapsule.y ?: FloatBallDefaults.ResultBallY,
+            x = FloatBallDefaults.X,
+            y = FloatBallDefaults.ResultBallY,
         )
 }
 
@@ -394,12 +393,6 @@ data class ResultCapsuleSettings(
     val rowSwipeAway: CapsuleGestureBehavior = CapsuleGestureBehavior.IGNORE_ROW,
     /** 存储原值，读请走 [rowSwipeTowardBehavior]。 */
     val rowSwipeToward: CapsuleGestureBehavior = CapsuleGestureBehavior.COLLAPSE,
-    /**
-     * 旧版剪贴板球位置：只作为迁移来源，不再继续写。
-     * 新位置见 [FloatBallSettings.resultBallPosition]。
-     */
-    val x: Float? = null,
-    val y: Float? = null,
 ) {
 
     /** 生效行高（dp）：夹在 48–72。 */

@@ -15,7 +15,7 @@ class QuickSearchEngineIdTest {
         trigger: String = "",
     ) = SearchEngine(
         name = name,
-        urlTemplate = "https://example.com/?q=%s",
+        launch = SearchLaunch.Url("https://example.com/?q=%s"),
         trigger = trigger,
     )
 
@@ -27,7 +27,7 @@ class QuickSearchEngineIdTest {
             legacy(),
             SearchEngine(
                 name = "Naver",
-                urlTemplate = "https://search.naver.com/search.naver?query=%s",
+                launch = SearchLaunch.Url("https://search.naver.com/search.naver?query=%s"),
                 trigger = "nv",
             ),
         )) {

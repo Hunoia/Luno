@@ -20,11 +20,10 @@ class EngineContentModeTest {
         contentMode: EngineContentMode = EngineContentMode.Text,
         imageShareEnabled: Boolean = false,
         imageTargetPackage: String = "",
-        launch: SearchLaunch? = null,
+        launch: SearchLaunch = SearchLaunch.Url(""),
     ) = SearchEngine(
         id = "e",
         name = "E",
-        urlTemplate = "https://example.com/?q=%s",
         launch = launch,
         imageShareEnabled = imageShareEnabled,
         imageTargetPackage = imageTargetPackage,

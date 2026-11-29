@@ -1,6 +1,5 @@
 package hunoia.luno.config.model
 
-import hunoia.luno.core.domain.JsonSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -177,85 +176,6 @@ class TrendConfigTest {
     }
 
     // ---------- v1 迁移 ----------
-
-    @Test
-    fun `normalized converts legacy slots formula and values`() {
-        val legacyMetric = TrendMetric(
-            id = "m1",
-            name = "胸围",
-            unit = "cm",
-            legacyValueNames = listOf("上胸围", "下胸围"),
-            legacyFormula = "#1-#2",
-            legacyTarget = 15.0,
-            legacyGoalDirection = TrendGoalDirection.HIGHER_IS_BETTER,
-        )
-        val legacyEntry = TrendEntry(
-            id = "e1",
-            atMillis = 100L,
-            legacyValues = listOf(92.0, 78.0),
-        )
-        val cfg = TrendConfig(metrics = listOf(legacyMetric), entries = mapOf("m1" to listOf(legacyEntry)))
-            .normalized()
-
-        val metric = cfg.metricById("m1")!!
-        assertEquals(listOf("f1", "f2", "d1"), metric.fields.map { it.id })
-        assertEquals(listOf("上胸围", "下胸围", ""), metric.fields.map { it.name })
-        assertEquals("{f1}-{f2}", metric.fields.last().formula)
-        assertEquals(15.0, metric.fields.first().target!!, 0.0001)
-        assertEquals(TrendGoalDirection.HIGHER_IS_BETTER, metric.fields.first().goalDirection)
-
-        val entry = cfg.entriesOf("m1").single()
-        assertEquals(mapOf("f1" to 92.0, "f2" to 78.0), entry.fieldValues)
-        assertEquals(100L, entry.recordedAt)
-        assertTrue(cfg.metrics.single().legacyValueNames.isEmpty())
-        assertTrue(cfg.metrics.single().legacyFormula.isEmpty())
-    }
-
-    @Test
-    fun `normalized is idempotent`() {
-        val legacy = TrendConfig(
-            metrics = listOf(TrendMetric(id = "m1", legacyValueNames = listOf("上"), legacyFormula = "#1*2")),
-            entries = mapOf("m1" to listOf(TrendEntry(id = "e1", atMillis = 1L, legacyValue = 3.0))),
-        )
-        val once = legacy.normalized()
-        assertEquals(once, once.normalized())
-    }
-
-    @Test
-    fun `normalized keeps an empty metric as one measured field`() {
-        val cfg = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))).normalized()
-        assertEquals(listOf("f1"), cfg.metricById("m1")!!.fields.map { it.id })
-    }
-
-    @Test
-    fun `v1 json decodes and normalizes through serialization`() {
-        val json = """
-            {
-              "metrics": [
-                {
-                  "id": "m1",
-                  "name": "胸围",
-                  "unit": "cm",
-                  "valueNames": ["上胸围", "下胸围"],
-                  "formula": "#1-#2",
-                  "target": 15.0
-                }
-              ],
-              "entries": {
-                "m1": [
-                  {"id": "e1", "atMillis": 100, "value": 92.0, "values": [92.0, 78.0]}
-                ]
-              }
-            }
-        """.trimIndent()
-        val decoded = JsonSerializer.decodeFromString<TrendConfig>(json).normalized()
-        val metric = decoded.metricById("m1")!!
-        assertEquals(listOf("f1", "f2", "d1"), metric.fields.map { it.id })
-        assertEquals(15.0, metric.fields.first().target!!, 0.0001)
-        assertEquals(mapOf("f1" to 92.0, "f2" to 78.0), decoded.entriesOf("m1").single().fieldValues)
-        val roundTrip = JsonSerializer.decodeFromString<TrendConfig>(JsonSerializer.encodeToString(decoded)).normalized()
-        assertEquals(decoded, roundTrip)
-    }
 
     // ---------- 指标默认值 ----------
 

@@ -47,10 +47,9 @@ private class DirectionActionsSurrogate(
 )
 
 /**
- * 以「数字字符串」写盘，读取时兼容旧版四向枚举名。
+ * 以「数字字符串」写盘。
  *
- * 旧配置的键是 `Up/Left/Down/Right`（默认四扇区顺序），映射到槽位 0..3；
- * 这不是迁移框架，只是一层读取兼容：不认的键直接丢弃。
+ * 键是扇区序号（0..7）；不认的键直接丢弃。
  */
 object DirectionActionsSerializer : KSerializer<DirectionActions> {
     private val surrogate = DirectionActionsSurrogate.serializer()
@@ -71,18 +70,9 @@ object DirectionActionsSerializer : KSerializer<DirectionActions> {
         val decoded = decoder.decodeSerializableValue(surrogate)
         val actions = LinkedHashMap<Int, StoredAction>()
         decoded.actions.forEach { (key, action) ->
-            val slot = key.toIntOrNull()?.takeIf { it in 0..7 } ?: LegacyDirectionSlots[key]
+            val slot = key.toIntOrNull()?.takeIf { it in 0..7 }
             if (slot != null) actions[slot] = action
         }
         return DirectionActions(actions)
     }
 }
-
-/** 旧四向枚举名 → 默认四扇区顺序（Up, Left, Down, Right）里的槽位。 */
-private val LegacyDirectionSlots =
-    mapOf(
-        "Up" to 0,
-        "Left" to 1,
-        "Down" to 2,
-        "Right" to 3,
-    )

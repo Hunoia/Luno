@@ -35,7 +35,6 @@ import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.TrendField
 import hunoia.luno.config.model.TrendFieldKind
-import hunoia.luno.config.model.TrendGoalDirection
 import hunoia.luno.config.model.TrendMaxDecimals
 import hunoia.luno.config.model.TrendMaxDerivedFields
 import hunoia.luno.config.model.TrendMaxMeasuredFields
@@ -197,10 +196,6 @@ private fun TrendEditForm(
             reminderEnabled = reminderEnabled,
             reminderHour = reminderHour,
             reminderMinute = reminderMinute,
-            legacyValueNames = emptyList(),
-            legacyFormula = "",
-            legacyTarget = null,
-            legacyGoalDirection = TrendGoalDirection.NEUTRAL,
         )
         scope.launch {
             if (metric == null) TrendCenter.addMetric(updated) else TrendCenter.updateMetric(updated)

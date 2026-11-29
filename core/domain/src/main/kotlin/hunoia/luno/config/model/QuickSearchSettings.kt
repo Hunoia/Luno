@@ -14,15 +14,13 @@ data class SearchEngine(
      */
     val id: String = "",
     val name: String = "",
-    /** 关键词替换 %s 的 URL 模板，如 https://www.bing.com/search?q=%s */
-    val urlTemplate: String = "",
     /**
      * 直达标识：搜索输入“标识 + 空格 + 内容”时用该引擎（如 bing 新闻）。
      * 空 = 不启用；大小写不敏感；自定义引擎在管理页设置。
      */
     val trigger: String = "",
-    /** 新打开方式；null = 旧数据，按 [effectiveLaunch] 回退到 urlTemplate。 */
-    val launch: SearchLaunch? = null,
+    /** 打开方式（含 URL 模板等）；单真相源。 */
+    val launch: SearchLaunch = SearchLaunch.Url(""),
     /** 引擎图标文字（1~2 字）；空 = 取名称首字。 */
     val iconText: String = "",
     /** 图标类型：Text=文字徽标（[iconText]/名称首字）；App=应用图标；Image=图片 URI。 */
@@ -143,7 +141,7 @@ fun QuickSearchSettings.allEngines(): List<SearchEngine> {
  */
 private fun derivedEngineId(engine: SearchEngine): String = "ce-" +
     UUID.nameUUIDFromBytes(
-        "${engine.name}\u0001${engine.trigger}\u0001${engine.urlTemplate}".toByteArray(Charsets.UTF_8),
+        "${engine.name}\u0001${engine.trigger}\u0001${engine.launch.editableTemplate()}".toByteArray(Charsets.UTF_8),
     )
 
 /** 给引擎补齐缺失/冲突的 id：内容派生 + 重名后缀，顺序稳定。 */

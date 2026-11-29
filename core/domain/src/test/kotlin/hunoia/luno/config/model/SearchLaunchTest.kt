@@ -7,24 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 搜索引擎打开方式：旧数据回退、模板填词与长按可复制链接。 */
+/** 搜索引擎打开方式：单真相源 launch、模板填词与长按可复制链接。 */
 class SearchLaunchTest {
-    @Test
-    fun `legacy engine falls back to urlTemplate`() {
-        val engine = SearchEngine(urlTemplate = "https://example.com/?q=%s")
-        assertEquals(SearchLaunch.Url("https://example.com/?q=%s"), engine.effectiveLaunch())
-    }
-
-    @Test
-    fun `explicit launch wins over legacy template`() {
-        val engine =
-            SearchEngine(
-                urlTemplate = "https://old.example/?q=%s",
-                launch = SearchLaunch.Chooser("https://new.example/?q=%s"),
-            )
-        assertEquals(SearchLaunch.Chooser("https://new.example/?q=%s"), engine.effectiveLaunch())
-    }
-
     @Test
     fun `fillSearchQuery encodes and replaces every placeholder`() {
         assertEquals("a+b", "%s".fillSearchQuery("a b"))
@@ -68,12 +52,11 @@ class SearchLaunchTest {
     }
 
     @Test
-    fun `SearchEngine serializes launch and reads legacy json`() {
+    fun `SearchEngine serializes launch and drops unknown urlTemplate json`() {
         val engine =
             SearchEngine(
                 id = "e1",
                 name = "Example",
-                urlTemplate = "https://example.com/?q=%s",
                 launch =
                 SearchLaunch.Url(
                     template = "https://example.com/?q=%s",
@@ -87,12 +70,12 @@ class SearchLaunchTest {
             )
         assertEquals(engine, decoded)
 
+        // 旧 JSON 只有 urlTemplate、没有 launch：不再兼容，launch 回落默认 Url("")。
         val legacy =
             JsonSerializer.decodeFromString<SearchEngine>(
                 """{"id":"old","name":"Old","urlTemplate":"https://old/?q=%s"}""",
             )
-        assertEquals(null, legacy.launch)
-        assertEquals("https://old/?q=%s", legacy.effectiveLaunch().let { (it as SearchLaunch.Url).template })
+        assertEquals(SearchLaunch.Url(""), legacy.launch)
     }
 
     @Test

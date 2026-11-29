@@ -9,7 +9,6 @@ import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.SearchLaunch.Chooser
 import hunoia.luno.config.model.badgeText
 import hunoia.luno.config.model.copyUrl
-import hunoia.luno.config.model.effectiveLaunch
 import hunoia.luno.config.model.fillSearchQuery
 import hunoia.luno.search.R
 import hunoia.luno.config.model.SearchLaunch.Action as SearchLaunchAction
@@ -80,7 +79,7 @@ fun engineResultRow(
     query: String,
     engine: SearchEngine,
 ): SearchResult {
-    val launch = engine.effectiveLaunch()
+    val launch = engine.launch
     val copy = launch.copyUrl(query)
     val imageTarget = engine.imageTarget(launch)
     val actions = buildList {
@@ -117,7 +116,7 @@ fun engineResultRow(
  * 引擎的图片分享目标包名：纯图片引擎（[SearchLaunch.ShareImage]）用 launch 的包名；
  * 图文双模式用 [SearchEngine.imageTargetPackage]。两者都没有返回空串。
  */
-fun SearchEngine.imageTarget(launch: SearchLaunch = effectiveLaunch()): String = when {
+fun SearchEngine.imageTarget(launch: SearchLaunch = this.launch): String = when {
     launch is SearchLaunch.ShareImage -> launch.packageName
     imageShareEnabled -> imageTargetPackage
     else -> ""
@@ -133,7 +132,7 @@ fun SearchEngine.imageTarget(launch: SearchLaunch = effectiveLaunch()): String =
  * 纯图片引擎（ShareImage）不受 contentMode 影响，始终是选图。
  */
 fun enginePrimaryAction(engine: SearchEngine, query: String): SearchAction {
-    val launch = engine.effectiveLaunch()
+    val launch = engine.launch
     val textAction = launch.toSearchAction(query)
     // 纯图片引擎：launch 本身就是选图，contentMode 不参与。
     if (launch is SearchLaunch.ShareImage) return textAction

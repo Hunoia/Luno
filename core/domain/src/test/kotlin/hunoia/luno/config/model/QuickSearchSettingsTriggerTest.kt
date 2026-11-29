@@ -11,7 +11,7 @@ class QuickSearchSettingsTriggerTest {
     ) = SearchEngine(
         id = id,
         name = id,
-        urlTemplate = "https://example.com/?q=%s",
+        launch = SearchLaunch.Url("https://example.com/?q=%s"),
         trigger = trigger,
     )
 
