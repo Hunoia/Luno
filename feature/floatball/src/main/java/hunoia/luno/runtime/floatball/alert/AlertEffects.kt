@@ -41,8 +41,9 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.AlertParticleShape
 import hunoia.luno.config.model.AlertRenderBackend
 import hunoia.luno.config.model.BandPath
+import hunoia.luno.config.model.BandsCover
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.CoverMask
+import hunoia.luno.config.model.CoverFamily
 import hunoia.luno.config.model.EdgeShape
 import hunoia.luno.config.model.EdgeSweep
 import hunoia.luno.config.model.ParticleArea
@@ -50,10 +51,16 @@ import hunoia.luno.config.model.ParticleEmission
 import hunoia.luno.config.model.ParticleHaloStyle
 import hunoia.luno.config.model.ParticleLook
 import hunoia.luno.config.model.ParticleMotion
+import hunoia.luno.config.model.RadialCover
 import hunoia.luno.config.model.RevealDirection
 import hunoia.luno.config.model.RevealPattern
 import hunoia.luno.config.model.RingStyle
+import hunoia.luno.config.model.ShardFill
+import hunoia.luno.config.model.ShardsCover
+import hunoia.luno.config.model.TileOrder
+import hunoia.luno.config.model.TilesCover
 import hunoia.luno.config.model.WashShape
+import hunoia.luno.config.model.WipeCover
 import hunoia.luno.runtime.floatball.alert.engine.NormPoint
 import hunoia.luno.runtime.floatball.alert.engine.ParticleFrame
 import hunoia.luno.runtime.floatball.alert.engine.ParticleState
@@ -366,7 +373,7 @@ internal fun AlertStageLayers(
 
                         AlertRenderStyle.Wash -> WashLayer(layer, palette, layerClock)
 
-                        AlertRenderStyle.Cover -> CoverLayer(layer, palette, layerClock)
+                        AlertRenderStyle.Cover -> CoverLayer(layer, palette, layerClock, seed)
 
                         AlertRenderStyle.Particles -> ParticleEngineLayer(
                             layer,
@@ -1293,265 +1300,549 @@ private fun WashLayer(
 }
 
 /**
- * 全屏覆盖（关闭屏幕的遮罩形态）：圆盘 / 圆瞳 / 中间亮缝 / 百叶 / 碎片。
+ * 全屏覆盖（锁屏专用）：Radial / Wipe / Bands / Tiles / Shards 五族。
  *
- * 五种遮罩共用一套时序；形状参数（条数 / 片数 / 亮缝 / 边缘）全在 [CoverSpec] 里。
- * 这一类**不套尾部淡出**：最后必须真的盖满黑，否者锁屏前会“亮一下”。
+ * 族内靠参数调出小类；这一类**不套尾部淡出**：最后必须真的盖满黑，
+ * 否则锁屏前会“亮一下”。所有族都只在绘制阶段读共享时钟。
  */
 @Composable
 private fun CoverLayer(
     layer: AlertLayerPlan,
     palette: AlertPaletteColors,
     clock: () -> Float,
+    seed: Int,
 ) {
     val spec = layer.spec as CoverSpec
     val accent = palette.at(0)
+    val tileRanks = remember(spec.family, spec.tiles, seed) {
+        spec.tiles?.takeIf { spec.family == CoverFamily.Tiles }?.let {
+            buildCoverTileRanks(it, seed)
+        }
+    }
     Canvas(modifier = Modifier.fillMaxSize()) {
         val now = clock()
         if (now >= layer.totalMillis) return@Canvas
         val t = (now / layer.cycleMillis) % 1f
         val amplitude = (spec.amplitude * layer.brightness).coerceIn(0f, 1f)
-        when (spec.mask) {
-            CoverMask.Circle -> drawCoverCircle(t, amplitude, spec.curve, spec.circle.softness)
+        val curve = spec.curve.coerceIn(1f, 4f)
+        when (spec.family) {
+            CoverFamily.Radial -> spec.radial?.let {
+                drawCoverRadial(t, amplitude, curve, it, accent)
+            }
 
-            CoverMask.Iris -> drawCoverIris(t, amplitude, spec.curve, spec.iris.rimDp, accent)
+            CoverFamily.Wipe -> spec.wipe?.let {
+                drawCoverWipe(t, amplitude, curve, it)
+            }
 
-            CoverMask.Slit -> drawCoverSlit(t, amplitude, spec.curve, spec.slit.slitDp)
+            CoverFamily.Bands -> spec.bands?.let {
+                drawCoverBands(t, amplitude, curve, it)
+            }
 
-            CoverMask.Bands -> drawCoverBands(t, amplitude, spec.curve, spec.bands.count)
+            CoverFamily.Tiles -> spec.tiles?.let {
+                drawCoverTiles(t, amplitude, curve, it, tileRanks)
+            }
 
-            CoverMask.Shards -> drawCoverShards(
-                t,
-                amplitude,
-                accent,
-                spec.shards.softness,
-                spec.shards.count,
-                layer.presetId?.hashCode() ?: 0x5A7E,
-            )
+            CoverFamily.Shards -> spec.shards?.let {
+                drawCoverShards(t, amplitude, curve, it, accent, seed)
+            }
         }
     }
 }
 
-/** 圆盘扩散：半径覆盖后直接铺满黑，四角不再透。 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverCircle(
+private fun DrawScope.coverBlack(alpha: Float) = Color.Black.copy(alpha = alpha.coerceIn(0f, 1f))
+
+private fun DrawScope.coverFill(alpha: Float) {
+    drawRect(color = coverBlack(alpha), topLeft = Offset.Zero, size = size)
+}
+
+private fun DrawScope.farthestFrom(origin: Offset): Float = maxOf(
+    hypot(origin.x, origin.y),
+    hypot(size.width - origin.x, origin.y),
+    hypot(origin.x, size.height - origin.y),
+    hypot(size.width - origin.x, size.height - origin.y),
+).coerceAtLeast(1f)
+
+/**
+ * 贴边的一整块黑幕：从 [top] 到 [bottom]，羽化边在 [edgeAtBottom] 指定的那一侧。
+ * 用于 Wipe / Bands 的软边；[softness] 为 0 时就是硬边。
+ */
+private fun DrawScope.drawCoverSlab(
+    top: Float,
+    bottom: Float,
+    alpha: Float,
+    softness: Float,
+    edgeAtBottom: Boolean,
+) {
+    val height = bottom - top
+    if (height <= 0.5f) return
+    val soft = softness.coerceIn(0f, 1f)
+    if (soft <= 0.01f) {
+        drawRect(
+            color = coverBlack(alpha),
+            topLeft = Offset(0f, top),
+            size = Size(size.width, height),
+        )
+        return
+    }
+    val solidStop = (1f - soft).coerceIn(0f, 1f)
+    val stops = if (edgeAtBottom) {
+        arrayOf(
+            0f to coverBlack(alpha),
+            solidStop to coverBlack(alpha),
+            1f to coverBlack(0f),
+        )
+    } else {
+        arrayOf(
+            0f to coverBlack(0f),
+            (1f - solidStop) to coverBlack(alpha),
+            1f to coverBlack(alpha),
+        )
+    }
+    drawRect(
+        brush = Brush.verticalGradient(
+            colorStops = stops,
+            startY = top,
+            endY = bottom,
+        ),
+        topLeft = Offset(0f, top),
+        size = Size(size.width, height),
+    )
+}
+
+/** 径向族：圆盘 / 圆瞳 / 时钟 / 螺旋。 */
+private fun DrawScope.drawCoverRadial(
     t: Float,
     amplitude: Float,
     curve: Float,
-    softness: Float,
+    p: RadialCover,
+    accent: Color,
 ) {
-    val cover = t.easedOut(curve.coerceIn(1f, 4f))
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val farthest = hypot(size.width / 2f, size.height / 2f)
-    val radius = farthest * cover
-    val alpha = (amplitude * (0.35f + 0.65f * cover)).coerceIn(0f, 1f)
-    if (alpha <= 0.004f) return
-    if (cover >= 0.995f || radius >= farthest - 0.5f) {
-        drawRect(color = Color.Black.copy(alpha = amplitude.coerceIn(0f, 1f)))
+    val eased = t.easedOut(curve)
+    val alpha = amplitude.coerceIn(0f, 1f)
+    val origin = Offset(
+        size.width * p.originX.coerceIn(0f, 1f),
+        size.height * p.originY.coerceIn(0f, 1f),
+    )
+    val aspect = p.aspect.coerceIn(0.5f, 2f)
+    val farthest = farthestFrom(origin)
+    val sweep = p.sweepDeg.coerceIn(10f, 360f)
+    val spiral = p.spiralTurns.coerceIn(0f, 5f)
+    if (sweep >= 359.5f && spiral <= 0.01f) {
+        if (p.innerRadius <= 0.01f) {
+            drawCoverRadialExpansion(
+                eased = eased,
+                alpha = alpha,
+                origin = origin,
+                aspect = aspect,
+                farthest = farthest,
+                softness = p.softness,
+                rimDp = p.rimDp,
+                rimAlpha = p.rimAlpha,
+                accent = accent,
+            )
+        } else {
+            drawCoverRadialIris(eased, alpha, origin, aspect, farthest, p, accent)
+        }
         return
     }
+    drawCoverRadialSweep(eased, alpha, origin, farthest, p)
+}
+
+private fun DrawScope.drawCoverRadialExpansion(
+    eased: Float,
+    alpha: Float,
+    origin: Offset,
+    aspect: Float,
+    farthest: Float,
+    softness: Float,
+    rimDp: Float,
+    rimAlpha: Float,
+    accent: Color,
+) {
+    if (eased >= 0.995f) {
+        coverFill(alpha)
+        return
+    }
+    val radius = farthest * eased
+    val shown = (alpha * (0.35f + 0.65f * eased)).coerceIn(0f, 1f)
+    if (shown <= 0.004f) return
     val soft = softness.coerceIn(0.02f, 1f)
     val feather = (radius * soft * 0.28f).coerceAtLeast(1f)
     val outer = (radius + feather).coerceAtLeast(1f)
     val solidStop = (radius / outer).coerceIn(0f, 1f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0f to Color.Black.copy(alpha = alpha),
-                solidStop to Color.Black.copy(alpha = alpha),
-                1f to Color.Black.copy(alpha = 0f),
-            ),
-            center = center,
-            radius = outer,
+    val brush = Brush.radialGradient(
+        colorStops = arrayOf(
+            0f to coverBlack(shown),
+            solidStop to coverBlack(shown),
+            1f to coverBlack(0f),
         ),
+        center = origin,
         radius = outer,
-        center = center,
     )
+    drawOval(
+        brush = brush,
+        topLeft = Offset(origin.x - outer * aspect, origin.y - outer),
+        size = Size(outer * 2f * aspect, outer * 2f),
+    )
+    val rim = rimDp.coerceIn(0f, 8f)
+    val rimShown = ((1f - eased) * rimAlpha.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+    if (rim > 0f && rimShown > 0.01f) {
+        drawOval(
+            color = accent.copy(alpha = rimShown),
+            topLeft = Offset(origin.x - radius * aspect, origin.y - radius),
+            size = Size(radius * 2f * aspect, radius * 2f),
+            style = Stroke(width = rim.dp.toPx()),
+        )
+    }
 }
 
-/** 圆瞳收束：黑色遮罩留圆形透明孔，孔径收到 0；边缘强调色描边。 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverIris(
-    t: Float,
-    amplitude: Float,
-    curve: Float,
-    rimDp: Float,
+private fun DrawScope.drawCoverRadialIris(
+    eased: Float,
+    alpha: Float,
+    origin: Offset,
+    aspect: Float,
+    farthest: Float,
+    p: RadialCover,
     accent: Color,
 ) {
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val farthest = hypot(size.width / 2f, size.height / 2f)
-    val radius = farthest * (1f - t.easedOut(curve.coerceIn(1f, 4f))).pow(1.4f)
-    val alpha = amplitude.coerceIn(0f, 1f)
-    if (radius <= 0.5f) {
-        drawRect(color = Color.Black.copy(alpha = alpha))
+    val hole = farthest * p.innerRadius.coerceIn(0f, 0.95f) * (1f - eased)
+    if (hole <= 0.5f) {
+        coverFill(alpha)
         return
     }
     val path = Path().apply {
         fillType = PathFillType.EvenOdd
         addRect(Rect(0f, 0f, size.width, size.height))
-        addOval(Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius))
+        addOval(
+            Rect(
+                origin.x - hole * aspect,
+                origin.y - hole,
+                origin.x + hole * aspect,
+                origin.y + hole,
+            ),
+        )
     }
-    drawPath(path = path, color = Color.Black.copy(alpha = alpha))
-    val rimAlpha = ((1f - t) * 0.8f).coerceIn(0f, 1f)
-    if (rimAlpha > 0.01f && rimDp > 0f) {
-        drawCircle(
+    drawPath(path = path, color = coverBlack(alpha))
+    val rimDp = p.rimDp.coerceIn(0f, 8f)
+    val rimAlpha = ((1f - eased) * p.rimAlpha.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+    if (rimDp > 0f && rimAlpha > 0.01f) {
+        drawOval(
             color = accent.copy(alpha = rimAlpha),
-            radius = radius,
-            center = center,
+            topLeft = Offset(origin.x - hole * aspect, origin.y - hole),
+            size = Size(hole * 2f * aspect, hole * 2f),
             style = Stroke(width = rimDp.dp.toPx()),
         )
     }
 }
 
-/** 中间亮缝：上下黑幕夹住一条亮缝，缝收窄到 0 后只留中心光点。 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverSlit(
-    t: Float,
-    amplitude: Float,
-    curve: Float,
-    slitDp: Float,
+private fun DrawScope.drawCoverRadialSweep(
+    eased: Float,
+    alpha: Float,
+    origin: Offset,
+    farthest: Float,
+    p: RadialCover,
 ) {
-    val centerY = size.height / 2f
-    val open = (1f - t.easedOut(curve.coerceIn(1f, 4f))).coerceIn(0f, 1f)
-    val gap = (size.height / 2f) * open * open
-    val coverAlpha = amplitude.coerceIn(0f, 1f)
-    if (gap > 0.5f) {
-        val topHeight = (centerY - gap).coerceAtLeast(0f)
-        val bottomTop = (centerY + gap).coerceAtMost(size.height)
-        drawRect(
-            color = Color.Black.copy(alpha = coverAlpha),
-            topLeft = Offset.Zero,
-            size = Size(size.width, topHeight),
-        )
-        drawRect(
-            color = Color.Black.copy(alpha = coverAlpha),
-            topLeft = Offset(0f, bottomTop),
-            size = Size(size.width, (size.height - bottomTop).coerceAtLeast(0f)),
-        )
-    } else {
-        drawRect(color = Color.Black.copy(alpha = coverAlpha))
+    if (eased >= 0.995f) {
+        coverFill(alpha)
+        return
     }
-    // 亮缝快速出现再逐渐收细；关到底时换成中心光点，避免最后一帧只剩纯黑。
-    val lineIn = (t / 0.08f).coerceIn(0f, 1f)
-    val lineAlpha = (lineIn * (1f - t).pow(1.5f)).coerceIn(0f, 1f)
-    if (lineAlpha > 0.01f) {
-        val thickness = (slitDp * (0.2f + 0.8f * open)).dp.toPx()
-        drawRect(
-            color = Color.White.copy(alpha = lineAlpha * 0.9f),
-            topLeft = Offset(0f, centerY - thickness / 2f),
-            size = Size(size.width, thickness),
-        )
-    }
-    val dot = ((t - 0.72f) / 0.28f).coerceIn(0f, 1f)
-    if (dot > 0f) {
-        val dotAlpha = (1f - dot) * 0.85f
-        val dotRadius = (2f + 8f * (1f - dot)).dp.toPx()
-        drawCircle(
-            brush = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0f to Color.White.copy(alpha = dotAlpha),
-                    1f to Color.White.copy(alpha = 0f),
-                ),
-                center = Offset(size.width / 2f, centerY),
-                radius = dotRadius,
-            ),
-            radius = dotRadius,
-            center = Offset(size.width / 2f, centerY),
-        )
-    }
-}
-
-/** 百叶：奇偶条带从上下两端交错合拢。 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverBands(
-    t: Float,
-    amplitude: Float,
-    curve: Float,
-    count: Int,
-) {
-    val bands = count.coerceIn(3, 15)
-    val bandHeight = size.height / bands
-    val alpha = amplitude.coerceIn(0f, 1f)
-    val ease = curve.coerceIn(1f, 4f)
-    for (index in 0 until bands) {
-        val local = ((t - index * 0.045f) / 0.68f).coerceIn(0f, 1f).easedOut(ease)
-        val height = bandHeight * local
-        if (height <= 0f) continue
-        val top = if (index % 2 == 0) {
-            index * bandHeight
-        } else {
-            (index + 1) * bandHeight - height
-        }
-        drawRect(
-            color = Color.Black.copy(alpha = alpha),
-            topLeft = Offset(0f, top),
-            size = Size(size.width, height),
-        )
-    }
-    if (t >= 0.985f) {
-        drawRect(color = Color.Black.copy(alpha = alpha))
-    }
-}
-
-/** 碎片：先放射裂纹，再让黑色碎片从中心压满整屏。 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCoverShards(
-    t: Float,
-    amplitude: Float,
-    accent: Color,
-    softness: Float,
-    count: Int,
-    seed: Int,
-) {
-    val center = Offset(size.width / 2f, size.height / 2f)
-    val farthest = hypot(size.width / 2f, size.height / 2f) * 1.15f
-    val random = Random(seed)
-    val shardCount = count.coerceIn(6, 30)
-    val angles = FloatArray(shardCount + 1) { index ->
-        val base = index.toFloat() / shardCount * TwoPi
-        if (index == 0 || index == shardCount) {
-            base
-        } else {
-            base + (random.nextFloat() - 0.5f) * 0.2f
-        }
-    }
-    val crackAlpha = (1f - t / 0.5f).coerceIn(0f, 1f)
-    if (crackAlpha > 0.01f) {
-        for (index in 0..shardCount) {
-            val angle = angles[index]
-            val length = farthest * (0.35f + 0.65f * (t / 0.3f).coerceIn(0f, 1f))
-            drawLine(
-                color = Color.White.copy(alpha = crackAlpha * 0.7f),
-                start = center,
-                end = Offset(
-                    center.x + cos(angle) * length,
-                    center.y + sin(angle) * length,
-                ),
-                strokeWidth = 1.5.dp.toPx(),
-            )
-        }
-    }
-    val shardProgress = ((t - 0.2f) / 0.8f).coerceIn(0f, 1f).easedOut(2f)
-    val scale = 0.12f + 1.03f * shardProgress
-    for (index in 0 until shardCount) {
-        val a0 = angles[index]
-        val a1 = angles[index + 1]
+    val arms = p.arms.coerceIn(1, 8)
+    val sweep = p.sweepDeg.coerceIn(10f, 360f) * eased
+    val dir = if (p.clockwise) 1f else -1f
+    val spiral = p.spiralTurns.coerceIn(0f, 5f) * 360f * eased * dir
+    val outer = farthest * 1.15f
+    val rect = Rect(origin.x - outer, origin.y - outer, origin.x + outer, origin.y + outer)
+    for (arm in 0 until arms) {
+        val start = p.startAngleDeg + arm * (360f / arms) + spiral
         val path = Path().apply {
-            moveTo(center.x, center.y)
-            lineTo(center.x + cos(a0) * farthest * scale, center.y + sin(a0) * farthest * scale)
-            lineTo(center.x + cos(a1) * farthest * scale, center.y + sin(a1) * farthest * scale)
+            moveTo(origin.x, origin.y)
+            arcTo(rect, start, sweep / arms * dir, forceMoveTo = false)
             close()
         }
-        drawPath(path = path, color = Color.Black.copy(alpha = amplitude))
+        drawPath(path = path, color = coverBlack(alpha))
     }
-    if (t >= 0.985f) {
-        drawRect(color = Color.Black.copy(alpha = amplitude))
-    } else {
-        val edgeAlpha = (1f - shardProgress) * (0.2f + softness.coerceIn(0f, 1f) * 0.5f)
+}
+
+/** 线性擦除族：亮缝 / 幕布 / 斜扫 / 对角。 */
+private fun DrawScope.drawCoverWipe(
+    t: Float,
+    amplitude: Float,
+    curve: Float,
+    p: WipeCover,
+) {
+    val eased = t.easedOut(curve)
+    val alpha = amplitude.coerceIn(0f, 1f)
+    val softness = p.softness.coerceIn(0f, 1f)
+    val seamAlpha = (1f - eased).coerceIn(0f, 1f) * p.seamGlow.coerceIn(0f, 1f)
+    rotate(p.angleDeg, pivot = center) {
+        val h = size.height
+        if (eased >= 0.995f) {
+            coverFill(alpha)
+            return@rotate
+        }
+        val shift = p.offset.coerceIn(-0.5f, 0.5f) * h
+        if (p.twoSided) {
+            val covered = eased * (h / 2f)
+            val topEdge = (h / 2f - covered + shift).coerceIn(0f, h)
+            val bottomEdge = (h / 2f + covered + shift).coerceIn(0f, h)
+            drawCoverSlab(0f, topEdge, alpha, softness, edgeAtBottom = true)
+            drawCoverSlab(bottomEdge, h, alpha, softness, edgeAtBottom = false)
+            drawCoverSeam(topEdge, alpha, seamAlpha, p)
+            drawCoverSeam(bottomEdge, alpha, seamAlpha, p)
+        } else {
+            val fromTop = !p.reverse
+            val edge = if (fromTop) eased * h else h - eased * h
+            if (fromTop) {
+                drawCoverSlab(0f, edge, alpha, softness, edgeAtBottom = true)
+            } else {
+                drawCoverSlab(edge, h, alpha, softness, edgeAtBottom = false)
+            }
+            drawCoverSeam(edge, alpha, seamAlpha, p)
+        }
+    }
+}
+
+private fun DrawScope.drawCoverSeam(
+    y: Float,
+    alpha: Float,
+    seamAlpha: Float,
+    p: WipeCover,
+) {
+    val seamDp = p.seamDp.coerceIn(0f, 32f)
+    if (seamDp <= 0f || seamAlpha <= 0.01f) return
+    val thickness = seamDp.dp.toPx()
+    val centerY = y.coerceIn(0f, size.height)
+    drawRect(
+        brush = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0f to Color.White.copy(alpha = 0f),
+                0.5f to Color.White.copy(alpha = seamAlpha),
+                1f to Color.White.copy(alpha = 0f),
+            ),
+            startY = centerY - thickness / 2f,
+            endY = centerY + thickness / 2f,
+        ),
+        topLeft = Offset(0f, centerY - thickness / 2f),
+        size = Size(size.width, thickness),
+    )
+    val glowAlpha = seamAlpha * 0.35f
+    if (glowAlpha > 0.01f) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0f to Color.White.copy(alpha = 0f),
+                    0.5f to Color.White.copy(alpha = glowAlpha),
+                    1f to Color.White.copy(alpha = 0f),
+                ),
+                startY = centerY - thickness * 2f,
+                endY = centerY + thickness * 2f,
+            ),
+            topLeft = Offset(0f, centerY - thickness * 2f),
+            size = Size(size.width, thickness * 4f),
+        )
+    }
+}
+
+/** 条带族：百叶 / 棋盘条带。 */
+private fun DrawScope.drawCoverBands(
+    t: Float,
+    amplitude: Float,
+    curve: Float,
+    p: BandsCover,
+) {
+    val eased = t.easedOut(curve)
+    val alpha = amplitude.coerceIn(0f, 1f)
+    rotate(p.angleDeg, pivot = center) {
+        if (eased >= 0.985f) {
+            coverFill(alpha)
+            return@rotate
+        }
+        val count = p.count.coerceIn(3, 30)
+        val bandHeight = size.height / count
+        val ratio = p.bandRatio.coerceIn(0.1f, 1f)
+        val stagger = p.stagger.coerceIn(0f, 1f)
+        val offset = p.offset.coerceIn(-1f, 1f)
+        val softness = p.softness.coerceIn(0f, 1f)
+        for (index in 0 until count) {
+            val base = ((eased - index * stagger / count + offset) / 0.7f).coerceIn(0f, 1f)
+            val fill = bandHeight * ratio * base
+            if (fill <= 0.5f) continue
+            val top = index * bandHeight
+            val fromTop = when {
+                p.fromCenter -> false
+                p.alternate && index % 2 == 1 -> false
+                else -> true
+            }
+            if (p.fromCenter) {
+                val start = top + (bandHeight - fill) / 2f
+                drawCoverSlab(start, start + fill, alpha, softness, edgeAtBottom = false)
+            } else if (fromTop) {
+                drawCoverSlab(top, top + fill, alpha, softness, edgeAtBottom = true)
+            } else {
+                drawCoverSlab(top + bandHeight - fill, top + bandHeight, alpha, softness, edgeAtBottom = false)
+            }
+        }
+    }
+}
+
+/** 网格族：像素格 / 马赛克 / 溶解。 */
+private fun buildCoverTileRanks(p: TilesCover, seed: Int): FloatArray {
+    val columns = p.columns.coerceIn(2, 30)
+    val rows = p.rows.coerceIn(2, 60)
+    val total = columns * rows
+    val originX = p.originX.coerceIn(0f, 1f)
+    val originY = p.originY.coerceIn(0f, 1f)
+    val jitter = p.jitter.coerceIn(0f, 1f)
+    val maxDistance = hypot(
+        maxOf(originX, 1f - originX),
+        maxOf(originY, 1f - originY),
+    ).coerceAtLeast(0.001f)
+    return FloatArray(total) { index ->
+        val row = index / columns
+        val column = index % columns
+        val nx = (column + 0.5f) / columns
+        val ny = (row + 0.5f) / rows
+        val base = when (p.order) {
+            TileOrder.Center -> hypot(nx - originX, ny - originY) / maxDistance
+            TileOrder.Random -> Random(seed + index).nextFloat()
+            TileOrder.RowMajor -> index.toFloat() / total
+            TileOrder.ColumnMajor -> (column * rows + row).toFloat() / total
+            TileOrder.Diagonal -> (row + column).toFloat() / (rows + columns)
+        }
+        val hash = Random(seed * 31 + index).nextFloat()
+        (base + (hash - 0.5f) * jitter).coerceIn(0f, 1f)
+    }
+}
+
+private fun DrawScope.drawCoverTiles(
+    t: Float,
+    amplitude: Float,
+    curve: Float,
+    p: TilesCover,
+    ranks: FloatArray?,
+) {
+    val eased = t.easedOut(curve)
+    val alpha = amplitude.coerceIn(0f, 1f)
+    rotate(p.rotationDeg, pivot = center) {
+        if (eased >= 0.985f) {
+            coverFill(alpha)
+            return@rotate
+        }
+        val columns = p.columns.coerceIn(2, 30)
+        val rows = p.rows.coerceIn(2, 60)
+        val cellWidth = size.width / columns
+        val cellHeight = size.height / rows
+        val gap = p.gap.coerceIn(0f, 0.5f)
+        val softness = p.softness.coerceIn(0f, 1f)
+        val span = (0.15f + (1f - softness) * 0.2f).coerceIn(0.05f, 0.5f)
+        for (row in 0 until rows) {
+            for (column in 0 until columns) {
+                val rank = ranks?.getOrNull(row * columns + column) ?: 0f
+                val local = ((eased - rank * (1f - span)) / span).coerceIn(0f, 1f)
+                if (local <= 0f) continue
+                val insetX = cellWidth * gap * 0.5f
+                val insetY = cellHeight * gap * 0.5f
+                val cellAlpha = (alpha * (0.65f + 0.35f * local)).coerceIn(0f, 1f)
+                drawRect(
+                    color = coverBlack(cellAlpha),
+                    topLeft = Offset(
+                        column * cellWidth + insetX,
+                        row * cellHeight + insetY,
+                    ),
+                    size = Size(
+                        (cellWidth - insetX * 2f) * local,
+                        (cellHeight - insetY * 2f) * local,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** 碎片族：碎片压黑 / 对角裂纹。 */
+private fun DrawScope.drawCoverShards(
+    t: Float,
+    amplitude: Float,
+    curve: Float,
+    p: ShardsCover,
+    accent: Color,
+    seed: Int,
+) {
+    val eased = t.easedOut(curve)
+    val alpha = amplitude.coerceIn(0f, 1f)
+    val origin = Offset(
+        size.width * p.originX.coerceIn(0f, 1f),
+        size.height * p.originY.coerceIn(0f, 1f),
+    )
+    rotate(p.rotationDeg, pivot = origin) {
+        if (t >= 0.985f) {
+            coverFill(alpha)
+            return@rotate
+        }
+        val farthest = farthestFrom(origin) * (1f + p.spread.coerceIn(0f, 1f) * 0.2f)
+        val count = p.count.coerceIn(6, 40)
+        val jitter = p.jitter.coerceIn(0f, 1f)
+        val random = Random(seed)
+        val angles = FloatArray(count + 1) { index ->
+            val base = index.toFloat() / count * TwoPi
+            if (index == 0 || index == count) {
+                base
+            } else {
+                base + (random.nextFloat() - 0.5f) * 0.2f * (0.25f + jitter)
+            }
+        }
+        val crackCount = p.crackLines.coerceIn(0, 24)
+        if (crackCount > 0) {
+            val crackAlpha = (1f - t / 0.55f).coerceIn(0f, 1f)
+            if (crackAlpha > 0.01f) {
+                for (index in 0 until crackCount) {
+                    val angle = index.toFloat() / crackCount * TwoPi + random.nextFloat() * 0.3f
+                    val length = farthest * (0.35f + 0.65f * (t / 0.3f).coerceIn(0f, 1f))
+                    drawLine(
+                        color = Color.White.copy(alpha = crackAlpha * 0.7f),
+                        start = origin,
+                        end = Offset(
+                            origin.x + cos(angle) * length,
+                            origin.y + sin(angle) * length,
+                        ),
+                        strokeWidth = p.crackWidthDp.coerceIn(0.5f, 6f).dp.toPx(),
+                    )
+                }
+            }
+        }
+        val progress = ((t - 0.18f) / 0.82f).coerceIn(0f, 1f).easedOut(curve)
+        for (index in 0 until count) {
+            val rank = when (p.fill) {
+                ShardFill.Center -> 0f
+                ShardFill.Diagonal -> (angles[index] % TwoPi) / TwoPi
+                ShardFill.Random -> Random(seed + index * 17).nextFloat()
+            }
+            val delay = rank * jitter * 0.6f
+            val local = ((progress - delay) / (1f - delay).coerceAtLeast(0.01f)).coerceIn(0f, 1f)
+            val scale = 0.12f + 1.03f * local
+            val path = Path().apply {
+                moveTo(origin.x, origin.y)
+                lineTo(
+                    origin.x + cos(angles[index]) * farthest * scale,
+                    origin.y + sin(angles[index]) * farthest * scale,
+                )
+                lineTo(
+                    origin.x + cos(angles[index + 1]) * farthest * scale,
+                    origin.y + sin(angles[index + 1]) * farthest * scale,
+                )
+                close()
+            }
+            drawPath(path = path, color = coverBlack(alpha))
+        }
+        val edgeAlpha = (1f - progress) * (0.2f + p.softness.coerceIn(0f, 1f) * 0.5f)
         if (edgeAlpha > 0.01f) {
-            for (index in 0 until shardCount) {
-                val angle = angles[index]
+            for (index in 0..count) {
                 drawLine(
                     color = accent.copy(alpha = edgeAlpha),
-                    start = center,
+                    start = origin,
                     end = Offset(
-                        center.x + cos(angle) * farthest * scale,
-                        center.y + sin(angle) * farthest * scale,
+                        origin.x + cos(angles[index]) * farthest,
+                        origin.y + sin(angles[index]) * farthest,
                     ),
                     strokeWidth = 1f,
                 )

@@ -7,7 +7,6 @@ import hunoia.luno.runtime.floatball.alert.AlertLayerPlan
 import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
 import hunoia.luno.runtime.floatball.alert.AlertRenderStyle
 import hunoia.luno.runtime.floatball.alert.CapsuleSpec
-import hunoia.luno.runtime.floatball.alert.CoverSpec
 import hunoia.luno.runtime.floatball.alert.EdgeSpec
 import hunoia.luno.runtime.floatball.alert.ParticlesSpec
 import hunoia.luno.runtime.floatball.alert.RevealSpec
@@ -116,23 +115,6 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
             )
         }
 
-        AlertFamily.Cover -> {
-            val params = cover ?: return null
-            CoverSpec(
-                mask = params.mask,
-                amplitude = params.amplitude.coerceIn(0f, 1f),
-                curve = params.curve.coerceIn(1f, 4f),
-                circle = params.circle.copy(softness = params.circle.softness.coerceIn(0f, 1f)),
-                iris = params.iris.copy(rimDp = params.iris.rimDp.coerceIn(0f, 6f)),
-                slit = params.slit.copy(slitDp = params.slit.slitDp.coerceIn(2f, 24f)),
-                bands = params.bands.copy(count = params.bands.count.coerceIn(3, 15)),
-                shards = params.shards.copy(
-                    count = params.shards.count.coerceIn(6, 30),
-                    softness = params.shards.softness.coerceIn(0f, 1f),
-                ),
-            )
-        }
-
         AlertFamily.Particles -> {
             val params = particle ?: return null
             ParticlesSpec(params = params)
@@ -160,13 +142,11 @@ private fun AlertRenderLayer.toLayerPlan(content: AlertContent?): AlertLayerPlan
         }
 
         // Wash 的 amplitude 在 spec 里另有用途（形状/缩放），这里把强度峰值算进 brightness；
-        // Cover 的最终不透明度由 spec.amplitude 在渲染层相乘，避免两处各乘一遍。
+        // Cover 不走这条路径（锁屏独立构造 AlertLayerPlan）。
         AlertFamily.Wash -> {
             val amplitude = (spec as WashSpec).amplitude
             (amplitude * intensity * opacity).coerceIn(0.02f, 1f)
         }
-
-        AlertFamily.Cover -> (intensity * opacity).coerceIn(0.02f, 1f)
 
         else -> baseBrightness
     }
@@ -193,7 +173,6 @@ internal fun AlertFamily.toRenderStyle(): AlertRenderStyle = when (this) {
     AlertFamily.Ring -> AlertRenderStyle.Ring
     AlertFamily.Capsule -> AlertRenderStyle.Capsule
     AlertFamily.Wash -> AlertRenderStyle.Wash
-    AlertFamily.Cover -> AlertRenderStyle.Cover
     AlertFamily.Particles -> AlertRenderStyle.Particles
     AlertFamily.Reveal -> AlertRenderStyle.Reveal
 }

@@ -6,12 +6,6 @@ import hunoia.luno.config.model.CapsuleFlip
 import hunoia.luno.config.model.CapsulePulse
 import hunoia.luno.config.model.CapsuleShape
 import hunoia.luno.config.model.CapsuleSweep
-import hunoia.luno.config.model.CoverBands
-import hunoia.luno.config.model.CoverCircle
-import hunoia.luno.config.model.CoverIris
-import hunoia.luno.config.model.CoverMask
-import hunoia.luno.config.model.CoverShards
-import hunoia.luno.config.model.CoverSlit
 import hunoia.luno.config.model.EdgeBreathing
 import hunoia.luno.config.model.EdgeLightning
 import hunoia.luno.config.model.EdgeShape
@@ -28,8 +22,9 @@ import hunoia.luno.config.model.WashRing
 import hunoia.luno.config.model.WashShape
 
 /**
- * 渲染层的绘制器（**不落盘**）：v6 起与配置里的 [hunoia.luno.config.model.AlertFamily]
- * 一一对应；屏缘 / 胶囊的形态切换是族内参数，不改变这里的枚举。
+ * 渲染层的绘制器（**不落盘**）：Edge / Ring / Capsule / Wash / Particles / Reveal
+ * 与配置里的 [hunoia.luno.config.model.AlertFamily] 一一对应；[Cover] 是锁屏专用，
+ * 由 `CoverPlanFactory` 直接构造，不属于通用预设库。
  */
 enum class AlertRenderStyle(val category: AlertRenderCategory) {
     Edge(AlertRenderCategory.Edge),
@@ -108,16 +103,16 @@ data class WashSpec(
     val ring: WashRing,
 ) : AlertEffectSpec
 
-/** 全屏覆盖：遮罩 + 强度 / 曲线 + 遮罩自己的几何参数。 */
+/** 全屏覆盖（锁屏专用）：族 + 强度 / 曲线 + 该族自己的几何参数。 */
 data class CoverSpec(
-    val mask: CoverMask,
+    val family: hunoia.luno.config.model.CoverFamily,
     val amplitude: Float,
     val curve: Float,
-    val circle: CoverCircle,
-    val iris: CoverIris,
-    val slit: CoverSlit,
-    val bands: CoverBands,
-    val shards: CoverShards,
+    val radial: hunoia.luno.config.model.RadialCover? = null,
+    val wipe: hunoia.luno.config.model.WipeCover? = null,
+    val bands: hunoia.luno.config.model.BandsCover? = null,
+    val tiles: hunoia.luno.config.model.TilesCover? = null,
+    val shards: hunoia.luno.config.model.ShardsCover? = null,
 ) : AlertEffectSpec
 
 /**

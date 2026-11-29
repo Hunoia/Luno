@@ -150,7 +150,7 @@ data class FloatBallSettings(
     val customIconPauseWhenIdle: Boolean = false,
     /** 动作触发动效：每种动作 / 每个动作库条目绑一份预设，执行成功后播（默认关）。 */
     val actionAlert: ActionAlertSettings = ActionAlertSettings(),
-    /** 锁屏动画：自包含的全屏覆盖（Cover）效果，压黑后锁屏（默认关）。 */
+    /** 锁屏动画：独立的 Cover 预设库，压黑后锁屏（默认关；无预设时不可播）。 */
     val lockAlert: MomentAlertSettings = MomentAlertSettings(),
     /** 触钮动效：按下即播，每个触钮单独绑预设（默认关）。 */
     val buttonAlert: TouchButtonAlertSettings = TouchButtonAlertSettings(),

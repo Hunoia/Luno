@@ -2,6 +2,7 @@ package hunoia.luno.domain.system
 
 import android.content.Context
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
 import hunoia.luno.facade.HomePermissionState
@@ -39,6 +40,8 @@ object SystemUseCases : SystemFacade {
         intensityPercent: Int?,
         speedPercent: Int?,
     ) = FloatBallUseCase.previewPreset(context, preset, layerId, intensityPercent, speedPercent)
+
+    override fun previewFloatBallCover(context: Context, preset: CoverPreset) = FloatBallUseCase.previewCover(context, preset)
 
     override fun playAlertEffect(
         context: Context,

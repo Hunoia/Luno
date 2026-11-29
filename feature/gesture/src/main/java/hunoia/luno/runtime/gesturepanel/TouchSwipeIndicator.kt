@@ -29,18 +29,27 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.config.model.CometIndicator
+import hunoia.luno.config.model.FluidIndicator
+import hunoia.luno.config.model.GlowIndicator
+import hunoia.luno.config.model.IndicatorFamily
+import hunoia.luno.config.model.IndicatorPreset
+import hunoia.luno.config.model.RippleIndicator
 import hunoia.luno.config.model.SwipeIndicator
-import hunoia.luno.config.model.SwipeIndicatorStyle
+import hunoia.luno.config.model.WaveIndicator
 import hunoia.luno.gesture.bounds
 import hunoia.luno.ui.theme.toMarkColor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.random.Random
 
 /** 触钮所在屏幕边（决定流体从哪条边鼓出来）。 */
 internal enum class SwipeIndicatorEdge { Left, Right, Top, Bottom }
@@ -216,37 +225,51 @@ internal fun dragSpan(
     return DragSpan(start, end)
 }
 
-/**
- * 沿边跨度的外扩半径：经典族用一个基准半径做拖尾，胶囊本身是短横条，
- * 用更小的外扩量，免得刚出现就有一百多 dp 长。
- */
-internal fun SwipeIndicatorStyle.spanRadius(radius: Float): Float = when (this) {
-    SwipeIndicatorStyle.Pill -> radius * 0.55f
-    else -> radius
-}
-
-/** 各样式基准半径（dp），再乘用户「大小」百分比。 */
-internal fun SwipeIndicatorStyle.baseRadiusDp(): Float = when (this) {
-    SwipeIndicatorStyle.Pill -> 64f
-    SwipeIndicatorStyle.Droplet -> 72f
-    SwipeIndicatorStyle.Wave -> 80f
-    SwipeIndicatorStyle.Glow -> 92f
-    SwipeIndicatorStyle.Ripple -> 76f
+/** 各族基准半径（dp），再乘预设「大小」百分比。 */
+internal fun IndicatorPreset.baseRadiusDp(): Float = when (family) {
+    IndicatorFamily.Fluid -> 64f + (fluid?.tipPercent ?: 0f).coerceIn(0f, 1f) * 8f
+    IndicatorFamily.Wave -> 80f
+    IndicatorFamily.Glow -> 92f
+    IndicatorFamily.Ripple -> 76f
+    IndicatorFamily.Comet -> 72f
 }
 
 /** 刚出现时的最小凸起（dp）：手指还没动也能看出反馈。 */
-internal fun SwipeIndicatorStyle.basePeekDp(): Float = when (this) {
-    SwipeIndicatorStyle.Pill -> 18f
+internal fun IndicatorPreset.basePeekDp(): Float = when (family) {
+    IndicatorFamily.Fluid -> 18f - (fluid?.tipPercent ?: 0f).coerceIn(0f, 1f) * 10f
     else -> 8f
 }
 
-/** 位移 → 凸起深度的比例。 */
-internal fun SwipeIndicatorStyle.peekFactor(): Float = when (this) {
-    SwipeIndicatorStyle.Pill -> 0.5f
-    SwipeIndicatorStyle.Droplet -> 0.6f
-    SwipeIndicatorStyle.Wave -> 0.55f
-    SwipeIndicatorStyle.Glow -> 0.72f
-    SwipeIndicatorStyle.Ripple -> 0.5f
+/** 位移 → 凸起深度的比例（Fluid 的 bulgePercent 在这里生效）。 */
+internal fun IndicatorPreset.peekFactor(): Float = when (family) {
+    IndicatorFamily.Fluid -> {
+        val params = fluid ?: FluidIndicator()
+        (0.5f + params.tipPercent.coerceIn(0f, 1f) * 0.1f) * params.bulgePercent
+    }
+
+    IndicatorFamily.Wave -> 0.55f
+
+    IndicatorFamily.Glow -> 0.72f
+
+    IndicatorFamily.Ripple -> 0.5f
+
+    IndicatorFamily.Comet -> 0.6f
+}
+
+/** 拖尾跨度倍率：Comet 用自己的尾长，Fluid 保持短横条。 */
+internal fun IndicatorPreset.spanRadius(radius: Float): Float = radius * when (family) {
+    IndicatorFamily.Fluid -> {
+        val params = fluid ?: FluidIndicator()
+        params.spanPercent * (0.55f + params.tipPercent.coerceIn(0f, 1f) * 0.45f)
+    }
+
+    IndicatorFamily.Wave -> 1f
+
+    IndicatorFamily.Glow -> 0.95f
+
+    IndicatorFamily.Ripple -> 1f
+
+    IndicatorFamily.Comet -> (comet?.tailPercent ?: 1.6f)
 }
 
 /**
@@ -327,8 +350,8 @@ private fun rememberSafeInsets(): IndicatorSafeInsets {
  * - 只有滑过该触钮的 `slideTriggerDistance` 才出现（轻点不闪）；
  * - 边 = 按钮所在边，DOWN 时固定，底座夹在安全区；
  * - 凸起深度由 DOWN 点 → 手指的总位移驱动，沿边跨度拖尾覆盖两点；
- * - 出现时从边里浮出（180ms），抬手沉回边内并淡出（150ms）；
- * - 5 种样式共用同一套几何，只换剖面 / 内部纹理；描边可选，默认纯胶体。
+ * - 预设自带大小 / 描边 / 颜色 / 手感；随机在 DOWN 时抽一次并锁定到本次手势；
+ * - 5 个渲染族只换剖面 / 纹理，族内小类靠参数调出。
  *
  * 不消费触摸（主 overlay 本身 `FLAG_NOT_TOUCHABLE`），纯绘制。
  */
@@ -354,10 +377,21 @@ internal fun TouchSwipeIndicator(
     var lastFinger by remember { mutableStateOf(Offset.Zero) }
     var lastEdge by remember { mutableStateOf(SwipeIndicatorEdge.Left) }
     var lastColor by remember { mutableStateOf(Color.White) }
+    var lastSecondary by remember { mutableStateOf(Color.White) }
     var lastStroke by remember { mutableStateOf(Color.White) }
     var phase by remember { mutableFloatStateOf(0f) }
+    var lastPreset by remember { mutableStateOf<IndicatorPreset?>(null) }
     // 0 = 完全沉在边里，1 = 完整凸出；出现 / 抬手都靠它收放。
     val reveal = remember { Animatable(0f) }
+
+    // DOWN 时抽一次预设，锁定到本次手势结束；MOVE 不会重新随机。
+    val activePreset = remember(state.sessionId) {
+        if (state.button == null) null else indicator.resolvePreset(Random.nextInt())
+    }
+    LaunchedEffect(activePreset) {
+        if (activePreset != null) lastPreset = activePreset
+    }
+    val preset = activePreset ?: lastPreset
 
     // 关开关 / 离开组合都必须把全屏窗口收回去；否则 1×1 窗口会永久停在全屏。
     DisposableEffect(Unit) { onDispose { onVisibilityChanged(false) } }
@@ -370,6 +404,14 @@ internal fun TouchSwipeIndicator(
     }
 
     if (!indicator.enabled) return
+    if (preset == null) {
+        // 有开关但没有可播预设：不画，也不挂全屏窗。
+        if (visible) {
+            visible = false
+            onVisibilityChanged(false)
+        }
+        return
+    }
 
     val sessionActive = sourceButton != null &&
         origin.x.isFinite() && origin.y.isFinite() &&
@@ -384,16 +426,21 @@ internal fun TouchSwipeIndicator(
         lastOrigin = origin
         lastFinger = finger
         lastEdge = edge
-        lastColor = if (indicator.followButtonColor) {
+        lastColor = if (preset.followButtonColor) {
             sourceButton?.colorSpec?.toMarkColor(scheme) ?: scheme.primary
         } else {
-            indicator.color.toMarkColor(scheme)
+            preset.color.toMarkColor(scheme)
         }
-        // 未选描边色 = 跟随本体，避免默认勾出一条主题色描边。
-        lastStroke = if (indicator.strokeColor.isUnset) {
+        lastSecondary = if (preset.secondaryColor.isUnset) {
             lastColor
         } else {
-            indicator.strokeColor.toMarkColor(scheme)
+            preset.secondaryColor.toMarkColor(scheme)
+        }
+        // 未选描边色 = 跟随本体，避免默认勾出一条主题色描边。
+        lastStroke = if (preset.strokeColor.isUnset) {
+            lastColor
+        } else {
+            preset.strokeColor.toMarkColor(scheme)
         }
     }
 
@@ -406,14 +453,20 @@ internal fun TouchSwipeIndicator(
                 reveal.snapTo(0f)
                 reveal.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = RevealInMs, easing = LinearOutSlowInEasing),
+                    animationSpec = tween(
+                        durationMillis = preset.effectiveRevealInMs,
+                        easing = LinearOutSlowInEasing,
+                    ),
                 )
             }
         } else if (!sessionActive && visible) {
             // 缩回边内 + 淡出，不做整条平移回抽。
             reveal.animateTo(
                 targetValue = 0f,
-                animationSpec = tween(durationMillis = RevealOutMs, easing = FastOutLinearInEasing),
+                animationSpec = tween(
+                    durationMillis = preset.effectiveRevealOutMs,
+                    easing = FastOutLinearInEasing,
+                ),
             )
             visible = false
             onVisibilityChanged(false)
@@ -425,11 +478,13 @@ internal fun TouchSwipeIndicator(
         }
     }
 
-    // 只有连续动画形态需要相位；胶囊 / 水滴保持静态，别每帧白重组。
-    val animatedStyle = indicator.style == SwipeIndicatorStyle.Wave ||
-        indicator.style == SwipeIndicatorStyle.Ripple
-    LaunchedEffect(visible, animatedStyle) {
-        if (!visible || !animatedStyle) return@LaunchedEffect
+    // 只有连续动画族需要相位；Fluid / Glow 静态时不白重组。
+    val animated = preset.family == IndicatorFamily.Wave ||
+        preset.family == IndicatorFamily.Ripple ||
+        preset.family == IndicatorFamily.Comet ||
+        (preset.family == IndicatorFamily.Fluid && (preset.fluid?.pulsePercent ?: 0f) > 0.01f)
+    LaunchedEffect(visible, animated, preset.family) {
+        if (!visible || !animated) return@LaunchedEffect
         var lastFrame = 0L
         while (true) {
             withFrameNanos { now ->
@@ -446,13 +501,13 @@ internal fun TouchSwipeIndicator(
     val progress = reveal.value.coerceIn(0f, 1f)
     if (progress <= 0.001f) return
 
-    val sizeScale = indicator.effectiveSizePercent / 100f
-    val radius = with(density) { (indicator.style.baseRadiusDp() * sizeScale).dp.toPx() }
-    val basePeek = with(density) { (indicator.style.basePeekDp() * sizeScale).dp.toPx() }
-    val maxDrag = with(density) { indicator.effectiveMaxDragDp.dp.toPx() }
-    val strokeWidth = with(density) { indicator.effectiveStrokeWidthDp.dp.toPx() }
+    val sizeScale = preset.effectiveSizePercent / 100f
+    val radius = with(density) { (preset.baseRadiusDp() * sizeScale).dp.toPx() }
+    val basePeek = with(density) { (preset.basePeekDp() * sizeScale).dp.toPx() }
+    val maxDrag = with(density) { preset.effectiveMaxDragDp.dp.toPx() }
+    val strokeWidth = with(density) { preset.effectiveStrokeWidthDp.dp.toPx() }
     val bulge = dragDistance(lastOrigin, lastFinger, maxDrag)
-    val peek = indicatorPeek(basePeek, bulge, indicator.style.peekFactor()) * progress
+    val peek = indicatorPeek(basePeek, bulge, preset.peekFactor()) * progress
     if (peek <= 0.5f) return
 
     val frame = edgeFrame(
@@ -468,7 +523,7 @@ internal fun TouchSwipeIndicator(
         .coerceIn(frame.tangentStart, frame.tangentEnd)
     val fingerTangent = lastEdge.tangentOf(lastFinger)
         .coerceIn(frame.tangentStart, frame.tangentEnd)
-    val spanRadius = indicator.style.spanRadius(radius)
+    val spanRadius = preset.spanRadius(radius)
     val span = dragSpan(
         originTangent = originTangent,
         fingerTangent = fingerTangent,
@@ -479,24 +534,27 @@ internal fun TouchSwipeIndicator(
     )
 
     val geometry = FluidGeometry(
+        preset = preset,
         frame = frame,
         span = span,
         originTangent = originTangent,
         fingerTangent = fingerTangent,
         radius = radius,
         peek = peek,
-        alpha = 0.92f * progress,
+        alpha = (preset.effectiveOpacityPercent / 100f) * progress,
         color = lastColor,
+        secondary = lastSecondary,
         strokeColor = lastStroke,
         strokeWidthPx = strokeWidth,
         phase = phase,
     )
     Canvas(modifier = Modifier.fillMaxSize()) {
-        drawFluid(indicator.style, geometry)
+        drawFluid(geometry)
     }
 }
 
 private data class FluidGeometry(
+    val preset: IndicatorPreset,
     val frame: EdgeFrame,
     val span: DragSpan,
     val originTangent: Float,
@@ -505,10 +563,13 @@ private data class FluidGeometry(
     val peek: Float,
     val alpha: Float,
     val color: Color,
+    val secondary: Color,
     val strokeColor: Color,
     val strokeWidthPx: Float,
     val phase: Float,
 )
+
+private const val TwoPi = (PI * 2).toFloat()
 
 private fun Path.lineTo(point: Offset) = lineTo(point.x, point.y)
 
@@ -516,56 +577,172 @@ private fun Path.moveTo(point: Offset) = moveTo(point.x, point.y)
 
 private fun Path.cubicTo(control1: Offset, control2: Offset, end: Offset) = cubicTo(control1.x, control1.y, control2.x, control2.y, end.x, end.y)
 
-/** 经典鼓包剖面：边上的平滑鼓包，峰在手指切向位置，向两端收敛。 */
-private fun classicBody(g: FluidGeometry): Path {
-    val control = (g.radius * 0.5f).coerceAtLeast(1f)
+/** 通用流体剖面：tip=0 是平顶胶囊，tip=1 收成水滴尖。 */
+private fun fluidBody(g: FluidGeometry, peek: Float = g.peek): Path {
+    val params = g.preset.fluid ?: FluidIndicator()
+    val tip = params.tipPercent.coerceIn(0f, 1f)
+    val shoulder = (g.radius * params.shoulderPercent.coerceIn(0.1f, 1f)).coerceAtLeast(1f)
+    val corner = (peek * params.cornerPercent.coerceIn(0f, 1f)).coerceAtLeast(1f)
     val finger = g.fingerTangent
+    val start = g.span.start
+    val end = g.span.end
     return Path().apply {
-        moveTo(g.frame.point(g.span.start, 0f))
+        moveTo(g.frame.point(start, 0f))
+        if (corner > 0.5f && tip < 0.95f) {
+            lineTo(g.frame.point(start, peek - corner))
+            quadraticBezierTo(
+                g.frame.point(start, peek).x,
+                g.frame.point(start, peek).y,
+                g.frame.point(start + corner, peek).x,
+                g.frame.point(start + corner, peek).y,
+            )
+        } else {
+            lineTo(g.frame.point(start, peek))
+        }
+        val spread = shoulder * (1f - tip * 0.4f)
+        val leftShoulder = (finger - spread).coerceAtLeast(start)
+        val rightShoulder = (finger + spread).coerceAtMost(end)
+        lineTo(g.frame.point(leftShoulder, peek))
         cubicTo(
-            g.frame.point(finger - control, 0f),
-            g.frame.point(finger - control, g.peek),
-            g.frame.point(finger, g.peek),
+            g.frame.point(finger - shoulder * 0.25f, peek * (0.9f + 0.1f * tip)),
+            g.frame.point(finger - shoulder * 0.05f, peek),
+            g.frame.point(finger, peek),
         )
         cubicTo(
-            g.frame.point(finger + control, g.peek),
-            g.frame.point(finger + control, 0f),
-            g.frame.point(g.span.end, 0f),
+            g.frame.point(finger + shoulder * 0.05f, peek),
+            g.frame.point(finger + shoulder * 0.25f, peek * (0.9f + 0.1f * tip)),
+            g.frame.point(rightShoulder, peek),
         )
+        lineTo(g.frame.point(end - corner, peek))
+        if (corner > 0.5f && tip < 0.95f) {
+            quadraticBezierTo(
+                g.frame.point(end, peek).x,
+                g.frame.point(end, peek).y,
+                g.frame.point(end, peek - corner).x,
+                g.frame.point(end, peek - corner).y,
+            )
+        }
+        lineTo(g.frame.point(end, 0f))
         close()
     }
 }
 
-/** 水滴剖面：宽底贴边，收成一个朝手指方向的尖。 */
-private fun dropletBody(g: FluidGeometry): Path {
-    val shoulder = (g.radius * 0.62f).coerceAtLeast(1f)
-    val finger = g.fingerTangent
+/** 贴边的一条窄带：Glow / Neon / Blade 的实体。 */
+private fun edgeBandPath(g: FluidGeometry, height: Float, taper: Float): Path {
+    val inset = (g.radius * (0.15f + taper.coerceIn(0f, 1f) * 0.35f)).coerceAtLeast(1f)
+    val start = (g.span.start + inset).coerceAtMost(g.fingerTangent)
+    val end = (g.span.end - inset).coerceAtLeast(g.fingerTangent)
+    val h = height.coerceAtLeast(1f)
     return Path().apply {
-        moveTo(g.frame.point(g.span.start, 0f))
-        cubicTo(
-            g.frame.point(finger - shoulder, 0f),
-            g.frame.point(finger - shoulder * 0.18f, g.peek * 0.9f),
-            g.frame.point(finger, g.peek),
+        moveTo(g.frame.point(start, 0f))
+        lineTo(g.frame.point(start, h * 0.5f))
+        quadraticBezierTo(
+            g.frame.point(start, h).x,
+            g.frame.point(start, h).y,
+            g.frame.point(start + inset * 0.5f, h).x,
+            g.frame.point(start + inset * 0.5f, h).y,
         )
-        cubicTo(
-            g.frame.point(finger + shoulder * 0.18f, g.peek * 0.9f),
-            g.frame.point(finger + shoulder, 0f),
-            g.frame.point(g.span.end, 0f),
+        lineTo(g.frame.point(end - inset * 0.5f, h))
+        quadraticBezierTo(
+            g.frame.point(end, h).x,
+            g.frame.point(end, h).y,
+            g.frame.point(end, h * 0.5f).x,
+            g.frame.point(end, h * 0.5f).y,
         )
+        lineTo(g.frame.point(end, 0f))
         close()
     }
 }
 
-/** 波浪剖面：沿边采样液面，两端自动回到边上。 */
-private fun waveBody(g: FluidGeometry): Path {
+private fun DrawScope.drawFluid(g: FluidGeometry) {
+    when (g.preset.family) {
+        IndicatorFamily.Fluid -> drawFluidFamily(g)
+        IndicatorFamily.Wave -> drawWaveFamily(g)
+        IndicatorFamily.Glow -> drawGlowFamily(g)
+        IndicatorFamily.Ripple -> drawRippleFamily(g)
+        IndicatorFamily.Comet -> drawCometFamily(g)
+    }
+}
+
+private fun DrawScope.drawFluidFamily(g: FluidGeometry) {
+    val params = g.preset.fluid ?: FluidIndicator()
+    val pulse = if (params.pulsePercent <= 0.01f) {
+        1f
+    } else {
+        1f + (sin(g.phase * params.pulseSpeed * TwoPi) * params.pulsePercent).coerceIn(-0.5f, 0.5f)
+    }
+    val peek = (g.peek * pulse).coerceAtLeast(1f)
+    val path = fluidBody(g, peek)
+    drawBody(g, path, g.color, g.alpha)
+}
+
+private fun DrawScope.drawBody(
+    g: FluidGeometry,
+    path: Path,
+    color: Color,
+    alpha: Float,
+    stroke: Boolean = true,
+) {
+    drawPath(
+        path = path,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                color.copy(alpha = alpha),
+                color.copy(alpha = alpha * 0.45f),
+            ),
+            start = g.frame.point(g.fingerTangent, 0f),
+            end = g.frame.point(g.fingerTangent, g.peek),
+        ),
+    )
+    if (stroke && g.strokeWidthPx > 0f) {
+        drawPath(
+            path = path,
+            color = g.strokeColor.copy(alpha = alpha),
+            style = Stroke(width = g.strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
+
+private fun DrawScope.drawWaveFamily(g: FluidGeometry) {
+    val params = g.preset.wave ?: WaveIndicator()
+    val layers = params.layers.coerceIn(1, 4)
+    for (index in 0 until layers) {
+        val amplitude = g.radius * params.amplitudePercent.coerceIn(0f, 0.5f) * (1f - index * 0.12f)
+        val wavelength = (g.radius * params.wavelengthPercent.coerceIn(0.5f, 4f)).coerceAtLeast(1f)
+        val phase = g.phase * params.flowSpeed.coerceIn(0f, 3f) + index * params.phaseSpread
+        val path = waveBody(g, amplitude, wavelength, phase, params.verticalDrift)
+        val color = lerp(
+            g.color,
+            g.secondary,
+            (params.secondaryMix.coerceIn(0f, 1f) * (index + 1) / layers),
+        )
+        val alpha = g.alpha * (1f - index * params.alphaFalloff.coerceIn(0f, 1f))
+            .coerceIn(0.1f, 1f)
+        drawPath(path = path, color = color.copy(alpha = alpha))
+        if (index == 0 && g.strokeWidthPx > 0f) {
+            drawPath(
+                path = path,
+                color = g.strokeColor.copy(alpha = g.alpha),
+                style = Stroke(width = g.strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+private fun waveBody(
+    g: FluidGeometry,
+    amplitude: Float,
+    wavelength: Float,
+    phase: Float,
+    drift: Float,
+): Path {
     val steps = ((g.span.length / 3f).toInt()).coerceIn(16, 120)
-    val amplitude = g.radius * 0.16f
-    val wavelength = (g.radius * 2f).coerceAtLeast(1f)
+    val driftAmount = drift.coerceIn(0f, 1f)
     return Path().apply {
         moveTo(g.frame.point(g.span.start, 0f))
         for (index in 1..steps) {
             val tangent = g.span.start + g.span.length * (index.toFloat() / steps)
-            val depth = waveDepth(
+            val base = waveDepth(
                 tangent = tangent,
                 fingerTangent = g.fingerTangent,
                 spanStart = g.span.start,
@@ -573,8 +750,12 @@ private fun waveBody(g: FluidGeometry): Path {
                 peek = g.peek,
                 amplitude = amplitude,
                 wavelength = wavelength,
-                phase = g.phase,
+                phase = phase,
             )
+            // 纵向漂移：中段额外凸起，两端仍贴回边，不做整条平移。
+            val hump = sin(index.toFloat() / steps * PI.toFloat())
+            val depth = (base + driftAmount * g.peek * 0.15f * hump)
+                .coerceIn(0f, g.peek * 1.2f)
             lineTo(g.frame.point(tangent, depth))
         }
         lineTo(g.frame.point(g.span.end, 0f))
@@ -582,53 +763,56 @@ private fun waveBody(g: FluidGeometry): Path {
     }
 }
 
-/** 胶囊剖面：贴边的横条，只圆内侧两角，沿边方向随拖尾拉伸。 */
-private fun pillBody(g: FluidGeometry): Path {
-    val corner = minOf(g.peek * 0.55f, g.span.length / 2f).coerceAtLeast(1f)
-    return Path().apply {
-        moveTo(g.frame.point(g.span.start, 0f))
-        lineTo(g.frame.point(g.span.start, g.peek - corner))
-        quadraticBezierTo(
-            g.frame.point(g.span.start, g.peek).x,
-            g.frame.point(g.span.start, g.peek).y,
-            g.frame.point(g.span.start + corner, g.peek).x,
-            g.frame.point(g.span.start + corner, g.peek).y,
-        )
-        lineTo(g.frame.point(g.span.end - corner, g.peek))
-        quadraticBezierTo(
-            g.frame.point(g.span.end, g.peek).x,
-            g.frame.point(g.span.end, g.peek).y,
-            g.frame.point(g.span.end, g.peek - corner).x,
-            g.frame.point(g.span.end, g.peek - corner).y,
-        )
-        lineTo(g.frame.point(g.span.end, 0f))
-        close()
-    }
-}
-
-private fun DrawScope.drawFluid(style: SwipeIndicatorStyle, g: FluidGeometry) {
-    when (style) {
-        SwipeIndicatorStyle.Glow -> drawGlow(g)
-        SwipeIndicatorStyle.Ripple -> drawRipple(g)
-        SwipeIndicatorStyle.Pill -> drawBody(g, pillBody(g))
-        SwipeIndicatorStyle.Droplet -> drawBody(g, dropletBody(g))
-        SwipeIndicatorStyle.Wave -> drawBody(g, waveBody(g))
-    }
-}
-
-private fun DrawScope.drawBody(g: FluidGeometry, path: Path) {
-    drawPath(
-        path = path,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                g.color.copy(alpha = g.alpha),
-                g.color.copy(alpha = g.alpha * 0.45f),
+private fun DrawScope.drawGlowFamily(g: FluidGeometry) {
+    val params = g.preset.glow ?: GlowIndicator()
+    val haloRadius = (g.radius * params.haloRadiusPercent.coerceIn(0.5f, 3f)).coerceAtLeast(1f)
+    val center = g.frame.point(g.fingerTangent, -(haloRadius - g.peek))
+    val edgePoint = g.frame.point(g.fingerTangent, 0f)
+    val soft = params.haloSoftness.coerceIn(0f, 1f)
+    val midStop = (0.35f + soft * 0.4f).coerceIn(0.1f, 0.9f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0f to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f)),
+                midStop to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f) * 0.5f),
+                1f to g.color.copy(alpha = 0f),
             ),
-            start = g.frame.point(g.fingerTangent, 0f),
-            end = g.frame.point(g.fingerTangent, g.peek),
+            center = edgePoint,
+            radius = haloRadius,
         ),
+        radius = haloRadius,
+        center = center,
     )
+    val core = params.coreWidthPercent.coerceIn(0f, 1f)
+    if (core > 0.01f) {
+        val sharpness = params.coreSharpness.coerceIn(0f, 1f)
+        val coreHeight = g.peek * (0.15f + core * 0.6f) * (0.6f + sharpness * 0.4f)
+        val path = edgeBandPath(g, coreHeight, params.taperPercent)
+        val color = lerp(g.color, g.secondary, params.secondaryMix.coerceIn(0f, 1f))
+        drawPath(
+            path = path,
+            color = color.copy(alpha = g.alpha * (0.65f + sharpness * 0.35f)),
+        )
+    }
+    val layers = params.strokeLayers.coerceIn(0, 3)
+    if (layers > 0) {
+        val path = edgeBandPath(g, g.peek * 0.7f, params.taperPercent)
+        for (index in 0 until layers) {
+            val alpha = g.alpha * (0.8f - index * 0.22f)
+            drawPath(
+                path = path,
+                color = lerp(g.color, g.secondary, params.secondaryMix.coerceIn(0f, 1f))
+                    .copy(alpha = alpha.coerceAtLeast(0.08f)),
+                style = Stroke(
+                    width = (g.strokeWidthPx.coerceAtLeast(1f) * (1f + index * 0.8f)),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round,
+                ),
+            )
+        }
+    }
     if (g.strokeWidthPx > 0f) {
+        val path = edgeBandPath(g, g.peek * 0.7f, params.taperPercent)
         drawPath(
             path = path,
             color = g.strokeColor.copy(alpha = g.alpha),
@@ -637,41 +821,29 @@ private fun DrawScope.drawBody(g: FluidGeometry, path: Path) {
     }
 }
 
-/** 光晕：圆心在屏幕外，只露一段贴着边的月牙光。 */
-private fun DrawScope.drawGlow(g: FluidGeometry) {
-    val center = g.frame.point(g.fingerTangent, -(g.radius - g.peek))
-    val edgePoint = g.frame.point(g.fingerTangent, 0f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0f to g.color.copy(alpha = g.alpha * 0.95f),
-                0.55f to g.color.copy(alpha = g.alpha * 0.5f),
-                1f to g.color.copy(alpha = 0f),
-            ),
-            center = edgePoint,
-            radius = g.radius,
-        ),
-        radius = g.radius,
-        center = center,
-    )
-}
-
-/** 涟漪：本体是贴边鼓包，同心环裁在本体内，从 DOWN 点向外扩。 */
-private fun DrawScope.drawRipple(g: FluidGeometry) {
-    val body = classicBody(g)
+private fun DrawScope.drawRippleFamily(g: FluidGeometry) {
+    val params = g.preset.ripple ?: RippleIndicator()
+    val body = fluidBody(g)
+    drawPath(body, g.color.copy(alpha = g.alpha * params.bodyAlpha.coerceIn(0f, 1f)))
     clipPath(body) {
-        drawPath(body, g.color.copy(alpha = g.alpha * 0.42f))
-        val ringCenter = g.frame.point(g.originTangent, 0f)
-        val strokeWidth = (g.radius * 0.06f).coerceAtLeast(1.5f)
-        for (index in 0..2) {
-            val local = (g.phase * 0.9f + index / 3f) % 1f
-            val ringAlpha = g.alpha * (1f - local) * 0.6f
+        val ringCenter = g.frame.point(
+            if (params.originAtDown) g.originTangent else g.fingerTangent,
+            0f,
+        )
+        val ringWidth = (g.radius * params.ringWidthPercent.coerceIn(0f, 0.3f)).coerceAtLeast(1.5f)
+        val count = params.ringCount.coerceIn(1, 5)
+        for (index in 0 until count) {
+            val local = (
+                g.phase * params.ringSpeed.coerceIn(0f, 3f) +
+                    index * params.ringSpacing.coerceIn(0.2f, 1f)
+                ) % 1f
+            val ringAlpha = g.alpha * (1f - local) * params.ringFade.coerceIn(0f, 1f)
             if (ringAlpha <= 0.01f) continue
             drawCircle(
                 color = g.color.copy(alpha = ringAlpha),
                 radius = g.radius * (0.25f + local * 1.05f),
                 center = ringCenter,
-                style = Stroke(width = strokeWidth),
+                style = Stroke(width = ringWidth),
             )
         }
     }
@@ -684,5 +856,71 @@ private fun DrawScope.drawRipple(g: FluidGeometry) {
     }
 }
 
-private const val RevealInMs = 180
-private const val RevealOutMs = 150
+private fun DrawScope.drawCometFamily(g: FluidGeometry) {
+    val params = g.preset.comet ?: CometIndicator()
+    val head = g.fingerTangent
+    val tailLength = (g.radius * params.tailPercent.coerceIn(0.5f, 4f)).coerceAtLeast(1f)
+    val tailStart = (head - tailLength).coerceAtLeast(g.span.start)
+    val tailSteps = ((tailLength / 4f).toInt()).coerceIn(8, 60)
+    val path = Path().apply {
+        moveTo(g.frame.point(tailStart, 0f))
+        for (index in 0..tailSteps) {
+            val fraction = index.toFloat() / tailSteps
+            val tangent = tailStart + (head - tailStart) * fraction
+            val depth = g.peek * (1f - fraction).pow(1f + params.tailFade.coerceIn(0f, 1f))
+            lineTo(g.frame.point(tangent, depth))
+        }
+        lineTo(g.frame.point(head, 0f))
+        close()
+    }
+    drawPath(
+        path = path,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                g.color.copy(alpha = 0f),
+                g.color.copy(alpha = g.alpha * 0.75f),
+            ),
+            start = g.frame.point(tailStart, g.peek * 0.5f),
+            end = g.frame.point(head, g.peek * 0.5f),
+        ),
+    )
+    val headRadius = (g.radius * params.headSizePercent.coerceIn(0.2f, 2f)).coerceAtLeast(2f)
+    val headCenter = g.frame.point(head, g.peek * 0.45f)
+    val soft = params.headSoftness.coerceIn(0f, 1f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colorStops = arrayOf(
+                0f to g.color.copy(alpha = g.alpha),
+                (0.35f + soft * 0.35f) to g.color.copy(alpha = g.alpha * 0.65f),
+                1f to g.color.copy(alpha = 0f),
+            ),
+            center = headCenter,
+            radius = headRadius,
+        ),
+        radius = headRadius,
+        center = headCenter,
+    )
+    if (g.strokeWidthPx > 0f) {
+        drawPath(
+            path = path,
+            color = g.strokeColor.copy(alpha = g.alpha * 0.8f),
+            style = Stroke(width = g.strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+    val sparkles = params.sparkleCount.coerceIn(0, 30)
+    if (sparkles > 0) {
+        val life = params.sparkleLife.coerceIn(0f, 1f)
+        val sparkleSize = (g.radius * params.sparkleSizePercent.coerceIn(0f, 1f)).coerceAtLeast(1f)
+        for (index in 0 until sparkles) {
+            val local = (g.phase * params.flowSpeed.coerceIn(0f, 3f) + index.toFloat() / sparkles) % 1f
+            val tangent = tailStart + (head - tailStart) * local
+            val depth = g.peek * (1f - local) * 0.8f
+            val alpha = g.alpha * (1f - local).coerceIn(0f, 1f) * (1f - life * 0.5f)
+            drawCircle(
+                color = g.secondary.copy(alpha = alpha),
+                radius = sparkleSize * (0.5f + (1f - local) * 0.5f),
+                center = g.frame.point(tangent, depth),
+            )
+        }
+    }
+}

@@ -3,6 +3,7 @@ package hunoia.luno.domain.system
 import android.content.Context
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
 import hunoia.luno.runtime.floatball.FloatBallService
@@ -45,6 +46,11 @@ object FloatBallUseCase {
             intensityPercent,
             speedPercent,
         )
+    }
+
+    /** 试播未落盘的锁屏 Cover 预设。 */
+    fun previewCover(context: Context, preset: CoverPreset) {
+        FloatBallService.previewCover(context.applicationContext, preset)
     }
 
     /** 通用效果播放：服务在跑转发到 `:service`，未在跑由调用进程托管（见架构例外）。 */

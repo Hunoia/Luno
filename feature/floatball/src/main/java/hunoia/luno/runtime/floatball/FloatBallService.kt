@@ -34,6 +34,7 @@ import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.config.model.FLOATBALL_NOTIFICATION_ID
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.config.model.RecognitionDisplay
@@ -41,7 +42,6 @@ import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.VisibilityTargets
 import hunoia.luno.config.model.WebCardSettings
-import hunoia.luno.config.model.toAlertPreset
 import hunoia.luno.config.model.withAnchorY
 import hunoia.luno.config.model.withPosition
 import hunoia.luno.core.Events
@@ -72,6 +72,7 @@ import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
 import hunoia.luno.runtime.floatball.alert.AlertStageWindow
 import hunoia.luno.runtime.floatball.alert.PlayOutcome
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
+import hunoia.luno.runtime.floatball.alert.engine.CoverPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.runtime.floatball.alert.needsCapsule
 import hunoia.luno.runtime.floatball.alert.shouldPlay
@@ -654,6 +655,21 @@ class FloatBallService :
             }
             return START_STICKY
         }
+        if (intent?.action == ACTION_PREVIEW_COVER) {
+            val presetJson = intent.getStringExtra(EXTRA_PREVIEW_COVER)
+            val preset = presetJson?.let {
+                runCatching {
+                    JsonSerializer.globalJson.decodeFromString<CoverPreset>(it)
+                }.getOrNull()
+            }
+            if (preset != null) previewCoverAlert(preset)
+            refreshWindows()
+            if (shouldStopSelf()) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            return START_STICKY
+        }
         if (intent?.action == ACTION_PLAY_EFFECT) {
             val json = intent.getStringExtra(EXTRA_EFFECT_REQUEST)
             val request = json?.let {
@@ -1043,28 +1059,29 @@ class FloatBallService :
         if (!config.playable) {
             Log.i(
                 TAG,
-                "lock moment skipped enabled=${config.enabled} legacy=${config.hasLegacyBinding}",
+                "lock moment skipped enabled=${config.enabled} presets=${config.presets.size}",
             )
             onFinished()
             return
         }
-        val library = settings.notificationCapsule.alertLibrary
-        val preset = config.toAlertPreset()
         if (!canDrawOverlays()) {
             Log.i(TAG, "lock moment unavailable overlay=false")
             onFinished()
             return
         }
+        val preset = config.resolvePreset() ?: run {
+            Log.i(TAG, "lock moment no preset")
+            onFinished()
+            return
+        }
         val profile = MotionTuning.profile
-        val plan = AlertPlanFactory.buildFromPreset(
+        val tier = profile.speedOf(hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily()).factor
+        val plan = CoverPlanFactory.build(
             preset = preset,
-            presetId = preset.id,
-            library = library,
-            intensityScale = config.intensityScale,
-            speedScale = config.speedScale,
-            tierFor = { kind -> profile.speedOf(kind.toMotionFamily()).factor },
+            library = settings.notificationCapsule.alertLibrary,
+            tier = tier,
             seed = Random.nextInt(),
-        ).toPlayPlan().copy(
+        ).copy(
             closing = true,
             // 锁屏是前台动作：不排在到达动效后面，避免等待被排队拖到超时。
             playbackPolicy = AlertPlaybackPolicy.Replace,
@@ -1073,13 +1090,13 @@ class FloatBallService :
         pendingPlay = null
         // Cover 是舞台层；校验失败时没有黑幕可保持，直接锁屏（不假装播过）。
         if (plan.stageLayers.isEmpty()) {
-            Log.i(TAG, "lock moment has no stage layer cover=${config.cover.mask}")
+            Log.i(TAG, "lock moment has no stage layer preset=${preset.id}")
             onFinished()
             return
         }
         Log.i(
             TAG,
-            "lock moment start cover=${config.cover.mask} layers=${plan.stageLayers.size} " +
+            "lock moment start preset=${preset.id} family=${preset.family} " +
                 "duration=${plan.durationMillis} closing=${plan.closing}",
         )
         val outcome = dispatchAlertPlan(
@@ -1414,6 +1431,35 @@ class FloatBallService :
 
             PlayOutcome.Empty, PlayOutcome.Failed ->
                 showAlertToast(R.string.float_ball_capsule_alert_preview_none)
+        }
+    }
+
+    /** 锁屏 Cover 试播：只播本体，不模拟压黑；随机状态在页面侧决定传哪一份预设。 */
+    private fun previewCoverAlert(preset: CoverPreset) {
+        if (!canDrawOverlays()) {
+            showAlertToast(R.string.float_ball_capsule_alert_preview_no_overlay)
+            return
+        }
+        val profile = MotionTuning.profile
+        val tier = profile.speedOf(hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily()).factor
+        val plan = CoverPlanFactory.build(
+            preset = preset,
+            library = settings.notificationCapsule.alertLibrary,
+            tier = tier,
+            seed = Random.nextInt(),
+        )
+        if (plan.stageLayers.isEmpty()) {
+            showAlertToast(R.string.lock_alert_preview_none)
+            return
+        }
+        when (dispatchAlertPlan(plan, colorSpec = ColorSpec.Unset)) {
+            PlayOutcome.Played, PlayOutcome.Queued -> Unit
+
+            PlayOutcome.Busy ->
+                showAlertToast(R.string.float_ball_capsule_alert_preview_busy)
+
+            PlayOutcome.Empty, PlayOutcome.Failed ->
+                showAlertToast(R.string.lock_alert_preview_none)
         }
     }
 
@@ -2710,7 +2756,9 @@ class FloatBallService :
         const val ACTION_STOP = "hunoia.luno.action.STOP_FLOAT_BALL"
         const val ACTION_PREVIEW_ALERT = "hunoia.luno.action.PREVIEW_CAPSULE_ALERT"
         private const val ACTION_PREVIEW_PRESET = "hunoia.luno.action.PREVIEW_ALERT_PRESET"
+        private const val ACTION_PREVIEW_COVER = "hunoia.luno.action.PREVIEW_COVER_PRESET"
         private const val EXTRA_PREVIEW_PRESET = "preview_preset"
+        private const val EXTRA_PREVIEW_COVER = "preview_cover"
         private const val EXTRA_PREVIEW_LAYER = "preview_layer"
         private const val EXTRA_PREVIEW_INTENSITY = "preview_intensity"
         private const val EXTRA_PREVIEW_SPEED = "preview_speed"
@@ -2916,6 +2964,22 @@ class FloatBallService :
                 )
             }.onFailure {
                 Log.e(TAG, "preview alert preset FAILED", it)
+            }
+        }
+
+        /** 试播一份未落盘的锁屏 Cover 预设（锁屏页 FAB）。 */
+        fun previewCover(context: Context, preset: CoverPreset) {
+            runCatching {
+                context.startService(
+                    Intent(context, FloatBallService::class.java)
+                        .setAction(ACTION_PREVIEW_COVER)
+                        .putExtra(
+                            EXTRA_PREVIEW_COVER,
+                            JsonSerializer.globalJson.encodeToString(preset),
+                        ),
+                )
+            }.onFailure {
+                Log.e(TAG, "preview cover preset FAILED", it)
             }
         }
 

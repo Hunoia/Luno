@@ -12,9 +12,9 @@ import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertPlaybackPolicy
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.toAlertPreset
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
+import hunoia.luno.runtime.floatball.alert.engine.CoverPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.ui.theme.MotionTuning
 import hunoia.luno.ui.theme.toMotionFamily
@@ -58,33 +58,36 @@ internal object MomentLocalHost {
         if (!config.playable) {
             Log.i(
                 LockLogTag,
-                "local lock skipped enabled=${config.enabled} legacy=${config.hasLegacyBinding}",
+                "local lock skipped enabled=${config.enabled} presets=${config.presets.size}",
             )
             return onFinished()
         }
-        val library = action.notificationCapsule.alertLibrary
-        val preset = config.toAlertPreset()
-        val (plan, provider) = build(
-            context = context,
-            library = library,
+        val preset = config.resolvePreset() ?: return onFinished()
+        val profile = MotionTuning.profile
+        val tier = profile.speedOf(
+            hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily(),
+        ).factor
+        val plan = CoverPlanFactory.build(
             preset = preset,
-            intensityPercent = config.intensityPercent,
-            speedPercent = config.speedPercent,
-        ) {
-            AlertAnchor(
-                centerX = DensityProvider.screenWidthPx / 2f,
-                centerY = DensityProvider.screenHeightPx / 2f,
-                capsulePx = 0,
-            )
-        } ?: run {
-            Log.i(LockLogTag, "local lock unavailable cover=${config.cover.mask}")
+            library = action.notificationCapsule.alertLibrary,
+            tier = tier,
+            seed = Random.nextInt(),
+        )
+        if (plan.stageLayers.isEmpty()) {
+            Log.i(LockLogTag, "local lock unavailable preset=${preset.id}")
             return onFinished()
         }
         // 锁屏优先：不排在到达动效后面；结束点由 closing 的压黑时刻决定。
         start(
             context = context,
             plan = plan.copy(closing = true, playbackPolicy = AlertPlaybackPolicy.Replace),
-            provider = provider,
+            provider = {
+                AlertAnchor(
+                    centerX = DensityProvider.screenWidthPx / 2f,
+                    centerY = DensityProvider.screenHeightPx / 2f,
+                    capsulePx = 0,
+                )
+            },
             finished = onFinished,
             colorSpec = ColorSpec.Unset,
         )

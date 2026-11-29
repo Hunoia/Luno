@@ -8,7 +8,6 @@ import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPlaybackPolicy
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.CoverParams
 import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.ParticleParams
 import hunoia.luno.config.model.RevealParams
@@ -45,7 +44,6 @@ data class AlertRenderLayer(
     val ring: RingParams? = null,
     val capsule: CapsuleParams? = null,
     val wash: WashParams? = null,
-    val cover: CoverParams? = null,
     val particle: ParticleParams? = null,
     val reveal: RevealParams? = null,
 ) {
@@ -149,7 +147,6 @@ object AlertRenderPlanBuilder {
                 ring = layer.ring,
                 capsule = layer.capsule,
                 wash = layer.wash,
-                cover = layer.cover,
                 particle = layer.particle,
                 reveal = layer.reveal,
             )

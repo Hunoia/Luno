@@ -1,37 +1,87 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.random.Random
 
 /**
- * 锁屏时刻动效：自包含的一份全屏覆盖（Cover）。
+ * 锁屏时刻动效：自包含的全屏覆盖（Cover）预设库。
  *
- * 不再引用预设库：形态 / 幅度 / 曲线 / 时长 / 循环 / 颜色 / 强度 / 速度都在本数据里。
- * 旧配置的 `presetId` / `randomize` 只用于识别并重置（见 [hasLegacyBinding]），不参与播放。
+ * 与到达提示的通用预设库完全独立：只有锁屏页能新建 / 编辑 Cover。
+ * 随机只从已保存预设里纯随机抽，允许连续抽中同一个；没有预设时开关可开但不可播。
  */
 @Serializable
 @Keep
 data class MomentAlertSettings(
     val enabled: Boolean = false,
-    /** 全屏覆盖参数：遮罩 / 峰值不透明度 / 节奏 + 各形态自己的参数。 */
-    val cover: CoverParams = CoverParams(),
+    /** 当前编辑 / 非随机播放的预设；null = 未选，UI 取第一个。 */
+    val presetId: String? = null,
+    /** 每次锁屏从 [presets] 纯随机抽一个；只影响播放，不影响本页编辑对象。 */
+    val randomize: Boolean = false,
+    val presets: List<CoverPreset> = emptyList(),
+) {
+    /** 过滤参数块与族不自洽的脏预设（旧数据 / 手改 JSON）。 */
+    val playablePresets: List<CoverPreset>
+        get() = presets.filter { it.paramsMatchFamily() }
+
+    /** 开关打开且有可播预设才真的播；空库 / 脏数据都静默跳过。 */
+    val playable: Boolean
+        get() = enabled && playablePresets.isNotEmpty()
+
+    /** 当前编辑 / 非随机播放的预设：指定 id 缺失时回落到第一个。 */
+    fun selectedPreset(): CoverPreset? {
+        val pool = playablePresets
+        if (pool.isEmpty()) return null
+        return presetId?.let { id -> pool.firstOrNull { it.id == id } } ?: pool.first()
+    }
+
+    /** 播放时解析成具体预设：随机开就抽一个，否则用当前选中。 */
+    fun resolvePreset(seed: Int = Random.nextInt()): CoverPreset? {
+        if (!playable) return null
+        if (!randomize) return selectedPreset()
+        val pool = playablePresets
+        return pool[Random(seed).nextInt(pool.size)]
+    }
+
+    /** 删除一个预设；删的是当前选中时按列表顺序补一个。 */
+    fun withoutPreset(id: String): MomentAlertSettings {
+        val remaining = presets.filterNot { it.id == id }
+        val nextId = if (presetId == id) remaining.firstOrNull()?.id else presetId
+        return copy(presets = remaining, presetId = nextId)
+    }
+}
+
+/** Cover 的五个渲染族：族内靠参数调出小类，不再为每个小类加枚举。 */
+@Serializable
+@Keep
+enum class CoverFamily { Radial, Wipe, Bands, Tiles, Shards }
+
+/** 一个可保存 / 可随机的锁屏 Cover 预设：所有参数都在这里，不依赖全局旋钮。 */
+@Serializable
+@Keep
+data class CoverPreset(
+    val id: String,
+    val name: String,
+    val family: CoverFamily = CoverFamily.Radial,
+    val radial: RadialCover? = RadialCover(),
+    val wipe: WipeCover? = null,
+    val bands: BandsCover? = null,
+    val tiles: TilesCover? = null,
+    val shards: ShardsCover? = null,
     /** 单循环时长（ms），读时夹到 [BaseMillisMin]..[BaseMillisMax]。 */
     val baseMillis: Int = BaseMillisDefault,
     /** 循环次数，读时夹到 [CyclesMin]..[CyclesMax]。 */
     val cycles: Int = CyclesDefault,
     /** 颜色引用：调色板优先；空 = 跟随主题主色。 */
     val color: AlertColorRef = AlertColorRef(),
-    /** 强度（50–200，UI 下限）：乘进覆盖的 alpha。 */
+    /** 峰值不透明度。 */
+    val amplitude: Float = 1f,
+    /** 覆盖进度曲线指数（越大越后段发力）。 */
+    val curve: Float = 2f,
+    /** 强度（50–200）：乘进覆盖的 alpha。 */
     val intensityPercent: Int = 100,
     /** 速度（25–400）：缩放单循环与总时长。 */
     val speedPercent: Int = 100,
-    /** 旧锁屏预设绑定：仅用于识别并重置，不迁移、不播放。 */
-    @SerialName("presetId")
-    val legacyPresetId: String? = null,
-    /** 旧「随机预设」开关：仅用于识别并重置。 */
-    @SerialName("randomize")
-    val legacyRandomize: Boolean = false,
 ) {
     val intensityScale: Float
         get() =
@@ -49,19 +99,13 @@ data class MomentAlertSettings(
     val effectiveCycles: Int
         get() = cycles.coerceIn(CyclesMin, CyclesMax)
 
-    /** 旧配置是否还带着已废弃的锁屏预设 / 随机绑定。 */
-    val hasLegacyBinding: Boolean
-        get() = legacyPresetId != null || legacyRandomize
-
-    /** 开关打开且没有待清理的旧绑定时才播。 */
-    val playable: Boolean
-        get() = enabled && !hasLegacyBinding
-
-    /** 丢弃旧绑定并关掉开关；新配置原样返回。 */
-    fun withoutLegacy(): MomentAlertSettings = if (!hasLegacyBinding) {
-        this
-    } else {
-        copy(enabled = false, legacyPresetId = null, legacyRandomize = false)
+    /** 当前族是否有参数块；其余族允许保留，切回时恢复原参数。 */
+    fun paramsMatchFamily(): Boolean = when (family) {
+        CoverFamily.Radial -> radial != null
+        CoverFamily.Wipe -> wipe != null
+        CoverFamily.Bands -> bands != null
+        CoverFamily.Tiles -> tiles != null
+        CoverFamily.Shards -> shards != null
     }
 
     companion object {
@@ -74,82 +118,131 @@ data class MomentAlertSettings(
     }
 }
 
-private const val LockAlertPresetId = "__lock_alert__"
-private const val LockAlertLayerId = "__lock_cover__"
+/** 空预设：只保留当前族自己的参数块，其余为 null。 */
+fun blankCoverPreset(
+    family: CoverFamily,
+    name: String,
+    id: String,
+): CoverPreset = CoverPreset(
+    id = id,
+    name = name,
+    family = family,
+    radial = RadialCover().takeIf { family == CoverFamily.Radial },
+    wipe = WipeCover().takeIf { family == CoverFamily.Wipe },
+    bands = BandsCover().takeIf { family == CoverFamily.Bands },
+    tiles = TilesCover().takeIf { family == CoverFamily.Tiles },
+    shards = ShardsCover().takeIf { family == CoverFamily.Shards },
+)
 
-/**
- * 锁屏配置 → 单层 Cover 预设（播放与试播共用同一条构造）。
- *
- * [fallbackColor] 只在没选调色板时注入：试播走服务侧舞台，舞台的兜底色是「到达提示颜色」，
- * 锁屏页的「跟随主题主色」需要把主题色显式带进层里才不会试播成别的颜色。
- */
-fun MomentAlertSettings.toAlertPreset(fallbackColor: Int? = null): AlertPreset {
-    val layerColor = if (
-        color.paletteId == null &&
-        color.colors.isEmpty() &&
-        fallbackColor != null
-    ) {
-        color.copy(colors = listOf(fallbackColor))
-    } else {
-        color
-    }
-    return AlertPreset(
-        id = LockAlertPresetId,
-        name = "",
-        layers = listOf(
-            AlertLayer(
-                id = LockAlertLayerId,
-                enabled = true,
-                family = AlertFamily.Cover,
-                timing = AlertTiming(
-                    baseMillis = effectiveBaseMillis,
-                    cycles = effectiveCycles,
-                ),
-                color = layerColor,
-                opacity = 1f,
-                cover = cover,
-            ),
-        ),
-    )
-}
-
-/**
- * 触钮动效：按下即播；每个触钮单独绑一个预设（镜像钮共用源钮 id）。
- *
- * 绑定值可以是 [AlertRandomPresetId]（每次按下随机挑一个）。
- * 强度 / 速度是触钮这一类的独立一套，与锁屏 / 到达 / 动作互不影响。
- */
+/** 径向族：圆盘 / 圆瞳 / 时钟 / 螺旋共用同一套极坐标遮罩。 */
 @Serializable
 @Keep
-data class TouchButtonAlertSettings(
-    val enabled: Boolean = false,
-    val intensityPercent: Int = 100,
-    val speedPercent: Int = 100,
-    val bindings: Map<String, String> = emptyMap(),
-) {
-    val intensityScale: Float
-        get() =
-            intensityPercent.coerceIn(
-                AlertLimits.IntensityMin,
-                AlertLimits.IntensityMax,
-            ) / 100f
+data class RadialCover(
+    val originX: Float = 0.5f,
+    val originY: Float = 0.5f,
+    /** 边缘羽化（0–1）。 */
+    val softness: Float = 0.5f,
+    /** 起始内孔半径（0 = 圆盘；>0 = 圆瞳收孔）。 */
+    val innerRadius: Float = 0f,
+    val startAngleDeg: Float = 0f,
+    /** 扫过角：360 = 整圆；<360 = 时钟扫过。 */
+    val sweepDeg: Float = 360f,
+    val clockwise: Boolean = true,
+    /** 螺旋圈数：0 = 纯径向；>0 = 旋转螺旋。 */
+    val spiralTurns: Float = 0f,
+    /** 螺旋臂数。 */
+    val arms: Int = 1,
+    /** 横纵比（1 = 正圆；>1 椭圆）。 */
+    val aspect: Float = 1f,
+    /** 内孔边缘强调描边（dp）。 */
+    val rimDp: Float = 0f,
+    val rimAlpha: Float = 0.8f,
+)
 
-    val speedScale: Float
-        get() = speedPercent.coerceIn(AlertLimits.SpeedMin, AlertLimits.SpeedMax) / 100f
+/** 线性擦除族：亮缝 / 幕布 / 斜扫 / 对角共用一套沿轴推进的遮罩。 */
+@Serializable
+@Keep
+data class WipeCover(
+    /** 推进轴角度（度）；0 = 水平，90 = 垂直。 */
+    val angleDeg: Float = 0f,
+    /** true = 两侧向中间合拢；false = 单侧扫过。 */
+    val twoSided: Boolean = true,
+    /** 单侧扫过时的方向。 */
+    val reverse: Boolean = false,
+    /** 分界线的中心偏移（-0.5..0.5）。 */
+    val offset: Float = 0f,
+    /** 边缘羽化（0–1）。 */
+    val softness: Float = 0.12f,
+    /** 亮缝厚度（dp）；0 = 无亮缝。 */
+    val seamDp: Float = 10f,
+    /** 亮缝强度（0–1）。 */
+    val seamGlow: Float = 0.9f,
+)
 
-    fun presetFor(buttonId: String): String? = bindings[buttonId]
+/** 条带族：百叶 / 棋盘条带。 */
+@Serializable
+@Keep
+data class BandsCover(
+    val count: Int = 7,
+    /** 条带方向（度）。 */
+    val angleDeg: Float = 0f,
+    /** 奇偶条带的相位差（0–1）。 */
+    val stagger: Float = 0.45f,
+    /** 单条带占比（0.1–1）。 */
+    val bandRatio: Float = 0.75f,
+    /** true = 从中心向两侧展开；false = 从两侧向中心合拢。 */
+    val fromCenter: Boolean = false,
+    /** 奇偶条带反向。 */
+    val alternate: Boolean = true,
+    /** 条带边缘羽化（0–1）。 */
+    val softness: Float = 0.1f,
+    /** 整体相位偏移（0–1）。 */
+    val offset: Float = 0f,
+)
 
-    fun withBinding(
-        buttonId: String,
-        presetId: String?,
-    ): TouchButtonAlertSettings {
-        val next = bindings.toMutableMap()
-        if (presetId == null) next.remove(buttonId) else next[buttonId] = presetId
-        return copy(bindings = next)
-    }
+/** 像素格的出现顺序（参数，不是族）。 */
+@Serializable
+@Keep
+enum class TileOrder { Center, Random, RowMajor, ColumnMajor, Diagonal }
 
-    fun withoutPreset(presetId: String): TouchButtonAlertSettings = copy(bindings = bindings.filterValues { it != presetId })
+/** 网格族：像素格 / 马赛克 / 溶解。 */
+@Serializable
+@Keep
+data class TilesCover(
+    val columns: Int = 8,
+    val rows: Int = 16,
+    val order: TileOrder = TileOrder.Center,
+    val originX: Float = 0.5f,
+    val originY: Float = 0.5f,
+    /** 每个格子的随机延迟（0–1）。 */
+    val jitter: Float = 0.2f,
+    /** 格子间隙占比（0–0.5）。 */
+    val gap: Float = 0.08f,
+    /** 边缘羽化（0–1）。 */
+    val softness: Float = 0.1f,
+    val rotationDeg: Float = 0f,
+)
 
-    /** 删触钮 / 清理孤儿时摘掉不再存在的按钮绑定。 */
-    fun retainButtons(buttonIds: Set<String>): TouchButtonAlertSettings = copy(bindings = bindings.filterKeys { it in buttonIds })
-}
+/** 碎片的填充顺序（参数，不是族）。 */
+@Serializable
+@Keep
+enum class ShardFill { Center, Diagonal, Random }
+
+/** 碎片族：碎片压黑 / 对角裂纹。 */
+@Serializable
+@Keep
+data class ShardsCover(
+    val count: Int = 16,
+    val softness: Float = 0.5f,
+    val originX: Float = 0.5f,
+    val originY: Float = 0.5f,
+    val rotationDeg: Float = 0f,
+    /** 碎片扩散范围（0–1）。 */
+    val spread: Float = 0.6f,
+    /** 放射裂纹线数；0 = 不画裂纹。 */
+    val crackLines: Int = 8,
+    val crackWidthDp: Float = 1.5f,
+    val fill: ShardFill = ShardFill.Center,
+    /** 碎片大小 / 延迟抖动（0–1）。 */
+    val jitter: Float = 0.3f,
+)

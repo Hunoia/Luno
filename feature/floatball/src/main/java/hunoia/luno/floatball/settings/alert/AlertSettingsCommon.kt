@@ -187,7 +187,6 @@ internal fun AlertFamily.labelRes(): Int = when (this) {
     AlertFamily.Ring -> R.string.float_ball_layer_family_ring
     AlertFamily.Capsule -> R.string.float_ball_layer_family_capsule
     AlertFamily.Wash -> R.string.float_ball_layer_family_wash
-    AlertFamily.Cover -> R.string.float_ball_layer_family_cover
     AlertFamily.Particles -> R.string.float_ball_layer_family_particles
     AlertFamily.Reveal -> R.string.float_ball_layer_family_reveal
 }
@@ -246,29 +245,29 @@ internal fun hunoia.luno.config.model.WashShape.labelRes(): Int = when (this) {
     hunoia.luno.config.model.WashShape.Ring -> R.string.float_ball_layer_wash_ring
 }
 
-internal fun hunoia.luno.config.model.CoverMask.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.CoverMask.Circle -> R.string.float_ball_layer_cover_circle
-    hunoia.luno.config.model.CoverMask.Iris -> R.string.float_ball_layer_cover_iris
-    hunoia.luno.config.model.CoverMask.Slit -> R.string.float_ball_layer_cover_slit
-    hunoia.luno.config.model.CoverMask.Bands -> R.string.float_ball_layer_cover_bands
-    hunoia.luno.config.model.CoverMask.Shards -> R.string.float_ball_layer_cover_shards
+internal fun hunoia.luno.config.model.CoverFamily.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.CoverFamily.Radial -> R.string.float_ball_cover_family_radial
+    hunoia.luno.config.model.CoverFamily.Wipe -> R.string.float_ball_cover_family_wipe
+    hunoia.luno.config.model.CoverFamily.Bands -> R.string.float_ball_cover_family_bands
+    hunoia.luno.config.model.CoverFamily.Tiles -> R.string.float_ball_cover_family_tiles
+    hunoia.luno.config.model.CoverFamily.Shards -> R.string.float_ball_cover_family_shards
 }
 
-internal fun hunoia.luno.config.model.SwipeIndicatorStyle.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.SwipeIndicatorStyle.Pill ->
-        R.string.swipe_indicator_style_pill
+internal fun hunoia.luno.config.model.IndicatorFamily.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.IndicatorFamily.Fluid ->
+        R.string.swipe_indicator_family_fluid
 
-    hunoia.luno.config.model.SwipeIndicatorStyle.Droplet ->
-        R.string.swipe_indicator_style_droplet
+    hunoia.luno.config.model.IndicatorFamily.Wave ->
+        R.string.swipe_indicator_family_wave
 
-    hunoia.luno.config.model.SwipeIndicatorStyle.Wave ->
-        R.string.swipe_indicator_style_wave
+    hunoia.luno.config.model.IndicatorFamily.Glow ->
+        R.string.swipe_indicator_family_glow
 
-    hunoia.luno.config.model.SwipeIndicatorStyle.Glow ->
-        R.string.swipe_indicator_style_glow
+    hunoia.luno.config.model.IndicatorFamily.Ripple ->
+        R.string.swipe_indicator_family_ripple
 
-    hunoia.luno.config.model.SwipeIndicatorStyle.Ripple ->
-        R.string.swipe_indicator_style_ripple
+    hunoia.luno.config.model.IndicatorFamily.Comet ->
+        R.string.swipe_indicator_family_comet
 }
 
 internal fun RevealPattern.labelRes(): Int = when (this) {

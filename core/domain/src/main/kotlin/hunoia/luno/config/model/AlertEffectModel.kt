@@ -6,12 +6,14 @@ import kotlinx.serialization.Serializable
 /**
  * 到达提示动效 v6 的预设 / 素材库模型。
  *
- * v5 的 10 个渲染器族收敛为 **7 个**：同一宿主、且一次只能画一层的形态合并成
+ * v5 的 10 个渲染器族收敛为 **6 个**：同一宿主、且一次只能画一层的形态合并成
  * 一个族，族内用 `shape` 单选项切换形态；族与族之间才是「层」。
  *
  * - 屏缘（[AlertFamily.Edge]）：呼吸 / 滚动 / 波纹 / 雷电，四选一；
  * - 胶囊（[AlertFamily.Capsule]）：扫光 / 呼吸 / 翻转，三选一；
- * - 其余：锚点环 / 全屏着色 / 全屏覆盖 / 粒子 / 揭示。
+ * - 其余：锚点环 / 全屏着色 / 粒子 / 揭示。
+ *
+ * 全屏覆盖（Cover）只属于锁屏动画，使用独立的 `CoverPreset` 预设库，不进这里。
  *
  * 参数分三层，**参数只在用它的那一层出现**：
  * - 通用（[AlertLayer]）：启用 / 类别 / 透明度 / 配色 / 时序，所有族同一套；
@@ -55,7 +57,6 @@ enum class AlertHost {
  * - [Ring]：锚点扩张描边环（嵌套 / 三描边 / 光晕）。
  * - [Capsule]：胶囊轮廓。`CapsuleParams.shape` 在扫光 / 呼吸 / 翻转之间切换。
  * - [Wash]：全屏着色（平铺 / 径向 / 环形）。
- * - [Cover]：全屏覆盖（圆 / 圆瞳 / 亮缝 / 百叶 / 碎片）。
  * - [Particles]：统一粒子引擎（雨 / 喷泉 / 流星 / 彩带 / 萤火 / 烟花 / 球心爆）。
  * - [Reveal]：文字 / 图标揭示。
  */
@@ -66,7 +67,6 @@ enum class AlertFamily {
     Ring,
     Capsule,
     Wash,
-    Cover,
     Particles,
     Reveal,
     ;
@@ -105,7 +105,7 @@ val AlertFamily.category: AlertLayerCategory
         AlertFamily.Edge -> AlertLayerCategory.Edge
         AlertFamily.Particles -> AlertLayerCategory.Particle
         AlertFamily.Ring, AlertFamily.Capsule -> AlertLayerCategory.Ball
-        AlertFamily.Wash, AlertFamily.Cover -> AlertLayerCategory.Screen
+        AlertFamily.Wash -> AlertLayerCategory.Screen
         AlertFamily.Reveal -> AlertLayerCategory.Reveal
     }
 
@@ -115,7 +115,7 @@ val AlertFamily.host: AlertHost
         AlertFamily.Edge -> AlertHost.Edge
         AlertFamily.Ring -> AlertHost.Ball
         AlertFamily.Capsule -> AlertHost.Capsule
-        AlertFamily.Wash, AlertFamily.Cover -> AlertHost.Screen
+        AlertFamily.Wash -> AlertHost.Screen
         AlertFamily.Particles, AlertFamily.Reveal -> AlertHost.Stage
     }
 
@@ -377,7 +377,6 @@ data class AlertLayer(
     val ring: RingParams? = null,
     val capsule: CapsuleParams? = null,
     val wash: WashParams? = null,
-    val cover: CoverParams? = null,
     val particle: ParticleParams? = null,
     val reveal: RevealParams? = null,
 ) {
@@ -389,7 +388,6 @@ data class AlertLayer(
         ring?.let { AlertFamily.Ring },
         capsule?.let { AlertFamily.Capsule },
         wash?.let { AlertFamily.Wash },
-        cover?.let { AlertFamily.Cover },
         particle?.let { AlertFamily.Particles },
         reveal?.let { AlertFamily.Reveal },
     )
@@ -402,7 +400,6 @@ fun AlertLayer.matchesFamily(): Boolean {
         ring?.let { AlertFamily.Ring },
         capsule?.let { AlertFamily.Capsule },
         wash?.let { AlertFamily.Wash },
-        cover?.let { AlertFamily.Cover },
         particle?.let { AlertFamily.Particles },
         reveal?.let { AlertFamily.Reveal },
     )
@@ -646,54 +643,6 @@ data class WashRadial(val softness: Float = 0.5f)
 @Serializable
 @Keep
 data class WashRing(val zoomPercent: Int = 8)
-
-/** 全屏覆盖的遮罩形状：圆盘 / 圆瞳 / 中间亮缝 / 百叶 / 碎片。 */
-@Serializable
-@Keep
-enum class CoverMask { Circle, Iris, Slit, Bands, Shards }
-
-/**
- * 全屏覆盖：五种遮罩共用时序与曲线，几何参数各自一份。
- */
-@Serializable
-@Keep
-data class CoverParams(
-    val mask: CoverMask = CoverMask.Circle,
-    /** 最终不透明度（关闭屏幕一般 1）。 */
-    val amplitude: Float = 1f,
-    /** 覆盖进度曲线指数（越大越后段发力）。 */
-    val curve: Float = 2f,
-    val circle: CoverCircle = CoverCircle(),
-    val iris: CoverIris = CoverIris(),
-    val slit: CoverSlit = CoverSlit(),
-    val bands: CoverBands = CoverBands(),
-    val shards: CoverShards = CoverShards(),
-)
-
-/** 圆盘：边缘羽化。 */
-@Serializable
-@Keep
-data class CoverCircle(val softness: Float = 0.5f)
-
-/** 圆瞳：边缘描边宽度。 */
-@Serializable
-@Keep
-data class CoverIris(val rimDp: Float = 2f)
-
-/** 电视关闭：最大亮缝厚度。 */
-@Serializable
-@Keep
-data class CoverSlit(val slitDp: Float = 10f)
-
-/** 百叶：条数。 */
-@Serializable
-@Keep
-data class CoverBands(val count: Int = 7)
-
-/** 碎片：片数与羽化。 */
-@Serializable
-@Keep
-data class CoverShards(val count: Int = 16, val softness: Float = 0.5f)
 
 // ---------------------------------------------------------------- 粒子
 

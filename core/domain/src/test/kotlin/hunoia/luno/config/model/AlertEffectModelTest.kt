@@ -37,10 +37,6 @@ class AlertEffectModelTest {
             AlertLayer(id, enabled = enabled, family = family, wash = WashParams())
         }
 
-        AlertFamily.Cover -> {
-            AlertLayer(id, enabled = enabled, family = family, cover = CoverParams())
-        }
-
         AlertFamily.Particles -> {
             AlertLayer(
                 id = id,
@@ -193,7 +189,7 @@ class AlertEffectModelTest {
                     layer("1", AlertFamily.Edge),
                     layer("2", AlertFamily.Particles),
                     layer("3", AlertFamily.Ring),
-                    layer("4", AlertFamily.Cover),
+                    layer("4", AlertFamily.Wash),
                     layer("5", AlertFamily.Edge),
                     layer("6", AlertFamily.Edge),
                     layer("7", AlertFamily.Edge),
@@ -215,7 +211,7 @@ class AlertEffectModelTest {
                 listOf(
                     layer("cap1", AlertFamily.Capsule),
                     layer("cap2", AlertFamily.Capsule),
-                    layer("scr1", AlertFamily.Cover),
+                    layer("scr1", AlertFamily.Wash),
                     layer("scr2", AlertFamily.Wash),
                     layer("rev1", AlertFamily.Reveal),
                     layer("rev2", AlertFamily.Reveal),

@@ -2,7 +2,8 @@ package hunoia.luno.runtime.gesturepanel
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import hunoia.luno.config.model.SwipeIndicatorStyle
+import hunoia.luno.config.model.IndicatorFamily
+import hunoia.luno.config.model.blankIndicatorPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -101,24 +102,33 @@ class TouchSwipeIndicatorTest {
     }
 
     @Test
-    fun `peek grows with the bulge and keeps every style positive`() {
+    fun `peek grows with the bulge and keeps every family positive`() {
         assertEquals(8f, indicatorPeek(8f, 0f, 0.6f), 0.001f)
         assertEquals(38f, indicatorPeek(8f, 50f, 0.6f), 0.001f)
         assertEquals(18f, indicatorPeek(18f, 0f, 0.5f), 0.001f)
         assertEquals(0f, indicatorPeek(0f, 0f, 0.5f), 0.001f)
-        SwipeIndicatorStyle.entries.forEach { style ->
-            assertTrue(style.baseRadiusDp() > 0f)
-            assertTrue(style.basePeekDp() >= 0f)
-            assertTrue(style.peekFactor() in 0.4f..0.8f)
+        IndicatorFamily.entries.forEach { family ->
+            val preset = blankIndicatorPreset(family, family.name, family.name)
+            assertTrue(preset.baseRadiusDp() > 0f)
+            assertTrue(preset.basePeekDp() >= 0f)
+            assertTrue(preset.peekFactor() > 0f)
         }
     }
 
     @Test
     fun `capsule uses a shorter trailing span than the classic profiles`() {
         val radius = 100f
-        assertEquals(55f, SwipeIndicatorStyle.Pill.spanRadius(radius), 0.001f)
-        assertEquals(100f, SwipeIndicatorStyle.Droplet.spanRadius(radius), 0.001f)
-        assertEquals(100f, SwipeIndicatorStyle.Ripple.spanRadius(radius), 0.001f)
+        val pill = blankIndicatorPreset(IndicatorFamily.Fluid, "Pill", "pill")
+        val droplet = pill.copy(
+            fluid = pill.fluid?.copy(tipPercent = 1f),
+        )
+        assertEquals(55f, pill.spanRadius(radius), 0.001f)
+        assertEquals(100f, droplet.spanRadius(radius), 0.001f)
+        assertEquals(
+            100f,
+            blankIndicatorPreset(IndicatorFamily.Ripple, "Ripple", "ripple").spanRadius(radius),
+            0.001f,
+        )
     }
 
     @Test

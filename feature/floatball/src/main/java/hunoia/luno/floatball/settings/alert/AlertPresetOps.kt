@@ -10,7 +10,6 @@ import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.AlertPresetKind
 import hunoia.luno.config.model.AlertTiming
 import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.CoverParams
 import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.ParticleEmitter
 import hunoia.luno.config.model.ParticleLook
@@ -82,8 +81,6 @@ internal fun blankLayer(family: AlertFamily, id: String = newLayerId()): AlertLa
         AlertFamily.Capsule -> base.copy(capsule = CapsuleParams())
 
         AlertFamily.Wash -> base.copy(wash = WashParams())
-
-        AlertFamily.Cover -> base.copy(cover = CoverParams())
 
         AlertFamily.Particles -> base.copy(
             particle = ParticleParams(

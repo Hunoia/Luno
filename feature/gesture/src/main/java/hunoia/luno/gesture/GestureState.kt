@@ -67,11 +67,15 @@ class GestureState(
     var actionDirection: Int by mutableStateOf(0)
         private set
 
-    // 指示条 / 跟手反馈在 composition 里直接读这两个坐标：必须是可观察状态，
-    // 否则 MOVE 只改普通字段，指示条永远不会重组（表现为“开了但看不到”）。
+    /** 指示条 / 跟手反馈在 composition 里直接读这两个坐标：必须是可观察状态，
+     * 否则 MOVE 只改普通字段，指示条永远不会重组（表现为“开了但看不到”）。 */
     var origin: Offset by mutableStateOf(Offset.Unspecified)
         private set
     var finger: Offset by mutableStateOf(Offset.Unspecified)
+        private set
+
+    /** 本次手势序号：DOWN 时自增，指示条用它锁定本次随机抽到的预设。 */
+    var sessionId: Int by mutableStateOf(0)
         private set
 
     var onResolved: (GestureResolvedActions) -> Unit = {}
@@ -91,6 +95,7 @@ class GestureState(
 
     fun onDragStart(offset: Offset, imePadding: Int, hint: TouchWindowHint? = null) {
         isCanceled = false
+        sessionId += 1
         val touchTarget = touchTargetProvider(buttons, offset, imePadding, hint)
         val nextButton = touchTarget?.sourceButton
         val previousPendingTap = pendingTapResult

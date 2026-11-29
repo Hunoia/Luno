@@ -7,11 +7,11 @@ import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.AlertTiming
 import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.CoverParams
 import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.ParticleCluster
 import hunoia.luno.config.model.ParticleEmitter
 import hunoia.luno.config.model.ParticleParams
+import hunoia.luno.config.model.WashParams
 import hunoia.luno.runtime.floatball.alert.AlertPaletteSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -36,7 +36,7 @@ class AlertRenderPlanBuilderTest {
         timing = AlertTiming(baseMillis, cycles, speedPercent),
         edge = EdgeParams().takeIf { family == AlertFamily.Edge },
         capsule = CapsuleParams().takeIf { family == AlertFamily.Capsule },
-        cover = CoverParams().takeIf { family == AlertFamily.Cover },
+        wash = WashParams().takeIf { family == AlertFamily.Wash },
         particle = ParticleParams(emitter = ParticleEmitter(count = count))
             .takeIf { family == AlertFamily.Particles },
     )
@@ -51,7 +51,7 @@ class AlertRenderPlanBuilderTest {
             layers = listOf(
                 layer("a", AlertFamily.Particles),
                 layer("b", AlertFamily.Capsule, baseMillis = 800, cycles = 1),
-                layer("c", AlertFamily.Cover, baseMillis = 600, cycles = 1),
+                layer("c", AlertFamily.Wash, baseMillis = 600, cycles = 1),
             ),
         )
         val plan = AlertRenderPlanBuilder.build(
@@ -139,15 +139,15 @@ class AlertRenderPlanBuilderTest {
         val preset = AlertPreset(
             id = "p",
             name = "P",
-            layers = listOf(layer("s", AlertFamily.Cover)),
+            layers = listOf(layer("s", AlertFamily.Wash)),
         )
         val layer = AlertRenderPlanBuilder.build(
             preset = preset,
             presetId = preset.id,
             paletteFor = { palette },
         ).layers.single()
-        assertEquals(AlertFamily.Cover, layer.family)
-        assertTrue(layer.cover != null)
+        assertEquals(AlertFamily.Wash, layer.family)
+        assertTrue(layer.wash != null)
         assertNull(layer.particle)
         assertNull(layer.edge)
         assertNull(layer.capsule)

@@ -424,14 +424,6 @@ private fun LayerParams(
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Cover -> {
-            val params = layer.cover ?: return
-            CoverParamsGroup(
-                params = params,
-                onUpdate = { cover -> onUpdate(layer.copy(cover = cover)) },
-            )
-        }
-
         hunoia.luno.config.model.AlertFamily.Particles -> ParticleParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
@@ -540,7 +532,6 @@ private fun LayerAdvancedParams(
             hunoia.luno.config.model.AlertFamily.Ring,
             hunoia.luno.config.model.AlertFamily.Capsule,
             hunoia.luno.config.model.AlertFamily.Wash,
-            hunoia.luno.config.model.AlertFamily.Cover,
             -> Unit
 
             hunoia.luno.config.model.AlertFamily.Reveal -> {

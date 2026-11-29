@@ -1,11 +1,16 @@
 package hunoia.luno.floatball.settings.alert
 
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,41 +20,49 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.config.defaults.GestureSettingsDefaults
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.IndicatorFamily
+import hunoia.luno.config.model.IndicatorPreset
 import hunoia.luno.config.model.SwipeIndicator
-import hunoia.luno.config.model.SwipeIndicatorStyle
 import hunoia.luno.config.model.TouchButtonAlertSettings
+import hunoia.luno.config.model.blankIndicatorPreset
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
+import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
-import hunoia.luno.ui.theme.MarkColorSize
-import hunoia.luno.ui.theme.toMarkColor
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * 触钮动画：两段互不冲突。
  *
  * - **预设动效**：按下即播、跟手；每个触钮单独绑定（镜像钮共用源钮）。
- * - **滑动指示条**：滑过阈值才出现，是一条被手指拉出来的屏幕边（贴边流体）；尺寸 / 描边 / 颜色可配。
- *
- * 预设与到达提示共用同一个库；预设动效的强度 / 速度是触钮这一类的独立一套。
+ * - **滑动指示条**：滑过阈值才出现，是一条被手指拉出来的屏幕边（贴边流体）。
+ *   指示条有独立预设库，大小 / 描边 / 颜色 / 手感都在预设里；随机只从已保存预设里抽。
  */
 @Composable
 fun TouchButtonAlertSettingsScreen(
@@ -71,7 +84,11 @@ fun TouchButtonAlertSettingsScreen(
     var buttons by remember { mutableStateOf<List<GestureButton>>(GestureConfig.latestButtons()) }
     var indicator by remember { mutableStateOf(TuneConfig.latestGesture().swipeIndicator) }
     var pickButtonId by remember { mutableStateOf<String?>(null) }
+    var showIndicatorSheet by remember { mutableStateOf(false) }
+    var renameIndicator by remember { mutableStateOf<IndicatorPreset?>(null) }
+    var deleteIndicator by remember { mutableStateOf<IndicatorPreset?>(null) }
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
+    var showSecondaryColorPicker by rememberSaveable { mutableStateOf(false) }
     var showStrokeColorPicker by rememberSaveable { mutableStateOf(false) }
     var previewPresetId by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -116,6 +133,43 @@ fun TouchButtonAlertSettingsScreen(
         }
     }
 
+    fun updateIndicatorPreset(transform: (IndicatorPreset) -> IndicatorPreset) {
+        val selected = indicator.selectedPreset() ?: return
+        updateIndicator { current ->
+            current.copy(
+                presets = current.presets.map { preset ->
+                    if (preset.id == selected.id) transform(preset) else preset
+                },
+            )
+        }
+    }
+
+    fun createIndicator() {
+        val name = uniquePresetName(
+            resources.getString(R.string.motion_preset_default_name),
+            indicator.presets.map { it.name },
+        )
+        val preset = blankIndicatorPreset(
+            family = IndicatorFamily.Fluid,
+            name = name,
+            id = newIndicatorPresetId(),
+        )
+        updateIndicator { it.copy(presets = it.presets + preset, presetId = preset.id) }
+        showIndicatorSheet = false
+    }
+
+    fun duplicateIndicator(source: IndicatorPreset) {
+        val copy = source.copy(
+            id = newIndicatorPresetId(),
+            name = uniquePresetName(
+                resources.getString(R.string.motion_preset_duplicate) + " · " + source.name,
+                indicator.presets.map { it.name },
+            ),
+        )
+        updateIndicator { it.copy(presets = it.presets + copy, presetId = copy.id) }
+        showIndicatorSheet = false
+    }
+
     fun presetName(presetId: String?): String = library.presetSelectionLabel(
         id = presetId,
         context = context,
@@ -133,6 +187,7 @@ fun TouchButtonAlertSettingsScreen(
         previewPresetId?.let { library.presetById(it) }
             ?: alert.bindings.values.firstOrNull()?.let { library.presetById(it) }
         )
+    val indicatorPreset = indicator.selectedPreset()
 
     LunoPage(
         title = stringResource(R.string.button_alert_title),
@@ -179,31 +234,97 @@ fun TouchButtonAlertSettingsScreen(
                     randomSubtitle = stringResource(R.string.button_alert_random_hint),
                 )
             }
-            if (showColorPicker) {
+            if (showIndicatorSheet) {
+                IndicatorPresetSheet(
+                    indicator = indicator,
+                    selected = indicatorPreset,
+                    onDismiss = { showIndicatorSheet = false },
+                    onSelect = { id ->
+                        updateIndicator { it.copy(presetId = id) }
+                        showIndicatorSheet = false
+                    },
+                    onRandom = { enabled -> updateIndicator { it.copy(randomize = enabled) } },
+                    onCreate = ::createIndicator,
+                    onRename = { renameIndicator = it },
+                    onDuplicate = ::duplicateIndicator,
+                    onDelete = { deleteIndicator = it },
+                )
+            }
+            renameIndicator?.let { target ->
+                TextInputDialog(
+                    title = stringResource(R.string.motion_preset_rename),
+                    label = stringResource(R.string.motion_preset_name),
+                    initialValue = target.name,
+                    onDismissRequest = { renameIndicator = null },
+                    requireNonBlank = true,
+                    onConfirm = { name ->
+                        renameIndicator = null
+                        updateIndicator { current ->
+                            current.copy(
+                                presets = current.presets.map {
+                                    if (it.id == target.id) it.copy(name = name.trim()) else it
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+            deleteIndicator?.let { target ->
+                ConfirmDialog(
+                    title = stringResource(R.string.motion_preset_delete_title),
+                    text = stringResource(R.string.motion_preset_delete_hint, target.name),
+                    destructive = true,
+                    confirmLabel = stringResource(R.string.motion_preset_delete),
+                    onDismissRequest = { deleteIndicator = null },
+                    onConfirm = {
+                        deleteIndicator = null
+                        updateIndicator { it.withoutPreset(target.id) }
+                    },
+                )
+            }
+            if (showColorPicker && indicatorPreset != null) {
                 val scheme = MaterialTheme.colorScheme
                 ColorPickerBottomSheet(
                     onDismissRequest = { showColorPicker = false },
-                    initialSelection = indicator.color.toInitialSelection(
+                    initialSelection = indicatorPreset.color.toInitialSelection(
                         scheme,
                         primaryFallback = true,
                     ),
                     onColorSelected = { selection ->
                         showColorPicker = false
-                        updateIndicator { it.copy(color = selection.toColorSpec(scheme)) }
+                        updateIndicatorPreset { it.copy(color = selection.toColorSpec(scheme)) }
                     },
                 )
             }
-            if (showStrokeColorPicker) {
+            if (showSecondaryColorPicker && indicatorPreset != null) {
+                val scheme = MaterialTheme.colorScheme
+                ColorPickerBottomSheet(
+                    onDismissRequest = { showSecondaryColorPicker = false },
+                    initialSelection = indicatorPreset.secondaryColor.toInitialSelection(
+                        scheme,
+                        primaryFallback = true,
+                    ),
+                    onColorSelected = { selection ->
+                        showSecondaryColorPicker = false
+                        updateIndicatorPreset {
+                            it.copy(secondaryColor = selection.toColorSpec(scheme))
+                        }
+                    },
+                )
+            }
+            if (showStrokeColorPicker && indicatorPreset != null) {
                 val scheme = MaterialTheme.colorScheme
                 ColorPickerBottomSheet(
                     onDismissRequest = { showStrokeColorPicker = false },
-                    initialSelection = indicator.strokeColor.toInitialSelection(
+                    initialSelection = indicatorPreset.strokeColor.toInitialSelection(
                         scheme,
                         primaryFallback = true,
                     ),
                     onColorSelected = { selection ->
                         showStrokeColorPicker = false
-                        updateIndicator { it.copy(strokeColor = selection.toColorSpec(scheme)) }
+                        updateIndicatorPreset {
+                            it.copy(strokeColor = selection.toColorSpec(scheme))
+                        }
                     },
                 )
             }
@@ -261,87 +382,66 @@ fun TouchButtonAlertSettingsScreen(
                                 updateIndicator { it.copy(enabled = checked) }
                             },
                         )
-                        item { shape ->
-                            LayerDropdownRow(
-                                title = stringResource(R.string.button_alert_indicator_style),
-                                options = SwipeIndicatorStyle.entries,
-                                selected = indicator.style,
-                                shape = shape,
-                                optionLabel = { stringResource(it.labelRes()) },
-                                onSelect = { style -> updateIndicator { it.copy(style = style) } },
-                            )
-                        }
-                        item { shape ->
-                            LayerIntSlider(
-                                label = stringResource(R.string.button_alert_indicator_size),
-                                value = indicator.effectiveSizePercent,
-                                range = GestureSettingsDefaults.SwipeIndicatorSizeMinPercent..GestureSettingsDefaults.SwipeIndicatorSizeMaxPercent,
-                                suffix = "%",
-                                shape = shape,
-                                onCommit = { value -> updateIndicator { it.copy(sizePercent = value) } },
-                            )
-                        }
-                        item { shape ->
-                            LayerIntSlider(
-                                label = stringResource(R.string.button_alert_indicator_stroke),
-                                value = indicator.effectiveStrokeWidthDp,
-                                range = GestureSettingsDefaults.SwipeIndicatorStrokeMinDp..GestureSettingsDefaults.SwipeIndicatorStrokeMaxDp,
-                                suffix = " dp",
-                                shape = shape,
-                                onCommit = { value -> updateIndicator { it.copy(strokeWidthDp = value) } },
-                            )
-                        }
-                        if (indicator.effectiveStrokeWidthDp > 0) {
-                            row(
-                                title = stringResource(R.string.button_alert_indicator_stroke_color),
-                                subtitle = stringResource(R.string.button_alert_indicator_stroke_color_hint),
-                                leading = {
-                                    androidx.compose.foundation.layout.Box(
-                                        modifier = Modifier
-                                            .size(MarkColorSize)
-                                            .background(
-                                                color = indicator.strokeColor.toMarkColor(),
-                                                shape = CircleShape,
-                                            ),
-                                    )
+                        row(
+                            title = stringResource(R.string.swipe_indicator_preset),
+                            subtitle = indicatorPreset?.let {
+                                "${it.name} · ${stringResource(it.family.labelRes())}"
+                            } ?: stringResource(
+                                if (indicator.presets.isEmpty()) {
+                                    R.string.swipe_indicator_preset_empty
+                                } else {
+                                    R.string.swipe_indicator_preset_none
                                 },
-                                onClick = { showStrokeColorPicker = true },
-                            )
-                        }
-                        item { shape ->
-                            LayerIntSlider(
-                                label = stringResource(R.string.button_alert_indicator_max_drag),
-                                value = indicator.effectiveMaxDragDp,
-                                range = GestureSettingsDefaults.SwipeIndicatorMaxDragMinDp..GestureSettingsDefaults.SwipeIndicatorMaxDragMaxDp,
-                                suffix = " dp",
-                                shape = shape,
-                                onCommit = { value -> updateIndicator { it.copy(maxDragDp = value) } },
-                            )
-                        }
+                            ),
+                            onClick = { showIndicatorSheet = true },
+                        )
                         switchRow(
-                            title = stringResource(R.string.button_alert_indicator_follow_button),
-                            checked = indicator.followButtonColor,
-                            onCheckedChange = { checked ->
-                                updateIndicator { it.copy(followButtonColor = checked) }
+                            title = stringResource(R.string.swipe_indicator_random),
+                            subtitle = stringResource(
+                                R.string.swipe_indicator_random_hint,
+                                indicator.playablePresets.size,
+                            ),
+                            checked = indicator.randomize,
+                            enabled = indicator.presets.isNotEmpty(),
+                            onCheckedChange = { enabled ->
+                                updateIndicator { it.copy(randomize = enabled) }
                             },
                         )
-                        if (!indicator.followButtonColor) {
+                    }
+                }
+                if (indicatorPreset == null) {
+                    item(key = "indicator-empty") {
+                        group(
+                            title = stringResource(R.string.swipe_indicator_preset_empty),
+                            subtitle = stringResource(R.string.swipe_indicator_preset_empty_hint),
+                        ) {
                             row(
-                                title = stringResource(R.string.button_alert_indicator_color),
-                                subtitle = stringResource(R.string.button_alert_indicator_color_hint),
-                                leading = {
-                                    androidx.compose.foundation.layout.Box(
-                                        modifier = Modifier
-                                            .size(MarkColorSize)
-                                            .background(
-                                                color = indicator.color.toMarkColor(),
-                                                shape = CircleShape,
-                                            ),
-                                    )
-                                },
-                                onClick = { showColorPicker = true },
+                                title = stringResource(R.string.motion_preset_new),
+                                onClick = ::createIndicator,
                             )
                         }
+                    }
+                } else {
+                    item(key = "indicator-style") {
+                        IndicatorStyleGroup(
+                            preset = indicatorPreset,
+                            onUpdate = { updated -> updateIndicatorPreset { updated } },
+                        )
+                    }
+                    item(key = "indicator-appearance") {
+                        IndicatorAppearanceGroup(
+                            preset = indicatorPreset,
+                            onUpdate = { updated -> updateIndicatorPreset { updated } },
+                            onPickColor = { showColorPicker = true },
+                            onPickSecondaryColor = { showSecondaryColorPicker = true },
+                            onPickStrokeColor = { showStrokeColorPicker = true },
+                        )
+                    }
+                    item(key = "indicator-handfeel") {
+                        IndicatorHandfeelGroup(
+                            preset = indicatorPreset,
+                            onUpdate = { updated -> updateIndicatorPreset { updated } },
+                        )
                     }
                 }
                 item(key = "bindings") {
@@ -373,7 +473,108 @@ fun TouchButtonAlertSettingsScreen(
 }
 
 @Composable
+private fun IndicatorPresetSheet(
+    indicator: SwipeIndicator,
+    selected: IndicatorPreset?,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+    onRandom: (Boolean) -> Unit,
+    onCreate: () -> Unit,
+    onRename: (IndicatorPreset) -> Unit,
+    onDuplicate: (IndicatorPreset) -> Unit,
+    onDelete: (IndicatorPreset) -> Unit,
+) {
+    LunoSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.swipe_indicator_preset_group),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
+        ) {
+            group(
+                title = stringResource(R.string.swipe_indicator_preset_group),
+                subtitle = stringResource(R.string.swipe_indicator_preset_hint),
+            ) {
+                switchRow(
+                    title = stringResource(R.string.swipe_indicator_random),
+                    subtitle = stringResource(
+                        R.string.swipe_indicator_random_hint,
+                        indicator.playablePresets.size,
+                    ),
+                    checked = indicator.randomize,
+                    enabled = indicator.presets.isNotEmpty(),
+                    onCheckedChange = onRandom,
+                )
+                row(
+                    title = stringResource(R.string.motion_preset_new),
+                    onClick = onCreate,
+                )
+            }
+            if (indicator.presets.isNotEmpty()) {
+                val rows = segmentedRows {
+                    indicator.presets.forEach { preset ->
+                        item { shape ->
+                            IndicatorPresetRow(
+                                title = preset.name,
+                                subtitle = stringResource(preset.family.labelRes()),
+                                selected = preset.id == indicator.presetId,
+                                shape = shape,
+                                onClick = { onSelect(preset.id) },
+                            )
+                        }
+                    }
+                }
+                SegmentedRows(rows)
+            }
+            if (selected != null) {
+                group(title = selected.name) {
+                    row(
+                        title = stringResource(R.string.motion_preset_rename),
+                        onClick = { onRename(selected) },
+                    )
+                    row(
+                        title = stringResource(R.string.motion_preset_duplicate),
+                        onClick = { onDuplicate(selected) },
+                    )
+                    row(
+                        title = stringResource(R.string.motion_preset_delete),
+                        onClick = { onDelete(selected) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IndicatorPresetRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    shape: Shape,
+    onClick: () -> Unit,
+) {
+    LunoSettingsRow(
+        title = title,
+        subtitle = subtitle,
+        shape = shape,
+        trailing = if (selected) {
+            { Icon(Icons.Default.Check, contentDescription = null) }
+        } else {
+            null
+        },
+        onClick = onClick,
+    )
+}
+
+@Composable
 private fun GestureButton.displayTitle(): String = name.ifBlank { stringResource(R.string.button_alert_default_button_name) }
+
+private fun newIndicatorPresetId(): String = "indicator_${UUID.randomUUID()}"
 
 private val ButtonIntensityRange =
     AlertLimits.IntensityMin..AlertLimits.IntensityMax

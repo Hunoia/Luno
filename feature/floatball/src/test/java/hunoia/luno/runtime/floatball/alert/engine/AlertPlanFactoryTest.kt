@@ -15,13 +15,13 @@ import hunoia.luno.config.model.AlertTiming
 import hunoia.luno.config.model.CapsuleParams
 import hunoia.luno.config.model.CapsuleShape
 import hunoia.luno.config.model.CapsuleSweep
-import hunoia.luno.config.model.CoverParams
+import hunoia.luno.config.model.CoverFamily
+import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.config.model.EdgeLightning
 import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.EdgeShape
 import hunoia.luno.config.model.EdgeSweep
 import hunoia.luno.config.model.EdgeWave
-import hunoia.luno.config.model.MomentAlertSettings
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.ParticleArea
 import hunoia.luno.config.model.ParticleCluster
@@ -31,11 +31,12 @@ import hunoia.luno.config.model.ParticleParams
 import hunoia.luno.config.model.RevealParams
 import hunoia.luno.config.model.RingParams
 import hunoia.luno.config.model.WashParams
-import hunoia.luno.config.model.toAlertPreset
+import hunoia.luno.config.model.blankCoverPreset
 import hunoia.luno.core.effect.AlertContent
 import hunoia.luno.core.effect.AlertEffectRequest
 import hunoia.luno.runtime.floatball.alert.AlertRenderStyle
 import hunoia.luno.runtime.floatball.alert.CapsuleSpec
+import hunoia.luno.runtime.floatball.alert.CoverSpec
 import hunoia.luno.runtime.floatball.alert.EdgeSpec
 import hunoia.luno.runtime.floatball.alert.ParticlesSpec
 import org.junit.Assert.assertEquals
@@ -61,7 +62,6 @@ class AlertPlanFactoryTest {
         ring = RingParams().takeIf { family == AlertFamily.Ring },
         capsule = CapsuleParams().takeIf { family == AlertFamily.Capsule },
         wash = WashParams().takeIf { family == AlertFamily.Wash },
-        cover = CoverParams().takeIf { family == AlertFamily.Cover },
         particle = ParticleParams(emitter = ParticleEmitter(count = count))
             .takeIf { family == AlertFamily.Particles },
         reveal = RevealParams().takeIf { family == AlertFamily.Reveal },
@@ -82,7 +82,7 @@ class AlertPlanFactoryTest {
         ),
         presets = listOf(
             preset("combo", AlertFamily.Edge, AlertFamily.Particles, AlertFamily.Ring),
-            preset("other", AlertFamily.Cover),
+            preset("other", AlertFamily.Wash),
         ),
     )
 
@@ -341,27 +341,35 @@ class AlertPlanFactoryTest {
 
     @Test
     fun `lock cover effect reuses its own timing and intensity`() {
-        val lock = MomentAlertSettings(
-            enabled = true,
+        val preset: CoverPreset = blankCoverPreset(CoverFamily.Radial, "lock", "lock").copy(
             baseMillis = 800,
             cycles = 2,
             speedPercent = 200,
             intensityPercent = 50,
         )
-        val preset = lock.toAlertPreset()
-        val render = AlertPlanFactory.buildFromPreset(
+        val plan = CoverPlanFactory.build(
             preset = preset,
-            presetId = preset.id,
             library = library,
-            intensityScale = lock.intensityScale,
-            speedScale = lock.speedScale,
+            tier = 1f,
+            seed = 1,
         )
-        val layer = render.layers.single()
-        assertEquals(AlertFamily.Cover, layer.family)
+        val layer = plan.layers.single()
+        assertEquals(AlertRenderStyle.Cover, layer.style)
         assertEquals(400, layer.cycleMillis)
         assertEquals(2, layer.cycles)
-        assertEquals(0.5f, layer.intensity, 0.001f)
-        assertEquals(1, render.toPlayPlan().stageLayers.size)
+        assertEquals(0.5f, layer.brightness, 0.001f)
+        assertEquals(1, plan.stageLayers.size)
+    }
+
+    @Test
+    fun `cover plan factory accepts every family`() {
+        CoverFamily.entries.forEach { family ->
+            val preset = blankCoverPreset(family, family.name, family.name)
+            val plan = CoverPlanFactory.build(preset = preset, library = library)
+            val layer = plan.layers.single()
+            assertEquals(AlertRenderStyle.Cover, layer.style)
+            assertTrue(layer.spec is CoverSpec)
+        }
     }
 
     @Test

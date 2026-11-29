@@ -2,6 +2,7 @@ package hunoia.luno.facade
 
 import android.content.Context
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,9 @@ interface SystemFacade {
         intensityPercent: Int? = null,
         speedPercent: Int? = null,
     )
+
+    /** 试播一份未落盘的锁屏 Cover 预设（锁屏页专用）。 */
+    fun previewFloatBallCover(context: Context, preset: CoverPreset)
 
     /**
      * 播放一次通用效果（外部调用 / 试播共用）。

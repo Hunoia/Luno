@@ -1,38 +1,56 @@
 package hunoia.luno.floatball.settings.alert
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.config.model.AlertLimits
+import hunoia.luno.config.model.AlertLibrary
+import hunoia.luno.config.model.CoverFamily
+import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.config.model.MomentAlertSettings
-import hunoia.luno.config.model.toAlertPreset
+import hunoia.luno.config.model.blankCoverPreset
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.row.segmentedRows
+import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * 锁屏动画：执行「锁屏」动作前先播一份自包含的全屏覆盖（Cover），压到全黑再真正锁屏。
  *
- * 形态 / 幅度 / 曲线 / 时序 / 颜色 / 强度 / 速度都在本页编辑，不再引用预设库；
- * 旧配置的 `presetId` / `randomize` 会被识别并重置为关闭。
- * 未开 / 播不出时立即锁屏，不阻塞。
+ * Cover 有独立预设库：新建 / 复制 / 重命名 / 删除 / 选择都在本页；随机只从已保存预设里抽。
+ * 形态只有 5 个渲染族，族内小类靠参数与快速配方调出；没有预设时开关可开但不可播。
  */
 @Composable
 fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
@@ -44,7 +62,9 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     var library by remember {
         mutableStateOf(TuneConfig.latestAction().floatBall.notificationCapsule.alertLibrary)
     }
-    val themePrimary = MaterialTheme.colorScheme.primary.toArgb()
+    var showPresetSheet by remember { mutableStateOf(false) }
+    var renameTarget by remember { mutableStateOf<CoverPreset?>(null) }
+    var deleteTarget by remember { mutableStateOf<CoverPreset?>(null) }
 
     fun toast(text: String) {
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
@@ -52,25 +72,8 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
 
     LifecycleResumeEffect(Unit) {
         val ball = TuneConfig.latestAction().floatBall
-        val lock = ball.lockAlert
+        alert = ball.lockAlert
         library = ball.notificationCapsule.alertLibrary
-        // 旧配置的锁屏预设 / 随机绑定不迁移：丢弃并关掉开关，避免凭空播一份默认圆盘。
-        if (lock.hasLegacyBinding) {
-            alert = lock.withoutLegacy()
-            scope.launch {
-                TuneConfig.updateAction { current ->
-                    current.copy(
-                        floatBall = current.floatBall.copy(
-                            lockAlert = current.floatBall.lockAlert.withoutLegacy(),
-                        ),
-                    )
-                }
-                TuneConfig.syncActionSnapshot()
-            }
-            toast(resources.getString(R.string.lock_alert_legacy_reset))
-        } else {
-            alert = lock
-        }
         onPauseOrDispose { }
     }
 
@@ -87,24 +90,57 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
         }
     }
 
-    fun preview() {
-        if (!alert.playable) {
-            toast(resources.getString(R.string.lock_alert_preview_disabled))
-            return
+    fun updatePreset(transform: (CoverPreset) -> CoverPreset) {
+        val selected = alert.selectedPreset() ?: return
+        update { current ->
+            current.copy(
+                presets = current.presets.map { preset ->
+                    if (preset.id == selected.id) transform(preset) else preset
+                },
+            )
         }
-        // 试播走服务侧舞台，兜底颜色是「到达提示颜色」；锁屏页默认跟随主题，需要显式带进去。
-        val paletteMissing = alert.color.paletteId?.let { id ->
-            library.palettes.none { it.id == id }
-        } == true
-        val previewColor = if (paletteMissing) alert.color.copy(paletteId = null) else alert.color
-        val preset = alert.copy(color = previewColor).toAlertPreset(fallbackColor = themePrimary)
-        facades.system.previewFloatBallAlertPreset(
-            context,
-            preset,
-            intensityPercent = alert.intensityPercent,
-            speedPercent = alert.speedPercent,
-        )
     }
+
+    fun createPreset() {
+        val name = uniquePresetName(
+            resources.getString(R.string.motion_preset_default_name),
+            alert.presets.map { it.name },
+        )
+        val preset = blankCoverPreset(
+            family = CoverFamily.Radial,
+            name = name,
+            id = newCoverPresetId(),
+        )
+        update { it.copy(presets = it.presets + preset, presetId = preset.id) }
+        showPresetSheet = false
+    }
+
+    fun duplicatePreset(source: CoverPreset) {
+        val copy = source.copy(
+            id = newCoverPresetId(),
+            name = uniquePresetName(
+                resources.getString(R.string.motion_preset_duplicate) + " · " + source.name,
+                alert.presets.map { it.name },
+            ),
+        )
+        update { it.copy(presets = it.presets + copy, presetId = copy.id) }
+        showPresetSheet = false
+    }
+
+    fun deletePreset(target: CoverPreset) {
+        update { it.withoutPreset(target.id) }
+    }
+
+    fun preview() {
+        val preset = alert.selectedPreset()
+        when {
+            !alert.enabled -> toast(resources.getString(R.string.lock_alert_preview_disabled))
+            preset == null -> toast(resources.getString(R.string.lock_alert_preview_none))
+            else -> facades.system.previewFloatBallCover(context, preset)
+        }
+    }
+
+    val selected = alert.selectedPreset()
 
     LunoPage(
         title = stringResource(R.string.lock_alert_title),
@@ -115,6 +151,56 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
                     onClick = ::preview,
                     icon = Icons.Default.PlayArrow,
                     contentDescription = stringResource(R.string.lock_alert_preview),
+                )
+            }
+        },
+        sheets = {
+            if (showPresetSheet) {
+                CoverPresetSheet(
+                    alert = alert,
+                    selected = selected,
+                    onDismiss = { showPresetSheet = false },
+                    onSelect = { id ->
+                        update { it.copy(presetId = id) }
+                        showPresetSheet = false
+                    },
+                    onRandom = { enabled -> update { it.copy(randomize = enabled) } },
+                    onCreate = ::createPreset,
+                    onRename = { renameTarget = it },
+                    onDuplicate = ::duplicatePreset,
+                    onDelete = { deleteTarget = it },
+                )
+            }
+            renameTarget?.let { target ->
+                TextInputDialog(
+                    title = stringResource(R.string.motion_preset_rename),
+                    label = stringResource(R.string.motion_preset_name),
+                    initialValue = target.name,
+                    onDismissRequest = { renameTarget = null },
+                    requireNonBlank = true,
+                    onConfirm = { name ->
+                        renameTarget = null
+                        update { current ->
+                            current.copy(
+                                presets = current.presets.map {
+                                    if (it.id == target.id) it.copy(name = name.trim()) else it
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+            deleteTarget?.let { target ->
+                ConfirmDialog(
+                    title = stringResource(R.string.motion_preset_delete_title),
+                    text = stringResource(R.string.motion_preset_delete_hint, target.name),
+                    destructive = true,
+                    confirmLabel = stringResource(R.string.motion_preset_delete),
+                    onDismissRequest = { deleteTarget = null },
+                    onConfirm = {
+                        deleteTarget = null
+                        deletePreset(target)
+                    },
                 )
             }
         },
@@ -132,74 +218,63 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
                             checked = alert.enabled,
                             onCheckedChange = { checked -> update { it.copy(enabled = checked) } },
                         )
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.lock_alert_intensity),
-                                value = alert.intensityPercent,
-                                range = LockIntensityRange,
-                                display = { "${it.toInt()}%" },
-                                shape = shape,
-                                onCommit = { value -> update { it.copy(intensityPercent = value) } },
-                            )
-                        }
-                        item { shape ->
-                            AlertKnobSlider(
-                                label = stringResource(R.string.lock_alert_speed),
-                                value = alert.speedPercent,
-                                range = LockSpeedRange,
-                                display = { "${it.toInt()}%" },
-                                shape = shape,
-                                onCommit = { value -> update { it.copy(speedPercent = value) } },
-                            )
-                        }
-                    }
-                }
-                item(key = "timing") {
-                    group(
-                        title = stringResource(R.string.float_ball_layer_group_timing),
-                        subtitle = stringResource(R.string.lock_alert_timing_hint),
-                    ) {
-                        item { shape ->
-                            LayerIntSlider(
-                                label = stringResource(R.string.float_ball_layer_base_millis),
-                                value = alert.baseMillis,
-                                range = MomentAlertSettings.BaseMillisMin..MomentAlertSettings.BaseMillisMax,
-                                suffix = " ms",
-                                shape = shape,
-                                onCommit = { value -> update { it.copy(baseMillis = value) } },
-                            )
-                        }
-                        item { shape ->
-                            LayerIntSlider(
-                                label = stringResource(R.string.float_ball_layer_cycles),
-                                value = alert.cycles,
-                                range = MomentAlertSettings.CyclesMin..MomentAlertSettings.CyclesMax,
-                                shape = shape,
-                                onCommit = { value -> update { it.copy(cycles = value) } },
-                            )
-                        }
-                    }
-                }
-                item(key = "cover") {
-                    CoverParamsGroup(
-                        params = alert.cover,
-                        onUpdate = { cover -> update { it.copy(cover = cover) } },
-                    )
-                }
-                item(key = "appearance") {
-                    group(title = stringResource(R.string.lock_alert_appearance_group)) {
-                        item { shape ->
-                            AlertPaletteRow(
-                                title = stringResource(R.string.float_ball_layer_color),
-                                library = library,
-                                selectedId = alert.color.paletteId,
-                                followLabel = stringResource(R.string.lock_alert_color_follow),
-                                shape = shape,
-                                onSelect = { id ->
-                                    update { it.copy(color = it.color.copy(paletteId = id)) }
+                        row(
+                            title = stringResource(R.string.lock_alert_preset),
+                            subtitle = selected?.let {
+                                "${it.name} · ${stringResource(it.family.labelRes())}"
+                            } ?: stringResource(
+                                if (alert.presets.isEmpty()) {
+                                    R.string.lock_alert_preset_empty
+                                } else {
+                                    R.string.lock_alert_preset_none
                                 },
+                            ),
+                            onClick = { showPresetSheet = true },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.lock_alert_random),
+                            subtitle = stringResource(
+                                R.string.lock_alert_random_hint,
+                                alert.playablePresets.size,
+                            ),
+                            checked = alert.randomize,
+                            enabled = alert.presets.isNotEmpty(),
+                            onCheckedChange = { enabled -> update { it.copy(randomize = enabled) } },
+                        )
+                    }
+                }
+                if (selected == null) {
+                    item(key = "empty") {
+                        group(
+                            title = stringResource(R.string.lock_alert_preset_empty),
+                            subtitle = stringResource(R.string.lock_alert_preset_empty_hint),
+                        ) {
+                            row(
+                                title = stringResource(R.string.motion_preset_new),
+                                subtitle = stringResource(R.string.lock_alert_preset_empty_hint),
+                                onClick = ::createPreset,
                             )
                         }
+                    }
+                } else {
+                    item(key = "shape") {
+                        CoverShapeGroup(
+                            preset = selected,
+                            onUpdate = { updated -> updatePreset { updated } },
+                        )
+                    }
+                    item(key = "timing") {
+                        CoverTimingGroup(
+                            preset = selected,
+                            onUpdate = { updated -> updatePreset { updated } },
+                        )
+                    }
+                    item(key = "appearance") {
+                        CoverAppearanceGroup(
+                            preset = selected,
+                            library = library,
+                            onUpdate = { updated -> updatePreset { updated } },
+                        )
                     }
                 }
             }
@@ -207,7 +282,103 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-private val LockIntensityRange =
-    AlertLimits.IntensityMin..AlertLimits.IntensityMax
-private val LockSpeedRange =
-    AlertLimits.SpeedMin..AlertLimits.SpeedMax
+@Composable
+private fun CoverPresetSheet(
+    alert: MomentAlertSettings,
+    selected: CoverPreset?,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+    onRandom: (Boolean) -> Unit,
+    onCreate: () -> Unit,
+    onRename: (CoverPreset) -> Unit,
+    onDuplicate: (CoverPreset) -> Unit,
+    onDelete: (CoverPreset) -> Unit,
+) {
+    LunoSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.lock_alert_preset_group),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
+        ) {
+            group(
+                title = stringResource(R.string.lock_alert_preset_group),
+                subtitle = stringResource(R.string.lock_alert_preset_hint),
+            ) {
+                switchRow(
+                    title = stringResource(R.string.lock_alert_random),
+                    subtitle = stringResource(
+                        R.string.lock_alert_random_hint,
+                        alert.playablePresets.size,
+                    ),
+                    checked = alert.randomize,
+                    enabled = alert.presets.isNotEmpty(),
+                    onCheckedChange = onRandom,
+                )
+                row(
+                    title = stringResource(R.string.motion_preset_new),
+                    onClick = onCreate,
+                )
+            }
+            if (alert.presets.isNotEmpty()) {
+                val rows = segmentedRows {
+                    alert.presets.forEach { preset ->
+                        item { shape ->
+                            PresetChoiceRow(
+                                title = preset.name,
+                                subtitle = stringResource(preset.family.labelRes()),
+                                selected = preset.id == alert.presetId,
+                                shape = shape,
+                                onClick = { onSelect(preset.id) },
+                            )
+                        }
+                    }
+                }
+                SegmentedRows(rows)
+            }
+            if (selected != null) {
+                group(title = selected.name) {
+                    row(
+                        title = stringResource(R.string.motion_preset_rename),
+                        onClick = { onRename(selected) },
+                    )
+                    row(
+                        title = stringResource(R.string.motion_preset_duplicate),
+                        onClick = { onDuplicate(selected) },
+                    )
+                    row(
+                        title = stringResource(R.string.motion_preset_delete),
+                        onClick = { onDelete(selected) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PresetChoiceRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    shape: Shape,
+    onClick: () -> Unit,
+) {
+    LunoSettingsRow(
+        title = title,
+        subtitle = subtitle,
+        shape = shape,
+        trailing = if (selected) {
+            { Icon(Icons.Default.Check, contentDescription = null) }
+        } else {
+            null
+        },
+        onClick = onClick,
+    )
+}
+
+private fun newCoverPresetId(): String = "cover_${UUID.randomUUID()}"

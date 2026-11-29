@@ -94,29 +94,52 @@ class ActionAlertSettingsTest {
     fun `swipe indicator defaults are off and clamped`() {
         val settings = GestureSettings()
         assertFalse(settings.swipeIndicator.enabled)
-        assertTrue(settings.swipeIndicator.followButtonColor)
+        assertTrue(settings.swipeIndicator.presets.isEmpty())
+        assertNull(settings.swipeIndicator.selectedPreset())
+
+        val preset = blankIndicatorPreset(IndicatorFamily.Fluid, "P", "p")
         assertEquals(
             GestureSettingsDefaults.SwipeIndicatorSizePercent,
-            settings.swipeIndicator.effectiveSizePercent,
+            preset.effectiveSizePercent,
         )
-        assertEquals(75, SwipeIndicator(sizePercent = 0).effectiveSizePercent)
-        assertEquals(150, SwipeIndicator(sizePercent = 999).effectiveSizePercent)
-        assertEquals(SwipeIndicatorStyle.Pill, settings.swipeIndicator.style)
-        assertEquals(0, settings.swipeIndicator.effectiveStrokeWidthDp)
-        assertEquals(6, SwipeIndicator(strokeWidthDp = 999).effectiveStrokeWidthDp)
+        assertEquals(75, preset.copy(sizePercent = 0).effectiveSizePercent)
+        assertEquals(150, preset.copy(sizePercent = 999).effectiveSizePercent)
+        assertEquals(0, preset.effectiveStrokeWidthDp)
+        assertEquals(6, preset.copy(strokeWidthDp = 999).effectiveStrokeWidthDp)
         assertEquals(
             GestureSettingsDefaults.SwipeIndicatorMaxDragDp,
-            settings.swipeIndicator.effectiveMaxDragDp,
+            preset.effectiveMaxDragDp,
         )
-        assertEquals(24, SwipeIndicator(maxDragDp = 0).effectiveMaxDragDp)
-        assertEquals(120, SwipeIndicator(maxDragDp = 999).effectiveMaxDragDp)
-        assertEquals(
-            SwipeIndicatorStyle.Wave,
-            JsonSerializer
-                .decodeFromString<GestureSettings>(
-                    """{"swipeIndicator":{"enabled":true,"style":"Wave"}}""",
-                ).swipeIndicator.style,
+        assertEquals(24, preset.copy(maxDragDp = 0).effectiveMaxDragDp)
+        assertEquals(120, preset.copy(maxDragDp = 999).effectiveMaxDragDp)
+        assertEquals(20, preset.copy(opacityPercent = 0).effectiveOpacityPercent)
+        assertEquals(100, preset.copy(opacityPercent = 999).effectiveOpacityPercent)
+
+        val indicator = SwipeIndicator(
+            enabled = true,
+            presetId = "p",
+            presets = listOf(preset),
         )
+        assertTrue(indicator.playable)
+        assertEquals("p", indicator.selectedPreset()?.id)
+    }
+
+    @Test
+    fun `swipe indicator random resolves saved presets and deletion falls back`() {
+        val a = blankIndicatorPreset(IndicatorFamily.Fluid, "A", "a")
+        val b = blankIndicatorPreset(IndicatorFamily.Wave, "B", "b")
+        val random = SwipeIndicator(
+            enabled = true,
+            randomize = true,
+            presets = listOf(a, b),
+        )
+        val picks = (0 until 20).map { seed -> random.resolvePreset(seed)?.id }.toSet()
+        assertEquals(setOf("a", "b"), picks)
+
+        val selected = SwipeIndicator(enabled = true, presetId = "b", presets = listOf(a, b))
+        assertEquals("b", selected.selectedPreset()?.id)
+        assertEquals("a", selected.withoutPreset("b").presetId)
+        assertNull(SwipeIndicator(enabled = true).resolvePreset(seed = 1))
     }
 
     @Test
