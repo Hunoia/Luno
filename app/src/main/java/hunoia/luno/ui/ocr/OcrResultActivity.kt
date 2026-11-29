@@ -58,6 +58,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -748,6 +749,10 @@ private fun OcrResultScreen(
                                     placeholder = {
                                         Text(stringResource(R.string.ocr_result_placeholder))
                                     },
+                                    // 逃生口只放行「自持焦点的整段编辑」，光标仍走全站口径（§4.1）。
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        cursorColor = MaterialTheme.colorScheme.primary,
+                                    ),
                                 )
 
                                 ContentKind.Chips -> if (ocrLoading && source == ResultSource.Ocr) {

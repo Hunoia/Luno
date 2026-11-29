@@ -92,6 +92,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.ChangeHistory
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -220,6 +221,8 @@ import androidx.compose.material.icons.filled.Web
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiTethering
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Window
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.Add
@@ -251,6 +254,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Camera
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.ChangeHistory
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -379,6 +383,8 @@ import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiTethering
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Window
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.Add
@@ -410,6 +416,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Camera
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.ChangeHistory
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -538,6 +545,8 @@ import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Window
 import androidx.compose.material.icons.sharp.AcUnit
 import androidx.compose.material.icons.sharp.Accessibility
 import androidx.compose.material.icons.sharp.Add
@@ -569,6 +578,7 @@ import androidx.compose.material.icons.sharp.Build
 import androidx.compose.material.icons.sharp.Call
 import androidx.compose.material.icons.sharp.Camera
 import androidx.compose.material.icons.sharp.Category
+import androidx.compose.material.icons.sharp.CenterFocusStrong
 import androidx.compose.material.icons.sharp.ChangeHistory
 import androidx.compose.material.icons.sharp.Check
 import androidx.compose.material.icons.sharp.CheckCircle
@@ -697,6 +707,8 @@ import androidx.compose.material.icons.sharp.Web
 import androidx.compose.material.icons.sharp.Widgets
 import androidx.compose.material.icons.sharp.Wifi
 import androidx.compose.material.icons.sharp.WifiTethering
+import androidx.compose.material.icons.sharp.Menu
+import androidx.compose.material.icons.sharp.Window
 import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.config.model.IconPackId
 /**
@@ -743,6 +755,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "build" to Icons.Filled.Build,
         "camera" to Icons.Filled.Camera,
         "category" to Icons.Filled.Category,
+        "center_focus_strong" to Icons.Filled.CenterFocusStrong,
         "change_history" to Icons.Filled.ChangeHistory,
         "cloud_off" to Icons.Filled.CloudOff,
         "code" to Icons.Filled.Code,
@@ -796,6 +809,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "keyboard_arrow_down" to Icons.Filled.KeyboardArrowDown,
         "keyboard_arrow_left" to Icons.AutoMirrored.Filled.KeyboardArrowLeft,
         "keyboard_arrow_right" to Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        "chevron_right" to Icons.AutoMirrored.Filled.KeyboardArrowRight,
         "keyboard_arrow_up" to Icons.Filled.KeyboardArrowUp,
         "swap_horiz" to Icons.Filled.SwapHoriz,
         "check" to Icons.Filled.Check,
@@ -890,6 +904,8 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "vibration" to Icons.Filled.Vibration,
         "view_carousel" to Icons.Filled.ViewCarousel,
         "wallpaper" to Icons.Filled.Wallpaper,
+        "menu" to Icons.Filled.Menu,
+        "window" to Icons.Filled.Window,
     )
     private val outlined: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Outlined.AcUnit,
@@ -919,6 +935,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "build" to Icons.Outlined.Build,
         "camera" to Icons.Outlined.Camera,
         "category" to Icons.Outlined.Category,
+        "center_focus_strong" to Icons.Outlined.CenterFocusStrong,
         "change_history" to Icons.Outlined.ChangeHistory,
         "cloud_off" to Icons.Outlined.CloudOff,
         "code" to Icons.Outlined.Code,
@@ -972,6 +989,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "keyboard_arrow_down" to Icons.Outlined.KeyboardArrowDown,
         "keyboard_arrow_left" to Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
         "keyboard_arrow_right" to Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        "chevron_right" to Icons.AutoMirrored.Outlined.KeyboardArrowRight,
         "keyboard_arrow_up" to Icons.Outlined.KeyboardArrowUp,
         "swap_horiz" to Icons.Outlined.SwapHoriz,
         "check" to Icons.Outlined.Check,
@@ -1066,6 +1084,8 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "vibration" to Icons.Outlined.Vibration,
         "view_carousel" to Icons.Outlined.ViewCarousel,
         "wallpaper" to Icons.Outlined.Wallpaper,
+        "menu" to Icons.Outlined.Menu,
+        "window" to Icons.Outlined.Window,
     )
     private val rounded: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Rounded.AcUnit,
@@ -1095,6 +1115,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "build" to Icons.Rounded.Build,
         "camera" to Icons.Rounded.Camera,
         "category" to Icons.Rounded.Category,
+        "center_focus_strong" to Icons.Rounded.CenterFocusStrong,
         "change_history" to Icons.Rounded.ChangeHistory,
         "cloud_off" to Icons.Rounded.CloudOff,
         "code" to Icons.Rounded.Code,
@@ -1148,6 +1169,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "keyboard_arrow_down" to Icons.Rounded.KeyboardArrowDown,
         "keyboard_arrow_left" to Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
         "keyboard_arrow_right" to Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        "chevron_right" to Icons.AutoMirrored.Rounded.KeyboardArrowRight,
         "keyboard_arrow_up" to Icons.Rounded.KeyboardArrowUp,
         "swap_horiz" to Icons.Rounded.SwapHoriz,
         "check" to Icons.Rounded.Check,
@@ -1242,6 +1264,8 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "vibration" to Icons.Rounded.Vibration,
         "view_carousel" to Icons.Rounded.ViewCarousel,
         "wallpaper" to Icons.Rounded.Wallpaper,
+        "menu" to Icons.Rounded.Menu,
+        "window" to Icons.Rounded.Window,
     )
     private val sharp: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Sharp.AcUnit,
@@ -1271,6 +1295,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "build" to Icons.Sharp.Build,
         "camera" to Icons.Sharp.Camera,
         "category" to Icons.Sharp.Category,
+        "center_focus_strong" to Icons.Sharp.CenterFocusStrong,
         "change_history" to Icons.Sharp.ChangeHistory,
         "cloud_off" to Icons.Sharp.CloudOff,
         "code" to Icons.Sharp.Code,
@@ -1324,6 +1349,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "keyboard_arrow_down" to Icons.Sharp.KeyboardArrowDown,
         "keyboard_arrow_left" to Icons.AutoMirrored.Sharp.KeyboardArrowLeft,
         "keyboard_arrow_right" to Icons.AutoMirrored.Sharp.KeyboardArrowRight,
+        "chevron_right" to Icons.AutoMirrored.Sharp.KeyboardArrowRight,
         "keyboard_arrow_up" to Icons.Sharp.KeyboardArrowUp,
         "swap_horiz" to Icons.Sharp.SwapHoriz,
         "check" to Icons.Sharp.Check,
@@ -1418,6 +1444,8 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "vibration" to Icons.Sharp.Vibration,
         "view_carousel" to Icons.Sharp.ViewCarousel,
         "wallpaper" to Icons.Sharp.Wallpaper,
+        "menu" to Icons.Sharp.Menu,
+        "window" to Icons.Sharp.Window,
     )
 
 }

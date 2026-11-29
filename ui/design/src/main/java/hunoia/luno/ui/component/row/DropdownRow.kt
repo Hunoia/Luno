@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,13 +14,12 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 标题行 + 下拉菜单单选，行尾显示当前选项。
  *
  * 选项较多（≥4）或文案较长时，整行分段选择会把文字挤成省略号，下拉菜单保留完整标签。
- * `subtitle` 传提示文案时，当前选项显示在行尾（trailing + 箭头）；不传时当前选项作副标题。
+ * `subtitle` 传提示文案时，当前选项显示在行尾（trailing + 尖角 >）；不传时当前选项作副标题。
  *
  * 交互（ui-guidelines §4.4.1）：**按下即开**，手指不抬起直接滑到目标行松手选中；
  * 100ms 内滑动则交给列表滚动。菜单视觉与日志设置 / 动作库类型菜单一致，
@@ -58,11 +56,7 @@ fun LunoDropdownRow(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Icon(
-                            imageVector = LunoIcons.ArrowForward.vector,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        LunoNavChevron()
                     }
                 }
             } else {

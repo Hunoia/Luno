@@ -2,6 +2,7 @@ package hunoia.luno.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -43,6 +44,8 @@ fun AppSearchBar(
             unfocusedBorderColor = Color.Transparent,
             focusedContainerColor = cardSurfaceColor(),
             unfocusedContainerColor = cardSurfaceColor(),
+            // 光标与全站同一口径（§4.1 输入指示）：M3 走 cursorColor。
+            cursorColor = MaterialTheme.colorScheme.primary,
         ),
         singleLine = true,
     )

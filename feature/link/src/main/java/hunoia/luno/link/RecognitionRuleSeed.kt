@@ -40,8 +40,11 @@ suspend fun seedRecognitionRulesIfNeeded(
  * 待补的 seed 规则：与旧「添加常用规则」同一判重口径——
  * 文本 / 链接按 pattern（用户已有同匹配串的规则就不再塞），通知变体按名字
  * （它与普通规则同正则不同输出，pattern 判重会把它冤杀）。
+ *
+ * internal：分发规则页「导入常用规则」与首装 seed 共用这一套判重，
+ * 不在页面里再抄一份（门禁 `PresetImportGateTest` 守住候选只来自 seed 单一事实源）。
  */
-private fun missingSeedRules(
+internal fun missingSeedRules(
     existing: List<RecognitionRule>,
     candidates: List<RecognitionRule>,
 ): List<RecognitionRule> {

@@ -415,7 +415,8 @@ private fun AppControlToolbar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .swallowTouches()
+            // swallowTouches 不挂通栏容器：常态胶囊靠右收窄，通栏吃事件会挡住胶囊左侧
+            // 空白 gutter，下层列表在那片区域点不到。消费下沉到胶囊 / 搜索框那层。
             .windowInsetsPadding(bottomInsets)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(start = DockGutter, end = DockGutter, bottom = BottomBarPadding),
@@ -436,8 +437,11 @@ private fun AppControlToolbar(
         ) {
             if (!isSearch) {
                 // 常态 / 选择层：玻璃胶囊容器，随内容自适应、靠右；胶囊宽不随形态变化。
+                // swallowTouches 只拦这颗内容宽的胶囊（防胶囊内误点下层），
+                // 胶囊外空白 gutter 透到列表（与主页停靠栏同一契约）。
                 Column(
                     modifier = Modifier
+                        .swallowTouches()
                         .glassCapsule(hazeState)
                         .graphicsLayer { alpha = 1f - searchAlpha },
                 ) {
@@ -479,10 +483,12 @@ private fun AppControlToolbar(
                 }
             }
             // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
+            // 搜索框通栏（宽底栏）→ 这里拦整条矩形是对的。
             if (isSearch || imeVisible) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .swallowTouches()
                         .graphicsLayer { alpha = searchAlpha },
                     contentAlignment = Alignment.Center,
                 ) {

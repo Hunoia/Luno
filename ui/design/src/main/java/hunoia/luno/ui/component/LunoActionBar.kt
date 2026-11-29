@@ -66,7 +66,6 @@ fun LunoActionBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .swallowTouches()
             .windowInsetsPadding(
                 WindowInsets.navigationBars
                     .only(WindowInsetsSides.Bottom)
@@ -78,7 +77,13 @@ fun LunoActionBar(
     ) {
         // 玻璃作装饰背景层、内容层叠在上面：胶囊内动作的中文名 / 长按气泡可以溢出，
         // 不会被玻璃层的裁切切掉（同冻结管理页的字母条）。
-        Box {
+        //
+        // swallowTouches 只挂在这颗**内容宽**的胶囊上，不挂通栏容器：常态胶囊靠右收窄，
+        // 通栏吃事件会把胶囊左侧的空白 gutter 也挡住，下层列表在那片区域点不到。
+        // 只拦胶囊矩形（与主页停靠栏 `HomeDock` 同一契约），胶囊外空白透到列表。
+        Box(
+            modifier = Modifier.swallowTouches(),
+        ) {
             Box(
                 modifier = Modifier
                     .matchParentSize()

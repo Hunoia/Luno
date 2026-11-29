@@ -20,7 +20,7 @@
 
     <string name="recognition_rules_group">规则</string>
     <string name="recognition_rules_order">按顺序匹配，第一条命中生效</string>
-    <string name="recognition_rules_empty">暂无规则，点右下角添加。可先在上面「常用规则」里一键加几条。</string>
+    <string name="recognition_rules_empty">暂无规则，点右下角添加，或从右上角菜单「导入常用规则」开始。</string>
     <string name="recognition_rule_add">新增规则</string>
     <string name="recognition_rule_edit">编辑规则</string>
     <string name="recognition_rule_drag">拖动调整优先级</string>
@@ -29,6 +29,8 @@
 
 
     <string name="recognition_import">从剪贴板导入</string>
+    <string name="recognition_import_presets">导入常用规则</string>
+    <string name="recognition_import_presets_none">常用规则都已添加</string>
     <string name="recognition_import_empty">剪贴板没有内容</string>
     <string name="recognition_import_failed">无法识别剪贴板里的规则 JSON</string>
     <string name="recognition_import_confirm_title">确认导入</string>

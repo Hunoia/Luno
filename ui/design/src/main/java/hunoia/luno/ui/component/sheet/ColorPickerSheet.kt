@@ -74,6 +74,7 @@ import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.displayNameRes
+import hunoia.luno.ui.theme.lunoCursorBrush
 import hunoia.luno.ui.theme.resolveColor
 import hunoia.luno.ui.theme.shiftTone
 import kotlinx.coroutines.Dispatchers
@@ -295,6 +296,7 @@ fun ColorPickerBottomSheet(
                         textStyle = MaterialTheme.typography.titleMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
                         ),
+                        cursorBrush = lunoCursorBrush(),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Characters,
                             keyboardType = KeyboardType.Ascii,

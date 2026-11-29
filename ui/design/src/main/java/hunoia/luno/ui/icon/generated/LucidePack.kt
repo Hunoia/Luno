@@ -708,6 +708,12 @@ class LucidePack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "chevron_right" to PathSpec(
+                listOf(
+                    "m9 18 6-6-6-6",
+                ),
+                mirror = true,
+            ),
             "compare_arrows" to PathSpec(
                 listOf(
                     "M8 3 4 7l4 4",

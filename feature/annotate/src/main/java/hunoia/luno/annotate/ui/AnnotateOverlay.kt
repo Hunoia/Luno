@@ -49,6 +49,7 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.theme.CompactControlIconSize
+import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.raisedSurfaceColor
@@ -206,8 +207,9 @@ class AnnotateOverlay(
     private fun hideIme() {
         val token = windows.canvasWindowToken ?: return
         val imm = service.getSystemService(InputMethodManager::class.java) ?: return
-        // 先 hide、不清焦点：先 `clearFocus()` 会先断 InputConnection，平台会瞬断键盘
-        // （没有下滑动画）。窗口拆除 / 改为不可聚焦时焦点自然失效。
+        // 先 hide、不在这里清焦点：先 `clearFocus()` 会先断 InputConnection，平台会瞬断键盘
+        // （没有下滑动画）。焦点由画布内容里的 `ClearFocusOnImeHidden()` 在 IME 已翻转为隐藏后
+        // 兜底清掉（§4.1 输入指示）；窗口拆除 / 改为不可聚焦时焦点也会自然失效。
         runCatching { imm.hideSoftInputFromWindow(token, 0) }
     }
 
@@ -218,6 +220,10 @@ class AnnotateOverlay(
             val currentBase = base
             if (doc != null) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    // 键盘收起就清焦点（§4.1 输入指示）：文字编辑框不再保持高亮。
+                    // 只在 IME 已翻转为隐藏后触发，与 hideIme()「先 hide、不主动 clearFocus」
+                    // 的时序契约不冲突。
+                    ClearFocusOnImeHidden()
                     AnnotateCanvas(
                         document = doc,
                         base = currentBase,

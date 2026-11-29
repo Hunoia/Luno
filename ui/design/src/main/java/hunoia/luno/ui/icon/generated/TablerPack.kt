@@ -705,6 +705,12 @@ class TablerPack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "chevron_right" to PathSpec(
+                listOf(
+                    "M9 6l6 6l-6 6",
+                ),
+                mirror = true,
+            ),
             "compare_arrows" to PathSpec(
                 listOf(
                     "M21 17l-18 0",

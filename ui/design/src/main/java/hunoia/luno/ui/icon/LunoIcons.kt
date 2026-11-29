@@ -116,11 +116,14 @@ object LunoIcons {
 
     // ---- 导航 / 方向 ----
     // 同义变体已合并：KeyboardArrowLeft/Right → ArrowBack/Forward，KeyboardArrowDown/Up → ExpandMore/Less。
+    // 例外：chevron_right 是「行尾进入下级」的指示符（尖角 >，走 LunoNavChevron），
+    // 与 arrow_forward 的「朝前 / 前进」方向语义分开，不要互相替代。
     val ArrowBack = LunoIcon("arrow_back", autoMirrored = true)
     val ArrowDownward = LunoIcon("arrow_downward")
     val ArrowForward = LunoIcon("arrow_forward", autoMirrored = true)
     val ArrowOutward = LunoIcon("arrow_outward")
     val ArrowUpward = LunoIcon("arrow_upward")
+    val ChevronRight = LunoIcon("chevron_right", autoMirrored = true)
     val CompareArrows = LunoIcon("compare_arrows")
     val ExpandLess = LunoIcon("expand_less")
     val ExpandMore = LunoIcon("expand_more")
@@ -240,7 +243,7 @@ object LunoIcons {
                 Person, QrCode, Rectangle, Repeat, ScreenLockPortrait, ScreenRotation, Screenshot, Settings, Shield,
                 Shuffle, Speed, Star, StarBorder, Straighten, Swipe, Terminal, TextFields, Timer, Today, TouchApp,
                 Tune, VerifiedUser, Widgets, Window,
-                ArrowBack, ArrowDownward, ArrowForward, ArrowOutward, ArrowUpward, CompareArrows, ExpandLess,
+                ArrowBack, ArrowDownward, ArrowForward, ArrowOutward, ArrowUpward, ChevronRight, CompareArrows, ExpandLess,
                 ExpandMore, Home, SwapHoriz,
                 Check, CheckCircle, Checklist, Close, ClearAll, ContentCopy, ContentPaste, Delete, DoNotDisturbOn, Edit,
                 FavoriteBorder, FileDownload, FileOpen, Filter9Plus, FitScreen, FlipToFront, FormatColorFill,

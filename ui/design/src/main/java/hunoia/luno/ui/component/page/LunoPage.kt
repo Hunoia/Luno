@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -16,8 +15,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,13 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.FloatingTopBar
 import hunoia.luno.ui.component.TopBar
 import hunoia.luno.ui.component.feedback.PageLoadingState
+import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.rememberLunoTopBarScrollBehavior
 import hunoia.luno.ui.theme.pageSurfaceColor
@@ -70,7 +67,7 @@ fun LunoPage(
 ) {
     val scrollBehavior = rememberLunoTopBarScrollBehavior()
     val hazeState = rememberAppHazeState()
-    ClearFocusWhenImeHidden()
+    ClearFocusOnImeHidden()
     // 顶栏高度（含它自己的状态栏让位）：先按「展开高 + 顶栏自己那套 windowInsets 顶 inset」兜底，
     // 只在未收拢时回写实测值。**不跟收拢**——跟手收拢的高逐帧变，写进 env 会让整页内容每帧重组。
     val density = LocalDensity.current
@@ -224,21 +221,5 @@ class LunoPageScope internal constructor() {
         content: @Composable BoxScope.(LunoPageEnv) -> Unit,
     ) {
         LunoPageRaw(modifier = modifier, content = content)
-    }
-}
-
-/** 键盘收起后自动取消焦点：输入框不再保持高亮 / 光标，返回键恢复正常导航。 */
-@Composable
-private fun ClearFocusWhenImeHidden() {
-    val focusManager = LocalFocusManager.current
-    val density = LocalDensity.current
-    val imeInsets = WindowInsets.ime
-    // 派生状态：IME inset 在键盘动画期间逐帧变化，直接读会让整个屏幕逐帧重组，
-    // 只在「可见/不可见」翻转时触发。
-    val imeVisible by remember(density, imeInsets) {
-        derivedStateOf { imeInsets.getBottom(density) > 0 }
-    }
-    LaunchedEffect(imeVisible) {
-        if (!imeVisible) focusManager.clearFocus()
     }
 }

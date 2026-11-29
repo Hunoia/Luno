@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,13 +59,13 @@ import hunoia.luno.ui.component.pressScale
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListRowMinHeight
+import hunoia.luno.ui.theme.lunoCursorBrush
 import hunoia.luno.ui.theme.MotionSelection
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.subtleSurfaceColor
 import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 列表行的唯一实现，三种预设共用：内边距由页面 gutter 或 [LunoGroup] 提供，
@@ -258,13 +257,7 @@ internal fun LunoRowBase(
 
 private val MarqueeVelocity = 50.dp // 跑马灯速度参数（dp/s），非间距令牌
 
-private val chevron: @Composable () -> Unit = {
-    Icon(
-        modifier = Modifier.size(RowIconSize),
-        imageVector = LunoIcons.ArrowForward.vector,
-        contentDescription = null,
-    )
-}
+private val chevron: @Composable () -> Unit = { LunoNavChevron() }
 
 /** 导航 / 设置行：有 onClick 且无 trailing 时自动带右箭头。 */
 @Composable
@@ -462,7 +455,7 @@ fun LunoInputRow(
                             textAlign = TextAlign.End,
                             color = if (isError) colorScheme.error else colorScheme.onSurface,
                         ),
-                        cursorBrush = SolidColor(colorScheme.primary),
+                        cursorBrush = lunoCursorBrush(),
                         lineLimits = if (singleLine) {
                             TextFieldLineLimits.SingleLine
                         } else {
@@ -535,7 +528,7 @@ fun LunoCardInput(
                     textStyle = MaterialTheme.typography.titleMedium.copy(
                         color = if (isError) colorScheme.error else colorScheme.onSurface,
                     ),
-                    cursorBrush = SolidColor(colorScheme.primary),
+                    cursorBrush = lunoCursorBrush(),
                     lineLimits = if (singleLine) {
                         TextFieldLineLimits.SingleLine
                     } else {

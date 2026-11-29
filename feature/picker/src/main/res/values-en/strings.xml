@@ -6,7 +6,7 @@
     <string name="action_panel_item_long_press">Long-press action</string>
     <string name="action_select_slide">Swipe</string>
     <string name="action_sub_gesture">Sub-gesture</string>
-    <string name="all_categories">All</string>
+    <string name="all_categories">Actions</string>
     <string name="create_shortcut_failed">Failed to create shortcut: the app did not return a launchable Intent.</string>
     <string name="disable_mini_window">Mini-window launch cancelled</string>
     <string name="enable_mini_window">Marked for mini-window launch</string>

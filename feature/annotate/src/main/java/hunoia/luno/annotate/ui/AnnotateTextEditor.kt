@@ -25,7 +25,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
@@ -45,6 +44,7 @@ import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.ui.component.PressIconButton
 import kotlin.math.roundToInt
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.lunoCursorBrush
 
 /**
  * 画布内联文字编辑器（审计 P1b 从 AnnotateCanvas 拆出）。
@@ -205,8 +205,9 @@ internal fun AnnotateInlineTextEditor(
                     (textStyle.textSize * fit.scale).toSp()
                 },
             ),
-            // 光标跟随文字颜色；浅色底图上不再是一根看不见的白线。
-            cursorBrush = SolidColor(Color(textStyle.colorArgb)),
+            // 光标与全站同一口径（§4.1 输入指示，门禁 `InputIndicatorGateTest`）：
+            // 不再跟文字色——落在图片上的可见性由主题主色保证，注释例外已取消。
+            cursorBrush = lunoCursorBrush(),
             // 多行（D3）：回车换行。结束编辑走旁边的 ✓ 按钮——
             // IME 的 Done 键在多行下会把换行吞掉，不能当完成入口。
             lineLimits = TextFieldLineLimits.MultiLine(),

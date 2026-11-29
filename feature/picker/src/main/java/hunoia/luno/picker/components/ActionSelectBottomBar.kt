@@ -130,10 +130,9 @@ internal fun ActionSelectBottomBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // 悬浮层必须自己吃触摸：gutter、底部留白、inset 这些「看着是底栏、其实没有
-            // pointerInput」的区域原先会穿透到下面的列表行，表现为点搜索框边缘/图标旁边
-            // 偶尔直接选中了后面那一项。消费放在最外层，覆盖整块矩形。
-            .swallowTouches()
+            // 注意：swallowTouches 不挂在这层通栏容器上——常态玻璃胶囊按内容宽居中，
+            // 通栏吃事件会把胶囊左右两侧的空白 gutter 也挡住，下层列表在那片区域点不到。
+            // 消费下沉到「只包实际胶囊 / 搜索框」的那层（见下方常态层与搜索层）。
             .windowInsetsPadding(bottomInsets)
             // 横屏刘海 / 挖孔：横向安全区也要让开（与主页停靠栏同一契约）。
             .windowInsetsPadding(
@@ -185,9 +184,12 @@ internal fun ActionSelectBottomBar(
             ) {
                 if (!searchExpanded) {
                     // 常态层：玻璃胶囊（搜索态不组合，避免搜索框下露出常态层）。
+                    // swallowTouches 只拦这颗内容宽的胶囊矩形：胶囊内防误点下层，
+                    // 胶囊外的空白 gutter 透到列表（与主页停靠栏同一契约）。
                     Column(
                         modifier = Modifier
                             .width(capsuleWidth)
+                            .swallowTouches()
                             .glassCapsule(hazeState)
                             .graphicsLayer { alpha = 1f - searchAlpha },
                     ) {
@@ -231,10 +233,12 @@ internal fun ActionSelectBottomBar(
                     }
                 }
                 // 搜索层：叠在上层，alpha 立即淡出/淡入；节点保留到键盘滑完再移除。
+                // 搜索框通栏（宽底栏）→ 这里拦整条矩形是对的。
                 if (searchExpanded || imeVisible) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .swallowTouches()
                             .graphicsLayer { alpha = searchAlpha },
                         contentAlignment = Alignment.Center,
                     ) {

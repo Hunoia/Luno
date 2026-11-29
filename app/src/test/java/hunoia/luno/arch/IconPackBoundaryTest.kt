@@ -110,6 +110,35 @@ class IconPackBoundaryTest {
     }
 
     @Test
+    fun `material baseline covers every declared icon`() {
+        // Material 是所有包的回退基线（IconPacks.resolve 缺图回退它，再缺就 error 崩）。
+        // 注释承诺「覆盖 LunoIcons.all 全集」，这里把承诺变成门禁：四张形态 map 各自都要
+        // 收录全部语义 id，漏一条就是设备上「Material 图标包缺 X」的崩溃（曾漏 center_focus_strong）。
+        val declared = Regex("""LunoIcon\("([a-z0-9_]+)"""")
+            .findAll(Files.readString(repo.resolve("ui/design/src/main/java/hunoia/luno/ui/icon/LunoIcons.kt")))
+            .map { it.groupValues[1] }
+            .toSet()
+        assertTrue("LunoIcons.kt 里没有语义图标", declared.isNotEmpty())
+
+        val materialSrc = Files.readString(repo.resolve("ui/design/src/main/java/hunoia/luno/ui/icon/MaterialIconPack.kt"))
+        val missing = listOf("filled", "outlined", "rounded", "sharp").flatMap { style ->
+            val block = materialSrc
+                .substringAfter("private val $style: Map<String, ImageVector> = hashMapOf(")
+                .substringBefore("\n    )")
+            val covered = Regex("""^\s*"([a-z0-9_]+)" to Icons\.""", RegexOption.MULTILINE)
+                .findAll(block)
+                .map { it.groupValues[1] }
+                .toSet()
+            (declared - covered).map { id -> "$style map 缺 $id（回退基线必须覆盖全集）" }
+        }
+        assertTrue(
+            "Material 基线未覆盖全部语义图标（IconPack.kt resolve 缺图会崩）：\n" +
+                missing.joinToString("\n"),
+            missing.isEmpty(),
+        )
+    }
+
+    @Test
     fun `palette keys point to declared icons`() {
         val palette = Files.readString(repo.resolve("feature/actions/src/main/java/hunoia/luno/actions/icon/IconPalette.kt"))
         val lunoIcons = Files.readString(repo.resolve("ui/design/src/main/java/hunoia/luno/ui/icon/LunoIcons.kt"))

@@ -51,6 +51,8 @@
     <string name="search_engine_icon_text">Icon text</string>
     <string name="search_engine_icon_text_hint">Leave blank to use the first character</string>
     <string name="search_engine_import">Import from clipboard</string>
+    <string name="search_engine_import_presets">Import common engines</string>
+    <string name="search_engine_import_presets_none">All common engines already added</string>
     <string name="search_engine_import_done">Engines imported</string>
     <string name="search_engine_import_empty">Clipboard is empty</string>
     <string name="search_engine_import_failed">Could not parse the engine JSON from clipboard</string>

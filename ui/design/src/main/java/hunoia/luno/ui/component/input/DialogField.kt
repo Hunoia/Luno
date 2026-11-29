@@ -51,6 +51,8 @@ fun LunoDialogField(
         minLines = minLines,
         isError = isError,
         shape = LargeShape,
+        // M3 填充式的光标 / 选区色走 M3 默认（primary）+ AppTheme 下发的选区色，
+        // 这里不重复声明；`tonalColors` 本身不暴露 cursorColor（§4.1 输入指示）。
         colors = TextFieldDefaults.tonalColors(),
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,

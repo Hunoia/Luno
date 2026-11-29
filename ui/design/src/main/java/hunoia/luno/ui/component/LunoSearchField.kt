@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
@@ -42,6 +41,7 @@ import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.theme.lunoCursorBrush
 import hunoia.luno.ui.icon.LunoIcons
 
 /**
@@ -110,7 +110,7 @@ fun LunoSearchField(
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            cursorBrush = lunoCursorBrush(),
             keyboardOptions = keyboardOptions,
             onKeyboardAction = onKeyboardAction,
             inputTransformation = inputTransformation,

@@ -51,6 +51,8 @@
     <string name="search_engine_icon_text">图标文字</string>
     <string name="search_engine_icon_text_hint">留空取首字</string>
     <string name="search_engine_import">从剪贴板导入</string>
+    <string name="search_engine_import_presets">导入常用引擎</string>
+    <string name="search_engine_import_presets_none">常用引擎都已添加</string>
     <string name="search_engine_import_done">引擎已导入</string>
     <string name="search_engine_import_empty">剪贴板没有内容</string>
     <string name="search_engine_import_failed">无法识别剪贴板里的引擎 JSON</string>

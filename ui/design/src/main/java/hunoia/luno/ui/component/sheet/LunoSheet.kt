@@ -1,9 +1,6 @@
 package hunoia.luno.ui.component.sheet
 
 import android.view.WindowManager
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -20,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
@@ -29,6 +27,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +59,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import hunoia.luno.ui.component.TopBarActionGroup
+import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -72,8 +72,8 @@ import hunoia.luno.ui.theme.SheetTopMargin
 import hunoia.luno.ui.theme.SheetWheelTurnGapMillis
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.cardSurfaceColor
+import hunoia.luno.ui.theme.lunoSelectionColors
 import hunoia.luno.ui.theme.raisedSurfaceColor
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.roundToInt
 
 private val SheetDialogProperties = DialogProperties(
@@ -106,7 +106,9 @@ private val SheetDialogProperties = DialogProperties(
  * - 停靠点只按 `navigationBars` 算（`place()` 也不含 IME）；
  * - 键盘**抬升**只写在 `graphicsLayer.translationY` 里（读快照状态只让图层失效，不重测、
  *   不重排），把卡片抬到键盘上沿——否则输入框周边的内容会落在键盘下面，直接点不到；
- * - 键盘**是否在场**再通过「浮起解除」的 0/1 目标参与绘制（`Animatable` 弹簧，不直通 inset）。
+ * - 抬升量是 `SheetModel.keyboardLift`：快速弹簧**追随实时 inset**（不直通、也不用 `imeVisible`
+ *   布尔门控），键盘一起降 sheet 就跟着降、瞬移收起被弹簧抹平；scale 随 reshape 两侧连续
+ *   （弹起展开、收起缩窄），动画期间藏选区手柄防抖（光标保留），选区手柄不被拖。
  *
  * 为什么套一层 `Dialog`：焦点陷阱 / TalkBack / 返回键 / IME inset 由窗口提供，卡片几何
  * 自己画；同窗口宿主会丢焦点陷阱（见 `LunoMenuHost` 的取舍）。Dialog 里再挂
@@ -146,9 +148,6 @@ fun LunoSheet(
     val model = remember { SheetModel(scope, initialDetent) }
     val latestDismiss by rememberUpdatedState(onDismissRequest)
 
-    // 键盘：只做「浮起解除」的 0/1 目标，弹簧插值，**不进布局**（见上方注释）。
-    val unfloat = remember { Animatable(0f) }
-
     // 进场：先落一帧 presentation = 0，再起播（§5.1 第 6 条）。
     LaunchedEffect(model) {
         withFrameNanos { }
@@ -184,6 +183,12 @@ fun LunoSheet(
         },
         properties = SheetDialogProperties,
     ) {
+        // 键盘收起就清焦点：sheet 里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
+        // **必须放在 Dialog 域内**——Dialog 是独立窗口，有自己的焦点管理器；放外面拿到的是
+        // 宿主 Activity 的 FocusManager，clearFocus() 清不到 Dialog 窗口里的输入框（颜色
+        // 选择器 hex 输入框踩过：键盘收了、光标还亮着）。只在 IME 已翻转为隐藏后触发，
+        // 与「hide 前不主动 clearFocus」的时序契约不冲突。
+        ClearFocusOnImeHidden()
         // 平台 dim 不跟退场动画（关窗那一帧会硬切），遮罩统一自己画。
         val view = LocalView.current
         val dialogWindow = (view.parent as? DialogWindowProvider)?.window
@@ -203,34 +208,30 @@ fun LunoSheet(
                 model.updateKeyboard(px.toFloat())
             }
         }
-        LaunchedEffect(imeInset, density) {
-            // 只认「键盘可见」这个布尔：MIUI 收起时 inset 会回跳，直接跟就会抖。
-            snapshotFlow { imeInset.getBottom(density) > 0 }
-                .distinctUntilChanged()
-                .collect { visible ->
-                    unfloat.animateTo(
-                        targetValue = if (visible) 1f else 0f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = 1000f / 3f,
-                        ),
-                    )
-                }
-        }
         LunoMenuHost {
-            SheetScrim(presentation = { model.presentation }, onClose = { model.close() })
-            SheetSurface(
-                modifier = modifier,
-                model = model,
-                showDragHandle = showDragHandle,
-                horizontalPadding = horizontalPadding,
-                // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
-                paneTitle = paneTitle ?: title,
-                unfloat = { unfloat.value },
-                title = title,
-                actions = actions,
-                content = content,
-            )
+            // reshape 动画期间（弹起 / 收起，卡片逐帧缩放）隐藏**选区手柄 + 选区底**：手柄按
+            // 窗口坐标单独定位、每帧随图层变换重算 → 抖 / 闪。藏掉、落定恢复。**光标不藏**：
+            // 它画在输入框自己的 canvas 里，随图层平滑缩放，不会抖；保留可见，打字反馈不丢。
+            // 焦点不动、键盘不收（区别于 ClearFocusOnImeHidden），不会误关 sheet。
+            // 构造仍在 InputIndicator.kt（门禁白名单），这里只 provides 覆盖、不就地写颜色。
+            CompositionLocalProvider(
+                LocalTextSelectionColors provides lunoSelectionColors(
+                    hidden = model.keyboardHandlesHidden,
+                ),
+            ) {
+                SheetScrim(presentation = { model.presentation }, onClose = { model.close() })
+                SheetSurface(
+                    modifier = modifier,
+                    model = model,
+                    showDragHandle = showDragHandle,
+                    horizontalPadding = horizontalPadding,
+                    // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
+                    paneTitle = paneTitle ?: title,
+                    title = title,
+                    actions = actions,
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -265,7 +266,6 @@ private fun BoxScope.SheetSurface(
     showDragHandle: Boolean,
     horizontalPadding: Dp,
     paneTitle: String?,
-    unfloat: () -> Float,
     title: String,
     actions: (@Composable RowScope.() -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
@@ -311,7 +311,25 @@ private fun BoxScope.SheetSurface(
                         .graphicsLayer {
                             // 入场从通栏缩到浮卡（iOS `_risen` 门）；退场不缩。
                             if (model.presentation >= 1f) risen.value = true
-                            val base = model.float * (1f - unfloat().coerceIn(0f, 1f))
+                            // 键盘抬升量：直接用 [SheetModel.keyboardLift]——快速弹簧追随**实时**
+                            // inset，键盘一开始动 sheet 就跟着动（不像旧 imeVisible 布尔门控要等
+                            // inset 归 0 才起步、晚 ~300ms）；瞬移收起又被弹簧抹成短滑落、不砸。
+                            // 先算 lift，下面 reshape（缩窄比例）要读它。
+                            val lift = (model.keyboardLift - navInsetPx)
+                                .coerceAtLeast(0f)
+                                .coerceAtMost((model.available - model.height).coerceAtLeast(0f))
+                            // 键盘 reshape：0=浮卡宽，1=通栏全宽，= lift/峰值，两侧都**连续**变：
+                            // - 收起：base 冻在峰值、lift 从峰值落回 0 → reshape 从 1 连续降到 0，
+                            //   和卡片下降同一个弹簧驱动 → 「两侧缩窄」与下降同步跑（瞬切会让缩窄
+                            //   拖到落定那一帧才 pop、和下降脱节）。
+                            // - 弹起：base 随会话新高涨、lift 追着涨 → reshape 从 0 连续升到 1，卡片
+                            //   两侧随键盘上滑同步展开。
+                            //
+                            // scale 逐帧变会拖得焦点输入框的选区手柄逐帧重定位 = 抖；靠动画期间
+                            // **隐藏手柄**（见 LunoMenuHost 的 CompositionLocalProvider）解决。
+                            // 光标不藏——它画在输入框自己的 canvas 里，随图层平滑缩放，不会抖。
+                            val reshape = model.keyboardReshape
+                            val base = model.float * (1f - reshape)
                             val float = if (risen.value) {
                                 base
                             } else {
@@ -323,15 +341,22 @@ private fun BoxScope.SheetSurface(
                             transformOrigin = TransformOrigin(0.5f, 1f)
                             // 键盘抬起时抬到键盘上沿：**只改绘制位置**（读快照状态只让图层失效，
                             // 不重测），上限是「卡片顶不钻进状态栏」。退场时不抬，否则最底那截
-                            // 会留在屏幕上。
-                            val lift = (model.keyboardLift - navInsetPx).coerceAtLeast(0f)
-                                .coerceAtMost((model.available - model.height).coerceAtLeast(0f))
+                            // 会留在屏幕上。reshape 已连续，lift 是唯一的另一条运动通道。
                             val progress = model.presentation.coerceIn(0f, 1f)
                             // 只走卡片高 + 底部 inset：medium 关闭不该滑一整屏。
                             translationY = (1f - progress) * (model.height + navInsetPx) -
                                 lift * progress
                             clip = true
-                            shape = UiAppearance.sheetShape(bottomProgress = float)
+                            // 底部圆角随 float 变；reshape 动画期间按 [ShapeProgressSteps] 步进
+                            // 量化——Squircle 的 outline 是 Path，每帧重建再做 path clip 是逐帧
+                            // CPU 开销（debug 包尤其明显）。量化后相邻帧常落同一档、跳过重建；
+                            // 落定用精确值，静止态形状不受影响。
+                            val shapeProgress = if (reshape > 0f && reshape < 1f) {
+                                (float * ShapeProgressSteps).roundToInt() / ShapeProgressSteps
+                            } else {
+                                float
+                            }
+                            shape = UiAppearance.sheetShape(bottomProgress = shapeProgress)
                         }
                         .background(raisedSurfaceColor())
                         .nestedScroll(nestedScroll)
@@ -395,21 +420,6 @@ private fun BoxScope.SheetSurface(
                         onHandleClick = if (model.single) null else model::toggleDetent,
                         horizontalPadding = horizontalPadding,
                     )
-                    if (model.settling) {
-                        // 停靠弹簧未落定：吞掉点击，避免「还在动就点中一行」（Q4）。
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            awaitPointerEvent(PointerEventPass.Main)
-                                                .changes.forEach { it.consume() }
-                                        }
-                                    }
-                                },
-                        )
-                    }
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -502,3 +512,10 @@ private class WheelLatch {
         last = System.currentTimeMillis()
     }
 }
+
+/**
+ * reshape 动画期间底部圆角进度的量化档数：Squircle 的 outline 是 Path，每帧重建再做
+ * path clip 是逐帧 CPU 开销；量化后相邻帧常落同一档、跳过重建。8 档在 ~250ms 的动画里
+ * 每档约 30ms（底部圆角每档约 3-4dp），动效中不可辨。
+ */
+private const val ShapeProgressSteps = 8f

@@ -183,19 +183,19 @@ internal fun ActionPage(
         )
     }
     val context = LocalContext.current
-    val allCategoriesLabel = stringResource(R.string.all_categories)
+    val actionsLabel = stringResource(R.string.all_categories)
     val libraryAndRuleLabel = stringResource(R.string.action_library_and_rules)
     val appsAndShortcutsLabel = stringResource(R.string.apps_and_shortcuts)
     val widgetChipLabel = stringResource(R.string.grid_panel_add_widget)
     val typeChips = remember(
         showWidgetChip,
-        allCategoriesLabel,
+        actionsLabel,
         libraryAndRuleLabel,
         appsAndShortcutsLabel,
         widgetChipLabel,
     ) {
         buildList {
-            add(ActionTypeChip(null, allCategoriesLabel, LunoIcons.AllInclusive))
+            add(ActionTypeChip(null, actionsLabel, LunoIcons.AllInclusive))
             add(ActionTypeChip(TYPE_LIBRARY_AND_RULE, libraryAndRuleLabel, LunoIcons.LibraryBooks))
             add(ActionTypeChip(TYPE_APP, appsAndShortcutsLabel, LunoIcons.Apps))
             if (showWidgetChip) {
@@ -456,8 +456,11 @@ internal fun ActionPage(
                     InternalWidgetDefs.forEach { def -> warmSearchIndex(internalWidgetLabels[def.id].orEmpty()) }
                 }
             }
+            // 缺「应用列表」权限时应用 / 快捷方式清单恒为空：只在**本应列出它们**的屏给授权去向
+            // —— 应用与快捷方式 tab，以及搜索态（搜索会跨源带出应用 / 快捷方式行）。
+            // 第一个 tab（动作）非搜索态只列动作、没有应用区，不出这张卡。
             val appsPermissionRequired = !permissionState.isGranted &&
-                (type == null || type == TYPE_APP || query.isNotBlank())
+                (type == TYPE_APP || query.isNotBlank())
             // 应用区的起始 item 下标：滑杆跳转只认这套「前面有几颗 item」的同一份计数，
             // 不在 LazyColumn 里另存映射。每个分类 = 标题 + 一张组卡；每个字母节 = 标题 + 一张组卡。
             val appsStartIndex =
@@ -514,10 +517,9 @@ internal fun ActionPage(
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
                             // 缺「应用列表」权限时，应用 / 快捷方式清单恒为空且无异常可捕获：
-                            // 只要这一屏本应列出它们（全部 / 应用 chip / 搜索），就必须给出授权去向，
-                            // 否则看起来就是「没有应用」。动作库不受影响，仍正常展示。
-                            val appsPermissionRequired = !permissionState.isGranted &&
-                                (type == null || type == TYPE_APP || query.isNotBlank())
+                            // 只要这一屏本应列出它们（应用 chip / 搜索），就必须给出授权去向，
+                            // 否则看起来就是「没有应用」。动作 tab / 动作库不受影响，仍正常展示。
+                            // appsPermissionRequired 在上方统一算好（含应用 tab 与搜索态）。
                             val hasAnyContent = appsPermissionRequired ||
                                 grouped.isNotEmpty() || appSections.isNotEmpty() || filteredLibraryEntries.isNotEmpty() ||
                                 filteredWidgets.isNotEmpty() || filteredInternalWidgets.isNotEmpty()

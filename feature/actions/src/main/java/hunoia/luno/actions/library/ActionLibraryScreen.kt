@@ -29,6 +29,7 @@ import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoNavChevron
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
@@ -141,11 +142,7 @@ private fun ActionLibraryItem(
                     text = stringResource(R.string.action_library_reference_count, referenceCount),
                     style = MaterialTheme.typography.labelSmall,
                 )
-                Icon(
-                    modifier = Modifier.size(RowIconSize).padding(start = TileInnerPadding),
-                    imageVector = LunoIcons.ArrowForward.vector,
-                    contentDescription = null,
-                )
+                LunoNavChevron(modifier = Modifier.padding(start = TileInnerPadding))
             }
         },
     )

@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.ExtraLargeShape
@@ -82,6 +83,10 @@ fun AnchoredDialog(
     val state = rememberAnchoredDialogState()
 
     Dialog(onDismissRequest = state::dismiss, properties = properties) {
+        // 键盘收起就清焦点：弹窗里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
+        // 放在 Dialog 域内 → 用的是弹窗自己的焦点管理器；只在 IME 已翻转为隐藏后触发，
+        // 与「hide 前不主动 clearFocus」的时序契约不冲突。
+        ClearFocusOnImeHidden()
         // Dialog 是独立窗口且半透明：ADJUST_NOTHING 让窗口不自己缩放/平移，
         // 键盘占位统一交给 imePadding()（否则两套让位叠加，内容被顶两截）。
         val view = LocalView.current
@@ -151,6 +156,9 @@ fun AnchoredDialogContent(
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val state = rememberAnchoredDialogState()
+    // 键盘收起就清焦点（§4.1 输入指示）：与宿主 Activity 同窗口，清的是宿主焦点，
+    // 只在 IME 已翻转为隐藏后触发。
+    ClearFocusOnImeHidden()
     AnchoredDialogSurface(
         state = state,
         onDismiss = onDismiss,

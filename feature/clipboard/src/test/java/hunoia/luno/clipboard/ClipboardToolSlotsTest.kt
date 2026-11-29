@@ -1,16 +1,15 @@
 package hunoia.luno.clipboard
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import hunoia.luno.ui.component.overlay.EdgeBarDragState
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
+import hunoia.luno.ui.icon.LunoIcons
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClipboardToolSlotsTest {
 
-    private fun slot(id: String) = EdgeBarSlot(Icons.Default.Add, id, id)
+    private fun slot(id: String) = EdgeBarSlot(LunoIcons.Add, id, id)
 
     @Test
     fun `five or fewer stays flat`() {

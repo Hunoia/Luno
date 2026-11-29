@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -61,25 +64,79 @@ internal class SheetModel(
     private var stretchExtent by mutableFloatStateOf(0f)
 
     /**
-     * 键盘高度（px）：只参与拖拽的「滑出距离」，**不进布局**。
+     * 键盘高度（px）——只参与**绘制层**的抬升，**不进布局**。
      *
-     * 普通字段而不是快照状态：它在 [dragBy] / [dragEnd] 里读，一旦是快照状态就会把
-     * 每一帧的 IME 动画变成重排（见 [updateKeyboard] 的注释）。
+     * 为什么是普通字段而不是快照状态：它在 [dragBy] / [dragEnd] 里读，一旦是快照状态就会把
+     * 每一帧的 IME 动画变成重排。抬升量按「键盘底 − 导航栏」算，上限由调用方夹在「卡片顶
+     * 不钻进状态栏」。绘制层读它 + 乘 `unfloat` 见 `LunoSheet` 的 `graphicsLayer`。
      */
     var keyboardPx: Float = 0f
         private set
 
     /**
-     * 键盘高度（px）的**绘制层**副本：`LunoSheet` 只把它读进 `graphicsLayer.translationY`，
-     * 用来把卡片抬到键盘上沿。
+     * 键盘抬升量（px）：**快速弹簧追随实时 [keyboardPx]**，`LunoSheet` 的
+     * `graphicsLayer.translationY` 读它把卡片抬到键盘上沿。
      *
-     * 为什么另开一个快照状态：读在 `graphicsLayer` 里只会让图层的绘制失效，不会重测 / 重排；
-     * 一旦让 [keyboardPx] 进 `Layout` 的 `maxHeight` / `place()`，MIUI 的 inset 回跳就会变成
-     * 「整张卡上下抖 + 输入框重测」。抬升量按「键盘底 − 导航栏」算，上限由调用方夹在
-     * 「卡片顶不钻进状态栏」。
+     * 为什么是弹簧、而不是直通 [keyboardPx]：MIUI **收**键盘的 inset 行为不一致——有时逐帧
+     * 动画下滑（直通跟得同步），有时**瞬移**（`px` 一帧跳 0，直通会让卡片瞬间砸回原位 =
+     * 卡一下）。快速弹簧对平滑输入紧跟（滞后小、与键盘同步起降），对瞬移跳变抹成短滑落
+     * （不砸）。
+     *
+     * 为什么不用 `imeVisible` 布尔门控：布尔要等 inset **完全归 0** 才翻 false，用它驱动会让
+     * sheet 比键盘晚 ~300ms 才开始降（实测键盘 220ms 滑完、sheet 才起步）——「键盘先收、
+     * sheet 才弹下来」。追随实时 inset 没有这个门控延迟，键盘一开始动 sheet 就跟着动。
+     *
+     * 读在 `graphicsLayer` 只让图层绘制失效，不重测 / 重排；scale 另在绘制层冻结（见
+     * `LunoSheet`），所以弹起 / 收起都只剩这条刚性平移通道，选区手柄不被拖。
      */
-    var keyboardLift by mutableFloatStateOf(0f)
+    val keyboardLift: Float get() = keyboardLiftAnimatable.value
+
+    /** 追随 [keyboardPx] 的快速弹簧（单实例，目标变就换目标、从当前值继续追）。 */
+    private val keyboardLiftAnimatable = Animatable(0f)
+
+    /**
+     * 键盘抬升会话的峰值（px）：`updateKeyboard` 里只涨不跌，键盘彻底收起后清零。
+     * 收起时 [keyboardLift] 从峰值落回 0，reshape = lift/峰值 由此从 1 连续降到 0。
+     */
+    var keyboardLiftBase: Float = 0f
         private set
+
+    /**
+     * 抬升弹簧是否还在动（弹起 / 收起途中 true，落定 false）。驱动 sheet 在 reshape 动画期间
+     * **隐藏选区手柄**：卡片此时逐帧缩放（transformOrigin 在底边），选区手柄按窗口坐标单独
+     * 定位、每帧随图层变换重算 → 抖 / 闪。藏掉、稳定恢复。光标不藏（画在输入框自己的 canvas
+     * 里，随图层平滑缩放，不抖）。在 `animateKeyboardLiftTo` 里弹簧一动就置 true（同步、早于
+     * 首个 inset 帧的重组）。读在组合期（提供 CompositionLocal），故是快照状态。
+     */
+    var keyboardLiftAnimating by mutableStateOf(false)
+        private set
+
+    /**
+     * 是否隐藏选区手柄（光标不受影响）：**动画中或键盘不在场就藏**，只在「键盘到位、弹簧
+     * 落定」后显示。
+     *
+     * - `keyboardLiftAnimating`：弹起 / 收起动画中 → 藏（scale 逐帧动会拖着手柄抖）。
+     * - `keyboardPx <= 0`：键盘还没起（点击那一刻首个 inset 帧未到）也藏 → 消除「点击先显示
+     *   1-2 帧再隐藏」的空窗。
+     * 键盘到位、弹簧落定后两者皆否 → 显示。
+     */
+    val keyboardHandlesHidden: Boolean get() = keyboardLiftAnimating || keyboardPx <= 0f
+
+    /**
+     * 键盘 reshape 进度：0 = 浮卡宽（无键盘），1 = 通栏全宽（键盘在场）。
+     *
+     * = [keyboardLift] / [keyboardLiftBase]，随抬升弹簧**两侧都连续**变：
+     * - **收起**：base 冻在峰值、lift 从峰值落回 0 → reshape 从 1 **连续降到 0**，「两侧缩窄」
+     *   与下降同一个弹簧驱动、同步跑（瞬切会让缩窄拖到落定才 pop、和下降脱节）。
+     * - **弹起**：base 随会话新高涨、lift 追着涨 → reshape 从 0 连续升到 1，卡片两侧随键盘
+     *   上滑同步展开。scale 逐帧动会拖得选区手柄抖，靠动画期间**隐藏手柄**
+     *   （见 [keyboardHandlesHidden]）解决；光标保留可见。
+     */
+    val keyboardReshape: Float
+        get() {
+            if (keyboardLiftBase <= 0f) return 0f
+            return (keyboardLift / keyboardLiftBase).coerceIn(0f, 1f)
+        }
 
     /** 卡片可用高度（屏高扣掉状态栏 / 顶边距 / 导航栏）：绘制层夹抬升量用。 */
     val available: Float get() = caps.available
@@ -107,7 +164,33 @@ internal class SheetModel(
     fun updateKeyboard(px: Float) {
         val next = px.coerceAtLeast(0f)
         keyboardPx = next
-        keyboardLift = next
+        // 追会话峰值（只涨不跌）：reshape = lift/峰值 两侧都连续（弹起展开、收起缩窄）。
+        if (next > keyboardLiftBase) keyboardLiftBase = next
+        animateKeyboardLiftTo(next)
+    }
+
+    /**
+     * 抬升走快速弹簧追实时 inset（见 [keyboardLift] 的注释）。目标逐帧变（IME 动画）时反复
+     * 调用只是换弹簧目标、从当前值继续追，不叠多个动画；瞬移跳变被弹簧抹成短滑落。
+     *
+     * 弹簧一动就同步置 [keyboardLiftAnimating] = true（早于首个 inset 帧的重组，从点击那一帧
+     * 就隐藏指示器、不留「先显示再隐藏」空窗）、落定回 false。目标 == 当前值时早退、不动标志
+     * （静止打字不误藏）。
+     */
+    private fun animateKeyboardLiftTo(target: Float) {
+        if (keyboardLiftAnimatable.value == target) return
+        keyboardLiftAnimating = true
+        scope.launch {
+            keyboardLiftAnimatable.animateTo(
+                target,
+                spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = 1000f,
+                ),
+            )
+            keyboardLiftAnimating = false
+            if (target == 0f) keyboardLiftBase = 0f
+        }
     }
 
     /**
@@ -314,6 +397,11 @@ internal class SheetModel(
 
     private fun settleTo(index: Int, velocity: Float) {
         val target = stops[index.coerceIn(0, stops.lastIndex)]
+        // detent 立刻设成**目标**停靠点，不等弹簧落定：nested-scroll 路由（onPreScroll /
+        // onPreFling）靠它判断「正朝哪」——medium 上滑展开的弹簧还在跑时，下一次上滑就该归
+        // 内容（detent 已是 Large），而不是又被判成 Medium 段喂给 sheet。语义从「已落在哪」
+        // 变成「正朝哪 / 已落在哪」，对所有消费者（路由 / 返回键两段 / 顶栏手柄）都更对。
+        detent = if (index == 1) SheetDetent.Large else SheetDetent.Medium
         val offset = height - target
         if (abs(offset) < SettleDistanceTolerance && abs(velocity) < SettleVelocityTolerance) {
             rest(index)

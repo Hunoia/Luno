@@ -5,7 +5,7 @@
     <string name="action_panel_item_long_press">长按动作</string>
     <string name="action_select_slide">滑动</string>
     <string name="action_sub_gesture">子手势</string>
-    <string name="all_categories">全部</string>
+    <string name="all_categories">动作</string>
     <string name="create_shortcut_failed">创建快捷方式失败：应用没有返回可启动的 Intent。</string>
     <string name="disable_mini_window">已取消小窗启动</string>
     <string name="enable_mini_window">已标记为小窗启动</string>

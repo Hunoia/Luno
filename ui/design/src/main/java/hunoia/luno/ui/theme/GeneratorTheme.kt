@@ -2,6 +2,7 @@ package hunoia.luno.ui.theme
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -67,6 +68,9 @@ fun AppTheme(
         LocalRippleConfiguration provides null,
         LocalMotionProfile provides motionProfile,
         LocalIconPack provides appearance.iconPack,
+        // 输入选区（手柄 + 选区底）唯一口径：主题层下发，页面不再自建 TextSelectionColors
+        // （§4.1 输入指示，门禁 `InputIndicatorGateTest`）。
+        LocalTextSelectionColors provides lunoSelectionColors(),
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

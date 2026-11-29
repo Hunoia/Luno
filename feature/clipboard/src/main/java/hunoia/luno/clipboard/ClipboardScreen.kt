@@ -707,7 +707,8 @@ private fun SelectionBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .swallowTouches()
+            // swallowTouches 不挂通栏容器：常态胶囊居中收窄，通栏吃事件会挡住胶囊两侧
+            // 空白 gutter，下层列表在那片区域点不到。消费下沉到下面 width(capsuleWidth) 的胶囊。
             .windowInsetsPadding(
                 WindowInsets.navigationBars
                     .only(WindowInsetsSides.Bottom)
@@ -742,6 +743,9 @@ private fun SelectionBar(
                 modifier = Modifier
                     .width(capsuleWidth)
                     .height(DockTabHeight + TileInnerPadding * 2)
+                    // swallowTouches 只拦这颗内容宽的胶囊矩形：胶囊内防误点下层，
+                    // 胶囊外空白 gutter 透到列表（与主页停靠栏同一契约）。
+                    .swallowTouches()
                     .glassCapsule(hazeState),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

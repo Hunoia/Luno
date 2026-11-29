@@ -39,7 +39,9 @@ import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.link.LinkTarget
 import hunoia.luno.link.Links
+import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.R
+import hunoia.luno.link.missingSeedRules
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
@@ -211,6 +213,22 @@ fun RecognitionSettingsScreen(
                     leadingIcon = { Icon(LunoIcons.ContentCopy.vector, contentDescription = null) },
                     onClick = {
                         showExportConfirm = true
+                    },
+                )
+                LunoDropdownMenuItem(
+                    text = stringResource(R.string.recognition_import_presets),
+                    leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
+                    onClick = {
+                        // 与首装 seed 同一候选集与判重口径：已有同 pattern / 同名的规则不再塞。
+                        val candidates = missingSeedRules(
+                            existing = settings.rules,
+                            candidates = RecognitionDefaults.seedRules + LinkPresets.seedable(context),
+                        )
+                        if (candidates.isEmpty()) {
+                            showToast(R.string.recognition_import_presets_none)
+                        } else {
+                            importPreview = ImportPreview(candidates)
+                        }
                     },
                 )
                 LunoDropdownMenuItem(

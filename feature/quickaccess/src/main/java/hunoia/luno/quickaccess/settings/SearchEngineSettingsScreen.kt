@@ -29,6 +29,7 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.QuickSearchListStyle
 import hunoia.luno.config.model.QuickSearchSettings
+import hunoia.luno.config.model.DefaultSearchEngines
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.allEngines
@@ -51,6 +52,7 @@ import hunoia.luno.ui.component.menu.LunoMenuIconButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.rememberDragReorderState
+import hunoia.luno.ui.component.row.LunoNavChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
@@ -238,6 +240,27 @@ fun SearchEngineSettingsScreen(
                     },
                 )
                 LunoDropdownMenuItem(
+                    text = stringResource(R.string.search_engine_import_presets),
+                    leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
+                    onClick = {
+                        // 常用引擎候选只来自 seed 单一事实源（DefaultSearchEngines）；
+                        // 已有同标识 / 同名的引擎跳过，不重复塞。
+                        val usedTriggers = settings.allEngines()
+                            .mapTo(mutableSetOf()) { it.trigger.trim().lowercase() }
+                            .apply { remove("") }
+                        val usedNames = settings.allEngines().mapTo(mutableSetOf()) { it.name }
+                        val candidates = DefaultSearchEngines.filter { engine ->
+                            val trigger = engine.trigger.trim().lowercase()
+                            (trigger.isEmpty() || usedTriggers.add(trigger)) && usedNames.add(engine.name)
+                        }
+                        if (candidates.isEmpty()) {
+                            showToast(R.string.search_engine_import_presets_none)
+                        } else {
+                            importPreview = ImportPreview(engines = candidates, conflictTriggers = 0)
+                        }
+                    },
+                )
+                LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_import),
                     leadingIcon = { Icon(LunoIcons.ContentPaste.vector, contentDescription = null) },
                     onClick = {
@@ -421,12 +444,8 @@ private fun GroupGap() {
     Spacer(Modifier.height(ListSpacing - SegmentedGap))
 }
 
-/** 子页入口行尾的右箭头：与系统设置页「进入下级」约定一致。 */
+/** 子页入口行尾的进入下级指示符：与系统设置页「进入下级」约定一致。 */
 @Composable
 private fun ArrowHint() {
-    Icon(
-        imageVector = LunoIcons.ArrowForward.vector,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    LunoNavChevron()
 }

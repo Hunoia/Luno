@@ -20,7 +20,7 @@
 
     <string name="recognition_rules_group">Rules</string>
     <string name="recognition_rules_order">Matched top to bottom; first hit wins</string>
-    <string name="recognition_rules_empty">No rules yet. Add one from the bottom-right button, or start with a preset above.</string>
+    <string name="recognition_rules_empty">No rules yet. Add one from the bottom-right button, or import common rules from the top-right menu.</string>
     <string name="recognition_rule_add">Add rule</string>
     <string name="recognition_rule_edit">Edit rule</string>
     <string name="recognition_rule_drag">Drag to reorder</string>
@@ -29,6 +29,8 @@
 
 
     <string name="recognition_import">Import from clipboard</string>
+    <string name="recognition_import_presets">Import common rules</string>
+    <string name="recognition_import_presets_none">All common rules already added</string>
     <string name="recognition_import_empty">Clipboard is empty</string>
     <string name="recognition_import_failed">Not a rules JSON</string>
     <string name="recognition_import_confirm_title">Confirm import</string>

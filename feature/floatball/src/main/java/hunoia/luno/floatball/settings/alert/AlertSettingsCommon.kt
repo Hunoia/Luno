@@ -57,6 +57,7 @@ import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoNavChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -459,11 +460,7 @@ fun AlertPaletteRow(
                 if (index >= 0) {
                     PaletteSwatchStrip(allPalettes[index])
                 }
-                Icon(
-                    imageVector = LunoIcons.ArrowForward.vector,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                LunoNavChevron()
             }
         },
         onClick = { showSheet = true },

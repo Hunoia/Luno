@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,6 +40,7 @@ import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.lunoCursorBrush
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
@@ -304,7 +304,7 @@ private fun KvField(
         state = fieldState,
         modifier = modifier,
         textStyle = MaterialTheme.typography.titleMedium.copy(color = colorScheme.onSurface),
-        cursorBrush = SolidColor(colorScheme.primary),
+        cursorBrush = lunoCursorBrush(),
         lineLimits = TextFieldLineLimits.SingleLine,
         decorator = TextFieldDecorator { innerField ->
             Box(Modifier.fillMaxWidth()) {
