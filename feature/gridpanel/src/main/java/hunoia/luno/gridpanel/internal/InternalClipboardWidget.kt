@@ -2,8 +2,6 @@ package hunoia.luno.gridpanel.internal
 
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
@@ -48,16 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +67,9 @@ import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardHistory
+import hunoia.luno.config.model.ClipboardViewMode
 import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.orderedFor
 import hunoia.luno.domain.gridpanel.GridPanelCenter
 import hunoia.luno.gridpanel.DragTarget
 import hunoia.luno.gridpanel.LocalGridPanelClose
@@ -97,10 +94,8 @@ import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressScale
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.ClipboardTabBarMinCellHeight
 import hunoia.luno.ui.theme.GridCellSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
-import hunoia.luno.ui.theme.MotionSelection
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.panelTileContainer
@@ -133,8 +128,8 @@ private val ClipboardImageMaxHeight = 160.dp
 /**
  * 剪贴板页面部件：历史（文本 + 图片缩略图，最新在最前），多列网格自适应宽度。
  *
- * 底部有「文本 / 图片」两个 tab，一次只显示一种类型（与剪贴板管理页同口径）；
- * 固定项在各自类型内置顶并带固定标识。文本格两行省略 / 图片格方形缩略图。
+ * 右下角有一个三态切换悬浮钮（全部 / 仅文本 / 仅图片），仅当文本与图片都有内容时出现；
+ * 只有一类时直接显示该类。固定项置顶并带固定标识。文本格两行省略 / 图片格方形缩略图。
  *
  * 只读视图 + 最小操作（写回 / 固定 / 分享 / 删除 / 悬浮显示 / 文本拖到输入框）。
  * 管理页是主入口，这里不再有「当前主剪贴项」卡片，也不自己注册剪贴板监听 ——
@@ -151,28 +146,25 @@ fun ClipboardPageCell(
     spanY: Int = 3,
     /** 编辑态=false：条目点按/菜单全禁，事件让给层根拖拽/缩放。 */
     enabled: Boolean = true,
-    /** 单功能面板整页（false）：底部「文本/图片」tab 栏齐平面板底边，与面板衔接。 */
-    isGridItem: Boolean = true,
 ) {
     val closePanel = LocalGridPanelClose.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ghost = LocalGridPanelDragGhost.current
     val history by ClipboardCenter.history.collectAsState(initial = ClipboardHistory())
-    // null = 自动：只有一类有内容时直接停在那一类（图片型部件 / 编辑态不画 tab 栏也不会空着）。
-    var chosenTab by remember { mutableStateOf<ClipKind?>(null) }
+    // 三态显示筛选：本地临时状态（关面板即重置），两类都有时才有意义。
+    var viewMode by remember { mutableStateOf(ClipboardViewMode.ALL) }
     val textEntries = remember(history.entries) { history.ofKind(ClipKind.TEXT) }
     val imageEntries = remember(history.entries) { history.ofKind(ClipKind.IMAGE) }
-    val tab = chosenTab
-        // 用户停在的类型被删空、另一类还有内容时回退（管理页删空 / 只新增另一类），
-        // 不再卡在「暂无文本 / 暂无图片」。
-        ?.takeIf { candidate ->
-            when (candidate) {
-                ClipKind.TEXT -> textEntries.isNotEmpty() || imageEntries.isEmpty()
-                ClipKind.IMAGE -> imageEntries.isNotEmpty() || textEntries.isEmpty()
-            }
-        }
-        ?: if (textEntries.isEmpty() && imageEntries.isNotEmpty()) ClipKind.IMAGE else ClipKind.TEXT
+    val bothKinds = textEntries.isNotEmpty() && imageEntries.isNotEmpty()
+    // 显示模式：两类都有 → 用 viewMode；只有一类 → 直接显示那一类；编辑态 → 全部。
+    val displayMode = when {
+        !enabled -> ClipboardViewMode.ALL
+        bothKinds -> viewMode
+        textEntries.isNotEmpty() -> ClipboardViewMode.TEXT
+        imageEntries.isNotEmpty() -> ClipboardViewMode.IMAGE
+        else -> ClipboardViewMode.ALL
+    }
     // 拖拽动作条的槽位由每个条目按自身类型 / 规则命中动态生成（HistoryCell 内）。
 
     // 打开部件补捕获一次（新 ROM 后台可能不投递监听回调；同内容幂等）。
@@ -226,7 +218,7 @@ fun ClipboardPageCell(
 
     val imageLabel = stringResource(R.string.grid_panel_clipboard_image)
 
-    // 全空：没有任何可切换的内容，直接空态（不画 tab）。
+    // 全空：没有任何可切换的内容，直接空态。
     if (history.entries.isEmpty()) {
         EmptyClipboardHint(
             message = stringResource(R.string.grid_panel_clipboard_empty),
@@ -236,11 +228,11 @@ fun ClipboardPageCell(
         return
     }
 
-    // 当前 tab 的条目：固定项置顶，其余按新→旧（`ClipboardHistory.ofKind` 一份口径）。
-    val ordered = if (tab == ClipKind.TEXT) textEntries else imageEntries
+    // 当前显示模式的条目：固定项置顶，其余按新→旧（`ClipboardHistory.orderedFor` 一份口径）。
+    val ordered = remember(history.entries, displayMode) { history.orderedFor(displayMode) }
     val gridState = rememberLazyStaggeredGridState()
-    // 切 tab 回顶：新内容从头部开始（固定组在顶）。
-    LaunchedEffect(tab) { gridState.scrollToItem(0) }
+    // 切显示模式回顶：新内容从头部开始（固定组在顶）。
+    LaunchedEffect(displayMode) { gridState.scrollToItem(0) }
     // 只拦惯性：网格 fling 到边后剩余速度不再带动面板；直接拖到边界仍会滑面板。
     val flingGate = remember(gridState) {
         PanelFlingGate { gridState.canScrollBackward || gridState.canScrollForward }
@@ -249,16 +241,9 @@ fun ClipboardPageCell(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            // 侧/上留白由容器给，底部交给 tab 栏（单面板齐平衔接、网格项保 4dp 内边距）。
-            .padding(
-                start = WidgetInnerPadding,
-                top = WidgetInnerPadding,
-                end = WidgetInnerPadding,
-            ),
+            // 四边统一内边距；不再有底部 tab 栏，切换按钮改为右下角悬浮。
+            .padding(WidgetInnerPadding),
     ) {
-        // 1 行高的格子放不下 tab 栏（会吃掉整个网格区）：此时只按自动类型显示，
-        // 拉高部件后再切换；两者都从同一份 [chosenTab] 派生。
-        val showTabs = enabled && maxHeight >= ClipboardTabBarMinCellHeight
         // 紧凑阈值与资源监控同一口径（部件自有几何，不进主题）：低于它收紧三点 / 文本排版。
         val compact = maxWidth < CompactMaxWidth || maxHeight < CompactMaxHeight
         // 列数由 [ClipboardCardMinWidth] 驱动：能塞几列塞几列（卡宽随之自适应变小），
@@ -286,10 +271,10 @@ fun ClipboardPageCell(
                     item(key = "empty", span = StaggeredGridItemSpan.FullLine) {
                         EmptyClipboardHint(
                             message = stringResource(
-                                if (tab == ClipKind.TEXT) {
-                                    R.string.grid_panel_clipboard_empty_text
-                                } else {
-                                    R.string.grid_panel_clipboard_empty_image
+                                when (displayMode) {
+                                    ClipboardViewMode.TEXT -> R.string.grid_panel_clipboard_empty_text
+                                    ClipboardViewMode.IMAGE -> R.string.grid_panel_clipboard_empty_image
+                                    ClipboardViewMode.ALL -> R.string.grid_panel_clipboard_empty
                                 },
                             ),
                             vertical = spanY > spanX,
@@ -375,18 +360,23 @@ fun ClipboardPageCell(
                     }
                 }
             }
-            if (showTabs) {
-                ClipboardTabBar(
-                    tab = tab,
-                    onTabChange = { chosenTab = it },
-                    // 单面板：底部 0 内边距，齐平面板底边（与面板衔接）；网格项保留 4dp。
-                    flushBottom = !isGridItem,
-                    modifier = Modifier.fillMaxWidth().padding(
-                        top = WidgetInnerPadding,
-                        bottom = if (isGridItem) WidgetInnerPadding else 0.dp,
-                    ),
-                )
-            }
+        }
+        // 右下角三态切换悬浮钮：仅当文本与图片都有内容、且非编辑态时出现；
+        // 只有一类时无需切换，直接显示那一类（见 displayMode）。
+        if (enabled && bothKinds) {
+            ClipboardViewModeFab(
+                mode = viewMode,
+                onClick = {
+                    viewMode = when (viewMode) {
+                        ClipboardViewMode.ALL -> ClipboardViewMode.TEXT
+                        ClipboardViewMode.TEXT -> ClipboardViewMode.IMAGE
+                        ClipboardViewMode.IMAGE -> ClipboardViewMode.ALL
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(4.dp),
+            )
         }
     }
 }
@@ -753,92 +743,42 @@ private fun HistoryCell(
     }
 }
 
-/** 底部「文本 / 图片」tab：图标分段，一次只显示一种类型，与剪贴板管理页同口径。 */
+/**
+ * 右下角三态显示切换悬浮钮：图标随当前模式变（全部 / 仅文本 / 仅图片），点击在三态间循环。
+ * 只在文本与图片都有内容、且非编辑态时由调用方渲染。
+ */
 @Composable
-private fun ClipboardTabBar(
-    tab: ClipKind,
-    onTabChange: (ClipKind) -> Unit,
-    modifier: Modifier = Modifier,
-    /** 单面板整页：外下角放大到面板圆角（ItemCorner），与面板底边衔接（去掉底部间隙）。 */
-    flushBottom: Boolean = false,
-) {
-    val onCard = gridPanelOnCardColor
-    // 与外层格子同心（§2.1.4）：外角 ItemCorner − WidgetInnerPadding；单面板齐平衔接时
-    // 底角放大到 ItemCorner，贴着面板圆角弧线，与面板底边融为一体。
-    val shape = if (flushBottom) {
-        containerShape(
-            topStart = ItemCorner - WidgetInnerPadding,
-            topEnd = ItemCorner - WidgetInnerPadding,
-            bottomStart = ItemCorner,
-            bottomEnd = ItemCorner,
-        )
-    } else {
-        containerShape(ItemCorner - WidgetInnerPadding)
-    }
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(GridCellSpacing),
-    ) {
-        ClipboardTabItem(
-            kind = ClipKind.TEXT,
-            selected = tab,
-            onTabChange = onTabChange,
-            onCard = onCard,
-            shape = shape,
-            modifier = Modifier.weight(1f),
-        )
-        ClipboardTabItem(
-            kind = ClipKind.IMAGE,
-            selected = tab,
-            onTabChange = onTabChange,
-            onCard = onCard,
-            shape = shape,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun ClipboardTabItem(
-    kind: ClipKind,
-    selected: ClipKind,
-    onTabChange: (ClipKind) -> Unit,
-    onCard: Color,
-    shape: Shape,
+private fun ClipboardViewModeFab(
+    mode: ClipboardViewMode,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isSelected = kind == selected
-    val primary = MaterialTheme.colorScheme.primary
-    val icon = if (kind == ClipKind.TEXT) Icons.Default.TextFields else Icons.Default.Image
-    val desc = stringResource(
-        if (kind == ClipKind.TEXT) {
-            R.string.grid_panel_clipboard_text
-        } else {
-            R.string.grid_panel_clipboard_image
+    val icon = when (mode) {
+        ClipboardViewMode.ALL -> Icons.Default.Layers
+        ClipboardViewMode.TEXT -> Icons.Default.TextFields
+        ClipboardViewMode.IMAGE -> Icons.Default.Image
+    }
+    val label = stringResource(
+        when (mode) {
+            ClipboardViewMode.ALL -> R.string.grid_panel_clipboard_show_all
+            ClipboardViewMode.TEXT -> R.string.grid_panel_clipboard_show_text
+            ClipboardViewMode.IMAGE -> R.string.grid_panel_clipboard_show_image
         },
-    )
-    // 选中态用 15% primary 底 + primary 图标（同面板其它选中态口径，SysMonitor 12% 那一档），
-    // 不用整块实心 primary——面板里最重的一块会跳出来；颜色过渡走 MotionSelection（§5.1）。
-    val bg by animateColorAsState(
-        targetValue = if (isSelected) primary.copy(alpha = 0.15f) else Color.Transparent,
-        animationSpec = tween(MotionSelection),
-        label = "clipboardTabBg",
     )
     Box(
         modifier = modifier
-            .clip(shape)
-            .background(bg)
-            .pressClickable(role = Role.Tab, onClick = { onTabChange(kind) })
-            .semantics { this.selected = isSelected },
+            .size(MinInteractiveSize)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .pressClickable(onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = desc,
-            tint = if (isSelected) primary else onCard.copy(alpha = 0.7f),
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                .size(18.dp),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(22.dp),
         )
     }
 }

@@ -50,6 +50,9 @@
     <string name="grid_panel_power_need_source">Shizuku or usage access is required to measure power use</string>
     <string name="grid_panel_power_grant_shizuku">Grant Shizuku (system stats)</string>
     <string name="grid_panel_power_grant_usage">Enable usage access (estimated)</string>
+    <string name="grid_panel_power_usage_missing">Usage access is off; active-app icons are hidden</string>
+    <string name="grid_panel_power_usage_grant">Open</string>
+    <string name="grid_panel_power_usage_no_settings">Can\'t open usage access settings</string>
     <string name="grid_panel_power_row_desc">%1$s, %2$s, %3$s of total</string>
     <string name="grid_panel_power_desc">Total %1$s across %2$d apps</string>
     <string name="grid_panel_power_other">System &amp; others</string>
@@ -112,7 +115,9 @@
     <string name="grid_panel_clipboard_image">Image</string>
     <string name="grid_panel_clipboard_empty_text">No text yet</string>
     <string name="grid_panel_clipboard_empty_image">No images yet</string>
-    <string name="grid_panel_clipboard_text">Text</string>
+    <string name="grid_panel_clipboard_show_all">All</string>
+    <string name="grid_panel_clipboard_show_text">Text only</string>
+    <string name="grid_panel_clipboard_show_image">Images only</string>
     <string name="grid_panel_clipboard_empty">No clipboard history</string>
     <string name="grid_panel_clipboard_float">Show as floating window</string>
     <string name="grid_panel_clipboard_cancel">Cancel</string>

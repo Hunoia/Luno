@@ -30,8 +30,12 @@
     <string name="clipboard_add_text">Add text</string>
     <string name="clipboard_add_text_label">Text content</string>
     <string name="clipboard_add_too_long">Text exceeds 100 KB</string>
-    <string name="clipboard_hide_images">Hide images</string>
-    <string name="clipboard_empty_hidden">Images are hidden; no text items</string>
+    <string name="clipboard_view_mode">Show: %1$s</string>
+    <string name="clipboard_view_all">All</string>
+    <string name="clipboard_view_text">Text only</string>
+    <string name="clipboard_view_image">Images only</string>
+    <string name="clipboard_empty_text">No text items</string>
+    <string name="clipboard_empty_image">No image items</string>
     <string name="clipboard_settings_group">Recording settings</string>
     <string name="clipboard_record_enabled">Record clipboard</string>
     <string name="clipboard_record_enabled_hint">Stops recording new content when off</string>

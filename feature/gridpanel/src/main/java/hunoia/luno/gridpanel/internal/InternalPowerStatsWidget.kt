@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.os.Process
 import android.provider.Settings
 import androidx.compose.foundation.ScrollState
@@ -81,6 +82,7 @@ import hunoia.luno.bridge.system.UsageForegroundEntry
 import hunoia.luno.bridge.system.UsageStatsPowerReader
 import hunoia.luno.bridge.system.UsageTimelineReader
 import hunoia.luno.bridge.system.foldUsageEvents
+import hunoia.luno.bridge.ui.showToastLong
 import hunoia.luno.config.model.BatteryHistory
 import hunoia.luno.config.model.BatteryPowerStatus
 import hunoia.luno.config.model.BatterySample
@@ -112,6 +114,8 @@ import java.util.concurrent.ConcurrentHashMap
  *    电池页同源，因此徽标写「系统统计」，并展示 mAh。
  *  - **估算**：没有 Shizuku 但有「使用情况访问」时，用前台时长 × 经验系数换算。这条路径
  *    没有能量计量，只回答「谁在前台待得久」，因此只展示相对占比，不展示 mAh / 总计。
+ *  - **有 Shizuku 但缺使用情况访问**：统计照常，曲线时段图标读不到前台事件——顶部提示
+ *    「使用情况访问未开启」并给「去开启」，不能静默少一块内容。
  *  - 两者都没有：显示授权提示行，不出任何数字。
  *
  * 曲线口径：
@@ -167,6 +171,8 @@ internal fun PowerStatsCell(
     val chargingColor = MaterialTheme.colorScheme.tertiary
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
+    // 从系统「使用情况访问」页回来要重查：授权提示不能一直挂着，也不能等 5 分钟 dump 轮询。
+    val resumeTick = rememberResumeTick()
 
     val status by ShizukuManager.statusFlow.collectAsState()
     val privileged = status.isReady
@@ -235,9 +241,15 @@ internal fun PowerStatsCell(
         }
     }
 
-    // dump 循环：5 分钟一次；授权变化 / 手动刷新会重启，但手动刷新不清空旧快照。
+    // 回前台先重查 appop：只等快照循环的话，授权提示要挂到下一次 5 分钟刷新。
+    LaunchedEffect(resumeTick) {
+        val granted = runCatching { usageReader.hasUsageAccess() }.getOrDefault(usageAccess)
+        if (granted != usageAccess) usageAccess = granted
+    }
+
+    // dump 循环：5 分钟一次；授权变化 / 返回前台会重启，但不清空旧快照。
     var lastPrivileged by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(privileged, lifecycleOwner) {
+    LaunchedEffect(privileged, lifecycleOwner, resumeTick) {
         if (lastPrivileged != privileged) {
             loaded = false
             lastPrivileged = privileged
@@ -483,10 +495,28 @@ internal fun PowerStatsCell(
             null
         }
         val powerText = powerSummaryText(batteryPower)
-        val summaryDesc = when {
-            !loaded -> stringResource(R.string.grid_panel_power_title)
-            source == PowerSource.NONE -> stringResource(R.string.grid_panel_power_need_source)
-            else -> stringResource(R.string.grid_panel_power_desc, totalText ?: "—", sortedRows.size)
+        // 两个数据源都没有 → 源头提示；有系统统计但缺 usage → 只提示曲线图标这一项。
+        val permissionHint = if (!loaded) {
+            PowerPermissionHint.NONE
+        } else {
+            powerPermissionHint(
+                sourceAvailable = source != PowerSource.NONE,
+                usageAccess = usageAccess,
+            )
+        }
+        val usageMissingText = stringResource(R.string.grid_panel_power_usage_missing)
+        val summaryDesc = when (permissionHint) {
+            PowerPermissionHint.NONE -> if (loaded) {
+                stringResource(R.string.grid_panel_power_desc, totalText ?: "—", sortedRows.size)
+            } else {
+                stringResource(R.string.grid_panel_power_title)
+            }
+
+            PowerPermissionHint.NEED_SOURCE -> stringResource(R.string.grid_panel_power_need_source)
+
+            PowerPermissionHint.NEED_USAGE ->
+                stringResource(R.string.grid_panel_power_desc, totalText ?: "—", sortedRows.size) +
+                    "；" + usageMissingText
         }
 
         // 摘要按「不可拆的整体」排，放不下由 FlowRow 换行；不在这里预判行数。
@@ -514,12 +544,7 @@ internal fun PowerStatsCell(
             }
 
         val usageSettings = {
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
+            openUsageAccessSettings(context)
             Unit
         }
 
@@ -576,7 +601,7 @@ internal fun PowerStatsCell(
                     // 首帧还在等第一次 dump：不先闪一下「暂无数据」/ 授权提示。
                     !loaded -> Unit
 
-                    source == PowerSource.NONE -> GrantHint(
+                    permissionHint == PowerPermissionHint.NEED_SOURCE -> GrantHint(
                         enabled = enabled,
                         accent = accent,
                         onCard = onCard,
@@ -610,6 +635,17 @@ internal fun PowerStatsCell(
                                 .fillMaxWidth()
                                 .height(metrics.chartHeight),
                         )
+
+                        // 放在曲线下方：提示说的是「时段图标」缺失，紧挨着缺失的位置。
+                        // 窄格（chartColumns == 0）本来就不画图标，不提示，免得把曲线顶出视口。
+                        if (permissionHint == PowerPermissionHint.NEED_USAGE && metrics.chartColumns > 0) {
+                            UsageGrantHint(
+                                enabled = enabled,
+                                accent = accent,
+                                onCard = onCard,
+                                onOpenUsageAccess = usageSettings,
+                            )
+                        }
 
                         if (metrics.showBreakdown && measured &&
                             (componentBars.isNotEmpty() || !split.isEmpty)
@@ -1264,6 +1300,72 @@ private fun GrantHint(
                 .then(if (enabled) Modifier.pressClickable(onClick = onOpenUsageAccess) else Modifier),
         )
     }
+}
+
+/**
+ * 已有系统统计、只缺「使用情况访问」：数字照常可看，缺的是曲线时段里的活跃应用图标。
+ *
+ * 这条不伪装成「完全不能用」——只说明缺哪一项并给「去开启」；整行可点，部件与整页面板共用。
+ */
+@Composable
+private fun UsageGrantHint(
+    enabled: Boolean,
+    accent: Color,
+    onCard: Color,
+    onOpenUsageAccess: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = PowerRowHeight)
+            .then(if (enabled) Modifier.pressClickable(onClick = onOpenUsageAccess) else Modifier)
+            .padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Default.BatteryChargingFull,
+            contentDescription = null,
+            tint = accent.copy(alpha = 0.8f),
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.grid_panel_power_usage_missing),
+            style = MaterialTheme.typography.labelSmall,
+            color = onCard.copy(alpha = 0.7f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.grid_panel_power_usage_grant),
+            style = MaterialTheme.typography.labelSmall,
+            color = accent,
+            maxLines = 1,
+        )
+    }
+}
+
+/**
+ * 打开系统「使用情况访问」页。部分 ROM 没有这个 action，逐级回退到应用详情 / 系统设置；
+ * 全部失败必须给 toast——引导入口不能点了没反应。
+ */
+private fun openUsageAccessSettings(context: Context) {
+    val appContext = context.applicationContext
+    val intents = listOf(
+        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${appContext.packageName}"),
+        ),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    intents.forEach { intent ->
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { appContext.startActivity(intent) }.isSuccess) return
+    }
+    showToastLong(R.string.grid_panel_power_usage_no_settings)
 }
 
 /** 一行应用：图标 + 名称 + 时长 + mAh + 占比；点按展开分项，展开区里可进系统应用详情。 */

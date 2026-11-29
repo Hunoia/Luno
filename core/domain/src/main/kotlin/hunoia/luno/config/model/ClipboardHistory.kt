@@ -38,6 +38,24 @@ data class ClipboardEntry(
 @Keep
 enum class ClipKind { TEXT, IMAGE }
 
+/** 剪贴板显示筛选：都显示 / 仅文本 / 仅图片（部件与页面共用的三态语义）。 */
+@Serializable
+@Keep
+enum class ClipboardViewMode { ALL, TEXT, IMAGE }
+
+/**
+ * 按显示模式取条目：固定项置顶，其余保持原有顺序（新→旧）。
+ * 部件与页面共用同一口径，不各自拼 `pinned + unpinned`。
+ */
+fun ClipboardHistory.orderedFor(mode: ClipboardViewMode): List<ClipboardEntry> {
+    val filtered = when (mode) {
+        ClipboardViewMode.ALL -> entries
+        ClipboardViewMode.TEXT -> entries.filter { it.kind == ClipKind.TEXT }
+        ClipboardViewMode.IMAGE -> entries.filter { it.kind == ClipKind.IMAGE }
+    }
+    return filtered.filter { it.pinned } + filtered.filterNot { it.pinned }
+}
+
 /**
  * 导入 / 导出用的单条文本：只带正文与固定标记。
  *

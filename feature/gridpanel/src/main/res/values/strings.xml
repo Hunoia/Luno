@@ -50,6 +50,9 @@
     <string name="grid_panel_power_need_source">需要 Shizuku 或使用情况访问才能统计耗电</string>
     <string name="grid_panel_power_grant_shizuku">授权 Shizuku（系统统计）</string>
     <string name="grid_panel_power_grant_usage">开启使用情况访问（估算）</string>
+    <string name="grid_panel_power_usage_missing">使用情况访问未开启，时段活跃应用不显示</string>
+    <string name="grid_panel_power_usage_grant">去开启</string>
+    <string name="grid_panel_power_usage_no_settings">无法打开使用情况访问设置</string>
     <string name="grid_panel_power_row_desc">%1$s，耗电 %2$s，占比 %3$s</string>
     <string name="grid_panel_power_desc">耗电总计 %1$s，共 %2$d 个应用</string>
     <string name="grid_panel_power_other">系统与其它</string>
@@ -112,7 +115,9 @@
     <string name="grid_panel_clipboard_image">图片</string>
     <string name="grid_panel_clipboard_empty_text">暂无文本</string>
     <string name="grid_panel_clipboard_empty_image">暂无图片</string>
-    <string name="grid_panel_clipboard_text">文本</string>
+    <string name="grid_panel_clipboard_show_all">全部</string>
+    <string name="grid_panel_clipboard_show_text">仅文本</string>
+    <string name="grid_panel_clipboard_show_image">仅图片</string>
     <string name="grid_panel_clipboard_empty">暂无剪贴板历史</string>
     <string name="grid_panel_clipboard_float">悬浮显示</string>
     <string name="grid_panel_clipboard_cancel">取消</string>

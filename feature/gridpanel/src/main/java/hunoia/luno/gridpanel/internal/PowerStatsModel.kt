@@ -434,3 +434,27 @@ internal fun formatRemainingHours(hours: Float?): String? {
         else -> "${minutePart}m"
     }
 }
+
+/**
+ * 耗电统计的授权提示档位（ui-guidelines §4.5：缺能力必须给提示与去向，不留静默空态）。
+ *
+ * - [NEED_SOURCE]：Shizuku 与使用情况访问都没有，完全出不了数字；
+ * - [NEED_USAGE]：有系统统计（Shizuku），但缺使用情况访问——曲线时段图标读不到前台事件，
+ *   统计本身可用，所以只提示这一项；
+ * - [NONE]：两个数据源都可用。
+ */
+internal enum class PowerPermissionHint {
+    NONE,
+    NEED_SOURCE,
+    NEED_USAGE,
+}
+
+/** 授权提示判定：来源可用性优先于 usage；纯函数，JVM 单测覆盖。 */
+internal fun powerPermissionHint(
+    sourceAvailable: Boolean,
+    usageAccess: Boolean,
+): PowerPermissionHint = when {
+    !sourceAvailable -> PowerPermissionHint.NEED_SOURCE
+    !usageAccess -> PowerPermissionHint.NEED_USAGE
+    else -> PowerPermissionHint.NONE
+}

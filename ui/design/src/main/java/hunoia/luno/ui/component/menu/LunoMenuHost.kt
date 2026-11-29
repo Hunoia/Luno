@@ -33,6 +33,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -161,9 +162,12 @@ private fun MenuLayer(host: LunoMenuHostState) {
     MenuCard(state = state, entry = entry, progress = { progress.value })
 }
 
-/** 卡片在**窗口坐标**里的落位：`panelAppear` 的缩放原点要从按压点反推。 */
+/** 卡片在**窗口坐标**里的落位：`panelAppear` 的缩放原点要从按压点反推，命中卡内 / 卡外也要用。 */
 private class CardPlacement {
     var window: Offset = Offset.Zero
+
+    /** 卡片矩形（窗口坐标）：卡外按下关闭，卡内空白 / 分割线只吞手势。 */
+    var bounds: Rect = Rect.Zero
 }
 
 @Composable
@@ -193,12 +197,16 @@ private fun MenuCard(
             modifier = Modifier
                 .fillMaxSize()
                 .pointerInput(state, scrollState) {
-                    // 全屏层统一接管：命中卡内行走滑选，卡外按下松手只关闭。
-                    // 卡片自己的可滚内容在更内层，Main 传递先拿到事件、消费了就清高亮。
+                    // 全屏层统一接管：卡外按下松手只关闭；卡内空白 / 分割线只吞手势。
+                    // 卡内条目：按下即高亮，松手提交。卡片自己的可滚内容在更内层，Main 传递
+                    // 先拿到事件、消费了就清高亮。
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val downPoint = layerCoords?.localToWindow(down.position) ?: down.position
-                        if (resolveMenuRow(state.rows, downPoint) == null) {
+                        // 条目行先于卡片矩形判断：入场动画会缩放 / 平移卡片，行矩形跟着变换走，
+                        // 而 placement.bounds 是最终落位，动画期间按行命中才不会把可见条目误判成卡外。
+                        val row = resolveMenuRow(state.rows, downPoint)
+                        if (row == null && !placement.bounds.contains(downPoint)) {
                             // 卡外：吞掉整段手势（模态），抬手只关闭菜单，不提交。
                             down.consume()
                             var up = false
@@ -214,17 +222,40 @@ private fun MenuCard(
                             if (up) state.dismiss()
                             return@awaitEachGesture
                         }
-                        // 卡内：按下即高亮，滚动优先，松手提交。
-                        val before = state.pressedId
-                        state.press(downPoint)
-                        if (state.pressedId != before) view.hapticMove()
-                        var scrollTook = false
+                        if (row == null) {
+                            // 卡内但不在条目上（内衬 / 分割线）：不关闭、不提交。
+                            // 位移不消费：内层滚动仍要能从空白 / 分割线上起手；遮罩本身已是模态。
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (change.changedToUpIgnoreConsumed()) {
+                                    change.consume()
+                                    break
+                                }
+                            }
+                            return@awaitEachGesture
+                        }
+                        // 卡内条目：短菜单按下即高亮，松手提交；可滚菜单只分「点按 / 拖动」，
+                        // 不铺按下块（否则想滚的时候整行跟着手指亮，像在滑选）。
+                        //
+                        // 可滚菜单里拖动一律归滚动：越过 touch slop 就结束本次按下，滚到头也不
+                        // 回退，松手不提交。**不能消费 MOVE**：内层 scrollable 的 slop 判定会在
+                        // Final pass 检查位移是否被父级消费，父级一消费它就转去 gesture pickup，
+                        // 表现是「按下去先高亮，拖很远才开始滚动」。遮罩在窗口根，不消费也不穿透。
+                        val scrollable = scrollState.maxValue > 0
+                        val slopPx = viewConfiguration.touchSlop
+                        if (!scrollable) {
+                            val before = state.pressedId
+                            state.press(downPoint)
+                            if (state.pressedId != before) view.hapticMove()
+                        }
+                        var dragTook = false
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             val window = layerCoords?.localToWindow(change.position) ?: change.position
                             if (change.changedToUpIgnoreConsumed()) {
-                                if (scrollTook) {
+                                if (dragTook) {
                                     state.cancelPress()
                                 } else {
                                     state.release(window)?.let(state::commit)
@@ -232,17 +263,28 @@ private fun MenuCard(
                                 change.consume()
                                 break
                             }
-                            if (scrollTook) continue
+                            if (dragTook) {
+                                if (!scrollable) change.consume()
+                                continue
+                            }
                             if (change.isConsumed) {
-                                // 可滚内容先消费了位移：清高亮，松手不提交（FlClash 同款）。
-                                scrollTook = true
+                                // 可滚内容先消费了位移：结束按下，松手不提交（FlClash 同款）。
+                                dragTook = true
                                 state.cancelPress()
                                 continue
                             }
-                            val beforeMove = state.pressedId
-                            state.press(window)
-                            if (state.pressedId != beforeMove) view.hapticMove()
-                            change.consume()
+                            if (scrollable && menuPressMoved(downPoint, window, slopPx)) {
+                                // 可滚菜单：位移超过阈值就算拖动，此后只归滚动，不再滑选。
+                                dragTook = true
+                                state.cancelPress()
+                                continue
+                            }
+                            if (!scrollable) {
+                                val beforeMove = state.pressedId
+                                state.press(window)
+                                if (state.pressedId != beforeMove) view.hapticMove()
+                                change.consume()
+                            }
                         }
                     }
                 },
@@ -274,6 +316,10 @@ private fun MenuCard(
             )
             // 普通字段：layout 写、draw 读。写 snapshot state 会触发重排，这里不需要。
             placement.window = layerOrigin + position
+            placement.bounds = Rect(
+                offset = placement.window,
+                size = Size(card.width.toFloat(), card.height.toFloat()),
+            )
             layout(constraints.maxWidth, constraints.maxHeight) {
                 card.place(position.x.roundToInt(), position.y.roundToInt())
             }

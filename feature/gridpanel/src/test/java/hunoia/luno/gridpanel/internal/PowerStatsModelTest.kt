@@ -335,4 +335,15 @@ class PowerStatsModelTest {
         assertEquals("24 小时", powerHeaderLabel("", "24 小时"))
         assertEquals("24 小时", powerHeaderLabel("   ", "24 小时"))
     }
+
+    @Test
+    fun `permission hint picks the missing capability`() {
+        // 两个数据源都没有：先提示去开 Shizuku 或 usage。
+        assertEquals(PowerPermissionHint.NEED_SOURCE, powerPermissionHint(sourceAvailable = false, usageAccess = false))
+        assertEquals(PowerPermissionHint.NEED_SOURCE, powerPermissionHint(sourceAvailable = false, usageAccess = true))
+        // 有系统统计、只缺 usage：只提示曲线时段图标这一项。
+        assertEquals(PowerPermissionHint.NEED_USAGE, powerPermissionHint(sourceAvailable = true, usageAccess = false))
+        // 都可用：不提示。
+        assertEquals(PowerPermissionHint.NONE, powerPermissionHint(sourceAvailable = true, usageAccess = true))
+    }
 }

@@ -16,6 +16,7 @@ import hunoia.luno.config.model.ClipboardExportVersion
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.ClipboardMaxEntriesRange
 import hunoia.luno.config.model.ClipboardSettings
+import hunoia.luno.config.model.ClipboardViewMode
 import hunoia.luno.config.model.exportableEntries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -95,10 +96,15 @@ class ClipboardVM : ViewModel() {
 
     fun toggleSearch() = local.update { it.copy(searchExpanded = !it.searchExpanded) }
 
-    /** 隐藏 / 显示图片记录：页面筛选偏好，写进设置（持久化并随备份）。 */
-    fun setHideImages(hidden: Boolean) {
+    /** 循环切换显示模式（全部 → 仅文本 → 仅图片 → 全部）：页面筛选偏好，写进设置并随备份。 */
+    fun cycleViewMode() {
+        val next = when (uiState.value.settings.viewMode) {
+            ClipboardViewMode.ALL -> ClipboardViewMode.TEXT
+            ClipboardViewMode.TEXT -> ClipboardViewMode.IMAGE
+            ClipboardViewMode.IMAGE -> ClipboardViewMode.ALL
+        }
         viewModelScope.launch {
-            ClipboardCenter.updateSettings { it.copy(hideImages = hidden) }
+            ClipboardCenter.updateSettings { it.copy(viewMode = next) }
         }
     }
 

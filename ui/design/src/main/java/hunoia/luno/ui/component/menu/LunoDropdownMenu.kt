@@ -16,9 +16,10 @@ import androidx.compose.runtime.remember
  * 交互（§4.4.1）：
  * - 触发器 **DOWN** 即开（`Modifier.lunoMenuTrigger`），`MenuPressTimeoutMillis` 内滑动
  *   超过 touch slop 则让给列表滚动；
- * - 手指不抬起直接滑到目标行松手提交（carry），换行 `hapticMove`；
- * - 卡内第二次按下：按下即高亮，可滚内容拖动先滚动（滚动后清高亮、松手不提交）；
- * - 卡外按下松手只关闭菜单，不提交、不穿透。
+ * - 手指不抬起直接滑到目标行松手提交（carry），换行 `hapticMove`；carry 只滑选、不滚卡片；
+ * - 卡内第二次按下：短菜单按下即高亮；可滚菜单不铺按下块，拖动一律归滚动
+ *   （越过 touch slop 结束按下、松手不提交），点按才选中；
+ * - 卡内空白（内衬 / 分割线）按下不关闭；卡外按下松手只关闭菜单，不提交、不穿透。
  *
  * 条目用 [LunoDropdownMenuItem]；[LunoMenuScope] 目前只承载状态。
  */

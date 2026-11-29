@@ -99,6 +99,7 @@ import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardMaxEntriesRange
 import hunoia.luno.config.model.ClipboardMaxTextChars
 import hunoia.luno.config.model.ClipboardSettings
+import hunoia.luno.config.model.ClipboardViewMode
 import hunoia.luno.facade.ClipboardRecognitionSuggestion
 import hunoia.luno.ui.component.FloatingBarLayout
 import hunoia.luno.ui.component.LunoActionBar
@@ -155,7 +156,7 @@ import kotlinx.coroutines.launch
  * [ClipboardVM.refresh]（覆盖后台收不到系统回调的机型）。卡点按 = 写回剪贴板。
  *
  * 内容为双列瀑布流：文本卡按行数自适应高度、图片卡按宽高比，固定项置顶、不插分组标题；
- * 文本与图片合流，右上角菜单可「隐藏图片」（持久化到 [ClipboardSettings.hideImages]）。
+ * 文本与图片合流，右上角菜单可切「显示模式：全部 / 仅文本 / 仅图片」（持久化到 [ClipboardSettings.viewMode]）。
  * 底栏常态是添加 / 搜索两个靠右的玻璃动作（ui-guidelines §4.2 动作底栏）；搜索点开展开为通栏双胶囊（§4.3）；选中态底栏保持 已选 N / 全选 / 固定 / 退出，删除在顶栏。记录设置（记录开关 /
  * 上限）收进右上角菜单打开的 sheet，数据菜单（导出 / 导入 / 清空全部）同处。
  */
@@ -314,8 +315,8 @@ fun ClipboardScreen(
         }
     }
 
-    // 查询 / 隐藏图片变化主动回顶（ui-guidelines §3.2 第 6 条）。
-    LaunchedEffect(state.query, state.settings.hideImages) {
+    // 查询 / 显示模式变化主动回顶（ui-guidelines §3.2 第 6 条）。
+    LaunchedEffect(state.query, state.settings.viewMode) {
         gridState.scrollToItem(0)
     }
 
@@ -326,13 +327,14 @@ fun ClipboardScreen(
         ActivityResultContracts.GetContent(),
     ) { uri -> uri?.let { vm.import(context, it) } }
 
-    val visible = remember(state.entries, state.query, state.settings.hideImages) {
-        clipboardVisibleEntries(state.entries, state.query, state.settings.hideImages)
+    val visible = remember(state.entries, state.query, state.settings.viewMode) {
+        clipboardVisibleEntries(state.entries, state.query, state.settings.viewMode)
     }
     val emptyMessage = when {
         state.entries.isEmpty() -> R.string.clipboard_empty
         state.query.isNotBlank() -> R.string.clipboard_empty_search
-        state.settings.hideImages -> R.string.clipboard_empty_hidden
+        state.settings.viewMode == ClipboardViewMode.TEXT -> R.string.clipboard_empty_text
+        state.settings.viewMode == ClipboardViewMode.IMAGE -> R.string.clipboard_empty_image
         else -> R.string.clipboard_empty_search
     }
 
@@ -369,8 +371,8 @@ fun ClipboardScreen(
                     )
                 }
                 ClipboardTopMenu(
-                    hideImages = state.settings.hideImages,
-                    onToggleHideImages = { vm.setHideImages(!it) },
+                    viewMode = state.settings.viewMode,
+                    onCycleViewMode = { vm.cycleViewMode() },
                     onSettings = { vm.openSettingsSheet() },
                     onExport = { exportLauncher.launch("luno_clipboard.json") },
                     onImport = { importLauncher.launch("application/json") },
@@ -528,11 +530,11 @@ private const val CardTextMaxLines = 8
 private val CardImageMinHeight = 48.dp
 private val CardImageMaxHeight = 220.dp
 
-/** 顶部「数据 / 设置」下拉菜单：记录设置、隐藏图片、导出 / 导入、清空全部。 */
+/** 顶部「数据 / 设置」下拉菜单：记录设置、显示模式（全部 / 仅文本 / 仅图片）、导出 / 导入、清空全部。 */
 @Composable
 private fun ClipboardTopMenu(
-    hideImages: Boolean,
-    onToggleHideImages: (Boolean) -> Unit,
+    viewMode: ClipboardViewMode,
+    onCycleViewMode: () -> Unit,
     onSettings: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
@@ -554,13 +556,21 @@ private fun ClipboardTopMenu(
                 onClick = onSettings,
             )
             LunoDropdownMenuItem(
-                text = stringResource(R.string.clipboard_hide_images),
-                onClick = { onToggleHideImages(hideImages) },
-                // 选中态只铺高亮底块，不画行尾对勾（ui-guidelines §4.4.1）。
-                selected = hideImages,
+                text = stringResource(
+                    R.string.clipboard_view_mode,
+                    stringResource(
+                        when (viewMode) {
+                            ClipboardViewMode.ALL -> R.string.clipboard_view_all
+                            ClipboardViewMode.TEXT -> R.string.clipboard_view_text
+                            ClipboardViewMode.IMAGE -> R.string.clipboard_view_image
+                        },
+                    ),
+                ),
+                onClick = onCycleViewMode,
+                // 单条循环项：点一下切到下一态，菜单保持打开。
                 keepsOpen = true,
             )
-            // 记录设置 / 显示开关 与 导入导出 / 破坏性操作 分成两组。
+            // 记录设置 / 显示模式 与 导入导出 / 破坏性操作 分成两组。
             LunoMenuDivider()
             LunoDropdownMenuItem(
                 text = stringResource(R.string.clipboard_export),

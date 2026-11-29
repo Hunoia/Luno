@@ -48,14 +48,6 @@ fun rememberCardCornerPx(sideMarginDp: Float): Float {
 /** 多页时页指示点的行高（固定预算，计入 cardH）。 */
 val IndicatorHeight = 12.dp
 
-/**
- * 编辑态底部「加项」按钮占用的带高：只在进编辑态时加到 pager 的底部内边距上，
- * 让按钮落在空白带里、不压住最后一行格子（**不进 cardH**，网格容量与分页不变）。
- *
- * 48dp 按钮 + 8dp 与内容/卡边的余量。
- */
-val AddActionBand = 56.dp
-
 /** 网格内容相对卡片的内边距（横向在 pager 外层加，纵向计入 cardH）。 */
 val GridPadding = 10.dp
 
