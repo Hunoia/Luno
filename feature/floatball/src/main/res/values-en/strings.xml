@@ -663,10 +663,7 @@
     <string name="float_ball_layer_cover_slit">Center slit</string>
     <string name="float_ball_layer_cover_bands">Blinds</string>
     <string name="float_ball_layer_cover_shards">Shards</string>
-    <string name="float_ball_layer_bands">Bands</string>
     <string name="float_ball_layer_shards">Shards</string>
-    <string name="float_ball_layer_slit">Slit width</string>
-    <string name="float_ball_layer_rim">Rim stroke</string>
     <string name="float_ball_layer_curve">Cover pacing</string>
     <string name="float_ball_preset_group_single">Single-layer</string>
     <string name="float_ball_preset_group_single_hint">One family, one parameter set; the building block of combos</string>
@@ -752,8 +749,6 @@
     <string name="float_ball_layer_hint_tail_length_high">Half the ring</string>
     <string name="float_ball_layer_hint_tail_falloff_low">Even tail</string>
     <string name="float_ball_layer_hint_tail_falloff_high">Fades out fast</string>
-    <string name="float_ball_layer_hint_curve_low">Steady</string>
-    <string name="float_ball_layer_hint_curve_high">Back-loaded</string>
     <string name="float_ball_layer_hint_fade_exp_low">Slow fade</string>
     <string name="float_ball_layer_hint_fade_exp_high">Quick vanish</string>
     <string name="float_ball_layer_hint_breath_amount_low">Always on</string>

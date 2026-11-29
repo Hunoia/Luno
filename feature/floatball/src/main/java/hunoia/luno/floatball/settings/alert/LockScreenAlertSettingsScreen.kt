@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.CoverFamily
 import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.config.model.MomentAlertSettings

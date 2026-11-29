@@ -663,10 +663,7 @@
     <string name="float_ball_layer_cover_slit">中间亮缝</string>
     <string name="float_ball_layer_cover_bands">百叶</string>
     <string name="float_ball_layer_cover_shards">碎片</string>
-    <string name="float_ball_layer_bands">条数</string>
     <string name="float_ball_layer_shards">片数</string>
-    <string name="float_ball_layer_slit">亮缝厚度</string>
-    <string name="float_ball_layer_rim">边缘描边</string>
     <string name="float_ball_layer_curve">覆盖节奏</string>
     <string name="float_ball_preset_group_single">单层素材</string>
     <string name="float_ball_preset_group_single_hint">一个族、一套参数；组合的积木</string>
@@ -752,8 +749,6 @@
     <string name="float_ball_layer_hint_tail_length_high">绕大半圈</string>
     <string name="float_ball_layer_hint_tail_falloff_low">均匀拖尾</string>
     <string name="float_ball_layer_hint_tail_falloff_high">尾部迅速消失</string>
-    <string name="float_ball_layer_hint_curve_low">匀速</string>
-    <string name="float_ball_layer_hint_curve_high">后段集中</string>
     <string name="float_ball_layer_hint_fade_exp_low">慢慢淡出</string>
     <string name="float_ball_layer_hint_fade_exp_high">迅速消失</string>
     <string name="float_ball_layer_hint_breath_amount_low">常亮</string>
