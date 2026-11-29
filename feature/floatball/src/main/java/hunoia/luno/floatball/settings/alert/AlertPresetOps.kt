@@ -25,8 +25,8 @@ import java.util.UUID
 /**
  * 预设 / 层编辑的纯数据操作（无 Compose、可单测）。
  *
- * 快照口径：从内置素材添加层时**复制参数**并记 [AlertLayer.sourcePresetId]，
- * 之后内置素材怎么改都不会静默改动用户组合。
+ * 复制层时复制参数并可记 [AlertLayer.sourcePresetId]（旧内置素材快照口径的遗留字段，
+ * 仅展示，播放不依赖）。
  */
 
 /** 把 [layer] 追加到预设末尾（调用方负责先判 [AlertPreset.addBlockedBy]）。 */
@@ -55,15 +55,9 @@ internal fun AlertPreset.withMovedLayer(layerId: String, delta: Int): AlertPrese
 /** 复制一层（新 id，名称加「副本」后缀由 UI 负责传递）。 */
 internal fun AlertLayer.duplicated(): AlertLayer = copy(id = newLayerId())
 
-/** 复制他人预设为自己的预设（新 id、新层 id）。 */
-internal fun AlertPreset.asUserCopy(newId: String = newUserPresetId()): AlertPreset = copy(
-    id = newId,
-    layers = layers.map { it.copy(id = newLayerId(), enabled = true) },
-)
-
 internal fun newUserPresetId(): String = "user_${UUID.randomUUID()}"
 
-/** 新建预设：一个默认粒子层，打开就能播，不等用户先拼。 */
+/** 新建预设：一个默认屏缘层，打开就能播，不等用户先拼。 */
 internal fun newUserPreset(name: String): AlertPreset = AlertPreset(
     id = newUserPresetId(),
     name = name,

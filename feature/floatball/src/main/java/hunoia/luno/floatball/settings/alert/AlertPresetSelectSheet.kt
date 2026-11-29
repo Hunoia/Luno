@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -41,7 +42,8 @@ import hunoia.luno.ui.theme.raisedSurfaceColor
 /**
  * 预设选择 sheet：搜索 + 单行可滚动类别筛选 + 单选（选中即落盘并关闭）。
  *
- * 到达提示消费页与动作动效页共用；[noneSubtitle] 用来解释「不用动效」在本页的含义。
+ * 到达提示 / 动作动效 / 触钮动效共用；[noneSubtitle] 解释「不用动效」在本页的含义，
+ * [randomSubtitle] 解释「随机」在本消费方是每次播放 / 触发 / 按下时挑一个。
  */
 @Composable
 internal fun AlertPresetSelectSheet(
@@ -50,6 +52,7 @@ internal fun AlertPresetSelectSheet(
     onDismiss: () -> Unit,
     onSelect: (String?) -> Unit,
     noneSubtitle: String = stringResource(R.string.float_ball_alert_preset_none_subtitle),
+    randomSubtitle: String = stringResource(R.string.float_ball_alert_preset_random_hint),
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
@@ -102,6 +105,20 @@ internal fun AlertPresetSelectSheet(
                         onClick = { onSelect(null) },
                     )
                 }
+                item { shape ->
+                    PresetChoiceRow(
+                        title = stringResource(R.string.float_ball_alert_preset_random),
+                        subtitle = if (all.isEmpty()) {
+                            stringResource(R.string.float_ball_alert_preset_random_empty)
+                        } else {
+                            randomSubtitle
+                        },
+                        selected = currentId == AlertRandomPresetId,
+                        enabled = all.isNotEmpty(),
+                        shape = shape,
+                        onClick = { onSelect(AlertRandomPresetId) },
+                    )
+                }
                 mine.forEach { preset ->
                     item { shape ->
                         PresetChoiceRow(
@@ -126,11 +143,13 @@ private fun PresetChoiceRow(
     selected: Boolean,
     shape: Shape,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) {
     LunoSettingsRow(
         title = title,
         subtitle = subtitle,
         shape = shape,
+        enabled = enabled,
         trailing = if (selected) {
             { Icon(Icons.Default.Check, contentDescription = null) }
         } else {

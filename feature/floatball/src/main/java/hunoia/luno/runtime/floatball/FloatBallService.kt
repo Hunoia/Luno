@@ -41,6 +41,7 @@ import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.VisibilityTargets
 import hunoia.luno.config.model.WebCardSettings
+import hunoia.luno.config.model.toAlertPreset
 import hunoia.luno.config.model.withAnchorY
 import hunoia.luno.config.model.withPosition
 import hunoia.luno.core.Events
@@ -102,6 +103,7 @@ import hunoia.luno.runtime.recognition.RecognitionDelivery
 import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.runtime.recognition.Recognizer
+import hunoia.luno.runtime.recognition.resolveRecognitionTemplate
 import hunoia.luno.runtime.surface.GestureCommand
 import hunoia.luno.runtime.surface.SurfaceController
 import hunoia.luno.runtime.surface.SurfaceDispatch
@@ -1005,23 +1007,23 @@ class FloatBallService :
     private fun onActionSettled(typeId: String?, entryId: String?) {
         val actionAlert = settings.actionAlert
         if (!actionAlert.enabled) return
-        val presetId = actionAlert.presetFor(typeId, entryId) ?: return
+        val selection = actionAlert.presetFor(typeId, entryId) ?: return
         val library = settings.notificationCapsule.alertLibrary
-        val preset = AlertPlanFactory.presets(library)[presetId]
-        if (preset == null) {
-            Log.i(TAG, "action alert preset missing id=$presetId")
+        val seed = Random.nextInt()
+        val preset = AlertPlanFactory.resolvePreset(library, selection, seed) ?: run {
+            Log.i(TAG, "action alert preset missing id=$selection")
             return
         }
         if (!canDrawOverlays()) return
         val profile = MotionTuning.profile
         val plan = AlertPlanFactory.buildFromPreset(
             preset = preset,
-            presetId = presetId,
+            presetId = preset.id,
             library = library,
             intensityScale = actionAlert.intensityScale,
             speedScale = actionAlert.speedScale,
             tierFor = { kind -> profile.speedOf(kind.toMotionFamily()).factor },
-            seed = Random.nextInt(),
+            seed = seed,
         ).toPlayPlan()
         when (dispatchAlertPlan(plan)) {
             PlayOutcome.Played, PlayOutcome.Queued -> Unit
@@ -1032,54 +1034,34 @@ class FloatBallService :
     }
 
     /**
-     * 锁屏前的关闭动画：读 `lockAlert`，压黑 / 被停 / 播不出都会回调一次 [onFinished]。
+     * 锁屏前的关闭动画：读自包含的 `lockAlert` 全屏覆盖，压黑 / 被停 / 播不出都会回调一次 [onFinished]。
      *
      * 调用方的等待上限（2.3s）在 `AlertMoments` 里；这里只负责起播与压黑回调。
      */
     private fun playLockMoment(onFinished: () -> Unit) {
         val config = settings.lockAlert
-        // 兼容旧配置：用户在「动作动效」里给 accessibility.lockScreen 绑过预设时，
-        // 那个绑定在锁屏后播放（看不见），这里把它当作锁屏关闭动画的来源。
-        val actionFallbackId = settings.actionAlert.takeIf { it.enabled }
-            ?.presetFor("accessibility.lockScreen", null)
-        val fallback = config.presetId.isNullOrBlank() && actionFallbackId != null
-        val libraryNow = settings.notificationCapsule.alertLibrary
-        val randomPick = if (config.enabled && config.randomize) {
-            AlertPlanFactory.randomPreset(libraryNow, Random.nextInt())
-        } else {
-            null
-        }
-        val presetId = randomPick?.id ?: config.presetId ?: actionFallbackId
-        val enabled = config.enabled || fallback
-        if (!enabled || presetId.isNullOrBlank()) {
-            Log.i(TAG, "lock moment skipped enabled=${config.enabled} preset=$presetId")
+        if (!config.playable) {
+            Log.i(
+                TAG,
+                "lock moment skipped enabled=${config.enabled} legacy=${config.hasLegacyBinding}",
+            )
             onFinished()
             return
         }
-        val intensityPercent = if (fallback) {
-            settings.actionAlert.intensityPercent
-        } else {
-            config.intensityPercent
-        }
-        val speedPercent = if (fallback) {
-            settings.actionAlert.speedPercent
-        } else {
-            config.speedPercent
-        }
-        val library = libraryNow
-        val preset = AlertPlanFactory.presets(library)[presetId]
-        if (preset == null || !canDrawOverlays()) {
-            Log.i(TAG, "lock moment unavailable preset=$presetId overlay=${canDrawOverlays()}")
+        val library = settings.notificationCapsule.alertLibrary
+        val preset = config.toAlertPreset()
+        if (!canDrawOverlays()) {
+            Log.i(TAG, "lock moment unavailable overlay=false")
             onFinished()
             return
         }
         val profile = MotionTuning.profile
         val plan = AlertPlanFactory.buildFromPreset(
             preset = preset,
-            presetId = presetId,
+            presetId = preset.id,
             library = library,
-            intensityScale = intensityPercent / 100f,
-            speedScale = speedPercent / 100f,
+            intensityScale = config.intensityScale,
+            speedScale = config.speedScale,
             tierFor = { kind -> profile.speedOf(kind.toMotionFamily()).factor },
             seed = Random.nextInt(),
         ).toPlayPlan().copy(
@@ -1089,15 +1071,15 @@ class FloatBallService :
         )
         pendingPlay?.onFinished?.invoke()
         pendingPlay = null
-        // 只有胶囊层的预设画不到舞台：锁屏没有黑幕可保持，直接锁屏（不假装播过）。
+        // Cover 是舞台层；校验失败时没有黑幕可保持，直接锁屏（不假装播过）。
         if (plan.stageLayers.isEmpty()) {
-            Log.i(TAG, "lock moment has no stage layer preset=$presetId")
+            Log.i(TAG, "lock moment has no stage layer cover=${config.cover.mask}")
             onFinished()
             return
         }
         Log.i(
             TAG,
-            "lock moment start preset=$presetId layers=${plan.stageLayers.size} " +
+            "lock moment start cover=${config.cover.mask} layers=${plan.stageLayers.size} " +
                 "duration=${plan.durationMillis} closing=${plan.closing}",
         )
         val outcome = dispatchAlertPlan(
@@ -1110,6 +1092,7 @@ class FloatBallService :
                 )
             },
             onFinished = onFinished,
+            colorSpec = ColorSpec.Unset,
         )
         if (outcome != PlayOutcome.Played && outcome != PlayOutcome.Queued) onFinished()
     }
@@ -1118,21 +1101,22 @@ class FloatBallService :
     private fun playTouchMoment(buttonId: String, x: Float, y: Float) {
         val config = settings.buttonAlert
         if (!config.enabled) return
-        val presetId = config.presetFor(buttonId) ?: return
+        val selection = config.presetFor(buttonId) ?: return
         val library = settings.notificationCapsule.alertLibrary
-        val preset = AlertPlanFactory.presets(library)[presetId] ?: return
+        val seed = Random.nextInt()
+        val preset = AlertPlanFactory.resolvePreset(library, selection, seed) ?: return
         if (!canDrawOverlays()) return
         val holder = AnchorHolder(AlertAnchor(centerX = x, centerY = y, capsulePx = 0))
         touchAnchor = holder
         val profile = MotionTuning.profile
         val plan = AlertPlanFactory.buildFromPreset(
             preset = preset,
-            presetId = presetId,
+            presetId = preset.id,
             library = library,
             intensityScale = config.intensityScale,
             speedScale = config.speedScale,
             tierFor = { kind -> profile.speedOf(kind.toMotionFamily()).factor },
-            seed = Random.nextInt(),
+            seed = seed,
         ).toPlayPlan()
         dispatchAlertPlan(plan = plan, anchorProvider = { holder.anchor })
     }
@@ -1200,6 +1184,7 @@ class FloatBallService :
         onStarted: () -> Unit = {},
         anchorProvider: (() -> AlertAnchor)? = null,
         onFinished: (() -> Unit)? = null,
+        colorSpec: ColorSpec = alertColorSpec(),
     ): PlayOutcome {
         if (plan.isEmpty) return PlayOutcome.Empty
         if (isAlertPlaying()) {
@@ -1219,7 +1204,7 @@ class FloatBallService :
                 }
             }
         }
-        return if (startAlertPlan(plan, effectId, onStarted, anchorProvider, onFinished)) {
+        return if (startAlertPlan(plan, effectId, onStarted, anchorProvider, onFinished, colorSpec)) {
             PlayOutcome.Played
         } else {
             PlayOutcome.Failed
@@ -1233,6 +1218,7 @@ class FloatBallService :
         onStarted: () -> Unit,
         anchorProvider: (() -> AlertAnchor)?,
         onFinished: (() -> Unit)?,
+        colorSpec: ColorSpec = alertColorSpec(),
     ): Boolean {
         val token = ++playbackSeq
         playbackFinishedCallback = onFinished
@@ -1252,7 +1238,7 @@ class FloatBallService :
         activeEffectId = effectId
         onStarted()
         if (capsuleLayer != null && capsuleHost != null) {
-            capsuleHost.window.playArrivalAlert(capsuleLayer, alertColorSpec())
+            capsuleHost.window.playArrivalAlert(capsuleLayer, colorSpec)
         }
         if (plan.stageLayers.isEmpty()) {
             // 只有胶囊层：没有舞台回调，按总时长兜底收尾。
@@ -1272,7 +1258,7 @@ class FloatBallService :
         val shown = alertStage.show(
             plan = plan,
             anchor = anchor,
-            colorSpec = alertColorSpec(),
+            colorSpec = colorSpec,
             onFinished = { finishAlertPlayback(token) },
             anchorProvider = anchorProvider ?: { anchor },
         )
@@ -1844,12 +1830,21 @@ class FloatBallService :
         if (first.output is RecognitionOutput.Notify) return
         val rule = recognition.rules.firstOrNull { it.id == first.ruleId }
         if (!(rule?.directPromptEnabled ?: recognition.directToastEnabled)) return
-        val text = getString(
+        val fallback = getString(
             R.string.result_direct_toast,
             first.ruleName.ifBlank { getString(R.string.result_generic) },
         )
+        // 自定义提示文案：模板解析为空（例如只写了 {host} 但没有链接）时回退默认文案。
+        val text = rule?.directPromptText
+            ?.takeIf { it.isNotBlank() }
+            ?.let { resolveRecognitionTemplate(it, first) }
+            ?.ifBlank { null }
+            ?: fallback
         val mode = rule?.directPromptMode ?: recognition.directPromptMode
-        scope.launch(Dispatchers.Main) { showToast(text, presentation = mode) }
+        val iconPath = rule?.directPromptIconPath?.takeIf { it.isNotBlank() }
+        scope.launch(Dispatchers.Main) {
+            showToast(text, presentation = mode, iconPath = iconPath)
+        }
     }
 
     /** 链接目标应用涉及 PackageManager：放后台解析，当前项已切走则丢弃。 */
@@ -2390,7 +2385,7 @@ class FloatBallService :
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.float_ball_foreground_title))
             .setContentText(getString(R.string.float_ball_foreground_content_desc))
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(hunoia.luno.core.bridge.R.drawable.ic_notification_luno)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()

@@ -41,7 +41,10 @@ object ModuleRules {
         ),
         ":capability:ocr" to setOf(":core:common", ":core:domain"),
         ":capability:qr" to setOf(":core:common", ":core:domain"),
-        ":capability:notify" to setOf(":core:common", ":core:domain", ":core:bridge"),
+        // 偏差：统一通知门面（LunoNotifier）直接读通用通知设置 NotificationDisplaySettings，
+        // 存储门面 ConfigProvider 在 :core:data。否则每个调用方都要各读一遍配置并重抄
+        // 「全局 + 按类型覆盖」的合并逻辑（这次统一要终结的正是这种重复）。
+        ":capability:notify" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data"),
         ":feature:execute" to setOf(":core:common", ":core:domain", ":core:bridge"),
         // 偏差：动作定义/执行器与展示元数据仍同模块（ActionDefinition 完全二分挂账）
         ":feature:actions" to setOf(

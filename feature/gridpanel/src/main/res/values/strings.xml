@@ -363,9 +363,6 @@
     <string name="trend_time_today">今天 %1$s</string>
     <string name="trend_time_yesterday">昨天 %1$s</string>
     <string name="trend_not_recorded_today">今天未记录</string>
-<string name="notification_display_mode_standard">标准</string>
-<string name="notification_display_mode_live">实时</string>
-<string name="notification_display_mode_island">超级岛</string>
 <string name="habit_reminder_channel">习惯提醒</string>
 <string name="habit_reminder_title">习惯提醒</string>
 <string name="habit_reminder_done">+1</string>
@@ -383,11 +380,10 @@
 <string name="todo_reminder_channel">待办提醒</string>
 <string name="todo_reminder_title">待办提醒</string>
 <string name="todo_reminder_done">完成</string>
-<string name="todo_reminder_capsule">该办了</string>
 <string name="todo_reminder_share_content">【%1$s】%2$s</string>
 <string name="habit_reminder_test_name">测试提醒</string>
 <string name="habit_reminder_test_title">习惯提醒（测试）</string>
-<string name="habit_reminder_test_body">当前模式：%1$s · 60 s 后自动收起</string>
+<string name="habit_reminder_test_body">测试通知 · 60 s 后自动收起</string>
 <string name="trend_reminder_channel">趋势提醒</string>
 <string name="trend_reminder_title">记录 %1$s</string>
 <string name="trend_reminder_text">今天还没有记录「%1$s」，点按补上。</string>

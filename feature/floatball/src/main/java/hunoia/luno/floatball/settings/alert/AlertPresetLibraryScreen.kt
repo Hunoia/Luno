@@ -44,11 +44,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 到达提示·预设库（设置根目录的总管理入口）。
+ * 预设库（设置根目录的总管理入口）。
  *
  * - 我的预设：点行编辑；删除在预设编辑页的顶栏菜单里。
- * - 内置素材：只读，点一下复制成用户预设再编辑（快照口径）；36 个默认收起。
  * - 导入 / 导出收进顶栏菜单；新建走右下 FAB。
+ * - 预设只服务到达提示 / 动作动效 / 触钮动效 / 外部效果调用；锁屏动画自包含，不进这里。
  */
 @Composable
 fun AlertPresetLibraryScreen(
@@ -84,27 +84,6 @@ fun AlertPresetLibraryScreen(
             editor.commitLibrary { it.copy(presets = it.presets + preset) }
             busy = false
             onEditPreset(preset.id)
-        }
-    }
-
-    fun copyAndEdit(preset: AlertPreset) {
-        if (busy) return
-        busy = true
-        val copied = preset.asUserCopy().let { copy ->
-            copy.copy(
-                name = uniquePresetName(
-                    resources.getString(
-                        R.string.float_ball_preset_copy_name,
-                        preset.displayNameString(context),
-                    ),
-                    library.presets.map { it.name },
-                ),
-            )
-        }
-        scope.launch {
-            editor.commitLibrary { it.copy(presets = it.presets + copied) }
-            busy = false
-            onEditPreset(copied.id)
         }
     }
 

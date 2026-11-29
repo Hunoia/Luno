@@ -1,10 +1,25 @@
 # capability:notify — 通知呈现（超级岛 / 实时 / 标准）
 
-提醒类通知的统一呈现能力。契约在 `:core:domain`（`NotificationPresenter` /
-`IslandNotificationSpec` / `IslandPublishResult`），本模块只提供默认实现；绕过机制的
-否决路线与最终结论见 [docs/archive.md](../../docs/archive.md) §13。
+提醒类通知的统一呈现能力。**业务通知的唯一入口是 `LunoNotifier`**（本模块）；
+底层契约在 `:core:domain`（`NotificationPresenter` / `IslandNotificationSpec` /
+`IslandPublishResult` / `NotificationSpec`）。绕过机制的否决路线与最终结论见
+[docs/archive.md](../../docs/archive.md) §13。
 
-## 契约
+## 门面（LunoNotifier）
+
+所有业务通知都经这里发，调用方只交 `NotificationSpec`（内容 + 业务行为）：
+
+- 门面负责：读 `NotificationDisplaySettings`（全局 + 按 `NotificationKind` 覆盖）、
+  套标题 / 正文 / 胶囊模板、按类型的胶囊截断、幂等建通道、岛 → 实时 → 标准回退链、
+  小图标选择（调用方 PNG → 类型设置 PNG → Luno 默认）。
+- 调用方负责：通道 id / 名称、通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、
+  动作、点击 Intent、强调色、进度、静默标志。门面不按 kind 写业务分支。
+- 生命周期也归门面：`post` / `cancel` / `isActive` / `ensureChannel` / `warmupIsland`，
+  进程内单例（`LunoNotifier.get(context)`）。
+- 门禁：`app/src/test/.../arch/NotificationSinglePortTest.kt` —— 除本模块与两个前台服务外，
+  任何文件 import `Notification.Builder` / `NotificationChannel` 直接失败。
+
+## 底层契约
 
 - `NotificationPresenter.probeIslandCapability()`：纯读探测，返回 `READY` / `FALLBACK` /
   `OTHER_ANDROID`，进程内缓存。
@@ -74,27 +89,48 @@
   `canShowFloat()`（实测 101 个字段全是 AOSP 的，无 float 相关方法/字段；部分 ROM 才有），
   所以 `canChannelFloat()` 实际只会退化成 `importance ≥ HIGH`。真值（渠道「悬浮通知」开关）
   不下发到应用侧。**只做诊断，不参与决策**：拿它否决 `islandAutoExpand` 会把用户开关弄死。
-- **常驻 / 一次性**：spec 的 `ongoing` 默认 true（习惯提醒）；备份失败这类一次性事件传
-  false，发布器同时设 `setAutoCancel` 与 `setTimeoutAfter`，岛与通知栏一起收走。
+- **常驻 / 一次性**：`NotificationSpec.ongoing` 决定通知栏语义（并决定岛是否 ongoing）；
+  `islandOngoing` 单独覆盖岛（识别通知 = 通知栏可划掉、岛仍 ongoing 才能展开）。
+  一次性事件同时设 `setAutoCancel` 与 `setTimeoutAfter`，岛与通知栏一起收走。
 - **展开必须 ongoing（真机结论，勿回退）**：HyperOS 把非 ongoing 的焦点通知当瞬时 toast
   按**小胶囊**渲染，`enableFloat` / `islandFirstFloat` 的展开指令被忽略——想「首发展开大岛」
   （识别「挂到超级岛」）必须 `ongoing=true`，与习惯提醒同路；`ongoing=false` 只留给设计上
   就弹胶囊的一次性事件（备份失败）。代价：`setTimeoutAfter` 只在 `!ongoing` 时设，所以
   `ongoing=true` 的岛设了 `timeoutSeconds>0` 时，岛到点收起、通知栏条目留到用户点「完成」。
-- 图标使用应用图标（v1 不接外部位图）。
+- **小图标**：默认 `:core:bridge` 的 `ic_notification_luno`（单色）；类型设置或调用方给了
+  PNG 就用它，解码失败静默回退 Luno。岛 logo 仍默认用应用图标（彩色品牌标记）。
+
+## 设置模型
+
+`NotificationDisplaySettings`：
+
+- `global: NotificationStyle` — 模式、`island`（自动展开 / 停留 / 断网 / 外发光 / 通知栏 /
+  拖拽分享 / 超时）、`channel`（重要级 / 声音 / 震动）、`icon` + `iconPath`、
+  `titleTemplate` / `textTemplate` / `capsuleTemplate`、`capsuleMaxChars`。
+- `overrides: Map<NotificationKind, NotificationStyleOverride>` — 稀疏覆盖：
+  `null` = 继承全局，空串 = 显式回退，`island` / `channel` 整块替换。
+- `toastPresentation` / `progressDismissSeconds` 是单列设置（Toast 不是 kind）。
+- 默认值 = 迁移前各通知器硬编码的行为；通道重要级缺省按类型（提醒类 HIGH、一次性 DEFAULT）。
+
+**通道行为创建后不可变**：重要级 / 声音 / 震动只对新建通道生效；`ensureChannel` 发现通道
+已存在就不动（重建会清掉用户在系统里的通道设置）。设置页对此有明确提示。
 
 ## 使用方
 
-- `HabitReminderNotifier`（`:app`）：HABIT，两个 broadcast 动作——「完成」（打卡，幂等）、
-  「推迟 N 分钟」（N 取自习惯设置，收起当前提醒并挂一次性闹钟，到点重算状态再弹；
-  已打卡 / 休整日则静默收掉）。多次习惯的「+1」按 `collapseOnClick = false` 投递，
-  点击后由调用方重投新进度；「点击后到时移除」由 `:app` 的 `ProgressNotificationDismisser`
-  编排（延时读通用通知设置），不属于本模块。
-- `AutoBackupNotifier`（`:app`）：BACKUP，一次性短岛，无动作。
-- `NotificationSettingsScreen`（`:app`）：呈现模式、岛细节（自动展开 / 停留时长 / 外发光 /
-  通知栏 / 拖拽分享 / 超时）、进度类通知的点击后移除时长、「发送测试通知」与权限状态。
-  测试有两条：普通测试（单按钮，验点击链路）与进度测试（假数据 1/3、带「+1」与「推迟」
-  两个按钮，点 +1 只改内存计数，用来验进度组件 / 多动作布局 / 自动移除）。
+- `HabitReminderNotifier`（`:gridpanel`）：HABIT，两个 broadcast 动作——「完成」（打卡，幂等）、
+  「推迟 N 分钟」（N 取自习惯设置，收起当前提醒并挂一次性闹钟）。多次习惯的「+1」按
+  `collapseOnClick = false` 投递，点击后由调用方重投新进度；「点击后到时移除」由
+  `ProgressNotificationDismisser` 编排（延时读通用通知设置），不属于本模块。
+- `TodoReminderNotifier`（`:gridpanel`）：TODO，常驻，「完成」/「推迟」两个动作。
+- `TrendReminderNotifier`（`:gridpanel`）：TREND，一次性、默认标准通知，可被用户改成岛/实时。
+- `AutoBackupNotifier`（`:app`）：BACKUP，一次性短岛（「岛超时 = 不限」时兜底 5 分钟），无动作。
+- `IncidentNotifier`（`:app`）：INCIDENT，崩溃 / ANR 汇总成一条，文案不开放模板。
+- `RecognitionNotifier`（`:feature:link`）：RECOGNITION，每规则模板与呈现档覆盖；
+  通知栏可划掉、岛仍 ongoing（`islandOngoing = true`），带「完成」按钮。
+- `ConfigurableToastPresenter`（`:app`）：Toast 提示，传显式 `style`（不参与按类型覆盖）。
+- `NotificationSettingsScreen` / `NotificationStyleSettingsScreen`（`:app`）：全局样式与
+  按类型覆盖两个二级页；「发送测试通知」有普通与进度两条（进度测试假数据 1/3，
+  点 +1 只改内存计数，验进度组件 / 多动作布局 / 自动移除）。
 
 Toast 不在此模块：系统 Toast 是平台原语，唯一入口在 `:core:bridge`
 （`bridge.ui.showToast` / `showToastLong`），归位理由见 `docs/archive.md` §14。

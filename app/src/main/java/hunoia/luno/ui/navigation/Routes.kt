@@ -54,6 +54,13 @@ data object PersistentNotificationSettings
 @Serializable
 data object NotificationSettings
 
+/**
+ * 通知样式编辑：`kind` 空 = 全局样式，否则 [hunoia.luno.config.model.NotificationKind] 的覆盖。
+ */
+@Keep
+@Serializable
+data class NotificationStyleSettings(val kind: String = "")
+
 /** 状态栏图标隐藏：读写 `Settings.Secure.icon_blacklist`。 */
 @Keep
 @Serializable
@@ -253,7 +260,7 @@ data class FloatBallAlertLayerEditor(
     val layerId: String,
 )
 
-/** 添加层：空白层 + 内置素材。 */
+/** 添加层：空白层（Cover 只属于锁屏页，不在这里列）。 */
 @Keep
 @Serializable
 data class FloatBallAlertLayerAdd(

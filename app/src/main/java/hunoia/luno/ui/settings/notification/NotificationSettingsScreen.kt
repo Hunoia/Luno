@@ -31,16 +31,15 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.page.LunoPage
-import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 通用通知设置页（全局，应用所有提醒类通知的呈现设置；时间 / 开关等业务项归各功能页）。
+ * 通用通知设置页（全局入口）。
  *
- * - 呈现模式：全局默认（标准 / 实时（Android 16+ Live Update）/ 超级岛（焦点通知 + XMSF 绕过，
- *   需 Shizuku））与按类型覆盖；不支持时自动回退实时 → 标准。
- * - 岛细节：自动展开大岛、岛超时。
+ * - 呈现模式 / 岛细节 / 通道 / 图标 / 文案模板都收进「通知样式」二级页（全局一份，
+ *   按类型各自可覆盖）。
+ * - Toast 提示仍是独立一档（不是通知类型，只借通知机制呈现）。
  * - 「发送测试通知」走真实发布链路（含绕过事务）；非标准模式下发完切桌面看岛效果。
  */
 /**
@@ -50,26 +49,14 @@ import kotlinx.coroutines.launch
  */
 private const val TEST_AWAY_DELAY_MS = 1000L
 
-/** 岛超时可选档位（秒）：不限 / 5 分钟 / 30 分钟 / 1 小时。 */
-private val ISLAND_TIMEOUT_OPTIONS = listOf(0, 300, 1800, 3600)
-
-/** 大岛展开停留可选档位（秒），与 [NotificationDisplaySettings.ISLAND_EXPAND_SECONDS_OPTIONS] 同源。 */
-private val ISLAND_EXPAND_OPTIONS = NotificationDisplaySettings.ISLAND_EXPAND_SECONDS_OPTIONS
-
-/** 断网时长可选档位（毫秒），与设置模型同源。 */
-private val ISLAND_DISCONNECT_OPTIONS = NotificationDisplaySettings.ISLAND_DISCONNECT_MS_OPTIONS
-
-/** 岛设置组内的行数（分段圆角按「组内行数」算，不是选项数）。 */
-private const val ISLAND_ROWS = 7
-
 /** 进度类通知点击后的自动移除延时（秒）；0 = 不移除。 */
 private val PROGRESS_DISMISS_OPTIONS = NotificationDisplaySettings.PROGRESS_DISMISS_SECONDS_OPTIONS
 
-/** 测试分组行数（普通 / 进度）。 */
-private const val TEST_ROWS = 3
-
 @Composable
-fun NotificationSettingsScreen(onBack: () -> Unit) {
+fun NotificationSettingsScreen(
+    onBack: () -> Unit,
+    onOpenStyle: (NotificationKind?) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
@@ -104,9 +91,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
     }
 
     // 测试通知复用习惯提醒链路（与待办提醒同样带按钮）；非标准模式发完切最近任务看岛。
-    val testMode = display.modeFor(NotificationKind.HABIT)
-    val islandInUse = display.mode == NotificationMode.ISLAND ||
-        display.overrides.values.any { it == NotificationMode.ISLAND }
+    val testMode = display.styleFor(NotificationKind.HABIT).mode
 
     // 测试通知发前先切走：应用在前台时 SystemUI 不建岛，首帧浮出判定在投递瞬间。
     // goHome 必须在主线程 + activity context（后台线程发 HOME 会被系统拒；applicationContext
@@ -119,7 +104,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         if (away) goHome(context)
         AppContext.applicationScope?.launch {
             if (away) delay(TEST_AWAY_DELAY_MS)
-            HabitReminderNotifier.showTest(app, testMode, progress = progress)
+            HabitReminderNotifier.showTest(app, progress = progress)
         }
     }
 
@@ -142,57 +127,34 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
     ) {
         column {
             section(title = stringResource(R.string.notification_display_mode_group)) {
-                dropdownRow(
-                    title = stringResource(R.string.notification_display_mode_row),
-                    subtitle = stringResource(R.string.notification_display_mode_hint),
-                    options = listOf(
-                        stringResource(R.string.notification_display_mode_standard),
-                        stringResource(R.string.notification_display_mode_live),
-                        stringResource(R.string.notification_display_mode_island),
+                row(
+                    title = stringResource(R.string.notification_style_global_title),
+                    subtitle = stringResource(
+                        R.string.notification_style_global_hint,
+                        stringResource(display.global.mode.labelRes),
                     ),
-                    selectedIndex = display.mode.ordinal,
-                    onSelect = { index ->
-                        val mode = NotificationMode.entries[index]
-                        update { it.copy(mode = mode) }
-                    },
+                    onClick = { onOpenStyle(null) },
                 )
             }
-            block {
-                group(
-                    title = stringResource(R.string.notification_display_override_group),
-                    subtitle = stringResource(R.string.notification_display_override_hint),
-                ) {
-                    NotificationKind.entries.forEach { kind ->
-                        val override = display.overrides[kind]
-                        dropdownRow(
-                            title = stringResource(
-                                when (kind) {
-                                    NotificationKind.HABIT -> R.string.notification_display_kind_habit
-                                    NotificationKind.BACKUP -> R.string.notification_display_kind_backup
-                                    NotificationKind.TODO -> R.string.notification_display_kind_todo
-                                    NotificationKind.RECOGNITION -> R.string.notification_display_kind_recognition
-                                },
-                            ),
-                            options = listOf(
-                                stringResource(R.string.notification_display_override_follow),
-                                stringResource(R.string.notification_display_mode_standard),
-                                stringResource(R.string.notification_display_mode_live),
-                                stringResource(R.string.notification_display_mode_island),
-                            ),
-                            selectedIndex = override?.let { it.ordinal + 1 } ?: 0,
-                            onSelect = { selected ->
-                                update { current ->
-                                    current.copy(
-                                        overrides = if (selected == 0) {
-                                            current.overrides - kind
-                                        } else {
-                                            current.overrides + (kind to NotificationMode.entries[selected - 1])
-                                        },
-                                    )
-                                }
+            section(
+                title = stringResource(R.string.notification_display_override_group),
+                subtitle = stringResource(R.string.notification_display_override_hint),
+            ) {
+                NotificationKind.entries.forEach { kind ->
+                    val style = display.styleFor(kind)
+                    val overridden = display.overrides.containsKey(kind)
+                    row(
+                        title = notificationKindLabel(kind),
+                        subtitle = stringResource(
+                            if (overridden) {
+                                R.string.notification_style_kind_overridden
+                            } else {
+                                R.string.notification_style_kind_following
                             },
-                        )
-                    }
+                            stringResource(style.mode.labelRes),
+                        ),
+                        onClick = { onOpenStyle(kind) },
+                    )
                 }
             }
             section(
@@ -213,83 +175,6 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                         update { it.copy(toastPresentation = ToastPresentation.entries[index]) }
                     },
                 )
-            }
-            if (islandInUse) {
-                section(title = stringResource(R.string.notification_display_island_group)) {
-                    switchRow(
-                        title = stringResource(R.string.notification_display_island_auto_expand),
-                        subtitle = stringResource(R.string.notification_display_island_auto_expand_hint),
-                        checked = display.islandAutoExpand,
-                        onCheckedChange = { checked ->
-                            update { it.copy(islandAutoExpand = checked) }
-                        },
-                    )
-                    dropdownRow(
-                        title = stringResource(R.string.notification_display_island_expand_seconds),
-                        subtitle = stringResource(R.string.notification_display_island_expand_seconds_hint),
-                        options = listOf(
-                            stringResource(R.string.notification_display_island_expand_3s),
-                            stringResource(R.string.notification_display_island_expand_5s),
-                            stringResource(R.string.notification_display_island_expand_10s),
-                        ),
-                        selectedIndex = ISLAND_EXPAND_OPTIONS
-                            .indexOf(display.islandExpandSeconds).coerceAtLeast(0),
-                        onSelect = { index ->
-                            update { it.copy(islandExpandSeconds = ISLAND_EXPAND_OPTIONS[index]) }
-                        },
-                    )
-                    dropdownRow(
-                        title = stringResource(R.string.notification_display_island_disconnect),
-                        subtitle = stringResource(R.string.notification_display_island_disconnect_hint),
-                        options = ISLAND_DISCONNECT_OPTIONS.map {
-                            stringResource(R.string.notification_display_island_disconnect_value, it)
-                        },
-                        selectedIndex = ISLAND_DISCONNECT_OPTIONS
-                            .indexOf(display.islandDisconnectMs).coerceAtLeast(0),
-                        onSelect = { index ->
-                            update { it.copy(islandDisconnectMs = ISLAND_DISCONNECT_OPTIONS[index]) }
-                        },
-                    )
-                    switchRow(
-                        title = stringResource(R.string.notification_display_island_outer_glow),
-                        subtitle = stringResource(R.string.notification_display_island_outer_glow_hint),
-                        checked = display.islandOuterGlow,
-                        onCheckedChange = { checked ->
-                            update { it.copy(islandOuterGlow = checked) }
-                        },
-                    )
-                    switchRow(
-                        title = stringResource(R.string.notification_display_island_keep_shade),
-                        subtitle = stringResource(R.string.notification_display_island_keep_shade_hint),
-                        checked = display.islandKeepShadeNotification,
-                        onCheckedChange = { checked ->
-                            update { it.copy(islandKeepShadeNotification = checked) }
-                        },
-                    )
-                    switchRow(
-                        title = stringResource(R.string.notification_display_island_drag_share),
-                        subtitle = stringResource(R.string.notification_display_island_drag_share_hint),
-                        checked = display.islandDragShare,
-                        onCheckedChange = { checked ->
-                            update { it.copy(islandDragShare = checked) }
-                        },
-                    )
-                    dropdownRow(
-                        title = stringResource(R.string.notification_display_island_timeout),
-                        subtitle = stringResource(R.string.notification_display_island_timeout_hint),
-                        options = listOf(
-                            stringResource(R.string.notification_display_island_timeout_none),
-                            stringResource(R.string.notification_display_island_timeout_5m),
-                            stringResource(R.string.notification_display_island_timeout_30m),
-                            stringResource(R.string.notification_display_island_timeout_1h),
-                        ),
-                        selectedIndex = ISLAND_TIMEOUT_OPTIONS.indexOf(display.islandTimeoutSeconds)
-                            .coerceAtLeast(0),
-                        onSelect = { index ->
-                            update { it.copy(islandTimeoutSeconds = ISLAND_TIMEOUT_OPTIONS[index]) }
-                        },
-                    )
-                }
             }
             section(title = stringResource(R.string.notification_display_progress_group)) {
                 dropdownRow(
@@ -313,27 +198,17 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 row(
                     title = stringResource(R.string.notification_display_test_send),
                     subtitle = stringResource(R.string.notification_display_test_send_hint),
-                    onClick = {
-                        scope.launch {
-                            sendTestNotification(progress = false)
-                        }
-                    },
+                    onClick = { sendTestNotification(progress = false) },
                 )
                 row(
                     title = stringResource(R.string.notification_display_test_progress),
                     subtitle = stringResource(R.string.notification_display_test_progress_hint),
-                    onClick = {
-                        scope.launch {
-                            sendTestNotification(progress = true)
-                        }
-                    },
+                    onClick = { sendTestNotification(progress = true) },
                 )
                 row(
                     title = stringResource(R.string.notification_display_test_toast),
                     subtitle = stringResource(R.string.notification_display_test_toast_hint),
-                    onClick = {
-                        scope.launch { sendTestToast() }
-                    },
+                    onClick = { sendTestToast() },
                 )
             }
             val needNotifPerm = !notificationsEnabled
@@ -367,6 +242,27 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         }
     }
 }
+
+/** 通知类型的中文标签（主列表与样式页共用）。 */
+@Composable
+internal fun notificationKindLabel(kind: NotificationKind): String = stringResource(
+    when (kind) {
+        NotificationKind.HABIT -> R.string.notification_display_kind_habit
+        NotificationKind.TODO -> R.string.notification_display_kind_todo
+        NotificationKind.BACKUP -> R.string.notification_display_kind_backup
+        NotificationKind.RECOGNITION -> R.string.notification_display_kind_recognition
+        NotificationKind.TREND -> R.string.notification_display_kind_trend
+        NotificationKind.INCIDENT -> R.string.notification_display_kind_incident
+    },
+)
+
+/** 呈现模式的标签。 */
+internal val NotificationMode.labelRes: Int
+    get() = when (this) {
+        NotificationMode.STANDARD -> R.string.notification_display_mode_standard
+        NotificationMode.LIVE -> R.string.notification_display_mode_live
+        NotificationMode.ISLAND -> R.string.notification_display_mode_island
+    }
 
 private fun canScheduleExactAlarms(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < 31) return true

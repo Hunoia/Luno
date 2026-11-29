@@ -34,6 +34,7 @@ import hunoia.luno.actions.library.ActionLibraryEditScreen
 import hunoia.luno.actions.shortcut.DynamicShortcutsScreen
 import hunoia.luno.appcontrol.AppControlScreen
 import hunoia.luno.clipboard.ClipboardScreen
+import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
@@ -131,6 +132,7 @@ import hunoia.luno.ui.navigation.MiniWindowAdjust
 import hunoia.luno.ui.navigation.MiniWindowSettings
 import hunoia.luno.ui.navigation.NotificationBlocklist
 import hunoia.luno.ui.navigation.NotificationSettings
+import hunoia.luno.ui.navigation.NotificationStyleSettings
 import hunoia.luno.ui.navigation.PendingAppPicker
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
@@ -173,6 +175,7 @@ import hunoia.luno.ui.settings.action.panel.ActionPanelEditScreen
 import hunoia.luno.ui.settings.action.panel.ActionPanelListScreen
 import hunoia.luno.ui.settings.backup.AutoBackupSettingsScreen
 import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
+import hunoia.luno.ui.settings.notification.NotificationStyleSettingsScreen
 import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
 import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
 import hunoia.luno.ui.settings.statusbar.StatusBarIconSettingsScreen
@@ -514,7 +517,19 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         PersistentNotificationSettingsScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<NotificationSettings> {
-                        NotificationSettingsScreen(onBack = { navController.popBackStack() })
+                        NotificationSettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenStyle = { kind ->
+                                navController.navigate(NotificationStyleSettings(kind?.name.orEmpty()))
+                            },
+                        )
+                    }
+                    myComposable<NotificationStyleSettings> {
+                        val kindName = it.toRoute<NotificationStyleSettings>().kind
+                        NotificationStyleSettingsScreen(
+                            kind = NotificationKind.entries.firstOrNull { entry -> entry.name == kindName },
+                            onBack = { navController.popBackStack() },
+                        )
                     }
                     myComposable<StatusBarIconSettings> {
                         StatusBarIconSettingsScreen(onBack = { navController.popBackStack() })

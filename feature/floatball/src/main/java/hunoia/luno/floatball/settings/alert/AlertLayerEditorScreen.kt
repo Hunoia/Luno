@@ -33,8 +33,6 @@ import hunoia.luno.config.model.AlertRenderBackend
 import hunoia.luno.config.model.BandPath
 import hunoia.luno.config.model.CapsuleParams
 import hunoia.luno.config.model.CapsuleShape
-import hunoia.luno.config.model.CoverMask
-import hunoia.luno.config.model.CoverParams
 import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.EdgeShape
 import hunoia.luno.config.model.ParticleArea
@@ -426,10 +424,13 @@ private fun LayerParams(
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Cover -> CoverParamsBlock(
-            layer = layer,
-            onUpdate = onUpdate,
-        )
+        hunoia.luno.config.model.AlertFamily.Cover -> {
+            val params = layer.cover ?: return
+            CoverParamsGroup(
+                params = params,
+                onUpdate = { cover -> onUpdate(layer.copy(cover = cover)) },
+            )
+        }
 
         hunoia.luno.config.model.AlertFamily.Particles -> ParticleParamsBlock(
             layer = layer,
@@ -2048,133 +2049,6 @@ private fun WashParamsBlock(
                         shape = shape,
                         onCommit = { value ->
                             set { it.copy(ring = it.ring.copy(zoomPercent = value)) }
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CoverParamsBlock(
-    layer: AlertLayer,
-    onUpdate: (AlertLayer) -> Unit,
-) {
-    val params = layer.cover ?: return
-    fun set(transform: (CoverParams) -> CoverParams) = onUpdate(layer.copy(cover = transform(params)))
-
-    group(title = stringResource(R.string.float_ball_layer_group_family)) {
-        item { shape ->
-            LayerDropdownRow(
-                title = stringResource(R.string.float_ball_layer_form),
-                options = CoverMask.entries,
-                selected = params.mask,
-                shape = shape,
-                optionLabel = { stringResource(it.labelRes()) },
-                onSelect = { value -> set { it.copy(mask = value) } },
-            )
-        }
-        item { shape ->
-            LayerFloatSlider(
-                label = stringResource(R.string.float_ball_layer_amplitude),
-                value = params.amplitude,
-                range = 0f..1f,
-                decimals = 2,
-                shape = shape,
-                onCommit = { value -> set { it.copy(amplitude = value) } },
-            )
-        }
-        item { shape ->
-            LayerFloatSlider(
-                label = stringResource(R.string.float_ball_layer_curve),
-                hints = stringResource(R.string.float_ball_layer_hint_curve_low) to
-                    stringResource(R.string.float_ball_layer_hint_curve_high),
-                value = params.curve,
-                range = 1f..4f,
-                decimals = 2,
-                shape = shape,
-                onCommit = { value -> set { it.copy(curve = value) } },
-            )
-        }
-    }
-    group(
-        title = stringResource(R.string.float_ball_layer_group_form_params),
-        subtitle = stringResource(R.string.float_ball_layer_group_form_hint),
-    ) {
-        when (params.mask) {
-            CoverMask.Circle -> item { shape ->
-                LayerFloatSlider(
-                    label = stringResource(R.string.float_ball_layer_softness),
-                    value = params.circle.softness,
-                    range = 0f..1f,
-                    decimals = 2,
-                    shape = shape,
-                    onCommit = { value ->
-                        set { it.copy(circle = it.circle.copy(softness = value)) }
-                    },
-                )
-            }
-
-            CoverMask.Iris -> item { shape ->
-                LayerFloatSlider(
-                    label = stringResource(R.string.float_ball_layer_rim),
-                    value = params.iris.rimDp,
-                    range = 0f..6f,
-                    decimals = 1,
-                    shape = shape,
-                    onCommit = { value ->
-                        set { it.copy(iris = it.iris.copy(rimDp = value)) }
-                    },
-                )
-            }
-
-            CoverMask.Slit -> item { shape ->
-                LayerFloatSlider(
-                    label = stringResource(R.string.float_ball_layer_slit),
-                    value = params.slit.slitDp,
-                    range = 2f..24f,
-                    decimals = 1,
-                    shape = shape,
-                    onCommit = { value ->
-                        set { it.copy(slit = it.slit.copy(slitDp = value)) }
-                    },
-                )
-            }
-
-            CoverMask.Bands -> item { shape ->
-                LayerIntSlider(
-                    label = stringResource(R.string.float_ball_layer_bands),
-                    value = params.bands.count,
-                    range = 3..15,
-                    shape = shape,
-                    onCommit = { value ->
-                        set { it.copy(bands = it.bands.copy(count = value)) }
-                    },
-                )
-            }
-
-            CoverMask.Shards -> {
-                item { shape ->
-                    LayerIntSlider(
-                        label = stringResource(R.string.float_ball_layer_shards),
-                        value = params.shards.count,
-                        range = 6..30,
-                        shape = shape,
-                        onCommit = { value ->
-                            set { it.copy(shards = it.shards.copy(count = value)) }
-                        },
-                    )
-                }
-                item { shape ->
-                    LayerFloatSlider(
-                        label = stringResource(R.string.float_ball_layer_softness),
-                        value = params.shards.softness,
-                        range = 0f..1f,
-                        decimals = 2,
-                        shape = shape,
-                        onCommit = { value ->
-                            set { it.copy(shards = it.shards.copy(softness = value)) }
                         },
                     )
                 }

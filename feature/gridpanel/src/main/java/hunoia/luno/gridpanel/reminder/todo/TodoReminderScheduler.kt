@@ -4,9 +4,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TodoItem
 import hunoia.luno.config.model.TodoMaxSnoozeMinutes
@@ -68,11 +65,6 @@ object TodoReminderScheduler {
 
     /** 配置流与接收器可能并发重排；闹钟 / 通知 / prefs 都按同一把锁串行化。 */
     private val lock = Any()
-
-    /** 通知呈现模式：通用通知设置里 [NotificationKind.TODO] 的最终生效值。 */
-    suspend fun currentMode(): NotificationMode = runCatching {
-        ConfigProvider.getAdvancedSettings().notificationDisplay.modeFor(NotificationKind.TODO)
-    }.getOrDefault(NotificationMode.DEFAULT)
 
     /** 订阅待办配置：增删改 / 完成 / 撤销后按最新配置重排（进程内一次）。 */
     fun startObserving(context: Context) {
@@ -185,7 +177,6 @@ object TodoReminderScheduler {
             editor.putStringSet(KEY_KNOWN_IDS, currentIds).commit()
         }
         // 锁外发通知：ISLAND 发布是带校验窗口的挂起事务，不能占着锁。
-        val mode = currentMode()
         val snoozeMinutes = config.safeReminderSnoozeMinutes()
         catchUps.forEach { todo ->
             val reminder = todo.reminder ?: return@forEach
@@ -195,7 +186,6 @@ object TodoReminderScheduler {
                     todo = todo,
                     reminder = reminder,
                     snoozeMinutes = snoozeMinutes,
-                    mode = mode,
                     overdue = true,
                     silent = true,
                 )
@@ -213,7 +203,6 @@ object TodoReminderScheduler {
                     todo = todo,
                     reminder = reminder,
                     snoozeMinutes = snoozeMinutes,
-                    mode = mode,
                     overdue = false,
                     silent = true,
                 )

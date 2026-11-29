@@ -89,7 +89,6 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.overlay.EdgeBarDragState
-import hunoia.luno.ui.component.overlay.EdgeBarResolution
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressScale

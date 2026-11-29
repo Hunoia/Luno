@@ -584,7 +584,6 @@
     <string name="notification_display_kind_backup">自动备份</string>
     <string name="notification_display_kind_todo">待办提醒</string>
     <string name="notification_display_kind_recognition">识别提醒</string>
-    <string name="notification_display_override_follow">默认</string>
     <string name="notification_display_island_group">超级岛</string>
     <string name="notification_display_island_auto_expand">自动展开大岛</string>
     <string name="notification_display_island_auto_expand_hint">关闭时只显示小岛 / 胶囊，点击展开</string>
@@ -622,6 +621,41 @@
     <string name="notification_display_test_toast_hint">走全局 toast 呈现链路（系统Toast/标准/实时/岛/胶囊），与通知测试分开</string>
     <string name="notification_display_test_toast_sent">Toast 测试提示</string>
     <string name="notification_display_perm_group">权限状态</string>
+    <string name="notification_style_global_title">全局通知样式</string>
+    <string name="notification_style_global_hint">默认 %1$s；模式、岛、通道、图标、文案都在这</string>
+    <string name="notification_style_kind_title">%1$s 样式</string>
+    <string name="notification_style_kind_overridden">%1$s · 已单独设置</string>
+    <string name="notification_style_kind_following">%1$s · 跟随全局</string>
+    <string name="notification_style_follow_global">跟随全局</string>
+    <string name="notification_style_follow_hint">关闭后为这类通知单独设置；再打开会丢弃这里的覆盖项</string>
+    <string name="notification_style_channel_group">通道</string>
+    <string name="notification_style_channel_hint">重要级 / 声音 / 震动只在通道首次创建时生效，已有通道请到系统设置里改</string>
+    <string name="notification_style_channel_importance">重要级</string>
+    <string name="notification_style_importance_default">默认（按类型）</string>
+    <string name="notification_style_importance_high">高（横幅提醒）</string>
+    <string name="notification_style_importance_normal">普通</string>
+    <string name="notification_style_importance_low">低（静默）</string>
+    <string name="notification_style_channel_sound">提示音</string>
+    <string name="notification_style_channel_vibration">震动</string>
+    <string name="notification_style_icon_group">图标</string>
+    <string name="notification_style_icon_row">通知小图标</string>
+    <string name="notification_style_icon_default">默认 Luno 图标</string>
+    <string name="notification_style_icon_custom">自定义图标</string>
+    <string name="notification_style_icon_reset">恢复默认图标</string>
+    <string name="notification_style_template_group">文案模板</string>
+    <string name="notification_style_template_hint">留空用调用方给的直给文案；写占位可复用同一套模板</string>
+    <string name="notification_style_template_title">标题模板</string>
+    <string name="notification_style_template_title_placeholder">留空 = 原样</string>
+    <string name="notification_style_template_text">正文模板</string>
+    <string name="notification_style_template_text_placeholder">留空 = 原样</string>
+    <string name="notification_style_template_capsule">胶囊模板</string>
+    <string name="notification_style_template_capsule_placeholder">留空 = 正文截断</string>
+    <string name="notification_style_placeholders">占位：{name} {count} {target} {streak} {text} {due} {metric} {value} {rule} {host}</string>
+    <string name="notification_style_capsule_chars">胶囊长度上限</string>
+    <string name="notification_style_capsule_chars_hint">超长会被系统裁切；按字符数先自行收敛</string>
+    <string name="notification_style_capsule_chars_none">不截断</string>
+    <string name="notification_display_kind_trend">趋势提醒</string>
+    <string name="notification_display_kind_incident">故障通知</string>
     <string name="notification_display_settings_entry">通知</string>
     <string name="notification_display_settings_entry_hint">呈现模式、超级岛与权限</string>
 

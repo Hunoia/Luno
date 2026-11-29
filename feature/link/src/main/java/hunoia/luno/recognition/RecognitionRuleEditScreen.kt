@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -29,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import hunoia.luno.actions.icon.IconPalette
+import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.LinkMatchType
 import hunoia.luno.config.model.LinkMissMode
@@ -49,9 +53,12 @@ import hunoia.luno.link.Links
 import hunoia.luno.link.R
 import hunoia.luno.runtime.recognition.RecognitionInput
 import hunoia.luno.runtime.recognition.Recognizer
+import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.LunoIcons
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
@@ -62,8 +69,12 @@ import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.navigation.ConsumeAppPickerResult
+import hunoia.luno.ui.theme.RowIconSize
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * 识别规则编辑页：ruleId 为空 = 新增。
@@ -151,10 +162,15 @@ fun RecognitionRuleEditScreen(
     var directPromptMode by rememberSaveable(ruleId, stateSaver = NullableToastSaver) {
         mutableStateOf(initial.directPromptMode)
     }
+    var directPromptText by rememberSaveable(ruleId) { mutableStateOf(initial.directPromptText) }
+    var directPromptIcon by rememberSaveable(ruleId, stateSaver = NullableStringSaver) {
+        mutableStateOf(initial.directPromptIcon)
+    }
     var testText by rememberSaveable(ruleId) { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
+    var showIconPicker by remember { mutableStateOf(false) }
 
     // 应用选择器回传：选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁、
     // 草稿靠 rememberSaveable 存活；结果经本 entry 的 savedStateHandle 回传，回页时消费一次。
@@ -177,6 +193,8 @@ fun RecognitionRuleEditScreen(
         display = display,
         directPromptEnabled = directPromptEnabled,
         directPromptMode = directPromptMode,
+        directPromptText = directPromptText,
+        directPromptIcon = directPromptIcon,
     )
     val regexError = when (val m = match) {
         is RecognitionMatch.Text -> m.pattern.isNotBlank() &&
@@ -192,7 +210,21 @@ fun RecognitionRuleEditScreen(
 
     fun save() {
         scope.launch {
-            facade.updateRecognition { it.upsertRule(draft) }
+            val iconPath = runCatching {
+                withContext(Dispatchers.IO) {
+                    resolvePromptIconPath(context, initial, draft)
+                }
+            }.getOrNull()
+            if (draft.directPromptIcon?.isNotBlank() == true && iconPath == null) {
+                showToast(R.string.recognition_rule_icon_failed)
+            }
+            val finalRule = draft.copy(directPromptIconPath = iconPath)
+            facade.updateRecognition { it.upsertRule(finalRule) }
+            if (initial.directPromptIconPath != null && initial.directPromptIconPath != iconPath) {
+                withContext(Dispatchers.IO) {
+                    RecognitionIconFiles.delete(initial.directPromptIconPath)
+                }
+            }
             onBack()
         }
     }
@@ -237,6 +269,17 @@ fun RecognitionRuleEditScreen(
             }
         },
         dialogs = {
+            if (showIconPicker) {
+                IconPickerSheet(
+                    onDismissRequest = { showIconPicker = false },
+                    onPick = { key ->
+                        showIconPicker = false
+                        directPromptIcon = key
+                    },
+                    currentKey = directPromptIcon,
+                    defaultIcon = LunoIcons.Mark,
+                )
+            }
             if (showDeleteConfirm) {
                 ConfirmDialog(
                     onDismissRequest = { showDeleteConfirm = false },
@@ -246,6 +289,9 @@ fun RecognitionRuleEditScreen(
                         showDeleteConfirm = false
                         scope.launch {
                             facade.updateRecognition { it.removeRule(ruleId) }
+                            withContext(Dispatchers.IO) {
+                                RecognitionIconFiles.delete(initial.directPromptIconPath)
+                            }
                             onBack()
                         }
                     },
@@ -534,6 +580,45 @@ fun RecognitionRuleEditScreen(
                                     )
                                 },
                             )
+                            inputRow(
+                                label = stringResource(R.string.recognition_notify_title),
+                                value = o.spec.title,
+                                onValueChange = { title ->
+                                    output = RecognitionOutput.Notify(o.spec.copy(title = title))
+                                },
+                                placeholder = stringResource(R.string.recognition_notify_title_placeholder),
+                            )
+                            item { shape ->
+                                LunoCardInput(
+                                    value = o.spec.text,
+                                    onValueChange = { body ->
+                                        output = RecognitionOutput.Notify(o.spec.copy(text = body))
+                                    },
+                                    label = stringResource(R.string.recognition_notify_text),
+                                    placeholder = stringResource(R.string.recognition_notify_text_placeholder),
+                                    singleLine = false,
+                                    minLines = 2,
+                                    shape = shape,
+                                )
+                            }
+                            inputRow(
+                                label = stringResource(R.string.recognition_notify_capsule),
+                                value = o.spec.capsuleText,
+                                onValueChange = { capsule ->
+                                    output = RecognitionOutput.Notify(
+                                        o.spec.copy(capsuleText = capsule),
+                                    )
+                                },
+                                placeholder = stringResource(
+                                    R.string.recognition_notify_capsule_placeholder,
+                                ),
+                            )
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(R.string.recognition_template_placeholders_hint),
+                                    shape = shape,
+                                )
+                            }
                             item { shape ->
                                 RecognitionHintRow(
                                     text = stringResource(R.string.recognition_notify_hint),
@@ -629,6 +714,72 @@ fun RecognitionRuleEditScreen(
                             directPromptMode = modeOptions.getOrNull(index)
                         },
                     )
+                    item { shape ->
+                        LunoCardInput(
+                            value = directPromptText,
+                            onValueChange = { directPromptText = it },
+                            label = stringResource(R.string.recognition_rule_prompt_text),
+                            placeholder = stringResource(R.string.recognition_rule_prompt_text_placeholder),
+                            singleLine = false,
+                            minLines = 2,
+                            shape = shape,
+                        )
+                    }
+                    row(
+                        title = stringResource(R.string.recognition_rule_prompt_icon),
+                        subtitle = if (directPromptIcon.isNullOrBlank()) {
+                            stringResource(R.string.recognition_rule_prompt_icon_default)
+                        } else {
+                            stringResource(R.string.recognition_rule_prompt_icon_custom)
+                        },
+                        leading = {
+                            val vector = directPromptIcon?.let { IconPalette.byKey(it) }
+                            when {
+                                vector != null -> Icon(
+                                    imageVector = vector,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(RowIconSize),
+                                )
+
+                                !directPromptIcon.isNullOrBlank() -> TextIconGlyph(
+                                    text = directPromptIcon.orEmpty(),
+                                    size = RowIconSize,
+                                )
+
+                                else -> Icon(
+                                    imageVector = LunoIcons.Mark,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(RowIconSize),
+                                )
+                            }
+                        },
+                        onClick = { showIconPicker = true },
+                    )
+                    if (!directPromptIcon.isNullOrBlank()) {
+                        row(
+                            title = stringResource(R.string.recognition_rule_prompt_icon_reset),
+                            icon = Icons.Default.Refresh,
+                            onClick = { directPromptIcon = null },
+                        )
+                    }
+                    item { shape ->
+                        RecognitionHintRow(
+                            text = stringResource(R.string.recognition_template_placeholders_hint),
+                            shape = shape,
+                        )
+                    }
+                    item { shape ->
+                        RecognitionHintRow(
+                            text = stringResource(R.string.recognition_rule_prompt_text_hint),
+                            shape = shape,
+                        )
+                    }
+                    item { shape ->
+                        RecognitionHintRow(
+                            text = stringResource(R.string.recognition_rule_prompt_icon_hint),
+                            shape = shape,
+                        )
+                    }
                 }
             }
             val linkMatch = match as? RecognitionMatch.Link
@@ -791,6 +942,29 @@ fun RecognitionRuleEditScreen(
     }
 }
 
+/**
+ * 按规则草稿生成提示图标 PNG 路径（调用方保证在 IO 线程）。
+ *
+ * key 没变且旧文件还在 → 直接复用，不重复光栅化；key 变了 → 重新渲染并返回新路径，
+ * 旧文件由保存方删除。渲染失败返回 null（渲染端回退默认 Luno 图标）。
+ */
+private fun resolvePromptIconPath(
+    context: Context,
+    initial: RecognitionRule,
+    draft: RecognitionRule,
+): String? {
+    val key = draft.directPromptIcon?.trim().orEmpty()
+    if (key.isEmpty()) return null
+    val existing = initial.directPromptIconPath
+    if (key == initial.directPromptIcon && existing != null && File(existing).isFile) {
+        return existing
+    }
+    val bitmap = IconPalette.byKey(key)
+        ?.let { IconRasterizer.vector(it) }
+        ?: IconRasterizer.text(key)
+    return RecognitionIconFiles.save(context, bitmap, draft.id)
+}
+
 /** 组内的纯文字动作（快捷选择）：可点即用，不可点时降级为说明文字。 */
 @Composable
 private fun TextAction(text: String, enabled: Boolean, onClick: () -> Unit) {
@@ -871,4 +1045,9 @@ private val NullableBooleanSaver = Saver<Boolean?, String>(
 private val NullableToastSaver = Saver<ToastPresentation?, String>(
     save = { it?.name ?: "" },
     restore = { if (it.isEmpty()) null else ToastPresentation.valueOf(it) },
+)
+
+private val NullableStringSaver = Saver<String?, String>(
+    save = { it ?: "" },
+    restore = { it.ifEmpty { null } },
 )

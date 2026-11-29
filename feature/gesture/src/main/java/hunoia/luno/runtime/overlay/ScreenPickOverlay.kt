@@ -93,16 +93,13 @@ import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognitionInput
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.runtime.recognition.Recognizer
-import hunoia.luno.ui.component.overlay.EdgeActionBarHost
 import hunoia.luno.ui.component.overlay.EdgeBarDragState
 import hunoia.luno.ui.component.overlay.EdgeBarResolution
-import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.selection.SelectionHandle
 import hunoia.luno.ui.component.selection.handleAt
 import hunoia.luno.ui.component.selection.moved
 import hunoia.luno.ui.component.selection.resized
 import hunoia.luno.ui.overlay.EdgeBar
-import hunoia.luno.ui.overlay.EdgeBarEdge
 import hunoia.luno.ui.overlay.EdgeBarLayout
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.CompletableDeferred

@@ -77,12 +77,7 @@ class ActionAlertSettingsTest {
         val decoded = JsonSerializer.decodeFromString<FloatBallSettings>("{}")
         assertFalse(decoded.lockAlert.enabled)
         assertFalse(decoded.buttonAlert.enabled)
-        assertNull(decoded.lockAlert.presetId)
         assertTrue(decoded.buttonAlert.bindings.isEmpty())
-
-        val lock = MomentAlertSettings(enabled = true, presetId = "p1")
-        assertTrue(lock.playable)
-        assertNull(lock.withoutPreset("p1").presetId)
 
         val touch =
             TouchButtonAlertSettings(enabled = true)

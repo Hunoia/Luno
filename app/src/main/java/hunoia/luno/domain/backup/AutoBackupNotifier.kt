@@ -1,147 +1,60 @@
 package hunoia.luno.domain.backup
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.NotificationManagerCompat
 import hunoia.luno.R
-import hunoia.luno.capability.notify.DefaultNotificationPresenter
-import hunoia.luno.config.ConfigProvider
+import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.backup.AutoBackupRepository
-import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.core.domain.IslandNotificationSpec
-import hunoia.luno.core.domain.IslandPublishResult
-import hunoia.luno.core.domain.NotificationPresenter
+import hunoia.luno.core.domain.NotificationCategory
+import hunoia.luno.core.domain.NotificationChannelSpec
+import hunoia.luno.core.domain.NotificationContent
+import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.ui.MainActivity
 
 /**
  * 自动备份失败通知（成功保持静默）。
  *
- * 呈现模式走通用通知设置（BACKUP 类型）：ISLAND 为一次性短岛（`islandTimeout` 收尾，
- * 用户设「不限」时取 5 分钟兑底），失败回退标准通知（一次性事件不升 LIVE——promoted
- * 需要 ongoing）。通知权限没给时**静默降级**：不申请权限、不弹窗，反馈由设置子页的
- * 红字状态承担（`AutoBackupSettings.lastError`）。
+ * 呈现方式跟随通用通知设置（[NotificationKind.BACKUP]）：默认标准通知；用户改成岛时是
+ * 一次性短岛（`islandTimeout` 收尾，设「不限」时取 5 分钟兜底）。回退链与通道由
+ * [LunoNotifier] 统一处理。通知权限没给时**静默降级**：不申请权限、不弹窗，反馈由设置
+ * 子页的红字状态承担（`AutoBackupSettings.lastError`）。
  */
 object AutoBackupNotifier {
     private const val CHANNEL_ID = "auto_backup"
     private const val CHANNEL_NAME = "自动备份"
     private const val NOTIFICATION_ID = 2101
 
-    /** ISLAND 模式下用户设「不限」时的一次性短岛兑底超时（秒）。 */
-    private const val ISLAND_DEFAULT_TIMEOUT_SECONDS = 300
+    /** 一次性通知「岛超时 = 不限」时的兜底超时（秒）：失败事件不该一直挂在岛上。 */
+    private const val ONE_SHOT_TIMEOUT_SECONDS = 300
 
-    private val presenter: NotificationPresenter by lazy {
-        DefaultNotificationPresenter(
-            hunoia.luno.core.AppContext
-                .get(),
-        )
-    }
+    private val notifier: LunoNotifier by lazy { LunoNotifier.get(hunoia.luno.core.AppContext.get()) }
 
     suspend fun notifyFailure(
         context: Context,
         failure: AutoBackupRepository.Failure,
     ) {
         val app = context.applicationContext
-        val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT)
-                .apply { setShowBadge(false) },
-        )
-
-        if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) {
-            LunoLog.w(LOG_TAG, "auto backup failed ($failure) but notifications disabled")
-            return
-        }
-
-        val display =
-            runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
-                .getOrDefault(NotificationDisplaySettings())
         val title = app.getString(R.string.auto_backup_notify_title)
         val text = app.getString(failure.labelRes())
-
-        when (display.modeFor(NotificationKind.BACKUP)) {
-            NotificationMode.ISLAND -> {
-                when (val result = presenter.publishIsland(islandSpec(app, title, text, display))) {
-                    IslandPublishResult.Posted -> {
-                        LunoLog.i(LOG_TAG, "auto backup island posted: id=$NOTIFICATION_ID")
-                        return
-                    }
-
-                    else -> {
-                        LunoLog.w(
-                            LOG_TAG,
-                            "auto backup island fallback to standard: id=$NOTIFICATION_ID reason=$result",
-                        )
-                    }
-                }
-            }
-
-            NotificationMode.LIVE, NotificationMode.STANDARD -> {
-                Unit
-            }
-        }
-        postStandard(app, manager, title, text)
-    }
-
-    private fun islandSpec(
-        app: Context,
-        title: String,
-        text: String,
-        display: NotificationDisplaySettings,
-    ): IslandNotificationSpec {
-        val contentUri =
-            runCatching {
-                Intent(app, MainActivity::class.java).toUri(Intent.URI_INTENT_SCHEME)
-            }.getOrNull()
-        return IslandNotificationSpec(
-            channelId = CHANNEL_ID,
-            notificationId = NOTIFICATION_ID,
-            title = title,
-            text = text,
-            capsuleText = title.take(8),
-            expandedSeconds = display.islandExpandSeconds,
-            blockWindowMs = display.islandDisconnectMs,
-            outerGlow = display.islandOuterGlow,
-            showInShade = display.islandKeepShadeNotification,
-            timeoutSeconds =
-            display.islandTimeoutSeconds.takeIf { it > 0 }
-                ?: ISLAND_DEFAULT_TIMEOUT_SECONDS,
-            ongoing = false,
-            contentIntentUri = contentUri,
-        )
-    }
-
-    private fun postStandard(
-        app: Context,
-        manager: NotificationManager,
-        title: String,
-        text: String,
-    ) {
-        val pendingIntent =
-            PendingIntent.getActivity(
-                app,
-                0,
-                Intent(app, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE,
+        val spec =
+            NotificationSpec(
+                kind = NotificationKind.BACKUP,
+                channel = NotificationChannelSpec(id = CHANNEL_ID, name = CHANNEL_NAME),
+                notificationId = NOTIFICATION_ID,
+                content = NotificationContent(title = title, text = text, capsuleText = title),
+                ongoing = false,
+                autoCancel = true,
+                oneShotTimeoutFallbackSeconds = ONE_SHOT_TIMEOUT_SECONDS,
+                contentIntentUri = runCatching {
+                    Intent(app, MainActivity::class.java).toUri(Intent.URI_INTENT_SCHEME)
+                }.getOrNull(),
+                category = NotificationCategory.ERROR,
             )
-        val notification =
-            Notification
-                .Builder(app, CHANNEL_ID)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentIntent(pendingIntent)
-                .setAutoCancel(true)
-                .build()
-        runCatching { manager.notify(NOTIFICATION_ID, notification) }
-            .onFailure { LunoLog.w(LOG_TAG, "auto backup notify failed: ${it.message}") }
+        val result = notifier.post(spec)
+        LunoLog.i(LOG_TAG, "auto backup failure notified: id=$NOTIFICATION_ID result=$result")
     }
 }
 

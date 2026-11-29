@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.AlertLimits
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -27,7 +28,7 @@ import kotlinx.coroutines.launch
  * 到达提示动效（消费方设置页）：开关 / 单选预设 / 全局强度与速度 / 行为。
  *
  * 预设库与调色板是**总设置与管理**，放在设置根目录；本页不重复它们的入口。
- * 预设选择走底部 sheet（36 内置 + 我的，需要搜索），不在本页展开长列表。
+ * 预设选择走底部 sheet（我的预设 + 随机，需要搜索），不在本页展开长列表。
  * 试播为唯一主操作，固定右下 FAB：整页滚动时都能随时点。
  */
 @Composable
@@ -45,7 +46,7 @@ fun AlertSettingsScreen(
     val alert = editor.alert
     val library = editor.library
     val selected = alert.selectedPreset(library)
-    val playable = alert.enabled && (alert.randomize || selected != null)
+    val playable = alert.enabled && alert.selectionPlayable(library)
 
     fun toast(text: String) {
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
@@ -61,15 +62,15 @@ fun AlertSettingsScreen(
                         if (playable) {
                             facades.system.previewFloatBallAlert(context)
                         } else {
-                            toast(
-                                resources.getString(
-                                    if (!alert.enabled) {
-                                        R.string.float_ball_alert_preview_disabled
-                                    } else {
-                                        R.string.float_ball_alert_preview_none
-                                    },
-                                ),
-                            )
+                            val message = when {
+                                !alert.enabled -> R.string.float_ball_alert_preview_disabled
+
+                                alert.presetId == AlertRandomPresetId ->
+                                    R.string.float_ball_alert_preset_random_empty
+
+                                else -> R.string.float_ball_alert_preview_none
+                            }
+                            toast(resources.getString(message))
                         }
                     },
                     icon = Icons.Default.PlayArrow,
@@ -111,6 +112,9 @@ fun AlertSettingsScreen(
                         row(
                             title = stringResource(R.string.float_ball_alert_preset),
                             subtitle = when {
+                                alert.presetId == AlertRandomPresetId ->
+                                    stringResource(R.string.float_ball_alert_preset_random)
+
                                 selected != null -> selected.displayName()
 
                                 alert.presetId == null ->
@@ -119,14 +123,6 @@ fun AlertSettingsScreen(
                                 else -> stringResource(R.string.float_ball_alert_preset_missing)
                             },
                             onClick = { showPresetSheet = true },
-                        )
-                        switchRow(
-                            title = stringResource(R.string.float_ball_alert_randomize),
-                            subtitle = stringResource(R.string.float_ball_alert_randomize_hint),
-                            checked = alert.randomize,
-                            onCheckedChange = { checked ->
-                                editor.update { it.copy(randomize = checked) }
-                            },
                         )
                         item { shape ->
                             AlertKnobSlider(

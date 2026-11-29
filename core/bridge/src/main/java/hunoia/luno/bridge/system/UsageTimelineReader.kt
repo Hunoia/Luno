@@ -1,5 +1,6 @@
 package hunoia.luno.bridge.system
 
+import android.annotation.SuppressLint
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -25,7 +26,13 @@ class UsageTimelineReader(
 
     fun hasUsageAccess(): Boolean = UsageAccess.isGranted(appContext)
 
-    /** 按时间升序返回原始事件；无权限 / 系统异常返回空。 */
+    /**
+     * 按时间升序返回原始事件；无权限 / 系统异常返回空。
+     *
+     * `PACKAGE_USAGE_STATS` 是 appop 而不是运行时权限，lint 不认 `hasUsageAccess()` 的
+     * 运行时检查，这里显式抑制（与 TrendReminderNotifier 的 MissingPermission 同口径）。
+     */
+    @SuppressLint("MissingPermission")
     fun readEvents(
         sinceMillis: Long,
         untilMillis: Long,

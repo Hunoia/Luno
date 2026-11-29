@@ -5,6 +5,7 @@ import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertPlaybackPolicy
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.paletteById
 import hunoia.luno.core.effect.AlertConcurrency
@@ -42,6 +43,21 @@ internal object AlertPlanFactory {
     }
 
     /**
+     * 选择值 → 预设：具体 id 查库，[AlertRandomPresetId] 走随机挑一个。
+     *
+     * 到达提示 / 动作动效 / 触钮动效共用；锁屏动画不走预设库，不使用这条路径。
+     */
+    fun resolvePreset(
+        library: AlertLibrary,
+        selectionId: String?,
+        seed: Int = Random.nextInt(),
+    ): AlertPreset? = if (selectionId == AlertRandomPresetId) {
+        randomPreset(library, seed)
+    } else {
+        selectionId?.let { presets(library)[it] }
+    }
+
+    /**
      * 当前配置 → 渲染计划：总开关关闭 / 未选预设时返回空计划。
      *
      * @param tierFor 应用动效档位倍率（1 = 标准档），按层类别折叠进速度。
@@ -55,11 +71,7 @@ internal object AlertPlanFactory {
         seed: Int = 0,
     ): AlertRenderPlan {
         if (!alert.enabled) return AlertRenderPlan(layers = emptyList(), seed = seed)
-        val preset = if (alert.randomize) {
-            randomPreset(library, seed)
-        } else {
-            alert.presetId?.let { presets(library)[it] }
-        }
+        val preset = resolvePreset(library, alert.presetId, seed)
         val presetId = preset?.id ?: alert.presetId ?: ""
         return buildFromPreset(
             preset = preset,

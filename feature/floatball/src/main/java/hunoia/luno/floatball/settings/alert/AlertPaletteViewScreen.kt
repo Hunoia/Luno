@@ -42,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.BuiltinAlertPalettes
 import hunoia.luno.config.model.PaletteCategory
 import hunoia.luno.config.model.categoryOf

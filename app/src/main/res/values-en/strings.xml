@@ -576,7 +576,6 @@
     <string name="notification_display_kind_backup">Auto backup</string>
     <string name="notification_display_kind_todo">Todo reminders</string>
     <string name="notification_display_kind_recognition">Recognition alerts</string>
-    <string name="notification_display_override_follow">Default</string>
     <string name="notification_display_island_group">Island</string>
     <string name="notification_display_island_auto_expand">Auto-expand big island</string>
     <string name="notification_display_island_auto_expand_hint">Off: shows only the small island / capsule; tap to expand</string>
@@ -614,6 +613,41 @@
     <string name="notification_display_test_toast_hint">Uses the global toast presentation path (System toast / Standard / Live / Island / Capsule)</string>
     <string name="notification_display_test_toast_sent">Toast test prompt</string>
     <string name="notification_display_perm_group">Permission status</string>
+    <string name="notification_style_global_title">Global notification style</string>
+    <string name="notification_style_global_hint">Default %1$s; mode, island, channel, icon and text all live here</string>
+    <string name="notification_style_kind_title">%1$s style</string>
+    <string name="notification_style_kind_overridden">%1$s · customised</string>
+    <string name="notification_style_kind_following">%1$s · follows global</string>
+    <string name="notification_style_follow_global">Follow global</string>
+    <string name="notification_style_follow_hint">Turn off to customise this type; turning it back on discards the overrides here</string>
+    <string name="notification_style_channel_group">Channel</string>
+    <string name="notification_style_channel_hint">Importance / sound / vibration only apply when the channel is first created; change existing channels in system settings</string>
+    <string name="notification_style_channel_importance">Importance</string>
+    <string name="notification_style_importance_default">Default (per type)</string>
+    <string name="notification_style_importance_high">High (heads-up)</string>
+    <string name="notification_style_importance_normal">Normal</string>
+    <string name="notification_style_importance_low">Low (silent)</string>
+    <string name="notification_style_channel_sound">Sound</string>
+    <string name="notification_style_channel_vibration">Vibration</string>
+    <string name="notification_style_icon_group">Icon</string>
+    <string name="notification_style_icon_row">Notification icon</string>
+    <string name="notification_style_icon_default">Default Luno icon</string>
+    <string name="notification_style_icon_custom">Custom icon</string>
+    <string name="notification_style_icon_reset">Reset to default icon</string>
+    <string name="notification_style_template_group">Text templates</string>
+    <string name="notification_style_template_hint">Leave empty to use the text the caller provides; placeholders let one template serve every event</string>
+    <string name="notification_style_template_title">Title template</string>
+    <string name="notification_style_template_title_placeholder">Empty = as-is</string>
+    <string name="notification_style_template_text">Body template</string>
+    <string name="notification_style_template_text_placeholder">Empty = as-is</string>
+    <string name="notification_style_template_capsule">Capsule template</string>
+    <string name="notification_style_template_capsule_placeholder">Empty = trimmed body</string>
+    <string name="notification_style_placeholders">Placeholders: {name} {count} {target} {streak} {text} {due} {metric} {value} {rule} {host}</string>
+    <string name="notification_style_capsule_chars">Capsule length limit</string>
+    <string name="notification_style_capsule_chars_hint">Long text gets clipped by the system; trim it first</string>
+    <string name="notification_style_capsule_chars_none">No limit</string>
+    <string name="notification_display_kind_trend">Trend reminder</string>
+    <string name="notification_display_kind_incident">Incident</string>
     <string name="notification_display_settings_entry">Notifications</string>
     <string name="notification_display_settings_entry_hint">Display mode, island and permissions</string>
 

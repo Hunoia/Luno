@@ -22,10 +22,13 @@ fun interface ToastPresenter {
     /**
      * 呈现一条提示；[mode] 非空 = 强制该呈现方式，null = 读全局配置分派
      * （toast / 标准 / 实时 / 岛 / 胶囊）。实现由组装根注入。
+     *
+     * [iconPath] 非空 = 用该 PNG 作为通知小图标 / 岛 logo（系统 Toast 无图标，忽略）。
      */
     fun present(
         text: String,
         mode: ToastPresentation?,
+        iconPath: String?,
     )
 }
 
@@ -87,10 +90,11 @@ private fun presentToast(
     text: String,
     long: Boolean,
     presentation: ToastPresentation? = null,
+    iconPath: String? = null,
 ) {
     val presenter = toastPresenter
     if (presenter != null) {
-        presenter.present(text, presentation)
+        presenter.present(text, presentation, iconPath)
         return
     }
     showSystemToast(text, long)
@@ -112,8 +116,9 @@ fun showToast(
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
     presentation: ToastPresentation? = null,
+    iconPath: String? = null,
 ) {
-    presentToast(text, long = false, presentation)
+    presentToast(text, long = false, presentation, iconPath)
     scheduleContinue(delayMs, continueBlock)
 }
 
@@ -122,8 +127,9 @@ fun showToastLong(
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
     presentation: ToastPresentation? = null,
+    iconPath: String? = null,
 ) {
-    presentToast(text, long = true, presentation)
+    presentToast(text, long = true, presentation, iconPath)
     scheduleContinue(delayMs, continueBlock)
 }
 

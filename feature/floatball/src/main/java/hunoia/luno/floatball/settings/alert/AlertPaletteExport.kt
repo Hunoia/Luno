@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient

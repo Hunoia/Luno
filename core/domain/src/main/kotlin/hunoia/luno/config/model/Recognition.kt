@@ -41,6 +41,26 @@ data class RecognitionRule(
     val directPromptEnabled: Boolean? = null,
     /** 直执行提示呈现方式：null = 跟随全局 [RecognitionSettings.directPromptMode]。 */
     val directPromptMode: ToastPresentation? = null,
+    /**
+     * 直执行提示文案模板：空 = 沿用「已执行：{rule}」；支持 `{value}` `{rule}` `{host}`。
+     *
+     * 与通知模板同一套占位口径，但只作用于直执行提示——通知输出有自己的
+     * [RecognitionNotifySpec.title] / [RecognitionNotifySpec.text]。
+     */
+    val directPromptText: String = "",
+    /**
+     * 直执行提示图标：null = 默认（Luno 图标）；非 null = 动作库调色板的 key，
+     * 或自定义文字 / emoji（`IconPalette.byKey` 查不到时按文字渲染）。
+     */
+    val directPromptIcon: String? = null,
+    /**
+     * [directPromptIcon] 光栅化后的 256×256 PNG 绝对路径，保存规则时生成。
+     *
+     * 实时 / 标准通知 / 超级岛需要位图，而调色板是 Compose `ImageVector`；在这里
+     * 落成文件后，app 与 `:capability:notify` 只认路径，不反向依赖 UI 模块。
+     * 路径失效（清理数据 / 跨设备恢复）时渲染端回退默认图标。
+     */
+    val directPromptIconPath: String? = null,
 ) {
     /**
      * 规则最终呈现档：通知输出不受 [display] 影响——命中即发通知（本身就是「命中的事」），

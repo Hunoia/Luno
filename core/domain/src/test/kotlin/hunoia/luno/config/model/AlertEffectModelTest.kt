@@ -306,8 +306,7 @@ class AlertEffectModelTest {
                   "presetId": "user_a",
                   "intensityPercent": 120,
                   "speedPercent": 80,
-                  "readNotificationText": false,
-                  "randomize": true
+                  "readNotificationText": false
                 }
               }
             }
@@ -319,7 +318,6 @@ class AlertEffectModelTest {
         assertEquals(120, alert.intensityPercent)
         assertEquals(80, alert.speedPercent)
         assertFalse(alert.readNotificationText)
-        assertTrue(alert.randomize)
         assertEquals(1.2f, alert.intensityScale, 0.001f)
         assertEquals(0.8f, alert.speedScale, 0.001f)
     }

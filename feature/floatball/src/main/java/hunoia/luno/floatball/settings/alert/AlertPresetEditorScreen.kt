@@ -205,10 +205,9 @@ fun AlertPresetEditorScreen(
                             if (editor.alert.presetId == current.id) {
                                 editor.commitAlert { it.copy(presetId = null) }
                             }
-                            // 所有指向它的时刻绑定一并清掉：删了预设还留悬空引用只会静默不播。
+                            // 动作 / 触钮绑定一并清掉：删了预设还留悬空引用只会静默不播。
                             val ball = TuneConfig.latestAction().floatBall
                             val referenced = current.id in ball.actionAlert.bindings.values ||
-                                ball.lockAlert.presetId == current.id ||
                                 current.id in ball.buttonAlert.bindings.values
                             if (referenced) {
                                 TuneConfig.updateAction { config ->
@@ -216,8 +215,6 @@ fun AlertPresetEditorScreen(
                                     config.copy(
                                         floatBall = floatBall.copy(
                                             actionAlert = floatBall.actionAlert
-                                                .withoutPreset(current.id),
-                                            lockAlert = floatBall.lockAlert
                                                 .withoutPreset(current.id),
                                             buttonAlert = floatBall.buttonAlert
                                                 .withoutPreset(current.id),

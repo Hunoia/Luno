@@ -8,7 +8,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.overlay.EdgeBar
-import hunoia.luno.ui.overlay.EdgeBarEdge
 import hunoia.luno.ui.overlay.EdgeBarLayout
 
 /**

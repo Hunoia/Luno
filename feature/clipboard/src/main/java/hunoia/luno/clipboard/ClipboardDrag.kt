@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
-import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.ui.component.overlay.EdgeBarDragState
 import hunoia.luno.ui.component.overlay.EdgeBarResolution

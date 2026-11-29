@@ -434,6 +434,9 @@ class RecognizerTest {
                     mode = NotificationMode.ISLAND,
                 ),
             ),
+            directPromptText = "已复制 {value}",
+            directPromptIcon = "content_copy",
+            directPromptIconPath = "/data/icon.png",
         )
         val json = JsonSerializer.encodeToString(listOf(rule))
         val decoded = JsonSerializer.decodeFromString<List<RecognitionRule>>(json)

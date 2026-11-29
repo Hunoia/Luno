@@ -4,7 +4,7 @@ import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 
 /**
- * 通知呈现模式（通用通知设置，全局默认 + 按 [NotificationKind] 覆盖）。
+ * 通知呈现模式（通用通知设置）。
  *
  * - [STANDARD]：普通通知，全设备可用。
  * - [LIVE]：Android 16+ promotedOngoing（Live Update / 状态栏胶囊）；
@@ -25,9 +25,38 @@ enum class NotificationMode {
     }
 }
 
-/** 受通用通知设置管理的通知类型（封闭枚举；加类型时改模型，不做旧配置兼容）。 */
+/**
+ * 受通用通知设置管理的通知类型（封闭枚举）。
+ *
+ * **加类型时回归 `NotificationDisplaySettingsTest`**：默认重要级、设置页标签都要补齐。
+ * 枚举本身可以安全追加（旧数据里没有该键，落默认），删值会让旧配置整域重置。
+ */
 @Keep
-enum class NotificationKind { HABIT, BACKUP, TODO, RECOGNITION }
+enum class NotificationKind {
+    HABIT,
+    TODO,
+    BACKUP,
+    RECOGNITION,
+    TREND,
+    INCIDENT,
+    ;
+
+    /**
+     * 该类型的默认通道重要级（[NotificationStyle.channel] 没显式指定时用它）。
+     *
+     * 提醒类（习惯 / 待办 / 识别）需要 heads-up 与岛悬浮，用 HIGH；
+     * 一次性事件（备份 / 趋势 / 故障）用 DEFAULT，避免打扰。
+     */
+    val defaultImportance: NotificationChannelImportance
+        get() = when (this) {
+            HABIT, TODO, RECOGNITION -> NotificationChannelImportance.HIGH
+            BACKUP, TREND, INCIDENT -> NotificationChannelImportance.DEFAULT
+        }
+}
+
+/** 通道重要级档位；映射到 `NotificationManager.IMPORTANCE_*` 由 `:capability:notify` 做。 */
+@Keep
+enum class NotificationChannelImportance { HIGH, DEFAULT, LOW }
 
 /**
  * 系统 Toast 提示的呈现方式（通用通知设置，全局）。
@@ -36,6 +65,8 @@ enum class NotificationKind { HABIT, BACKUP, TODO, RECOGNITION }
  * - [STANDARD] / [LIVE] / [ISLAND]：用对应通知方式呈现（见 [NotificationMode]）。
  * - [CAPSULE]：岛胶囊不展开、几秒自关（不可展开胶囊岛，同系统切换静音时的胶囊）。
  *   岛 / 胶囊依赖焦点通知能力，失败按 LIVE → STANDARD 回退。
+ *
+ * Toast **不是** [NotificationKind]：它没有通道、不参与按类型覆盖，只借用通知的呈现机制。
  */
 @Keep
 enum class ToastPresentation {
@@ -52,55 +83,160 @@ enum class ToastPresentation {
 }
 
 /**
- * 通用通知显示设置（D11：不做旧配置兼容；`habitReminderStyle` 直接替换为本模型）。
+ * 超级岛细节（全局一份，按 [NotificationKind] 可整块覆盖）。
+ *
+ * 默认值 = 迁移前各通知器硬编码的行为，升级后未改过设置的用户零感知。
+ */
+@Serializable
+@Keep
+data class NotificationIslandStyle(
+    /** 首发自动展开大岛。一次性（`ongoing=false`）通知不支持展开，门面会强制关掉。 */
+    val autoExpand: Boolean = false,
+    /** 首帧展开后大岛停留秒数（`param_island.expandedTime`）。 */
+    val expandSeconds: Int = DEFAULT_EXPAND_SECONDS,
+    /**
+     * 发布焦点通知时切断 XMSF 网络的时长（毫秒）：让 SystemUI 的鉴权失败放行。
+     * 太短会在鉴权回包前恢复 → 岛被撤回；太长只是白等（断网期间只影响 XMSF）。
+     */
+    val disconnectMs: Int = DEFAULT_DISCONNECT_MS,
+    /** 外发光（`param_v2.outEffectSrc = outer_glow`）。 */
+    val outerGlow: Boolean = false,
+    /** 同时保留通知栏条目（`isShowNotification`）；关掉就只有岛。 */
+    val keepShadeNotification: Boolean = true,
+    /** 长按岛卡片可拖拽分享（`param_island.shareData`）。 */
+    val dragShare: Boolean = false,
+    /** 岛超时秒数；0 = 不设超时（跟随通知 ongoing 语义）。 */
+    val timeoutSeconds: Int = 0,
+) {
+    companion object {
+        /** 与 LinkGo / InstallerX 默认一致：展开 5 秒后收回胶囊。 */
+        const val DEFAULT_EXPAND_SECONDS = 5
+
+        /** 断网时长默认 100ms（LinkGo 的 BLIND_WINDOW_MS）。 */
+        const val DEFAULT_DISCONNECT_MS = 100
+
+        /** 断网时长可选档位（毫秒）。 */
+        val DISCONNECT_MS_OPTIONS = listOf(100, 150, 200, 300)
+
+        /** 大岛停留可选档位（秒）。 */
+        val EXPAND_SECONDS_OPTIONS = listOf(3, 5, 10)
+
+        /** 岛超时可选档位（秒）：不限 / 5 分钟 / 30 分钟 / 1 小时。 */
+        val TIMEOUT_SECONDS_OPTIONS = listOf(0, 300, 1800, 3600)
+    }
+}
+
+/**
+ * 通道行为（重要级 / 声音 / 震动）。
+ *
+ * Android 的通道行为**创建后不可变**：只对新建通道生效，已有通道需用户在系统里改
+ * （或卸载重装）。null = 用该类型的默认值（重要级见 [NotificationKind.defaultImportance]，
+ * 声音 / 震动默认开）。
+ */
+@Serializable
+@Keep
+data class NotificationChannelStyle(
+    val importance: NotificationChannelImportance? = null,
+    val sound: Boolean? = null,
+    val vibration: Boolean? = null,
+)
+
+/**
+ * 某个通知类型的完整呈现样式（全局默认 + 按类型覆盖后的结果）。
+ *
+ * 模板字段为空 = 用调用方给的直给文案；非空则按占位表渲染（未知占位原样保留）。
+ * 图标为 null = 默认 Luno 单色图标；[icon] 非空时 [iconPath] 是保存时落盘的 PNG
+ * （路径失效自动回退默认图标）。
+ */
+@Serializable
+@Keep
+data class NotificationStyle(
+    val mode: NotificationMode = NotificationMode.DEFAULT,
+    val island: NotificationIslandStyle = NotificationIslandStyle(),
+    val channel: NotificationChannelStyle = NotificationChannelStyle(),
+    val icon: String? = null,
+    val iconPath: String? = null,
+    val titleTemplate: String = "",
+    val textTemplate: String = "",
+    val capsuleTemplate: String = "",
+    /** 胶囊 / 状态栏短文案上限（字符数）；0 = 不截断。 */
+    val capsuleMaxChars: Int = DEFAULT_CAPSULE_MAX_CHARS,
+) {
+    companion object {
+        /** HyperOS 实测胶囊超过约 8 字会被系统裁掉，先自行收敛。 */
+        const val DEFAULT_CAPSULE_MAX_CHARS = 8
+
+        /** 胶囊截断可选档位（字符）；0 = 不截断。 */
+        val CAPSULE_MAX_CHARS_OPTIONS = listOf(4, 6, 8, 10, 12, 0)
+    }
+}
+
+/**
+ * 按类型覆盖项：**null = 继承全局**，空串 = 显式回退（模板 / 图标）。
+ *
+ * [island] / [channel] 是整块替换而不是字段级合并：改一项时其余项取该块的默认值，
+ * 避免「只改了外发光，展开时长被 null 吃掉」这种半继承的歧义。
+ */
+@Serializable
+@Keep
+data class NotificationStyleOverride(
+    val mode: NotificationMode? = null,
+    val island: NotificationIslandStyle? = null,
+    val channel: NotificationChannelStyle? = null,
+    /** null = 继承全局图标；`""` = 显式用默认 Luno 图标。 */
+    val icon: String? = null,
+    val iconPath: String? = null,
+    val titleTemplate: String? = null,
+    val textTemplate: String? = null,
+    val capsuleTemplate: String? = null,
+    val capsuleMaxChars: Int? = null,
+)
+
+/**
+ * 通用通知显示设置（D11：不做旧配置兼容，字段重排即迁移到默认值）。
+ *
+ * 结构 = 全局 [global] + 按 [NotificationKind] 的稀疏 [overrides] + Toast 的单列设置。
+ * 所有通知都经过 `:capability:notify` 的统一门面，门面只读这里，调用方不各自解析设置。
  */
 @Serializable
 @Keep
 data class NotificationDisplaySettings(
-    val mode: NotificationMode = NotificationMode.DEFAULT,
-    /** 按 [NotificationKind] 覆盖全局 [mode]；缺省类型跟随全局。 */
-    val overrides: Map<NotificationKind, NotificationMode> = emptyMap(),
+    val global: NotificationStyle = NotificationStyle(),
+    val overrides: Map<NotificationKind, NotificationStyleOverride> = emptyMap(),
     /** 系统 Toast 提示的呈现方式（全局）；默认保持系统 Toast。 */
     val toastPresentation: ToastPresentation = ToastPresentation.DEFAULT,
-    /** 岛是否首发自动展开大岛（`islandFirstFloat` / `enableFloat`）。 */
-    val islandAutoExpand: Boolean = false,
-    /** 岛超时秒数；0 = 不设超时（跟随通知 ongoing 语义）。 */
-    val islandTimeoutSeconds: Int = 0,
-    /**
-     * 发布焦点通知时切断 XMSF 网络的时长（毫秒）：让 SystemUI 的鉴权失败放行。
-     * 太短会在鉴权回包前就恢复 → 岛被撤回；太长只是白等（断网期间只影响 XMSF）。
-     */
-    val islandDisconnectMs: Int = DEFAULT_ISLAND_DISCONNECT_MS,
-    /** 首帧展开后大岛停留秒数（`param_island.expandedTime`）；0 或未展开 = 不展开。 */
-    val islandExpandSeconds: Int = DEFAULT_ISLAND_EXPAND_SECONDS,
-    /** 岛卡片外发光（`param_v2.outEffectSrc = outer_glow`）。 */
-    val islandOuterGlow: Boolean = false,
-    /** ISLAND 模式下同时保留通知栏条目（`isShowNotification`）；关掉就只有岛。 */
-    val islandKeepShadeNotification: Boolean = true,
-    /** 长按岛卡片可拖拽分享（`param_island.shareData`）。 */
-    val islandDragShare: Boolean = false,
     /**
      * 进度类通知（点了会更新进度的，如习惯「+1」）点击后自动移除整条通知的延时（秒）。
      * 0 = 不移除（可继续点）。到点前再点一次会重置计时；达标立即移除。
      */
     val progressDismissSeconds: Int = DEFAULT_PROGRESS_DISMISS_SECONDS,
 ) {
-    /** [kind] 的最终生效模式：覆盖优先，否则全局。 */
-    fun modeFor(kind: NotificationKind): NotificationMode = overrides[kind] ?: mode
+    /** [kind] 的最终生效样式：覆盖项优先，缺省继承全局。 */
+    fun styleFor(kind: NotificationKind): NotificationStyle {
+        val override = overrides[kind] ?: return global
+        val base = global
+        val iconInherited = override.icon == null
+        return NotificationStyle(
+            mode = override.mode ?: base.mode,
+            island = override.island ?: base.island,
+            channel = override.channel ?: base.channel,
+            icon = if (iconInherited) base.icon else override.icon,
+            iconPath = if (iconInherited) base.iconPath else override.iconPath,
+            titleTemplate = override.titleTemplate ?: base.titleTemplate,
+            textTemplate = override.textTemplate ?: base.textTemplate,
+            capsuleTemplate = override.capsuleTemplate ?: base.capsuleTemplate,
+            capsuleMaxChars = override.capsuleMaxChars ?: base.capsuleMaxChars,
+        )
+    }
+
+    /** [kind] 的通道重要级：显式设置优先，否则用类型默认。 */
+    fun importanceFor(kind: NotificationKind): NotificationChannelImportance = styleFor(kind).channel.importance ?: kind.defaultImportance
+
+    /** 是否有任何类型（全局或覆盖）会用到超级岛 —— 决定启动时要不要做鉴权预热。 */
+    fun usesIsland(): Boolean = global.mode == NotificationMode.ISLAND ||
+        overrides.values.any { it.mode == NotificationMode.ISLAND }
 
     companion object {
-        /** 与 LinkGo / InstallerX 默认一致：展开 5 秒后收回胶囊。 */
-        const val DEFAULT_ISLAND_EXPAND_SECONDS = 5
-
-        /** 断网时长默认 100ms（LinkGo 的 BLIND_WINDOW_MS）。 */
-        const val DEFAULT_ISLAND_DISCONNECT_MS = 100
-
-        /** 断网时长可选档位（毫秒）。 */
-        val ISLAND_DISCONNECT_MS_OPTIONS = listOf(100, 150, 200, 300)
-
-        /** 大岛停留可选档位（秒）；关展开走 [islandAutoExpand]，这里只给「展开多久」。 */
-        val ISLAND_EXPAND_SECONDS_OPTIONS = listOf(3, 5, 10)
-
         /** 进度类通知点击后的自动移除延时默认 30 秒：够看清进度、也够补点。 */
         const val DEFAULT_PROGRESS_DISMISS_SECONDS = 30
 

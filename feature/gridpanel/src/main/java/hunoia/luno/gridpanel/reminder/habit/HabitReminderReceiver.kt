@@ -80,7 +80,6 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         context,
                         habit,
                         today,
-                        HabitReminderScheduler.currentMode(),
                         HabitReminderStatus(
                             state = state,
                             streakDays = currentStreak(checks, today, habit.interval),
@@ -116,8 +115,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     HabitReminderNotifier.cancel(context, habitId)
                 } else {
                     CoroutineScope(Dispatchers.IO).launch {
-                        val mode = HabitReminderScheduler.currentMode()
-                        HabitReminderNotifier.showTest(context, mode, progress = true, count = count)
+                        HabitReminderNotifier.showTest(context, progress = true, count = count)
                         // 同样走真实链路：点一次后到时自动移除，测试通知也能验这个行为。
                         ProgressNotificationDismisser.scheduleFromSettings(
                             context,
@@ -230,7 +228,6 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     context,
                     habit,
                     today,
-                    HabitReminderScheduler.currentMode(),
                     HabitReminderStatus(
                         state = state,
                         streakDays = currentStreak(checks, today, habit.interval),

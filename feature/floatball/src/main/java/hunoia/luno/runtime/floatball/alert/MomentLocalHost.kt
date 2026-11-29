@@ -8,7 +8,11 @@ import android.os.Handler
 import android.os.Looper
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertPlaybackPolicy
+import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.toAlertPreset
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
@@ -32,6 +36,7 @@ internal object MomentLocalHost {
         val plan: AlertPlayPlan,
         val anchorProvider: () -> AlertAnchor,
         val onFinished: (() -> Unit)?,
+        val colorSpec: ColorSpec,
     )
 
     private var stage: AlertStageWindow? = null
@@ -50,38 +55,29 @@ internal object MomentLocalHost {
     fun playScreenOff(context: Context, onFinished: () -> Unit) {
         val action = TuneConfig.latestAction().floatBall
         val config = action.lockAlert
-        val actionFallbackId = action.actionAlert.takeIf { it.enabled }
-            ?.presetFor("accessibility.lockScreen", null)
-        val fallback = config.presetId.isNullOrBlank() && actionFallbackId != null
-        val libraryNow = action.notificationCapsule.alertLibrary
-        val randomPick = if (config.enabled && config.randomize) {
-            AlertPlanFactory.randomPreset(libraryNow, kotlin.random.Random.nextInt())
-        } else {
-            null
-        }
-        val presetId = randomPick?.id ?: config.presetId ?: actionFallbackId
-        if ((!config.enabled && !fallback) || presetId.isNullOrBlank()) {
-            Log.i(LockLogTag, "local lock skipped enabled=${config.enabled} preset=$presetId")
+        if (!config.playable) {
+            Log.i(
+                LockLogTag,
+                "local lock skipped enabled=${config.enabled} legacy=${config.hasLegacyBinding}",
+            )
             return onFinished()
         }
-        val intensityPercent = if (fallback) {
-            action.actionAlert.intensityPercent
-        } else {
-            config.intensityPercent
-        }
-        val speedPercent = if (fallback) {
-            action.actionAlert.speedPercent
-        } else {
-            config.speedPercent
-        }
-        val (plan, provider) = build(context, presetId, intensityPercent, speedPercent) {
+        val library = action.notificationCapsule.alertLibrary
+        val preset = config.toAlertPreset()
+        val (plan, provider) = build(
+            context = context,
+            library = library,
+            preset = preset,
+            intensityPercent = config.intensityPercent,
+            speedPercent = config.speedPercent,
+        ) {
             AlertAnchor(
                 centerX = DensityProvider.screenWidthPx / 2f,
                 centerY = DensityProvider.screenHeightPx / 2f,
                 capsulePx = 0,
             )
         } ?: run {
-            Log.i(LockLogTag, "local lock unavailable preset=$presetId")
+            Log.i(LockLogTag, "local lock unavailable cover=${config.cover.mask}")
             return onFinished()
         }
         // 锁屏优先：不排在到达动效后面；结束点由 closing 的压黑时刻决定。
@@ -90,19 +86,35 @@ internal object MomentLocalHost {
             plan = plan.copy(closing = true, playbackPolicy = AlertPlaybackPolicy.Replace),
             provider = provider,
             finished = onFinished,
+            colorSpec = ColorSpec.Unset,
         )
     }
 
     fun playTouch(context: Context, buttonId: String, x: Float, y: Float) {
-        val config = TuneConfig.latestAction().floatBall.buttonAlert
+        val action = TuneConfig.latestAction().floatBall
+        val config = action.buttonAlert
         if (!config.enabled) return
-        val presetId = config.presetFor(buttonId) ?: return
+        val selection = config.presetFor(buttonId) ?: return
+        val library = action.notificationCapsule.alertLibrary
+        val preset = AlertPlanFactory.resolvePreset(library, selection, Random.nextInt()) ?: return
         val holder = AnchorHolder(AlertAnchor(centerX = x, centerY = y, capsulePx = 0))
         touchAnchor = holder
-        val (plan, provider) = build(context, presetId, config.intensityPercent, config.speedPercent) {
+        val (plan, provider) = build(
+            context = context,
+            library = library,
+            preset = preset,
+            intensityPercent = config.intensityPercent,
+            speedPercent = config.speedPercent,
+        ) {
             holder.anchor
         } ?: return
-        start(context, plan, provider, null)
+        start(
+            context = context,
+            plan = plan,
+            provider = provider,
+            finished = null,
+            colorSpec = action.notificationCapsule.alert.color,
+        )
     }
 
     fun moveTouch(x: Float, y: Float) {
@@ -111,20 +123,19 @@ internal object MomentLocalHost {
 
     private fun build(
         context: Context,
-        presetId: String,
+        library: AlertLibrary,
+        preset: AlertPreset,
         intensityPercent: Int,
         speedPercent: Int,
         provider: () -> AlertAnchor,
     ): Pair<AlertPlayPlan, () -> AlertAnchor>? {
         val appContext = context.applicationContext
         if (!appContext.canDrawOverlays()) return null
-        val capsule = TuneConfig.latestAction().floatBall.notificationCapsule
-        val preset = AlertPlanFactory.presets(capsule.alertLibrary)[presetId] ?: return null
         val profile = MotionTuning.profile
         val plan = AlertPlanFactory.buildFromPreset(
             preset = preset,
-            presetId = presetId,
-            library = capsule.alertLibrary,
+            presetId = preset.id,
+            library = library,
             intensityScale = intensityPercent / 100f,
             speedScale = speedPercent / 100f,
             tierFor = { category -> profile.speedOf(category.toMotionFamily()).factor },
@@ -139,6 +150,7 @@ internal object MomentLocalHost {
         plan: AlertPlayPlan,
         provider: () -> AlertAnchor,
         finished: (() -> Unit)?,
+        colorSpec: ColorSpec,
     ) {
         val appContext = context.applicationContext
         val host = stage ?: AlertStageWindow(appContext).also { stage = it }
@@ -154,7 +166,7 @@ internal object MomentLocalHost {
                         finished?.invoke()
                         return
                     }
-                    pending = Pending(plan, provider, finished)
+                    pending = Pending(plan, provider, finished, colorSpec)
                     return
                 }
 
@@ -170,7 +182,7 @@ internal object MomentLocalHost {
         val shown = host.show(
             plan = plan,
             anchor = provider(),
-            colorSpec = TuneConfig.latestAction().floatBall.notificationCapsule.alert.color,
+            colorSpec = colorSpec,
             onFinished = {
                 val done = onFinished
                 onFinished = null
@@ -187,6 +199,7 @@ internal object MomentLocalHost {
                     next.plan,
                     next.anchorProvider,
                     next.onFinished,
+                    next.colorSpec,
                 )
             },
             anchorProvider = provider,

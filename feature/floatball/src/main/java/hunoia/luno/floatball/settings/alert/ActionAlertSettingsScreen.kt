@@ -35,6 +35,7 @@ import hunoia.luno.actions.library.libraryCategoryOf
 import hunoia.luno.config.model.ActionAlertSettings
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.domain.floatball.FloatBallSettingsCenter
 import hunoia.luno.domain.tune.TuneConfig
@@ -134,12 +135,11 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
         name.contains(normalizedQuery, ignoreCase = true) ||
         typeId.contains(normalizedQuery, ignoreCase = true)
 
-    fun boundPresetLabel(presetId: String?): String {
-        if (presetId == null) return resources.getString(R.string.action_alert_unbound)
-        val preset: AlertPreset? = library.presetById(presetId)
-        return preset?.displayNameString(context)
-            ?: resources.getString(R.string.float_ball_alert_preset_missing)
-    }
+    fun boundPresetLabel(presetId: String?): String = library.presetSelectionLabel(
+        id = presetId,
+        context = context,
+        noneLabel = resources.getString(R.string.action_alert_unbound),
+    )
 
     val previewPreset: AlertPreset? = previewPresetId?.let { library.presetById(it) }
 
@@ -180,10 +180,15 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                     onDismiss = { pickTarget = null },
                     onSelect = { presetId ->
                         pickTarget = null
-                        previewPresetId = presetId
+                        previewPresetId = if (presetId == AlertRandomPresetId) {
+                            library.randomPickerPreset()?.id
+                        } else {
+                            presetId
+                        }
                         update { it.withBinding(target.typeId, target.entryId, presetId) }
                     },
                     noneSubtitle = stringResource(R.string.action_alert_unbound_hint),
+                    randomSubtitle = stringResource(R.string.action_alert_random_hint),
                 )
             }
         },

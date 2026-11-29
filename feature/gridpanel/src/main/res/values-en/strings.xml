@@ -358,9 +358,6 @@
     <string name="trend_time_today">Today %1$s</string>
     <string name="trend_time_yesterday">Yesterday %1$s</string>
     <string name="trend_not_recorded_today">Not recorded today</string>
-<string name="notification_display_mode_standard">Standard</string>
-<string name="notification_display_mode_live">Live</string>
-<string name="notification_display_mode_island">Island</string>
 <string name="habit_reminder_channel">Habit reminders</string>
 <string name="habit_reminder_title">Habit reminder</string>
 <string name="habit_reminder_done">+1</string>
@@ -378,11 +375,10 @@
 <string name="todo_reminder_channel">Todo reminders</string>
 <string name="todo_reminder_title">Todo reminder</string>
 <string name="todo_reminder_done">Done</string>
-<string name="todo_reminder_capsule">Due now</string>
 <string name="todo_reminder_share_content">[%1$s] %2$s</string>
 <string name="habit_reminder_test_name">Test reminder</string>
 <string name="habit_reminder_test_title">Habit reminder (test)</string>
-<string name="habit_reminder_test_body">Current mode: %1$s · auto-dismisses in 60 s</string>
+<string name="habit_reminder_test_body">Test notification · auto-dismisses in 60 s</string>
 <string name="trend_reminder_channel">Trend reminders</string>
 <string name="trend_reminder_title">Record %1$s</string>
 <string name="trend_reminder_text">No record for “%1$s” today. Tap to add one.</string>

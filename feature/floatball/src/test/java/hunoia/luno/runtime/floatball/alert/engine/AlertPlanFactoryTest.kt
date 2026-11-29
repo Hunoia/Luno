@@ -9,6 +9,7 @@ import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.AlertPlaybackPolicy
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.AlertRenderBackend
 import hunoia.luno.config.model.AlertTiming
 import hunoia.luno.config.model.CapsuleParams
@@ -20,6 +21,7 @@ import hunoia.luno.config.model.EdgeParams
 import hunoia.luno.config.model.EdgeShape
 import hunoia.luno.config.model.EdgeSweep
 import hunoia.luno.config.model.EdgeWave
+import hunoia.luno.config.model.MomentAlertSettings
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.ParticleArea
 import hunoia.luno.config.model.ParticleCluster
@@ -29,6 +31,7 @@ import hunoia.luno.config.model.ParticleParams
 import hunoia.luno.config.model.RevealParams
 import hunoia.luno.config.model.RingParams
 import hunoia.luno.config.model.WashParams
+import hunoia.luno.config.model.toAlertPreset
 import hunoia.luno.core.effect.AlertContent
 import hunoia.luno.core.effect.AlertEffectRequest
 import hunoia.luno.runtime.floatball.alert.AlertRenderStyle
@@ -305,7 +308,7 @@ class AlertPlanFactoryTest {
 
     @Test
     fun `random mode picks one of the library presets`() {
-        val settings = NotificationAlertSettings(enabled = true, randomize = true)
+        val settings = NotificationAlertSettings(enabled = true, presetId = AlertRandomPresetId)
         val picks = (0 until 20).map { seed ->
             AlertPlanFactory.build(settings, library, seed = seed).layers.firstOrNull()?.presetId
         }.toSet()
@@ -316,11 +319,49 @@ class AlertPlanFactoryTest {
     @Test
     fun `random mode with an empty library plays nothing`() {
         val plan = AlertPlanFactory.build(
-            NotificationAlertSettings(enabled = true, randomize = true),
+            NotificationAlertSettings(enabled = true, presetId = AlertRandomPresetId),
             AlertLibrary(),
             seed = 3,
         )
         assertTrue(plan.isEmpty)
+    }
+
+    @Test
+    fun `resolvePreset handles concrete random and missing selections`() {
+        assertEquals(
+            "combo",
+            AlertPlanFactory.resolvePreset(library, "combo", seed = 1)?.id,
+        )
+        assertNotNull(AlertPlanFactory.resolvePreset(library, AlertRandomPresetId, seed = 1))
+        assertEquals(
+            null,
+            AlertPlanFactory.resolvePreset(library, "missing", seed = 1),
+        )
+    }
+
+    @Test
+    fun `lock cover effect reuses its own timing and intensity`() {
+        val lock = MomentAlertSettings(
+            enabled = true,
+            baseMillis = 800,
+            cycles = 2,
+            speedPercent = 200,
+            intensityPercent = 50,
+        )
+        val preset = lock.toAlertPreset()
+        val render = AlertPlanFactory.buildFromPreset(
+            preset = preset,
+            presetId = preset.id,
+            library = library,
+            intensityScale = lock.intensityScale,
+            speedScale = lock.speedScale,
+        )
+        val layer = render.layers.single()
+        assertEquals(AlertFamily.Cover, layer.family)
+        assertEquals(400, layer.cycleMillis)
+        assertEquals(2, layer.cycles)
+        assertEquals(0.5f, layer.intensity, 0.001f)
+        assertEquals(1, render.toPlayPlan().stageLayers.size)
     }
 
     @Test

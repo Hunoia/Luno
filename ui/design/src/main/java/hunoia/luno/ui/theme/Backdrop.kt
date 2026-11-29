@@ -28,7 +28,6 @@ import dev.chrisbanes.haze.rememberHazeState
 import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.LayerColorsSetting
 import hunoia.luno.config.model.ShadowStrength
-import hunoia.luno.config.model.UiAppearancePresets
 import hunoia.luno.ui.theme.CapsuleShape
 
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur

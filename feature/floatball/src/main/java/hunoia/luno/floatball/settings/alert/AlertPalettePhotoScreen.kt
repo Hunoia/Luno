@@ -88,6 +88,7 @@ fun AlertPalettePhotoScreen(
     var busy by remember { mutableStateOf(false) }
     var container by remember { mutableStateOf(IntSize.Zero) }
     val failedHint = stringResource(R.string.float_ball_capsule_alert_palette_extract_failed)
+    val photoPaletteName = stringResource(R.string.float_ball_capsule_alert_palette_photo_name)
     val wallpaperHint = stringResource(DesignR.string.color_picker_extract_wallpaper_hint)
 
     val wallpaperAllowed = remember { Environment.isExternalStorageManager() }
@@ -146,7 +147,8 @@ fun AlertPalettePhotoScreen(
     fun save() {
         if (extracted.isEmpty()) return
         val colors = extracted.take(count.coerceAtLeast(1))
-        val baseName = context.getString(R.string.float_ball_capsule_alert_palette_photo_name)
+        // 走组合期解析好的 stringResource：LocalContext 的 getString 不是 configuration-aware。
+        val baseName = photoPaletteName
         val names = editor.library.palettes.map { it.name }.toSet()
         var name = baseName
         var suffix = 2

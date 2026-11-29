@@ -56,7 +56,6 @@ class TodoReminderReceiver : BroadcastReceiver() {
                     todo = todo,
                     reminder = reminder,
                     snoozeMinutes = config.safeReminderSnoozeMinutes(),
-                    mode = TodoReminderScheduler.currentMode(),
                     overdue = false,
                     silent = false,
                 )
@@ -117,7 +116,6 @@ class TodoReminderReceiver : BroadcastReceiver() {
                     todo = todo,
                     reminder = reminder,
                     snoozeMinutes = config.safeReminderSnoozeMinutes(),
-                    mode = TodoReminderScheduler.currentMode(),
                     overdue = false,
                     silent = false,
                 )

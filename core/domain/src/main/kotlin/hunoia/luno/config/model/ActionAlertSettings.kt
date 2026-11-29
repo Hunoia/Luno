@@ -11,7 +11,8 @@ import kotlinx.serialization.Serializable
  *   - `type:<typeId>`：动作选择页里的动作（按类型，音量 +/− 这类变体共用一条）；
  *   - `entry:<entryId>`：动作库条目（按条目，删除条目时由 `LibraryCleaner` 清理）。
  * 两类互不回退：经动作库引用触发的动作只认条目绑定，直接触发的只认类型绑定。
- * - 值是被选中的 [AlertPreset.id]（内置或素材库）；缺失时静默不播，页面显示「预设缺失」。
+ * - 值是被选中的 [AlertPreset.id] 或 [AlertRandomPresetId]（每次随机挑一个）；
+ *   缺失时静默不播，页面显示「预设缺失」。
  */
 @Serializable
 @Keep

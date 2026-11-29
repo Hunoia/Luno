@@ -23,6 +23,7 @@ import hunoia.luno.config.defaults.GestureSettingsDefaults
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.SwipeIndicator
 import hunoia.luno.config.model.SwipeIndicatorStyle
@@ -80,6 +81,12 @@ fun TouchButtonAlertSettingsScreen(
         library = action.floatBall.notificationCapsule.alertLibrary
         buttons = GestureConfig.latestButtons()
         indicator = TuneConfig.latestGesture().swipeIndicator
+        // 已有绑定但还没选过试播样本时，给 FAB 一个可播的具体预设；随机绑定取一次样本。
+        if (previewPresetId == null) {
+            previewPresetId = alert.bindings.values.firstOrNull()?.let { id ->
+                if (id == AlertRandomPresetId) library.randomPickerPreset()?.id else id
+            }
+        }
         onPauseOrDispose { }
     }
 
@@ -109,12 +116,11 @@ fun TouchButtonAlertSettingsScreen(
         }
     }
 
-    fun presetName(presetId: String?): String {
-        if (presetId == null) return resources.getString(R.string.button_alert_unbound)
-        val preset: AlertPreset? = library.presetById(presetId)
-        return preset?.displayNameString(context)
-            ?: resources.getString(R.string.float_ball_alert_preset_missing)
-    }
+    fun presetName(presetId: String?): String = library.presetSelectionLabel(
+        id = presetId,
+        context = context,
+        noneLabel = resources.getString(R.string.button_alert_unbound),
+    )
 
     val orderedButtons = remember(buttons, focusButtonId) {
         if (focusButtonId == null) {
@@ -162,10 +168,15 @@ fun TouchButtonAlertSettingsScreen(
                     onDismiss = { pickButtonId = null },
                     onSelect = { presetId ->
                         pickButtonId = null
-                        previewPresetId = presetId
+                        previewPresetId = if (presetId == AlertRandomPresetId) {
+                            library.randomPickerPreset()?.id
+                        } else {
+                            presetId
+                        }
                         updateAlert { it.withBinding(buttonId, presetId) }
                     },
                     noneSubtitle = stringResource(R.string.button_alert_unbound_hint),
+                    randomSubtitle = stringResource(R.string.button_alert_random_hint),
                 )
             }
             if (showColorPicker) {

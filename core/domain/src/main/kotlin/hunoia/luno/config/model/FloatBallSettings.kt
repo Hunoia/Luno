@@ -150,7 +150,7 @@ data class FloatBallSettings(
     val customIconPauseWhenIdle: Boolean = false,
     /** 动作触发动效：每种动作 / 每个动作库条目绑一份预设，执行成功后播（默认关）。 */
     val actionAlert: ActionAlertSettings = ActionAlertSettings(),
-    /** 锁屏动画：执行锁屏前先播完（最长 1.2s）再锁屏（默认关）。 */
+    /** 锁屏动画：自包含的全屏覆盖（Cover）效果，压黑后锁屏（默认关）。 */
     val lockAlert: MomentAlertSettings = MomentAlertSettings(),
     /** 触钮动效：按下即播，每个触钮单独绑预设（默认关）。 */
     val buttonAlert: TouchButtonAlertSettings = TouchButtonAlertSettings(),
@@ -327,10 +327,11 @@ data class NotificationCapsuleSettings(
 data class NotificationAlertSettings(
     /** 到达提示总开关；默认关。 */
     val enabled: Boolean = false,
-    /** 当前选中的预设（素材库）；null = 未选，不播。 */
+    /**
+     * 当前选中的预设（素材库）；null = 未选，不播；
+     * [AlertRandomPresetId] = 每次播放从素材库随机挑一个。
+     */
     val presetId: String? = null,
-    /** 随机预设：每次播放从素材库里随机挑一个（忽略 [presetId]）。 */
-    val randomize: Boolean = false,
     /** 全局强度（50–200，UI 下限）：只乘 alpha，不改尺寸 / 粒子数。 */
     val intensityPercent: Int = 100,
     /** 全局速度（25–400）：只缩放单循环与总时长，不改层数 / 粒子数。 */

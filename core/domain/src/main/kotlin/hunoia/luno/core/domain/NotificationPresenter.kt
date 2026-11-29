@@ -1,6 +1,6 @@
 package hunoia.luno.core.domain
 
-import hunoia.luno.config.model.NotificationDisplaySettings
+import hunoia.luno.config.model.NotificationIslandStyle
 
 /**
  * 通知呈现能力契约（通用通知设置，见 capability/notify/README.md）。
@@ -65,10 +65,16 @@ data class IslandNotificationSpec(
     val text: String,
     /** 小岛 / 胶囊摘要文案（实现侧截断，超长不进 payload）。 */
     val capsuleText: String,
+    /**
+     * 可选图标 PNG 绝对路径：null = 用应用图标。
+     *
+     * 只给「直执行提示」这类需要每规则图标的调用方；解码失败时发布器静默回退应用图标。
+     */
+    val iconPath: String? = null,
     /** 首发 是否自动展开大岛。 */
     val autoExpand: Boolean = false,
     /** 大岛停留秒数（`param_island.expandedTime`）；0 = 不展开。 */
-    val expandedSeconds: Int = NotificationDisplaySettings.DEFAULT_ISLAND_EXPAND_SECONDS,
+    val expandedSeconds: Int = NotificationIslandStyle.DEFAULT_EXPAND_SECONDS,
     /** 外发光（`param_v2.outEffectSrc = outer_glow`）。 */
     val outerGlow: Boolean = false,
     /** 焦点通知是否同时进通知栏（`isShowNotification`）；false = 只有岛。 */

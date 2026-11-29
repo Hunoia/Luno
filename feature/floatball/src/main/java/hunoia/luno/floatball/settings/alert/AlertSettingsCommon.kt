@@ -43,6 +43,7 @@ import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertLimit
 import hunoia.luno.config.model.AlertParticleShape
 import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.PaletteCategory
 import hunoia.luno.config.model.ParticleArea
@@ -119,14 +120,43 @@ internal fun AlertPreset.layerSummary(): String = when (layers.size) {
 /** 空预设不能试播：播放端会解析成空计划，这里给 UI 一个统一判断。 */
 internal fun AlertPreset.isPlayable(): Boolean = layers.isNotEmpty()
 
-/** 当前选中的预设（未选 / 已被删 → null）。 */
+/** 当前选中的预设（未选 / 已删 / 随机 → null）。 */
 internal fun NotificationAlertSettings.selectedPreset(library: AlertLibrary): AlertPreset? {
     val id = presetId ?: return null
+    if (id == AlertRandomPresetId) return null
     return AlertPlanFactory.presets(library)[id]
+}
+
+/** 当前选择是否能播：随机看库里有没有可播预设，具体 id 看是否命中。 */
+internal fun NotificationAlertSettings.selectionPlayable(library: AlertLibrary): Boolean = if (presetId == AlertRandomPresetId) {
+    library.pickerPresets().isNotEmpty()
+} else {
+    selectedPreset(library) != null
 }
 
 /** 可选预设：素材库里的单层 / 组合。 */
 internal fun AlertLibrary.pickerPresets(): List<AlertPreset> = AlertPlanFactory.presetsForPicker(this)
+
+/** 随机挑一个可播预设（FAB 试播 / 选择随机时取样本）。 */
+internal fun AlertLibrary.randomPickerPreset(): AlertPreset? = AlertPlanFactory.randomPreset(this)
+
+/**
+ * 选择值 → 展示文案：随机 / 未选 / 预设缺失走各自的兜底。
+ *
+ * [noneLabel] 由调用方给（到达 / 动作 / 触钮对「不播」的解释不同）。
+ */
+internal fun AlertLibrary.presetSelectionLabel(
+    id: String?,
+    context: android.content.Context,
+    noneLabel: String,
+): String = when {
+    id == AlertRandomPresetId -> context.getString(R.string.float_ball_alert_preset_random)
+
+    id == null -> noneLabel
+
+    else -> presetById(id)?.displayNameString(context)
+        ?: context.getString(R.string.float_ball_alert_preset_missing)
+}
 
 /** 素材库里的全部预设（v5 没有内置素材了）。 */
 internal fun AlertLibrary.userPresets(): List<AlertPreset> = presets

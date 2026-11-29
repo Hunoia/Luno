@@ -156,6 +156,13 @@
     <string name="recognition_notify_mode_standard">标准通知</string>
     <string name="recognition_notify_mode_live">实时</string>
     <string name="recognition_notify_mode_island">超级岛</string>
+    <string name="recognition_notify_title">通知标题</string>
+    <string name="recognition_notify_title_placeholder">空 = 规则名</string>
+    <string name="recognition_notify_text">通知正文</string>
+    <string name="recognition_notify_text_placeholder">空 = 命中内容</string>
+    <string name="recognition_notify_capsule">胶囊摘要</string>
+    <string name="recognition_notify_capsule_placeholder">空 = 正文截断</string>
+    <string name="recognition_template_placeholders_hint">支持占位：{value} 命中内容 · {rule} 规则名 · {host} 链接域名</string>
     <string name="recognition_notify_hint">实时需 Android 16+ 且授权、超级岛需小米且已授权，否则自动降级为普通通知；通知上只有「完成」按钮，点它收起</string>
     <string name="recognition_copy_clear_delay">复制后清除剪贴板</string>
     <string name="recognition_copy_clear_delay_hint">只清「复制并清除」这类输出写入的内容；历史仍保留在应用内</string>
@@ -183,7 +190,7 @@
     <string name="recognition_direct_toast">直接执行时提示</string>
     <string name="recognition_direct_toast_hint">规则命中即执行后留一行「已执行：规则名」，关掉则完全静默</string>
     <string name="recognition_direct_prompt_mode">直接执行提示方式</string>
-    <string name="recognition_direct_prompt_mode_hint">直执行提示用什么呈现；每规则可单独覆盖</string>
+    <string name="recognition_direct_prompt_mode_hint">直执行提示用什么呈现；每规则可单独覆盖，提示文案与图标在规则编辑页设置</string>
     <string name="recognition_direct_prompt_toast">系统Toast</string>
     <string name="recognition_direct_prompt_standard">标准通知</string>
     <string name="recognition_direct_prompt_live">实时</string>
@@ -197,6 +204,15 @@
     <string name="recognition_rule_direct_prompt_off">关</string>
     <string name="recognition_rule_direct_prompt_mode">提示方式</string>
     <string name="recognition_rule_direct_prompt_mode_follow">跟随全局</string>
+    <string name="recognition_rule_prompt_text">提示文本</string>
+    <string name="recognition_rule_prompt_text_placeholder">已执行：{rule}</string>
+    <string name="recognition_rule_prompt_text_hint">空 = 「已执行：规则名」；含 {value} 时命中内容可能出现在锁屏 / 通知栏</string>
+    <string name="recognition_rule_prompt_icon">提示图标</string>
+    <string name="recognition_rule_prompt_icon_default">默认（Luno 图标）</string>
+    <string name="recognition_rule_prompt_icon_custom">自定义图标</string>
+    <string name="recognition_rule_prompt_icon_reset">恢复默认图标</string>
+    <string name="recognition_rule_prompt_icon_hint">实时 / 标准通知 / 岛显示该图标；系统 Toast 没有图标</string>
+    <string name="recognition_rule_icon_failed">图标生成失败，已保留默认图标</string>
     <string name="recognition_rule_display">命中后</string>
     <string name="recognition_rule_display_hint">直接执行＝命中就跑；显示胶囊＝进结果胶囊等你点</string>
     <string name="recognition_display_capsule">显示胶囊</string>

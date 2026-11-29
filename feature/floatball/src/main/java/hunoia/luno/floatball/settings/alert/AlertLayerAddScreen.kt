@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
  *
  * v6 的「形态」是族内的 `shape` 单选项（屏缘呼吸 / 滚动 / 波纹 / 雷电，
  * 胶囊扫光 / 呼吸 / 翻转），添加层只选族。
+ * 全屏覆盖（Cover）只属于「锁屏动画」页，不在这里列出；旧预设里的 Cover 层仍可编辑。
  * 超过上限的行禁用并写明原因，不静默吞掉点击。
  */
 @Composable
@@ -81,14 +82,13 @@ fun AlertLayerAddScreen(
     }
 }
 
-/** 添加层的排列顺序（先宿主后族，胶囊三族相邻）。 */
+/** 添加层的排列顺序（先宿主后族，胶囊三族相邻；Cover 只属于锁屏页）。 */
 private val AlertFamilyOrder = listOf(
     AlertFamily.Edge,
     AlertFamily.Ring,
     AlertFamily.Capsule,
     AlertFamily.Particles,
     AlertFamily.Wash,
-    AlertFamily.Cover,
     AlertFamily.Reveal,
 )
 

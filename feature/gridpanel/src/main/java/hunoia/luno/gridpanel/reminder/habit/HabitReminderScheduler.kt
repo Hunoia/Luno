@@ -4,13 +4,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.Habit
 import hunoia.luno.config.model.HabitConfig
 import hunoia.luno.config.model.HabitDayState
 import hunoia.luno.config.model.HabitMaxSnoozeMinutes
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.habitDayState
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
@@ -95,11 +92,6 @@ object HabitReminderScheduler {
     /** 每个习惯最后一次真正弹过通知的 epochDay + 当时提醒时间槽（分钟）；同一槽同一天不重复补弹。 */
     private const val KEY_LAST_NOTIFIED_PREFIX = "last_notified_day_"
     private const val KEY_LAST_NOTIFIED_SLOT_PREFIX = "last_notified_slot_"
-
-    /** 入口：读配置 + 高级设置（通用通知显示设置），在接收器里用最终生效模式展示。 */
-    suspend fun currentMode(): NotificationMode = runCatching {
-        ConfigProvider.getAdvancedSettings().notificationDisplay.modeFor(NotificationKind.HABIT)
-    }.getOrDefault(NotificationMode.DEFAULT)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val observing = AtomicBoolean(false)

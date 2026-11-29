@@ -17,7 +17,8 @@ import org.json.JSONObject
  * payload 约束（见 capability/notify/README.md，全部在此强制，调用方无感）：
  * - `miui.focus.param` 总长 ≤ 3072 字节（超长抛 [IllegalArgumentException]）；
  * - 布尔字段必须是 JSON 布尔（protocol=3 严格反序列化，0/1 会解析失败——实测坑）；
- * - 文本经 HTML 转义；图片用 app 图标，不接外部位图（v1）。
+ * - 文本经 HTML 转义；图片默认用 app 图标，`IslandNotificationSpec.iconPath` 非空时
+ *   用该 PNG（每规则提示图标），解码失败静默回退 app 图标。
  *
  * 结构参照 Xiaomi-SuperIsland-Playground / InstallerX-Revived（均已核对源码）。
  */
@@ -107,7 +108,8 @@ internal class IslandPublisher(
     internal fun buildNotification(spec: IslandNotificationSpec): Notification {
         val accent = spec.accentColor
         val accentHtml = accent?.let(::colorToHtml)
-        val logoIcon = Icon.createWithResource(appContext, appIconRes())
+        val customIcon = hunoia.luno.bridge.ui.loadNotificationIcon(spec.iconPath)
+        val logoIcon = customIcon ?: Icon.createWithResource(appContext, appIconRes())
         val logoKey = KEY_LOGO
 
         val paramV2 =
@@ -166,7 +168,7 @@ internal class IslandPublisher(
 
         return Notification
             .Builder(appContext, spec.channelId)
-            .setSmallIcon(appIconRes())
+            .setSmallIcon(logoIcon)
             .setContentTitle(spec.title)
             .setContentText(spec.text.ifBlank { " " })
             .setContentIntent(contentIntent(spec))
