@@ -459,7 +459,6 @@
     <string name="lock_alert_quick_recipe">Quick recipe</string>
     <string name="lock_alert_timing_hint">Cycle duration × cycles; blackout caps at 2.0s and trims the rest</string>
     <string name="lock_alert_appearance_group">Appearance</string>
-    <string name="lock_alert_color_follow">Follow theme color</string>
     <string name="lock_alert_preview">Preview lock-screen effect</string>
     <string name="lock_alert_preview_disabled">Turn the lock-screen effect on first</string>
     <string name="lock_alert_preview_none">Create a preset first</string>
@@ -488,17 +487,12 @@
     <string name="float_ball_cover_spiral_turns">Spiral turns</string>
     <string name="float_ball_cover_arms">Spiral arms</string>
     <string name="float_ball_cover_aspect">Aspect</string>
-    <string name="float_ball_cover_rim">Rim stroke</string>
-    <string name="float_ball_cover_rim_alpha">Rim opacity</string>
     <string name="float_ball_cover_angle">Angle</string>
     <string name="float_ball_cover_two_sided">Two-sided</string>
     <string name="float_ball_cover_reverse">Reverse</string>
     <string name="float_ball_cover_offset">Center offset</string>
-    <string name="float_ball_cover_seam">Seam width</string>
-    <string name="float_ball_cover_seam_glow">Seam glow</string>
     <string name="float_ball_cover_count">Count</string>
     <string name="float_ball_cover_stagger">Stagger</string>
-    <string name="float_ball_cover_band_ratio">Band width</string>
     <string name="float_ball_cover_from_center">From center</string>
     <string name="float_ball_cover_alternate">Alternate</string>
     <string name="float_ball_cover_columns">Columns</string>
@@ -508,8 +502,6 @@
     <string name="float_ball_cover_gap">Cell gap</string>
     <string name="float_ball_cover_rotation">Rotation</string>
     <string name="float_ball_cover_spread">Spread</string>
-    <string name="float_ball_cover_crack_lines">Crack lines</string>
-    <string name="float_ball_cover_crack_width">Crack width</string>
     <string name="float_ball_cover_fill">Fill order</string>
     <string name="float_ball_cover_order_center">From center</string>
     <string name="float_ball_cover_order_random">Random</string>
@@ -524,7 +516,7 @@
     <string name="float_ball_cover_recipe_tiles">Tiles</string>
     <string name="float_ball_cover_recipe_spiral">Spiral</string>
     <string name="float_ball_cover_recipe_clock">Clock</string>
-    <string name="float_ball_cover_recipe_cracks">Diagonal cracks</string>
+    <string name="float_ball_cover_recipe_diagonal">Diagonal shatter</string>
 
     <string name="swipe_indicator_family_fluid">Fluid</string>
     <string name="swipe_indicator_family_wave">Wave</string>
@@ -660,7 +652,6 @@
     <string name="float_ball_layer_wash_ring">Ring</string>
     <string name="float_ball_layer_cover_circle">Disc</string>
     <string name="float_ball_layer_cover_iris">Iris</string>
-    <string name="float_ball_layer_cover_slit">Center slit</string>
     <string name="float_ball_layer_cover_bands">Blinds</string>
     <string name="float_ball_layer_cover_shards">Shards</string>
     <string name="float_ball_layer_shards">Shards</string>

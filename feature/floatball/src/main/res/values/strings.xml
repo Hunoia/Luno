@@ -460,7 +460,6 @@
     <string name="lock_alert_quick_recipe">快速配方</string>
     <string name="lock_alert_timing_hint">单循环 × 循环次数；压黑上限 2.0s，超出部分会被截断</string>
     <string name="lock_alert_appearance_group">外观</string>
-    <string name="lock_alert_color_follow">跟随主题主色</string>
     <string name="lock_alert_preview">试播锁屏动画</string>
     <string name="lock_alert_preview_disabled">先打开锁屏动画</string>
     <string name="lock_alert_preview_none">先新建一个预设</string>
@@ -488,17 +487,12 @@
     <string name="float_ball_cover_spiral_turns">螺旋圈数</string>
     <string name="float_ball_cover_arms">螺旋臂数</string>
     <string name="float_ball_cover_aspect">横纵比</string>
-    <string name="float_ball_cover_rim">内孔描边</string>
-    <string name="float_ball_cover_rim_alpha">描边透明度</string>
     <string name="float_ball_cover_angle">角度</string>
     <string name="float_ball_cover_two_sided">双侧合拢</string>
     <string name="float_ball_cover_reverse">反向</string>
     <string name="float_ball_cover_offset">中心偏移</string>
-    <string name="float_ball_cover_seam">亮缝厚度</string>
-    <string name="float_ball_cover_seam_glow">亮缝强度</string>
     <string name="float_ball_cover_count">条数</string>
     <string name="float_ball_cover_stagger">错峰</string>
-    <string name="float_ball_cover_band_ratio">带宽</string>
     <string name="float_ball_cover_from_center">从中心展开</string>
     <string name="float_ball_cover_alternate">奇偶交替</string>
     <string name="float_ball_cover_columns">列数</string>
@@ -508,8 +502,6 @@
     <string name="float_ball_cover_gap">格子间隙</string>
     <string name="float_ball_cover_rotation">旋转</string>
     <string name="float_ball_cover_spread">扩散</string>
-    <string name="float_ball_cover_crack_lines">裂纹线数</string>
-    <string name="float_ball_cover_crack_width">裂纹宽度</string>
     <string name="float_ball_cover_fill">填充顺序</string>
     <string name="float_ball_cover_order_center">从中心</string>
     <string name="float_ball_cover_order_random">随机</string>
@@ -524,7 +516,7 @@
     <string name="float_ball_cover_recipe_tiles">像素格</string>
     <string name="float_ball_cover_recipe_spiral">螺旋</string>
     <string name="float_ball_cover_recipe_clock">时钟</string>
-    <string name="float_ball_cover_recipe_cracks">对角裂纹</string>
+    <string name="float_ball_cover_recipe_diagonal">对角碎裂</string>
 
     <string name="swipe_indicator_family_fluid">流体</string>
     <string name="swipe_indicator_family_wave">波浪</string>
@@ -660,7 +652,6 @@
     <string name="float_ball_layer_wash_ring">环形</string>
     <string name="float_ball_layer_cover_circle">圆盘</string>
     <string name="float_ball_layer_cover_iris">圆瞳</string>
-    <string name="float_ball_layer_cover_slit">中间亮缝</string>
     <string name="float_ball_layer_cover_bands">百叶</string>
     <string name="float_ball_layer_cover_shards">碎片</string>
     <string name="float_ball_layer_shards">片数</string>

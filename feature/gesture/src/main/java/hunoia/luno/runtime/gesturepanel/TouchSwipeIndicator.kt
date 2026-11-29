@@ -45,7 +45,9 @@ import hunoia.luno.config.model.WaveIndicator
 import hunoia.luno.gesture.bounds
 import hunoia.luno.ui.theme.toMarkColor
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
@@ -183,6 +185,49 @@ internal fun dragDistance(origin: Offset, finger: Offset, maxDragPx: Float): Flo
 
 /** 本体从安全区边向内的凸起深度。 */
 internal fun indicatorPeek(basePeek: Float, bulge: Float, factor: Float): Float = (basePeek + bulge * factor).coerceAtLeast(0f)
+
+/**
+ * 果冻弹簧：欠阻尼二阶系统的一步积分。
+ *
+ * [position] 是当前凸起（0–1 归一化后的目标值附近震荡），[velocity] 是变化率（每秒），
+ * [target] 是手指位移驱动的目标凸起，[stiffness] 越大回弹越快，[damping] 越小过冲越大。
+ * 返回 (新位置, 新速度)。dt 出界（> 100ms / < 0）时按零步长处理，避免恢复期爆炸。
+ */
+internal fun jellySpringStep(
+    position: Float,
+    velocity: Float,
+    target: Float,
+    stiffness: Float,
+    damping: Float,
+    dt: Float,
+): Pair<Float, Float> {
+    if (!dt.isFinite() || dt <= 0f || dt > 0.1f) return position to velocity
+    val k = stiffness.coerceIn(40f, 400f)
+    val c = damping.coerceIn(4f, 30f)
+    val acceleration = (target - position) * k - velocity * c
+    val newVelocity = velocity + acceleration * dt
+    val newPosition = position + newVelocity * dt
+    return newPosition to newVelocity
+}
+
+/**
+ * 彗尾方向迟滞：手指沿边切向速度（px/s）超过 [enterThreshold] 才换向，
+ * 低于 [exitThreshold] 保持上次方向。返回 +1（切向正向）或 -1（切向负向）。
+ */
+internal fun cometTailDirection(
+    current: Float,
+    tangentVelocity: Float,
+    enterThreshold: Float,
+    exitThreshold: Float,
+): Float {
+    val enter = enterThreshold.coerceAtLeast(exitThreshold + 1f)
+    return when {
+        tangentVelocity > enter -> 1f
+        tangentVelocity < -enter -> -1f
+        abs(tangentVelocity) < exitThreshold.coerceAtLeast(0f) -> current
+        else -> current
+    }
+}
 
 internal data class DragSpan(val start: Float, val end: Float) {
     val length: Float get() = (end - start).coerceAtLeast(0f)
@@ -383,6 +428,12 @@ internal fun TouchSwipeIndicator(
     var lastPreset by remember { mutableStateOf<IndicatorPreset?>(null) }
     // 0 = 完全沉在边里，1 = 完整凸出；出现 / 抬手都靠它收放。
     val reveal = remember { Animatable(0f) }
+    // 果冻弹簧状态：位置 / 速度（px/s）。只在 Fluid 族消费，其他族线性。
+    var jellyPosition by remember { mutableFloatStateOf(0f) }
+    var jellyVelocity by remember { mutableFloatStateOf(0f) }
+    // 彗尾方向：+1 = 切向正向，-1 = 切向负向；带迟滞，静止保持上次方向。
+    var cometDirection by remember { mutableFloatStateOf(1f) }
+    var lastTangent by remember { mutableFloatStateOf(Float.NaN) }
 
     // DOWN 时抽一次预设，锁定到本次手势结束；MOVE 不会重新随机。
     val activePreset = remember(state.sessionId) {
@@ -392,6 +443,29 @@ internal fun TouchSwipeIndicator(
         if (activePreset != null) lastPreset = activePreset
     }
     val preset = activePreset ?: lastPreset
+
+    val sessionActive = sourceButton != null &&
+        origin.x.isFinite() && origin.y.isFinite() &&
+        finger.x.isFinite() && finger.y.isFinite()
+    // 果冻弹簧的目标凸起（px，不含 basePeek）：由「DOWN 点 → 手指」位移驱动，
+    // 在会话内跟随 bulge 更新；弹簧循环只读不写。
+    var jellyTarget by remember { mutableFloatStateOf(0f) }
+    if (sessionActive && preset != null) {
+        jellyTarget = dragDistance(
+            origin,
+            finger,
+            with(density) { preset.effectiveMaxDragDp.dp.toPx() },
+        ) * preset.peekFactor()
+    }
+    LaunchedEffect(sessionActive) {
+        if (!sessionActive) {
+            jellyTarget = 0f
+            jellyVelocity = 0f
+            jellyPosition = 0f
+            cometDirection = 1f
+            lastTangent = Float.NaN
+        }
+    }
 
     // 关开关 / 离开组合都必须把全屏窗口收回去；否则 1×1 窗口会永久停在全屏。
     DisposableEffect(Unit) { onDispose { onVisibilityChanged(false) } }
@@ -413,9 +487,6 @@ internal fun TouchSwipeIndicator(
         return
     }
 
-    val sessionActive = sourceButton != null &&
-        origin.x.isFinite() && origin.y.isFinite() &&
-        finger.x.isFinite() && finger.y.isFinite()
     val edge = effectiveButton?.let {
         buttonSwipeEdge(it.bounds(), screenWidthPx, screenHeightPx)
     } ?: nearestSwipeEdge(finger, screenWidthPx, screenHeightPx)
@@ -482,14 +553,29 @@ internal fun TouchSwipeIndicator(
     val animated = preset.family == IndicatorFamily.Wave ||
         preset.family == IndicatorFamily.Ripple ||
         preset.family == IndicatorFamily.Comet ||
-        (preset.family == IndicatorFamily.Fluid && (preset.fluid?.pulsePercent ?: 0f) > 0.01f)
+        preset.family == IndicatorFamily.Fluid
     LaunchedEffect(visible, animated, preset.family) {
         if (!visible || !animated) return@LaunchedEffect
         var lastFrame = 0L
         while (true) {
             withFrameNanos { now ->
                 if (lastFrame != 0L && now > lastFrame) {
-                    phase += (now - lastFrame) / 1_000_000_000f
+                    val dt = (now - lastFrame) / 1_000_000_000f
+                    phase += dt
+                    // 果冻弹簧逐步逼近手指位移驱动的目标凸起；其他族不推进弹簧。
+                    if (preset.family == IndicatorFamily.Fluid) {
+                        val target = jellyTarget
+                        val (position, velocity) = jellySpringStep(
+                            position = jellyPosition,
+                            velocity = jellyVelocity,
+                            target = target,
+                            stiffness = 260f,
+                            damping = 13f,
+                            dt = dt,
+                        )
+                        jellyPosition = position
+                        jellyVelocity = velocity
+                    }
                 }
                 lastFrame = now
             }
@@ -507,7 +593,15 @@ internal fun TouchSwipeIndicator(
     val maxDrag = with(density) { preset.effectiveMaxDragDp.dp.toPx() }
     val strokeWidth = with(density) { preset.effectiveStrokeWidthDp.dp.toPx() }
     val bulge = dragDistance(lastOrigin, lastFinger, maxDrag)
-    val peek = indicatorPeek(basePeek, bulge, preset.peekFactor()) * progress
+    val linearPeek = indicatorPeek(basePeek, bulge, preset.peekFactor()) * progress
+    // 果冻族走弹簧位置：峰值 = 弹簧逼近的目标（px），带过冲与回弹；
+    // 弹簧刚建立时从线性值起步，避免出现第一帧的跳变。
+    val peek = if (preset.family == IndicatorFamily.Fluid) {
+        val springPeek = basePeek + jellyPosition.coerceAtLeast(-basePeek * 0.6f)
+        (if (springPeek <= 0.5f) linearPeek else springPeek * (0.72f + 0.28f * progress))
+    } else {
+        linearPeek
+    }
     if (peek <= 0.5f) return
 
     val frame = edgeFrame(
@@ -532,6 +626,27 @@ internal fun TouchSwipeIndicator(
         safeStart = frame.tangentStart,
         safeEnd = frame.tangentEnd,
     )
+    // 彗尾方向迟滞：由手指切向速度驱动换向；弹簧帧之间用相位时钟近似速度。
+    if (preset.family == IndicatorFamily.Comet) {
+        val tangent = lastEdge.tangentOf(lastFinger)
+        if (!tangent.isFinite()) {
+            // no-op
+        } else if (lastTangent.isFinite()) {
+            val velocity = (tangent - lastTangent) / 0.016f
+            cometDirection = cometTailDirection(
+                current = cometDirection,
+                tangentVelocity = velocity,
+                enterThreshold = 0.6f,
+                exitThreshold = 0.05f,
+            )
+            lastTangent = tangent
+        } else {
+            lastTangent = tangent
+        }
+    } else {
+        lastTangent = Float.NaN
+        cometDirection = 1f
+    }
 
     val geometry = FluidGeometry(
         preset = preset,
@@ -547,6 +662,12 @@ internal fun TouchSwipeIndicator(
         strokeColor = lastStroke,
         strokeWidthPx = strokeWidth,
         phase = phase,
+        cometDirection = cometDirection,
+        jellyStretch = if (preset.family == IndicatorFamily.Fluid) {
+            (jellyVelocity / 900f).coerceIn(-0.35f, 0.35f)
+        } else {
+            0f
+        },
     )
     Canvas(modifier = Modifier.fillMaxSize()) {
         drawFluid(geometry)
@@ -567,6 +688,10 @@ private data class FluidGeometry(
     val strokeColor: Color,
     val strokeWidthPx: Float,
     val phase: Float,
+    /** 彗尾方向：+1 = 切向正向，-1 = 切向负向。 */
+    val cometDirection: Float = 1f,
+    /** 果冻挤压量（-0.35–0.35）：速度越快肩部越被拉宽 / 压窄。 */
+    val jellyStretch: Float = 0f,
 )
 
 private const val TwoPi = (PI * 2).toFloat()
@@ -581,45 +706,53 @@ private fun Path.cubicTo(control1: Offset, control2: Offset, end: Offset) = cubi
 private fun fluidBody(g: FluidGeometry, peek: Float = g.peek): Path {
     val params = g.preset.fluid ?: FluidIndicator()
     val tip = params.tipPercent.coerceIn(0f, 1f)
-    val shoulder = (g.radius * params.shoulderPercent.coerceIn(0.1f, 1f)).coerceAtLeast(1f)
-    val corner = (peek * params.cornerPercent.coerceIn(0f, 1f)).coerceAtLeast(1f)
+    // 果冻挤压：速度越快肩部沿切向被拉宽（正）/ 压窄（负），高度由弹簧峰值补偿，
+    // 保住「体积感」——拉宽时略压扁，压窄时略拔高。
+    val stretch = if (g.preset.family == IndicatorFamily.Fluid) g.jellyStretch.coerceIn(-0.35f, 0.35f) else 0f
+    val shoulder = (
+        g.radius * params.shoulderPercent.coerceIn(0.1f, 1f) * (1f + stretch)
+        ).coerceAtLeast(1f)
+    val squash = 1f - stretch * 0.55f
+    val bodyPeek = peek * squash
+    val corner = (bodyPeek * params.cornerPercent.coerceIn(0f, 1f)).coerceAtLeast(1f)
     val finger = g.fingerTangent
     val start = g.span.start
     val end = g.span.end
+    val p = bodyPeek
     return Path().apply {
         moveTo(g.frame.point(start, 0f))
         if (corner > 0.5f && tip < 0.95f) {
-            lineTo(g.frame.point(start, peek - corner))
+            lineTo(g.frame.point(start, p - corner))
             quadraticBezierTo(
-                g.frame.point(start, peek).x,
-                g.frame.point(start, peek).y,
-                g.frame.point(start + corner, peek).x,
-                g.frame.point(start + corner, peek).y,
+                g.frame.point(start, p).x,
+                g.frame.point(start, p).y,
+                g.frame.point(start + corner, p).x,
+                g.frame.point(start + corner, p).y,
             )
         } else {
-            lineTo(g.frame.point(start, peek))
+            lineTo(g.frame.point(start, p))
         }
         val spread = shoulder * (1f - tip * 0.4f)
         val leftShoulder = (finger - spread).coerceAtLeast(start)
         val rightShoulder = (finger + spread).coerceAtMost(end)
-        lineTo(g.frame.point(leftShoulder, peek))
+        lineTo(g.frame.point(leftShoulder, p))
         cubicTo(
-            g.frame.point(finger - shoulder * 0.25f, peek * (0.9f + 0.1f * tip)),
-            g.frame.point(finger - shoulder * 0.05f, peek),
-            g.frame.point(finger, peek),
+            g.frame.point(finger - shoulder * 0.25f, p * (0.9f + 0.1f * tip)),
+            g.frame.point(finger - shoulder * 0.05f, p),
+            g.frame.point(finger, p),
         )
         cubicTo(
-            g.frame.point(finger + shoulder * 0.05f, peek),
-            g.frame.point(finger + shoulder * 0.25f, peek * (0.9f + 0.1f * tip)),
-            g.frame.point(rightShoulder, peek),
+            g.frame.point(finger + shoulder * 0.05f, p),
+            g.frame.point(finger + shoulder * 0.25f, p * (0.9f + 0.1f * tip)),
+            g.frame.point(rightShoulder, p),
         )
-        lineTo(g.frame.point(end - corner, peek))
+        lineTo(g.frame.point(end - corner, p))
         if (corner > 0.5f && tip < 0.95f) {
             quadraticBezierTo(
-                g.frame.point(end, peek).x,
-                g.frame.point(end, peek).y,
-                g.frame.point(end, peek - corner).x,
-                g.frame.point(end, peek - corner).y,
+                g.frame.point(end, p).x,
+                g.frame.point(end, p).y,
+                g.frame.point(end, p - corner).x,
+                g.frame.point(end, p - corner).y,
             )
         }
         lineTo(g.frame.point(end, 0f))
@@ -627,9 +760,9 @@ private fun fluidBody(g: FluidGeometry, peek: Float = g.peek): Path {
     }
 }
 
-/** 贴边的一条窄带：Glow / Neon / Blade 的实体。 */
-private fun edgeBandPath(g: FluidGeometry, height: Float, taper: Float): Path {
-    val inset = (g.radius * (0.15f + taper.coerceIn(0f, 1f) * 0.35f)).coerceAtLeast(1f)
+/** 贴边的一条窄带：Glow / Neon 的实体。 */
+private fun edgeBandPath(g: FluidGeometry, height: Float): Path {
+    val inset = (g.radius * 0.15f).coerceAtLeast(1f)
     val start = (g.span.start + inset).coerceAtMost(g.fingerTangent)
     val end = (g.span.end - inset).coerceAtLeast(g.fingerTangent)
     val h = height.coerceAtLeast(1f)
@@ -650,6 +783,48 @@ private fun edgeBandPath(g: FluidGeometry, height: Float, taper: Float): Path {
             g.frame.point(end, h * 0.5f).y,
         )
         lineTo(g.frame.point(end, 0f))
+        close()
+    }
+}
+
+/**
+ * 光刃：`taperPercent` 是真刀形——指尖侧收出锐尖（刃尖），反向渐细成刃尾；
+ * `height` 是刃根厚度。刃尖 / 刃尾深度都收敛到 0，永远贴回屏幕边。
+ */
+private fun bladePath(g: FluidGeometry, height: Float, taper: Float): Path {
+    val tip = taper.coerceIn(0f, 1f)
+    val h = height.coerceAtLeast(1f)
+    val head = g.fingerTangent
+    // 刃长 = 光刃配方下的有效跨度（从 DOWN 点到指尖，已经夹进安全区）。
+    val tailStart = g.span.start
+    val tailLen = (head - tailStart).coerceAtLeast(1f)
+    // 刃尖在指尖前方再伸出一小段（拉长 12%），只到安全区为止。
+    val tipPoint = (head + tailLen * 0.12f * tip).coerceAtMost(g.span.end)
+    // 刃根在指尖稍后方，厚度最大；向两头线性收薄。
+    val root = (head - tailLen * 0.18f).coerceAtLeast(tailStart)
+    val rootH = h
+    val steps = ((tailLen / 4f).toInt()).coerceIn(10, 48)
+    return Path().apply {
+        // 上刃线：尾（深度 0）→ 刃根（最厚）→ 刃尖（0）
+        moveTo(g.frame.point(tailStart, 0f))
+        for (index in 1..steps) {
+            val fraction = index.toFloat() / steps
+            val tangent = tailStart + (root - tailStart) * fraction
+            // 尾段：深度按幂函数从 0 长到刃根厚（尾部渐细）
+            val depth = rootH * fraction.pow(1f + tip * 1.2f)
+            lineTo(g.frame.point(tangent, depth))
+        }
+        lineTo(g.frame.point(root, rootH))
+        for (index in 1..steps) {
+            val fraction = index.toFloat() / steps
+            val tangent = root + (tipPoint - root) * fraction
+            // 刃前段：从刃根厚线性收薄到刃尖 0（锐尖）
+            val depth = rootH * (1f - fraction).pow(0.8f + tip * 0.9f)
+            lineTo(g.frame.point(tangent, depth))
+        }
+        // 沿屏幕边折回，闭合成刀形
+        lineTo(g.frame.point(tipPoint, 0f))
+        lineTo(g.frame.point(tailStart, 0f))
         close()
     }
 }
@@ -703,9 +878,22 @@ private fun DrawScope.drawBody(
     }
 }
 
+/**
+ * 波浪族：Wave 是贴边液面，Aurora 是竖向光帘。
+ *
+ * 光帘：沿切向按光柱间距分布竖直光柱（噪声调 alpha、相位流动），每根光柱
+ * 从边向屏内延伸一段渐隐——纵向亮→暗渐变模拟帘坠。参数映射（不新增字段）：
+ * `layers` = 帘层数、`wavelengthPercent` = 光柱间距、`verticalDrift` = 向屏内渗透、
+ * `secondaryMix` = 层间混色、`amplitudePercent` = 光柱亮度摆动、`flowSpeed` = 流速。
+ */
 private fun DrawScope.drawWaveFamily(g: FluidGeometry) {
     val params = g.preset.wave ?: WaveIndicator()
     val layers = params.layers.coerceIn(1, 4)
+    val isAurora = params.verticalDrift.coerceIn(0f, 1f) > 0.25f
+    if (isAurora) {
+        drawAuroraCurtain(g, params, layers)
+        return
+    }
     for (index in 0 until layers) {
         val amplitude = g.radius * params.amplitudePercent.coerceIn(0f, 0.5f) * (1f - index * 0.12f)
         val wavelength = (g.radius * params.wavelengthPercent.coerceIn(0.5f, 4f)).coerceAtLeast(1f)
@@ -727,6 +915,91 @@ private fun DrawScope.drawWaveFamily(g: FluidGeometry) {
             )
         }
     }
+}
+
+/** 极光光帘：竖直光柱 + 纵向渐隐，层间错相位流动。 */
+private fun DrawScope.drawAuroraCurtain(g: FluidGeometry, params: WaveIndicator, layers: Int) {
+    val span = g.span
+    if (span.length <= 1f) return
+    val spacing = (g.radius * params.wavelengthPercent.coerceIn(0.5f, 4f)).coerceAtLeast(6f)
+    val count = (span.length / spacing).toInt().coerceIn(4, 90)
+    val penetration = (g.radius * (0.5f + params.verticalDrift.coerceIn(0.25f, 1f))).coerceIn(8f, g.peek * 2.4f + 24f)
+    val steps = 12
+    for (layer in 0 until layers) {
+        val phase = g.phase * params.flowSpeed.coerceIn(0f, 3f) + layer * params.phaseSpread
+        val color = lerp(
+            g.color,
+            g.secondary,
+            (params.secondaryMix.coerceIn(0f, 1f) * (layer + 1) / layers),
+        )
+        val alpha = g.alpha * (1f - layer * params.alphaFalloff.coerceIn(0f, 1f) * 0.5f)
+            .coerceIn(0.08f, 1f)
+        val layerDepth = penetration * (1f - layer * 0.18f)
+        for (index in 0 until count) {
+            val tangent = span.start + span.length * (index + 0.5f) / count
+            // 光柱亮度：噪声 × 手指附近的钟形包络 × 幅度摆动（相位流动）。
+            val noise = hashNoise01(index * 7.31f + layer * 37.3f)
+            val bell = bell01(tangent, g.fingerTangent, span)
+            val sway = 0.55f + 0.45f * sin(tangent / spacing * 1.7f + phase * 2.4f)
+            val strength = (noise * 0.65f + 0.35f) * bell * sway *
+                params.amplitudePercent.coerceIn(0f, 0.5f).let { 0.7f + it * 1.2f }
+            if (strength <= 0.02f) continue
+            val columnAlpha = (alpha * strength).coerceIn(0f, 1f)
+            // 每根光柱是一条纵向渐隐的细梯形：起点在边，终点向屏内渐到 0。
+            val halfWidth = spacing * 0.42f
+            val path = Path().apply {
+                moveTo(g.frame.point(tangent - halfWidth, 0f))
+                lineTo(g.frame.point(tangent + halfWidth, 0f))
+                for (step in steps downTo 1) {
+                    val fraction = step.toFloat() / steps
+                    val depth = layerDepth * fraction
+                    val width = halfWidth * (0.35f + 0.65f * fraction)
+                    lineTo(g.frame.point(tangent + width, depth))
+                }
+                for (step in 1..steps) {
+                    val fraction = step.toFloat() / steps
+                    val depth = layerDepth * fraction
+                    val width = halfWidth * (0.35f + 0.65f * fraction)
+                    lineTo(g.frame.point(tangent - width, depth))
+                }
+                close()
+            }
+            drawPath(
+                path = path,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        color.copy(alpha = columnAlpha),
+                        color.copy(alpha = columnAlpha * 0.5f),
+                        color.copy(alpha = 0f),
+                    ),
+                    start = g.frame.point(tangent, 0f),
+                    end = g.frame.point(tangent, layerDepth),
+                ),
+            )
+        }
+    }
+}
+
+/** 手指附近的钟形包络：在 [span] 两端与远处都收敛到 0。 */
+private fun bell01(tangent: Float, fingerTangent: Float, span: DragSpan): Float {
+    val halfLeft = (fingerTangent - span.start).coerceAtLeast(1f)
+    val halfRight = (span.end - fingerTangent).coerceAtLeast(1f)
+    val k = if (tangent <= fingerTangent) {
+        (tangent - fingerTangent) / halfLeft
+    } else {
+        (tangent - fingerTangent) / halfRight
+    }
+    val bell = cos(k * PI.toFloat() / 2f).coerceIn(0f, 1f)
+    return bell * bell
+}
+
+/**
+ * 哈希噪声（本地版）：同一输入恒返回同一 0..1 值，不推进随机状态。
+ * 与 ParticleEngine 的 `noise01` 同口径，但这里只需要一维散列。
+ */
+private fun hashNoise01(x: Float): Float {
+    val a = sin(x * 12.9898f) * 43758.5453f
+    return a - kotlin.math.floor(a)
 }
 
 private fun waveBody(
@@ -770,54 +1043,99 @@ private fun DrawScope.drawGlowFamily(g: FluidGeometry) {
     val edgePoint = g.frame.point(g.fingerTangent, 0f)
     val soft = params.haloSoftness.coerceIn(0f, 1f)
     val midStop = (0.35f + soft * 0.4f).coerceIn(0.1f, 0.9f)
-    drawCircle(
-        brush = Brush.radialGradient(
-            colorStops = arrayOf(
-                0f to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f)),
-                midStop to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f) * 0.5f),
-                1f to g.color.copy(alpha = 0f),
+    // 光刃（taper > 0.05）：光晕收短变淡，让刀形本体当主角。
+    val isBlade = params.taperPercent.coerceIn(0f, 1f) > 0.05f
+    if (!isBlade) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f)),
+                    midStop to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f) * 0.5f),
+                    1f to g.color.copy(alpha = 0f),
+                ),
+                center = edgePoint,
+                radius = haloRadius,
             ),
-            center = edgePoint,
             radius = haloRadius,
-        ),
-        radius = haloRadius,
-        center = center,
-    )
-    val core = params.coreWidthPercent.coerceIn(0f, 1f)
-    if (core > 0.01f) {
-        val sharpness = params.coreSharpness.coerceIn(0f, 1f)
-        val coreHeight = g.peek * (0.15f + core * 0.6f) * (0.6f + sharpness * 0.4f)
-        val path = edgeBandPath(g, coreHeight, params.taperPercent)
-        val color = lerp(g.color, g.secondary, params.secondaryMix.coerceIn(0f, 1f))
-        drawPath(
-            path = path,
-            color = color.copy(alpha = g.alpha * (0.65f + sharpness * 0.35f)),
+            center = center,
+        )
+    } else {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to g.color.copy(alpha = g.alpha * params.glowAlpha.coerceIn(0f, 1f) * 0.5f),
+                    1f to g.color.copy(alpha = 0f),
+                ),
+                center = edgePoint,
+                radius = haloRadius * 0.55f,
+            ),
+            radius = haloRadius * 0.55f,
+            center = center,
         )
     }
-    val layers = params.strokeLayers.coerceIn(0, 3)
-    if (layers > 0) {
-        val path = edgeBandPath(g, g.peek * 0.7f, params.taperPercent)
-        for (index in 0 until layers) {
-            val alpha = g.alpha * (0.8f - index * 0.22f)
+    val core = params.coreWidthPercent.coerceIn(0f, 1f)
+    val mixColor = lerp(g.color, g.secondary, params.secondaryMix.coerceIn(0f, 1f))
+    if (isBlade) {
+        // 光刃本体：真刀形（刃尖 + 渐细刃尾）。
+        val blade = bladePath(g, g.peek * (0.55f + core * 0.45f).coerceAtLeast(0.55f), params.taperPercent)
+        drawPath(
+            path = blade,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    mixColor.copy(alpha = 0f),
+                    mixColor.copy(alpha = g.alpha * (0.8f + params.coreSharpness.coerceIn(0f, 1f) * 0.2f)),
+                    mixColor.copy(alpha = g.alpha),
+                ),
+                start = g.frame.point(g.span.start, 0f),
+                end = g.frame.point(g.fingerTangent, g.peek),
+            ),
+        )
+        // 刃口高光：沿刃背上缘的一条细亮线。
+        if (g.strokeWidthPx > 0f) {
             drawPath(
-                path = path,
-                color = lerp(g.color, g.secondary, params.secondaryMix.coerceIn(0f, 1f))
-                    .copy(alpha = alpha.coerceAtLeast(0.08f)),
+                path = blade,
+                color = Color.White.copy(alpha = g.alpha * 0.35f * params.coreSharpness.coerceIn(0f, 1f).let { 0.4f + it * 0.6f }),
                 style = Stroke(
-                    width = (g.strokeWidthPx.coerceAtLeast(1f) * (1f + index * 0.8f)),
+                    width = g.strokeWidthPx * 0.6f,
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round,
                 ),
             )
         }
-    }
-    if (g.strokeWidthPx > 0f) {
-        val path = edgeBandPath(g, g.peek * 0.7f, params.taperPercent)
-        drawPath(
-            path = path,
-            color = g.strokeColor.copy(alpha = g.alpha),
-            style = Stroke(width = g.strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
+    } else {
+        if (core > 0.01f) {
+            val sharpness = params.coreSharpness.coerceIn(0f, 1f)
+            val coreHeight = g.peek * (0.15f + core * 0.6f) * (0.6f + sharpness * 0.4f)
+            val path = edgeBandPath(g, coreHeight)
+            drawPath(
+                path = path,
+                color = mixColor.copy(alpha = g.alpha * (0.65f + sharpness * 0.35f)),
+            )
+        }
+        val layers = params.strokeLayers.coerceIn(0, 3)
+        if (layers > 0) {
+            val path = edgeBandPath(g, g.peek * 0.7f)
+            for (index in 0 until layers) {
+                val alpha = g.alpha * (0.8f - index * 0.22f)
+                drawPath(
+                    path = path,
+                    color = mixColor.copy(alpha = alpha.coerceAtLeast(0.08f)),
+                    style = Stroke(
+                        width = (g.strokeWidthPx.coerceAtLeast(1f) * (1f + index * 0.8f)),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round,
+                    ),
+                )
+            }
+        }
+        if (g.strokeWidthPx > 0f) {
+            val path = edgeBandPath(g, g.peek * 0.7f)
+            drawPath(
+                path = path,
+                color = g.strokeColor.copy(alpha = g.alpha),
+                style = Stroke(width = g.strokeWidthPx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
     }
 }
 
@@ -856,11 +1174,20 @@ private fun DrawScope.drawRippleFamily(g: FluidGeometry) {
     }
 }
 
+/**
+ * 彗星族：头在指尖，尾巴拖在头的运动反方向——尾巴跟随手指沿边的运动方向
+ * （带迟滞），向左滑尾在右，向右滑尾在左；静止时保持上次方向。
+ */
 private fun DrawScope.drawCometFamily(g: FluidGeometry) {
     val params = g.preset.comet ?: CometIndicator()
     val head = g.fingerTangent
+    val direction = g.cometDirection.coerceIn(-1f, 1f)
     val tailLength = (g.radius * params.tailPercent.coerceIn(0.5f, 4f)).coerceAtLeast(1f)
-    val tailStart = (head - tailLength).coerceAtLeast(g.span.start)
+    // 尾根在头的运动反方向上；两个方向都要夹进跨度安全区。
+    val tailStart = when (direction) {
+        -1f -> (head + tailLength).coerceAtMost(g.span.end)
+        else -> (head - tailLength).coerceAtLeast(g.span.start)
+    }
     val tailSteps = ((tailLength / 4f).toInt()).coerceIn(8, 60)
     val path = Path().apply {
         moveTo(g.frame.point(tailStart, 0f))
@@ -913,7 +1240,8 @@ private fun DrawScope.drawCometFamily(g: FluidGeometry) {
         val sparkleSize = (g.radius * params.sparkleSizePercent.coerceIn(0f, 1f)).coerceAtLeast(1f)
         for (index in 0 until sparkles) {
             val local = (g.phase * params.flowSpeed.coerceIn(0f, 3f) + index.toFloat() / sparkles) % 1f
-            val tangent = tailStart + (head - tailStart) * local
+            // 火花从头向尾根方向飞散（local 越大离头越远）。
+            val tangent = head + (tailStart - head) * local
             val depth = g.peek * (1f - local) * 0.8f
             val alpha = g.alpha * (1f - local).coerceIn(0f, 1f) * (1f - life * 0.5f)
             drawCircle(

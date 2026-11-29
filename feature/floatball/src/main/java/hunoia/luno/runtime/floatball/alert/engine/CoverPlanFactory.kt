@@ -1,6 +1,5 @@
 package hunoia.luno.runtime.floatball.alert.engine
 
-import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.runtime.floatball.alert.AlertLayerPlan
 import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
@@ -13,23 +12,22 @@ import kotlin.math.roundToInt
  *
  * 与到达提示的 [AlertPlanFactory] 分开：Cover 不进配置层的 AlertFamily，
  * 这里直接构造 `AlertLayerPlan(style = Cover)`，复用舞台窗的 Cover 绘制器。
+ * 锁屏 Cover 只画黑（没有配色 / 调色板），这是「黑色慢慢覆盖全屏」的硬口径。
  * 纯 JVM，可单测；锁屏、试播、服务未运行兜底共用这一条路径。
  */
 internal object CoverPlanFactory {
 
     fun build(
         preset: CoverPreset,
-        library: AlertLibrary,
         tier: Float = 1f,
         seed: Int = 0,
     ): AlertPlayPlan {
-        val layer = buildLayer(preset, library, tier) ?: return AlertPlayPlan(layers = emptyList(), seed = seed)
+        val layer = buildLayer(preset, tier) ?: return AlertPlayPlan(layers = emptyList(), seed = seed)
         return AlertPlayPlan(layers = listOf(layer), seed = seed)
     }
 
     private fun buildLayer(
         preset: CoverPreset,
-        library: AlertLibrary,
         tier: Float,
     ): AlertLayerPlan? {
         if (!preset.paramsMatchFamily()) return null
@@ -52,7 +50,7 @@ internal object CoverPlanFactory {
             cycleMillis = cycle,
             brightness = preset.intensityScale.coerceIn(0.02f, 2f),
             spec = spec,
-            palette = AlertPlanFactory.paletteResolver(library)(preset.color),
+            palette = null,
             presetId = preset.id,
             layerId = preset.id,
         )

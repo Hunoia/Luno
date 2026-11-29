@@ -149,7 +149,7 @@ fun blankIndicatorPreset(
     comet = CometIndicator().takeIf { family == IndicatorFamily.Comet },
 )
 
-/** 流体族：Pill / Droplet / Jelly 都是同一剖面参数的不同组合。 */
+/** 流体族：Pill / Droplet / Jelly（Jelly 走欠阻尼弹簧，凸起带过冲回弹 + 挤压变形）。 */
 @Serializable
 @Keep
 data class FluidIndicator(
@@ -169,7 +169,13 @@ data class FluidIndicator(
     val pulseSpeed: Float = 1f,
 )
 
-/** 波浪族：Wave / Aurora。 */
+/**
+ * 波浪族：Wave（贴边液面）/ Aurora（竖向光帘）。
+ *
+ * 极光（`verticalDrift > 0.25` 时走光帘绘制）复用同一组参数：
+ * `layers` = 帘层数、`wavelengthPercent` = 光柱间距、`verticalDrift` = 向屏内渗透、
+ * `secondaryMix` = 层间混色、`amplitudePercent` = 光柱亮度摆动、`flowSpeed` = 流速。
+ */
 @Serializable
 @Keep
 data class WaveIndicator(
@@ -191,7 +197,7 @@ data class WaveIndicator(
     val secondaryMix: Float = 0f,
 )
 
-/** 光晕族：Glow / Neon / Blade。 */
+/** 光晕族：Glow / Neon / Blade（`taperPercent > 0` 走真刀形：刃尖 + 渐细刃尾）。 */
 @Serializable
 @Keep
 data class GlowIndicator(
@@ -233,7 +239,7 @@ data class RippleIndicator(
     val ringFade: Float = 0.6f,
 )
 
-/** 彗星族。 */
+/** 彗星族：尾巴跟随手指沿边的运动方向（带迟滞），头前尾后。 */
 @Serializable
 @Keep
 data class CometIndicator(

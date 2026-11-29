@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.BandsCover
 import hunoia.luno.config.model.CoverFamily
 import hunoia.luno.config.model.CoverPreset
@@ -35,36 +34,37 @@ internal enum class CoverRecipe(val family: CoverFamily, val labelRes: Int) {
     Iris(CoverFamily.Radial, R.string.float_ball_layer_cover_iris),
     Clock(CoverFamily.Radial, R.string.float_ball_cover_recipe_clock),
     Spiral(CoverFamily.Radial, R.string.float_ball_cover_recipe_spiral),
-    Slit(CoverFamily.Wipe, R.string.float_ball_layer_cover_slit),
     Curtain(CoverFamily.Wipe, R.string.float_ball_cover_recipe_curtain),
     Sweep(CoverFamily.Wipe, R.string.float_ball_cover_recipe_sweep),
     Bands(CoverFamily.Bands, R.string.float_ball_layer_cover_bands),
     Tiles(CoverFamily.Tiles, R.string.float_ball_cover_recipe_tiles),
     Shards(CoverFamily.Shards, R.string.float_ball_layer_cover_shards),
-    Cracks(CoverFamily.Shards, R.string.float_ball_cover_recipe_cracks),
+    Diagonal(CoverFamily.Shards, R.string.float_ball_cover_recipe_diagonal),
     ;
 
     fun apply(preset: CoverPreset): CoverPreset {
         val base = preset.withFamily(family)
         return base.copy(
             radial = when (this) {
-                Circle -> RadialCover(innerRadius = 0f, sweepDeg = 360f, spiralTurns = 0f, rimDp = 0f)
-                Iris -> RadialCover(innerRadius = 0.95f, rimDp = 2f, rimAlpha = 0.8f)
+                Circle -> RadialCover(innerRadius = 0f, sweepDeg = 360f, spiralTurns = 0f)
+                Iris -> RadialCover(innerRadius = 0.95f)
                 Clock -> RadialCover(sweepDeg = 300f, spiralTurns = 0f, innerRadius = 0f)
                 Spiral -> RadialCover(sweepDeg = 300f, spiralTurns = 2.5f, arms = 2, softness = 0.35f)
                 else -> base.radial
             },
             wipe = when (this) {
-                Slit -> WipeCover(twoSided = true, seamDp = 10f, seamGlow = 0.9f)
-                Curtain -> WipeCover(twoSided = true, seamDp = 0f)
-                Sweep -> WipeCover(twoSided = false, angleDeg = 45f, seamDp = 6f)
+                Curtain -> WipeCover(twoSided = true)
+                Sweep -> WipeCover(twoSided = false, angleDeg = 45f)
                 else -> base.wipe
             },
             bands = if (this == Bands) BandsCover() else base.bands,
             tiles = if (this == Tiles) TilesCover() else base.tiles,
             shards = when (this) {
-                Shards -> ShardsCover(fill = ShardFill.Center, crackLines = 8)
-                Cracks -> ShardsCover(fill = ShardFill.Diagonal, crackLines = 16, spread = 0.85f)
+                Shards -> ShardsCover(fill = ShardFill.Center)
+                Diagonal -> ShardsCover(
+                    fill = ShardFill.Diagonal,
+                    spread = 0.85f,
+                )
                 else -> base.shards
             },
         )
@@ -125,7 +125,7 @@ internal fun CoverShapeGroup(
                     decimals = 0,
                 ) { value -> onUpdate(preset.copy(radial = params.copy(sweepDeg = value))) }
                 if (params.sweepDeg >= 359.5f) {
-                    // 整圆：圆盘 / 圆瞳。内孔、椭圆、描边只在这里有意义。
+                    // 整圆：圆盘 / 圆瞳。内孔、椭圆只在这里有意义。
                     if (params.innerRadius <= 0.01f) {
                         floatRow(
                             labelRes = R.string.float_ball_layer_softness,
@@ -143,17 +143,6 @@ internal fun CoverShapeGroup(
                         value = params.aspect,
                         range = 0.5f..2f,
                     ) { value -> onUpdate(preset.copy(radial = params.copy(aspect = value))) }
-                    floatRow(
-                        labelRes = R.string.float_ball_cover_rim,
-                        value = params.rimDp,
-                        range = 0f..8f,
-                        decimals = 1,
-                    ) { value -> onUpdate(preset.copy(radial = params.copy(rimDp = value))) }
-                    floatRow(
-                        labelRes = R.string.float_ball_cover_rim_alpha,
-                        value = params.rimAlpha,
-                        range = 0f..1f,
-                    ) { value -> onUpdate(preset.copy(radial = params.copy(rimAlpha = value))) }
                 }
                 if (params.sweepDeg < 359.5f || params.spiralTurns > 0.01f) {
                     // 时钟 / 螺旋：扫过角 + 旋转。
@@ -215,17 +204,6 @@ internal fun CoverShapeGroup(
                     value = params.softness,
                     range = 0f..1f,
                 ) { value -> onUpdate(preset.copy(wipe = params.copy(softness = value))) }
-                floatRow(
-                    labelRes = R.string.float_ball_cover_seam,
-                    value = params.seamDp,
-                    range = 0f..32f,
-                    decimals = 1,
-                ) { value -> onUpdate(preset.copy(wipe = params.copy(seamDp = value))) }
-                floatRow(
-                    labelRes = R.string.float_ball_cover_seam_glow,
-                    value = params.seamGlow,
-                    range = 0f..1f,
-                ) { value -> onUpdate(preset.copy(wipe = params.copy(seamGlow = value))) }
             }
 
             CoverFamily.Bands -> preset.bands?.let { params ->
@@ -245,11 +223,6 @@ internal fun CoverShapeGroup(
                     value = params.stagger,
                     range = 0f..1f,
                 ) { value -> onUpdate(preset.copy(bands = params.copy(stagger = value))) }
-                floatRow(
-                    labelRes = R.string.float_ball_cover_band_ratio,
-                    value = params.bandRatio,
-                    range = 0.1f..1f,
-                ) { value -> onUpdate(preset.copy(bands = params.copy(bandRatio = value))) }
                 switchRow(
                     title = stringResource(R.string.float_ball_cover_from_center),
                     checked = params.fromCenter,
@@ -337,11 +310,6 @@ internal fun CoverShapeGroup(
                     range = 6..40,
                 ) { value -> onUpdate(preset.copy(shards = params.copy(count = value))) }
                 floatRow(
-                    labelRes = R.string.float_ball_layer_softness,
-                    value = params.softness,
-                    range = 0f..1f,
-                ) { value -> onUpdate(preset.copy(shards = params.copy(softness = value))) }
-                floatRow(
                     labelRes = R.string.float_ball_cover_origin_x,
                     value = params.originX,
                     range = 0f..1f,
@@ -362,17 +330,6 @@ internal fun CoverShapeGroup(
                     value = params.spread,
                     range = 0f..1f,
                 ) { value -> onUpdate(preset.copy(shards = params.copy(spread = value))) }
-                intRow(
-                    labelRes = R.string.float_ball_cover_crack_lines,
-                    value = params.crackLines,
-                    range = 0..24,
-                ) { value -> onUpdate(preset.copy(shards = params.copy(crackLines = value))) }
-                floatRow(
-                    labelRes = R.string.float_ball_cover_crack_width,
-                    value = params.crackWidthDp,
-                    range = 0.5f..6f,
-                    decimals = 1,
-                ) { value -> onUpdate(preset.copy(shards = params.copy(crackWidthDp = value))) }
                 item { shape ->
                     LayerDropdownRow(
                         title = stringResource(R.string.float_ball_cover_fill),
@@ -420,11 +377,10 @@ internal fun CoverTimingGroup(
     }
 }
 
-/** 外观组：幅度 / 曲线 / 强度 / 调色板。 */
+/** 外观组：幅度 / 曲线 / 强度。锁屏只画纯黑，没有配色。 */
 @Composable
 internal fun CoverAppearanceGroup(
     preset: CoverPreset,
-    library: AlertLibrary,
     onUpdate: (CoverPreset) -> Unit,
 ) {
     group(title = stringResource(R.string.lock_alert_appearance_group)) {
@@ -444,16 +400,6 @@ internal fun CoverAppearanceGroup(
             range = hunoia.luno.config.model.AlertLimits.IntensityMin.toFloat()..hunoia.luno.config.model.AlertLimits.IntensityMax.toFloat(),
             decimals = 0,
         ) { value -> onUpdate(preset.copy(intensityPercent = value.toInt())) }
-        item { shape ->
-            AlertPaletteRow(
-                title = stringResource(R.string.float_ball_layer_color),
-                library = library,
-                selectedId = preset.color.paletteId,
-                followLabel = stringResource(R.string.lock_alert_color_follow),
-                shape = shape,
-                onSelect = { id -> onUpdate(preset.copy(color = preset.color.copy(paletteId = id))) },
-            )
-        }
     }
 }
 

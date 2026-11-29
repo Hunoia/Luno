@@ -56,9 +56,6 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val facades = LocalFacades.current
     var alert by remember { mutableStateOf(TuneConfig.latestAction().floatBall.lockAlert) }
-    var library by remember {
-        mutableStateOf(TuneConfig.latestAction().floatBall.notificationCapsule.alertLibrary)
-    }
     var showPresetSheet by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<CoverPreset?>(null) }
     var deleteTarget by remember { mutableStateOf<CoverPreset?>(null) }
@@ -70,7 +67,6 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     LifecycleResumeEffect(Unit) {
         val ball = TuneConfig.latestAction().floatBall
         alert = ball.lockAlert
-        library = ball.notificationCapsule.alertLibrary
         onPauseOrDispose { }
     }
 
@@ -269,7 +265,6 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
                     item(key = "appearance") {
                         CoverAppearanceGroup(
                             preset = selected,
-                            library = library,
                             onUpdate = { updated -> updatePreset { updated } },
                         )
                     }

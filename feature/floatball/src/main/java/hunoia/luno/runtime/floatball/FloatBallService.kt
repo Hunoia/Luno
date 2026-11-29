@@ -1076,7 +1076,6 @@ class FloatBallService :
         val tier = profile.speedOf(hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily()).factor
         val plan = CoverPlanFactory.build(
             preset = preset,
-            library = settings.notificationCapsule.alertLibrary,
             tier = tier,
             seed = Random.nextInt(),
         ).copy(
@@ -1442,7 +1441,6 @@ class FloatBallService :
         val tier = profile.speedOf(hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily()).factor
         val plan = CoverPlanFactory.build(
             preset = preset,
-            library = settings.notificationCapsule.alertLibrary,
             tier = tier,
             seed = Random.nextInt(),
         )

@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 /** 滑动指示条：按钮边 / 拖尾跨度 / 凸起量 / 安全区 / 阈值。 */
 class TouchSwipeIndicatorTest {
@@ -258,5 +259,47 @@ class TouchSwipeIndicatorTest {
         // 未开始的坐标（NaN）绝不算跨越，避免 1×1 窗口里误亮。
         assertFalse(crossedSwipeThreshold(Offset.Unspecified, Offset(150f, 100f), 50f))
         assertFalse(crossedSwipeThreshold(origin, Offset.Unspecified, 50f))
+    }
+
+    @Test
+    fun `jelly spring overshoots the target and settles without exploding`() {
+        // 阶跃目标：过冲（超过目标）→ 回落，最终收敛到目标附近。
+        var position = 0f
+        var velocity = 0f
+        var maxOvershoot = 0f
+        repeat(600) {
+            val (p, v) = jellySpringStep(position, velocity, target = 60f, stiffness = 260f, damping = 13f, dt = 1f / 60f)
+            position = p
+            velocity = v
+            maxOvershoot = maxOf(maxOvershoot, position - 60f)
+        }
+        assertTrue("spring should overshoot a step target, max=$maxOvershoot", maxOvershoot > 1f)
+        assertTrue("overshoot must stay bounded, max=$maxOvershoot", maxOvershoot < 60f)
+        assertTrue("spring should settle near target, pos=$position", abs(position - 60f) < 1f)
+        assertTrue("velocity should settle near zero, v=$velocity", abs(velocity) < 1f)
+    }
+
+    @Test
+    fun `jelly spring ignores invalid or huge frame steps`() {
+        val (p1, v1) = jellySpringStep(10f, 5f, 60f, 260f, 13f, dt = 0f)
+        assertEquals(10f, p1, 0.001f)
+        assertEquals(5f, v1, 0.001f)
+        val (p2, v2) = jellySpringStep(10f, 5f, 60f, 260f, 13f, dt = 0.5f)
+        assertEquals(10f, p2, 0.001f)
+        assertEquals(5f, v2, 0.001f)
+        val (p3, v3) = jellySpringStep(10f, 5f, 60f, 260f, 13f, dt = Float.NaN)
+        assertEquals(10f, p3, 0.001f)
+        assertEquals(5f, v3, 0.001f)
+    }
+
+    @Test
+    fun `comet tail direction flips only past the enter threshold`() {
+        // 快速右滑 → 换成 +1；快速左滑 → -1；慢速 / 静止 → 保持。
+        assertEquals(1f, cometTailDirection(-1f, 5f, 0.6f, 0.05f), 0.001f)
+        assertEquals(-1f, cometTailDirection(1f, -5f, 0.6f, 0.05f), 0.001f)
+        assertEquals(1f, cometTailDirection(1f, 0.3f, 0.6f, 0.05f), 0.001f)
+        assertEquals(-1f, cometTailDirection(-1f, 0.0f, 0.6f, 0.05f), 0.001f)
+        assertEquals(-1f, cometTailDirection(-1f, -0.3f, 0.6f, 0.05f), 0.001f)
+        assertEquals(1f, cometTailDirection(1f, 0.05f, 0.6f, 0.05f), 0.001f)
     }
 }

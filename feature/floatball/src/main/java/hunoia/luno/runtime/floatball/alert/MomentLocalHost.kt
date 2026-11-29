@@ -69,7 +69,6 @@ internal object MomentLocalHost {
         ).factor
         val plan = CoverPlanFactory.build(
             preset = preset,
-            library = action.notificationCapsule.alertLibrary,
             tier = tier,
             seed = Random.nextInt(),
         )

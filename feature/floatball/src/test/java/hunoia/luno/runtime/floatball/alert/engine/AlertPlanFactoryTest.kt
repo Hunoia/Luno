@@ -349,7 +349,6 @@ class AlertPlanFactoryTest {
         )
         val plan = CoverPlanFactory.build(
             preset = preset,
-            library = library,
             tier = 1f,
             seed = 1,
         )
@@ -365,7 +364,7 @@ class AlertPlanFactoryTest {
     fun `cover plan factory accepts every family`() {
         CoverFamily.entries.forEach { family ->
             val preset = blankCoverPreset(family, family.name, family.name)
-            val plan = CoverPlanFactory.build(preset = preset, library = library)
+            val plan = CoverPlanFactory.build(preset = preset)
             val layer = plan.layers.single()
             assertEquals(AlertRenderStyle.Cover, layer.style)
             assertTrue(layer.spec is CoverSpec)

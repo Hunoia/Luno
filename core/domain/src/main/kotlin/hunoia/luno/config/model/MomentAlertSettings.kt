@@ -72,8 +72,6 @@ data class CoverPreset(
     val baseMillis: Int = BaseMillisDefault,
     /** 循环次数，读时夹到 [CyclesMin]..[CyclesMax]。 */
     val cycles: Int = CyclesDefault,
-    /** 颜色引用：调色板优先；空 = 跟随主题主色。 */
-    val color: AlertColorRef = AlertColorRef(),
     /** 峰值不透明度。 */
     val amplitude: Float = 1f,
     /** 覆盖进度曲线指数（越大越后段发力）。 */
@@ -154,9 +152,6 @@ data class RadialCover(
     val arms: Int = 1,
     /** 横纵比（1 = 正圆；>1 椭圆）。 */
     val aspect: Float = 1f,
-    /** 内孔边缘强调描边（dp）。 */
-    val rimDp: Float = 0f,
-    val rimAlpha: Float = 0.8f,
 )
 
 /** 线性擦除族：亮缝 / 幕布 / 斜扫 / 对角共用一套沿轴推进的遮罩。 */
@@ -173,13 +168,9 @@ data class WipeCover(
     val offset: Float = 0f,
     /** 边缘羽化（0–1）。 */
     val softness: Float = 0.12f,
-    /** 亮缝厚度（dp）；0 = 无亮缝。 */
-    val seamDp: Float = 10f,
-    /** 亮缝强度（0–1）。 */
-    val seamGlow: Float = 0.9f,
 )
 
-/** 条带族：百叶 / 棋盘条带。 */
+/** 条带族：百叶窗斜板 / 条带。 */
 @Serializable
 @Keep
 data class BandsCover(
@@ -188,8 +179,6 @@ data class BandsCover(
     val angleDeg: Float = 0f,
     /** 奇偶条带的相位差（0–1）。 */
     val stagger: Float = 0.45f,
-    /** 单条带占比（0.1–1）。 */
-    val bandRatio: Float = 0.75f,
     /** true = 从中心向两侧展开；false = 从两侧向中心合拢。 */
     val fromCenter: Boolean = false,
     /** 奇偶条带反向。 */
@@ -228,21 +217,17 @@ data class TilesCover(
 @Keep
 enum class ShardFill { Center, Diagonal, Random }
 
-/** 碎片族：碎片压黑 / 对角裂纹。 */
+/** 碎片族：碎片压黑 / 对角碎裂。 */
 @Serializable
 @Keep
 data class ShardsCover(
     val count: Int = 16,
-    val softness: Float = 0.5f,
     val originX: Float = 0.5f,
     val originY: Float = 0.5f,
     val rotationDeg: Float = 0f,
-    /** 碎片扩散范围（0–1）。 */
+    /** 碎片飞入距离（0–1，1 = 从一个屏幅外滑入）。 */
     val spread: Float = 0.6f,
-    /** 放射裂纹线数；0 = 不画裂纹。 */
-    val crackLines: Int = 8,
-    val crackWidthDp: Float = 1.5f,
     val fill: ShardFill = ShardFill.Center,
-    /** 碎片大小 / 延迟抖动（0–1）。 */
+    /** 碎片边界抖动 / 延迟抖动（0–1）。 */
     val jitter: Float = 0.3f,
 )
