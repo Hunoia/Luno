@@ -1,0 +1,53 @@
+# icon-packs
+
+内置图标包的 SVG 源与映射表。由 `scripts/gen-icon-pack.py` 编译成
+`ui/design/src/main/java/hunoia/luno/ui/icon/generated/` 下的 Kotlin `ImageVector`。
+
+## 目录
+
+```
+icon-packs/
+  map/lucide.json    LunoIcon.id → lucide-static 图标名（语义替代写在这里）
+  map/tabler.json    LunoIcon.id → @tabler/icons outline 图标名
+  lucide/*.svg       用到的 Lucide SVG（进仓，离线可复现）
+  tabler/*.svg       用到的 Tabler outline SVG
+  <pack>.version     当前上游版本号
+```
+
+## 当前版本与许可
+
+| 包 | 上游 | 版本 | 许可 |
+|---|---|---|---|
+| Lucide | npm `lucide-static` | 1.84.0 | ISC |
+| Tabler | npm `@tabler/icons`（icons/outline） | 3.53.0 | MIT |
+
+## 命令
+
+```bash
+# 只读仓内 SVG 重新生成 Kotlin（改映射表后跑）
+python3 scripts/gen-icon-pack.py
+
+# 联网拉上游最新版并重生成（平时不用）
+python3 scripts/gen-icon-pack.py --update
+
+# CI 校验：重新生成并与仓内产物 diff，不一致退出 1
+python3 scripts/gen-icon-pack.py --check
+```
+
+## 映射表规则
+
+- key 是 `LunoIcon.id`（Material snake_case 名），value 是上游 SVG 文件名（不含 `.svg`）。
+- 值可以指向语义相近的**替代**图标（Tabler 缺 `timer` → `stopwatch`、缺手电筒 → `bulb`）；
+  门禁 `IconPackBoundaryTest` 禁止任何包缺映射（缺图先找替代，不允许回退 Material）。
+- `LunoIcons` 新增图标后：两个映射表各补一行（同名的也要写，生成器要求全显式）→
+  `python3 scripts/gen-icon-pack.py` → 提交生成的 `generated/*.kt` 与新 SVG。
+
+## 上游更新
+
+`--update` 重新拉 tarball 时会核对映射表里每个 SVG 都存在；上游改名 / 删图标会直接报错，
+在映射表里换成新名字（或语义替代）再跑一次即可。版本号写入 `<pack>.version`，
+同步更新上表与 `ui-guidelines.md` §2.5 的「图标风格」行。
+
+## 不上 MD5/哈希锁定
+
+个人工具，SVG 与生成物同仓可审，`--check` 保证产物与源一致；上游漂移靠版本号 + diff 评审。

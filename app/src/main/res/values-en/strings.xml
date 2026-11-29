@@ -151,6 +151,9 @@
     <string name="appearance_shadow_strong">Strong</string>
     <string name="appearance_page_gutter">Page gutter</string>
     <string name="appearance_list_spacing">List spacing</string>
+    <string name="appearance_group_icon">Icon style</string>
+    <string name="appearance_icon_pack">Icon pack</string>
+    <string name="appearance_icon_pack_hint">All monochrome UI icons follow the pack</string>
     <string name="appearance_reset">Reset appearance</string>
     <string name="appearance_group_layers">Container colors</string>
     <string name="appearance_layer_page">Page</string>

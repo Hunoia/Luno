@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,6 +25,7 @@ import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 样式项数量：6 个滑杆 + 3 个边距滑杆 + 1 个振动开关。 */
 /**
@@ -136,7 +135,7 @@ fun ActionPanelStyleConfigContent(
                 valueRange = GestureSettingsDefaults.MinActionPanelLongPressMs.toFloat()..GestureSettingsDefaults.MaxActionPanelLongPressMs.toFloat(),
             )
             switchRow(
-                icon = Icons.Default.Vibration,
+                icon = LunoIcons.Vibration,
                 title = stringResource(R.string.action_panel_vibration),
                 checked = actionPanelVibrate,
                 onCheckedChange = onActionPanelVibrateChanged,

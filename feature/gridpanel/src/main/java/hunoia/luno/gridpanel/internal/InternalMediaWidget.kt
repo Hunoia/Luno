@@ -21,16 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -82,6 +71,8 @@ import hunoia.luno.ui.icon.rememberAppLabel
 import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.delay
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 private const val TAG = "InternalMedia"
 
@@ -232,7 +223,7 @@ fun MediaControlCell(
 
     if (!granted) {
         GrantHintCell(
-            icon = Icons.Default.MusicNote,
+            icon = LunoIcons.MusicNote,
             text = stringResource(R.string.grid_panel_media_need_permission),
             vertical = vertical,
             enabled = enabled,
@@ -258,7 +249,7 @@ fun MediaControlCell(
             )
         } else {
             GrantHintCell(
-                icon = Icons.Default.MusicNote,
+                icon = LunoIcons.MusicNote,
                 text = stringResource(R.string.grid_panel_media_no_session),
                 vertical = vertical,
                 enabled = false,
@@ -435,7 +426,7 @@ private fun SessionArtworkBox(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.MusicNote,
+                imageVector = LunoIcons.MusicNote.vector,
                 contentDescription = null,
                 tint = gridPanelOnCardColor,
                 modifier = Modifier.size(22.dp),
@@ -533,21 +524,21 @@ private fun MediaActionRow(
             ) { onAction(action) }
         }
         TransportKey(
-            icon = Icons.Default.SkipPrevious,
+            icon = LunoIcons.SkipPrevious,
             labelRes = R.string.grid_panel_media_previous,
             keySize = metrics.keySize,
             enabled = enabled,
             tint = onCard,
         ) { transport.skipToPrevious() }
         TransportKey(
-            icon = if (state.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+            icon = if (state.playing) LunoIcons.Pause else LunoIcons.PlayArrow,
             labelRes = R.string.grid_panel_media_play_pause,
             keySize = metrics.keySize,
             enabled = enabled,
             tint = onCard,
         ) { if (state.playing) transport.pause() else transport.play() }
         TransportKey(
-            icon = Icons.Default.SkipNext,
+            icon = LunoIcons.SkipNext,
             labelRes = R.string.grid_panel_media_next,
             keySize = metrics.keySize,
             enabled = enabled,
@@ -567,7 +558,7 @@ private fun MediaActionRow(
 
 @Composable
 private fun TransportKey(
-    icon: ImageVector,
+    icon: LunoIcon,
     labelRes: Int,
     keySize: Dp,
     enabled: Boolean,
@@ -581,7 +572,7 @@ private fun TransportKey(
     ) {
         // icon-only 按钮必须带可访问名（ui-guidelines §8/§10）。
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = stringResource(labelRes),
             tint = tint,
             modifier = Modifier.size(keySize * KeyIconScale),
@@ -626,7 +617,7 @@ private fun AppActionGlyph(
     iconId: Int,
     glyphSize: Dp,
     tint: Color,
-    fallback: ImageVector,
+    fallback: LunoIcon,
     label: String,
 ) {
     val context = LocalContext.current
@@ -644,7 +635,7 @@ private fun AppActionGlyph(
     }
     if (drawable == null) {
         Icon(
-            imageVector = fallback,
+            imageVector = fallback.vector,
             contentDescription = label,
             tint = tint,
             modifier = Modifier.size(glyphSize),
@@ -672,11 +663,11 @@ private fun actionLabel(kind: MediaActionKind, rawName: String): String = when (
     MediaActionKind.Other -> rawName.ifBlank { stringResource(R.string.grid_panel_media_action) }
 }
 
-private fun fallbackIcon(kind: MediaActionKind): ImageVector = when (kind) {
-    MediaActionKind.Favorite -> Icons.Default.FavoriteBorder
-    MediaActionKind.Lyrics, MediaActionKind.Other -> Icons.Default.MusicNote
-    MediaActionKind.Shuffle -> Icons.Default.Shuffle
-    MediaActionKind.Repeat -> Icons.Default.Repeat
+private fun fallbackIcon(kind: MediaActionKind): LunoIcon = when (kind) {
+    MediaActionKind.Favorite -> LunoIcons.FavoriteBorder
+    MediaActionKind.Lyrics, MediaActionKind.Other -> LunoIcons.MusicNote
+    MediaActionKind.Shuffle -> LunoIcons.Shuffle
+    MediaActionKind.Repeat -> LunoIcons.Repeat
 }
 
 /** 多会话切台：右上角小圆片，显示下一个会话的应用图标，点按循环。 */
@@ -726,7 +717,7 @@ private fun SessionSwitchButton(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.SwapHoriz,
+                imageVector = LunoIcons.SwapHoriz.vector,
                 contentDescription = null,
                 tint = onCard,
                 modifier = Modifier.size(14.dp),
@@ -741,7 +732,7 @@ private fun SessionSwitchButton(
  */
 @Composable
 internal fun GrantHintCell(
-    icon: ImageVector,
+    icon: LunoIcon,
     text: String,
     vertical: Boolean,
     enabled: Boolean,
@@ -761,7 +752,7 @@ internal fun GrantHintCell(
     }
     val badge: @Composable () -> Unit = {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = null,
             tint = onCard.copy(alpha = 0.7f),
             modifier = Modifier.size(22.dp),
@@ -863,7 +854,7 @@ private fun LastPlayedAppCell(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.MusicNote,
+                imageVector = LunoIcons.MusicNote.vector,
                 contentDescription = null,
                 tint = onCard.copy(alpha = 0.7f),
                 modifier = Modifier.size(30.dp),

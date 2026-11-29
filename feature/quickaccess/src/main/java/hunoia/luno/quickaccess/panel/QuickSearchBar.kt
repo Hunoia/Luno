@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +46,7 @@ import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.ListRowMinHeight
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.overlayGlassColor
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 引擎条：有查询词时给快捷换引擎入口；存在可图片分享的引擎时空态也显示
@@ -171,13 +169,13 @@ internal fun QuickSearchField(
                 if (value.isNotEmpty()) {
                     // 注意列表是反转的：firstOrNull 是视觉底部（离胶囊最近），与显示顺序相反。
                     LunoIconButton(
-                        icon = Icons.Default.Check,
+                        icon = LunoIcons.Check,
                         contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
                         onClick = onConfirm,
                     )
                 } else if (voiceAvailable) {
                     LunoIconButton(
-                        icon = Icons.Default.Mic,
+                        icon = LunoIcons.Mic,
                         contentDescription = stringResource(R.string.quick_search_voice),
                         onClick = {
                             voiceLauncher.launch(

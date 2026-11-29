@@ -1,7 +1,5 @@
 package hunoia.luno.ui.home
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -10,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 主页权限状态卡：**一行摘要 + 右侧一键授权**，无分组标题，逐项解释留给授权页。
@@ -33,7 +32,7 @@ fun HomePermissionStatusCard(
         row(
             title = pluralStringResource(R.plurals.home_permission_pending, missingCount, missingCount),
             subtitle = stringResource(R.string.home_permission_pending_hint),
-            icon = Icons.Filled.Warning,
+            icon = LunoIcons.Warning,
             onClick = onOpen,
             trailing = {
                 PressTextButton(onClick = onGrant, enabled = !isGranting) {

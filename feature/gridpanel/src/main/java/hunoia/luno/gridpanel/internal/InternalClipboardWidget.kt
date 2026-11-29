@@ -22,15 +22,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -101,6 +92,7 @@ import hunoia.luno.ui.theme.panelTileContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 与 `InternalSysMonitorWidget` 同一口径：部件自有几何，不进主题 token（ui-guidelines §2.1）。
@@ -444,7 +436,7 @@ private fun HistoryCell(
     }
     val ruleSlots = ruleItems.map { item ->
         EdgeBarSlot(
-            icon = Icons.Default.AutoAwesome,
+            icon = LunoIcons.AutoAwesome,
             label = item.ruleName.ifBlank { suggestionLabel },
             id = "rule:${item.ruleId}",
         )
@@ -468,7 +460,7 @@ private fun HistoryCell(
         allSlots
     } else {
         allSlots.take(EdgeBarDragState.MaxSlots - 1) +
-            EdgeBarSlot(Icons.Default.MoreHoriz, moreLabel, "more")
+            EdgeBarSlot(LunoIcons.MoreHoriz, moreLabel, "more")
     }
     val overflowSlots = if (allSlots.size <= EdgeBarDragState.MaxSlots) {
         emptyList()
@@ -671,7 +663,7 @@ private fun HistoryCell(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.PushPin,
+                    imageVector = LunoIcons.PushPin.vector,
                     contentDescription = stringResource(R.string.grid_panel_clipboard_pinned),
                     tint = onCard.copy(alpha = 0.6f),
                     modifier = Modifier.size(10.dp),
@@ -692,7 +684,7 @@ private fun HistoryCell(
                     modifier = Modifier.size(menuSize),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = LunoIcons.MoreVert.vector,
                         contentDescription = stringResource(R.string.grid_panel_clipboard_more),
                         tint = onCard.copy(alpha = 0.7f),
                         modifier = Modifier.size(if (compact) 14.dp else 16.dp),
@@ -753,9 +745,9 @@ private fun ClipboardViewModeFab(
     modifier: Modifier = Modifier,
 ) {
     val icon = when (mode) {
-        ClipboardViewMode.ALL -> Icons.Default.Layers
-        ClipboardViewMode.TEXT -> Icons.Default.TextFields
-        ClipboardViewMode.IMAGE -> Icons.Default.Image
+        ClipboardViewMode.ALL -> LunoIcons.Layers
+        ClipboardViewMode.TEXT -> LunoIcons.TextFields
+        ClipboardViewMode.IMAGE -> LunoIcons.Image
     }
     val label = stringResource(
         when (mode) {
@@ -774,7 +766,7 @@ private fun ClipboardViewModeFab(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(22.dp),
@@ -791,7 +783,7 @@ private fun EmptyClipboardHint(
     val onCard = gridPanelOnCardColor
     val badge: @Composable () -> Unit = {
         Icon(
-            imageVector = Icons.Default.ContentPaste,
+            imageVector = LunoIcons.ContentPaste.vector,
             contentDescription = null,
             tint = onCard,
             modifier = Modifier.size(18.dp),

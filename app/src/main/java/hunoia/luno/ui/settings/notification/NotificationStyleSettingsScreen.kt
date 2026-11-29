@@ -1,8 +1,6 @@
 package hunoia.luno.ui.settings.notification
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +23,8 @@ import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.config.model.NotificationStyleOverride
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.IconRasterizer
-import hunoia.luno.ui.component.LunoIcons
+import hunoia.luno.ui.icon.IconPacks
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
@@ -98,7 +97,7 @@ fun NotificationStyleSettingsScreen(
         scope.launch {
             val path = withContext(Dispatchers.IO) {
                 val bitmap = IconPalette.byKey(key)
-                    ?.let { IconRasterizer.vector(it) }
+                    ?.let { IconRasterizer.vector(IconPacks.current(it)) }
                     ?: IconRasterizer.text(key)
                 NotificationIconFiles.save(context, bitmap, key)
             }
@@ -309,10 +308,10 @@ fun NotificationStyleSettingsScreen(
                     },
                     enabled = !following,
                     leading = {
-                        val vector = style.icon?.let { IconPalette.byKey(it) }
+                        val icon = style.icon?.let { IconPalette.byKey(it) }
                         when {
-                            vector != null -> Icon(
-                                imageVector = vector,
+                            icon != null -> Icon(
+                                imageVector = icon.vector,
                                 contentDescription = null,
                                 modifier = Modifier.size(RowIconSize),
                             )
@@ -334,7 +333,7 @@ fun NotificationStyleSettingsScreen(
                 if (!style.icon.isNullOrBlank()) {
                     row(
                         title = stringResource(R.string.notification_style_icon_reset),
-                        icon = Icons.Default.Refresh,
+                        icon = LunoIcons.Refresh,
                         enabled = !following,
                         onClick = { pickIcon(null) },
                     )

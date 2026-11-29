@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -38,6 +36,7 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 预设选择 sheet：搜索 + 单行可滚动类别筛选 + 单选（选中即落盘并关闭）。
@@ -151,7 +150,7 @@ private fun PresetChoiceRow(
         shape = shape,
         enabled = enabled,
         trailing = if (selected) {
-            { Icon(Icons.Default.Check, contentDescription = null) }
+            { Icon(LunoIcons.Check.vector, contentDescription = null) }
         } else {
             null
         },

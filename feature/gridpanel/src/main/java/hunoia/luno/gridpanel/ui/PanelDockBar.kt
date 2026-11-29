@@ -350,7 +350,7 @@ fun PanelDockGlyph(
 ) {
     when (icon) {
         is PanelDockIcon.Vector -> Icon(
-            imageVector = icon.imageVector,
+            imageVector = icon.icon.vector,
             contentDescription = contentDescription,
             modifier = modifier.size(size),
             tint = tint,

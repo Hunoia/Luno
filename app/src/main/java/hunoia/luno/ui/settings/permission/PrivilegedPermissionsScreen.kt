@@ -1,7 +1,5 @@
 package hunoia.luno.ui.settings.permission
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +35,7 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 internal fun PrivilegedPermission.title(): String = stringResource(
@@ -231,7 +230,7 @@ fun PrivilegedPermissionsScreen(
                             shizukuStatus.binderAlive -> stringResource(R.string.perm_shizuku_not_authorized)
                             else -> stringResource(R.string.perm_shizuku_not_running)
                         },
-                        icon = Icons.Filled.VerifiedUser,
+                        icon = LunoIcons.VerifiedUser,
                         onClick = {
                             if (missingCount > 0) {
                                 if (shizukuReady) grantAll() else fixShizuku()

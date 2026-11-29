@@ -1,7 +1,5 @@
 package hunoia.luno.ui.settings.action
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Adjust
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +14,7 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 指针设置页：起始位置、移动手感、光标外观。
@@ -50,7 +49,7 @@ fun PointerSettingsScreen(
                     onCheckedChange = { checked -> commit(draft.copy(followTrigger = checked)) },
                 )
                 row(
-                    icon = Icons.Default.Adjust,
+                    icon = LunoIcons.Adjust,
                     title = stringResource(R.string.pointer_adjust_position),
                     subtitle = if (draft.followTrigger) {
                         stringResource(

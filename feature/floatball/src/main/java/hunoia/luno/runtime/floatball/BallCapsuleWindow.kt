@@ -40,17 +40,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -162,6 +151,8 @@ import kotlin.math.sin
 import android.graphics.Color as AndroidColor
 import hunoia.luno.config.model.CapsuleShape as AlertCapsuleShape
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 胶囊纵向落点（屏高归一）：胶囊自己的默认位置。 */
 internal const val CapsuleAnchorYRatio = 0.5f
@@ -2472,8 +2463,8 @@ internal class BallCapsuleWindow(
                 contentAlignment = Alignment.Center,
             ) {
                 when (val icon = fixedIconState) {
-                    is ImageVector -> Image(
-                        imageVector = icon,
+                    is LunoIcon -> Image(
+                        imageVector = icon.vector,
                         contentDescription = null,
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                         modifier = Modifier.size(sizeDp / 2),
@@ -3278,7 +3269,7 @@ internal class BallCapsuleWindow(
         }
         if (copied) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = LunoIcons.Check.vector,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(16.dp),
@@ -3315,7 +3306,7 @@ internal class BallCapsuleWindow(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = actionIcon(action),
+                        imageVector = actionIcon(action).vector,
                         contentDescription = actionDescription(action),
                         tint = if (action == ResultAction.IGNORE) {
                             contentColor.copy(alpha = 0.7f)
@@ -3371,11 +3362,11 @@ internal class BallCapsuleWindow(
     }
 
     private fun actionIcon(action: ResultAction) = when (action) {
-        ResultAction.OPEN -> Icons.AutoMirrored.Filled.OpenInNew
-        ResultAction.COPY -> Icons.Default.ContentCopy
-        ResultAction.SHARE -> Icons.Default.Share
-        ResultAction.IGNORE -> Icons.Default.Block
-        ResultAction.CLOSE -> Icons.Default.Close
+        ResultAction.OPEN -> LunoIcons.OpenInNew
+        ResultAction.COPY -> LunoIcons.ContentCopy
+        ResultAction.SHARE -> LunoIcons.Share
+        ResultAction.IGNORE -> LunoIcons.Block
+        ResultAction.CLOSE -> LunoIcons.Close
     }
 
     /**
@@ -3420,9 +3411,9 @@ internal class BallCapsuleWindow(
         } else {
             Icon(
                 imageVector = when {
-                    item.fromCapture -> Icons.Default.Lock
-                    item.urls.isNotEmpty() -> Icons.Default.Link
-                    else -> Icons.Default.ContentCopy
+                    item.fromCapture -> LunoIcons.Lock.vector
+                    item.urls.isNotEmpty() -> LunoIcons.Link.vector
+                    else -> LunoIcons.ContentCopy.vector
                 },
                 contentDescription = null,
                 tint = contentColor.copy(alpha = 0.9f),
@@ -3465,7 +3456,7 @@ internal class BallCapsuleWindow(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Notifications,
+                imageVector = LunoIcons.Notifications.vector,
                 contentDescription = null,
                 tint = tint.copy(alpha = 0.85f),
                 modifier = Modifier.size(size),

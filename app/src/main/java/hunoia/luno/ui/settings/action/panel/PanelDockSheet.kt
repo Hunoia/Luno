@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -37,6 +33,7 @@ import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.RowLeadingGap
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 面板底栏配置：总开关 + 有序成员 + 可添加项。
@@ -101,19 +98,19 @@ fun PanelDockSheet(
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 LunoIconButton(
-                                    icon = Icons.Default.ArrowUpward,
+                                    icon = LunoIcons.ArrowUpward,
                                     contentDescription = stringResource(R.string.panel_dock_move_up),
                                     enabled = index > 0,
                                     onClick = { update { it.moved(entry.id, -1) } },
                                 )
                                 LunoIconButton(
-                                    icon = Icons.Default.ArrowDownward,
+                                    icon = LunoIcons.ArrowDownward,
                                     contentDescription = stringResource(R.string.panel_dock_move_down),
                                     enabled = index < members.lastIndex,
                                     onClick = { update { it.moved(entry.id, 1) } },
                                 )
                                 LunoIconButton(
-                                    icon = Icons.Default.Close,
+                                    icon = LunoIcons.Close,
                                     contentDescription = stringResource(R.string.panel_dock_remove),
                                     onClick = { update { it.withoutMember(entry.id) } },
                                 )

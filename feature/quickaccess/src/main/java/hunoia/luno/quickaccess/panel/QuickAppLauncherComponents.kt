@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ClearAll
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,6 +49,7 @@ import hunoia.luno.ui.theme.PillHeight
 import hunoia.luno.ui.theme.PillPaddingVertical
 import hunoia.luno.ui.theme.PillWidth
 import hunoia.luno.ui.theme.panelTileContainer
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 键盘按键。用类型区分功能键而不是比较中文字符串——`label` 只用于显示，逻辑分支全走类型，
@@ -123,8 +121,8 @@ internal fun KeyboardRow(
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                         when (key) {
-                            is KeyboardKey.Adjust -> Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.quick_app_launcher_adjust))
-                            is KeyboardKey.Clear -> Icon(Icons.Outlined.ClearAll, contentDescription = stringResource(R.string.quick_app_launcher_clear_input))
+                            is KeyboardKey.Adjust -> Icon(LunoIcons.Tune.vector, contentDescription = stringResource(R.string.quick_app_launcher_adjust))
+                            is KeyboardKey.Clear -> Icon(LunoIcons.ClearAll.vector, contentDescription = stringResource(R.string.quick_app_launcher_clear_input))
                             is KeyboardKey.Letter -> Text(key.label, fontWeight = FontWeight.SemiBold)
                         }
                     }

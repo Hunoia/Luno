@@ -1,78 +1,25 @@
 package hunoia.luno.actions.icon
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.Shortcut
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Assistant
-import androidx.compose.material.icons.filled.BatteryFull
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Mail
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PauseCircle
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.ScreenLockPortrait
-import androidx.compose.material.icons.filled.Screenshot
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Splitscreen
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Terminal
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.ViewCarousel
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Web
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.ui.graphics.vector.ImageVector
-import hunoia.luno.action.definitions.PlayPause
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
+/**
+ * 动作库 / 识别规则 / 面板底栏 / 通知类型的可选图标（图标选择器的内容）。
+ *
+ * 这里放的是「用户给某个东西选的代表图标」，语义是「它是干什么的」；应用自身的控件图标
+ * （关闭 / 展开箭头 / 完成勾）不进这里。[key] 落盘为字符串，与 [LunoIcon.id] 同一命名空间，
+ * 图标本身随用户选的图标包切换（[LunoIcon.vector]）。
+ *
+ * 收录口径：同一语义只留一个（圆版 / 方版媒体图标只留方版；「永久删除」「完成」这类用户分不清的变体不上），
+ * 按用户心智分七组。新增条目先确认 [LunoIcons] 里有对应常量，再补 `icon-packs/map/` 下对应包的 JSON 映射。
+ */
 data class PaletteIcon(
-    val key: String,
-    val vector: ImageVector,
+    val icon: LunoIcon,
     val label: String,
-)
+) {
+    /** 落盘 key（= [LunoIcon.id]）。 */
+    val key: String get() = icon.id
+}
 
 data class IconPaletteGroup(
     val title: String,
@@ -85,103 +32,144 @@ object IconPalette {
         IconPaletteGroup(
             "系统",
             listOf(
-                PaletteIcon("android", Icons.Default.Android, "机器人"),
-                PaletteIcon("settings", Icons.Default.Settings, "设置"),
-                PaletteIcon("tune", Icons.Default.Tune, "调节"),
-                PaletteIcon("build", Icons.Default.Build, "构建"),
-                PaletteIcon("code", Icons.Default.Code, "代码"),
-                PaletteIcon("terminal", Icons.Default.Terminal, "终端"),
-                PaletteIcon("power_settings_new", Icons.Default.PowerSettingsNew, "电源"),
-                PaletteIcon("refresh", Icons.Default.Refresh, "刷新"),
-                PaletteIcon("block", Icons.Default.Block, "拦截"),
-                PaletteIcon("visibility_off", Icons.Default.VisibilityOff, "隐藏"),
-                PaletteIcon("shield", Icons.Default.Shield, "盾牌"),
-                PaletteIcon("lock", Icons.Default.Lock, "锁定"),
+                PaletteIcon(LunoIcons.Android, "机器人"),
+                PaletteIcon(LunoIcons.Settings, "设置"),
+                PaletteIcon(LunoIcons.Tune, "调节"),
+                PaletteIcon(LunoIcons.Build, "工具"),
+                PaletteIcon(LunoIcons.Code, "代码"),
+                PaletteIcon(LunoIcons.Terminal, "终端"),
+                PaletteIcon(LunoIcons.PowerSettingsNew, "电源"),
+                PaletteIcon(LunoIcons.Refresh, "刷新"),
+                PaletteIcon(LunoIcons.VisibilityOff, "隐藏"),
+                PaletteIcon(LunoIcons.Shield, "盾牌"),
+                PaletteIcon(LunoIcons.Lock, "锁定"),
+                PaletteIcon(LunoIcons.VerifiedUser, "已验证"),
+                PaletteIcon(LunoIcons.Widgets, "小组件"),
             ),
         ),
         IconPaletteGroup(
             "导航",
             listOf(
-                PaletteIcon("home", Icons.Default.Home, "主页"),
-                PaletteIcon("arrow_back", Icons.AutoMirrored.Filled.ArrowBack, "返回"),
-                PaletteIcon("arrow_forward", Icons.AutoMirrored.Filled.ArrowForward, "前进"),
-                PaletteIcon("menu", Icons.Default.Menu, "菜单"),
-                PaletteIcon("apps", Icons.Default.Apps, "应用网格"),
-                PaletteIcon("widgets", Icons.Default.Widgets, "小组件"),
-                PaletteIcon("dashboard", Icons.Default.Dashboard, "仪表盘"),
-                PaletteIcon("view_carousel", Icons.Default.ViewCarousel, "轮播"),
-                PaletteIcon("open_in_new", Icons.AutoMirrored.Filled.OpenInNew, "打开"),
-                PaletteIcon("shortcut", Icons.AutoMirrored.Default.Shortcut, "快捷方式"),
-                PaletteIcon("swap_horiz", Icons.Default.SwapHoriz, "左右切换"),
-                PaletteIcon("touch_app", Icons.Default.TouchApp, "点击"),
-                PaletteIcon("gesture", Icons.Default.Gesture, "手势"),
+                PaletteIcon(LunoIcons.Home, "主页"),
+                PaletteIcon(LunoIcons.ArrowBack, "返回"),
+                PaletteIcon(LunoIcons.ArrowForward, "前进"),
+                PaletteIcon(LunoIcons.Menu, "菜单"),
+                PaletteIcon(LunoIcons.Apps, "应用网格"),
+                PaletteIcon(LunoIcons.Dashboard, "仪表盘"),
+                PaletteIcon(LunoIcons.ViewCarousel, "轮播"),
+                PaletteIcon(LunoIcons.OpenInNew, "打开"),
+                PaletteIcon(LunoIcons.TouchApp, "点击"),
+                PaletteIcon(LunoIcons.Gesture, "手势"),
+                PaletteIcon(LunoIcons.Swipe, "滑动"),
+                PaletteIcon(LunoIcons.ExpandMore, "展开"),
             ),
         ),
         IconPaletteGroup(
             "媒体",
             listOf(
-                PaletteIcon("play_arrow", Icons.Default.PlayArrow, "播放"),
-                PaletteIcon("pause", Icons.Default.Pause, "暂停"),
-                PaletteIcon("play_pause", Icons.Default.PlayPause, "播放/暂停"),
-                PaletteIcon("play_circle", Icons.Default.PlayCircle, "播放(圆)"),
-                PaletteIcon("pause_circle", Icons.Default.PauseCircle, "暂停(圆)"),
-                PaletteIcon("stop_circle", Icons.Default.StopCircle, "停止(圆)"),
-                PaletteIcon("skip_next", Icons.Default.SkipNext, "下一首"),
-                PaletteIcon("skip_previous", Icons.Default.SkipPrevious, "上一首"),
-                PaletteIcon("fast_forward", Icons.Default.FastForward, "快进"),
-                PaletteIcon("volume_up", Icons.AutoMirrored.Default.VolumeUp, "音量"),
-                PaletteIcon("music_note", Icons.Default.MusicNote, "音乐"),
+                PaletteIcon(LunoIcons.PlayArrow, "播放"),
+                PaletteIcon(LunoIcons.Pause, "暂停"),
+                PaletteIcon(LunoIcons.StopCircle, "停止"),
+                PaletteIcon(LunoIcons.SkipNext, "下一首"),
+                PaletteIcon(LunoIcons.SkipPrevious, "上一首"),
+                PaletteIcon(LunoIcons.FastForward, "快进"),
+                PaletteIcon(LunoIcons.VolumeUp, "音量"),
+                PaletteIcon(LunoIcons.MusicNote, "音乐"),
+                PaletteIcon(LunoIcons.Movie, "视频"),
+                PaletteIcon(LunoIcons.Mic, "麦克风"),
             ),
         ),
         IconPaletteGroup(
-            "应用",
+            "通信",
             listOf(
-                PaletteIcon("info", Icons.Default.Info, "信息"),
-                PaletteIcon("share", Icons.Default.Share, "分享"),
-                PaletteIcon("upload", Icons.Default.Upload, "上传"),
-                PaletteIcon("description", Icons.Default.Description, "文档"),
-                PaletteIcon("assistant", Icons.Default.Assistant, "助手"),
-                PaletteIcon("web", Icons.Default.Web, "网页"),
-                PaletteIcon("public", Icons.Default.Public, "公网"),
-                PaletteIcon("mail", Icons.Default.Mail, "邮件"),
+                PaletteIcon(LunoIcons.Call, "电话"),
+                PaletteIcon(LunoIcons.Mail, "邮件"),
+                PaletteIcon(LunoIcons.Message, "短信"),
+                PaletteIcon(LunoIcons.Notifications, "通知"),
+                PaletteIcon(LunoIcons.NotificationsActive, "通知（开）"),
+                PaletteIcon(LunoIcons.NotificationsOff, "勿扰"),
             ),
         ),
         IconPaletteGroup(
-            "操作",
+            "工具",
             listOf(
-                PaletteIcon("content_copy", Icons.Default.ContentCopy, "复制"),
-                PaletteIcon("content_paste", Icons.Default.ContentPaste, "粘贴"),
-                PaletteIcon("delete", Icons.Default.Delete, "删除"),
-                PaletteIcon("delete_forever", Icons.Default.DeleteForever, "永久删除"),
-                PaletteIcon("edit", Icons.Default.Edit, "编辑"),
-                PaletteIcon("save", Icons.Default.Save, "保存"),
-                PaletteIcon("search", Icons.Default.Search, "搜索"),
-                PaletteIcon("done", Icons.Default.Done, "完成"),
-                PaletteIcon("add", Icons.Default.Add, "添加"),
-                PaletteIcon("remove", Icons.Default.Remove, "移除"),
-                PaletteIcon("clear", Icons.Default.Clear, "清除"),
+                PaletteIcon(LunoIcons.Search, "搜索"),
+                PaletteIcon(LunoIcons.QrCode, "二维码"),
+                PaletteIcon(LunoIcons.Link, "链接"),
+                PaletteIcon(LunoIcons.Share, "分享"),
+                PaletteIcon(LunoIcons.Upload, "上传"),
+                PaletteIcon(LunoIcons.FileDownload, "下载"),
+                PaletteIcon(LunoIcons.Description, "文档"),
+                PaletteIcon(LunoIcons.Screenshot, "截图"),
+                PaletteIcon(LunoIcons.Camera, "相机"),
+                PaletteIcon(LunoIcons.Image, "图片"),
+                PaletteIcon(LunoIcons.Palette, "调色"),
+                PaletteIcon(LunoIcons.Edit, "编辑"),
+                PaletteIcon(LunoIcons.Brush, "画笔"),
+                PaletteIcon(LunoIcons.Highlight, "高亮"),
+                PaletteIcon(LunoIcons.Timer, "计时"),
+                PaletteIcon(LunoIcons.Alarm, "闹钟"),
+                PaletteIcon(LunoIcons.Crop, "裁剪"),
+                PaletteIcon(LunoIcons.Assistant, "助手"),
+                PaletteIcon(LunoIcons.AutoAwesome, "智能"),
+                PaletteIcon(LunoIcons.Web, "网页"),
             ),
         ),
         IconPaletteGroup(
             "设备",
             listOf(
-                PaletteIcon("flashlight_on", Icons.Default.FlashlightOn, "手电筒"),
-                PaletteIcon("vibration", Icons.Default.Vibration, "震动"),
-                PaletteIcon("screen_lock_portrait", Icons.Default.ScreenLockPortrait, "竖屏锁定"),
-                PaletteIcon("screenshot", Icons.Default.Screenshot, "截图"),
-                PaletteIcon("splitscreen", Icons.Default.Splitscreen, "分屏"),
-                PaletteIcon("wifi", Icons.Default.Wifi, "Wi-Fi"),
-                PaletteIcon("bluetooth", Icons.Default.Bluetooth, "蓝牙"),
-                PaletteIcon("battery_full", Icons.Default.BatteryFull, "电池"),
-                PaletteIcon("camera", Icons.Default.Camera, "相机"),
-                PaletteIcon("notifications", Icons.Default.Notifications, "通知"),
+                PaletteIcon(LunoIcons.FlashlightOn, "手电筒"),
+                PaletteIcon(LunoIcons.Vibration, "震动"),
+                PaletteIcon(LunoIcons.ScreenLockPortrait, "竖屏锁定"),
+                PaletteIcon(LunoIcons.ScreenRotation, "自动旋转"),
+                PaletteIcon(LunoIcons.Splitscreen, "分屏"),
+                PaletteIcon(LunoIcons.Wifi, "Wi-Fi"),
+                PaletteIcon(LunoIcons.Bluetooth, "蓝牙"),
+                PaletteIcon(LunoIcons.SignalCellularAlt, "移动数据"),
+                PaletteIcon(LunoIcons.AirplanemodeActive, "飞行模式"),
+                PaletteIcon(LunoIcons.LocationOn, "定位"),
+                PaletteIcon(LunoIcons.BatteryFull, "电池"),
+                PaletteIcon(LunoIcons.Brightness6, "亮度"),
+                PaletteIcon(LunoIcons.DarkMode, "深色"),
+                PaletteIcon(LunoIcons.Smartphone, "手机"),
+                PaletteIcon(LunoIcons.Star, "收藏"),
+                PaletteIcon(LunoIcons.FavoriteBorder, "喜欢"),
+                PaletteIcon(LunoIcons.Person, "用户"),
+            ),
+        ),
+        IconPaletteGroup(
+            "操作",
+            listOf(
+                PaletteIcon(LunoIcons.ContentCopy, "复制"),
+                PaletteIcon(LunoIcons.ContentPaste, "粘贴"),
+                PaletteIcon(LunoIcons.Delete, "删除"),
+                PaletteIcon(LunoIcons.Save, "保存"),
+                PaletteIcon(LunoIcons.Check, "完成"),
+                PaletteIcon(LunoIcons.Add, "添加"),
+                PaletteIcon(LunoIcons.Remove, "移除"),
+                PaletteIcon(LunoIcons.Close, "关闭"),
+                PaletteIcon(LunoIcons.Shuffle, "随机"),
+                PaletteIcon(LunoIcons.SwapHoriz, "切换"),
+                PaletteIcon(LunoIcons.Undo, "撤销"),
+                PaletteIcon(LunoIcons.Redo, "重做"),
+                PaletteIcon(LunoIcons.Info, "信息"),
+                PaletteIcon(LunoIcons.Warning, "警告"),
             ),
         ),
     )
 
     val all: List<PaletteIcon> = groups.flatMap { it.icons }
 
-    private val byKeyMap: Map<String, ImageVector> = all.associate { it.key to it.vector }
+    private val byKeyMap: Map<String, LunoIcon> = all.associate { it.key to it.icon }
 
-    fun byKey(key: String?): ImageVector? = key?.let { byKeyMap[it] }
+    /**
+     * 按落盘 key 查图标。查不到有两种情况：自定义文字（调用方按 [looksLikeKey] 区分），
+     * 或引用了已删除的旧 key —— 后者由调用方回退到类型默认图标，不再当文字渲染。
+     */
+    fun byKey(key: String?): LunoIcon? = key?.let { byKeyMap[it] }
+
+    /** key 形态判定：纯 snake_case 才可能是 palette key；中文 / emoji / 带空格的是自定义文字。 */
+    private val keyShape = Regex("^[a-z][a-z0-9_]*$")
+
+    fun looksLikeKey(key: String): Boolean = keyShape.matches(key)
 }

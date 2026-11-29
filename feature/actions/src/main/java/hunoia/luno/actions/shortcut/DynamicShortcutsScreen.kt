@@ -1,12 +1,6 @@
 package hunoia.luno.actions.shortcut
 
 import android.graphics.BitmapFactory
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AppShortcut
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Undo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +18,7 @@ import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 动态快捷方式页。
@@ -72,7 +67,7 @@ fun DynamicShortcutsScreen(
                     group {
                         if (state.sessionActive) {
                             row(
-                                icon = Icons.Default.Undo,
+                                icon = LunoIcons.Undo,
                                 title = stringResource(R.string.dynamic_shortcuts_restore),
                                 subtitle = stringResource(R.string.dynamic_shortcuts_restore_hint),
                                 enabled = !state.busy,
@@ -80,21 +75,21 @@ fun DynamicShortcutsScreen(
                             )
                         }
                         row(
-                            icon = Icons.Default.SwapHoriz,
+                            icon = LunoIcons.SwapHoriz,
                             title = stringResource(R.string.dynamic_shortcuts_auto_switch),
                             subtitle = stringResource(R.string.dynamic_shortcuts_auto_switch_hint),
                             enabled = !state.busy && state.shizukuReady && !state.sessionActive,
                             onClick = vm::beginAutoSession,
                         )
                         row(
-                            icon = Icons.Default.AppShortcut,
+                            icon = LunoIcons.AppShortcut,
                             title = stringResource(R.string.dynamic_shortcuts_collect),
                             subtitle = stringResource(R.string.dynamic_shortcuts_collect_hint),
                             enabled = !state.busy && state.hasPermission,
                             onClick = vm::collectAll,
                         )
                         row(
-                            icon = Icons.Default.Home,
+                            icon = LunoIcons.Home,
                             title = stringResource(R.string.dynamic_shortcuts_change_home),
                             subtitle = stringResource(R.string.dynamic_shortcuts_set_default_home_hint),
                             enabled = !state.busy,
@@ -122,13 +117,13 @@ fun DynamicShortcutsScreen(
                                 row(
                                     title = ref.label,
                                     subtitle = ref.appLabel,
-                                    icon = if (iconBitmap == null) Icons.Default.AppShortcut else null,
+                                    icon = if (iconBitmap == null) LunoIcons.AppShortcut else null,
                                     iconBitmap = iconBitmap,
                                     enabled = !state.busy,
                                     onClick = { vm.launchImported(ref) },
                                     trailing = {
                                         LunoIconButton(
-                                            icon = Icons.Default.Close,
+                                            icon = LunoIcons.Close,
                                             contentDescription = stringResource(R.string.dynamic_shortcuts_remove),
                                             onClick = { vm.removeImported(ref) },
                                             enabled = !state.busy,

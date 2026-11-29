@@ -11,23 +11,20 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.TopBarPaddingExtra
 import hunoia.luno.ui.theme.TopBarTitlePadding
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 整屏调整页（指针 / 小窗）的顶部按钮条：不画底、不加标题，
@@ -51,20 +48,20 @@ fun AdjustTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         AdjustCircleButton(
-            icon = Icons.Default.Close,
+            icon = LunoIcons.Close,
             contentDescription = stringResource(R.string.cancel),
             tint = Color.White,
             onClick = onCancel,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
             AdjustCircleButton(
-                icon = Icons.Default.Refresh,
+                icon = LunoIcons.Refresh,
                 contentDescription = stringResource(R.string.reset),
                 tint = Color.White,
                 onClick = onReset,
             )
             AdjustCircleButton(
-                icon = Icons.Default.Check,
+                icon = LunoIcons.Check,
                 contentDescription = stringResource(R.string.confirm),
                 tint = confirmTint,
                 onClick = onConfirm,
@@ -76,7 +73,7 @@ fun AdjustTopBar(
 /** 白色 10% 底 + 圆形的动作按钮，调整页顶部与框内微调共用同一外形。 */
 @Composable
 fun AdjustCircleButton(
-    icon: ImageVector,
+    icon: LunoIcon,
     contentDescription: String,
     tint: Color,
     onClick: () -> Unit,
@@ -86,6 +83,6 @@ fun AdjustCircleButton(
         onClick = onClick,
         modifier = modifier.background(Color.White.copy(alpha = 0.10f), CircleShape),
     ) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = tint)
+        Icon(imageVector = icon.vector, contentDescription = contentDescription, tint = tint)
     }
 }

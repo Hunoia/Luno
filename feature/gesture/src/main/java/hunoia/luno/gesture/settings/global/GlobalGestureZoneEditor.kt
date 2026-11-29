@@ -11,12 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.Swipe
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +66,7 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 识别区编辑页路由参数。 */
 @Keep
@@ -141,7 +136,7 @@ fun GlobalGestureZoneEditorScreen(
         onBack = onBack,
         actions = {
             LunoIconButton(
-                icon = Icons.Default.Delete,
+                icon = LunoIcons.Delete,
                 contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                 onClick = { showDeleteZone = true },
             )
@@ -191,7 +186,7 @@ fun GlobalGestureZoneEditorScreen(
                         title = stringResource(R.string.gesture_global_trigger),
                         titleTrailing = {
                             LunoIconButton(
-                                icon = Icons.Default.Add,
+                                icon = LunoIcons.Add,
                                 contentDescription = stringResource(R.string.gesture_global_trigger_add),
                                 onClick = { showAddTrigger = true },
                             )
@@ -328,7 +323,7 @@ fun GlobalGestureTriggerEditorScreen(
         onBack = onBack,
         actions = {
             LunoIconButton(
-                icon = Icons.Default.Delete,
+                icon = LunoIcons.Delete,
                 contentDescription = stringResource(R.string.gesture_global_trigger_delete),
                 onClick = { showDelete = true },
             )
@@ -958,13 +953,13 @@ private fun kindLabel(kind: GlobalGestureKind): String = when (kind) {
 }
 
 private fun kindIcon(kind: GlobalGestureKind) = when (kind) {
-    GlobalGestureKind.Tap -> Icons.Default.TouchApp
-    GlobalGestureKind.DoubleTap -> Icons.Default.TouchApp
-    GlobalGestureKind.LongPress -> Icons.Default.TouchApp
-    GlobalGestureKind.Slide -> Icons.Default.Swipe
-    GlobalGestureKind.LongSlide -> Icons.Default.Gesture
-    GlobalGestureKind.SlideHold -> Icons.Default.Swipe
-    GlobalGestureKind.LongSlideHold -> Icons.Default.Gesture
+    GlobalGestureKind.Tap -> LunoIcons.TouchApp
+    GlobalGestureKind.DoubleTap -> LunoIcons.TouchApp
+    GlobalGestureKind.LongPress -> LunoIcons.TouchApp
+    GlobalGestureKind.Slide -> LunoIcons.Swipe
+    GlobalGestureKind.LongSlide -> LunoIcons.Gesture
+    GlobalGestureKind.SlideHold -> LunoIcons.Swipe
+    GlobalGestureKind.LongSlideHold -> LunoIcons.Gesture
 }
 
 /** 长按同形：按到阈值后进入「等待拖动」窗口，扇区给动作。 */

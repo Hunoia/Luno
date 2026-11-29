@@ -23,11 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +82,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 import android.graphics.Color as AndroidColor
+import hunoia.luno.ui.icon.LunoIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,7 +237,7 @@ fun ColorPickerBottomSheet(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ContentCopy,
+                        imageVector = LunoIcons.ContentCopy.vector,
                         contentDescription = stringResource(R.string.color_picker_copy),
                     )
                 }
@@ -251,7 +247,7 @@ fun ColorPickerBottomSheet(
                 onClick = ::confirm,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = LunoIcons.Check.vector,
                     contentDescription = stringResource(R.string.confirm),
                 )
             }
@@ -667,7 +663,7 @@ private fun ExtractColorEntry(
                     )
                 },
             ) {
-                Icon(Icons.Default.Image, contentDescription = stringResource(R.string.color_picker_extract_image))
+                Icon(LunoIcons.Image.vector, contentDescription = stringResource(R.string.color_picker_extract_image))
             }
             PressIconButton(
                 enabled = wallpaperAllowed && !busy,
@@ -682,7 +678,7 @@ private fun ExtractColorEntry(
                     }
                 },
             ) {
-                Icon(Icons.Default.Wallpaper, contentDescription = stringResource(R.string.color_picker_extract_wallpaper))
+                Icon(LunoIcons.Wallpaper.vector, contentDescription = stringResource(R.string.color_picker_extract_wallpaper))
             }
         }
         if (!wallpaperAllowed) {

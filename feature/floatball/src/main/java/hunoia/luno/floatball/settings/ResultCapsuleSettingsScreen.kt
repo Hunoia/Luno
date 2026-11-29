@@ -1,8 +1,6 @@
 package hunoia.luno.floatball.settings
 
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +30,7 @@ import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 结果胶囊设置页：只管**胶囊自己**（跟手 / 静置 / 停留时长 / 队列 / 行高 / 图标）。
@@ -166,7 +165,7 @@ fun ResultCapsuleSettingsScreen(
                         group {
                             row(
                                 title = stringResource(R.string.float_ball_permission_required),
-                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                icon = LunoIcons.OpenInNew,
                                 onClick = {
                                     context.gotoOverlaySettings()
                                     overlayGranted = context.canDrawOverlays()

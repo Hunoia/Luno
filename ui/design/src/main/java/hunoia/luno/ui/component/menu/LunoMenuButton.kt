@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.DisabledAlpha
 
 /**
@@ -46,7 +46,7 @@ fun LunoMenuButton(
 @Composable
 fun LunoMenuIconButton(
     state: LunoMenuState,
-    icon: ImageVector,
+    icon: LunoIcon,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -55,7 +55,7 @@ fun LunoMenuIconButton(
 ) {
     LunoMenuButton(state = state, modifier = modifier, enabled = enabled, inScrollable = inScrollable) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = contentDescription,
             tint = tint,
         )

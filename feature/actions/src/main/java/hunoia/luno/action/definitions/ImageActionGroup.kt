@@ -1,13 +1,9 @@
 package hunoia.luno.action.definitions
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Camera
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PhotoLibrary
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 图片 / 屏幕标注动作组（计划 2026-11-04-annotate）。
@@ -23,28 +19,28 @@ internal object ImageActionGroup : ActionGroup {
             "屏幕标注",
             ActionCategory.ANNOTATION,
             Capability.Accessibility,
-            icon = Icons.Default.Brush,
+            icon = LunoIcons.Brush,
         ),
         ActionDefinition(
             "image.edit",
             "图片标注",
             ActionCategory.ANNOTATION,
             Capability.None,
-            icon = Icons.Default.Image,
+            icon = LunoIcons.Image,
         ),
         ActionDefinition(
             "image.recognize",
             "拍照识别",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = Icons.Default.Camera,
+            icon = LunoIcons.Camera,
         ),
         ActionDefinition(
             "image.recognizeGallery",
             "从相册选图",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = Icons.Default.PhotoLibrary,
+            icon = LunoIcons.PhotoLibrary,
         ),
     )
 

@@ -1,12 +1,11 @@
 package hunoia.luno.action.definitions
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Terminal
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.action.model.bool
 import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 高级动作：shell 与「规则即动作」。 */
 internal object AdvancedActionGroup : ActionGroup {
@@ -22,7 +21,7 @@ internal object AdvancedActionGroup : ActionGroup {
                 ParameterDefinition.Bool("copyOutput", "复制输出到剪贴板", "false"),
                 ParameterDefinition.Bool("showToast", "显示结果", "false"),
             ),
-            icon = Icons.Default.Terminal,
+            icon = LunoIcons.Terminal,
         ),
     )
 

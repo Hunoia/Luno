@@ -16,13 +16,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,6 +59,7 @@ import hunoia.luno.ui.theme.PaletteRainbowStripHeight
 import hunoia.luno.ui.theme.floatingSurfaceColor
 import kotlinx.coroutines.launch
 import java.util.UUID
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 调色板查看页（photoo 同款全屏 pager）：第 1 页整套色带，之后每种颜色一页整屏铺色；
@@ -207,9 +201,9 @@ fun AlertPaletteViewScreen(
                         PressIconButton(onClick = ::toggleFavorite) {
                             Icon(
                                 imageVector = if (palette.id in editor.library.favoritePaletteIds) {
-                                    Icons.Filled.Star
+                                    LunoIcons.Star.vector
                                 } else {
-                                    Icons.Outlined.StarBorder
+                                    LunoIcons.StarBorder.vector
                                 },
                                 contentDescription = stringResource(
                                     if (palette.id in editor.library.favoritePaletteIds) {
@@ -222,7 +216,7 @@ fun AlertPaletteViewScreen(
                         }
                         PressIconButton(onClick = ::shareCurrent) {
                             Icon(
-                                imageVector = Icons.Default.Share,
+                                imageVector = LunoIcons.Share.vector,
                                 contentDescription = stringResource(
                                     R.string.float_ball_capsule_alert_palette_export_title,
                                 ),
@@ -230,7 +224,7 @@ fun AlertPaletteViewScreen(
                         }
                         PressIconButton(onClick = ::edit) {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = LunoIcons.Edit.vector,
                                 contentDescription = stringResource(
                                     if (categoryOf(palette) == PaletteCategory.Custom) {
                                         R.string.float_ball_capsule_alert_palette_edit
@@ -243,7 +237,7 @@ fun AlertPaletteViewScreen(
                         if (!palette.rainbow) {
                             PressIconButton(onClick = { onSetTheme(palette.id) }) {
                                 Icon(
-                                    imageVector = Icons.Default.Palette,
+                                    imageVector = LunoIcons.Palette.vector,
                                     contentDescription = stringResource(
                                         R.string.float_ball_capsule_alert_palette_set_theme,
                                     ),
@@ -253,7 +247,7 @@ fun AlertPaletteViewScreen(
                         if (categoryOf(palette) == PaletteCategory.Custom) {
                             PressIconButton(onClick = { showDeleteConfirm = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.Delete,
+                                    imageVector = LunoIcons.Delete.vector,
                                     contentDescription = stringResource(
                                         R.string.float_ball_capsule_alert_palette_delete,
                                     ),

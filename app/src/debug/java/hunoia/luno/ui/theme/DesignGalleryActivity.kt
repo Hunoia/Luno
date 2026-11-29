@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.BuiltinAlertPalettes
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
@@ -76,7 +77,7 @@ private fun DesignGalleryScreen() {
                 row(
                     title = "设置行",
                     subtitle = "一行说明",
-                    icon = Icons.Default.Settings,
+                    icon = LunoIcons.Settings,
                     onClick = {},
                 )
                 switchRow(
@@ -271,7 +272,7 @@ private fun MenuTriggerRow() {
     ) {
         LunoMenuIconButton(
             state = menu,
-            icon = Icons.Default.MoreVert,
+            icon = LunoIcons.MoreVert,
             contentDescription = "菜单",
         )
         LunoDropdownMenu(state = menu) {

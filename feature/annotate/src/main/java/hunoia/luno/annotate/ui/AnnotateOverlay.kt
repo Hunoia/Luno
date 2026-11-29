@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -66,6 +63,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 屏幕标注浮层（计划 D1 / D5–D8 / §3.1）。
@@ -617,9 +615,9 @@ private fun AnnotateOverlayChrome(
                 ) {
                     Icon(
                         imageVector = if (penetrating) {
-                            Icons.Default.VisibilityOff
+                            LunoIcons.VisibilityOff.vector
                         } else {
-                            Icons.Default.Visibility
+                            LunoIcons.Visibility.vector
                         },
                         contentDescription = stringResource(
                             if (penetrating) {

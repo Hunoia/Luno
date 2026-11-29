@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -56,7 +52,8 @@ import hunoia.luno.runtime.recognition.Recognizer
 import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.component.LunoIcons
+import hunoia.luno.ui.icon.IconPacks
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -247,7 +244,7 @@ fun RecognitionRuleEditScreen(
             if (!addMode) {
                 PressIconButton(onClick = { showDeleteConfirm = true }) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = LunoIcons.Delete.vector,
                         contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                         tint = MaterialTheme.colorScheme.error,
                     )
@@ -258,7 +255,7 @@ fun RecognitionRuleEditScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = { if (valid) save() else showToast(R.string.recognition_rule_invalid) },
-                    icon = Icons.Default.Save,
+                    icon = LunoIcons.Save,
                     contentDescription = stringResource(hunoia.luno.design.R.string.save),
                     contentColor = if (valid) {
                         MaterialTheme.colorScheme.primary
@@ -733,10 +730,10 @@ fun RecognitionRuleEditScreen(
                             stringResource(R.string.recognition_rule_prompt_icon_custom)
                         },
                         leading = {
-                            val vector = directPromptIcon?.let { IconPalette.byKey(it) }
+                            val icon = directPromptIcon?.let { IconPalette.byKey(it) }
                             when {
-                                vector != null -> Icon(
-                                    imageVector = vector,
+                                icon != null -> Icon(
+                                    imageVector = icon.vector,
                                     contentDescription = null,
                                     modifier = Modifier.size(RowIconSize),
                                 )
@@ -758,7 +755,7 @@ fun RecognitionRuleEditScreen(
                     if (!directPromptIcon.isNullOrBlank()) {
                         row(
                             title = stringResource(R.string.recognition_rule_prompt_icon_reset),
-                            icon = Icons.Default.Refresh,
+                            icon = LunoIcons.Refresh,
                             onClick = { directPromptIcon = null },
                         )
                     }
@@ -960,7 +957,7 @@ private fun resolvePromptIconPath(
         return existing
     }
     val bitmap = IconPalette.byKey(key)
-        ?.let { IconRasterizer.vector(it) }
+        ?.let { IconRasterizer.vector(IconPacks.current(it)) }
         ?: IconRasterizer.text(key)
     return RecognitionIconFiles.save(context, bitmap, draft.id)
 }

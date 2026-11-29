@@ -3,8 +3,6 @@ package hunoia.luno.ui.settings.notification
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +32,7 @@ import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 固定通知隐藏设置页。
@@ -102,7 +101,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                         row(
                             title = stringResource(R.string.persistent_notification_access_off),
                             subtitle = stringResource(R.string.persistent_notification_access_hint_off),
-                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                            icon = LunoIcons.OpenInNew,
                             onClick = {
                                 context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                             },
@@ -112,7 +111,7 @@ fun PersistentNotificationSettingsScreen(onBack: () -> Unit) {
                         row(
                             title = stringResource(R.string.persistent_notification_shizuku_off),
                             subtitle = stringResource(R.string.persistent_notification_shizuku_hint_off),
-                            icon = Icons.AutoMirrored.Filled.OpenInNew,
+                            icon = LunoIcons.OpenInNew,
                             onClick = {
                                 scope.launch {
                                     runCatching { ShizukuManager.autoRequestPermissionIfNeeded() }

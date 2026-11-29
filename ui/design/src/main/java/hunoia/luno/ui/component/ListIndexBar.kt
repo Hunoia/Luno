@@ -31,7 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -70,7 +70,7 @@ import kotlin.math.roundToInt
 data class IndexBarEntry(
     val key: String,
     val label: String,
-    val icon: ImageVector? = null,
+    val icon: LunoIcon? = null,
 )
 
 /** 索引条贴哪一侧：跟随触发点所在的半边，拇指不用跨手。 */
@@ -478,7 +478,7 @@ private fun IndexBarItemContent(
     val scheme = MaterialTheme.colorScheme
     if (entry.icon != null) {
         Icon(
-            imageVector = entry.icon,
+            imageVector = entry.icon.vector,
             contentDescription = entry.label,
             tint = if (active) scheme.primary else scheme.onSurfaceVariant,
             modifier = modifier.size(AppSectionHeaderIconSize),

@@ -15,10 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -53,6 +48,8 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.overlaySpec
 import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 当前界面悬浮卡片：行1「应用名 · Activity 短名」，行2 完整组件名小字。
@@ -205,14 +202,14 @@ private fun ActivityActionBar(
         horizontalArrangement = Arrangement.spacedBy(ACTION_BUTTON_GAP),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ActionButton(Icons.Default.ContentCopy, R.string.activity_float_copy, onCopy)
-        ActionButton(Icons.Default.Close, R.string.activity_float_close, onClose)
+        ActionButton(LunoIcons.ContentCopy, R.string.activity_float_copy, onCopy)
+        ActionButton(LunoIcons.Close, R.string.activity_float_close, onClose)
     }
 }
 
 @Composable
 private fun ActionButton(
-    icon: ImageVector,
+    icon: LunoIcon,
     labelRes: Int,
     onClick: () -> Unit,
 ) {
@@ -231,7 +228,7 @@ private fun ActionButton(
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = icon.vector,
                     contentDescription = label,
                     modifier = Modifier.size(ACTION_ICON_SIZE),
                 )
@@ -261,7 +258,7 @@ private fun BoxScope.PeekStrip(peekSide: Int) {
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)),
         )
         Icon(
-            imageVector = Icons.Default.Smartphone,
+            imageVector = LunoIcons.Smartphone.vector,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp),

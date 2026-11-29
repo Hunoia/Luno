@@ -1,22 +1,9 @@
 package hunoia.luno.action.definitions
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.ScreenLockPortrait
-import androidx.compose.material.icons.filled.Screenshot
-import androidx.compose.material.icons.filled.Splitscreen
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.VerticalAlignBottom
-import androidx.compose.material.icons.filled.VerticalAlignTop
-import androidx.compose.material.icons.filled.ViewCarousel
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 无障碍能力类动作。 */
 internal object AccessibilityActionGroup : ActionGroup {
@@ -27,7 +14,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "返回",
             ActionCategory.NAVIGATION,
             Capability.Accessibility,
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            icon = LunoIcons.ArrowBack,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -35,7 +22,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "主页",
             ActionCategory.NAVIGATION,
             Capability.Accessibility,
-            icon = Icons.Default.Home,
+            icon = LunoIcons.Home,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -43,7 +30,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "最近任务",
             ActionCategory.NAVIGATION,
             Capability.Accessibility,
-            icon = Icons.Default.ViewCarousel,
+            icon = LunoIcons.ViewCarousel,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -51,7 +38,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "点击",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.TouchApp,
+            icon = LunoIcons.TouchApp,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -59,7 +46,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "向下滚动",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.VerticalAlignBottom,
+            icon = LunoIcons.VerticalAlignBottom,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -67,7 +54,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "向上滚动",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.VerticalAlignTop,
+            icon = LunoIcons.VerticalAlignTop,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -75,7 +62,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "滑动到顶部",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.VerticalAlignTop,
+            icon = LunoIcons.VerticalAlignTop,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -83,7 +70,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "滑动到底部",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.VerticalAlignBottom,
+            icon = LunoIcons.VerticalAlignBottom,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -91,28 +78,28 @@ internal object AccessibilityActionGroup : ActionGroup {
             "截屏",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.Screenshot,
+            icon = LunoIcons.Screenshot,
         ),
         ActionDefinition(
             "accessibility.screenPick",
             "识别屏幕内容",
             ActionCategory.RECOGNITION,
             Capability.Accessibility,
-            icon = Icons.Default.DocumentScanner,
+            icon = LunoIcons.DocumentScanner,
         ),
         ActionDefinition(
             "accessibility.splitScreen",
             "分屏",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.Splitscreen,
+            icon = LunoIcons.Splitscreen,
         ),
         ActionDefinition(
             "accessibility.powerButton",
             "电源菜单",
             ActionCategory.SYSTEM,
             Capability.Accessibility,
-            icon = Icons.Default.PowerSettingsNew,
+            icon = LunoIcons.PowerSettingsNew,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -120,7 +107,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "通知面板",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.Notifications,
+            icon = LunoIcons.Notifications,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -128,7 +115,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "快捷面板",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = Icons.Default.Dashboard,
+            icon = LunoIcons.Dashboard,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -136,7 +123,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "锁屏",
             ActionCategory.SYSTEM,
             Capability.Accessibility,
-            icon = Icons.Default.ScreenLockPortrait,
+            icon = LunoIcons.ScreenLockPortrait,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
     )

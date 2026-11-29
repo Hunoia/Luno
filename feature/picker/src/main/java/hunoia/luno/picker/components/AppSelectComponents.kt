@@ -3,8 +3,6 @@ package hunoia.luno.picker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Window
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +26,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.quickaccess.model.icon as appIcon
 import hunoia.luno.ui.icon.icon as launcherIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用行：行本身选中应用；有快捷方式时行尾箭头展开「创建快捷方式 / 已有快捷方式」子行。
@@ -86,7 +85,7 @@ internal fun AppShortcutRow(
                 if (appInfo.miniWindow) {
                     Icon(
                         modifier = Modifier.size(BadgeIconSize),
-                        imageVector = Icons.Default.Window,
+                        imageVector = LunoIcons.Window.vector,
                         contentDescription = stringResource(R.string.mini_window_position_short),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

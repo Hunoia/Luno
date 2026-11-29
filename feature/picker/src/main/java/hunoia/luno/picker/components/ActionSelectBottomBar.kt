@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -42,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -70,12 +67,14 @@ import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 底栏一颗类型 chip：图标 + 无障碍文案，key 为 null 表示「全部」。 */
 internal data class ActionTypeChip(
     val key: String?,
     val label: String,
-    val icon: ImageVector,
+    val icon: LunoIcon,
 )
 
 /**
@@ -223,7 +222,7 @@ internal fun ActionSelectBottomBar(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Search,
+                                    imageVector = LunoIcons.Search.vector,
                                     contentDescription = stringResource(hunoia.luno.design.R.string.search_hint_all),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -308,7 +307,7 @@ private fun TypeChipStrip(
             label = "actionTypeChipFg",
         )
         Icon(
-            imageVector = chip.icon,
+            imageVector = chip.icon.vector,
             contentDescription = chip.label,
             tint = tint,
             modifier = Modifier.size(BottomBarIconSize),

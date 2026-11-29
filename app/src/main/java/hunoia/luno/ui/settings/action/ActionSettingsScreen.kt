@@ -3,26 +3,6 @@ package hunoia.luno.ui.settings.action
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.Adjust
-import androidx.compose.material.icons.filled.AppShortcut
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +29,7 @@ import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.facade.LocalFacades
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 设置 tab：功能 / 动作 / 系统 / 外观。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -144,35 +125,35 @@ fun ActionSettingsTab(
                 title = stringResource(R.string.action_settings_feature_group),
             ) {
                 row(
-                    icon = Icons.Default.Palette,
+                    icon = LunoIcons.Palette,
                     title = stringResource(R.string.action_settings_appearance_group),
                     subtitle = stringResource(R.string.appearance_settings_entry_hint),
                     onClick = onNavToAppearanceSettings,
                 )
                 row(
-                    icon = Icons.Default.Adjust,
+                    icon = LunoIcons.Adjust,
                     title = stringResource(hunoia.luno.floatball.R.string.float_ball),
                     onClick = onNavToFloatBallSettings,
                 )
                 row(
-                    icon = Icons.Default.Notifications,
+                    icon = LunoIcons.Notifications,
                     title = stringResource(hunoia.luno.floatball.R.string.float_ball_notification_group),
                     onClick = onNavToNotificationCapsuleSettings,
                 )
                 row(
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     title = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_library_title),
                     subtitle = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_library_entry_hint),
                     onClick = onNavToAlertPresetLibrary,
                 )
                 row(
-                    icon = Icons.Default.Palette,
+                    icon = LunoIcons.Palette,
                     title = stringResource(hunoia.luno.floatball.R.string.float_ball_capsule_alert_palette_manage),
                     subtitle = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_palette_entry_hint),
                     onClick = onNavToAlertPaletteManager,
                 )
                 row(
-                    icon = Icons.Default.RadioButtonChecked,
+                    icon = LunoIcons.RadioButtonChecked,
                     title = stringResource(R.string.action_panel_list_group),
                     subtitle = stringResource(
                         R.string.action_panel_count,
@@ -183,12 +164,12 @@ fun ActionSettingsTab(
                     onClick = onNavToActionPanels,
                 )
                 row(
-                    icon = Icons.Default.Search,
+                    icon = LunoIcons.Search,
                     title = stringResource(hunoia.luno.quickaccess.R.string.search_engine_settings),
                     onClick = onNavToSearchEngines,
                 )
                 row(
-                    icon = Icons.Default.Link,
+                    icon = LunoIcons.Link,
                     title = stringResource(hunoia.luno.link.R.string.recognition_title),
                     onClick = onNavToRecognition,
                 )
@@ -198,19 +179,19 @@ fun ActionSettingsTab(
                 title = stringResource(R.string.action_settings_effect_group),
             ) {
                 row(
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     title = stringResource(hunoia.luno.floatball.R.string.action_alert_title),
                     subtitle = stringResource(hunoia.luno.floatball.R.string.action_settings_action_alert_hint),
                     onClick = onNavToActionAlert,
                 )
                 row(
-                    icon = Icons.Default.NotificationsActive,
+                    icon = LunoIcons.NotificationsActive,
                     title = stringResource(hunoia.luno.floatball.R.string.lock_alert_title),
                     subtitle = stringResource(hunoia.luno.floatball.R.string.action_settings_lock_alert_hint),
                     onClick = onNavToLockAlert,
                 )
                 row(
-                    icon = Icons.Default.TouchApp,
+                    icon = LunoIcons.TouchApp,
                     title = stringResource(hunoia.luno.floatball.R.string.button_alert_title),
                     subtitle = stringResource(hunoia.luno.floatball.R.string.action_settings_button_alert_hint),
                     onClick = onNavToButtonAlert,
@@ -228,18 +209,18 @@ fun ActionSettingsTab(
                     0
                 }
                 row(
-                    icon = Icons.Default.TouchApp,
+                    icon = LunoIcons.TouchApp,
                     title = stringResource(R.string.pointer),
                     subtitle = stringResource(R.string.pointer_hint),
                     onClick = onNavToPointerSettings,
                 )
                 row(
-                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                    icon = LunoIcons.FormatListBulleted,
                     title = stringResource(R.string.recents_gesture_settings_title),
                     onClick = onNavToRecentsGestureSettings,
                 )
                 row(
-                    icon = Icons.Default.DocumentScanner,
+                    icon = LunoIcons.DocumentScanner,
                     title = stringResource(R.string.screen_pick_settings_title),
                     subtitle = if (enabledZoneCount > 0) {
                         stringResource(R.string.screen_pick_settings_zones_count, enabledZoneCount)
@@ -249,17 +230,17 @@ fun ActionSettingsTab(
                     onClick = onNavToScreenPickSettings,
                 )
                 row(
-                    icon = Icons.Default.Crop,
+                    icon = LunoIcons.Crop,
                     title = stringResource(R.string.action_settings_mini_window_position),
                     onClick = onNavToMiniWindowSettings,
                 )
                 row(
-                    icon = Icons.Default.Visibility,
+                    icon = LunoIcons.Visibility,
                     title = stringResource(hunoia.luno.gesture.R.string.button_visibility),
                     onClick = onNavToButtonVisibility,
                 )
                 row(
-                    icon = Icons.Default.AppShortcut,
+                    icon = LunoIcons.AppShortcut,
                     title = stringResource(hunoia.luno.actions.R.string.dynamic_shortcuts_title),
                     onClick = onNavToDynamicShortcuts,
                 )
@@ -269,7 +250,7 @@ fun ActionSettingsTab(
                 title = stringResource(R.string.action_settings_system_group),
             ) {
                 row(
-                    icon = Icons.Default.TextFields,
+                    icon = LunoIcons.TextFields,
                     title = stringResource(R.string.font_scale_entry),
                     subtitle = if (canWriteSystemSettings) {
                         stringResource(
@@ -282,29 +263,29 @@ fun ActionSettingsTab(
                     onClick = ::openFontScale,
                 )
                 row(
-                    icon = Icons.Default.NotificationsOff,
+                    icon = LunoIcons.NotificationsOff,
                     title = stringResource(R.string.persistent_notification_settings_entry),
                     onClick = onNavToPersistentNotificationSettings,
                 )
                 row(
-                    icon = Icons.Default.VisibilityOff,
+                    icon = LunoIcons.VisibilityOff,
                     title = stringResource(R.string.status_bar_icons_entry),
                     onClick = onNavToStatusBarIconSettings,
                 )
                 row(
-                    icon = Icons.Default.Accessibility,
+                    icon = LunoIcons.Accessibility,
                     title = stringResource(R.string.a11y_settings_entry),
                     subtitle = stringResource(R.string.a11y_settings_entry_hint),
                     onClick = onNavToAccessibilityManager,
                 )
                 row(
-                    icon = Icons.Default.NotificationsActive,
+                    icon = LunoIcons.NotificationsActive,
                     title = stringResource(R.string.notification_display_settings_entry),
                     subtitle = stringResource(R.string.notification_display_settings_entry_hint),
                     onClick = onNavToNotificationSettings,
                 )
                 row(
-                    icon = Icons.Default.VerifiedUser,
+                    icon = LunoIcons.VerifiedUser,
                     title = stringResource(R.string.perm_page_title),
                     onClick = onNavToPrivilegedPermissions,
                 )

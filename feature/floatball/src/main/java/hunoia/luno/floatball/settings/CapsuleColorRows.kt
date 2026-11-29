@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -14,6 +12,7 @@ import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toMarkColor
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 胶囊外观的颜色行：球色与胶囊背景色，两颗胶囊共用（同一语义组件只留一份）。
@@ -32,7 +31,7 @@ internal fun LunoGroupScope.CapsuleColorRows(
 ) {
     row(
         title = stringResource(R.string.float_ball_capsule_ball_color),
-        icon = Icons.Default.Palette,
+        icon = LunoIcons.Palette,
         subtitle = stringResource(
             if (ballSpec.isUnset) {
                 R.string.float_ball_capsule_color_default
@@ -45,7 +44,7 @@ internal fun LunoGroupScope.CapsuleColorRows(
     )
     row(
         title = stringResource(R.string.float_ball_capsule_background_color),
-        icon = Icons.Default.Palette,
+        icon = LunoIcons.Palette,
         subtitle = stringResource(
             if (backgroundSpec.isUnset) {
                 R.string.float_ball_capsule_color_default

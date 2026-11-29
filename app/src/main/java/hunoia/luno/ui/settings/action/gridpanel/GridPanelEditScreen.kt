@@ -2,9 +2,6 @@ package hunoia.luno.ui.settings.action.gridpanel
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +28,7 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 网格面板属性编辑：名称 / 透明度 / 背景模糊 / 离屏边距。
@@ -94,7 +92,7 @@ fun GridPanelEditScreen(
         actions = {
             // 删除从列表页移到编辑页右上角：带确认，删后返回。
             LunoIconButton(
-                icon = Icons.Outlined.Delete,
+                icon = LunoIcons.Delete,
                 contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                 onClick = { showDeleteConfirm = true },
             )
@@ -104,7 +102,7 @@ fun GridPanelEditScreen(
                 IconPickerSheet(
                     onDismissRequest = { showIconPicker = false },
                     currentKey = current.icon,
-                    defaultIcon = Icons.Default.GridView,
+                    defaultIcon = LunoIcons.GridView,
                     onPick = { key ->
                         showIconPicker = false
                         update { it.copy(icon = key) }

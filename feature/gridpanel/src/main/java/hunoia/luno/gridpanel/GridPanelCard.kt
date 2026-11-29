@@ -30,8 +30,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -107,6 +105,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 拖拽到距可视区上下沿这么多 dp 内开始自动滚动。 */
 private val EdgeScrollBand = 56.dp
@@ -616,7 +615,7 @@ fun GridPanelCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = LunoIcons.Add.vector,
                             contentDescription = stringResource(R.string.grid_panel_add_item),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp),

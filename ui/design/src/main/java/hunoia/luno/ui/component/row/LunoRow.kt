@@ -20,8 +20,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -44,7 +42,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -68,6 +65,8 @@ import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.subtleSurfaceColor
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 列表行的唯一实现，三种预设共用：内边距由页面 gutter 或 [LunoGroup] 提供，
@@ -85,7 +84,7 @@ internal fun LunoRowBase(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     headline: (@Composable () -> Unit)? = null,
     marquee: Boolean = false,
-    icon: ImageVector? = null,
+    icon: LunoIcon? = null,
     iconBitmap: androidx.compose.ui.graphics.ImageBitmap? = null,
     iconModel: Any? = null,
     textIcon: hunoia.luno.ui.component.TextIcon? = null,
@@ -212,7 +211,7 @@ internal fun LunoRowBase(
                 {
                     Icon(
                         modifier = Modifier.size(RowIconSize),
-                        imageVector = iv,
+                        imageVector = iv.vector,
                         contentDescription = null,
                         tint = iconTint,
                     )
@@ -262,7 +261,7 @@ private val MarqueeVelocity = 50.dp // 跑马灯速度参数（dp/s），非间�
 private val chevron: @Composable () -> Unit = {
     Icon(
         modifier = Modifier.size(RowIconSize),
-        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        imageVector = LunoIcons.ArrowForward.vector,
         contentDescription = null,
     )
 }
@@ -272,7 +271,7 @@ private val chevron: @Composable () -> Unit = {
 fun LunoSettingsRow(
     title: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: LunoIcon? = null,
     iconBitmap: androidx.compose.ui.graphics.ImageBitmap? = null,
     iconModel: Any? = null,
     textIcon: hunoia.luno.ui.component.TextIcon? = null,
@@ -323,7 +322,7 @@ fun LunoSelectableRow(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     headline: (@Composable () -> Unit)? = null,
     marquee: Boolean = false,
-    icon: ImageVector? = null,
+    icon: LunoIcon? = null,
     iconBitmap: androidx.compose.ui.graphics.ImageBitmap? = null,
     iconModel: Any? = null,
     textIcon: hunoia.luno.ui.component.TextIcon? = null,
@@ -372,7 +371,7 @@ fun LunoSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
+    icon: LunoIcon? = null,
     iconBitmap: androidx.compose.ui.graphics.ImageBitmap? = null,
     iconModel: Any? = null,
     textIcon: hunoia.luno.ui.component.TextIcon? = null,

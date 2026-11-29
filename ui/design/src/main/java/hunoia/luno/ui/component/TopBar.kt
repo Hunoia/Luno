@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +57,7 @@ import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.topBarMask
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 悬浮顶栏宿主：把顶栏画在内容**之上**，并量出它（含自身状态栏让位）的完整高度
@@ -335,7 +334,7 @@ fun TopBar(
                     TopBarActionGroup(color = groupColor) {
                         PressIconButton(onClick = onBack) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                imageVector = LunoIcons.ArrowBack.vector,
                                 contentDescription = stringResource(R.string.go_back),
                             )
                         }

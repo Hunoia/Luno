@@ -3,11 +3,9 @@ package hunoia.luno.ui.component.screen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -20,6 +18,7 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumn
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 面板列表屏的一行：[id] 进编辑页，[title]/[subtitle] 展示。 */
 data class PanelListRow(
@@ -27,7 +26,7 @@ data class PanelListRow(
     val title: String,
     val subtitle: String,
     /** 行级功能图标（单功能面板=功能图标、网格面板=iconFor 结果）；null 回退分组 [PanelListSection.icon]。 */
-    val icon: ImageVector? = null,
+    val icon: LunoIcon? = null,
     /** 行级文字字标（网格面板名称为首字时）；null 用 [icon]。 */
     val textIcon: TextIcon? = null,
 )
@@ -36,14 +35,14 @@ data class PanelListRow(
 data class PanelListSection(
     val title: String,
     val emptyHint: String,
-    val icon: ImageVector,
+    val icon: LunoIcon,
     val rows: List<PanelListRow>,
 )
 
 /** FAB 弹菜单里的一项：选择要新建的面板类型。 */
 data class PanelCreateItem(
     val label: String,
-    val icon: ImageVector,
+    val icon: LunoIcon,
     val onClick: () -> Unit,
 )
 
@@ -70,7 +69,7 @@ fun PanelListScreen(
             Box {
                 LunoActionBarItem(
                     onClick = {},
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = createItems.firstOrNull()?.label.orEmpty(),
                     menuState = createMenu,
                 )
@@ -78,7 +77,7 @@ fun PanelListScreen(
                     createItems.forEach { item ->
                         LunoDropdownMenuItem(
                             text = item.label,
-                            leadingIcon = { Icon(item.icon, contentDescription = null) },
+                            leadingIcon = { Icon(item.icon.vector, contentDescription = null) },
                             onClick = item.onClick,
                         )
                     }

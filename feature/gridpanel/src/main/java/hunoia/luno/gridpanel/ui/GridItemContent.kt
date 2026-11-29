@@ -32,6 +32,7 @@ import hunoia.luno.gridpanel.widget.WidgetLoadState
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.theme.AppIconDecodeSize
 import hunoia.luno.ui.theme.containerShape
@@ -57,7 +58,7 @@ fun ActionItemCell(
     cellSize: Dp = 60.dp,
 ) {
     val model = actionIcon(action)
-    val isAppIcon = model != null && model !is ImageVector && model !is TextIcon
+    val isAppIcon = model != null && model !is LunoIcon && model !is ImageVector && model !is TextIcon
     Box(
         modifier = modifier
             .alpha(if (dragging) 0.9f else 1f)
@@ -82,6 +83,13 @@ fun ActionItemCell(
 @Composable
 fun GridItemIcon(model: Any?, iconSize: Dp) {
     when (model) {
+        is LunoIcon -> Icon(
+            imageVector = model.vector,
+            contentDescription = null,
+            modifier = Modifier.size(iconSize),
+            tint = gridPanelOnCardColor,
+        )
+
         is ImageVector -> Icon(
             imageVector = model,
             contentDescription = null,

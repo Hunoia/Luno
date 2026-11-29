@@ -22,9 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -85,6 +82,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.coroutines.resume
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 待办编辑弹窗（应用内列表页 / 面板部件 / 桌面部件共用）。
@@ -337,7 +335,7 @@ private fun ReminderEntryRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Alarm,
+                    imageVector = LunoIcons.Alarm.vector,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = iconTint,
@@ -353,7 +351,7 @@ private fun ReminderEntryRow(
         if (reminder != null) {
             PressIconButton(onClick = onClear) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = LunoIcons.Close.vector,
                     contentDescription = stringResource(R.string.todo_reminder_clear),
                     modifier = Modifier.size(20.dp),
                     tint = scheme.onSurfaceVariant,

@@ -20,19 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shortcut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -80,6 +66,8 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 卡内条数上限：排序靠前的胜出（Pin 已被置顶排在桶首）。 */
 private const val CardItemLimit = 8
@@ -96,18 +84,18 @@ private val TileSources = setOf(
     SRC_MUSIC,
 )
 
-private fun sourceIcon(key: String): ImageVector = when (key) {
-    SRC_APP -> Icons.Default.Apps
-    SRC_SHORTCUT -> Icons.Default.Shortcut
-    SRC_ACTION -> Icons.Default.PlayArrow
-    SRC_CONTACT -> Icons.Default.Person
-    SRC_MUSIC -> Icons.Default.MusicNote
-    SRC_FILE -> Icons.Default.Description
-    SRC_CALENDAR -> Icons.Default.DateRange
-    SRC_SMS -> Icons.AutoMirrored.Filled.Message
-    SRC_CALL -> Icons.Default.Call
-    SRC_CLIP -> Icons.Default.ContentPaste
-    else -> Icons.Default.Search
+private fun sourceIcon(key: String): LunoIcon = when (key) {
+    SRC_APP -> LunoIcons.Apps
+    SRC_SHORTCUT -> LunoIcons.Shortcut
+    SRC_ACTION -> LunoIcons.PlayArrow
+    SRC_CONTACT -> LunoIcons.Person
+    SRC_MUSIC -> LunoIcons.MusicNote
+    SRC_FILE -> LunoIcons.Description
+    SRC_CALENDAR -> LunoIcons.DateRange
+    SRC_SMS -> LunoIcons.Message
+    SRC_CALL -> LunoIcons.Call
+    SRC_CLIP -> LunoIcons.ContentPaste
+    else -> LunoIcons.Search
 }
 
 @Composable
@@ -179,7 +167,7 @@ internal fun QuickSearchGroupedCards(
     ) {
         if (matches.isNotEmpty()) {
             item(key = "card-history") {
-                GroupCard(title = stringResource(R.string.search_card_history), icon = Icons.Default.Search) {
+                GroupCard(title = stringResource(R.string.search_card_history), icon = LunoIcons.Search) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -291,7 +279,7 @@ private fun ResultGroupCard(
 @Composable
 private fun GroupCard(
     title: String,
-    icon: ImageVector,
+    icon: LunoIcon,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -308,7 +296,7 @@ private fun GroupCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = icon,
+                imageVector = icon.vector,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -342,7 +330,7 @@ private fun HistoryChip(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.Search,
+            imageVector = LunoIcons.Search.vector,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -377,7 +365,7 @@ private fun ClipChip(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            imageVector = Icons.Default.ContentPaste,
+            imageVector = LunoIcons.ContentPaste.vector,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -398,7 +386,7 @@ private fun ClipChip(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Default.PushPin,
+                imageVector = LunoIcons.PushPin.vector,
                 contentDescription = stringResource(
                     if (pinned) R.string.quick_search_unpin else R.string.quick_search_pin,
                 ),
@@ -492,7 +480,7 @@ internal fun SearchIconView(
     val context = LocalContext.current
     when (icon) {
         is SearchIcon.Vector -> Icon(
-            imageVector = icon.image,
+            imageVector = icon.icon.vector,
             contentDescription = null,
             modifier = modifier.size(size),
             tint = tint,
@@ -537,7 +525,7 @@ internal fun SearchIconView(
         is SearchIcon.Text -> TextIconGlyph(text = icon.text, size = size, color = tint)
 
         SearchIcon.None -> Icon(
-            imageVector = Icons.Default.Search,
+            imageVector = LunoIcons.Search.vector,
             contentDescription = null,
             modifier = modifier.size(size),
             tint = tint,

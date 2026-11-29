@@ -34,6 +34,9 @@ for script in scripts/*.sh; do
 done
 echo "shell syntax OK"
 
+step "图标包生成物"
+python3 scripts/gen-icon-pack.py --check
+
 if [ -d docs ]; then
     step "文档一致性"
     python3 scripts/spec_docs.py generate >/dev/null

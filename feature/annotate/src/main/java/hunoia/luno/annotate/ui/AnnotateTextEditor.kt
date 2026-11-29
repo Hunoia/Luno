@@ -11,8 +11,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +44,7 @@ import hunoia.luno.annotate.model.TextElement
 import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.ui.component.PressIconButton
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 画布内联文字编辑器（审计 P1b 从 AnnotateCanvas 拆出）。
@@ -262,7 +261,7 @@ private fun TextDoneIcon(
             Pair(edge, edge),
         ).forEach { (x, y) ->
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = LunoIcons.Check.vector,
                 contentDescription = null,
                 tint = outline,
                 modifier = Modifier
@@ -271,7 +270,7 @@ private fun TextDoneIcon(
             )
         }
         Icon(
-            imageVector = Icons.Default.Check,
+            imageVector = LunoIcons.Check.vector,
             contentDescription = contentDescription,
             tint = color,
             modifier = Modifier.size(24.dp),

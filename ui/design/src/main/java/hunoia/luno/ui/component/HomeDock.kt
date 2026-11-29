@@ -25,7 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,7 +56,7 @@ val DefaultHomeDockSide = HomeDockSide.NAV
 @Immutable
 class HomeDockTab(
     val id: String,
-    val icon: ImageVector,
+    val icon: LunoIcon,
     val label: String,
 )
 
@@ -121,18 +121,18 @@ fun HomeDock(
     navTabs: List<HomeDockTab>,
     navSelectedIndex: Int,
     onNavSelected: (Int) -> Unit,
-    navBallIcon: ImageVector,
+    navBallIcon: LunoIcon,
     navBallLabel: String,
     navBallClickLabel: String,
     onNavBallClick: () -> Unit,
     secondaryTabs: List<HomeDockTab>,
     secondarySelectedIndex: Int,
     onSecondarySelected: (Int) -> Unit,
-    secondaryBallIcon: ImageVector,
+    secondaryBallIcon: LunoIcon,
     secondaryBallLabel: String,
     secondaryBallClickLabel: String,
     onSecondaryBallClick: () -> Unit,
-    functionBallIcon: ImageVector,
+    functionBallIcon: LunoIcon,
     functionBallLabel: String,
     onFunctionBallClick: () -> Unit,
     showFunctionBall: Boolean,
@@ -272,7 +272,7 @@ private fun DockSlot(
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     expandedAlignment: Alignment,
-    ballIcon: ImageVector,
+    ballIcon: LunoIcon,
     ballTint: Color,
     ballLabel: String,
     ballOnClickLabel: String,
@@ -331,7 +331,7 @@ private fun DockSlot(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = ballIcon,
+                    imageVector = ballIcon.vector,
                     contentDescription = null,
                     tint = ballTint,
                     modifier = Modifier.size(BottomBarIconSize),
@@ -353,7 +353,7 @@ private fun DockSlot(
                 colors = colors,
                 iconContent = { item, _ ->
                     Icon(
-                        imageVector = item.icon,
+                        imageVector = item.icon.vector,
                         contentDescription = item.label,
                         modifier = Modifier.size(BottomBarIconSize),
                     )
@@ -371,7 +371,7 @@ private fun DockSlot(
  */
 @Composable
 private fun FunctionBall(
-    icon: ImageVector,
+    icon: LunoIcon,
     label: String,
     tint: Color,
     onClick: () -> Unit,
@@ -396,7 +396,7 @@ private fun FunctionBall(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(BottomBarIconSize),

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -66,6 +64,7 @@ import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 习惯详情页：近 30 天补卡 / 改历史 + 近 90 天热力图。
@@ -124,7 +123,7 @@ fun HabitDetailScreen(
         actions = {
             PressIconButton(onClick = { onEdit(habit.id) }) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = LunoIcons.Edit.vector,
                     contentDescription = stringResource(R.string.habit_edit_title),
                 )
             }

@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,6 +65,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 习惯编辑：新增（habitId 空）或编辑。字段 = 名字 / 颜色 / 每 x 日 / 每日次数 /
@@ -211,7 +208,7 @@ fun HabitEditScreen(
                     },
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = LunoIcons.Delete.vector,
                         contentDescription = stringResource(R.string.habit_delete),
                     )
                 }
@@ -394,7 +391,7 @@ fun HabitEditScreen(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = LunoIcons.Close.vector,
                                         contentDescription = stringResource(R.string.habit_reminder_delete),
                                     )
                                 }
@@ -405,7 +402,7 @@ fun HabitEditScreen(
                     row(
                         title = stringResource(R.string.habit_reminder_add),
                         subtitle = if (atMax) stringResource(R.string.habit_reminder_max) else "",
-                        icon = Icons.Default.Add,
+                        icon = LunoIcons.Add,
                         enabled = !atMax,
                         onClick = {
                             state.editingReminderIndex = null

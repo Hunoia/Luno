@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +35,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 卡片色块高度：卡片主体，比旧版 36dp 方块大一圈。 */
 private val SwatchBlockHeight = 56.dp
@@ -103,7 +102,7 @@ internal fun ColorSwatchCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = LunoIcons.Check.vector,
                         contentDescription = null,
                         tint = if (checkTint == Color.White) Color.Black else Color.White,
                         modifier = Modifier.size(12.dp),

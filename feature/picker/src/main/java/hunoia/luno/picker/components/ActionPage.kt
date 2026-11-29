@@ -28,13 +28,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.LibraryBooks
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -117,6 +110,8 @@ import hunoia.luno.ui.theme.MotionSwapOut
 import hunoia.luno.ui.theme.appHazeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 动作库与规则合成一颗 chip：两者都是「已保存的动作来源」，分屏会多一层切换。 */
 private const val TYPE_LIBRARY_AND_RULE = "action_library"
@@ -200,11 +195,11 @@ internal fun ActionPage(
         widgetChipLabel,
     ) {
         buildList {
-            add(ActionTypeChip(null, allCategoriesLabel, Icons.Default.AllInclusive))
-            add(ActionTypeChip(TYPE_LIBRARY_AND_RULE, libraryAndRuleLabel, Icons.AutoMirrored.Filled.LibraryBooks))
-            add(ActionTypeChip(TYPE_APP, appsAndShortcutsLabel, Icons.Default.Apps))
+            add(ActionTypeChip(null, allCategoriesLabel, LunoIcons.AllInclusive))
+            add(ActionTypeChip(TYPE_LIBRARY_AND_RULE, libraryAndRuleLabel, LunoIcons.LibraryBooks))
+            add(ActionTypeChip(TYPE_APP, appsAndShortcutsLabel, LunoIcons.Apps))
             if (showWidgetChip) {
-                add(ActionTypeChip(TYPE_WIDGET, widgetChipLabel, Icons.Default.Widgets))
+                add(ActionTypeChip(TYPE_WIDGET, widgetChipLabel, LunoIcons.Widgets))
             }
         }
     }
@@ -542,7 +537,7 @@ internal fun ActionPage(
                                 if (appsPermissionRequired) {
                                     item(key = "apps_permission") {
                                         EmptyState(
-                                            icon = Icons.Outlined.Lock,
+                                            icon = LunoIcons.Lock,
                                             message = stringResource(R.string.apps_permission_required),
                                             action = {
                                                 PressTextButton(
@@ -915,7 +910,7 @@ private fun PickerActionRow(
             {
                 PressIconButton(onClick = onGear) {
                     Icon(
-                        imageVector = Icons.Default.Settings,
+                        imageVector = LunoIcons.Settings.vector,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -943,9 +938,9 @@ private fun PickerGroupRow(
     LunoSettingsRow(
         title = title,
         subtitle = subtitle,
-        icon = icon as? ImageVector,
+        icon = icon as? LunoIcon,
         textIcon = icon as? TextIcon,
-        iconModel = icon?.takeIf { it !is ImageVector && it !is TextIcon },
+        iconModel = icon?.takeIf { it !is LunoIcon && it !is ImageVector && it !is TextIcon },
         onClick = onToggle,
         shape = shape,
         stateDescription = stringResource(

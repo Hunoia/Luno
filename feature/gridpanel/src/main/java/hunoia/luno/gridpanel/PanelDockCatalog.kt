@@ -1,9 +1,7 @@
 package hunoia.luno.gridpanel
 
 import android.content.Context
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanel
@@ -11,10 +9,12 @@ import hunoia.luno.config.model.PanelDockDefaults
 import hunoia.luno.config.model.singlePanelWidgetId
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 底栏 tab 的图标：矢量图标，或名称 / 自定义文字的首字字标。 */
 sealed interface PanelDockIcon {
-    data class Vector(val imageVector: ImageVector) : PanelDockIcon
+    /** 包内图标：渲染点经 [LunoIcon.vector] 取当前包的矢量。 */
+    data class Vector(val icon: LunoIcon) : PanelDockIcon
 
     data class Glyph(val text: String) : PanelDockIcon
 }
@@ -118,7 +118,7 @@ object PanelDockCatalog {
         }
         val name = panel.name.trim()
         if (name.isNotEmpty()) return PanelDockIcon.Glyph(firstGlyph(name))
-        return PanelDockIcon.Vector(Icons.Default.GridView)
+        return PanelDockIcon.Vector(LunoIcons.GridView)
     }
 
     /** 首个码位：中文取一个字，emoji 不会被切成半个代理对。 */
@@ -143,7 +143,7 @@ fun resolvePanelRefIcon(panelId: String, gridPanels: List<GridPanel>): Any? {
     }
     val panel = gridPanels.firstOrNull { it.id == panelId } ?: return null
     return when (val icon = PanelDockCatalog.iconFor(panel)) {
-        is PanelDockIcon.Vector -> icon.imageVector
+        is PanelDockIcon.Vector -> icon.icon
         is PanelDockIcon.Glyph -> TextIcon(icon.text)
     }
 }

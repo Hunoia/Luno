@@ -1,17 +1,5 @@
 package hunoia.luno.action.definitions
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Widgets
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.action.model.RecentsPickerLayout
@@ -24,6 +12,7 @@ import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 应用内部动作：面板、显隐、入口与手势工具。 */
 internal object InternalActionGroup : ActionGroup {
@@ -34,14 +23,14 @@ internal object InternalActionGroup : ActionGroup {
             "无",
             ActionCategory.NONE,
             Capability.None,
-            icon = Icons.Default.Block,
+            icon = LunoIcons.Block,
         ),
         ActionDefinition(
             "internal.subGesture",
             "子手势",
             ActionCategory.SUB_GESTURE,
             Capability.None,
-            icon = Icons.Default.Gesture,
+            icon = LunoIcons.Gesture,
         ),
         /**
          * 动作面板：触发时弹弧形菜单让用户挑一个。
@@ -61,7 +50,7 @@ internal object InternalActionGroup : ActionGroup {
                     required = false,
                 ),
             ),
-            icon = Icons.Default.RadioButtonChecked,
+            icon = LunoIcons.RadioButtonChecked,
         ),
         /**
          * 网格面板：触发时在触点附近弹网格快捷中心。与 [ACTION_PANEL_TYPE_ID] 一样
@@ -75,7 +64,7 @@ internal object InternalActionGroup : ActionGroup {
             "面板",
             ActionCategory.PANEL,
             Capability.None,
-            icon = Icons.Default.GridView,
+            icon = LunoIcons.GridView,
         ),
         // 显隐统一收进「设置 → 显隐」：显示/隐藏由场景规则覆盖。
         // 选择页只留两条临时隐藏：触钮版按时长（手势工具设置）、悬浮球版按界面级失效。
@@ -84,21 +73,21 @@ internal object InternalActionGroup : ActionGroup {
             "临时隐藏触钮",
             ActionCategory.VISIBILITY,
             Capability.None,
-            icon = Icons.Default.VisibilityOff,
+            icon = LunoIcons.VisibilityOff,
         ),
         ActionDefinition(
             "internal.hideFloatBall",
             "临时隐藏悬浮球",
             ActionCategory.VISIBILITY,
             Capability.None,
-            icon = Icons.Default.VisibilityOff,
+            icon = LunoIcons.VisibilityOff,
         ),
         ActionDefinition(
             "internal.quickSearch",
             "快速搜索",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = Icons.Default.Search,
+            icon = LunoIcons.Search,
         ),
         // 灵敏度在设置 tab 的「手势工具」页里配，动作本身无参。
         ActionDefinition(
@@ -106,14 +95,14 @@ internal object InternalActionGroup : ActionGroup {
             "滑动调音量",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = Icons.Default.Widgets,
+            icon = LunoIcons.Widgets,
         ),
         ActionDefinition(
             "internal.pointer",
             "指针",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = Icons.Default.TouchApp,
+            icon = LunoIcons.TouchApp,
         ),
         // 最近应用滚动选择器：横向/竖向拆成两条单动作，布局不再走行尾设置。
         ActionDefinition(
@@ -121,7 +110,7 @@ internal object InternalActionGroup : ActionGroup {
             "最近应用",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+            icon = LunoIcons.FormatListBulleted,
             variants = listOf(
                 ActionVariant("vertical", "最近应用（竖向）", mapOf("layout" to "VERTICAL")),
                 ActionVariant("horizontal", "最近应用（横向）", mapOf("layout" to "HORIZONTAL")),
@@ -134,7 +123,7 @@ internal object InternalActionGroup : ActionGroup {
             "上一个应用",
             ActionCategory.APP,
             Capability.None,
-            icon = Icons.Default.SwapHoriz,
+            icon = LunoIcons.SwapHoriz,
         ),
         // 识别剪贴板：读剪贴板，文本送分词视图、图片送 OCR 结果页（:service 进程内交接）。
         // 无参：选择页 / 触钮 / 子手势可选，动作库新建页不显示。
@@ -143,7 +132,7 @@ internal object InternalActionGroup : ActionGroup {
             "识别剪贴板",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = Icons.Default.DocumentScanner,
+            icon = LunoIcons.DocumentScanner,
         ),
     )
 

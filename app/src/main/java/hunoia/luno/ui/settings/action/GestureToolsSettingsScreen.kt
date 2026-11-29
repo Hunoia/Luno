@@ -1,7 +1,5 @@
 package hunoia.luno.ui.settings.action
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -11,6 +9,7 @@ import hunoia.luno.R
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 动作小设置聚合页：最近应用 + 手势工具（后续动作小设置并入）。
@@ -38,7 +37,7 @@ fun RecentsGestureSettingsScreen(
         column {
             section(title = stringResource(R.string.recents_settings_motion_group)) {
                 row(
-                    icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                    icon = LunoIcons.FormatListBulleted,
                     title = stringResource(R.string.recent_apps_blocklist),
                     subtitle = stringResource(
                         R.string.recents_settings_blocklist_count,

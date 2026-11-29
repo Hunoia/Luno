@@ -45,7 +45,43 @@ data class UiAppearanceSettings(
     val layerColors: LayerColorsSetting = LayerColorsSetting(),
     /** 主题色：跟随系统动态取色，或选一套色板。 */
     val theme: ThemePaletteSetting = ThemePaletteSetting(),
+    /** 图标风格：全站单色 UI 图标取自哪套图标包（ui-guidelines §2.5「图标风格」）。 */
+    val iconPack: IconPackId = IconPackId.Material,
 )
+
+/**
+ * 图标包（ui-guidelines §2.5「图标风格」）。
+ *
+ * 枚举名进配置文件 / 备份，重命名需迁移。Material 四种形态直接取 `material-icons-extended`；
+ * Lucide / Tabler 由 `scripts/gen-icon-pack.py` 从 SVG 源生成（见 `icon-packs/README.md`）。
+ */
+@Serializable
+@Keep
+enum class IconPackId {
+    /** Material 填充（默认，改造前的唯一形态）。 */
+    Material,
+
+    /** Material 线性。 */
+    MaterialOutlined,
+
+    /** Material 圆角。 */
+    MaterialRounded,
+
+    /** Material 直角。 */
+    MaterialSharp,
+
+    /** Lucide 细线（stroke 1.0）。 */
+    LucideThin,
+
+    /** Lucide 标准（stroke 2.0）。 */
+    Lucide,
+
+    /** Lucide 粗线（stroke 2.5）。 */
+    LucideBold,
+
+    /** Tabler 线性。 */
+    Tabler,
+}
 
 /**
  * 容器色阶一层的覆盖（ui-guidelines §2.2 / §2.5）。

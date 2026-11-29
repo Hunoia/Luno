@@ -19,20 +19,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.actions.R
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.TextInputDialog
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageMatchIconSize
 import hunoia.luno.ui.theme.SmallShape
 
-/** 图标区单选项：key 为 null 表示「默认」图标。 */
+/** 图标区单选项：key 为 null 表示「默认」图标。icon 是 [LunoIcon] 或品牌 logo `ImageVector`（不归包管）。 */
 private data class IconChoiceItem(
     val key: String?,
-    val vector: ImageVector,
+    val icon: Any,
     /** 可访问性描述（纯图标无文字，用 label 做 contentDescription）。 */
     val label: String,
 )
@@ -44,15 +45,17 @@ private data class IconChoiceItem(
  * - 选中图标时输入框清空（`initialValue` 联动重置），二者互斥：确认时输入非空优先走自定义，
  *   否则走选中图标，都没有则 `null`（默认）。
  * - 当前为自定义文字时输入框回填、图标区无选中。
+ * - 预设图标随当前图标包切换（[LunoIcon.vector] 读 [hunoia.luno.ui.icon.LocalIconPack]）。
  */
 @Composable
 fun IconPickerSheet(
     onDismissRequest: () -> Unit,
     onPick: (String?) -> Unit,
     currentKey: String?,
-    defaultIcon: ImageVector,
+    /** 「默认」项的图标：包内语义图标，或品牌 logo 等不归包管的 `ImageVector`。 */
+    defaultIcon: Any,
 ) {
-    val isCustomText = currentKey != null && IconPalette.byKey(currentKey) == null
+    val isCustomText = currentKey != null && !IconPalette.looksLikeKey(currentKey)
     var selectedKey by remember(currentKey) {
         mutableStateOf(if (isCustomText) null else currentKey)
     }
@@ -63,7 +66,7 @@ fun IconPickerSheet(
     val icons = remember(defaultIcon, defaultLabel) {
         listOf(
             IconChoiceItem(null, defaultIcon, defaultLabel),
-        ) + IconPalette.all.map { IconChoiceItem(it.key, it.vector, it.label) }
+        ) + IconPalette.all.map { IconChoiceItem(it.key, it.icon, it.label) }
     }
 
     TextInputDialog(
@@ -140,11 +143,16 @@ private fun IconChoice(
             .pressClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        val vector = when (val icon = item.icon) {
+            is LunoIcon -> icon.vector
+            is androidx.compose.ui.graphics.vector.ImageVector -> icon
+            else -> return
+        }
         Icon(
-            imageVector = item.vector,
+            imageVector = vector,
             contentDescription = item.label,
+            tint = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
             modifier = Modifier.size(PageMatchIconSize),
-            tint = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant,
         )
     }
 }

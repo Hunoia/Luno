@@ -4,8 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.twotone.RestartAlt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,6 +37,7 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import hunoia.luno.ui.icon.LunoIcons
 
 private val statusFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
@@ -165,7 +164,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         onBack = onBack,
         actions = {
             LunoIconButton(
-                icon = Icons.TwoTone.RestartAlt,
+                icon = LunoIcons.RestartAlt,
                 contentDescription = stringResource(hunoia.luno.design.R.string.reset),
                 onClick = { showResetConfirm = true },
             )

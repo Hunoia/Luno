@@ -1,9 +1,6 @@
 package hunoia.luno.ui.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -11,12 +8,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.cardSurfaceColor
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun AppSearchBar(
@@ -24,18 +22,18 @@ fun AppSearchBar(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "",
-    leadingIcon: ImageVector = Icons.Default.Search,
+    leadingIcon: LunoIcon = LunoIcons.Search,
 ) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
         placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(leadingIcon, contentDescription = null) },
+        leadingIcon = { Icon(leadingIcon.vector, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 PressIconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.search_clear_cd))
+                    Icon(LunoIcons.Close.vector, contentDescription = stringResource(R.string.search_clear_cd))
                 }
             }
         },

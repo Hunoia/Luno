@@ -15,19 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -59,6 +46,7 @@ import hunoia.luno.ui.overlay.EdgeBarLayout
 import hunoia.luno.ui.theme.containerShape
 import java.util.Locale
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 幽灵卡内容动作。
@@ -224,14 +212,14 @@ object PortalLayout {
     }
 }
 
-private fun PortalAction.icon(): ImageVector = when (this) {
-    PortalAction.Copy -> Icons.Default.ContentCopy
-    PortalAction.Search -> Icons.Default.Search
-    PortalAction.Share -> Icons.Default.Share
-    PortalAction.Float -> Icons.Default.PushPin
-    PortalAction.Save -> Icons.Default.SaveAlt
-    PortalAction.OpenLink -> Icons.AutoMirrored.Filled.OpenInNew
-    PortalAction.Ocr -> Icons.Default.TextFields
+private fun PortalAction.icon(): LunoIcon = when (this) {
+    PortalAction.Copy -> LunoIcons.ContentCopy
+    PortalAction.Search -> LunoIcons.Search
+    PortalAction.Share -> LunoIcons.Share
+    PortalAction.Float -> LunoIcons.PushPin
+    PortalAction.Save -> LunoIcons.SaveAlt
+    PortalAction.OpenLink -> LunoIcons.OpenInNew
+    PortalAction.Ocr -> LunoIcons.TextFields
 }
 
 @Composable
@@ -253,13 +241,13 @@ private fun PortalAction.label(): String = stringResource(
  * 动作集首位就是这条结果的主语义：复制类给复制、链接给打开、动作输出给动作、
  * 岛给通知。`null`（老数据没有 output 派生）退回「打开」，与内置链接规则一致。
  */
-private fun PortalSlot.Suggestion.iconOf(): ImageVector = when (suggested.actions.firstOrNull()) {
-    RecognitionAction.Copy -> Icons.Default.ContentCopy
-    RecognitionAction.Open -> Icons.AutoMirrored.Filled.OpenInNew
-    RecognitionAction.Share -> Icons.Default.Share
-    RecognitionAction.Run -> Icons.Default.Android
-    RecognitionAction.Notify -> Icons.Default.Notifications
-    null -> Icons.AutoMirrored.Filled.OpenInNew
+private fun PortalSlot.Suggestion.iconOf(): LunoIcon = when (suggested.actions.firstOrNull()) {
+    RecognitionAction.Copy -> LunoIcons.ContentCopy
+    RecognitionAction.Open -> LunoIcons.OpenInNew
+    RecognitionAction.Share -> LunoIcons.Share
+    RecognitionAction.Run -> LunoIcons.Android
+    RecognitionAction.Notify -> LunoIcons.Notifications
+    null -> LunoIcons.OpenInNew
 }
 
 /** 格子的可读标签：内容动作取本地化动作名，建议槽取规则名（空则兜底「建议」）。 */
@@ -272,7 +260,7 @@ private fun PortalSlot.label(): String = when (this) {
     }
 }
 
-private fun PortalSlot.icon(): ImageVector = when (this) {
+private fun PortalSlot.icon(): LunoIcon = when (this) {
     is PortalSlot.Action -> action.icon()
     is PortalSlot.Suggestion -> iconOf()
 }
@@ -361,7 +349,7 @@ internal fun PortalLayer(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            Icons.Default.Image,
+                            LunoIcons.Image.vector,
                             contentDescription = null,
                             tint = cardContent,
                             modifier = Modifier.size(20.dp),
@@ -406,7 +394,7 @@ internal fun PortalLayer(
             val hasOverflow = allSlots.size > hunoia.luno.ui.component.overlay.EdgeBarDragState.MaxSlots
             val visible = if (hasOverflow) {
                 allSlots.take(hunoia.luno.ui.component.overlay.EdgeBarDragState.MaxSlots - 1) +
-                    EdgeBarSlot(Icons.Default.MoreHoriz, moreLabel)
+                    EdgeBarSlot(LunoIcons.MoreHoriz, moreLabel)
             } else {
                 allSlots
             }
@@ -435,7 +423,7 @@ private fun QrCardContent(content: PortalContent, cardContent: Color) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.QrCode,
+                imageVector = LunoIcons.QrCode.vector,
                 contentDescription = null,
                 tint = cardContent.copy(alpha = 0.7f),
                 modifier = Modifier.size(16.dp),

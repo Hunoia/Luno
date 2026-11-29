@@ -1,7 +1,5 @@
 package hunoia.luno.ui.settings.action
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Crop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -17,6 +15,7 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 小窗设置列表：跟随触发位置 + 三个边距（当前朝向）、固定位置与大小入口。 */
 @Composable
@@ -71,7 +70,7 @@ fun MiniWindowSettingsScreen(
             }
             section {
                 row(
-                    icon = Icons.Default.Crop,
+                    icon = LunoIcons.Crop,
                     title = stringResource(R.string.mini_window_position_size),
                     subtitle = stringResource(R.string.mini_window_position_size_hint),
                     onClick = onAdjustBounds,

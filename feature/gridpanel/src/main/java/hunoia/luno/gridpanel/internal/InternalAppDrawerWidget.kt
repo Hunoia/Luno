@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +45,7 @@ import hunoia.luno.ui.component.rememberIndexBarMetrics
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import hunoia.luno.quickaccess.R as QuickAccessR
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 抽屉网格的内边距：格子只有面板的一小块，留 4dp 让图标别贴边。 */
 private val DrawerPadding = 4.dp
@@ -188,7 +187,7 @@ fun AppDrawerCell(
                 AppIndexEntry.Favorites -> IndexBarEntry(
                     key = "favorites",
                     label = favoritesLabel,
-                    icon = Icons.Filled.Star,
+                    icon = LunoIcons.Star,
                 )
 
                 is AppIndexEntry.Letter -> IndexBarEntry(

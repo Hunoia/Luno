@@ -1,12 +1,6 @@
 package hunoia.luno.ui.settings.statusbar
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,6 +31,7 @@ import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 状态栏图标隐藏设置页。
@@ -160,13 +155,13 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
             }
             section(title = stringResource(R.string.status_bar_icons_more_group)) {
                 row(
-                    icon = Icons.Default.Tune,
+                    icon = LunoIcons.Tune,
                     title = stringResource(R.string.status_bar_icons_more_entry),
                     subtitle = stringResource(R.string.status_bar_icons_more_entry_hint),
                     onClick = { showMore = !showMore },
                     trailing = {
                         Icon(
-                            imageVector = if (showMore) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            imageVector = if (showMore) LunoIcons.ExpandLess.vector else LunoIcons.ExpandMore.vector,
                             contentDescription = null,
                             modifier = Modifier.size(RowIconSize),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -187,14 +182,14 @@ fun StatusBarIconSettingsScreen(onBack: () -> Unit) {
             }
             section(title = stringResource(R.string.status_bar_icons_actions_group)) {
                 row(
-                    icon = Icons.Default.Visibility,
+                    icon = LunoIcons.Visibility,
                     title = stringResource(R.string.status_bar_icons_show_all),
                     subtitle = stringResource(R.string.status_bar_icons_show_all_hint),
                     enabled = state.canWrite,
                     onClick = ::showAll,
                 )
                 row(
-                    icon = Icons.Default.OpenInNew,
+                    icon = LunoIcons.OpenInNew,
                     title = stringResource(R.string.status_bar_icons_open_tuner),
                     subtitle = stringResource(R.string.status_bar_icons_open_tuner_hint),
                     onClick = {

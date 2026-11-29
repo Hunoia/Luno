@@ -27,12 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.BatteryChargingFull
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,7 +52,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -103,6 +96,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用耗电统计部件 / 单功能整页面板：本次充电以来各应用耗电排行 + 前后台拆分 +
@@ -1030,7 +1025,7 @@ private fun PowerHeader(
                 }
             }
             PowerHeaderToggle(
-                icon = Icons.Default.SortByAlpha,
+                icon = LunoIcons.SortByAlpha,
                 active = sort == PowerSort.NAME,
                 description = sortDesc,
                 onCard = onCard,
@@ -1041,7 +1036,7 @@ private fun PowerHeader(
                 },
             )
             PowerHeaderToggle(
-                icon = Icons.Default.Android,
+                icon = LunoIcons.Android,
                 active = includeSystem,
                 description = systemDesc,
                 onCard = onCard,
@@ -1083,7 +1078,7 @@ private fun PowerHeader(
 /** 顶栏图标开关：36dp 命中区，选中用主色，和资源监控的列表头同款。 */
 @Composable
 private fun PowerHeaderToggle(
-    icon: ImageVector,
+    icon: LunoIcon,
     active: Boolean,
     description: String,
     onCard: Color,
@@ -1100,7 +1095,7 @@ private fun PowerHeaderToggle(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = null,
             tint = if (active) accent else onCard.copy(alpha = 0.4f),
             modifier = Modifier.size(16.dp),
@@ -1169,7 +1164,7 @@ private fun PowerBreakdownSection(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                imageVector = if (expanded) LunoIcons.ExpandLess.vector else LunoIcons.ExpandMore.vector,
                 contentDescription = null,
                 tint = onCard.copy(alpha = 0.6f),
                 modifier = Modifier.size(16.dp),
@@ -1266,7 +1261,7 @@ private fun GrantHint(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                imageVector = Icons.Default.BatteryChargingFull,
+                imageVector = LunoIcons.BatteryChargingFull.vector,
                 contentDescription = null,
                 tint = accent.copy(alpha = 0.8f),
                 modifier = Modifier.size(16.dp),
@@ -1323,7 +1318,7 @@ private fun UsageGrantHint(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Default.BatteryChargingFull,
+            imageVector = LunoIcons.BatteryChargingFull.vector,
             contentDescription = null,
             tint = accent.copy(alpha = 0.8f),
             modifier = Modifier.size(16.dp),
@@ -1421,7 +1416,7 @@ private fun PowerAppRow(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Default.Android,
+                    imageVector = LunoIcons.Android.vector,
                     contentDescription = null,
                     tint = onCard.copy(alpha = 0.6f),
                     modifier = Modifier.size(PowerIconSize),

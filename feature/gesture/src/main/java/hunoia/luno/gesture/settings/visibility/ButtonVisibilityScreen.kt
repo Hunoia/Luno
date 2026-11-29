@@ -1,12 +1,6 @@
 package hunoia.luno.gesture.settings.visibility
 
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.twotone.Visibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,6 +19,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 触钮显隐场景列表：顺序即优先级，最后命中的场景生效。 */
 @Composable
@@ -56,7 +51,7 @@ fun ButtonVisibilityScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = { onEdit(NEW_VISIBILITY_PROFILE_ID) },
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.button_visibility_new),
                 )
             }
@@ -68,7 +63,7 @@ fun ButtonVisibilityScreen(
                 item(key = "system_visibility") {
                     group(title = stringResource(R.string.button_visibility_system_group)) {
                         switchRow(
-                            icon = Icons.Default.Android,
+                            icon = LunoIcons.Android,
                             title = stringResource(R.string.apps_show_uiless),
                             subtitle = stringResource(R.string.apps_show_uiless_hint),
                             checked = actionSettings.showUILessSystemComponents,
@@ -77,7 +72,7 @@ fun ButtonVisibilityScreen(
                             },
                         )
                         switchRow(
-                            icon = Icons.Default.Android,
+                            icon = LunoIcons.Android,
                             title = stringResource(R.string.apps_show_noentry),
                             subtitle = stringResource(R.string.apps_show_noentry_hint),
                             checked = actionSettings.showNoEntrySystemApps,
@@ -86,7 +81,7 @@ fun ButtonVisibilityScreen(
                             },
                         )
                         switchRow(
-                            icon = Icons.Default.VisibilityOff,
+                            icon = LunoIcons.VisibilityOff,
                             title = stringResource(R.string.hide_luno_from_recents),
                             subtitle = stringResource(R.string.hide_luno_from_recents_hint),
                             checked = advanced.hideLunoFromRecents,
@@ -100,7 +95,7 @@ fun ButtonVisibilityScreen(
                 item(key = "blocklist") {
                     group(title = stringResource(R.string.button_visibility_blocklist_group)) {
                         row(
-                            icon = Icons.Default.Block,
+                            icon = LunoIcons.Block,
                             title = stringResource(R.string.button_visibility_recent_apps_blocklist),
                             subtitle = if (actionSettings.recentAppsBlocklist.isEmpty()) {
                                 stringResource(R.string.button_visibility_recent_apps_blocklist_hint)
@@ -118,7 +113,7 @@ fun ButtonVisibilityScreen(
                     if (profiles.isEmpty()) {
                         EmptyState(
                             message = stringResource(R.string.button_visibility_empty_desc),
-                            icon = Icons.TwoTone.Visibility,
+                            icon = LunoIcons.Visibility,
                         )
                     } else {
                         group(title = stringResource(R.string.button_visibility_scene_group)) {

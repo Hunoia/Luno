@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,6 +72,7 @@ import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 详情页首次渲染多少条记录；「加载更多」每次追加这么多。 */
 private const val TrendRecordPageSize = 200
@@ -178,12 +176,12 @@ fun TrendDetailScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = { onEditMetric(metric.id) },
-                    icon = Icons.Default.Edit,
+                    icon = LunoIcons.Edit,
                     contentDescription = stringResource(R.string.trend_edit_title),
                 )
                 LunoActionBarItem(
                     onClick = { showRecord = true },
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.trend_record_add),
                     contentColor = baseColor,
                 )

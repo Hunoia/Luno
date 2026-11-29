@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +54,7 @@ import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 代办部件：待办列表（仅未完成，可滚动）。
@@ -168,7 +166,7 @@ internal fun TodoListCell(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = LunoIcons.Add.vector,
                             contentDescription = null,
                             tint = onCard.copy(alpha = 0.8f),
                             modifier = Modifier.size(18.dp),
@@ -279,7 +277,7 @@ private fun TodoRow(
             val past = reminder.isPast(System.currentTimeMillis())
             Spacer(Modifier.width(4.dp))
             Icon(
-                imageVector = Icons.Default.Alarm,
+                imageVector = LunoIcons.Alarm.vector,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
                 tint = if (past) {

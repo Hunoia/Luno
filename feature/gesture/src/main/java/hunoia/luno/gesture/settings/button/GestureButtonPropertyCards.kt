@@ -1,9 +1,5 @@
 package hunoia.luno.gesture.settings.button
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +10,7 @@ import hunoia.luno.config.defaults.SettingsUiDefaults.MinGestureButtonLength
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun GestureButtonPhysicalParamsCard(
@@ -27,17 +24,17 @@ fun GestureButtonPhysicalParamsCard(
     group(title = stringResource(id = R.string.physical_params)) {
         row(
             title = stringResource(id = R.string.gesture_angles),
-            icon = Icons.Default.Straighten,
+            icon = LunoIcons.Straighten,
             onClick = onAngleClick,
         )
         row(
             title = stringResource(id = R.string.gesture_button_vibration),
-            icon = Icons.Default.Vibration,
+            icon = LunoIcons.Vibration,
             onClick = onVibrationClick,
         )
         row(
             title = stringResource(id = R.string.gesture_button_trigger_distance),
-            icon = Icons.Default.Settings,
+            icon = LunoIcons.Settings,
             onClick = onTriggerDistanceClick,
         )
         // 与 VM 写入共用同一份夹取，避免滑杆上限与落盘上限分叉。

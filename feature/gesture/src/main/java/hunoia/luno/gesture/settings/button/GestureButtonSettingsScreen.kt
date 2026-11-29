@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +39,7 @@ import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toMarkColor
+import hunoia.luno.ui.icon.LunoIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,7 +83,7 @@ fun GestureButtonSettingsScreen(
             actions = {
                 if (uiState.gestureButton != null && !uiState.gestureButton.isDefault) {
                     LunoIconButton(
-                        icon = Icons.Default.Delete,
+                        icon = LunoIcons.Delete,
                         contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                         onClick = { vm.showDeleteWarningDialog(true) },
                     )
@@ -138,7 +136,7 @@ fun GestureButtonSettingsScreen(
                                     LunoSettingsRow(
                                         title = stringResource(R.string.gesture_button_alert_row),
                                         subtitle = stringResource(R.string.gesture_button_alert_row_hint),
-                                        icon = Icons.Default.PlayArrow,
+                                        icon = LunoIcons.PlayArrow,
                                         shape = LargeShape,
                                         onClick = { onNavToButtonAlert(gestureButton.id) },
                                     )

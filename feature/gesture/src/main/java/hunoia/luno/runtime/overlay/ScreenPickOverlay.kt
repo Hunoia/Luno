@@ -26,14 +26,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -118,6 +110,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import android.graphics.Rect as AndroidRect
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 框选区域小于该边长（px）视为误操作，按轻点收口。 */
 private const val SCREEN_PICK_MIN_REGION_PX = 12f
@@ -2300,13 +2294,13 @@ private fun SelectionActionBar(
     val pad = 6.dp
     val margin = 8.dp
     val actions = buildList {
-        add(Triple(Icons.Default.TextFields, R.string.screen_pick_extract_text, PickSelectionAction.Ocr))
-        if (showQr) add(Triple(Icons.Default.QrCode, R.string.screen_pick_qr, PickSelectionAction.Qr))
-        add(Triple(Icons.Default.Brush, R.string.screen_pick_annotate_image, PickSelectionAction.Annotate))
-        add(Triple(Icons.Default.ContentCopy, R.string.screen_pick_copy_image, PickSelectionAction.Copy))
-        add(Triple(Icons.Default.Search, R.string.screen_pick_portal_search, PickSelectionAction.Search))
-        add(Triple(Icons.Default.Share, R.string.screen_pick_share_image, PickSelectionAction.Share))
-        add(Triple(Icons.Default.SaveAlt, R.string.screen_pick_save_image, PickSelectionAction.Save))
+        add(Triple(LunoIcons.TextFields, R.string.screen_pick_extract_text, PickSelectionAction.Ocr))
+        if (showQr) add(Triple(LunoIcons.QrCode, R.string.screen_pick_qr, PickSelectionAction.Qr))
+        add(Triple(LunoIcons.Brush, R.string.screen_pick_annotate_image, PickSelectionAction.Annotate))
+        add(Triple(LunoIcons.ContentCopy, R.string.screen_pick_copy_image, PickSelectionAction.Copy))
+        add(Triple(LunoIcons.Search, R.string.screen_pick_portal_search, PickSelectionAction.Search))
+        add(Triple(LunoIcons.Share, R.string.screen_pick_share_image, PickSelectionAction.Share))
+        add(Triple(LunoIcons.SaveAlt, R.string.screen_pick_save_image, PickSelectionAction.Save))
     }
     val barW = with(density) {
         (button * actions.size + gap * (actions.size - 1) + pad * 2).toPx()
@@ -2348,7 +2342,7 @@ private fun SelectionActionBar(
 
 @Composable
 private fun PickActionIcon(
-    icon: ImageVector,
+    icon: LunoIcon,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
@@ -2361,7 +2355,7 @@ private fun PickActionIcon(
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = icon,
+                imageVector = icon.vector,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(20.dp),
             )

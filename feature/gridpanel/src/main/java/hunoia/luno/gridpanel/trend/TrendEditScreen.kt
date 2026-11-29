@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +59,7 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 默认自定义色：与 [TrendMetric] 默认一致，避免新建时颜色为空。 */
 private const val DefaultMetricColor = 0xFF4CAF50.toInt()
@@ -216,7 +215,7 @@ private fun TrendEditForm(
                 TopBarActionGroup {
                     PressIconButton(onClick = { showDeleteConfirm = true }) {
                         Icon(
-                            imageVector = Icons.Default.Delete,
+                            imageVector = LunoIcons.Delete.vector,
                             contentDescription = stringResource(R.string.trend_delete),
                         )
                     }
@@ -370,7 +369,7 @@ private fun TrendEditForm(
                         trailing = {
                             PressIconButton(onClick = { removeField(field) }) {
                                 Icon(
-                                    imageVector = Icons.Default.Delete,
+                                    imageVector = LunoIcons.Delete.vector,
                                     contentDescription = stringResource(R.string.trend_field_delete),
                                 )
                             }

@@ -1,11 +1,9 @@
 package hunoia.luno.action.definitions
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.LockOpen
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用冻结动作：一键冻结 / 解冻名单。
@@ -21,14 +19,14 @@ internal object AppControlActionGroup : ActionGroup {
             "冻结",
             ActionCategory.APP,
             Capability.Shizuku,
-            icon = Icons.Default.AcUnit,
+            icon = LunoIcons.AcUnit,
         ),
         ActionDefinition(
             "app.unfreezeOneKey",
             "解冻",
             ActionCategory.APP,
             Capability.Shizuku,
-            icon = Icons.Default.LockOpen,
+            icon = LunoIcons.LockOpen,
         ),
     )
 

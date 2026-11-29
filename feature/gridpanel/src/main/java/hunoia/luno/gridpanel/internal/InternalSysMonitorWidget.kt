@@ -20,10 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.SortByAlpha
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +41,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -81,6 +76,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 资源监控部件：内存 / CPU 汇总（含曲线与每核占用）+ 各应用进程级占用列表。
@@ -707,7 +704,7 @@ private fun AppListHeader(
         )
         Spacer(Modifier.weight(1f))
         IconToggle(
-            icon = Icons.Default.SortByAlpha,
+            icon = LunoIcons.SortByAlpha,
             description = stringResource(R.string.grid_panel_sys_sort_name),
             active = sort == SysSort.NAME,
             onCard = onCard,
@@ -716,7 +713,7 @@ private fun AppListHeader(
             onClick = onToggleNameSort,
         )
         IconToggle(
-            icon = Icons.Default.Android,
+            icon = LunoIcons.Android,
             description = stringResource(R.string.grid_panel_sys_show_system),
             active = includeSystem,
             onCard = onCard,
@@ -729,7 +726,7 @@ private fun AppListHeader(
 
 @Composable
 private fun IconToggle(
-    icon: ImageVector,
+    icon: LunoIcon,
     description: String,
     active: Boolean,
     onCard: Color,
@@ -746,7 +743,7 @@ private fun IconToggle(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = null,
             tint = if (active) accent else onCard.copy(alpha = 0.4f),
             modifier = Modifier.size(16.dp),
@@ -771,7 +768,7 @@ private fun GrantHintRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Default.Speed,
+            imageVector = LunoIcons.Speed.vector,
             contentDescription = null,
             tint = accent.copy(alpha = 0.8f),
             modifier = Modifier.size(16.dp),
@@ -831,7 +828,7 @@ private fun AppRow(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Android,
+                imageVector = LunoIcons.Android.vector,
                 contentDescription = null,
                 tint = onCard.copy(alpha = 0.6f),
                 modifier = Modifier.size(SysIconSize),

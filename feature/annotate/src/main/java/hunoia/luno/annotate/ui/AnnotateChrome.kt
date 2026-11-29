@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +28,8 @@ import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 两个宿主共用的工具条上方 chrome（审计 P1c 收敛）：
@@ -85,17 +83,17 @@ fun AnnotatePanelContent(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             ExportAction(
-                icon = Icons.Default.SaveAlt,
+                icon = LunoIcons.SaveAlt,
                 label = stringResource(R.string.annotate_save),
                 onClick = { onExport(ExportKind.Save) },
             )
             ExportAction(
-                icon = Icons.Default.ContentCopy,
+                icon = LunoIcons.ContentCopy,
                 label = stringResource(R.string.annotate_copy),
                 onClick = { onExport(ExportKind.Copy) },
             )
             ExportAction(
-                icon = Icons.Default.Share,
+                icon = LunoIcons.Share,
                 label = stringResource(R.string.annotate_share),
                 onClick = { onExport(ExportKind.Share) },
             )
@@ -167,11 +165,11 @@ fun ConfirmPanel(
 /** 导出动作图标按钮：内容描述即标签，触达区/图标尺寸用紧凑常量。 */
 @Composable
 fun ExportAction(
-    icon: ImageVector,
+    icon: LunoIcon,
     label: String,
     onClick: () -> Unit,
 ) {
     PressIconButton(onClick = onClick, modifier = Modifier.size(SubMinInteractiveSize)) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
+        Icon(icon.vector, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
     }
 }

@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -33,6 +31,7 @@ import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.geometry.ResizeCorner
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 编辑态的删除角标（右上）。是项的子层且排在最后：子层先拿到指针事件，
@@ -41,7 +40,7 @@ import hunoia.luno.ui.theme.containerShape
 @Composable
 fun ItemDeleteBadge(onDelete: () -> Unit, modifier: Modifier = Modifier) {
     Icon(
-        imageVector = Icons.Default.Close,
+        imageVector = LunoIcons.Close.vector,
         contentDescription = stringResource(R.string.grid_panel_item_menu_delete),
         tint = MaterialTheme.colorScheme.error,
         modifier = modifier

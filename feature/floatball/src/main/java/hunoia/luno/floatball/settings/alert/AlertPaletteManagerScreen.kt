@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +42,7 @@ import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.launch
 import java.util.UUID
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 调色板库筛选档。 */
 private enum class PaletteFilter {
@@ -182,12 +179,12 @@ fun AlertPaletteManagerScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = ::createNew,
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.float_ball_capsule_alert_palette_new),
                 )
                 LunoActionBarItem(
                     onClick = onPhotoPalette,
-                    icon = Icons.Default.Image,
+                    icon = LunoIcons.Image,
                     contentDescription = stringResource(R.string.float_ball_capsule_alert_palette_from_photo),
                 )
             }
@@ -283,7 +280,7 @@ fun AlertPaletteManagerScreen(
                                         )
                                         PressIconButton(onClick = { exportTarget = palette }) {
                                             Icon(
-                                                imageVector = Icons.Default.Share,
+                                                imageVector = LunoIcons.Share.vector,
                                                 contentDescription = stringResource(
                                                     R.string.float_ball_capsule_alert_palette_export_title,
                                                 ),

@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,6 +42,7 @@ import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.ProgressBarHeight
+import hunoia.luno.ui.icon.LunoIcons
 
 /*
  * 待办页的共享小件：勾选圆点、顶部进度摘要、撤销条。
@@ -95,7 +94,7 @@ fun TodoCheckToggle(
                 .border(1.5.dp, ringColor, CircleShape),
         )
         Icon(
-            imageVector = Icons.Default.Check,
+            imageVector = LunoIcons.Check.vector,
             contentDescription = null,
             tint = scheme.primary,
             modifier = Modifier

@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import hunoia.luno.action.definitions.ActionDefinitions
@@ -38,6 +34,8 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.TileInnerPadding
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 @Composable
 fun ActionLibraryScreen(
     listState: LazyListState = rememberLazyListState(),
@@ -92,7 +90,7 @@ fun ActionLibraryScreen(
                     iconPickerEntry = null
                 },
                 currentKey = entry.iconKey,
-                defaultIcon = def?.icon ?: Icons.Default.Build,
+                defaultIcon = def?.icon ?: LunoIcons.Build,
             )
         }
     }
@@ -108,7 +106,7 @@ private fun ActionLibraryItem(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val def = ActionDefinitions.byTypeId(entry.typeId)
-    val icon = entry.resolvedIcon() ?: Icons.Default.Build
+    val icon = entry.resolvedIcon() ?: LunoIcons.Build
     // 副标题 = 已配置的参数值（空值跳过，布尔 false 不喘）；无参数回退类型名。
     val paramSummary = remember(entry, context) { actionLibraryParamSummary(entry, context) }
     LunoSettingsRow(
@@ -126,11 +124,13 @@ private fun ActionLibraryItem(
                     modifier = clickMod,
                 )
 
-                else -> Icon(
+                is LunoIcon -> Icon(
                     modifier = clickMod,
-                    imageVector = icon as ImageVector,
+                    imageVector = icon.vector,
                     contentDescription = null,
                 )
+
+                else -> {}
             }
         },
         shape = shape,
@@ -143,7 +143,7 @@ private fun ActionLibraryItem(
                 )
                 Icon(
                     modifier = Modifier.size(RowIconSize).padding(start = TileInnerPadding),
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = LunoIcons.ArrowForward.vector,
                     contentDescription = null,
                 )
             }

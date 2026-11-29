@@ -18,11 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Brightness6
-import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +45,8 @@ import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * QS 风格滑条：粗胶囊轨道 + 起始图标，无 thumb/百分比；填充 = primary，轨道垫 onCard 半透明底衬。
@@ -62,7 +58,7 @@ private fun QsSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
-    icon: ImageVector,
+    icon: LunoIcon,
     iconDimmed: Boolean,
     vertical: Boolean,
     enabled: Boolean = true,
@@ -165,7 +161,7 @@ private fun QsSlider(
         val iconSize = (minOf(maxWidth, maxHeight) - 10.dp).coerceAtLeast(18.dp)
         val iconDraw = iconSize * 0.6f
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = iconContentDescription,
             tint = onCard.copy(alpha = if (iconDimmed) 0.5f else 1f),
             modifier = Modifier
@@ -267,7 +263,7 @@ fun VolumeSliderCell(
                 draggingValue?.let { applyVolume((it * max).toInt()) }
                 draggingValue = null
             },
-            icon = if (muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+            icon = if (muted) LunoIcons.VolumeOff else LunoIcons.VolumeUp,
             iconDimmed = muted,
             vertical = vertical,
             enabled = enabled,
@@ -318,7 +314,7 @@ fun BrightnessSliderCell(
     val canWrite = remember(rememberResumeTick()) { Settings.System.canWrite(context) }
     if (!canWrite) {
         GrantHintCell(
-            icon = Icons.Default.Brightness6,
+            icon = LunoIcons.Brightness6,
             text = stringResource(R.string.grid_panel_brightness_need_permission),
             vertical = vertical,
             enabled = enabled,
@@ -375,7 +371,7 @@ fun BrightnessSliderCell(
                 value = v
             },
             onValueChangeFinished = {},
-            icon = if (autoBrightness) Icons.Default.BrightnessAuto else Icons.Default.Brightness6,
+            icon = if (autoBrightness) LunoIcons.BrightnessAuto else LunoIcons.Brightness6,
             iconDimmed = autoBrightness,
             vertical = vertical,
             enabled = enabled,

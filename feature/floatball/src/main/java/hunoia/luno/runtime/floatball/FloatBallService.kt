@@ -15,9 +15,6 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
 import android.widget.Toast
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Notifications
 import androidx.core.content.getSystemService
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.PersistentNotificationShell
@@ -128,6 +125,7 @@ import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import kotlin.random.Random
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 悬浮球宿主，跑在独立 `:service` 进程（前台通知常驻）：三颗球（主球 / 通知球 /
@@ -438,7 +436,7 @@ class FloatBallService :
 
     override val contextPackageName: String get() = applicationContext.packageName
 
-    override val bellIcon: Any get() = Icons.Default.Notifications
+    override val bellIcon: Any get() = LunoIcons.Notifications
 
     override fun loadIcon(pkg: String, sizePx: Int, onLoaded: (Any?) -> Unit): Job? {
         val job = scope.launch(Dispatchers.IO) {
@@ -471,7 +469,7 @@ class FloatBallService :
         val window = BallCapsuleWindow(
             context = this,
             source = source,
-            fixedIcon = if (isNotification) Icons.Default.Notifications else Icons.Default.Lightbulb,
+            fixedIcon = if (isNotification) LunoIcons.Notifications else LunoIcons.Lightbulb,
             idleDescription = getString(
                 if (isNotification) {
                     R.string.notification_ball_content_desc

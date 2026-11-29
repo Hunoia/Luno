@@ -1,7 +1,5 @@
 package hunoia.luno.ui.component
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +11,7 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用列表顶栏的「系统应用显示」开关：一个 Android 图标，按下即开 Luno 下拉菜单，两项各为
@@ -34,7 +33,7 @@ fun SystemAppsMenuButton(
     val anyActive = showUILess || showNoEntry
     LunoMenuButton(state = menuState, modifier = modifier) {
         Icon(
-            imageVector = Icons.Default.Android,
+            imageVector = LunoIcons.Android.vector,
             contentDescription = stringResource(R.string.system_apps_menu_cd),
             tint = if (anyActive) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         )

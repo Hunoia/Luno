@@ -151,6 +151,9 @@
     <string name="appearance_shadow_strong">强</string>
     <string name="appearance_page_gutter">页面边距</string>
     <string name="appearance_list_spacing">列表间距</string>
+    <string name="appearance_group_icon">图标风格</string>
+    <string name="appearance_icon_pack">图标包</string>
+    <string name="appearance_icon_pack_hint">全站单色图标随包切换</string>
     <string name="appearance_reset">恢复默认外观</string>
     <string name="appearance_group_layers">容器色阶</string>
     <string name="appearance_layer_page">页面</string>

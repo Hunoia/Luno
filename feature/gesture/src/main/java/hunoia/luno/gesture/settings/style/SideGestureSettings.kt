@@ -1,7 +1,5 @@
 package hunoia.luno.gesture.settings.style
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Shape
@@ -12,6 +10,7 @@ import hunoia.luno.ui.component.RowIconBadge
 import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 方向动作行：标题/图标都由扇区中心角派生（罗盘名 + 角度、箭头按角度旋转），
@@ -33,7 +32,7 @@ fun SideGestureSettings(
         shape = shape,
         leading = {
             RowIconBadge(
-                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                icon = LunoIcons.ArrowForward,
                 rotation = DirectionLabels.iconRotation(centerDegrees, count),
             )
         },

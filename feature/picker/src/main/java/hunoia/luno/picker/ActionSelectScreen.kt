@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +71,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 已分配 id、等着某个 Activity 回话的小部件。 */
 private class PendingWidget(
@@ -169,7 +167,7 @@ fun ActionSelectContent(
                     if (uiState.selectedRecord.multiSelect) {
                         IconButton(onClick = vm::clearSelection) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = LunoIcons.Close.vector,
                                 contentDescription = stringResource(R.string.action_select_clear_cd),
                             )
                         }
@@ -187,7 +185,7 @@ fun ActionSelectContent(
                     } else {
                         IconButton(onClick = vm::toggleMultiSelect) {
                             Icon(
-                                imageVector = Icons.Default.Checklist,
+                                imageVector = LunoIcons.Checklist.vector,
                                 contentDescription = stringResource(R.string.action_select_multi_cd),
                             )
                         }

@@ -2,7 +2,7 @@ package hunoia.luno.quickaccess.query
 
 import android.content.Intent
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.core.domain.StoredAction
 
 /**
@@ -42,7 +42,9 @@ const val SOURCE_ENGINE = "engine"
 
 sealed interface SearchIcon {
     data object None : SearchIcon
-    data class Vector(val image: ImageVector) : SearchIcon
+
+    /** 包内语义图标：渲染点经 [LunoIcon.vector] 取当前图标包的矢量（保持非组合可构造）。 */
+    data class Vector(val icon: LunoIcon) : SearchIcon
     data class Bitmap(val image: ImageBitmap) : SearchIcon
 
     /** 应用图标：行内按当前 density 从缓存取，未命中再走 Coil。 */

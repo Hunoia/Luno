@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +39,7 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 引擎编辑字段：分段卡片行式排版（与设置页同一套），滚动由页面容器提供。
@@ -433,7 +432,7 @@ private fun OpenModeCard(state: EngineEditState) {
                             modifier = Modifier
                                 .size(RowIconSize)
                                 .graphicsLayer { rotationZ = rotation },
-                            imageVector = Icons.Default.ExpandMore,
+                            imageVector = LunoIcons.ExpandMore.vector,
                             contentDescription = null,
                         )
                     },

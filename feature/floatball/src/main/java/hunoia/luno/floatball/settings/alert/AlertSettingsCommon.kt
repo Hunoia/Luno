@@ -13,9 +13,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,6 +70,7 @@ import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 到达提示 v4 设置页（单选）与预设库 / 编辑器共用的展示件、落盘与编辑状态。
@@ -462,7 +460,7 @@ fun AlertPaletteRow(
                     PaletteSwatchStrip(allPalettes[index])
                 }
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = LunoIcons.ArrowForward.vector,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -562,7 +560,7 @@ fun AlertPaletteRow(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Info,
+                                        imageVector = LunoIcons.Info.vector,
                                         contentDescription = stringResource(
                                             R.string.float_ball_capsule_alert_palette_view,
                                         ),

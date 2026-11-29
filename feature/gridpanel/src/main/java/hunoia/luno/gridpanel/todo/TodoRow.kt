@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Alarm
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,6 +55,8 @@ import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.pageSurfaceColor
 import java.time.ZoneId
 import kotlin.math.abs
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /*
  * 待办页的行与小节头（页面自有组件，见 ui-guidelines §4.1 例外记录）。
@@ -208,7 +206,7 @@ private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
         contentAlignment = if (completing) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
         Icon(
-            imageVector = if (completing) Icons.Default.Check else Icons.Default.Delete,
+            imageVector = if (completing) LunoIcons.Check.vector else LunoIcons.Delete.vector,
             contentDescription = stringResource(
                 if (completing) R.string.todo_swipe_complete else R.string.todo_swipe_delete,
             ),
@@ -367,7 +365,7 @@ private fun ReminderLine(
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            imageVector = Icons.Default.Alarm,
+            imageVector = LunoIcons.Alarm.vector,
             contentDescription = null,
             tint = color,
             modifier = Modifier.size(14.dp),

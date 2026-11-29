@@ -19,12 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -81,6 +75,7 @@ import hunoia.luno.ui.theme.PaletteStripHeight
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 5×2 网格的列数（两行最多 10 色）。 */
 private const val PaletteColumns = 5
@@ -315,7 +310,7 @@ internal fun PaletteFavoriteButton(
 ) {
     PressIconButton(onClick = onClick) {
         Icon(
-            imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+            imageVector = if (favorite) LunoIcons.Star.vector else LunoIcons.StarBorder.vector,
             contentDescription = stringResource(
                 if (favorite) {
                     R.string.float_ball_capsule_alert_palette_unfavorite
@@ -360,7 +355,7 @@ internal fun PaletteSwatch(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    imageVector = LunoIcons.Lock.vector,
                     contentDescription = stringResource(R.string.float_ball_capsule_alert_palette_unlock),
                     tint = Color.White,
                     modifier = Modifier.size(CompactControlIconSize),
@@ -548,9 +543,9 @@ internal fun PaletteSwatchGrid(
                                 leadingIcon = {
                                     Icon(
                                         imageVector = if (item.uid in locked) {
-                                            Icons.Default.LockOpen
+                                            LunoIcons.LockOpen.vector
                                         } else {
-                                            Icons.Default.Lock
+                                            LunoIcons.Lock.vector
                                         },
                                         contentDescription = null,
                                     )
@@ -559,7 +554,7 @@ internal fun PaletteSwatchGrid(
                             )
                             LunoDropdownMenuItem(
                                 text = stringResource(R.string.float_ball_capsule_alert_palette_copy_color),
-                                leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                                leadingIcon = { Icon(LunoIcons.ContentCopy.vector, contentDescription = null) },
                                 onClick = { onCopyHex(item.uid) },
                             )
                         }

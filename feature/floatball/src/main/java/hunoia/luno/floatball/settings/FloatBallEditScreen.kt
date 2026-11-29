@@ -5,13 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.CenterFocusStrong
-import androidx.compose.material.icons.filled.OpenWith
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -47,6 +40,7 @@ import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toMarkColor
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 悬浮球设置页：只负责主球自身外观与触发动作（单击 / 长按 / 拖入判定区）。
@@ -179,7 +173,7 @@ fun FloatBallEditScreen(
                         group {
                             row(
                                 title = stringResource(R.string.float_ball_permission_required),
-                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                icon = LunoIcons.OpenInNew,
                                 onClick = {
                                     context.gotoOverlaySettings()
                                     overlayGranted = context.canDrawOverlays()
@@ -210,14 +204,14 @@ fun FloatBallEditScreen(
                             title = stringResource(R.string.float_ball_tap_action),
                             subtitle = floatBall.tapAction?.actionTextCompose()
                                 ?: stringResource(R.string.float_ball_tap_unset),
-                            icon = Icons.Default.TouchApp,
+                            icon = LunoIcons.TouchApp,
                             onClick = onEditTapAction,
                         )
                         row(
                             title = stringResource(R.string.float_ball_long_press_action),
                             subtitle = floatBall.longPressAction?.actionTextCompose()
                                 ?: stringResource(R.string.float_ball_tap_unset),
-                            icon = Icons.Default.Timer,
+                            icon = LunoIcons.Timer,
                             onClick = onEditLongPressAction,
                         )
                         sliderRow(
@@ -234,13 +228,13 @@ fun FloatBallEditScreen(
                             title = stringResource(R.string.float_ball_drop_action),
                             subtitle = floatBall.dropAction?.actionTextCompose()
                                 ?: stringResource(R.string.float_ball_tap_unset),
-                            icon = Icons.Default.CenterFocusStrong,
+                            icon = LunoIcons.CenterFocusStrong,
                             onClick = onEditDropAction,
                         )
                         row(
                             title = stringResource(R.string.float_ball_drop_zone_adjust),
                             subtitle = stringResource(R.string.float_ball_drop_zone_adjust_subtitle),
-                            icon = Icons.Default.OpenWith,
+                            icon = LunoIcons.OpenWith,
                             onClick = onAdjustDropZone,
                         )
                         if (floatBall.dropAction != null) {
@@ -270,7 +264,7 @@ fun FloatBallEditScreen(
                         )
                         row(
                             title = stringResource(R.string.float_ball_color),
-                            icon = Icons.Default.Palette,
+                            icon = LunoIcons.Palette,
                             leading = {
                                 Box(
                                     modifier = Modifier

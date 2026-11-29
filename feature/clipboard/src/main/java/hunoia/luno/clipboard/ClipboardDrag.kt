@@ -1,22 +1,16 @@
 package hunoia.luno.clipboard
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.ui.component.overlay.EdgeBarDragState
 import hunoia.luno.ui.component.overlay.EdgeBarResolution
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 剪贴板页长按工具条的内容动作（不含规则建议；规则建议是动态槽）。 */
 enum class ClipboardToolAction {
@@ -29,15 +23,15 @@ enum class ClipboardToolAction {
     DELETE,
     ;
 
-    val icon: ImageVector
+    val icon: LunoIcon
         get() = when (this) {
-            RECOGNIZE -> Icons.Default.TextFields
-            COPY -> Icons.Default.ContentCopy
-            SEARCH -> Icons.Default.Search
-            SHARE -> Icons.Default.Share
-            FLOAT -> Icons.Default.PushPin
-            PIN -> Icons.Default.PushPin
-            DELETE -> Icons.Default.Delete
+            RECOGNIZE -> LunoIcons.TextFields
+            COPY -> LunoIcons.ContentCopy
+            SEARCH -> LunoIcons.Search
+            SHARE -> LunoIcons.Share
+            FLOAT -> LunoIcons.PushPin
+            PIN -> LunoIcons.PushPin
+            DELETE -> LunoIcons.Delete
         }
 }
 

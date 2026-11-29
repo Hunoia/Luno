@@ -7,14 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.Swipe
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +49,7 @@ import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.toMarkColor
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun SubGestureSettingsScreen(
@@ -136,12 +129,12 @@ fun SubGestureSettingsScreen(
             },
             actions = {
                 LunoIconButton(
-                    icon = Icons.Default.ContentCopy,
+                    icon = LunoIcons.ContentCopy,
                     contentDescription = stringResource(R.string.mirror_sub_gesture),
                     onClick = { vm.showMirrorCopyDialog(true) },
                 )
                 LunoIconButton(
-                    icon = Icons.Default.Delete,
+                    icon = LunoIcons.Delete,
                     contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                     onClick = { vm.showDeleteWarningDialog(true) },
                 )
@@ -160,7 +153,7 @@ fun SubGestureSettingsScreen(
                             item { _ ->
                                 ExpandableGestureActionCard(
                                     title = stringResource(id = R.string.slide_action),
-                                    icon = Icons.Default.Swipe,
+                                    icon = LunoIcons.Swipe,
                                     expanded = uiState.expandedActionGroup == GestureActionGroup.Slide,
                                     onExpandedChange = { setExpandedGroup(GestureActionGroup.Slide, it) },
                                     index = 0,
@@ -194,7 +187,7 @@ fun SubGestureSettingsScreen(
                             item { _ ->
                                 ExpandableGestureActionCard(
                                     title = stringResource(id = R.string.slide_hold_action),
-                                    icon = Icons.Default.Swipe,
+                                    icon = LunoIcons.Swipe,
                                     expanded = uiState.expandedActionGroup == GestureActionGroup.SlideHold,
                                     onExpandedChange = { setExpandedGroup(GestureActionGroup.SlideHold, it) },
                                     index = 1,
@@ -228,7 +221,7 @@ fun SubGestureSettingsScreen(
                             item { _ ->
                                 ExpandableGestureActionCard(
                                     title = stringResource(id = R.string.long_slide_action),
-                                    icon = Icons.Default.Gesture,
+                                    icon = LunoIcons.Gesture,
                                     expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlide,
                                     onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlide, it) },
                                     index = 2,
@@ -262,7 +255,7 @@ fun SubGestureSettingsScreen(
                             item { _ ->
                                 ExpandableGestureActionCard(
                                     title = stringResource(id = R.string.long_slide_hold_action),
-                                    icon = Icons.Default.Gesture,
+                                    icon = LunoIcons.Gesture,
                                     expanded = uiState.expandedActionGroup == GestureActionGroup.LongSlideHold,
                                     onExpandedChange = { setExpandedGroup(GestureActionGroup.LongSlideHold, it) },
                                     index = 3,
@@ -301,17 +294,17 @@ fun SubGestureSettingsScreen(
                         ) {
                             row(
                                 title = stringResource(id = R.string.sub_gesture_angles),
-                                icon = Icons.Default.Straighten,
+                                icon = LunoIcons.Straighten,
                                 onClick = { showGestureAngles = true },
                             )
                             row(
                                 title = stringResource(id = R.string.gesture_button_vibration),
-                                icon = Icons.Default.Vibration,
+                                icon = LunoIcons.Vibration,
                                 onClick = { showSubVibrationSettings = true },
                             )
                             row(
                                 title = stringResource(id = R.string.gesture_button_trigger_distance),
-                                icon = Icons.Default.Tune,
+                                icon = LunoIcons.Tune,
                                 onClick = { showSubTriggerDistanceSettings = true },
                             )
                             switchRow(

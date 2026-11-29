@@ -1,17 +1,8 @@
 package hunoia.luno.action.model
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AirplanemodeActive
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.SignalCellularAlt
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.WifiTethering
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.core.domain.QuickToggleKind
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 快捷开关的展示名与图标：动作定义（行设置/搜索变体）、执行失败文案共用一份。
@@ -32,15 +23,15 @@ val QuickToggleKind.label: String
         QuickToggleKind.DARK_MODE -> "深色模式"
     }
 
-val QuickToggleKind.icon: ImageVector
+val QuickToggleKind.icon: LunoIcon
     get() = when (this) {
-        QuickToggleKind.DND -> Icons.Default.DoNotDisturbOn
-        QuickToggleKind.WIFI -> Icons.Default.Wifi
-        QuickToggleKind.BLUETOOTH -> Icons.Default.Bluetooth
-        QuickToggleKind.MOBILE_DATA -> Icons.Default.SignalCellularAlt
-        QuickToggleKind.AIRPLANE -> Icons.Default.AirplanemodeActive
-        QuickToggleKind.LOCATION -> Icons.Default.LocationOn
-        QuickToggleKind.HOTSPOT -> Icons.Default.WifiTethering
-        QuickToggleKind.AUTO_ROTATE -> Icons.Default.ScreenRotation
-        QuickToggleKind.DARK_MODE -> Icons.Default.DarkMode
+        QuickToggleKind.DND -> LunoIcons.DoNotDisturbOn
+        QuickToggleKind.WIFI -> LunoIcons.Wifi
+        QuickToggleKind.BLUETOOTH -> LunoIcons.Bluetooth
+        QuickToggleKind.MOBILE_DATA -> LunoIcons.SignalCellularAlt
+        QuickToggleKind.AIRPLANE -> LunoIcons.AirplanemodeActive
+        QuickToggleKind.LOCATION -> LunoIcons.LocationOn
+        QuickToggleKind.HOTSPOT -> LunoIcons.WifiTethering
+        QuickToggleKind.AUTO_ROTATE -> LunoIcons.ScreenRotation
+        QuickToggleKind.DARK_MODE -> LunoIcons.DarkMode
     }

@@ -16,12 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,6 +68,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun SubGestureAngleContent(
@@ -91,7 +86,7 @@ fun SubGestureAngleContent(
                 onClick = { onConfirm(SubGestureAngle(boundaries = state.boundaries)) },
             ) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = LunoIcons.Check.vector,
                     contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
                 )
             }
@@ -117,7 +112,7 @@ fun GestureButtonAngleContent(
                 onClick = { onConfirm(GestureButtonAngle(boundaries = state.boundaries)) },
             ) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = LunoIcons.Check.vector,
                     contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
                 )
             }
@@ -179,7 +174,7 @@ private fun DirectionAngleContent(
         ) {
             PressIconButton(onClick = state::reset) {
                 Icon(
-                    Icons.Default.Restore,
+                    LunoIcons.Restore.vector,
                     contentDescription = stringResource(id = hunoia.luno.design.R.string.reset),
                 )
             }
@@ -235,7 +230,7 @@ private fun DirectionCountStepper(
             enabled = count > DirectionLayoutDefaults.MinCount,
         ) {
             Icon(
-                Icons.Default.Remove,
+                LunoIcons.Remove.vector,
                 contentDescription = stringResource(R.string.direction_count_remove),
             )
         }
@@ -248,7 +243,7 @@ private fun DirectionCountStepper(
             enabled = count < DirectionLayoutDefaults.MaxCount,
         ) {
             Icon(
-                Icons.Default.Add,
+                LunoIcons.Add.vector,
                 contentDescription = stringResource(R.string.direction_count_add),
             )
         }
@@ -303,7 +298,7 @@ private fun SectorLabels(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        imageVector = LunoIcons.ArrowForward.vector,
                         contentDescription = null,
                         tint = if (disabled) {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)

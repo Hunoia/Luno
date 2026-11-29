@@ -10,20 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shortcut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -58,6 +44,7 @@ import hunoia.luno.ui.permission.PermissionState
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 空输入态：剪贴板历史最贴胶囊（首条=当前剪贴），其次搜索历史（最近 3）、常用应用，
@@ -158,7 +145,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_clipboard_locked),
                         shape = segmentedShape(total - 1, total),
-                        icon = Icons.Default.Lock,
+                        icon = LunoIcons.Lock,
                         onClick = {},
                     )
                 }
@@ -215,7 +202,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_grant_contacts),
                         shape = segmentedShape(total - 1 - pos, total),
-                        icon = Icons.Default.Person,
+                        icon = LunoIcons.Person,
                         onClick = {
                             if (contactsPerm.deniedForever) {
                                 onOpenAppSettings()
@@ -232,7 +219,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_grant_media),
                         shape = segmentedShape(total - 1 - pos, total),
-                        icon = Icons.Default.MusicNote,
+                        icon = LunoIcons.MusicNote,
                         onClick = {
                             if (grants.mediaDeniedForever) {
                                 onOpenAppSettings()
@@ -256,7 +243,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_grant_files),
                         shape = segmentedShape(total - 1 - pos, total),
-                        icon = Icons.Default.Description,
+                        icon = LunoIcons.Description,
                         onClick = {
                             runCatching {
                                 permCtx.startActivity(
@@ -277,7 +264,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_grant_calendar),
                         shape = segmentedShape(total - 1 - pos, total),
-                        icon = Icons.Default.DateRange,
+                        icon = LunoIcons.DateRange,
                         onClick = {
                             if (calendarPerm.deniedForever) {
                                 onOpenAppSettings()
@@ -295,7 +282,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_grant_sms),
                         shape = segmentedShape(total - 1 - pos, total),
-                        icon = Icons.AutoMirrored.Filled.Message,
+                        icon = LunoIcons.Message,
                         onClick = {
                             if (smsPerm.deniedForever) {
                                 onOpenAppSettings()
@@ -314,7 +301,7 @@ internal fun QuickSearchEmptyList(
                     HistoryRow(
                         text = stringResource(R.string.quick_search_grant_calls),
                         shape = segmentedShape(total - 1 - pos, total),
-                        icon = Icons.Default.Call,
+                        icon = LunoIcons.Call,
                         onClick = {
                             if (callsPerm.deniedForever) {
                                 onOpenAppSettings()
@@ -343,16 +330,16 @@ internal fun QuickSearchTriggerHints(
 ) {
     val hintSources = remember(settings) {
         val icons = mapOf(
-            SRC_APP to Icons.Default.Apps,
-            SRC_SHORTCUT to Icons.Default.Shortcut,
-            SRC_ACTION to Icons.Default.PlayArrow,
-            SRC_CONTACT to Icons.Default.Person,
-            SRC_MUSIC to Icons.Default.MusicNote,
-            SRC_FILE to Icons.Default.Description,
-            SRC_CALENDAR to Icons.Default.DateRange,
-            SRC_SMS to Icons.AutoMirrored.Filled.Message,
-            SRC_CALL to Icons.Default.Call,
-            SRC_CLIP to Icons.Default.ContentPaste,
+            SRC_APP to LunoIcons.Apps,
+            SRC_SHORTCUT to LunoIcons.Shortcut,
+            SRC_ACTION to LunoIcons.PlayArrow,
+            SRC_CONTACT to LunoIcons.Person,
+            SRC_MUSIC to LunoIcons.MusicNote,
+            SRC_FILE to LunoIcons.Description,
+            SRC_CALENDAR to LunoIcons.DateRange,
+            SRC_SMS to LunoIcons.Message,
+            SRC_CALL to LunoIcons.Call,
+            SRC_CLIP to LunoIcons.ContentPaste,
         )
         SearchSourceRegistry.all.mapNotNull { source ->
             val trigger = settings.effectiveTrigger(source.key)
@@ -362,7 +349,7 @@ internal fun QuickSearchTriggerHints(
                 Triple(
                     source.key,
                     trigger,
-                    icons[source.key] ?: Icons.Default.Search,
+                    icons[source.key] ?: LunoIcons.Search,
                 )
             }
         }

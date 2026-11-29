@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,6 +64,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import android.graphics.Color as AndroidColor
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 悬浮球窗口：按住即拖，松手吸附最近边缘且球完整在屏内；静置变暗并移出一半，触摸恢复。
@@ -1044,10 +1044,10 @@ class FloatBallWindow(
             ) {
                 val icon = fixedIconState
                     ?: settings.tapAction?.let { actionIcon(it) }
-                    ?: Icons.Default.TouchApp
+                    ?: LunoIcons.TouchApp
                 when (icon) {
-                    is ImageVector -> Image(
-                        imageVector = icon,
+                    is LunoIcon -> Image(
+                        imageVector = icon.vector,
                         contentDescription = null,
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                         modifier = Modifier.size(size / 2),

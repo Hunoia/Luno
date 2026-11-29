@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,6 +32,7 @@ import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.toMarkColor
+import hunoia.luno.ui.icon.LunoIcons
 enum class GesturePanelSection {
     TouchButton,
     SubGesture,
@@ -181,7 +179,7 @@ private fun LunoGroupScope.SectionHeader(
         leading = { SectionArrow(expanded = expanded) },
         trailing = {
             SmallIconAction(
-                imageVector = Icons.Filled.Add,
+                imageVector = LunoIcons.Add.vector,
                 contentDescription = addContentDescription,
                 onClick = onAdd,
                 // 分组头右侧空间充足：命中区取标准下限（原 24dp 太小），图标取紧凑档。
@@ -201,7 +199,7 @@ private fun SectionArrow(expanded: Boolean) {
 @Composable
 private fun RenameIcon(onClick: () -> Unit) {
     SmallIconAction(
-        imageVector = Icons.Filled.Edit,
+        imageVector = LunoIcons.Edit.vector,
         contentDescription = stringResource(R.string.rename),
         onClick = onClick,
     )

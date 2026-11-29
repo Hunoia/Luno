@@ -12,10 +12,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.ui.component.TextIcon
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SegmentedGap
@@ -87,7 +87,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
     fun row(
         title: String,
         subtitle: String = "",
-        icon: ImageVector? = null,
+        icon: LunoIcon? = null,
         iconBitmap: ImageBitmap? = null,
         iconModel: Any? = null,
         textIcon: TextIcon? = null,
@@ -126,7 +126,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
         checked: Boolean,
         onCheckedChange: (Boolean) -> Unit,
         subtitle: String = "",
-        icon: ImageVector? = null,
+        icon: LunoIcon? = null,
         iconBitmap: ImageBitmap? = null,
         iconModel: Any? = null,
         textIcon: TextIcon? = null,
@@ -162,7 +162,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
         subtitleColor: Color? = null,
         headline: (@Composable () -> Unit)? = null,
         marquee: Boolean = false,
-        icon: ImageVector? = null,
+        icon: LunoIcon? = null,
         iconBitmap: ImageBitmap? = null,
         iconModel: Any? = null,
         textIcon: TextIcon? = null,

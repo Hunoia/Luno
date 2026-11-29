@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 名称落盘防抖（ms）：输入框每键落盘会把整份 actionSettings 重写一遍，中文 IME 组合期
@@ -208,7 +205,7 @@ fun AlertPaletteEditScreen(
         actions = {
             PressIconButton(onClick = { showDeleteConfirm = true }) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = LunoIcons.Delete.vector,
                     contentDescription = stringResource(
                         R.string.float_ball_capsule_alert_palette_delete,
                     ),
@@ -344,7 +341,7 @@ fun AlertPaletteEditScreen(
                                             enabled = palette.colors.size > 1,
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Remove,
+                                                imageVector = LunoIcons.Remove.vector,
                                                 contentDescription = stringResource(
                                                     R.string.float_ball_capsule_alert_palette_color_less,
                                                 ),
@@ -355,7 +352,7 @@ fun AlertPaletteEditScreen(
                                             enabled = palette.colors.size < AlertLimits.MaxPaletteColors && !allLocked,
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Add,
+                                                imageVector = LunoIcons.Add.vector,
                                                 contentDescription = stringResource(
                                                     R.string.float_ball_capsule_alert_palette_color_more,
                                                 ),

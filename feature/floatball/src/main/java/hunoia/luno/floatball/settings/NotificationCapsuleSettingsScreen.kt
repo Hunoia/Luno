@@ -4,8 +4,6 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +39,7 @@ import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 通知胶囊设置页：显示/跟手/停留时长/队列/同屏条数/行高与黑名单。
@@ -203,7 +202,7 @@ fun NotificationCapsuleSettingsScreen(
                         group {
                             row(
                                 title = stringResource(R.string.float_ball_permission_required),
-                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                icon = LunoIcons.OpenInNew,
                                 onClick = {
                                     context.gotoOverlaySettings()
                                     overlayGranted = context.canDrawOverlays()
@@ -219,7 +218,7 @@ fun NotificationCapsuleSettingsScreen(
                             row(
                                 title = stringResource(R.string.float_ball_capsule_need_permission),
                                 subtitle = stringResource(R.string.float_ball_capsule_need_permission_hint),
-                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                icon = LunoIcons.OpenInNew,
                                 onClick = {
                                     context.startActivity(
                                         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),

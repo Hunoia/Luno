@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.component.pressScale
 
 /**
@@ -24,7 +24,7 @@ import hunoia.luno.ui.component.pressScale
  */
 @Composable
 fun LunoIconButton(
-    icon: ImageVector,
+    icon: LunoIcon,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -46,7 +46,7 @@ fun LunoIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = contentDescription,
             tint = if (enabled) contentColor else contentColor.copy(alpha = 0.38f),
         )

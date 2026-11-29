@@ -1,8 +1,5 @@
 package hunoia.luno.quickaccess.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -35,6 +32,7 @@ import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 测试按钮用固定词：能直观看出 %s / %q 是否被正确替换。 */
 private const val EDIT_TEST_QUERY = "Luno"
@@ -206,7 +204,7 @@ fun SearchEngineEditScreen(
                         val action = editState.buildLaunch(targetPackage).toSearchAction(EDIT_TEST_QUERY)
                         if (!launchSearchAction(context, action)) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
                     },
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.search_engine_test),
                     enabled = editState.testable(targetPackage),
                 )
@@ -215,7 +213,7 @@ fun SearchEngineEditScreen(
                     onClick = {
                         if (valid) save() else showToast(R.string.search_engine_invalid_hint)
                     },
-                    icon = Icons.Default.Save,
+                    icon = LunoIcons.Save,
                     contentDescription = stringResource(hunoia.luno.design.R.string.save),
                     contentColor = if (valid) {
                         MaterialTheme.colorScheme.primary

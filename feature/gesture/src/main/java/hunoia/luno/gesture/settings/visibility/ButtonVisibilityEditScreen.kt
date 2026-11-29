@@ -9,11 +9,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.twotone.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +54,7 @@ import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.coroutines.launch
 import java.util.UUID
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun ButtonVisibilityEditScreen(
@@ -131,7 +127,7 @@ fun ButtonVisibilityEditScreen(
                     item(key = "missing") {
                         EmptyState(
                             message = stringResource(R.string.button_visibility_missing),
-                            icon = Icons.TwoTone.Visibility,
+                            icon = LunoIcons.Visibility,
                         )
                     }
                 }
@@ -204,14 +200,14 @@ fun ButtonVisibilityEditScreen(
         actions = {
             if (!isNew || persisted) {
                 LunoIconButton(
-                    icon = Icons.Default.Delete,
+                    icon = LunoIcons.Delete,
                     contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                     tint = MaterialTheme.colorScheme.error,
                     onClick = { showDeleteConfirm = true },
                 )
             }
             LunoIconButton(
-                icon = Icons.Default.Check,
+                icon = LunoIcons.Check,
                 contentDescription = stringResource(hunoia.luno.design.R.string.save),
                 onClick = { save() },
             )
@@ -451,7 +447,7 @@ private fun TriggerActionsGroup(
                 title = actionText(action, emptyIfNone = false, actionLibraryEntries = libraryEntries),
                 trailing = {
                     LunoIconButton(
-                        icon = Icons.Default.Delete,
+                        icon = LunoIcons.Delete,
                         contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                         tint = MaterialTheme.colorScheme.error,
                         onClick = { onDelete(index) },
@@ -460,7 +456,7 @@ private fun TriggerActionsGroup(
             )
         }
         row(
-            icon = Icons.Default.Add,
+            icon = LunoIcons.Add,
             title = stringResource(R.string.button_visibility_trigger_add),
             onClick = onAdd,
         )

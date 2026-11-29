@@ -10,13 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.RowIconBadgeIconSize
 import hunoia.luno.ui.theme.RowIconBadgeSize
 
 @Composable
 fun RowIconBadge(
-    icon: ImageVector,
+    icon: LunoIcon,
     modifier: Modifier = Modifier,
     rotation: Float = 0f,
 ) {
@@ -33,7 +33,7 @@ fun RowIconBadge(
                 modifier = Modifier
                     .graphicsLayer { rotationZ = rotation }
                     .size(RowIconBadgeIconSize),
-                imageVector = icon,
+                imageVector = icon.vector,
                 contentDescription = null,
                 tint = colorScheme.onPrimaryContainer,
             )

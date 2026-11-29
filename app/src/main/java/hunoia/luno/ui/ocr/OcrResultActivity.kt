@@ -55,19 +55,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.SaveAlt
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -98,7 +85,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -156,6 +142,8 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.selected as selectedSemantics
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 框选 / 长按 OCR 的结果页：透明 Activity + 底部卡片。
@@ -868,7 +856,7 @@ private fun SourceAndPaneBar(
         if (showSource) {
             val toOcr = source == ResultSource.A11y
             ModeToggleIcon(
-                icon = if (toOcr) Icons.Filled.Accessibility else Icons.Filled.DocumentScanner,
+                icon = if (toOcr) LunoIcons.Accessibility else LunoIcons.DocumentScanner,
                 contentDescription = stringResource(
                     R.string.ocr_result_switch_to,
                     stringResource(
@@ -886,7 +874,7 @@ private fun SourceAndPaneBar(
         if (showPane) {
             val toImage = pane == ResultPane.Text
             ModeToggleIcon(
-                icon = if (toImage) Icons.Filled.TextFields else Icons.Filled.Image,
+                icon = if (toImage) LunoIcons.TextFields else LunoIcons.Image,
                 contentDescription = stringResource(
                     R.string.ocr_result_switch_to,
                     stringResource(
@@ -904,7 +892,7 @@ private fun SourceAndPaneBar(
 /** 单个模式切换图标：显示当前状态，点击切到另一个。 */
 @Composable
 private fun ModeToggleIcon(
-    icon: ImageVector,
+    icon: LunoIcon,
     contentDescription: String,
     onClick: () -> Unit,
 ) {
@@ -913,7 +901,7 @@ private fun ModeToggleIcon(
         modifier = Modifier.size(CompactToolbarHeight),
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(CompactControlIconSize),
@@ -1428,29 +1416,29 @@ private fun ResultActions(
         if (imageMode) {
             if (reOcrAvailable) {
                 ResultAction(
-                    icon = Icons.Default.DocumentScanner,
+                    icon = LunoIcons.DocumentScanner,
                     label = stringResource(R.string.ocr_result_re_ocr),
                     enabled = !reOcrLoading,
                     onClick = onImageReOcr,
                 )
             }
             ResultAction(
-                icon = Icons.Default.Brush,
+                icon = LunoIcons.Brush,
                 label = stringResource(R.string.ocr_result_image_annotate),
                 onClick = { onImageAction(OcrImageAction.Annotate) },
             )
             ResultAction(
-                icon = Icons.Default.ContentCopy,
+                icon = LunoIcons.ContentCopy,
                 label = stringResource(R.string.ocr_result_image_copy),
                 onClick = { onImageAction(OcrImageAction.Copy) },
             )
             ResultAction(
-                icon = Icons.Default.Share,
+                icon = LunoIcons.Share,
                 label = stringResource(R.string.ocr_result_image_share),
                 onClick = { onImageAction(OcrImageAction.Share) },
             )
             ResultAction(
-                icon = Icons.Default.SaveAlt,
+                icon = LunoIcons.SaveAlt,
                 label = stringResource(R.string.ocr_result_image_save),
                 onClick = { onImageAction(OcrImageAction.Save) },
             )
@@ -1458,7 +1446,7 @@ private fun ResultActions(
             // 编辑态没有分词结果，全选无意义。
             if (!editing) {
                 ResultAction(
-                    icon = Icons.Default.SelectAll,
+                    icon = LunoIcons.SelectAll,
                     label = stringResource(
                         if (allSelected) {
                             R.string.ocr_result_select_none
@@ -1470,17 +1458,17 @@ private fun ResultActions(
                 )
             }
             ResultAction(
-                icon = Icons.Default.ContentCopy,
+                icon = LunoIcons.ContentCopy,
                 label = stringResource(R.string.ocr_result_copy),
                 onClick = onCopy,
             )
             ResultAction(
-                icon = Icons.Default.Search,
+                icon = LunoIcons.Search,
                 label = stringResource(R.string.ocr_result_search),
                 onClick = onSearch,
             )
             ResultAction(
-                icon = Icons.Default.Share,
+                icon = LunoIcons.Share,
                 label = stringResource(R.string.ocr_result_share),
                 onClick = onShare,
             )
@@ -1527,7 +1515,7 @@ private fun EditAction(
                 label = "ocr-edit-icon",
             ) { isEditing ->
                 Icon(
-                    imageVector = if (isEditing) Icons.Default.Check else Icons.Default.Edit,
+                    imageVector = if (isEditing) LunoIcons.Check.vector else LunoIcons.Edit.vector,
                     contentDescription = label,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1538,7 +1526,7 @@ private fun EditAction(
 
 @Composable
 private fun ResultAction(
-    icon: ImageVector,
+    icon: LunoIcon,
     label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -1550,7 +1538,7 @@ private fun ResultAction(
         modifier = Modifier.size(SubMinInteractiveSize),
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = label,
             modifier = Modifier.size(CompactControlIconSize),
         )

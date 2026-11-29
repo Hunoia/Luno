@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,6 +47,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import hunoia.luno.ui.icon.LunoIcons
 @Composable
 fun ParameterEditor(
     definition: ParameterDefinition,
@@ -265,7 +263,7 @@ private fun KeyValueMapEditor(
                             onClick = { emit(rows.toMutableList().also { it.removeAt(index) }) },
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = LunoIcons.Close.vector,
                                 contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                                 tint = colorScheme.onSurfaceVariant,
                             )
@@ -280,7 +278,7 @@ private fun KeyValueMapEditor(
             contentPadding = PaddingValues(horizontal = rowInnerPadding),
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = LunoIcons.Add.vector,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )

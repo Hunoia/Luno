@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Adjust
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +31,8 @@ import hunoia.luno.ui.component.row.groupItemSpacing
 import hunoia.luno.ui.theme.ConnectionRadius
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 展开内容内部行的圆角：首行接标题用小圆角，最后一行统一收回大圆角。 */
 fun actionContentRowShape(index: Int, count: Int): Shape {
@@ -56,7 +54,7 @@ enum class GestureActionGroup {
 
 @Composable
 fun ExpandableGestureActionCard(
-    icon: ImageVector,
+    icon: LunoIcon,
     title: String,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -126,7 +124,7 @@ private fun DirectionalActionCard(
     onNavToActionSelect: (GestureActionTarget) -> Unit,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    icon: ImageVector,
+    icon: LunoIcon,
     title: String,
     index: Int,
     triggerType: GestureTriggerType,
@@ -168,7 +166,7 @@ fun GestureButtonSlideActionsCard(
     onNavToActionSelect = onNavToActionSelect,
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    icon = Icons.Default.Swipe,
+    icon = LunoIcons.Swipe,
     title = stringResource(id = R.string.slide_action),
     index = 1,
     triggerType = GestureTriggerType.Slide,
@@ -186,7 +184,7 @@ fun GestureButtonLongSlideActionsCard(
     onNavToActionSelect = onNavToActionSelect,
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    icon = Icons.Default.Gesture,
+    icon = LunoIcons.Gesture,
     title = stringResource(id = R.string.long_slide_action),
     index = 3,
     triggerType = GestureTriggerType.LongSlide,
@@ -243,7 +241,7 @@ fun GestureButtonTapActionsCard(
         Triple(R.string.long_press, GestureTriggerType.LongPress, gestureButton.longPressActions),
     )
     ExpandableGestureActionCard(
-        icon = Icons.Default.Adjust,
+        icon = LunoIcons.Adjust,
         title = stringResource(id = R.string.tap_and_long_press_action),
         expanded = expanded,
         onExpandedChange = onExpandedChange,
@@ -266,7 +264,7 @@ fun GestureButtonTapActionsCard(
                 subtitleColor = MaterialTheme.colorScheme.primary,
                 shape = actionContentRowShape(index, tapActions.size),
                 leading = {
-                    RowIconBadge(icon = Icons.Default.Adjust)
+                    RowIconBadge(icon = LunoIcons.Adjust)
                 },
             )
         }
@@ -284,7 +282,7 @@ fun GestureButtonSlideHoldActionsCard(
     onNavToActionSelect = onNavToActionSelect,
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    icon = Icons.Default.Swipe,
+    icon = LunoIcons.Swipe,
     title = stringResource(id = R.string.slide_hold_action),
     index = 2,
     triggerType = GestureTriggerType.SlideHold,
@@ -302,7 +300,7 @@ fun GestureButtonLongSlideHoldActionsCard(
     onNavToActionSelect = onNavToActionSelect,
     expanded = expanded,
     onExpandedChange = onExpandedChange,
-    icon = Icons.Default.Gesture,
+    icon = LunoIcons.Gesture,
     title = stringResource(id = R.string.long_slide_hold_action),
     index = 4,
     triggerType = GestureTriggerType.LongSlideHold,

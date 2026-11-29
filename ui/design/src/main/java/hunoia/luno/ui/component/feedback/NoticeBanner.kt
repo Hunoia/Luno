@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,6 +17,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 顶部降级提示条：只有原因与动作，不承担状态展示（状态在下方状态卡）。
@@ -48,7 +47,7 @@ fun NoticeBanner(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Outlined.Warning,
+                imageVector = LunoIcons.Warning.vector,
                 contentDescription = null,
                 modifier = Modifier.size(RowIconSize),
                 tint = MaterialTheme.colorScheme.onErrorContainer,

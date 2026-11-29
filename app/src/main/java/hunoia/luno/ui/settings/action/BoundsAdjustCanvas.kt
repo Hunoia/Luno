@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -33,7 +28,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +44,8 @@ import hunoia.luno.config.model.WindowBounds
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 // 自绘调整画布：热区半径 / 框角 / 手柄 / 步进钮都是画布几何，与主题间距无关，
 // 不随字体或页面间距 token 变化（门禁基线按文件保留裸 dp 与字号）。
@@ -171,11 +167,11 @@ private fun buildStepLayout(
     )
 }
 
-private fun StepKind.icon(): ImageVector = when (this) {
-    StepKind.MoveLeft, StepKind.LeftOut, StepKind.RightIn -> Icons.Default.KeyboardArrowLeft
-    StepKind.MoveRight, StepKind.LeftIn, StepKind.RightOut -> Icons.Default.KeyboardArrowRight
-    StepKind.MoveUp, StepKind.TopOut, StepKind.BottomIn -> Icons.Default.KeyboardArrowUp
-    StepKind.MoveDown, StepKind.TopIn, StepKind.BottomOut -> Icons.Default.KeyboardArrowDown
+private fun StepKind.icon(): LunoIcon = when (this) {
+    StepKind.MoveLeft, StepKind.LeftOut, StepKind.RightIn -> LunoIcons.ArrowBack
+    StepKind.MoveRight, StepKind.LeftIn, StepKind.RightOut -> LunoIcons.ArrowForward
+    StepKind.MoveUp, StepKind.TopOut, StepKind.BottomIn -> LunoIcons.ExpandLess
+    StepKind.MoveDown, StepKind.TopIn, StepKind.BottomOut -> LunoIcons.ExpandMore
 }
 
 private fun StepKind.labelRes(): Int = when (this) {
@@ -559,7 +555,7 @@ fun BoundsAdjustCanvas(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = spec.kind.icon(),
+                    imageVector = spec.kind.icon().vector,
                     contentDescription = stringResource(spec.kind.labelRes()),
                     tint = Color.White,
                     modifier = Modifier.size(STEP_BUTTON_ICON),

@@ -10,8 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +40,7 @@ import hunoia.luno.ui.icon.rememberAppLabel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlin.math.absoluteValue
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 滚轮露出多少行（奇数，选中行居中），与时间滚轮一致。 */
 internal const val RecentsWheelVisibleRows = 3
@@ -234,7 +233,7 @@ private fun RecentsWheelRow(
             )
         } else {
             Icon(
-                imageVector = Icons.Default.Android,
+                imageVector = LunoIcons.Android.vector,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(iconSize),

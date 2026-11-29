@@ -1,9 +1,6 @@
 package hunoia.luno.ui.component
 
 import android.content.Context
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,6 +28,7 @@ import hunoia.luno.ui.navigation.LocalPanelRefIcon
 import hunoia.luno.ui.navigation.LocalSubGestures
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import hunoia.luno.ui.icon.LunoIcons
 
 fun Context.actionText(
     action: StoredAction,
@@ -136,7 +134,7 @@ fun actionIcon(action: StoredAction): Any? {
             } else {
                 context.packageManager.getApplicationIcon(packageName!!)
             }
-        } ?: Icons.Default.Android
+        } ?: LunoIcons.Android
     }
     if (action.typeId == "app.launchShortcut") {
         return action.shortcutInfo()?.icon
@@ -159,7 +157,7 @@ fun actionIcon(action: StoredAction): Any? {
                     userId = it.userId,
                 )
             }
-        } ?: Icons.Default.SwapHoriz
+        } ?: LunoIcons.SwapHoriz
     }
     if (action.typeId == GRID_PANEL_TYPE_ID) {
         val panelId = action.gridPanelId()

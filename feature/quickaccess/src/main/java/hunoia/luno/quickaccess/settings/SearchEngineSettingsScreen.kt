@@ -8,15 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +61,7 @@ import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 导入预览：解析好待并入的引擎 + 标识冲突条数，确认后才写库。 */
 private data class ImportPreview(
@@ -205,7 +197,7 @@ fun SearchEngineSettingsScreen(
         LunoActionBar(hazeState) {
             LunoActionBarItem(
                 onClick = { onNavToEdit("") },
-                icon = Icons.Default.Add,
+                icon = LunoIcons.Add,
                 contentDescription = stringResource(R.string.search_engine_add),
             )
         }
@@ -218,20 +210,20 @@ fun SearchEngineSettingsScreen(
             val menuState = rememberLunoMenuState()
             LunoMenuIconButton(
                 state = menuState,
-                icon = Icons.Default.MoreVert,
+                icon = LunoIcons.MoreVert,
                 contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
             )
             LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_export_file),
-                    leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.FileDownload.vector, contentDescription = null) },
                     onClick = {
                         fileExportLauncher.launch("search-engines.json")
                     },
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_import_file),
-                    leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.FileOpen.vector, contentDescription = null) },
                     onClick = {
                         importFileLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream"),
@@ -240,14 +232,14 @@ fun SearchEngineSettingsScreen(
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_export),
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ContentCopy.vector, contentDescription = null) },
                     onClick = {
                         showExportConfirm = true
                     },
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.search_engine_import),
-                    leadingIcon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ContentPaste.vector, contentDescription = null) },
                     onClick = {
                         scope.launch {
                             val text = runCatching {
@@ -371,7 +363,7 @@ fun SearchEngineSettingsScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 PressIconButton(onClick = { deleteTarget = engine }) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = LunoIcons.Close.vector,
                                         contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                                         tint = MaterialTheme.colorScheme.error,
                                         modifier = Modifier.size(RowIconSize),
@@ -433,7 +425,7 @@ private fun GroupGap() {
 @Composable
 private fun ArrowHint() {
     Icon(
-        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        imageVector = LunoIcons.ArrowForward.vector,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )

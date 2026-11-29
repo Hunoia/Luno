@@ -12,11 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +36,7 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.subtleSurfaceColor
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 小部件选择器：每 app 一个分区，分区内横向滚动预览卡（恒单选）。
@@ -121,14 +117,14 @@ internal fun InternalWidgetCard(
         ) {
             Icon(
                 imageVector = when (def.id) {
-                    hunoia.luno.gridpanel.internal.InternalWidgetIds.MEDIA -> Icons.Filled.MusicNote
+                    hunoia.luno.gridpanel.internal.InternalWidgetIds.MEDIA -> LunoIcons.MusicNote.vector
 
-                    hunoia.luno.gridpanel.internal.InternalWidgetIds.CLIPBOARD -> Icons.Filled.ContentPaste
+                    hunoia.luno.gridpanel.internal.InternalWidgetIds.CLIPBOARD -> LunoIcons.ContentPaste.vector
 
-                    hunoia.luno.gridpanel.internal.InternalWidgetIds.APP_DRAWER -> Icons.Filled.Apps
+                    hunoia.luno.gridpanel.internal.InternalWidgetIds.APP_DRAWER -> LunoIcons.Apps.vector
 
-                    else -> hunoia.luno.gridpanel.internal.PanelWidgetRegistry.byId(def.id)?.icon
-                        ?: Icons.AutoMirrored.Filled.VolumeUp
+                    else -> hunoia.luno.gridpanel.internal.PanelWidgetRegistry.byId(def.id)?.icon?.vector
+                        ?: LunoIcons.VolumeUp.vector
                 },
                 contentDescription = null,
                 modifier = Modifier.size(40.dp),

@@ -19,11 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,6 +60,7 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import kotlin.math.min
 import hunoia.luno.design.R as DesignR
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 从照片创建调色板：自动提取 10 色 → 点图替换选中色 / 重新提取 / 数量步进器裁色 → 保存。
@@ -176,7 +172,7 @@ fun AlertPalettePhotoScreen(
             if (extracted.isNotEmpty()) {
                 PressIconButton(onClick = ::save) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = LunoIcons.Check.vector,
                         contentDescription = stringResource(
                             R.string.float_ball_capsule_alert_palette_photo_save,
                         ),
@@ -184,7 +180,7 @@ fun AlertPalettePhotoScreen(
                 }
                 PressIconButton(onClick = { if (uri != null) applyExtraction(uri) else extractWallpaper() }) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = LunoIcons.Refresh.vector,
                         contentDescription = stringResource(
                             R.string.float_ball_capsule_alert_palette_photo_retry,
                         ),
@@ -256,7 +252,7 @@ fun AlertPalettePhotoScreen(
                                     },
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Image,
+                                        imageVector = LunoIcons.Image.vector,
                                         contentDescription = stringResource(
                                             R.string.float_ball_capsule_alert_palette_photo_album,
                                         ),
@@ -267,7 +263,7 @@ fun AlertPalettePhotoScreen(
                                     onClick = ::extractWallpaper,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Wallpaper,
+                                        imageVector = LunoIcons.Wallpaper.vector,
                                         contentDescription = stringResource(
                                             DesignR.string.color_picker_extract_wallpaper,
                                         ),
@@ -337,7 +333,7 @@ fun AlertPalettePhotoScreen(
                             },
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Image,
+                                imageVector = LunoIcons.Image.vector,
                                 contentDescription = stringResource(
                                     R.string.float_ball_capsule_alert_palette_photo_album,
                                 ),

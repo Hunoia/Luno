@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +52,8 @@ import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 绑定的目标：动作选择页里的类型（typeId）或动作库条目（entryId），二者互斥。 */
 private data class BindingTarget(
@@ -167,7 +166,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                             )
                         }
                     },
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.action_alert_preview),
                 )
             }
@@ -335,7 +334,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                         title = stringResource(
                                             R.string.action_alert_library_empty,
                                         ),
-                                        icon = Icons.Default.Search,
+                                        icon = LunoIcons.Search,
                                     )
                                 }
                             }
@@ -378,7 +377,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
 @Composable
 private fun ActionBindingRow(
     title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector?,
+    icon: LunoIcon?,
     boundLabel: String,
     shape: androidx.compose.ui.graphics.Shape,
     onClick: () -> Unit,

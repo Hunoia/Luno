@@ -8,11 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +37,7 @@ import hunoia.luno.ui.theme.MarkColorSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 预设库（设置根目录的总管理入口）。
@@ -153,7 +149,7 @@ fun AlertPresetLibraryScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = ::createPreset,
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.float_ball_preset_new),
                 )
             }
@@ -161,14 +157,14 @@ fun AlertPresetLibraryScreen(
         actions = {
             LunoMenuButton(state = menuState) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = LunoIcons.MoreVert.vector,
                     contentDescription = stringResource(R.string.float_ball_alert_more),
                 )
             }
             LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_preset_export),
-                    leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.FileDownload.vector, contentDescription = null) },
                     enabled = !busy,
                     onClick = {
                         exportLauncher.launch(
@@ -178,7 +174,7 @@ fun AlertPresetLibraryScreen(
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_preset_import),
-                    leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.FileOpen.vector, contentDescription = null) },
                     enabled = !busy,
                     onClick = {
                         // 部分文件管理器把 .json 报成 octet-stream，只认 json 会选不到文件。

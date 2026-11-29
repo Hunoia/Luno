@@ -5,9 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -29,6 +26,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 图标文件落盘目录（相对 filesDir）：主球与内容球共用，文件名带时间戳保唯一。 */
 internal const val BALL_ICON_DIR = "floatball_icon"
@@ -88,7 +86,7 @@ fun LunoGroupScope.BallCustomIconRows(
                 R.string.float_ball_custom_icon_default
             },
         ),
-        icon = Icons.Default.Image,
+        icon = LunoIcons.Image,
         leading = {
             if (hasIcon) {
                 // 行内缩略预览：与球面同一渲染路径，实时反映当前缩放 / 偏移 / 透明度。
@@ -108,7 +106,7 @@ fun LunoGroupScope.BallCustomIconRows(
     if (hasIcon) {
         row(
             title = stringResource(R.string.float_ball_custom_icon_reset),
-            icon = Icons.Default.Refresh,
+            icon = LunoIcons.Refresh,
             onClick = onReset,
         )
     }

@@ -26,7 +26,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.LunoMenuState
@@ -103,7 +103,7 @@ fun LunoActionBar(
 @Composable
 fun LunoActionBarItem(
     onClick: () -> Unit,
-    icon: ImageVector,
+    icon: LunoIcon,
     contentDescription: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -117,7 +117,7 @@ fun LunoActionBarItem(
     if (menuState != null) {
         LunoMenuButton(state = menuState, modifier = slot, enabled = enabled) {
             CompositionLocalProvider(LocalContentColor provides contentColor) {
-                Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
+                Icon(imageVector = icon.vector, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
             }
         }
         return
@@ -128,6 +128,6 @@ fun LunoActionBarItem(
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
     ) {
-        Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
+        Icon(imageVector = icon.vector, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
     }
 }

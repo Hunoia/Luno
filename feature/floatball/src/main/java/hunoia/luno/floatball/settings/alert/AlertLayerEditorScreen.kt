@@ -4,13 +4,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,6 +63,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 单层编辑器：外观 / 运动 / 时序 / 高级，**全部字段都暴露**。
@@ -178,7 +172,7 @@ fun AlertLayerEditorScreen(
                             toast(resources.getString(R.string.float_ball_layer_preview_disabled))
                         }
                     },
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.float_ball_layer_preview),
                     contentColor = if (playable) {
                         MaterialTheme.colorScheme.primary
@@ -191,14 +185,14 @@ fun AlertLayerEditorScreen(
         actions = {
             LunoMenuButton(state = menuState) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = LunoIcons.MoreVert.vector,
                     contentDescription = stringResource(R.string.float_ball_alert_more),
                 )
             }
             LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_layer_move_up),
-                    leadingIcon = { Icon(Icons.Default.ArrowUpward, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ArrowUpward.vector, contentDescription = null) },
                     enabled = currentPreset.layers.indexOfFirst { it.id == layer.id } > 0,
                     onClick = {
                         updatePreset { it.withMovedLayer(layer.id, -1) }
@@ -206,7 +200,7 @@ fun AlertLayerEditorScreen(
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_layer_move_down),
-                    leadingIcon = { Icon(Icons.Default.ArrowDownward, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ArrowDownward.vector, contentDescription = null) },
                     enabled = currentPreset.layers.indexOfFirst { it.id == layer.id } <
                         currentPreset.layers.lastIndex,
                     onClick = {
@@ -215,7 +209,7 @@ fun AlertLayerEditorScreen(
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_layer_duplicate),
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ContentCopy.vector, contentDescription = null) },
                     enabled = currentPreset.addBlockedBy(layer.family, addingStored = true) == null,
                     onClick = {
                         val blocked = currentPreset.addBlockedBy(layer.family, addingStored = true)
@@ -233,7 +227,7 @@ fun AlertLayerEditorScreen(
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_layer_delete),
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.Delete.vector, contentDescription = null) },
                     isError = true,
                     onClick = {
                         confirmDelete = true

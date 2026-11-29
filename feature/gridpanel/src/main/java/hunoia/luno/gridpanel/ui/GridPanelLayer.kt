@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,6 +68,7 @@ import hunoia.luno.ui.component.pressScale
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.panelTileContainer
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 手柄命中区上限；小格按边长比例再缩小，避免盖住半个项。 */
 private val ResizeHandleHit = 32.dp
@@ -390,7 +389,7 @@ fun GridPanelLayer(
                                             .size(24.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Outlined.Layers,
+                                            imageVector = LunoIcons.Layers.vector,
                                             contentDescription = stringResource(R.string.grid_panel_toggle_background),
                                             tint = gridPanelOnCardColor.copy(alpha = if (kind.showBackground) 0.9f else 0.35f),
                                             modifier = Modifier.size(16.dp),

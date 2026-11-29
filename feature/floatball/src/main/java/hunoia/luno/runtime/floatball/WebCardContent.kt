@@ -27,19 +27,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.OpenInFull
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -93,6 +80,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.roundToInt
 import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 图片字节上限：网页图超出直接放弃（readBytes 全量进内存，防 MB 级大图 OOM）。 */
 private const val MaxImageBytes = 30L * 1024 * 1024
@@ -343,19 +331,19 @@ internal fun WebCardContent(
                     .padding(horizontal = 4.dp),
             ) {
                 LunoIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    icon = LunoIcons.ArrowBack,
                     contentDescription = stringResource(hunoia.luno.design.R.string.go_back),
                     enabled = canGoBack,
                     onClick = { webView.goBack() },
                 )
                 LunoIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowForward,
+                    icon = LunoIcons.ArrowForward,
                     contentDescription = stringResource(R.string.web_card_forward),
                     enabled = canGoForward,
                     onClick = { webView.goForward() },
                 )
                 LunoIconButton(
-                    icon = Icons.Default.Refresh,
+                    icon = LunoIcons.Refresh,
                     contentDescription = stringResource(R.string.web_card_refresh),
                     onClick = { webView.reload() },
                 )
@@ -373,7 +361,7 @@ internal fun WebCardContent(
                 Box {
                     LunoMenuIconButton(
                         state = topMenuState,
-                        icon = Icons.Default.MoreVert,
+                        icon = LunoIcons.MoreVert,
                         contentDescription = stringResource(R.string.web_card_more),
                     )
                     LunoDropdownMenu(state = topMenuState) {
@@ -382,7 +370,7 @@ internal fun WebCardContent(
                             onClick = { openInBrowser() },
                             leadingIcon = {
                                 Icon(
-                                    Icons.AutoMirrored.Filled.OpenInNew,
+                                    LunoIcons.OpenInNew.vector,
                                     contentDescription = null,
                                 )
                             },
@@ -391,20 +379,20 @@ internal fun WebCardContent(
                             text = stringResource(R.string.web_card_copy_page_link),
                             onClick = { copyPageLink() },
                             leadingIcon = {
-                                Icon(Icons.Default.Link, contentDescription = null)
+                                Icon(LunoIcons.Link.vector, contentDescription = null)
                             },
                         )
                         LunoDropdownMenuItem(
                             text = stringResource(R.string.web_card_share_page),
                             onClick = { sharePage() },
                             leadingIcon = {
-                                Icon(Icons.Default.Share, contentDescription = null)
+                                Icon(LunoIcons.Share.vector, contentDescription = null)
                             },
                         )
                     }
                 }
                 LunoIconButton(
-                    icon = Icons.Default.Close,
+                    icon = LunoIcons.Close,
                     contentDescription = stringResource(hunoia.luno.design.R.string.close),
                     onClick = onClose,
                 )
@@ -429,7 +417,7 @@ internal fun WebCardContent(
                     ) {
                         EmptyState(
                             message = stringResource(R.string.web_card_error),
-                            icon = Icons.Default.CloudOff,
+                            icon = LunoIcons.CloudOff,
                             action = {
                                 PressTextButton(onClick = {
                                     loadFailed = false
@@ -459,14 +447,14 @@ internal fun WebCardContent(
                                 text = stringResource(R.string.web_card_save_image),
                                 onClick = { saveImage(imageUrl) },
                                 leadingIcon = {
-                                    Icon(Icons.Default.Save, contentDescription = null)
+                                    Icon(LunoIcons.Save.vector, contentDescription = null)
                                 },
                             )
                             LunoDropdownMenuItem(
                                 text = stringResource(R.string.web_card_copy_link),
                                 onClick = { copyLink(imageUrl) },
                                 leadingIcon = {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = null)
+                                    Icon(LunoIcons.ContentCopy.vector, contentDescription = null)
                                 },
                             )
                         }
@@ -494,7 +482,7 @@ internal fun WebCardContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Default.OpenInFull,
+                        LunoIcons.OpenInFull.vector,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,

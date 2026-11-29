@@ -22,7 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.vector.ImageVector
+import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
  * 动作条一格：图标 + 文案（文案同时作无障碍描述与浮标）；[id] 由调用方映射回自己的动作。
  */
 data class EdgeBarSlot(
-    val icon: ImageVector,
+    val icon: LunoIcon,
     val label: String,
     val id: String = "",
 )
@@ -121,7 +121,7 @@ private fun EdgeBarIcon(slot: EdgeBarSlot, active: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = slot.icon,
+            imageVector = slot.icon.vector,
             contentDescription = slot.label,
             tint = tint,
             modifier = Modifier.size(EdgeBarLayout.IconDp.dp),

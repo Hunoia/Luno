@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import hunoia.luno.ui.component.NoOpIndication
+import hunoia.luno.ui.icon.LocalIconPack
 
 @Composable
 fun AppTheme(
@@ -65,6 +66,7 @@ fun AppTheme(
         LocalIndication provides NoOpIndication,
         LocalRippleConfiguration provides null,
         LocalMotionProfile provides motionProfile,
+        LocalIconPack provides appearance.iconPack,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

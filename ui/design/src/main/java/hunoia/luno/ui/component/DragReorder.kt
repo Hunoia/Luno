@@ -5,8 +5,6 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 列表拖拽排序（动作面板编辑页与搜索引擎设置页共用）：
@@ -155,7 +154,7 @@ fun DragReorderHandle(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Default.DragHandle,
+            imageVector = LunoIcons.DragHandle.vector,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(RowIconSize),

@@ -38,18 +38,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -148,6 +136,8 @@ import hunoia.luno.ui.theme.appHazeSource
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.glassCapsule
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 剪贴板管理页：历史唯一来源 + 固定 / 删除 / 清空 / 搜索 / 批量 / 导入导出。
@@ -188,7 +178,7 @@ fun ClipboardScreen(
         suggestions: List<ClipboardRecognitionSuggestion>,
     ): Pair<List<EdgeBarSlot>, List<EdgeBarSlot>> {
         val ruleSlots = suggestions.take(2).map { item ->
-            EdgeBarSlot(Icons.Default.AutoAwesome, item.label.ifBlank { suggestionLabel }, "rule:${item.ruleId}")
+            EdgeBarSlot(LunoIcons.AutoAwesome, item.label.ifBlank { suggestionLabel }, "rule:${item.ruleId}")
         }
         val actions = buildList {
             add(ClipboardToolAction.RECOGNIZE)
@@ -213,7 +203,7 @@ fun ClipboardScreen(
         }
         return splitClipboardSlots(
             ruleSlots + actionSlots,
-            EdgeBarSlot(Icons.Default.MoreHoriz, moreLabel, "more"),
+            EdgeBarSlot(LunoIcons.MoreHoriz, moreLabel, "more"),
         )
     }
 
@@ -350,13 +340,13 @@ fun ClipboardScreen(
                     enabled = state.selectedIds.isNotEmpty(),
                 ) {
                     Icon(
-                        Icons.Default.Delete,
+                        LunoIcons.Delete.vector,
                         contentDescription = stringResource(R.string.clipboard_delete_selected),
                     )
                 }
                 PressIconButton(onClick = { vm.toggleSelectionMode() }) {
                     Icon(
-                        Icons.Default.Close,
+                        LunoIcons.Close.vector,
                         contentDescription = stringResource(R.string.clipboard_clear_selection),
                     )
                 }
@@ -366,7 +356,7 @@ fun ClipboardScreen(
                     enabled = visible.isNotEmpty(),
                 ) {
                     Icon(
-                        Icons.Default.Checklist,
+                        LunoIcons.Checklist.vector,
                         contentDescription = stringResource(R.string.clipboard_select),
                     )
                 }
@@ -546,7 +536,7 @@ private fun ClipboardTopMenu(
     Box {
         LunoMenuButton(state = menuState) {
             Icon(
-                Icons.Default.MoreVert,
+                LunoIcons.MoreVert.vector,
                 contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
             )
         }
@@ -661,12 +651,12 @@ private fun ClipboardToolbar(
                 ) {
                     LunoActionBarItem(
                         onClick = onAdd,
-                        icon = Icons.Default.Add,
+                        icon = LunoIcons.Add,
                         contentDescription = stringResource(R.string.clipboard_add_text),
                     )
                     LunoActionBarItem(
                         onClick = { onToggleSearch() },
-                        icon = Icons.Default.Search,
+                        icon = LunoIcons.Search,
                         contentDescription = stringResource(R.string.clipboard_search_hint),
                     )
                 }
@@ -763,7 +753,7 @@ private fun SelectionBar(
                 )
                 SlotButton(
                     onClick = onExitSelection,
-                    icon = Icons.Default.Close,
+                    icon = LunoIcons.Close,
                     contentDescription = stringResource(R.string.clipboard_clear_selection),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -782,7 +772,7 @@ private const val SelectionChipCount = 3
 @Composable
 private fun SlotButton(
     onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: LunoIcon,
     contentDescription: String,
     tint: androidx.compose.ui.graphics.Color,
 ) {
@@ -794,7 +784,7 @@ private fun SlotButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = icon,
+            imageVector = icon.vector,
             contentDescription = contentDescription,
             tint = tint,
         )
@@ -823,13 +813,13 @@ private fun ToolbarSelectionContent(
         )
         PressIconButton(onClick = onSelectAll) {
             Icon(
-                Icons.Default.SelectAll,
+                LunoIcons.SelectAll.vector,
                 contentDescription = stringResource(R.string.clipboard_select_all),
             )
         }
         PressIconButton(onClick = onPin) {
             Icon(
-                Icons.Default.PushPin,
+                LunoIcons.PushPin.vector,
                 contentDescription = stringResource(R.string.clipboard_pin_selected),
             )
         }
@@ -1073,7 +1063,7 @@ private fun CardShell(
                     } else {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Default.Image,
+                                LunoIcons.Image.vector,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1096,7 +1086,7 @@ private fun CardShell(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.PushPin,
+                    imageVector = LunoIcons.PushPin.vector,
                     contentDescription = pinnedLabel,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(MenuItemIconSize),
@@ -1125,7 +1115,7 @@ private fun CardShell(
                 val rowMenu = rememberLunoMenuState()
                 LunoMenuButton(state = rowMenu, modifier = Modifier.size(SubMinInteractiveSize)) {
                     Icon(
-                        Icons.Default.MoreVert,
+                        LunoIcons.MoreVert.vector,
                         contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
                         modifier = Modifier.size(MenuItemIconSize),
                     )

@@ -7,18 +7,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +63,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 导入预览：解析好待并入的规则，确认后才写库。 */
 private data class ImportPreview(val rules: List<RecognitionRule>)
@@ -187,7 +176,7 @@ fun RecognitionSettingsScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = onCreateRule,
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.recognition_rule_add),
                 )
             }
@@ -196,21 +185,21 @@ fun RecognitionSettingsScreen(
             val menuState = rememberLunoMenuState()
             LunoMenuButton(state = menuState) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = LunoIcons.MoreVert.vector,
                     contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
                 )
             }
             LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.recognition_export_file),
-                    leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.FileDownload.vector, contentDescription = null) },
                     onClick = {
                         fileExportLauncher.launch("recognition-rules.json")
                     },
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.recognition_import_file),
-                    leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.FileOpen.vector, contentDescription = null) },
                     onClick = {
                         importFileLauncher.launch(
                             arrayOf("application/json", "text/plain", "application/octet-stream"),
@@ -219,14 +208,14 @@ fun RecognitionSettingsScreen(
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.recognition_export),
-                    leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ContentCopy.vector, contentDescription = null) },
                     onClick = {
                         showExportConfirm = true
                     },
                 )
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.recognition_import),
-                    leadingIcon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.ContentPaste.vector, contentDescription = null) },
                     onClick = {
                         scope.launch {
                             val text = runCatching {
@@ -376,7 +365,7 @@ fun RecognitionSettingsScreen(
                 item(key = "capsule") {
                     group(title = stringResource(R.string.recognition_capsule_group)) {
                         row(
-                            icon = Icons.Default.Lightbulb,
+                            icon = LunoIcons.Lightbulb,
                             title = stringResource(R.string.recognition_capsule_entry),
                             subtitle = stringResource(R.string.recognition_capsule_entry_hint),
                             onClick = onNavToResultCapsuleSettings,
@@ -479,7 +468,7 @@ fun RecognitionSettingsScreen(
                             },
                         )
                         row(
-                            icon = Icons.Default.Block,
+                            icon = LunoIcons.Block,
                             title = stringResource(R.string.recognition_scene_list),
                             subtitle = if (settings.scenePackages.isEmpty()) {
                                 stringResource(R.string.recognition_scene_list_none)
@@ -495,7 +484,7 @@ fun RecognitionSettingsScreen(
                             row(
                                 title = stringResource(R.string.recognition_scene_need_a11y),
                                 subtitle = stringResource(R.string.recognition_scene_need_a11y_hint),
-                                icon = Icons.AutoMirrored.Filled.OpenInNew,
+                                icon = LunoIcons.OpenInNew,
                                 onClick = { context.gotoAccessibilitySettings() },
                             )
                         }
@@ -503,7 +492,7 @@ fun RecognitionSettingsScreen(
                             row(
                                 title = stringResource(R.string.recognition_scene_need_shizuku),
                                 subtitle = stringResource(R.string.recognition_scene_need_shizuku_hint),
-                                icon = Icons.Default.Link,
+                                icon = LunoIcons.Link,
                                 onClick = { scope.launch { ShizukuManager.autoRequestPermissionIfNeeded() } },
                             )
                         }
@@ -545,9 +534,9 @@ fun RecognitionSettingsScreen(
                     LunoSettingsRow(
                         icon = when {
                             targetIcon != null -> null
-                            rule.match is RecognitionMatch.Link -> Icons.Default.Link
-                            rule.output is RecognitionOutput.Action -> Icons.Default.Android
-                            else -> Icons.Default.Lightbulb
+                            rule.match is RecognitionMatch.Link -> LunoIcons.Link
+                            rule.output is RecognitionOutput.Action -> LunoIcons.Android
+                            else -> LunoIcons.Lightbulb
                         },
                         iconBitmap = targetIcon,
                         title = rule.name.ifBlank { rule.match.pattern.ifBlank { rule.id } },

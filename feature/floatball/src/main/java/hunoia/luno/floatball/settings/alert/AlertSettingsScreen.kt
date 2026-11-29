@@ -1,9 +1,6 @@
 package hunoia.luno.floatball.settings.alert
 
 import android.widget.Toast
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +20,7 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 到达提示动效（消费方设置页）：开关 / 单选预设 / 全局强度与速度 / 行为。
@@ -73,7 +71,7 @@ fun AlertSettingsScreen(
                             toast(resources.getString(message))
                         }
                     },
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.float_ball_capsule_alert_preview_all),
                     contentColor = if (playable) {
                         MaterialTheme.colorScheme.primary
@@ -173,7 +171,7 @@ fun AlertSettingsScreen(
                         )
                         row(
                             title = stringResource(R.string.float_ball_capsule_alert_blocklist),
-                            icon = Icons.Default.Block,
+                            icon = LunoIcons.Block,
                             subtitle = stringResource(
                                 R.string.float_ball_capsule_alert_blocklist_count,
                                 alert.appBlocklist.size,

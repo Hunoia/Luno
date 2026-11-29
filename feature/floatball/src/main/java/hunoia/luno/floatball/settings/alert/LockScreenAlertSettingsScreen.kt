@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +41,7 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
 import java.util.UUID
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 锁屏动画：执行「锁屏」动作前先播一份自包含的全屏覆盖（Cover），压到全黑再真正锁屏。
@@ -148,7 +146,7 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = ::preview,
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.lock_alert_preview),
                 )
             }
@@ -372,7 +370,7 @@ private fun PresetChoiceRow(
         subtitle = subtitle,
         shape = shape,
         trailing = if (selected) {
-            { Icon(Icons.Default.Check, contentDescription = null) }
+            { Icon(LunoIcons.Check.vector, contentDescription = null) }
         } else {
             null
         },

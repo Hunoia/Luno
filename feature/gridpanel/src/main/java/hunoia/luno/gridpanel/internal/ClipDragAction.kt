@@ -1,14 +1,8 @@
 package hunoia.luno.gridpanel.internal
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.gridpanel.R
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 剪贴板条目拖拽动作条的动作。与识屏工具条同思路：拖动时屏幕边缘浮出动作条，
@@ -38,14 +32,14 @@ internal enum class ClipDragAction {
     SHARE,
     ;
 
-    val icon: ImageVector
+    val icon: LunoIcon
         get() = when (this) {
-            CANCEL -> Icons.Default.Close
-            RECOGNIZE -> Icons.Default.TextFields
-            COPY -> Icons.Default.ContentCopy
-            SEARCH -> Icons.Default.Search
-            FLOAT -> Icons.Default.PushPin
-            SHARE -> Icons.Default.Share
+            CANCEL -> LunoIcons.Close
+            RECOGNIZE -> LunoIcons.TextFields
+            COPY -> LunoIcons.ContentCopy
+            SEARCH -> LunoIcons.Search
+            FLOAT -> LunoIcons.PushPin
+            SHARE -> LunoIcons.Share
         }
 
     val labelRes: Int

@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +30,7 @@ import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
+import hunoia.luno.ui.icon.LunoIcons
 
 /** 参数改在动作选择页行尾「设置」Sheet 里配的动作类型。 */
 val RowSettingsActionTypeIds: Set<String> = ActionRowSettingsRegistry.typeIds
@@ -91,7 +89,7 @@ fun ActionRowSettingsSheet(
         actions = {
             PressIconButton(onClick = { draft = descriptor.resetDraft(action.params) }) {
                 Icon(
-                    imageVector = Icons.Default.Restore,
+                    imageVector = LunoIcons.Restore.vector,
                     contentDescription = stringResource(R.string.row_settings_reset),
                 )
             }
@@ -103,7 +101,7 @@ fun ActionRowSettingsSheet(
                 enabled = descriptor.isValid(draft),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = LunoIcons.Check.vector,
                     contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
                 )
             }

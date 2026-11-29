@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.BuildConfig
 import hunoia.luno.R
 import hunoia.luno.config.model.AlertLibrary
+import hunoia.luno.config.model.IconPackId
 import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.config.model.MotionSpeed
@@ -89,6 +88,7 @@ import hunoia.luno.ui.theme.toProfile
 import hunoia.luno.ui.theme.withLayer
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 外观设置页：列表风格、动效档位、可调外观（圆角 / 玻璃 / 间距）。
@@ -177,6 +177,17 @@ fun AppearanceSettingsScreen(
                     ui = ui,
                     onChange = { next -> updateUi { next } },
                     onInspectPalette = onInspectPalette,
+                )
+            }
+            section(title = stringResource(R.string.appearance_group_icon)) {
+                dropdownRow(
+                    title = stringResource(R.string.appearance_icon_pack),
+                    subtitle = stringResource(R.string.appearance_icon_pack_hint),
+                    options = IconPackId.entries.map { it.name },
+                    selectedIndex = ui.iconPack.ordinal,
+                    onSelect = { index ->
+                        updateUi { it.copy(iconPack = IconPackId.entries[index]) }
+                    },
                 )
             }
             block {
@@ -738,7 +749,7 @@ private fun LayerColorsSection(
                                 },
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Restore,
+                                    imageVector = LunoIcons.Restore.vector,
                                     contentDescription = resetCd,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(RowIconSize),

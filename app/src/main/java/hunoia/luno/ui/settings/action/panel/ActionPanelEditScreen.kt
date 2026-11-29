@@ -4,10 +4,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,6 +38,7 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 单个动作面板编辑器：改名 + 面板项增删排序 + 逐项设长按变体。
@@ -127,7 +124,7 @@ fun ActionPanelEditScreen(
         actions = {
             // 删除从列表页移到编辑页右上角：带确认，删后返回。
             LunoIconButton(
-                icon = Icons.Outlined.Delete,
+                icon = LunoIcons.Delete,
                 contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                 onClick = { showDeleteConfirm = true },
             )
@@ -136,7 +133,7 @@ fun ActionPanelEditScreen(
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
                     onClick = { onPickItem(ActionSelect(actionPanelId = panelId)) },
-                    icon = Icons.Default.Add,
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(hunoia.luno.actions.R.string.action_panel_add_item),
                 )
             }
@@ -230,7 +227,7 @@ fun ActionPanelEditScreen(
                                                     },
                                                 ) {
                                                     Icon(
-                                                        Icons.Default.Close,
+                                                        LunoIcons.Close.vector,
                                                         contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                                                         tint = MaterialTheme.colorScheme.error,
                                                         modifier = Modifier.size(RowIconSize),

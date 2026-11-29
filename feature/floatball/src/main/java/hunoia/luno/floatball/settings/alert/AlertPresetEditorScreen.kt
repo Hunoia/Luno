@@ -4,11 +4,6 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +37,7 @@ import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 预设编辑器：名称 + 组合调色板 + 层（可展开行）。
@@ -162,7 +158,7 @@ fun AlertPresetEditorScreen(
                             ).show()
                         }
                     },
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.float_ball_preset_preview),
                 )
             }
@@ -170,14 +166,14 @@ fun AlertPresetEditorScreen(
         actions = {
             LunoMenuButton(state = menuState) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = LunoIcons.MoreVert.vector,
                     contentDescription = stringResource(R.string.float_ball_alert_more),
                 )
             }
             LunoDropdownMenu(state = menuState) {
                 LunoDropdownMenuItem(
                     text = stringResource(R.string.float_ball_preset_delete),
-                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    leadingIcon = { Icon(LunoIcons.Delete.vector, contentDescription = null) },
                     isError = true,
                     onClick = {
                         confirmDelete = true
@@ -353,7 +349,7 @@ fun AlertPresetEditorScreen(
                                     } else {
                                         stringResource(R.string.float_ball_preset_add_layer_hint)
                                     },
-                                    icon = Icons.Default.Add,
+                                    icon = LunoIcons.Add,
                                     shape = LargeShape,
                                     enabled = !full,
                                     onClick = {

@@ -3,16 +3,6 @@ package hunoia.luno.quickaccess.query
 import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,7 +22,9 @@ import hunoia.luno.core.domain.ActionSearchEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.TextIcon
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.search.R
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 各搜索来源的行类型与到展示模型 [SearchResult] 的唯一投影。
@@ -194,7 +186,7 @@ internal fun AudioTrackRow.toResult(): SearchResult = SearchResult(
     source = SRC_MUSIC,
     title = title,
     subtitle = artist,
-    icon = SearchIcon.Vector(Icons.Default.MusicNote),
+    icon = SearchIcon.Vector(LunoIcons.MusicNote),
     primary = viewIntent(uri, "audio/*"),
     actions = listOf(
         SearchActionItem(
@@ -209,7 +201,7 @@ internal fun MediaFileRow.toResult(): SearchResult = SearchResult(
     source = SRC_FILE,
     title = name,
     subtitle = bucket,
-    icon = SearchIcon.Vector(if (mime.startsWith("video")) Icons.Default.Movie else Icons.Default.Image),
+    icon = SearchIcon.Vector(if (mime.startsWith("video")) LunoIcons.Movie else LunoIcons.Image),
     primary = viewIntent(uri, mime),
     actions = listOf(
         SearchActionItem(
@@ -224,7 +216,7 @@ internal fun DocFileRow.toResult(): SearchResult = SearchResult(
     source = SRC_FILE,
     title = name,
     subtitle = sizeText,
-    icon = SearchIcon.Vector(Icons.Default.Description),
+    icon = SearchIcon.Vector(LunoIcons.Description),
     primary = viewIntent(uri, mime),
     actions = listOf(
         SearchActionItem(
@@ -239,7 +231,7 @@ internal fun CalendarRow.toResult(): SearchResult = SearchResult(
     source = SRC_CALENDAR,
     title = title,
     subtitle = listOf(timeText, location).filter { it.isNotEmpty() }.joinToString(" · "),
-    icon = SearchIcon.Vector(Icons.Default.DateRange),
+    icon = SearchIcon.Vector(LunoIcons.DateRange),
     primary = SearchAction.Open(
         Intent(
             Intent.ACTION_VIEW,
@@ -259,7 +251,7 @@ internal fun SmsRow.toResult(): SearchResult = SearchResult(
     source = SRC_SMS,
     title = body.lines().firstOrNull()?.trim()?.take(40).orEmpty().ifBlank { address },
     subtitle = listOf(address, dateText).filter { it.isNotEmpty() }.joinToString(" · "),
-    icon = SearchIcon.Vector(Icons.AutoMirrored.Filled.Message),
+    icon = SearchIcon.Vector(LunoIcons.Message),
     primary = SearchAction.Open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$address"))),
     actions = listOf(
         SearchActionItem(
@@ -274,7 +266,7 @@ internal fun CallRow.toResult(): SearchResult = SearchResult(
     source = SRC_CALL,
     title = name.ifBlank { number },
     subtitle = listOf(number, typeText, dateText).filter { it.isNotEmpty() }.joinToString(" · "),
-    icon = SearchIcon.Vector(Icons.Default.Call),
+    icon = SearchIcon.Vector(LunoIcons.Call),
     primary = SearchAction.Open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))),
     actions = listOf(
         SearchActionItem(
@@ -290,7 +282,7 @@ fun clipResult(text: String): SearchResult = SearchResult(
     source = SRC_CLIP,
     title = text,
     subtitle = "",
-    icon = SearchIcon.Vector(Icons.Default.ContentPaste),
+    icon = SearchIcon.Vector(LunoIcons.ContentPaste),
     primary = SearchAction.SetQuery(text),
     actions = listOf(
         SearchActionItem(
@@ -306,7 +298,7 @@ internal fun urlResultRow(url: String): SearchResult = SearchResult(
     source = SOURCE_URL,
     title = url,
     subtitle = "",
-    icon = SearchIcon.Vector(Icons.AutoMirrored.Filled.OpenInNew),
+    icon = SearchIcon.Vector(LunoIcons.OpenInNew),
     primary = SearchAction.OpenUrl(url),
     actions = listOf(
         SearchActionItem(
@@ -337,7 +329,7 @@ private fun viewIntent(uri: String, mime: String): SearchAction.Open = SearchAct
 
 private fun iconOf(icon: Any?): SearchIcon = when (icon) {
     null -> SearchIcon.None
-    is ImageVector -> SearchIcon.Vector(icon)
+    is LunoIcon -> SearchIcon.Vector(icon)
     is ImageBitmap -> SearchIcon.Bitmap(icon)
     is TextIcon -> SearchIcon.Text(icon.text)
     else -> SearchIcon.Request(icon)

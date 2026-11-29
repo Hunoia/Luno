@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +45,7 @@ import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DragThresholdPx
 import hunoia.luno.ui.theme.EmptyStateHeight
 import hunoia.luno.ui.theme.GridCellSpacing
+import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 internal fun CandidateAppRows(
@@ -310,7 +309,7 @@ private fun AppTopAppsHeader() {
             ),
     ) {
         Icon(
-            imageVector = Icons.Filled.Star,
+            imageVector = LunoIcons.Star.vector,
             contentDescription = stringResource(R.string.app_drawer_favorites),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(AppSectionHeaderIconSize),

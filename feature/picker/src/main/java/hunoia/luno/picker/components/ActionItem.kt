@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.actionIcon
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.theme.LargeShape
 @Composable
@@ -26,9 +27,9 @@ fun ActionItem(
         selected = selected,
         onSelectedChange = onSelect,
         modifier = modifier,
-        icon = icon as? ImageVector,
+        icon = icon as? LunoIcon,
         textIcon = icon as? TextIcon,
-        iconModel = icon?.takeIf { it !is ImageVector && it !is TextIcon },
+        iconModel = icon?.takeIf { it !is LunoIcon && it !is ImageVector && it !is TextIcon },
         singleSelect = true,
         marquee = true,
         shape = shape,

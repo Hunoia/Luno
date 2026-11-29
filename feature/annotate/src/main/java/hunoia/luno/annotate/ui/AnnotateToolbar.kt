@@ -16,38 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.ArrowOutward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.AutoFixOff
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.ChangeHistory
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Crop32
-import androidx.compose.material.icons.filled.CropFree
-import androidx.compose.material.icons.filled.CropSquare
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Filter9Plus
-import androidx.compose.material.icons.filled.FitScreen
-import androidx.compose.material.icons.filled.FlipToFront
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.material.icons.filled.Highlight
-import androidx.compose.material.icons.filled.HorizontalRule
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.LayersClear
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Rectangle
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.annotate.R
@@ -77,6 +44,8 @@ import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.ToolbarShape
 import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 两个宿主共用的工具条内容。宿主只决定它停在哪、是否可拖拽：
@@ -159,13 +128,13 @@ fun AnnotateToolbar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CompactIconButton(
-                        icon = Icons.AutoMirrored.Filled.Undo,
+                        icon = LunoIcons.Undo,
                         label = stringResource(R.string.annotate_undo),
                         enabled = state.undoStack.isNotEmpty(),
                         onClick = { document.undo() },
                     )
                     CompactIconButton(
-                        icon = Icons.AutoMirrored.Filled.Redo,
+                        icon = LunoIcons.Redo,
                         label = stringResource(R.string.annotate_redo),
                         enabled = state.redoStack.isNotEmpty(),
                         onClick = { document.redo() },
@@ -173,26 +142,26 @@ fun AnnotateToolbar(
                     if (state.selectedElementId != null) {
                         // 选中元素的删除入口（B5）；选中态由画布 SELECT 工具维护。
                         CompactIconButton(
-                            icon = Icons.Default.Delete,
+                            icon = LunoIcons.Delete,
                             label = stringResource(R.string.annotate_delete_element),
                             onClick = { document.removeSelected() },
                         )
                     }
                     // 适应按钮：当前 0.75x 时点击变 1x，其它时回到 0.75x。
                     CompactIconButton(
-                        icon = Icons.Default.FitScreen,
+                        icon = LunoIcons.FitScreen,
                         label = stringResource(R.string.annotate_reset_zoom),
                         onClick = { document.toggleViewZoom() },
                     )
                     extraActions()
                     Spacer(Modifier.weight(1f))
                     CompactIconButton(
-                        icon = Icons.Default.Close,
+                        icon = LunoIcons.Close,
                         label = stringResource(R.string.annotate_exit),
                         onClick = onExit,
                     )
                     CompactIconButton(
-                        icon = Icons.Default.Check,
+                        icon = LunoIcons.Check,
                         label = exportLabel,
                         onClick = onExport,
                     )
@@ -237,13 +206,13 @@ fun StylePanel(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     CompactIconButton(
-                        icon = Icons.Default.Rectangle,
+                        icon = LunoIcons.Rectangle,
                         label = stringResource(R.string.annotate_eraser_rect),
                         selected = state.eraserRect,
                         onClick = { document.setEraserRect(!state.eraserRect) },
                     )
                     CompactIconButton(
-                        icon = Icons.Default.DeleteSweep,
+                        icon = LunoIcons.Delete,
                         label = stringResource(R.string.annotate_clear_all),
                         enabled = state.hasElements,
                         onClick = { document.clearAll() },
@@ -265,7 +234,7 @@ fun StylePanel(
                 SelectionPanelContent(state = state, document = document)
                 if (tool == ToolKind.CROP && onCropReset != null) {
                     CompactIconButton(
-                        icon = Icons.Default.FitScreen,
+                        icon = LunoIcons.FitScreen,
                         label = stringResource(R.string.annotate_crop_reset),
                         onClick = onCropReset,
                     )
@@ -298,7 +267,7 @@ fun StylePanel(
                         },
                         icon = {
                             Icon(
-                                imageVector = Icons.Default.FormatColorFill,
+                                imageVector = LunoIcons.FormatColorFill.vector,
                                 contentDescription = null,
                                 modifier = Modifier.size(CompactControlIconSize),
                             )
@@ -396,17 +365,17 @@ private fun SelectionPanelContent(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             CompactIconButton(
-                icon = Icons.Default.FlipToFront,
+                icon = LunoIcons.FlipToFront,
                 label = stringResource(R.string.annotate_layer_top),
                 onClick = { document.raiseSelectedToTop() },
             )
             CompactIconButton(
-                icon = Icons.Default.ArrowUpward,
+                icon = LunoIcons.ArrowUpward,
                 label = stringResource(R.string.annotate_layer_up),
                 onClick = { document.raiseSelected() },
             )
             CompactIconButton(
-                icon = Icons.Default.ContentCopy,
+                icon = LunoIcons.ContentCopy,
                 label = stringResource(R.string.annotate_duplicate),
                 onClick = { document.duplicateSelected() },
             )
@@ -427,7 +396,7 @@ private fun SelectionPanelContent(
             )
             // 选区填充马赛克（B6）：整块铺块，作为普通元素可撤销/选中/删除。
             CompactIconButton(
-                icon = Icons.Default.BlurOn,
+                icon = LunoIcons.BlurOn,
                 label = stringResource(R.string.annotate_fill_mosaic),
                 onClick = {
                     document.fillSelectionMosaic(
@@ -436,7 +405,7 @@ private fun SelectionPanelContent(
                 },
             )
             CompactIconButton(
-                icon = Icons.Default.LayersClear,
+                icon = LunoIcons.LayersClear,
                 label = stringResource(R.string.annotate_clear_selection),
                 onClick = { document.clearSelection() },
             )
@@ -500,24 +469,24 @@ private fun ToolButton(
     selected: Boolean,
     onClick: () -> Unit,
     /** 图标覆盖（SHAPE 按钮跟随当前子类型）；null = 用 [iconFor] 的默认图标。 */
-    iconOverride: ImageVector? = null,
+    iconOverride: LunoIcon? = null,
 ) {
     val icon = iconOverride ?: iconFor(kind)
     val label = stringResource(labelFor(kind))
     if (selected) {
         PressFilledIconButton(onClick = onClick, modifier = Modifier.size(SubMinInteractiveSize)) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
+            Icon(icon.vector, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
         }
     } else {
         PressIconButton(onClick = onClick, modifier = Modifier.size(SubMinInteractiveSize)) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
+            Icon(icon.vector, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
         }
     }
 }
 
 @Composable
 private fun CompactIconButton(
-    icon: ImageVector,
+    icon: LunoIcon,
     label: String,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -526,7 +495,7 @@ private fun CompactIconButton(
     // [selected] 用实心态表示开关类动作（如矩形擦），与工具条选中工具同一视觉语言。
     if (selected && enabled) {
         PressFilledIconButton(onClick = onClick, modifier = Modifier.size(SubMinInteractiveSize)) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
+            Icon(icon.vector, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
         }
         return
     }
@@ -535,7 +504,7 @@ private fun CompactIconButton(
         enabled = enabled,
         modifier = Modifier.size(SubMinInteractiveSize),
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
+        Icon(icon.vector, contentDescription = label, modifier = Modifier.size(CompactControlIconSize))
     }
 }
 
@@ -561,29 +530,29 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-private fun iconFor(kind: ToolKind): ImageVector = when (kind) {
-    ToolKind.PEN -> Icons.Default.Edit
+private fun iconFor(kind: ToolKind): LunoIcon = when (kind) {
+    ToolKind.PEN -> LunoIcons.Edit
 
-    ToolKind.HIGHLIGHT -> Icons.Default.Highlight
+    ToolKind.HIGHLIGHT -> LunoIcons.Highlight
 
-    ToolKind.ERASER -> Icons.Default.AutoFixOff
+    ToolKind.ERASER -> LunoIcons.AutoFixOff
 
-    ToolKind.TEXT -> Icons.Default.TextFields
+    ToolKind.TEXT -> LunoIcons.TextFields
 
     // 马赛克（格子）与模糊（晕开）用不同图标区分。
-    ToolKind.MOSAIC -> Icons.Default.GridOn
+    ToolKind.MOSAIC -> LunoIcons.GridOn
 
-    ToolKind.BLUR -> Icons.Default.BlurOn
+    ToolKind.BLUR -> LunoIcons.BlurOn
 
-    ToolKind.STICKER -> Icons.Default.Image
+    ToolKind.STICKER -> LunoIcons.Image
 
-    ToolKind.SELECT -> Icons.Default.CropFree
+    ToolKind.SELECT -> LunoIcons.CropFree
 
-    ToolKind.SHAPE -> Icons.Default.Category
+    ToolKind.SHAPE -> LunoIcons.Category
 
-    ToolKind.CROP -> Icons.Default.Crop
+    ToolKind.CROP -> LunoIcons.Crop
 
-    ToolKind.NUMBER -> Icons.Default.Filter9Plus
+    ToolKind.NUMBER -> LunoIcons.Filter9Plus
 }
 
 private fun labelFor(kind: ToolKind): Int = when (kind) {
@@ -601,16 +570,16 @@ private fun labelFor(kind: ToolKind): Int = when (kind) {
 }
 
 /** SHAPE 面板的形状子类型图标。 */
-private fun shapeIconFor(kind: ShapeKind): ImageVector = when (kind) {
-    ShapeKind.RECT -> Icons.Default.CropSquare
-    ShapeKind.ELLIPSE -> Icons.Default.RadioButtonUnchecked
-    ShapeKind.ROUND_RECT -> Icons.Default.Crop32
-    ShapeKind.TRIANGLE -> Icons.Default.ChangeHistory
-    ShapeKind.LINE -> Icons.Default.HorizontalRule
-    ShapeKind.DASHED_LINE -> Icons.Default.Remove
-    ShapeKind.ARROW -> Icons.Default.ArrowOutward
-    ShapeKind.CHECK -> Icons.Default.Check
-    ShapeKind.CROSS -> Icons.Default.Close
+private fun shapeIconFor(kind: ShapeKind): LunoIcon = when (kind) {
+    ShapeKind.RECT -> LunoIcons.CropSquare
+    ShapeKind.ELLIPSE -> LunoIcons.RadioButtonUnchecked
+    ShapeKind.ROUND_RECT -> LunoIcons.Crop32
+    ShapeKind.TRIANGLE -> LunoIcons.ChangeHistory
+    ShapeKind.LINE -> LunoIcons.HorizontalRule
+    ShapeKind.DASHED_LINE -> LunoIcons.Remove
+    ShapeKind.ARROW -> LunoIcons.ArrowOutward
+    ShapeKind.CHECK -> LunoIcons.Check
+    ShapeKind.CROSS -> LunoIcons.Close
 }
 
 /** SHAPE 面板的形状子类型标签。 */

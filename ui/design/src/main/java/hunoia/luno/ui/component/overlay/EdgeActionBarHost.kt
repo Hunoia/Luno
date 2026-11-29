@@ -164,7 +164,7 @@ private fun OverflowPanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = slot.icon,
+                    imageVector = slot.icon.vector,
                     contentDescription = null,
                     tint = if (active) accent else content.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp),

@@ -25,15 +25,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -92,6 +83,7 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.MotionSwapOut
 import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用冻结管理页：冻结 / 解冻、一键名单、批量操作与失败回执。
@@ -151,7 +143,7 @@ fun AppControlScreen(
             if (state.selectionMode) {
                 PressIconButton(onClick = { vm.toggleSelectionMode() }) {
                     Icon(
-                        Icons.Default.Close,
+                        LunoIcons.Close.vector,
                         contentDescription = stringResource(R.string.app_control_cancel_select),
                     )
                 }
@@ -171,7 +163,7 @@ fun AppControlScreen(
                     enabled = visible.isNotEmpty(),
                 ) {
                     Icon(
-                        Icons.Default.SelectAll,
+                        LunoIcons.SelectAll.vector,
                         contentDescription = stringResource(R.string.app_control_select),
                     )
                 }
@@ -303,7 +295,7 @@ fun AppControlScreen(
                                             Box {
                                                 LunoMenuIconButton(
                                                     state = menuState,
-                                                    icon = Icons.Default.MoreVert,
+                                                    icon = LunoIcons.MoreVert,
                                                     contentDescription = stringResource(
                                                         R.string.app_control_more_actions,
                                                     ),
@@ -528,14 +520,14 @@ private fun ToolbarNormalContent(
         if (showAdd) {
             PressIconButton(onClick = onAdd) {
                 Icon(
-                    Icons.Default.Add,
+                    LunoIcons.Add.vector,
                     contentDescription = stringResource(R.string.app_control_one_key_add),
                 )
             }
         }
         PressIconButton(onClick = onToggleSearch) {
             Icon(
-                Icons.Default.Search,
+                LunoIcons.Search.vector,
                 contentDescription = stringResource(R.string.app_control_search_hint),
             )
         }
@@ -569,31 +561,31 @@ private fun ToolbarSelectionContent(
         )
         PressIconButton(onClick = onSelectAll, enabled = canSelectAll && !busy) {
             Icon(
-                Icons.Default.SelectAll,
+                LunoIcons.SelectAll.vector,
                 contentDescription = stringResource(R.string.app_control_select_all),
             )
         }
         PressIconButton(onClick = onFreeze, enabled = selectedCount > 0 && !busy) {
             Icon(
-                Icons.Default.AcUnit,
+                LunoIcons.AcUnit.vector,
                 contentDescription = stringResource(R.string.app_control_freeze_selected),
             )
         }
         PressIconButton(onClick = onUnfreeze, enabled = selectedCount > 0 && !busy) {
             Icon(
-                Icons.Default.LockOpen,
+                LunoIcons.LockOpen.vector,
                 contentDescription = stringResource(R.string.app_control_unfreeze_selected),
             )
         }
         PressIconButton(onClick = onRemoveOneKey, enabled = selectedCount > 0 && !busy) {
             Icon(
-                Icons.Default.Remove,
+                LunoIcons.Remove.vector,
                 contentDescription = stringResource(R.string.app_control_one_key_remove_selected),
             )
         }
         PressIconButton(onClick = onExitSelection) {
             Icon(
-                Icons.Default.Close,
+                LunoIcons.Close.vector,
                 contentDescription = stringResource(R.string.app_control_cancel_select),
             )
         }

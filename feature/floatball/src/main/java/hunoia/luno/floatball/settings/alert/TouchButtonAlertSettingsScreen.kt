@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -56,6 +53,7 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
 import java.util.UUID
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 触钮动画：两段互不冲突。
@@ -210,7 +208,7 @@ fun TouchButtonAlertSettingsScreen(
                             )
                         }
                     },
-                    icon = Icons.Default.PlayArrow,
+                    icon = LunoIcons.PlayArrow,
                     contentDescription = stringResource(R.string.button_alert_preview),
                 )
             }
@@ -460,7 +458,7 @@ fun TouchButtonAlertSettingsScreen(
                                 row(
                                     title = button.displayTitle(),
                                     subtitle = presetName(alert.presetFor(button.id)),
-                                    icon = Icons.Default.PlayArrow,
+                                    icon = LunoIcons.PlayArrow,
                                     onClick = { pickButtonId = button.id },
                                 )
                             }
@@ -563,7 +561,7 @@ private fun IndicatorPresetRow(
         subtitle = subtitle,
         shape = shape,
         trailing = if (selected) {
-            { Icon(Icons.Default.Check, contentDescription = null) }
+            { Icon(LunoIcons.Check.vector, contentDescription = null) }
         } else {
             null
         },

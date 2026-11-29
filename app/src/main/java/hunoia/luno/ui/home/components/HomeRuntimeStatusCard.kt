@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import hunoia.luno.R
@@ -39,11 +34,13 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.StatusBadgeSize
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
-private fun statusIcon(level: HomeRuntimeStatusLevel): ImageVector = when (level) {
-    HomeRuntimeStatusLevel.Running -> Icons.Filled.TaskAlt
-    HomeRuntimeStatusLevel.NeedsAttention -> Icons.Filled.Warning
-    HomeRuntimeStatusLevel.Unavailable -> Icons.Filled.Cancel
+private fun statusIcon(level: HomeRuntimeStatusLevel): LunoIcon = when (level) {
+    HomeRuntimeStatusLevel.Running -> LunoIcons.Check
+    HomeRuntimeStatusLevel.NeedsAttention -> LunoIcons.Warning
+    HomeRuntimeStatusLevel.Unavailable -> LunoIcons.Close
 }
 
 private fun statusTitleRes(level: HomeRuntimeStatusLevel): Int = when (level) {
@@ -118,7 +115,7 @@ fun HomeRuntimeStatusCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = statusIcon(level),
+                        imageVector = statusIcon(level).vector,
                         contentDescription = null,
                         modifier = Modifier.size(RowIconSize),
                     )

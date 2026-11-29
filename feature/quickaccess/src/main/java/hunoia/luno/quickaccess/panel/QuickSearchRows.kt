@@ -2,18 +2,12 @@ package hunoia.luno.quickaccess.panel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -31,6 +25,8 @@ import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.overlayGlassColor
 import androidx.compose.ui.graphics.Color as ComposeColor
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 /**
  * 列表上下羽化：顶部 28dp / 底部 24dp，溢出截断 melts 进背景。底部罩的是钉住的首行——
  * 贴紧输入框后它 melts 进框，顺滑但首行底部是虚的，这是内容羽化的税；离屏层多一笔绘制。
@@ -137,14 +133,14 @@ internal fun ClipboardRow(
         selected = false,
         onSelectedChange = { onClick() },
         shape = shape,
-        icon = Icons.Default.ContentPaste,
+        icon = LunoIcons.ContentPaste,
         containerColor = searchRowContainer(),
         selectedContainerColor = searchRowSelectedContainer(),
         onLongClick = onLongClick,
         trailing = {
             Box {
                 LunoIconButton(
-                    icon = Icons.Default.PushPin,
+                    icon = LunoIcons.PushPin,
                     contentDescription = stringResource(
                         if (pinned) R.string.quick_search_unpin else R.string.quick_search_pin,
                     ),
@@ -168,7 +164,7 @@ internal fun HistoryRow(
     shape: androidx.compose.ui.graphics.Shape,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
-    icon: ImageVector = Icons.Default.Search,
+    icon: LunoIcon = LunoIcons.Search,
     textIcon: TextIcon? = null,
 ) {
     LunoSelectableRow(
@@ -211,7 +207,6 @@ internal fun ResultRow(
 
         else -> null
     }
-    val iconVector = (icon as? SearchIcon.Vector)?.image
     val textIcon = (icon as? SearchIcon.Text)?.text?.let(::TextIcon)
     LunoSelectableRow(
         title = result.title,
@@ -241,7 +236,7 @@ internal fun ResultRow(
         onSelectedChange = { onClick() },
         shape = shape,
         iconModel = iconModel,
-        icon = iconVector,
+        icon = (icon as? SearchIcon.Vector)?.icon,
         iconBitmap = iconBitmap,
         textIcon = textIcon,
         containerColor = searchRowContainer(),
@@ -252,7 +247,7 @@ internal fun ResultRow(
                 Box {
                     // 菜单弹出本身就是反馈，三点不再叠一层按压涟漪。
                     LunoIconButton(
-                        icon = Icons.Default.MoreVert,
+                        icon = LunoIcons.MoreVert,
                         contentDescription = stringResource(R.string.more),
                         onClick = onLongClick ?: {},
                     )

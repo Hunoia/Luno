@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -92,6 +90,7 @@ import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.ZoneId
+import hunoia.luno.ui.icon.LunoIcons
 
 private const val CenterPreviewCount = 5
 private const val CenterUndoMillis = 4_000L
@@ -628,7 +627,7 @@ private fun TrendMetricCard(
                 }
                 PressIconButton(onClick = onRecord) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = LunoIcons.Add.vector,
                         contentDescription = stringResource(R.string.trend_record_add),
                         tint = color,
                     )

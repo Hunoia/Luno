@@ -12,19 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.twotone.LibraryBooks
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddChart
-import androidx.compose.material.icons.filled.AddTask
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.twotone.CheckCircle
-import androidx.compose.material.icons.twotone.Checklist
-import androidx.compose.material.icons.twotone.CompareArrows
-import androidx.compose.material.icons.twotone.EditNote
-import androidx.compose.material.icons.twotone.Home
-import androidx.compose.material.icons.twotone.Settings
-import androidx.compose.material.icons.twotone.Today
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -88,18 +74,20 @@ import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockOverlayGap
 import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 enum class MainTab(
-    val icon: ImageVector,
+    val icon: LunoIcon,
     /** 属于哪颗导航球：左主导航 / 中记录导航。 */
     val group: HomeDockSide,
 ) {
-    Home(Icons.TwoTone.Home, HomeDockSide.NAV),
-    Habits(Icons.TwoTone.CheckCircle, HomeDockSide.SECONDARY),
-    Todos(Icons.TwoTone.Checklist, HomeDockSide.SECONDARY),
-    Records(Icons.TwoTone.Today, HomeDockSide.SECONDARY),
-    ActionLibrary(Icons.AutoMirrored.TwoTone.LibraryBooks, HomeDockSide.NAV),
-    Settings(Icons.TwoTone.Settings, HomeDockSide.NAV),
+    Home(LunoIcons.Home, HomeDockSide.NAV),
+    Habits(LunoIcons.CheckCircle, HomeDockSide.SECONDARY),
+    Todos(LunoIcons.Checklist, HomeDockSide.SECONDARY),
+    Records(LunoIcons.Today, HomeDockSide.SECONDARY),
+    ActionLibrary(LunoIcons.LibraryBooks, HomeDockSide.NAV),
+    Settings(LunoIcons.Settings, HomeDockSide.NAV),
 }
 
 /** tab 的无障碍文案；标题栏标题另有映射（Home 用 home_title 即应用名）。 */
@@ -304,7 +292,7 @@ fun HomeScreen(
                 openSettings?.let { onClick ->
                     PressIconButton(onClick = onClick) {
                         Icon(
-                            imageVector = Icons.TwoTone.Settings,
+                            imageVector = LunoIcons.Settings.vector,
                             contentDescription = stringResource(
                                 hunoia.luno.gridpanel.R.string.todo_settings_title,
                             ),
@@ -314,7 +302,7 @@ fun HomeScreen(
                 if (mainTab == MainTab.Records) {
                     PressIconButton(onClick = onNavToTrendCompare) {
                         Icon(
-                            imageVector = Icons.TwoTone.CompareArrows,
+                            imageVector = LunoIcons.CompareArrows.vector,
                             contentDescription = stringResource(
                                 hunoia.luno.gridpanel.R.string.trend_compare_title,
                             ),
@@ -322,7 +310,7 @@ fun HomeScreen(
                     }
                     PressIconButton(onClick = onNavToTrendBatch) {
                         Icon(
-                            imageVector = Icons.TwoTone.EditNote,
+                            imageVector = LunoIcons.Edit.vector,
                             contentDescription = stringResource(
                                 hunoia.luno.gridpanel.R.string.trend_batch_title,
                             ),
@@ -389,25 +377,25 @@ fun HomeScreen(
                 // 主页 / 设置没有可添加内容，整颗球隐藏。
                 val functionBall = when (mainTab) {
                     MainTab.ActionLibrary -> DockFunctionBall(
-                        icon = Icons.Default.Add,
+                        icon = LunoIcons.Add,
                         label = stringResource(hunoia.luno.actions.R.string.action_library_add),
                         onClick = {},
                     )
 
                     MainTab.Habits -> DockFunctionBall(
-                        icon = Icons.Default.AddTask,
+                        icon = LunoIcons.AddTask,
                         label = stringResource(hunoia.luno.gridpanel.R.string.habit_add),
                         onClick = { onNavToHabitEdit(null) },
                     )
 
                     MainTab.Todos -> DockFunctionBall(
-                        icon = Icons.Default.PlaylistAdd,
+                        icon = LunoIcons.PlaylistAdd,
                         label = stringResource(hunoia.luno.gridpanel.R.string.todo_add),
                         onClick = { todoAddRequest++ },
                     )
 
                     MainTab.Records -> DockFunctionBall(
-                        icon = Icons.Default.Add,
+                        icon = LunoIcons.Add,
                         label = stringResource(hunoia.luno.gridpanel.R.string.record_center_add),
                         onClick = {},
                     )
@@ -459,7 +447,7 @@ fun HomeScreen(
                         ),
                         secondaryBallClickLabel = stringResource(R.string.home_dock_record_ball_expand),
                         onSecondaryBallClick = { selectTab(recordBallTab) },
-                        functionBallIcon = functionBall?.icon ?: Icons.Default.Add,
+                        functionBallIcon = functionBall?.icon ?: LunoIcons.Add,
                         functionBallLabel = functionBall?.label.orEmpty(),
                         onFunctionBallClick = functionBall?.onClick ?: {},
                         showFunctionBall = functionBall != null,
@@ -671,7 +659,7 @@ fun HomeScreen(
 
 /** 底栏功能球：当前页的「添加」动作；没有可添加内容的页面为 null（整颗球隐藏）。 */
 private class DockFunctionBall(
-    val icon: ImageVector,
+    val icon: LunoIcon,
     val label: String,
     val onClick: () -> Unit,
 )
@@ -687,17 +675,17 @@ private fun RecordAddMenu(
     LunoDropdownMenu(state = state) {
         LunoDropdownMenuItem(
             text = stringResource(hunoia.luno.gridpanel.R.string.habit_add),
-            leadingIcon = { Icon(Icons.Default.AddTask, contentDescription = null) },
+            leadingIcon = { Icon(LunoIcons.AddTask.vector, contentDescription = null) },
             onClick = onHabit,
         )
         LunoDropdownMenuItem(
             text = stringResource(hunoia.luno.gridpanel.R.string.todo_add),
-            leadingIcon = { Icon(Icons.Default.PlaylistAdd, contentDescription = null) },
+            leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
             onClick = onTodo,
         )
         LunoDropdownMenuItem(
             text = stringResource(hunoia.luno.gridpanel.R.string.trend_add),
-            leadingIcon = { Icon(Icons.Default.AddChart, contentDescription = null) },
+            leadingIcon = { Icon(LunoIcons.AddChart.vector, contentDescription = null) },
             onClick = onMetric,
         )
     }
@@ -717,7 +705,7 @@ private fun LibraryTypeMenu(
         grouped.forEach { def ->
             LunoDropdownMenuItem(
                 text = def.name,
-                leadingIcon = { Icon(def.icon, contentDescription = null) },
+                leadingIcon = { Icon(def.icon.vector, contentDescription = null) },
                 onClick = { onSelect(def.typeId) },
             )
         }

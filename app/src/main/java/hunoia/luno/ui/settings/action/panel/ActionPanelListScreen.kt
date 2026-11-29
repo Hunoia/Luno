@@ -1,13 +1,6 @@
 package hunoia.luno.ui.settings.action.panel
 
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RadioButtonChecked
-import androidx.compose.material.icons.filled.ViewCarousel
-import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +30,7 @@ import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.settings.action.gridpanel.PanelAppearanceConfigContent
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 全局面板列表。
@@ -90,7 +84,7 @@ fun ActionPanelListScreen(
             PanelListSection(
                 title = stringResource(R.string.single_panels),
                 emptyHint = "",
-                icon = Icons.Default.Widgets,
+                icon = LunoIcons.Widgets,
                 rows = singleWidgets.map { widget ->
                     PanelListRow(
                         id = widget.id,
@@ -103,7 +97,7 @@ fun ActionPanelListScreen(
             PanelListSection(
                 title = stringResource(R.string.action_panels),
                 emptyHint = stringResource(R.string.action_panel_empty_hint),
-                icon = Icons.Default.RadioButtonChecked,
+                icon = LunoIcons.RadioButtonChecked,
                 rows = panels.map { panel ->
                     PanelListRow(
                         id = panel.id,
@@ -115,14 +109,14 @@ fun ActionPanelListScreen(
             PanelListSection(
                 title = stringResource(R.string.grid_panels),
                 emptyHint = stringResource(R.string.grid_panel_empty_hint),
-                icon = Icons.Default.GridView,
+                icon = LunoIcons.GridView,
                 rows = gridPanels.map { panel ->
                     val dockIcon = PanelDockCatalog.iconFor(panel)
                     PanelListRow(
                         id = panel.id,
                         title = panel.name.ifBlank { stringResource(hunoia.luno.actions.R.string.grid_panel_unnamed) },
                         subtitle = gridPanelSummary(panel),
-                        icon = (dockIcon as? PanelDockIcon.Vector)?.imageVector,
+                        icon = (dockIcon as? PanelDockIcon.Vector)?.icon,
                         textIcon = (dockIcon as? PanelDockIcon.Glyph)?.let { TextIcon(it.text) },
                     )
                 },
@@ -138,31 +132,31 @@ fun ActionPanelListScreen(
         createItems = listOf(
             PanelCreateItem(
                 label = stringResource(R.string.add_action_panel),
-                icon = Icons.Default.RadioButtonChecked,
+                icon = LunoIcons.RadioButtonChecked,
                 onClick = ::createActionPanel,
             ),
             PanelCreateItem(
                 label = stringResource(R.string.grid_panel_add),
-                icon = Icons.Default.GridView,
+                icon = LunoIcons.GridView,
                 onClick = ::createGridPanel,
             ),
         ),
         header = {
             group(title = stringResource(R.string.action_panel_style_group)) {
                 row(
-                    icon = Icons.Default.Gesture,
+                    icon = LunoIcons.Gesture,
                     title = stringResource(R.string.action_panel_style),
                     subtitle = actionPanelStyleSummary(actionSettings.actionPanelStyle),
                     onClick = { showStyle = true },
                 )
                 row(
-                    icon = Icons.Default.ViewCarousel,
+                    icon = LunoIcons.ViewCarousel,
                     title = stringResource(R.string.panel_dock),
                     subtitle = panelDockSummary(actionSettings),
                     onClick = { showDock = true },
                 )
                 row(
-                    icon = Icons.Default.Palette,
+                    icon = LunoIcons.Palette,
                     title = stringResource(R.string.panel_appearance),
                     subtitle = stringResource(R.string.panel_appearance_hint),
                     onClick = { showAppearance = true },

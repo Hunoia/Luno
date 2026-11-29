@@ -27,11 +27,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -99,6 +94,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 进程内上一份清单：退页再进先拿它铺满，缓存命中时连整页加载都不出现（一秒都不闪）。
@@ -243,7 +239,7 @@ fun RecentAppsBlocklistScreen(
                 )
                 if (!singleSelect) {
                     LunoIconButton(
-                        icon = Icons.Default.RestartAlt,
+                        icon = LunoIcons.RestartAlt,
                         contentDescription = stringResource(hunoia.luno.design.R.string.reset),
                         onClick = { selected = emptySet() },
                     )
@@ -266,7 +262,7 @@ fun RecentAppsBlocklistScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         EmptyState(
-                            icon = Icons.Outlined.Lock,
+                            icon = LunoIcons.Lock,
                             message = stringResource(R.string.apps_permission_required),
                             action = {
                                 PressTextButton(
@@ -552,14 +548,14 @@ private fun ToolbarNormalContent(
         if (showSave) {
             PressIconButton(onClick = onSave) {
                 Icon(
-                    Icons.Default.Save,
+                    LunoIcons.Save.vector,
                     contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
                 )
             }
         }
         PressIconButton(onClick = onToggleSearch) {
             Icon(
-                Icons.Default.Search,
+                LunoIcons.Search.vector,
                 contentDescription = stringResource(R.string.search_app_hint),
             )
         }
