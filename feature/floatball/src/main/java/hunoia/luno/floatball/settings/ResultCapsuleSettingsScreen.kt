@@ -29,8 +29,8 @@ import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
-import kotlinx.coroutines.launch
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.coroutines.launch
 
 /**
  * 结果胶囊设置页：只管**胶囊自己**（跟手 / 静置 / 停留时长 / 队列 / 行高 / 图标）。

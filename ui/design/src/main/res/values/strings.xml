@@ -75,4 +75,5 @@
     <string name="system_apps_menu_cd">系统应用显示设置</string>
     <string name="system_apps_show_uiless">无界面组件</string>
     <string name="system_apps_show_noentry">无入口应用</string>
+    <string name="insert_placeholder">插入占位</string>
 </resources>

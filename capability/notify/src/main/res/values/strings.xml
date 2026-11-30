@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_habit">习惯提醒</string>
+    <string name="notification_channel_habit_desc">习惯到点提醒</string>
+    <string name="notification_channel_todo">待办提醒</string>
+    <string name="notification_channel_todo_desc">待办到点提醒</string>
+    <string name="notification_channel_trend">趋势提醒</string>
+    <string name="notification_channel_trend_desc">趋势记录到点提醒</string>
+    <string name="notification_channel_recognition">识别提醒</string>
+    <string name="notification_channel_recognition_desc">识别器命中规则时发通知</string>
+    <string name="notification_channel_backup">自动备份</string>
+    <string name="notification_channel_backup_desc">自动备份失败时通知</string>
+    <string name="notification_channel_incident">运行故障</string>
+    <string name="notification_channel_incident_desc">崩溃 / ANR / 错误汇总</string>
+    <string name="notification_channel_prompt">提示</string>
+    <string name="notification_channel_prompt_desc">动作执行等短提示</string>
+</resources>

@@ -10,9 +10,9 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.row.LunoGroupScope
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toMarkColor
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 胶囊外观的颜色行：球色与胶囊背景色，两颗胶囊共用（同一语义组件只留一份）。

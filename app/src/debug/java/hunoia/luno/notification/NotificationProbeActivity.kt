@@ -29,8 +29,8 @@ import hunoia.luno.config.model.IslandCard
 import hunoia.luno.config.model.IslandCardIcon
 import hunoia.luno.config.model.IslandTextSource
 import hunoia.luno.config.model.NotificationChannelImportance
+import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.notification.NotificationProbeSender.IslandOptions
@@ -71,13 +71,6 @@ private val PROBE_IMPORTANCES = listOf(
     NotificationChannelImportance.DEFAULT,
     NotificationChannelImportance.LOW,
 )
-private val PROBE_TOASTS = listOf(
-    ToastPresentation.TOAST,
-    ToastPresentation.STANDARD,
-    ToastPresentation.LIVE,
-    ToastPresentation.ISLAND,
-    ToastPresentation.CAPSULE,
-)
 private val PROBE_EXPAND_SECONDS = listOf(3, 5, 10)
 private val PROBE_TIMEOUT_SECONDS = listOf(0, 300, 1800, 3600)
 private val PROBE_DISCONNECT_MS = listOf(100, 150, 200, 300)
@@ -104,20 +97,13 @@ private fun modeLabel(mode: NotificationMode): String = when (mode) {
     NotificationMode.STANDARD -> "标准"
     NotificationMode.LIVE -> "实时"
     NotificationMode.ISLAND -> "岛（门面回退链）"
+    NotificationMode.TOAST -> "Toast 浮层"
 }
 
 private fun importanceLabel(importance: NotificationChannelImportance): String = when (importance) {
     NotificationChannelImportance.HIGH -> "高（横幅）"
     NotificationChannelImportance.DEFAULT -> "默认"
     NotificationChannelImportance.LOW -> "低（静默）"
-}
-
-private fun toastLabel(presentation: ToastPresentation): String = when (presentation) {
-    ToastPresentation.TOAST -> "系统 Toast"
-    ToastPresentation.STANDARD -> "标准通知"
-    ToastPresentation.LIVE -> "实时"
-    ToastPresentation.ISLAND -> "超级岛"
-    ToastPresentation.CAPSULE -> "胶囊岛"
 }
 
 private fun iconLabel(icon: IslandCardIcon): String = when (icon) {
@@ -168,13 +154,13 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
     var standardProgress by remember { mutableStateOf(false) }
     var standardActions by remember { mutableIntStateOf(0) }
     var standardOngoing by remember { mutableStateOf(true) }
-    var toastIndex by remember { mutableIntStateOf(0) }
     var rawJson by remember { mutableStateOf(NotificationProbeSender.rawSample) }
 
-    val toastStyle = advanced.notificationDisplay.toastStyle()
+    val toastStyle = advanced.notificationDisplay.styleFor(NotificationKind.PROMPT)
+    val toastCapsuleChars = toastStyle.capsuleMaxChars ?: NotificationKind.PROMPT.defaultCapsuleMaxChars
     val toastSummary =
         "展开 ${toastStyle.island.expandSeconds}s · ${cardLabel(toastStyle.island.card)} · " +
-            "胶囊 ${toastStyle.capsuleMaxChars} 字"
+            "胶囊 $toastCapsuleChars 字"
 
     fun currentIslandOptions(): IslandOptions = IslandOptions(
         label = "自定义",
@@ -497,25 +483,12 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
 
             section(
                 title = "Toast",
-                subtitle = "走 showActionToast → ConfigurableToastPresenter；读当前 Toast 样式",
+                subtitle = "走 showActionToast → ConfigurableToastPresenter；读 Toast 类型预设",
             ) {
-                dropdownRow(
-                    title = "呈现方式",
-                    options = PROBE_TOASTS.map(::toastLabel),
-                    selectedIndex = toastIndex,
-                    onSelect = { toastIndex = it },
-                )
                 row(
                     title = "发送 Toast",
-                    subtitle = if (
-                        PROBE_TOASTS[toastIndex] == ToastPresentation.ISLAND ||
-                        PROBE_TOASTS[toastIndex] == ToastPresentation.CAPSULE
-                    ) {
-                        "先切桌面，1 秒后发送"
-                    } else {
-                        "直接发送"
-                    },
-                    onClick = { NotificationProbeSender.sendToast(context, PROBE_TOASTS[toastIndex]) },
+                    subtitle = "预设为实时 / 岛时先切桌面，1 秒后发送",
+                    onClick = { NotificationProbeSender.sendToast(context) },
                 )
                 row(
                     title = "发送展开岛（islandOngoing=true）",

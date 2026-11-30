@@ -49,11 +49,11 @@ import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
 import java.util.UUID
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 触钮动画：两段互不冲突。

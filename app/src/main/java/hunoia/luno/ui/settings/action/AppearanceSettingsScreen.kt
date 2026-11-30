@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.BuildConfig
 import hunoia.luno.R
 import hunoia.luno.config.model.AlertLibrary
+import hunoia.luno.config.model.HomeTab
 import hunoia.luno.config.model.IconPackId
 import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.ListStyle
@@ -67,6 +68,8 @@ import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
+import hunoia.luno.ui.home.contentDescriptionRes
+import hunoia.luno.ui.home.toMainTab
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -129,6 +132,21 @@ fun AppearanceSettingsScreen(
         onBack = onBack,
     ) {
         column {
+            section(title = stringResource(R.string.appearance_group_home)) {
+                dropdownRow(
+                    title = stringResource(R.string.appearance_home_tab),
+                    subtitle = stringResource(R.string.appearance_home_tab_hint),
+                    options = HomeTab.entries.map {
+                        stringResource(it.toMainTab().contentDescriptionRes)
+                    },
+                    selectedIndex = advanced.homeTab.ordinal,
+                    onSelect = { index ->
+                        scope.launch {
+                            TuneConfig.updateAdvanced { it.copy(homeTab = HomeTab.entries[index]) }
+                        }
+                    },
+                )
+            }
             section(title = stringResource(R.string.appearance_group_list)) {
                 dropdownRow(
                     title = stringResource(R.string.action_settings_list_style),

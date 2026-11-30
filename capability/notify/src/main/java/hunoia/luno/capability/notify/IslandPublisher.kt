@@ -10,6 +10,7 @@ import hunoia.luno.config.model.IslandCardIcon
 import hunoia.luno.config.model.IslandLayout
 import hunoia.luno.config.model.IslandLayoutSlot
 import hunoia.luno.config.model.IslandProgressMode
+import hunoia.luno.config.model.IslandPropertyMode
 import hunoia.luno.config.model.IslandTextSource
 import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandIntentKind
@@ -150,10 +151,10 @@ internal class IslandPublisher(
             JSONObject()
                 .put("protocol", 1)
                 .put("business", BUSINESS_NAME)
-                .put("ticker", escapeHtml(spec.capsuleText.ifBlank { spec.title }))
+                .put("ticker", escapeHtml(spec.tickerText.ifBlank { spec.capsuleText.ifBlank { spec.title } }))
                 .put("tickerPic", logoKey)
                 // 保持通知可更新：不可更新的焦点通知被 SystemUI 视为一次性，点击即收走。
-                .put("updatable", true)
+                .put("updatable", spec.updatable)
                 .put("reopen", "close")
                 // 浮出开关必须同值（README「浮出开关必须同值」）：enableFloat / islandFirstFloat
                 // （及 extras 的 miui.enableFloat / miui.island.firstFloat）都写 spec.autoExpand。
@@ -212,18 +213,31 @@ internal class IslandPublisher(
             .setContentTitle(spec.title)
             .setContentText(spec.text.ifBlank { " " })
             .setContentIntent(contentIntent(spec))
-            .setCategory(Notification.CATEGORY_REMINDER)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCategory(LunoNotifier.categoryOf(spec.shade.category))
+            .setVisibility(LunoNotifier.visibilityOf(spec.shade.visibility))
             .setOngoing(spec.ongoing)
-            .setOnlyAlertOnce(true)
-            .setShowWhen(false)
+            .setOnlyAlertOnce(spec.shade.alertOnce)
+            .setShowWhen(spec.shade.showWhen)
             .setAutoCancel(!spec.ongoing)
             .apply {
                 // 一次性事件在岛超时后把通知也收走，避免通知栏留一条不可点的旧失败。
                 if (!spec.ongoing && spec.timeoutSeconds > 0) {
                     setTimeoutAfter(spec.timeoutSeconds * 1000L)
                 }
-            }.apply { accent?.let { setColor(it) } }
+                // 静默首次投递（开机补弹）：清掉声音与震动。setOnlyAlertOnce 只抑制
+                // 同 id 的重复提醒，首次仍会响；平台 Builder 没有 setSilent，
+                // 直接拆 defaults / 声音 / 震动三处。
+                if (spec.shade.silent) {
+                    setDefaults(0)
+                    setSound(null, null)
+                    setVibrate(longArrayOf())
+                }
+                spec.shade.groupKey?.let { setGroup(it) }
+                spec.shade.color?.let { setColor(it) } ?: accent?.let { setColor(it) }
+                hunoia.luno.bridge.ui
+                    .loadNotificationIconBitmap(spec.shade.largeIconPath)
+                    ?.let { setLargeIcon(it) }
+            }
             .addExtras(
                 android.os.Bundle().apply {
                     putString(FOCUS_PARAM, payload)
@@ -242,7 +256,8 @@ internal class IslandPublisher(
         accentHtml: String?,
     ): JSONObject = JSONObject()
         // 「操作为主」：岛上有按钮时用 2；信息展示为主（无按钮，如备份失败）时用 1。
-        .put("islandProperty", if (spec.actions.isEmpty()) 1 else 2)
+        // 预设可以把 islandProperty 固定成 1 / 2（实验项）。
+        .put("islandProperty", islandProperty(spec))
         .put("islandOrder", false)
         .put("islandPriority", 2)
         .put("dismissIsland", false)
@@ -275,6 +290,13 @@ internal class IslandPublisher(
             }
         }
 
+    /** `islandProperty`：预设固定值优先，AUTO 时按有无按钮推断。 */
+    private fun islandProperty(spec: IslandNotificationSpec): Int = when (spec.islandProperty) {
+        IslandPropertyMode.INFO -> 1
+        IslandPropertyMode.ACTION -> 2
+        IslandPropertyMode.AUTO -> if (spec.actions.isEmpty()) 1 else 2
+    }
+
     private fun actionsPayload(spec: IslandNotificationSpec): JSONArray = JSONArray().apply {
         spec.actions.take(MAX_ISLAND_ACTIONS).forEach { action ->
             put(
@@ -286,7 +308,7 @@ internal class IslandPublisher(
                     // SystemUI 按这个值决定用 action 的 PendingIntent 拉起（而不是把 actionIntent 当 URI）。
                     .put("actionIntentType", ACTION_INTENT_TYPE_PENDING)
                     // 动作可以声明「不收起岛」：+1 这类要留在原地展示进度变化。
-                    .put("clickWithCollapse", action.collapseOnClick)
+                    .put("clickWithCollapse", action.collapseOnClick ?: spec.defaultCollapseOnClick)
                     .apply {
                         if (action.highlighted) {
                             put("actionBgColor", HIGHLIGHT_BG)
@@ -309,9 +331,10 @@ internal class IslandPublisher(
     private fun actionsBundle(spec: IslandNotificationSpec): android.os.Bundle? {
         val taken = spec.actions.take(MAX_ISLAND_ACTIONS)
         if (taken.isEmpty()) return null
-        val icon = Icon.createWithResource(appContext, appIconRes())
+        val fallback = Icon.createWithResource(appContext, appIconRes())
         return android.os.Bundle().apply {
             taken.forEachIndexed { index, action ->
+                val icon = action.iconPath?.let { hunoia.luno.bridge.ui.loadNotificationIcon(it) } ?: fallback
                 putParcelable(
                     action.key,
                     Notification.Action

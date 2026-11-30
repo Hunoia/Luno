@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import hunoia.luno.capability.notify.ProgressNotificationDismisser
 import hunoia.luno.config.model.HabitDayState
 import hunoia.luno.config.model.HabitDefaultSnoozeMinutes
 import hunoia.luno.config.model.currentStreak
@@ -11,7 +12,6 @@ import hunoia.luno.config.model.habitDayState
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.gridpanel.reminder.ProgressNotificationDismisser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

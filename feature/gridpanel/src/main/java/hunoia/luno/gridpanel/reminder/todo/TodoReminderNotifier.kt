@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.TODO_REMINDER_CHANNEL_ID
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TodoItem
 import hunoia.luno.config.model.TodoMaxSnoozeMinutes
@@ -14,8 +13,8 @@ import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandIntentKind
 import hunoia.luno.core.domain.IslandShareSpec
-import hunoia.luno.core.domain.NotificationChannelSpec
 import hunoia.luno.core.domain.NotificationContent
+import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.TodoExtras
@@ -32,7 +31,11 @@ import hunoia.luno.gridpanel.TodoReminderFormat
  */
 object TodoReminderNotifier {
 
-    private const val CHANNEL_ID = TODO_REMINDER_CHANNEL_ID
+    /** 模板可用的占位；设置页与运行时 key 共用这一份。 */
+    val placeholders: List<NotificationPlaceholder> = listOf(
+        NotificationPlaceholder("text", R.string.todo_placeholder_text),
+        NotificationPlaceholder("due", R.string.todo_placeholder_due),
+    )
 
     private val notifier: LunoNotifier by lazy { LunoNotifier.get(hunoia.luno.core.AppContext.get()) }
 
@@ -61,10 +64,6 @@ object TodoReminderNotifier {
         val spec =
             NotificationSpec(
                 kind = NotificationKind.TODO,
-                channel = NotificationChannelSpec(
-                    id = CHANNEL_ID,
-                    name = app.getString(R.string.todo_reminder_channel),
-                ),
                 notificationId = notificationId,
                 content = NotificationContent(
                     title = title,

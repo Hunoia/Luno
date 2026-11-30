@@ -34,10 +34,10 @@ import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 预设编辑器：名称 + 组合调色板 + 层（可展开行）。

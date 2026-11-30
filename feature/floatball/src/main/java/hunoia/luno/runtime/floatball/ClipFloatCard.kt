@@ -44,14 +44,14 @@ import hunoia.luno.config.model.ClipFloatPeekWidth
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.ShapeExtraSmall
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.overlaySpec
 import hunoia.luno.ui.theme.raisedSurfaceColor
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 剪贴板悬浮卡片。

@@ -152,19 +152,25 @@
     <string name="recognition_output_copy_and_clear">Copy then clear</string>
     <string name="recognition_output_copy_and_clear_hint">Clears the system clipboard after the delay below, unless you copied something else in the meantime</string>
     <string name="recognition_output_notify">Notification</string>
-    <string name="recognition_notify_mode">Notification style</string>
-    <string name="recognition_notify_mode_hint">Follows the global notification settings by default; each rule can override</string>
-    <string name="recognition_notify_mode_follow">Follow global</string>
-    <string name="recognition_notify_mode_standard">Standard notification</string>
-    <string name="recognition_notify_mode_live">Live</string>
-    <string name="recognition_notify_mode_island">Super Island</string>
+    <string name="recognition_notify_preset">Notification preset</string>
+    <string name="recognition_notify_preset_follow">Follow recognition alert type</string>
+    <string name="recognition_notify_preset_following">Follows recognition alert type · %1$s · %2$s</string>
+    <string name="recognition_notify_preset_value">%1$s · %2$s</string>
+    <string name="recognition_notify_preset_deleted">Deleted · will follow the recognition alert type</string>
+    <string name="recognition_notify_preset_template_warning">This preset has content templates and will override this rule\'s title / body / capsule</string>
+    <string name="recognition_mode_standard">Standard notification</string>
+    <string name="recognition_mode_live">Live</string>
+    <string name="recognition_mode_island">Super Island</string>
+    <string name="recognition_mode_toast">Toast overlay</string>
     <string name="recognition_notify_title">Notification title</string>
     <string name="recognition_notify_title_placeholder">Empty = rule name</string>
     <string name="recognition_notify_text">Notification body</string>
     <string name="recognition_notify_text_placeholder">Empty = matched value</string>
     <string name="recognition_notify_capsule">Capsule summary</string>
     <string name="recognition_notify_capsule_placeholder">Empty = trimmed body</string>
-    <string name="recognition_template_placeholders_hint">Placeholders: {value} matched value · {rule} rule name · {host} link host</string>
+    <string name="recognition_placeholder_value">Matched content</string>
+    <string name="recognition_placeholder_rule">Rule name</string>
+    <string name="recognition_placeholder_host">Link host</string>
     <string name="recognition_notify_hint">Live needs Android 16+ with permission and Super Island needs Xiaomi with access; otherwise it falls back to a standard notification. The notification has a single Done button that dismisses it</string>
     <string name="recognition_copy_clear_delay">Clear clipboard after copying</string>
     <string name="recognition_copy_clear_delay_hint">Only applies to &quot;copy then clear&quot; outputs; history stays in the app</string>
@@ -188,22 +194,13 @@
     <string name="recognition_read_clipboard">Read clipboard</string>
     <string name="recognition_read_clipboard_hint">Rules apply to copied text; background reading needs Shizuku</string>
     <string name="recognition_direct_toast">Toast when running directly</string>
-    <string name="recognition_direct_toast_hint">Show "Ran: rule name" after a direct run; off = fully silent</string>
-    <string name="recognition_direct_prompt_mode">Direct-run prompt presentation</string>
-    <string name="recognition_direct_prompt_mode_hint">How the direct-run prompt is shown; each rule can override, and prompt text / icon live in the rule editor</string>
-    <string name="recognition_direct_prompt_toast">System toast</string>
-    <string name="recognition_direct_prompt_standard">Standard notification</string>
-    <string name="recognition_direct_prompt_live">Live</string>
-    <string name="recognition_direct_prompt_island">Island</string>
-    <string name="recognition_direct_prompt_capsule">Capsule island</string>
+    <string name="recognition_direct_toast_hint">Show "Ran: rule name" after a direct run; off = fully silent. Presentation is configured on the Toast prompt type in notification settings</string>
     <string name="recognition_rule_direct_prompt">Direct-run prompt</string>
-    <string name="recognition_rule_direct_prompt_hint">Shown after a direct run; notify output skips it (the notification is the feedback)</string>
+    <string name="recognition_rule_direct_prompt_hint">Shown after a direct run; notify output skips it (the notification is the feedback). Presentation is managed by the Toast prompt type</string>
     <string name="recognition_rule_direct_prompt_enabled">Prompt switch</string>
     <string name="recognition_rule_direct_prompt_follow">Follow global</string>
     <string name="recognition_rule_direct_prompt_on">On</string>
     <string name="recognition_rule_direct_prompt_off">Off</string>
-    <string name="recognition_rule_direct_prompt_mode">Prompt presentation</string>
-    <string name="recognition_rule_direct_prompt_mode_follow">Follow global</string>
     <string name="recognition_rule_prompt_text">Prompt text</string>
     <string name="recognition_rule_prompt_text_placeholder">Ran: {rule}</string>
     <string name="recognition_rule_prompt_text_hint">Empty = "Ran: rule name"; {value} may expose the matched content on the lock screen / shade</string>

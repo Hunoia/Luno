@@ -35,11 +35,10 @@ import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.SceneListMode
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.LinkTarget
 import hunoia.luno.link.Links
-import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.R
 import hunoia.luno.link.missingSeedRules
 import hunoia.luno.shizuku.ShizukuManager
@@ -59,13 +58,13 @@ import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 导入预览：解析好待并入的规则，确认后才写库。 */
 private data class ImportPreview(val rules: List<RecognitionRule>)
@@ -430,21 +429,6 @@ fun RecognitionSettingsScreen(
                             checked = settings.directToastEnabled,
                             onCheckedChange = { checked ->
                                 update { it.copy(directToastEnabled = checked) }
-                            },
-                        )
-                        dropdownRow(
-                            title = stringResource(R.string.recognition_direct_prompt_mode),
-                            subtitle = stringResource(R.string.recognition_direct_prompt_mode_hint),
-                            options = listOf(
-                                stringResource(R.string.recognition_direct_prompt_toast),
-                                stringResource(R.string.recognition_direct_prompt_standard),
-                                stringResource(R.string.recognition_direct_prompt_live),
-                                stringResource(R.string.recognition_direct_prompt_island),
-                                stringResource(R.string.recognition_direct_prompt_capsule),
-                            ),
-                            selectedIndex = settings.directPromptMode.ordinal,
-                            onSelect = { index ->
-                                update { it.copy(directPromptMode = ToastPresentation.entries[index]) }
                             },
                         )
                     }

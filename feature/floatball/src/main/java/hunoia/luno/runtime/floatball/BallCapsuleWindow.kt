@@ -129,6 +129,8 @@ import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MotionFamily
@@ -150,8 +152,6 @@ import kotlin.math.sin
 import android.graphics.Color as AndroidColor
 import hunoia.luno.config.model.CapsuleShape as AlertCapsuleShape
 import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 胶囊纵向落点（屏高归一）：胶囊自己的默认位置。 */
 internal const val CapsuleAnchorYRatio = 0.5f

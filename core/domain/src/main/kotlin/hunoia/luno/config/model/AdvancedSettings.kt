@@ -4,11 +4,25 @@ import androidx.annotation.Keep
 import hunoia.luno.config.defaults.AdvancedSettingsDefaults.KeepAliveEnabled
 import kotlinx.serialization.Serializable
 
+/** 主页 tab：启动落点与系统返回键落点；六个一级 tab 都可选。 */
+@Serializable
+@Keep
+enum class HomeTab {
+    Home,
+    Habits,
+    Todos,
+    Records,
+    ActionLibrary,
+    Settings,
+}
+
 @Serializable
 @Keep
 data class AdvancedSettings(
     val miniWindow: MiniWindowSettings? = null,
     val keepAliveEnabled: Boolean = KeepAliveEnabled,
+    /** 主页 tab：启动 App 与返回键回到的页面；两球停靠栏仍按各自组记忆，不受此值影响。 */
+    val homeTab: HomeTab = HomeTab.Home,
     /** 识屏产物是否落系统相册；关闭时只在缓存目录留一份供分享。 */
     val screenPickSaveToGallery: Boolean = false,
     /** 固定通知隐藏：常驻 / 前台服务通知从通知栏隐藏。 */

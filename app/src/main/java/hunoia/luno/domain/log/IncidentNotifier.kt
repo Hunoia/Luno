@@ -8,7 +8,6 @@ import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.core.Incident
 import hunoia.luno.core.IncidentLog
 import hunoia.luno.core.domain.NotificationCategory
-import hunoia.luno.core.domain.NotificationChannelSpec
 import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.core.domain.NotificationVisibility
@@ -30,8 +29,7 @@ object IncidentNotifier {
     /** 点击通知打开运行日志页并展开故障记录。 */
     const val EXTRA_OPEN_INCIDENTS = "hunoia.luno.extra.OPEN_INCIDENTS"
 
-    private const val CHANNEL_ID = "runtime_incidents"
-    private const val NOTIFICATION_ID = 0x4C554E4F
+    private const val NOTIFICATION_ID = hunoia.luno.config.model.NotificationIds.INCIDENT
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -82,12 +80,6 @@ object IncidentNotifier {
                 val spec =
                     NotificationSpec(
                         kind = NotificationKind.INCIDENT,
-                        channel = NotificationChannelSpec(
-                            id = CHANNEL_ID,
-                            name = context.getString(R.string.incident_notification_channel),
-                            description = context.getString(R.string.incident_notification_channel_desc),
-                            showBadge = true,
-                        ),
                         notificationId = NOTIFICATION_ID,
                         content = NotificationContent(
                             title = title,

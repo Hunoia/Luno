@@ -60,6 +60,7 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoNavChevron
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.LargeShape
@@ -71,7 +72,6 @@ import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 到达提示 v4 设置页（单选）与预设库 / 编辑器共用的展示件、落盘与编辑状态。

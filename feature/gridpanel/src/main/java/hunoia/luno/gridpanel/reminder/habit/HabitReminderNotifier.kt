@@ -3,26 +3,26 @@ package hunoia.luno.gridpanel.reminder.habit
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.capability.notify.LunoNotifier
+import hunoia.luno.capability.notify.ProgressNotificationDismisser
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.HABIT_REMINDER_CHANNEL_ID
 import hunoia.luno.config.model.Habit
 import hunoia.luno.config.model.HabitDayState
 import hunoia.luno.config.model.HabitMaxSnoozeMinutes
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.referencedNotifyPresetIds
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandCapability
 import hunoia.luno.core.domain.IslandIntentKind
 import hunoia.luno.core.domain.IslandShareSpec
-import hunoia.luno.core.domain.NotificationChannelSpec
 import hunoia.luno.core.domain.NotificationContent
+import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationProgressSpec
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.gridpanel.HabitExtras
 import hunoia.luno.gridpanel.R
-import hunoia.luno.gridpanel.reminder.ProgressNotificationDismisser
 
 /**
  * 习惯提醒通知（三种呈现模式 + 回退链，模式语义见 `NotificationMode` / 通用通知设置）。
@@ -39,7 +39,13 @@ import hunoia.luno.gridpanel.reminder.ProgressNotificationDismisser
  */
 object HabitReminderNotifier {
 
-    private const val CHANNEL_ID = HABIT_REMINDER_CHANNEL_ID
+    /** 模板可用的占位；设置页与运行时 key 共用这一份。 */
+    val placeholders: List<NotificationPlaceholder> = listOf(
+        NotificationPlaceholder("name", R.string.habit_placeholder_name),
+        NotificationPlaceholder("count", R.string.habit_placeholder_count),
+        NotificationPlaceholder("target", R.string.habit_placeholder_target),
+        NotificationPlaceholder("streak", R.string.habit_placeholder_streak),
+    )
 
     /** 测试通知用固定假 id：不写打卡、不参与调度，60 秒后自动收起。 */
     internal const val TEST_HABIT_ID = "__habit_reminder_test__"
@@ -115,17 +121,22 @@ object HabitReminderNotifier {
     }
 
     /**
-     * 焦点鉴权预热：配置里真的会用到岛（全局或任一类型 ISLAND）且能力 READY 时才跑一次。
+     * 焦点鉴权预热：配置里真的会用到岛（全局 / 类型 / 识别规则预设）且能力 READY 时才跑一次。
      * 应用启动时调用；无配置 / 无能力时零开销返回。
      */
     suspend fun warmupIsland(context: Context) {
         val app = context.applicationContext
         val display = runCatching { ConfigProvider.getAdvancedSettings().notificationDisplay }
             .getOrElse { return }
-        if (!display.usesIsland()) return
+        val rulePresetIds = runCatching {
+            ConfigProvider.getActionSettings().recognition.referencedNotifyPresetIds()
+        }.getOrDefault(emptySet())
+        if (!display.usesIsland(rulePresetIds)) return
         if (notifier.probeIslandCapability() != IslandCapability.READY) return
-        notifier.ensureChannel(channelSpec(app), NotificationKind.HABIT)
-        notifier.warmupIsland(CHANNEL_ID)
+        notifier.ensureChannel(NotificationKind.HABIT)
+        notifier.warmupIsland(notifier.channelId(NotificationKind.HABIT))
+        // 进程被杀可能让聚合摘要与活动通知错位：启动时重算一次（幂等）。
+        notifier.resyncGroups()
     }
 
     /**
@@ -187,7 +198,6 @@ object HabitReminderNotifier {
         val spec =
             NotificationSpec(
                 kind = NotificationKind.HABIT,
-                channel = channelSpec(app),
                 notificationId = notificationId,
                 content = NotificationContent(
                     title = if (test) app.getString(R.string.habit_reminder_test_title) else name,
@@ -224,11 +234,6 @@ object HabitReminderNotifier {
         val result = notifier.post(spec)
         LunoLog.i(LOG_TAG, "habit reminder posted: id=$notificationId result=$result test=$test")
     }
-
-    private fun channelSpec(app: Context): NotificationChannelSpec = NotificationChannelSpec(
-        id = CHANNEL_ID,
-        name = app.getString(R.string.habit_reminder_channel),
-    )
 
     private fun buildActions(
         app: Context,

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <!-- 进度类通知（习惯 +1 等）点击后到时自动移除。 -->
+        <receiver
+            android:name=".ProgressNotificationDismissReceiver"
+            android:exported="false" />
+
+    </application>
+
+</manifest>

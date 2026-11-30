@@ -43,13 +43,13 @@ import hunoia.luno.core.domain.ForegroundActivity
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.environment.ForegroundActivityHub
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberAppLabel
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.overlaySpec
 import hunoia.luno.ui.theme.raisedSurfaceColor
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 当前界面悬浮卡片：行1「应用名 · Activity 短名」，行2 完整组件名小字。

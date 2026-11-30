@@ -152,19 +152,25 @@
     <string name="recognition_output_copy_and_clear">复制并清除</string>
     <string name="recognition_output_copy_and_clear_hint">复制后按设定的秒数自动清空系统剪贴板（期间你复制了别的内容则不动）</string>
     <string name="recognition_output_notify">通知</string>
-    <string name="recognition_notify_mode">通知方式</string>
-    <string name="recognition_notify_mode_hint">默认跟随通用通知设置，也可按规则单独选</string>
-    <string name="recognition_notify_mode_follow">跟随全局</string>
-    <string name="recognition_notify_mode_standard">标准通知</string>
-    <string name="recognition_notify_mode_live">实时</string>
-    <string name="recognition_notify_mode_island">超级岛</string>
+    <string name="recognition_notify_preset">通知预设</string>
+    <string name="recognition_notify_preset_follow">跟随识别提醒类型</string>
+    <string name="recognition_notify_preset_following">跟随识别提醒类型 · %1$s · %2$s</string>
+    <string name="recognition_notify_preset_value">%1$s · %2$s</string>
+    <string name="recognition_notify_preset_deleted">已删除 · 将跟随识别提醒类型</string>
+    <string name="recognition_notify_preset_template_warning">该预设自带文案模板，会覆盖本规则的标题 / 正文 / 胶囊</string>
+    <string name="recognition_mode_standard">标准通知</string>
+    <string name="recognition_mode_live">实时</string>
+    <string name="recognition_mode_island">超级岛</string>
+    <string name="recognition_mode_toast">Toast 浮层</string>
     <string name="recognition_notify_title">通知标题</string>
     <string name="recognition_notify_title_placeholder">空 = 规则名</string>
     <string name="recognition_notify_text">通知正文</string>
     <string name="recognition_notify_text_placeholder">空 = 命中内容</string>
     <string name="recognition_notify_capsule">胶囊摘要</string>
     <string name="recognition_notify_capsule_placeholder">空 = 正文截断</string>
-    <string name="recognition_template_placeholders_hint">支持占位：{value} 命中内容 · {rule} 规则名 · {host} 链接域名</string>
+    <string name="recognition_placeholder_value">命中内容</string>
+    <string name="recognition_placeholder_rule">规则名</string>
+    <string name="recognition_placeholder_host">链接域名</string>
     <string name="recognition_notify_hint">实时需 Android 16+ 且授权、超级岛需小米且已授权，否则自动降级为普通通知；通知上只有「完成」按钮，点它收起</string>
     <string name="recognition_copy_clear_delay">复制后清除剪贴板</string>
     <string name="recognition_copy_clear_delay_hint">只清「复制并清除」这类输出写入的内容；历史仍保留在应用内</string>
@@ -190,22 +196,13 @@
     <string name="recognition_read_clipboard">读取剪贴板</string>
     <string name="recognition_read_clipboard_hint">规则对复制的内容生效；后台读取需 Shizuku</string>
     <string name="recognition_direct_toast">直接执行时提示</string>
-    <string name="recognition_direct_toast_hint">规则命中即执行后留一行「已执行：规则名」，关掉则完全静默</string>
-    <string name="recognition_direct_prompt_mode">直接执行提示方式</string>
-    <string name="recognition_direct_prompt_mode_hint">直执行提示用什么呈现；每规则可单独覆盖，提示文案与图标在规则编辑页设置</string>
-    <string name="recognition_direct_prompt_toast">系统Toast</string>
-    <string name="recognition_direct_prompt_standard">标准通知</string>
-    <string name="recognition_direct_prompt_live">实时</string>
-    <string name="recognition_direct_prompt_island">超级岛</string>
-    <string name="recognition_direct_prompt_capsule">胶囊岛</string>
+    <string name="recognition_direct_toast_hint">规则命中即执行后留一行「已执行：规则名」，关掉则完全静默；呈现方式在通知设置的 Toast 提示类型里配</string>
     <string name="recognition_rule_direct_prompt">直接执行提示</string>
-    <string name="recognition_rule_direct_prompt_hint">直执行档命中后弹提示；通知输出不弹（通知即反馈）</string>
+    <string name="recognition_rule_direct_prompt_hint">直执行档命中后弹提示；通知输出不弹（通知即反馈）。呈现方式由 Toast 提示类型统一管理</string>
     <string name="recognition_rule_direct_prompt_enabled">提示开关</string>
     <string name="recognition_rule_direct_prompt_follow">跟随全局</string>
     <string name="recognition_rule_direct_prompt_on">开</string>
     <string name="recognition_rule_direct_prompt_off">关</string>
-    <string name="recognition_rule_direct_prompt_mode">提示方式</string>
-    <string name="recognition_rule_direct_prompt_mode_follow">跟随全局</string>
     <string name="recognition_rule_prompt_text">提示文本</string>
     <string name="recognition_rule_prompt_text_placeholder">已执行：{rule}</string>
     <string name="recognition_rule_prompt_text_hint">空 = 「已执行：规则名」；含 {value} 时命中内容可能出现在锁屏 / 通知栏</string>

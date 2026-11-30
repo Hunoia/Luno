@@ -7,7 +7,6 @@ import hunoia.luno.capability.notify.DefaultNotificationPresenter
 import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.model.NotificationChannelImportance
 import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.ToastPresentation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -93,15 +92,7 @@ class NotificationProbeReceiver : BroadcastReceiver() {
                         LunoNotifier.get(app),
                     )
 
-                    "toast_toast" -> NotificationProbeSender.sendToast(app, ToastPresentation.TOAST)
-
-                    "toast_standard" -> NotificationProbeSender.sendToast(app, ToastPresentation.STANDARD)
-
-                    "toast_live" -> NotificationProbeSender.sendToast(app, ToastPresentation.LIVE)
-
-                    "toast_island" -> NotificationProbeSender.sendToast(app, ToastPresentation.ISLAND)
-
-                    "toast_capsule" -> NotificationProbeSender.sendToast(app, ToastPresentation.CAPSULE)
+                    "toast" -> NotificationProbeSender.sendToast(app)
 
                     "toast_island_expanded" -> NotificationProbeSender.sendToastIslandExpanded(
                         app,

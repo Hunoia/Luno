@@ -1,6 +1,8 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import hunoia.luno.core.domain.NotificationCategory
+import hunoia.luno.core.domain.NotificationVisibility
 import kotlinx.serialization.Serializable
 
 /**
@@ -12,12 +14,15 @@ import kotlinx.serialization.Serializable
  * - [ISLAND]：小米超级岛，`miui.focus.param`（FocusTemplate V3）+ XMSF 鉴权绕过。
  *   探测或发布失败回退 [LIVE]（满足 Android 16+ promoted 条件时）否则 [STANDARD]。
  *   非 Xiaomi 设备可选但运行时回退。
+ * - [TOAST]：3 秒浮层提示（固定走 Toast 通道、静默、不进通知栏常驻）。
+ *   任意类型都可以选；[NotificationKind.PROMPT] 默认就用它。
  */
 @Keep
 enum class NotificationMode {
     STANDARD,
     LIVE,
     ISLAND,
+    TOAST,
     ;
 
     companion object {
@@ -27,6 +32,9 @@ enum class NotificationMode {
 
 /**
  * 受通用通知设置管理的通知类型（封闭枚举）。
+ *
+ * [PROMPT] 是动作执行等非页面操作的短提示：它和其他类型一样引用预设，默认预设的
+ * 呈现方式是 [NotificationMode.TOAST]。**Toast 现在是呈现方式，不是类型**。
  *
  * **加类型时回归 `NotificationDisplaySettingsTest`**：默认重要级、设置页标签都要补齐。
  * 枚举本身可以安全追加（旧数据里没有该键，落默认），删值会让旧配置整域重置。
@@ -39,48 +47,54 @@ enum class NotificationKind {
     RECOGNITION,
     TREND,
     INCIDENT,
+
+    /**
+     * 动作提示（原 `TOAST` 类型）。
+     *
+     * 旧配置里 `kindPresetIds` 的 `"TOAST"` 键要能继续读进来，否则枚举反序列化会直接抛；
+     * 序列化名保留 `TOAST`，界面与代码语义统一叫 [PROMPT]。
+     */
+    @kotlinx.serialization.SerialName("TOAST")
+    PROMPT,
     ;
 
     /**
-     * 该类型的默认通道重要级（[NotificationStyle.channel] 没显式指定时用它）。
+     * 该类型的默认通道重要级（通道注册表用它）。
      *
-     * 提醒类（习惯 / 待办 / 识别）需要 heads-up 与岛悬浮，用 HIGH；
+     * 提醒类（习惯 / 待办 / 识别）与动作提示需要 heads-up / 岛悬浮，用 HIGH；
      * 一次性事件（备份 / 趋势 / 故障）用 DEFAULT，避免打扰。
      */
     val defaultImportance: NotificationChannelImportance
         get() = when (this) {
-            HABIT, TODO, RECOGNITION -> NotificationChannelImportance.HIGH
+            HABIT, TODO, RECOGNITION, PROMPT -> NotificationChannelImportance.HIGH
             BACKUP, TREND, INCIDENT -> NotificationChannelImportance.DEFAULT
         }
+
+    /** 该类型未显式设置胶囊长度时的默认值；动作提示是一句话，放宽到 20 字。 */
+    val defaultCapsuleMaxChars: Int
+        get() = if (this == PROMPT) {
+            PROMPT_DEFAULT_CAPSULE_MAX_CHARS
+        } else {
+            NotificationStyle.DEFAULT_CAPSULE_MAX_CHARS
+        }
+
+    /** 该类型未显式设置通道行为时的默认提示音；动作提示默认静音。 */
+    val defaultSound: Boolean
+        get() = this != PROMPT
+
+    /** 该类型未显式设置通道行为时的默认震动；动作提示默认不震。 */
+    val defaultVibration: Boolean
+        get() = this != PROMPT
+
+    companion object {
+        /** 动作提示默认胶囊长度：一句话提示按 8 字裁会只剩半句。 */
+        const val PROMPT_DEFAULT_CAPSULE_MAX_CHARS = 20
+    }
 }
 
 /** 通道重要级档位；映射到 `NotificationManager.IMPORTANCE_*` 由 `:capability:notify` 做。 */
 @Keep
 enum class NotificationChannelImportance { HIGH, DEFAULT, LOW }
-
-/**
- * 系统 Toast 提示的呈现方式（通用通知设置，全局）。
- *
- * - [TOAST]：保持系统 Toast（默认，浮层文本几秒自关）。
- * - [STANDARD] / [LIVE] / [ISLAND]：用对应通知方式呈现（见 [NotificationMode]）。
- * - [CAPSULE]：岛胶囊不展开、几秒自关（不可展开胶囊岛，同系统切换静音时的胶囊）。
- *   岛 / 胶囊依赖焦点通知能力，失败按 LIVE → STANDARD 回退。
- *
- * Toast **不是** [NotificationKind]：它不参与按类型引用，只借用通知的呈现机制（读自己的预设）。
- */
-@Keep
-enum class ToastPresentation {
-    TOAST,
-    STANDARD,
-    LIVE,
-    ISLAND,
-    CAPSULE,
-    ;
-
-    companion object {
-        val DEFAULT = TOAST
-    }
-}
 
 /**
  * 超级岛细节（属于预设的一部分，见 [NotificationPreset]）。
@@ -105,8 +119,6 @@ data class NotificationIslandStyle(
     val keepShadeNotification: Boolean = true,
     /** 长按岛卡片可拖拽分享（`param_island.shareData`）。 */
     val dragShare: Boolean = false,
-    /** 岛超时秒数；0 = 不设超时（跟随通知 ongoing 语义）。 */
-    val timeoutSeconds: Int = 0,
     /**
      * 收起态浮岛版式（`param_island.bigIslandArea` 的左右图文块）。
      *
@@ -118,6 +130,15 @@ data class NotificationIslandStyle(
     val card: IslandCard = IslandCard(),
     /** 岛内进度条（`param_v2.progressInfo`）；默认跟随通知进度。 */
     val progress: IslandProgressStyle = IslandProgressStyle(),
+    /**
+     * 实验：收起态最上方 ticker 的文案模板；空 = 用胶囊摘要。
+     * 占位表与标题 / 正文相同（调用方没提供的 token 被隐藏）。
+     */
+    val tickerTemplate: String = "",
+    /** 实验：`islandProperty` 覆盖；默认按「有按钮 = 2 / 无按钮 = 1」自动。 */
+    val islandProperty: IslandPropertyMode = IslandPropertyMode.AUTO,
+    /** 实验：`updatable`；关掉后 SystemUI 会把焦点通知当一次性事件，点击即收走。 */
+    val updatable: Boolean = true,
 ) {
     companion object {
         /** 与 LinkGo / InstallerX 默认一致：展开 5 秒后收回胶囊。 */
@@ -131,9 +152,6 @@ data class NotificationIslandStyle(
 
         /** 大岛停留可选档位（秒）。 */
         val EXPAND_SECONDS_OPTIONS = listOf(3, 5, 10)
-
-        /** 岛超时可选档位（秒）：不限 / 5 分钟 / 30 分钟 / 1 小时。 */
-        val TIMEOUT_SECONDS_OPTIONS = listOf(0, 300, 1800, 3600)
     }
 }
 
@@ -216,6 +234,16 @@ enum class IslandLayoutSlot {
 
     /** 整块省略。 */
     NONE,
+}
+
+/** 岛 `islandProperty` 的取值：1 = 纯信息，2 = 带操作按钮。 */
+@Serializable
+@Keep
+enum class IslandPropertyMode {
+    /** 有动作 = 2，无动作 = 1。 */
+    AUTO,
+    INFO,
+    ACTION,
 }
 
 /**
@@ -334,63 +362,161 @@ enum class IslandProgressMode {
 }
 
 /**
- * 通道行为（重要级 / 声音 / 震动）。
+ * 通知栏外观（标准 / 实时 / 岛的通知栏条目共用）。
  *
- * Android 的通道行为**创建后不可变**：只对新建通道生效，已有通道需用户在系统里改
- * （或卸载重装）。null = 用该类型的默认值（重要级见 [NotificationKind.defaultImportance]，
- * 声音 / 震动默认开）。
+ * null = 跟随调用方（业务语义）；非空 = 用户显式覆盖。**角标不在这里**：它是通道属性，
+ * 创建后不可变，归 `:capability:notify` 的通道注册表。
  */
 @Serializable
 @Keep
-data class NotificationChannelStyle(
-    val importance: NotificationChannelImportance? = null,
-    val sound: Boolean? = null,
-    val vibration: Boolean? = null,
+data class NotificationShadeStyle(
+    /** 用预设 / 调用方图标作为大图标。 */
+    val largeIcon: Boolean = false,
+    /** 通知栏强调色（`setColor`）；null = 不染。 */
+    val color: Int? = null,
+    /** 显示时间戳。 */
+    val showTimestamp: Boolean = true,
+    /** 锁屏可见性；null = 跟随调用方。 */
+    val visibility: NotificationVisibility? = null,
+    /** 系统分类；null = 跟随调用方。 */
+    val category: NotificationCategory? = null,
+    /** 点击通知主体是否响应；关掉 = 去掉 contentIntent。 */
+    val openOnClick: Boolean = true,
+    /** 强制静默（不响铃 / 震动）；null = 跟随调用方。 */
+    val silent: Boolean? = null,
+    /** 仅提醒一次（同 id 更新不再响）。 */
+    val alertOnce: Boolean = false,
+)
+
+/** 实时活动（Android 16+ promotedOngoing）专属外观。 */
+@Serializable
+@Keep
+data class NotificationLiveStyle(
+    /** 显示计时器（`setUsesChronometer`）；从投递时刻开始。 */
+    val chronometer: Boolean = false,
+    /** 倒计时到超时（仅在 `chronometer=true` 且设置了超时时生效）。 */
+    val countDown: Boolean = false,
+)
+
+/** 动作按钮的预设级默认（逐动作的图标 / 高亮仍由调用方在 [IslandActionSpec] 给）。 */
+@Serializable
+@Keep
+data class NotificationActionStyle(
+    /** 动作没有声明 `collapseOnClick` 时的默认值。 */
+    val defaultCollapseOnClick: Boolean = true,
 )
 
 /**
- * 一份完整的呈现样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊），是预设的载荷。
+ * 同类通知聚合：活动数达到 [from] 时在通知栏加一条摘要（个体通知与岛不受影响）。
  *
- * 模板字段为空 = 用调用方给的直给文案；非空则按占位表渲染（未知占位原样保留）。
+ * 摘要走该类型引用的预设，占位为 `{count}` / `{kind}` / `{latest}`。
+ */
+@Serializable
+@Keep
+data class NotificationAggregationStyle(
+    /** 达到多少条开始聚合；0 = 关闭。 */
+    val from: Int = 3,
+    /** 摘要标题模板；空 = `{count} 条{kind}`。 */
+    val summaryTitleTemplate: String = "",
+    /** 摘要正文模板；空 = 最新一条的正文。 */
+    val summaryTextTemplate: String = "",
+) {
+    companion object {
+        /** 聚合阈值可选档位；0 = 关。 */
+        val FROM_OPTIONS = listOf(0, 3, 5)
+    }
+}
+
+/**
+ * 一份完整的呈现样式（模式 / 岛 / 图标 / 模板 / 胶囊 / 超时 / 通知栏 / 实时 / 动作 / 聚合）。
+ *
+ * 模板字段为空 = 用调用方给的直给文案；非空则按占位表渲染。**调用方没提供的占位
+ * 直接隐藏**（不显示字面量 `{token}`），渲染为空回退直给文案——预设可能被多个类型
+ * 引用，模板里混入其它类型的占位时不能把 `{name}` 这种噪声带给用户。
  * 图标为 null = 默认 Luno 单色图标；[icon] 非空时 [iconPath] 是保存时落盘的 PNG
  * （路径失效自动回退默认图标）。
+ *
+ * **通道行为（重要级 / 声音 / 震动 / 角标）不在本模型里**：通道创建后不可变，归
+ * `:capability:notify` 的通道注册表与系统设置页。
  */
 @Serializable
 @Keep
 data class NotificationStyle(
     val mode: NotificationMode = NotificationMode.DEFAULT,
     val island: NotificationIslandStyle = NotificationIslandStyle(),
-    val channel: NotificationChannelStyle = NotificationChannelStyle(),
     val icon: String? = null,
     val iconPath: String? = null,
     val titleTemplate: String = "",
     val textTemplate: String = "",
     val capsuleTemplate: String = "",
-    /** 胶囊 / 状态栏短文案上限（字符数）；0 = 不截断。 */
-    val capsuleMaxChars: Int = DEFAULT_CAPSULE_MAX_CHARS,
+    /**
+     * 胶囊 / 状态栏短文案上限（字符数）；null = 按类型默认
+     * （[NotificationKind.defaultCapsuleMaxChars]：动作提示 20，其他 8）；0 = 不截断。
+     */
+    val capsuleMaxChars: Int? = null,
+    /**
+     * 通知超时秒数；0 = 不设超时。
+     *
+     * 一次性通知到点移除；常驻提醒只在超级岛模式作为岛超时生效（通知栏条目留到用户处理）。
+     * Toast 模式读 [toastSeconds]，不读这里。
+     */
+    val timeoutSeconds: Int = 0,
     /**
      * 强调色（ARGB）；null = 跟随调用方（如习惯色）。
      *
      * 真机只染 `colorTitle` / `highlightColor`（标题与高亮），**不改岛背景**——
-     * `bgInfo.colorBg` 在 HyperOS 4 上不生效，故不进模型。
+     * `bgInfo.colorBg` 在 HyperOS 4 上不生效，故不进模型。只对超级岛生效。
      */
     val accentColor: Int? = null,
+    /** 通知栏外观（标准 / 实时 / 岛的条目共用）。 */
+    val shade: NotificationShadeStyle = NotificationShadeStyle(),
+    /** 实时活动专属。 */
+    val live: NotificationLiveStyle = NotificationLiveStyle(),
+    /** 动作按钮的预设级默认。 */
+    val actions: NotificationActionStyle = NotificationActionStyle(),
+    /** 同类聚合。 */
+    val aggregation: NotificationAggregationStyle = NotificationAggregationStyle(),
+    /** Toast 模式停留秒数（2 / 3 / 5 / 10）。 */
+    val toastSeconds: Int = DEFAULT_TOAST_SECONDS,
 ) {
+    /** 胶囊短文案只用于实时 / 超级岛；标准通知与 Toast 不读。 */
+    val usesCapsule: Boolean get() = mode == NotificationMode.LIVE || mode == NotificationMode.ISLAND
+
+    /** 超级岛专属设置（岛细节 / 版式 / 进度 / 强调色）只在超级岛模式生效。 */
+    val usesIsland: Boolean get() = mode == NotificationMode.ISLAND
+
+    /** Toast 模式：3 秒浮层、不进通知栏常驻、不响应动作。 */
+    val usesToast: Boolean get() = mode == NotificationMode.TOAST
+
+    /** 是否配置了任一条文案模板；规则页用它提示「预设会覆盖规则文案」。 */
+    val hasContentTemplates: Boolean
+        get() = titleTemplate.isNotBlank() || textTemplate.isNotBlank() || capsuleTemplate.isNotBlank()
+
     companion object {
-        /** HyperOS 实测胶囊超过约 8 字会被系统裁掉，先自行收敛。 */
+        /** 非动作提示类型的默认胶囊长度；HyperOS 实测超过约 8 字会被系统裁掉。 */
         const val DEFAULT_CAPSULE_MAX_CHARS = 8
 
-        /** 胶囊截断可选档位（字符）；0 = 不截断。 */
-        val CAPSULE_MAX_CHARS_OPTIONS = listOf(4, 6, 8, 10, 12, 0)
+        /** 胶囊截断可选档位（字符）；null = 按类型默认，0 = 不截断。 */
+        val CAPSULE_MAX_CHARS_OPTIONS = listOf<Int?>(null, 4, 6, 8, 10, 12, 0)
+
+        /** 通知超时可选档位（秒）：不限 / 5 分钟 / 30 分钟 / 1 小时。 */
+        val TIMEOUT_SECONDS_OPTIONS = listOf(0, 300, 1800, 3600)
+
+        /** Toast 默认停留 3 秒。 */
+        const val DEFAULT_TOAST_SECONDS = 3
+
+        /** Toast 停留可选档位（秒）。 */
+        val TOAST_SECONDS_OPTIONS = listOf(2, 3, 5, 10)
     }
 }
 
 /**
- * 一条通知预设：**完整**的一份呈现样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊长度）。
+ * 一条通知预设：**完整**的一份呈现样式（模式 / 通知超时 / 岛 / 图标 / 模板 / 胶囊长度 /
+ * 强调色 / 通知栏 / 实时 / 动作 / 聚合）。
  *
- * 预设是样式的唯一存放处：全局、各通知类型、Toast 都只引用预设 id，不各自存样式。
- * 改样式只能改预设（默认预设除外——它是 [NotificationDisplaySettings.DEFAULT_PRESET_ID]，
- * 可编辑但不可删除，删别的预设时引用回退到它）。
+ * 预设是样式的唯一存放处：全局、各通知类型（含 [NotificationKind.PROMPT]）、识别规则都只引用
+ * 预设 id，不各自存样式。改样式只能改预设（默认预设与动作提示预设除外——它们可编辑但不可删除；
+ * 全局 / 类型引用删预设后回退默认，识别规则引用则回退识别类型的预设）。
  */
 @Serializable
 @Keep
@@ -403,37 +529,36 @@ data class NotificationPreset(
 /**
  * 通用通知显示设置（D11：不做旧配置兼容，字段重排即迁移到默认值）。
  *
- * 结构 = 预设库 [presets] + 引用（全局 / 按 [NotificationKind] / Toast）+ Toast 呈现方式。
- * 所有通知都经过 `:capability:notify` 的统一门面，门面只读这里，调用方不各自解析设置。
+ * 结构 = 预设库 [presets] + 引用（全局 / 按 [NotificationKind]；识别规则另有
+ * `RecognitionNotifySpec.presetId`）。所有通知都经过 `:capability:notify` 的统一门面，
+ * 门面只读这里，调用方不各自解析设置。
  *
- * **引用语义**：类型引用为空 = 跟随全局；引用一个已删除的 id = 回退默认预设（读时兜底，
- * 不要求写入方清理）。默认预设恒存在，因此 [styleFor] 永远有结果。
+ * **引用语义**：类型引用为空 = 跟随全局；全局 / 类型引用一个已删除的 id = 回退默认预设
+ * （读时兜底，不要求写入方清理）。[NotificationKind.PROMPT] 缺引用时回退「动作提示」预设，
+ * 而不是全局预设。调用方的预设覆盖（[styleFor] 的 `presetIdOverride`）缺失时回退该类型的
+ * 预设。默认预设恒存在，因此 [styleFor] 永远有结果。
+ *
+ * **通道行为不在本模型里**：重要级 / 声音 / 震动 / 角标归 `:capability:notify` 的通道注册表，
+ * 通道创建后不可变，改行为只能走系统设置或「重建通道」（[channelVersions]）。
  */
 @Serializable
 @Keep
 data class NotificationDisplaySettings(
-    val presets: List<NotificationPreset> =
-        listOf(NotificationPreset(DEFAULT_PRESET_ID, DEFAULT_PRESET_NAME)),
+    val presets: List<NotificationPreset> = DEFAULT_PRESETS,
     /** 全局预设 id（未单独指定类型的通知都走它）。 */
     val globalPresetId: String = DEFAULT_PRESET_ID,
-    /** 按类型的预设引用；缺键 = 跟随全局。 */
-    val kindPresetIds: Map<NotificationKind, String> = emptyMap(),
-    /** Toast 提示引用的预设（岛 / 胶囊呈现时读它的岛样式与胶囊长度）。 */
-    val toastPresetId: String = DEFAULT_PRESET_ID,
-    /** 系统 Toast 提示的呈现方式（全局）；默认保持系统 Toast。 */
-    val toastPresentation: ToastPresentation = ToastPresentation.DEFAULT,
-    /**
-     * Toast 走岛 / 胶囊呈现时的胶囊短文案上限（字符数）。
-     *
-     * 与长期通知的 [NotificationStyle.capsuleMaxChars]（默认 8）分开：Toast 是一句话提示，
-     * 8 字会被裁得看不懂，默认放宽到 20。0 = 不截断。
-     */
-    val toastCapsuleMaxChars: Int = DEFAULT_TOAST_CAPSULE_MAX_CHARS,
+    /** 按类型的预设引用；缺键 = 跟随全局（[NotificationKind.PROMPT] 例外，缺键走提示预设）。 */
+    val kindPresetIds: Map<NotificationKind, String> = mapOf(NotificationKind.PROMPT to PROMPT_PRESET_ID),
     /**
      * 进度类通知（点了会更新进度的，如习惯「+1」）点击后自动移除整条通知的延时（秒）。
      * 0 = 不移除（可继续点）。到点前再点一次会重置计时；达标立即移除。
      */
     val progressDismissSeconds: Int = DEFAULT_PROGRESS_DISMISS_SECONDS,
+    /**
+     * 通道版本：0 / 缺键 = 用基础通道 id；「重建通道」时自增，生成 `<id>.v2` 这类新通道，
+     * 让重要级 / 声音 / 震动重新按类型默认生效（Android 不允许静默改已有通道）。
+     */
+    val channelVersions: Map<NotificationKind, Int> = emptyMap(),
 ) {
     /** 按 id 找预设；不存在返回 null。 */
     fun preset(id: String): NotificationPreset? = presets.firstOrNull { it.id == id }
@@ -444,22 +569,63 @@ data class NotificationDisplaySettings(
         ?: presets.firstOrNull()
         ?: NotificationPreset(DEFAULT_PRESET_ID, DEFAULT_PRESET_NAME)
 
+    /** [kind] 的最终生效预设：类型引用 → （动作提示）提示预设 → 全局 → 默认。 */
+    fun presetFor(kind: NotificationKind): NotificationPreset {
+        val assignedId = kindPresetIds[kind]
+        if (assignedId != null) preset(assignedId)?.let { return it }
+        if (kind == NotificationKind.PROMPT) {
+            preset(PROMPT_PRESET_ID)?.let { return it }
+            return PROMPT_PRESET
+        }
+        return effectivePreset(globalPresetId)
+    }
+
     /** [kind] 的最终生效样式：类型引用 → 全局 → 默认。 */
-    fun styleFor(kind: NotificationKind): NotificationStyle = effectivePreset(kindPresetIds[kind] ?: globalPresetId).style
+    fun styleFor(kind: NotificationKind): NotificationStyle = presetFor(kind).style
 
-    /** Toast 的生效样式（呈现方式在 [toastPresentation]，样式仍读预设）。 */
-    fun toastStyle(): NotificationStyle = effectivePreset(toastPresetId).style
+    /**
+     * 带调用方预设覆盖的生效样式。
+     *
+     * [presetIdOverride] 非空且存在时用它；**不存在（预设已删除）回退 [kind] 的预设**，
+     * 不是默认预设——规则的单独覆盖失效后应回到用户给该类型设的基线。
+     */
+    fun styleFor(
+        kind: NotificationKind,
+        presetIdOverride: String?,
+    ): NotificationStyle = presetIdOverride?.let { preset(it)?.style } ?: styleFor(kind)
 
-    /** [kind] 的通道重要级：显式设置优先，否则用类型默认。 */
-    fun importanceFor(kind: NotificationKind): NotificationChannelImportance = styleFor(kind).channel.importance ?: kind.defaultImportance
+    /** 引用了 [presetId] 的通知类型；全局预设只算没有单独引用的类型。 */
+    fun kindsReferencing(presetId: String): Set<NotificationKind> = NotificationKind.entries
+        .filter { kind -> (kindPresetIds[kind] ?: globalPresetId) == presetId }
+        .toSet()
 
-    /** 是否有任何被引用的预设会用到超级岛 —— 决定启动时要不要做鉴权预热。 */
-    fun usesIsland(): Boolean {
+    /** 补上动作提示预设（旧配置没有时读时兜底；写入方不必迁移）。 */
+    fun normalized(): NotificationDisplaySettings {
+        val hasPromptPreset = preset(PROMPT_PRESET_ID) != null
+        val promptAssigned = kindPresetIds[NotificationKind.PROMPT]
+        val promptValid = promptAssigned != null && preset(promptAssigned) != null
+        if (hasPromptPreset && promptValid) return this
+        return copy(
+            presets = if (hasPromptPreset) presets else presets + PROMPT_PRESET,
+            kindPresetIds = if (promptValid) {
+                kindPresetIds
+            } else {
+                kindPresetIds + (NotificationKind.PROMPT to PROMPT_PRESET_ID)
+            },
+        )
+    }
+
+    /**
+     * 是否有任何被引用的预设会用到超级岛 —— 决定启动时要不要做鉴权预热。
+     *
+     * [extraPresetIds] 给调用方补「不在全局 / 类型引用里」的预设（如识别规则的逐规则
+     * 预设引用），否则规则单独选岛预设时启动预热会漏。
+     */
+    fun usesIsland(extraPresetIds: Collection<String> = emptyList()): Boolean {
         val referenced = buildSet {
             add(globalPresetId)
             addAll(kindPresetIds.values)
-            // Toast 的呈现方式可被识别规则按规则覆盖成岛，故 Toast 预设一律计入。
-            add(toastPresetId)
+            addAll(extraPresetIds)
         }
         return referenced.any { effectivePreset(it).style.mode == NotificationMode.ISLAND }
     }
@@ -490,26 +656,37 @@ data class NotificationDisplaySettings(
         return addPreset(NotificationPreset(id = newId, name = name, style = source.style))
     }
 
-    /** 删除预设：默认预设不可删；引用它的位置回退默认。 */
+    /**
+     * 删除预设：默认预设与动作提示预设不可删；全局 / 类型引用回退默认。
+     *
+     * 识别规则的逐规则引用不在本对象里，由调用方删除时一并清成 null（跟随识别类型）。
+     */
     fun deletePreset(id: String): NotificationDisplaySettings {
-        if (id == DEFAULT_PRESET_ID) return this
+        if (id == DEFAULT_PRESET_ID || id == PROMPT_PRESET_ID) return this
         return copy(
             presets = presets.filterNot { it.id == id },
             globalPresetId = if (globalPresetId == id) DEFAULT_PRESET_ID else globalPresetId,
             kindPresetIds = kindPresetIds.mapValues { (_, presetId) ->
                 if (presetId == id) DEFAULT_PRESET_ID else presetId
             },
-            toastPresetId = if (toastPresetId == id) DEFAULT_PRESET_ID else toastPresetId,
         )
     }
 
-    /** 给某个通知类型指定预设；`null` = 跟随全局。 */
+    /** 给某个通知类型指定预设；`null` = 跟随全局（动作提示回退提示预设）。 */
     fun assignPreset(kind: NotificationKind, presetId: String?): NotificationDisplaySettings = copy(
         kindPresetIds = if (presetId == null) {
             kindPresetIds - kind
         } else {
             kindPresetIds + (kind to presetId)
         },
+    )
+
+    /** 通道版本（0 = 基础 id）；「重建通道」自增。 */
+    fun channelVersion(kind: NotificationKind): Int = channelVersions[kind] ?: 0
+
+    /** 重建通道：版本自增，下一次投递会用新的通道 id 按类型默认重新创建。 */
+    fun rebuildChannel(kind: NotificationKind): NotificationDisplaySettings = copy(
+        channelVersions = channelVersions + (kind to channelVersion(kind) + 1),
     )
 
     companion object {
@@ -519,14 +696,27 @@ data class NotificationDisplaySettings(
         /** 默认预设显示名。 */
         const val DEFAULT_PRESET_NAME = "默认"
 
+        /** 动作提示预设 id：缺引用时用它，默认呈现方式是 Toast。 */
+        const val PROMPT_PRESET_ID = "prompt"
+
+        /** 动作提示预设显示名。 */
+        const val PROMPT_PRESET_NAME = "提示"
+
+        /** 动作提示的兜底预设（旧配置还没补预设时用）。 */
+        val PROMPT_PRESET: NotificationPreset = NotificationPreset(
+            id = PROMPT_PRESET_ID,
+            name = PROMPT_PRESET_NAME,
+            style = NotificationStyle(mode = NotificationMode.TOAST),
+        )
+
+        /** 出厂预设：默认（标准）+ 动作提示（Toast）。 */
+        val DEFAULT_PRESETS: List<NotificationPreset> = listOf(
+            NotificationPreset(DEFAULT_PRESET_ID, DEFAULT_PRESET_NAME),
+            PROMPT_PRESET,
+        )
+
         /** 进度类通知点击后的自动移除延时默认 30 秒：够看清进度、也够补点。 */
         const val DEFAULT_PROGRESS_DISMISS_SECONDS = 30
-
-        /** Toast 胶囊默认放宽到 20 字（一句话提示）。 */
-        const val DEFAULT_TOAST_CAPSULE_MAX_CHARS = 20
-
-        /** Toast 胶囊截断可选档位（字符）；0 = 不截断。 */
-        val TOAST_CAPSULE_MAX_CHARS_OPTIONS = listOf(12, 16, 20, 24, 28, 0)
 
         /** 自动移除延时可选档位（秒）；0 = 不移除。 */
         val PROGRESS_DISMISS_SECONDS_OPTIONS = listOf(0, 10, 30, 60, 120)

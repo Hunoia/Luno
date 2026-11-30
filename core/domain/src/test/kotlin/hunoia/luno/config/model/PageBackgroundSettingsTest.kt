@@ -15,7 +15,7 @@ class PageBackgroundSettingsTest {
         assertEquals(null, settings.paletteId)
         assertEquals(0, settings.colorIndex)
         assertEquals(60, settings.strength)
-        assertEquals(0, settings.maskPercent)
+        assertEquals(100, settings.themeAdapt)
         assertEquals(0, settings.blurDp)
         assertEquals(100, settings.listOpacity)
     }
@@ -34,8 +34,8 @@ class PageBackgroundSettingsTest {
                 paletteId = "builtin_nord",
                 colorIndex = 2,
                 strength = 80,
+                themeAdapt = 40,
                 imagePath = "/tmp/bg.img",
-                maskPercent = 30,
                 blurDp = 12,
                 listOpacity = 70,
             ),
@@ -45,12 +45,12 @@ class PageBackgroundSettingsTest {
     }
 
     @Test
-    fun `strength mask blur and list opacity clamp`() {
+    fun `strength theme adapt blur and list opacity clamp`() {
         val settings = PageBackgroundSettings()
         assertEquals(PageBackgroundMinStrength, settings.withStrength(-5).strength)
         assertEquals(PageBackgroundMaxStrength, settings.withStrength(200).strength)
-        assertEquals(PageBackgroundMinMaskPercent, settings.withMaskPercent(-1).maskPercent)
-        assertEquals(PageBackgroundMaxMaskPercent, settings.withMaskPercent(99).maskPercent)
+        assertEquals(PageBackgroundMinThemeAdapt, settings.withThemeAdapt(-1).themeAdapt)
+        assertEquals(PageBackgroundMaxThemeAdapt, settings.withThemeAdapt(150).themeAdapt)
         assertEquals(PageBackgroundMinBlurDp, settings.withBlurDp(-1).blurDp)
         assertEquals(PageBackgroundMaxBlurDp, settings.withBlurDp(99).blurDp)
         assertEquals(PageBackgroundMinListOpacity, settings.withListOpacity(-1).listOpacity)

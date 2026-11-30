@@ -14,7 +14,7 @@ import android.os.Build
  * 时原样返回，调用方继续用普通卡片。
  */
 object NotificationProgress {
-    /** 进度百分比（0..100）：四舍五入，保证 1/3 不会一直在 33 与 34 之间跳。 */
+    /** 进度百分比（0..100）：向下取整，保证 1/3 稳定显示 33 而不是在 33/34 之间跳。 */
     fun percent(
         count: Int,
         target: Int,

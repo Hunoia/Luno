@@ -3,10 +3,16 @@ package hunoia.luno.core.domain
 /**
  * 通知文案模板渲染（纯函数，JVM 单测覆盖）。
  *
- * 约定与识别器一致：未知占位**原样保留**，不是静默删掉——用户写错占位时能在通知里看到，
- * 而不是得到一条空文案。
+ * 占位约定：
+ * - 调用方提供的 token 替换成值；
+ * - 调用方**没提供**的 token 直接删除，不把 `{name}` 这种字面量露给用户——
+ *   预设可能被多个通知类型引用，模板里混入别的类型的占位是常态；
+ * - 渲染结果 trim；为空则回退直给文案。
  */
 object NotificationTemplate {
+
+    /** 占位 token：`{name}` / `{value}` / `{count}` 这类字母开头、字母数字下划线组成。 */
+    private val TOKEN = Regex("""\{([A-Za-z][A-Za-z0-9_]*)\}""")
 
     /**
      * 渲染 [template]；模板为空（或渲染后为空）时用 [fallback]。
@@ -19,11 +25,23 @@ object NotificationTemplate {
         placeholders: Map<String, String>,
     ): String {
         if (template.isBlank()) return fallback
-        var rendered = template
-        for ((key, value) in placeholders) {
-            rendered = rendered.replace("{$key}", value)
-        }
+        val rendered = TOKEN.replace(template) { match ->
+            placeholders[match.groupValues[1]].orEmpty()
+        }.trim()
         return rendered.ifBlank { fallback }
+    }
+
+    /** 模板里调用方没提供的 token（去重）；调用方只用来记日志 / 调试。 */
+    fun unresolvedTokens(
+        template: String,
+        placeholders: Map<String, String>,
+    ): List<String> {
+        if (template.isBlank()) return emptyList()
+        return TOKEN.findAll(template)
+            .map { it.groupValues[1] }
+            .filterNot { it in placeholders }
+            .distinct()
+            .toList()
     }
 
     /** 胶囊 / 状态栏短文案截断；[maxChars] ≤ 0 = 不截断。 */

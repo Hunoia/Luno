@@ -60,6 +60,7 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -75,7 +76,6 @@ import hunoia.luno.ui.theme.PaletteStripHeight
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 5×2 网格的列数（两行最多 10 色）。 */
 private const val PaletteColumns = 5

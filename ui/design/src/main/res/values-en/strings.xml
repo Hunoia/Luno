@@ -69,4 +69,5 @@
     <string name="system_apps_menu_cd">System apps display settings</string>
     <string name="system_apps_show_uiless">UI-less components</string>
     <string name="system_apps_show_noentry">No-entry apps</string>
+    <string name="insert_placeholder">Insert placeholder</string>
 </resources>

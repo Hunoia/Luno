@@ -27,11 +27,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.LinkMatchType
 import hunoia.luno.config.model.LinkMissMode
+import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionDisplay
@@ -40,11 +42,11 @@ import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.RecognitionSource
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.config.model.removeRule
 import hunoia.luno.config.model.upsertRule
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.link.Links
 import hunoia.luno.link.R
 import hunoia.luno.runtime.recognition.RecognitionInput
@@ -52,11 +54,10 @@ import hunoia.luno.runtime.recognition.Recognizer
 import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
-import hunoia.luno.ui.icon.IconPacks
-import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.menu.PlaceholderMenuButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoGroupItem
@@ -65,6 +66,8 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.IconPacks
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.navigation.ConsumeAppPickerResult
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
@@ -100,6 +103,9 @@ fun RecognitionRuleEditScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val facade = LocalFacades.current.recognitionSettings
+    val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
+    val notificationDisplay = advanced.notificationDisplay
+    val recognitionPlaceholders = RecognitionNotificationPlaceholders.placeholders
     val addMode = ruleId.isBlank()
     var snapshot by remember(ruleId) { mutableStateOf<RecognitionRule?>(null) }
     var missing by remember(ruleId) { mutableStateOf(false) }
@@ -156,13 +162,14 @@ fun RecognitionRuleEditScreen(
     var directPromptEnabled by rememberSaveable(ruleId, stateSaver = NullableBooleanSaver) {
         mutableStateOf(initial.directPromptEnabled)
     }
-    var directPromptMode by rememberSaveable(ruleId, stateSaver = NullableToastSaver) {
-        mutableStateOf(initial.directPromptMode)
-    }
     var directPromptText by rememberSaveable(ruleId) { mutableStateOf(initial.directPromptText) }
     var directPromptIcon by rememberSaveable(ruleId, stateSaver = NullableStringSaver) {
         mutableStateOf(initial.directPromptIcon)
     }
+    var titleInsert by remember(ruleId) { mutableStateOf<String?>(null) }
+    var textInsert by remember(ruleId) { mutableStateOf<String?>(null) }
+    var capsuleInsert by remember(ruleId) { mutableStateOf<String?>(null) }
+    var promptInsert by remember(ruleId) { mutableStateOf<String?>(null) }
     var testText by rememberSaveable(ruleId) { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
@@ -189,7 +196,6 @@ fun RecognitionRuleEditScreen(
         output = output,
         display = display,
         directPromptEnabled = directPromptEnabled,
-        directPromptMode = directPromptMode,
         directPromptText = directPromptText,
         directPromptIcon = directPromptIcon,
     )
@@ -554,29 +560,64 @@ fun RecognitionRuleEditScreen(
                         }
 
                         is RecognitionOutput.Notify -> {
-                            // 通知方式：跟随全局（null）或逐规则覆盖。默认跟随通用通知设置。
-                            val modeOptions = listOf(
-                                null,
-                                NotificationMode.STANDARD,
-                                NotificationMode.LIVE,
-                                NotificationMode.ISLAND,
-                            )
+                            // 通知预设：跟随识别类型，或引用任意预设。预设是整套样式，
+                            // 已删除时回退识别类型（不是 default）。
+                            val selectedPreset = o.spec.presetId?.let(notificationDisplay::preset)
+                            val followPreset = notificationDisplay.presetFor(NotificationKind.RECOGNITION)
+                            val effectivePreset = selectedPreset ?: followPreset
+                            val presetOptions = listOf(
+                                stringResource(R.string.recognition_notify_preset_follow),
+                            ) + notificationDisplay.presets.map { it.name }
+                            val presetIndex = if (o.spec.presetId == null) {
+                                0
+                            } else {
+                                notificationDisplay.presets
+                                    .indexOfFirst { it.id == o.spec.presetId }
+                                    .plus(1)
+                                    .coerceAtLeast(0)
+                            }
+                            val presetSubtitle = when {
+                                o.spec.presetId != null && selectedPreset == null ->
+                                    stringResource(R.string.recognition_notify_preset_deleted)
+
+                                o.spec.presetId == null -> stringResource(
+                                    R.string.recognition_notify_preset_following,
+                                    recognitionModeLabel(effectivePreset.style.mode),
+                                    effectivePreset.name,
+                                )
+
+                                else -> stringResource(
+                                    R.string.recognition_notify_preset_value,
+                                    recognitionModeLabel(effectivePreset.style.mode),
+                                    effectivePreset.name,
+                                )
+                            }
                             dropdownRow(
-                                title = stringResource(R.string.recognition_notify_mode),
-                                subtitle = stringResource(R.string.recognition_notify_mode_hint),
-                                options = listOf(
-                                    stringResource(R.string.recognition_notify_mode_follow),
-                                    stringResource(R.string.recognition_notify_mode_standard),
-                                    stringResource(R.string.recognition_notify_mode_live),
-                                    stringResource(R.string.recognition_notify_mode_island),
-                                ),
-                                selectedIndex = modeOptions.indexOf(o.spec.mode).coerceAtLeast(0),
+                                title = stringResource(R.string.recognition_notify_preset),
+                                subtitle = presetSubtitle,
+                                options = presetOptions,
+                                selectedIndex = presetIndex,
                                 onSelect = { index ->
+                                    val newPresetId = if (index == 0) {
+                                        null
+                                    } else {
+                                        notificationDisplay.presets.getOrNull(index - 1)?.id
+                                    }
                                     output = RecognitionOutput.Notify(
-                                        o.spec.copy(mode = modeOptions.getOrNull(index)),
+                                        o.spec.copy(presetId = newPresetId),
                                     )
                                 },
                             )
+                            if (o.spec.presetId != null && selectedPreset?.style?.hasContentTemplates == true) {
+                                item { shape ->
+                                    RecognitionHintRow(
+                                        text = stringResource(
+                                            R.string.recognition_notify_preset_template_warning,
+                                        ),
+                                        shape = shape,
+                                    )
+                                }
+                            }
                             inputRow(
                                 label = stringResource(R.string.recognition_notify_title),
                                 value = o.spec.title,
@@ -584,6 +625,13 @@ fun RecognitionRuleEditScreen(
                                     output = RecognitionOutput.Notify(o.spec.copy(title = title))
                                 },
                                 placeholder = stringResource(R.string.recognition_notify_title_placeholder),
+                                trailing = {
+                                    PlaceholderMenuButton(recognitionPlaceholders) {
+                                        titleInsert = it.templateToken
+                                    }
+                                },
+                                insertRequest = titleInsert,
+                                onInsertRequestConsumed = { titleInsert = null },
                             )
                             item { shape ->
                                 LunoCardInput(
@@ -596,6 +644,13 @@ fun RecognitionRuleEditScreen(
                                     singleLine = false,
                                     minLines = 2,
                                     shape = shape,
+                                    trailing = {
+                                        PlaceholderMenuButton(recognitionPlaceholders) {
+                                            textInsert = it.templateToken
+                                        }
+                                    },
+                                    insertRequest = textInsert,
+                                    onInsertRequestConsumed = { textInsert = null },
                                 )
                             }
                             inputRow(
@@ -609,13 +664,14 @@ fun RecognitionRuleEditScreen(
                                 placeholder = stringResource(
                                     R.string.recognition_notify_capsule_placeholder,
                                 ),
+                                trailing = {
+                                    PlaceholderMenuButton(recognitionPlaceholders) {
+                                        capsuleInsert = it.templateToken
+                                    }
+                                },
+                                insertRequest = capsuleInsert,
+                                onInsertRequestConsumed = { capsuleInsert = null },
                             )
-                            item { shape ->
-                                RecognitionHintRow(
-                                    text = stringResource(R.string.recognition_template_placeholders_hint),
-                                    shape = shape,
-                                )
-                            }
                             item { shape ->
                                 RecognitionHintRow(
                                     text = stringResource(R.string.recognition_notify_hint),
@@ -688,29 +744,6 @@ fun RecognitionRuleEditScreen(
                             directPromptEnabled = enabledOptions.getOrNull(index)
                         },
                     )
-                    val modeOptions = listOf(
-                        null as ToastPresentation?,
-                        ToastPresentation.TOAST,
-                        ToastPresentation.STANDARD,
-                        ToastPresentation.LIVE,
-                        ToastPresentation.ISLAND,
-                        ToastPresentation.CAPSULE,
-                    )
-                    dropdownRow(
-                        title = stringResource(R.string.recognition_rule_direct_prompt_mode),
-                        options = listOf(
-                            stringResource(R.string.recognition_rule_direct_prompt_mode_follow),
-                            stringResource(R.string.recognition_direct_prompt_toast),
-                            stringResource(R.string.recognition_direct_prompt_standard),
-                            stringResource(R.string.recognition_direct_prompt_live),
-                            stringResource(R.string.recognition_direct_prompt_island),
-                            stringResource(R.string.recognition_direct_prompt_capsule),
-                        ),
-                        selectedIndex = modeOptions.indexOf(directPromptMode).coerceAtLeast(0),
-                        onSelect = { index ->
-                            directPromptMode = modeOptions.getOrNull(index)
-                        },
-                    )
                     item { shape ->
                         LunoCardInput(
                             value = directPromptText,
@@ -720,6 +753,13 @@ fun RecognitionRuleEditScreen(
                             singleLine = false,
                             minLines = 2,
                             shape = shape,
+                            trailing = {
+                                PlaceholderMenuButton(recognitionPlaceholders) {
+                                    promptInsert = it.templateToken
+                                }
+                            },
+                            insertRequest = promptInsert,
+                            onInsertRequestConsumed = { promptInsert = null },
                         )
                     }
                     row(
@@ -757,12 +797,6 @@ fun RecognitionRuleEditScreen(
                             title = stringResource(R.string.recognition_rule_prompt_icon_reset),
                             icon = LunoIcons.Refresh,
                             onClick = { directPromptIcon = null },
-                        )
-                    }
-                    item { shape ->
-                        RecognitionHintRow(
-                            text = stringResource(R.string.recognition_template_placeholders_hint),
-                            shape = shape,
                         )
                     }
                     item { shape ->
@@ -1009,6 +1043,16 @@ private fun RecognitionBuiltin.hintRes(): Int = when (this) {
     RecognitionBuiltin.Share -> R.string.recognition_output_share
 }
 
+@Composable
+private fun recognitionModeLabel(mode: NotificationMode): String = stringResource(
+    when (mode) {
+        NotificationMode.STANDARD -> R.string.recognition_mode_standard
+        NotificationMode.LIVE -> R.string.recognition_mode_live
+        NotificationMode.ISLAND -> R.string.recognition_mode_island
+        NotificationMode.TOAST -> R.string.recognition_mode_toast
+    },
+)
+
 // ---------------------------------------------------------------------------
 // 草稿的 rememberSaveable Savers：应用选择器是独立导航路由（统一页面切换动画），
 // push 时本页组合被销毁，草稿靠这些 Saver 跨销毁存活；回页后经 ConsumeAppPickerResult 还原。
@@ -1037,11 +1081,6 @@ private val RecognitionDisplaySaver = Saver<RecognitionDisplay, String>(
 private val NullableBooleanSaver = Saver<Boolean?, String>(
     save = { it?.toString() ?: "" },
     restore = { if (it.isEmpty()) null else it.toBoolean() },
-)
-
-private val NullableToastSaver = Saver<ToastPresentation?, String>(
-    save = { it?.name ?: "" },
-    restore = { if (it.isEmpty()) null else ToastPresentation.valueOf(it) },
 )
 
 private val NullableStringSaver = Saver<String?, String>(

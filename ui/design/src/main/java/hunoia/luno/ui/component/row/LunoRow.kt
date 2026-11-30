@@ -418,9 +418,12 @@ fun LunoInputRow(
     shape: Shape = LargeShape,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailing: (@Composable () -> Unit)? = null,
+    /** 非空时在光标 / 选区插入一次文本（占位下拉）。 */
+    insertRequest: String? = null,
+    onInsertRequestConsumed: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val fieldState = rememberControlledTextFieldState(value, onValueChange)
+    val fieldState = rememberControlledTextFieldState(value, onValueChange, insertRequest, onInsertRequestConsumed)
     LunoGroupItem(shape = shape, modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -502,6 +505,9 @@ fun LunoCardInput(
     shape: Shape = LargeShape,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailing: (@Composable () -> Unit)? = null,
+    /** 非空时在光标 / 选区插入一次文本（占位下拉）。 */
+    insertRequest: String? = null,
+    onInsertRequestConsumed: () -> Unit = {},
 ) {
     val colorScheme = MaterialTheme.colorScheme
     // 禁用态与行组件同口径（0.38 透明度），避免看起来还能输入。
@@ -510,7 +516,7 @@ fun LunoCardInput(
         isError -> colorScheme.error
         else -> colorScheme.onSurface
     }
-    val fieldState = rememberControlledTextFieldState(value, onValueChange)
+    val fieldState = rememberControlledTextFieldState(value, onValueChange, insertRequest, onInsertRequestConsumed)
     LunoGroupItem(shape = shape, modifier = modifier) {
         Column(
             modifier = Modifier

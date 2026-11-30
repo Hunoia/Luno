@@ -50,8 +50,6 @@ import hunoia.luno.ui.theme.glassCapsule
 /** 主页底栏当前展开的导航球。功能球永不展开，所以没有第三态。 */
 enum class HomeDockSide { NAV, SECONDARY }
 
-val DefaultHomeDockSide = HomeDockSide.NAV
-
 /** 导航球展开后的一个 tab：纯图标，名称只进无障碍描述。 */
 @Immutable
 class HomeDockTab(

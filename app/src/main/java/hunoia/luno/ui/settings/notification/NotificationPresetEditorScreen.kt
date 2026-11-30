@@ -1,67 +1,60 @@
 package hunoia.luno.ui.settings.notification
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.actions.library.IconPickerSheet
-import hunoia.luno.config.model.IslandCardIcon
 import hunoia.luno.config.model.IslandProgressMode
 import hunoia.luno.config.model.IslandProgressStyle
-import hunoia.luno.config.model.IslandTextSource
-import hunoia.luno.config.model.NotificationChannelImportance
+import hunoia.luno.config.model.IslandPropertyMode
+import hunoia.luno.config.model.NotificationAggregationStyle
 import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationIslandStyle
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.IconRasterizer
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.TextIconGlyph
-import hunoia.luno.ui.component.feedback.LunoLinearProgress
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.PlaceholderMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
-import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
+import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.toArgb
 import hunoia.luno.ui.icon.IconPacks
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.NotificationPreviewAccentDotSize
-import hunoia.luno.ui.theme.NotificationPreviewDividerGap
-import hunoia.luno.ui.theme.NotificationPreviewIconGap
-import hunoia.luno.ui.theme.NotificationPreviewPaddingHorizontal
-import hunoia.luno.ui.theme.NotificationPreviewPaddingVertical
-import hunoia.luno.ui.theme.NotificationPreviewTextGap
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -71,9 +64,10 @@ import kotlinx.coroutines.withContext
 /**
  * 通知预设编辑页 —— **样式的唯一编辑入口**。
  *
- * 预设是一份完整样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊 / 强调色），全局与各类型只引用它的 id。
- * 默认预设（[NotificationDisplaySettings.DEFAULT_PRESET_ID]）可编辑但不可删除；
- * 删除别的预设时，引用它的位置自动回退默认。本页还提供「另存为副本」与「试发」。
+ * 预设是一份完整样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊 / 超时 / 强调色），
+ * 全局、各类型（含 Toast）与识别规则只引用它的 id。默认预设可编辑但不可删除；删除别的
+ * 预设时，全局 / 类型引用回退默认，识别规则引用回退跟随类型。页面按 [NotificationStyle.mode] 裁剪：
+ * 标准不显示胶囊 / 岛，实时只显示胶囊，超级岛才显示完整岛配置。
  */
 @Composable
 fun NotificationPresetEditorScreen(
@@ -85,12 +79,32 @@ fun NotificationPresetEditorScreen(
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
+    val action by TuneConfig.action.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())
     val display = advanced.notificationDisplay
     val preset = display.preset(presetId) ?: display.effectivePreset(presetId)
     val style = preset.style
+    val rulesUsingPreset = action.recognition.rules.filter { rule ->
+        (rule.output as? RecognitionOutput.Notify)?.spec?.presetId == preset.id
+    }
+    // 通道行为按类型创建；从预设反推一个「最可能的类型」给深链 / 重建通道用。
+    val presetKindHint = remember(preset.id) {
+        display.kindsReferencing(preset.id).firstOrNull() ?: NotificationKind.HABIT
+    }
+    val referencedKinds = display.kindsReferencing(preset.id) +
+        if (rulesUsingPreset.isNotEmpty()) setOf(NotificationKind.RECOGNITION) else emptySet()
+    val placeholderKinds = referencedKinds.ifEmpty { NotificationKind.entries.toSet() }
+    val placeholders = placeholderKinds
+        .flatMap(::notificationPlaceholders)
+        .distinctBy { it.token }
     val copyName = stringResource(R.string.notification_preset_copy_name, preset.name)
+    val menuState = rememberLunoMenuState()
     var showIconPicker by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
+    var showShadeColorPicker by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var titleInsert by remember(preset.id) { mutableStateOf<String?>(null) }
+    var textInsert by remember(preset.id) { mutableStateOf<String?>(null) }
+    var capsuleInsert by remember(preset.id) { mutableStateOf<String?>(null) }
     var nameDraft by remember(preset.id) { mutableStateOf(preset.name) }
 
     fun write(transform: (NotificationStyle) -> NotificationStyle) {
@@ -137,12 +151,45 @@ fun NotificationPresetEditorScreen(
         }
     }
 
+    fun delete() {
+        scope.launch {
+            TuneConfig.updateAdvanced { current ->
+                current.copy(
+                    notificationDisplay = current.notificationDisplay.deletePreset(preset.id),
+                )
+            }
+            // 规则引用跨域存在 ActionSettings 里：删预设时一起清成「跟随识别类型」，
+            // 否则规则会留下悬空 id（读时虽能兜底，但使用数 / 删除确认都会失真）。
+            TuneConfig.updateAction { current ->
+                val recognition = current.recognition
+                current.copy(
+                    recognition = recognition.copy(
+                        rules = recognition.rules.map { rule ->
+                            val output = rule.output
+                            if (output is RecognitionOutput.Notify && output.spec.presetId == preset.id) {
+                                rule.copy(output = RecognitionOutput.Notify(output.spec.copy(presetId = null)))
+                            } else {
+                                rule
+                            }
+                        },
+                    ),
+                )
+            }
+            onBack()
+        }
+    }
+
     val usage = mutableListOf<String>()
     if (display.globalPresetId == preset.id) usage += stringResource(R.string.notification_preset_usage_global)
     NotificationKind.entries.forEach { kind ->
         if (display.kindPresetIds[kind] == preset.id) usage += notificationKindLabel(kind)
     }
-    if (display.toastPresetId == preset.id) usage += stringResource(R.string.notification_preset_usage_toast)
+    rulesUsingPreset.forEach { rule ->
+        usage += stringResource(
+            R.string.notification_preset_usage_rule,
+            rule.name.ifBlank { rule.id },
+        )
+    }
 
     fun pickIcon(key: String?) {
         val previousPath = style.iconPath
@@ -166,6 +213,40 @@ fun NotificationPresetEditorScreen(
     LunoPage(
         title = stringResource(R.string.notification_preset_editor_title, nameDraft),
         onBack = onBack,
+        actions = {
+            LunoMenuButton(state = menuState) {
+                Icon(
+                    imageVector = LunoIcons.MoreVert.vector,
+                    contentDescription = stringResource(R.string.notification_preset_more),
+                )
+            }
+            LunoDropdownMenu(state = menuState) {
+                LunoDropdownMenuItem(
+                    text = stringResource(R.string.notification_preset_copy),
+                    leadingIcon = { Icon(LunoIcons.ContentCopy.vector, contentDescription = null) },
+                    onClick = { duplicate() },
+                )
+                if (preset.id != NotificationDisplaySettings.DEFAULT_PRESET_ID &&
+                    preset.id != NotificationDisplaySettings.PROMPT_PRESET_ID
+                ) {
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.notification_preset_delete),
+                        leadingIcon = { Icon(LunoIcons.Delete.vector, contentDescription = null) },
+                        isError = true,
+                        onClick = { showDeleteConfirm = true },
+                    )
+                }
+            }
+        },
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = { sendTrial() },
+                    icon = LunoIcons.NotificationsActive,
+                    contentDescription = stringResource(R.string.notification_preset_trial),
+                )
+            }
+        },
         dialogs = {
             if (showIconPicker) {
                 IconPickerSheet(
@@ -176,6 +257,19 @@ fun NotificationPresetEditorScreen(
                     },
                     currentKey = style.icon,
                     defaultIcon = LunoIcons.Mark,
+                )
+            }
+            if (showShadeColorPicker) {
+                ColorPickerBottomSheet(
+                    onDismissRequest = { showShadeColorPicker = false },
+                    initialSelection = ColorSelection.Custom(
+                        style.shade.color?.let { Color(it) } ?: scheme.primary,
+                    ),
+                    onColorSelected = { selection ->
+                        val argb = selection.toArgb(scheme)
+                        showShadeColorPicker = false
+                        write { it.copy(shade = it.shade.copy(color = argb)) }
+                    },
                 )
             }
             if (showAccentPicker) {
@@ -191,20 +285,28 @@ fun NotificationPresetEditorScreen(
                     },
                 )
             }
+            if (showDeleteConfirm) {
+                ConfirmDialog(
+                    title = stringResource(R.string.notification_preset_delete_confirm_title, preset.name),
+                    text = stringResource(R.string.notification_preset_delete_hint),
+                    destructive = true,
+                    onDismissRequest = { showDeleteConfirm = false },
+                    onConfirm = {
+                        showDeleteConfirm = false
+                        delete()
+                    },
+                )
+            }
         },
     ) {
         list {
             section(title = stringResource(R.string.notification_preset_name)) {
-                item { shape ->
-                    LunoCardInput(
-                        value = nameDraft,
-                        onValueChange = { rename(it) },
-                        label = stringResource(R.string.notification_preset_name),
-                        placeholder = stringResource(R.string.notification_preset_name_placeholder),
-                        singleLine = true,
-                        shape = shape,
-                    )
-                }
+                inputRow(
+                    label = stringResource(R.string.notification_preset_name_label),
+                    value = nameDraft,
+                    onValueChange = { rename(it) },
+                    placeholder = stringResource(R.string.notification_preset_name_placeholder),
+                )
                 row(
                     title = stringResource(R.string.notification_preset_usage),
                     subtitle = if (usage.isEmpty()) {
@@ -217,37 +319,11 @@ fun NotificationPresetEditorScreen(
                         )
                     },
                 )
-                row(
-                    title = stringResource(R.string.notification_preset_copy),
-                    subtitle = stringResource(R.string.notification_preset_copy_hint),
-                    icon = LunoIcons.ContentCopy,
-                    onClick = { duplicate() },
-                )
-                if (preset.id != NotificationDisplaySettings.DEFAULT_PRESET_ID) {
-                    row(
-                        title = stringResource(R.string.notification_preset_delete),
-                        subtitle = stringResource(R.string.notification_preset_delete_hint),
-                        icon = LunoIcons.Delete,
-                        onClick = {
-                            scope.launch {
-                                TuneConfig.updateAdvanced { current ->
-                                    current.copy(
-                                        notificationDisplay = current.notificationDisplay.deletePreset(preset.id),
-                                    )
-                                }
-                            }
-                            onBack()
-                        },
-                    )
-                }
             }
             section(
-                title = stringResource(R.string.notification_preset_preview),
-                subtitle = stringResource(R.string.notification_preset_preview_hint),
+                title = stringResource(R.string.notification_display_mode_group),
+                subtitle = stringResource(R.string.notification_display_mode_hint),
             ) {
-                item { shape -> PresetPreviewCard(style = style, shape = shape) }
-            }
-            section(title = stringResource(R.string.notification_display_mode_group)) {
                 dropdownRow(
                     title = stringResource(R.string.notification_display_mode_row),
                     subtitle = stringResource(R.string.notification_display_mode_hint),
@@ -255,235 +331,25 @@ fun NotificationPresetEditorScreen(
                         stringResource(R.string.notification_display_mode_standard),
                         stringResource(R.string.notification_display_mode_live),
                         stringResource(R.string.notification_display_mode_island),
+                        stringResource(R.string.notification_display_mode_toast),
                     ),
                     selectedIndex = style.mode.ordinal,
                     onSelect = { index -> write { it.copy(mode = NotificationMode.entries[index]) } },
                 )
-            }
-            section(title = stringResource(R.string.notification_display_island_group)) {
-                switchRow(
-                    title = stringResource(R.string.notification_display_island_auto_expand),
-                    subtitle = stringResource(R.string.notification_display_island_auto_expand_hint),
-                    checked = style.island.autoExpand,
-                    onCheckedChange = { checked ->
-                        write { it.copy(island = it.island.copy(autoExpand = checked)) }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.notification_display_island_expand_seconds),
-                    subtitle = stringResource(R.string.notification_display_island_expand_seconds_hint),
-                    options = listOf(
-                        stringResource(R.string.notification_display_island_expand_3s),
-                        stringResource(R.string.notification_display_island_expand_5s),
-                        stringResource(R.string.notification_display_island_expand_10s),
-                    ),
-                    selectedIndex = NotificationIslandStyle.EXPAND_SECONDS_OPTIONS
-                        .indexOf(style.island.expandSeconds).coerceAtLeast(0),
-                    onSelect = { index ->
-                        write {
-                            it.copy(
-                                island = it.island.copy(
-                                    expandSeconds = NotificationIslandStyle.EXPAND_SECONDS_OPTIONS[index],
-                                ),
-                            )
-                        }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.notification_display_island_disconnect),
-                    subtitle = stringResource(R.string.notification_display_island_disconnect_hint),
-                    options = NotificationIslandStyle.DISCONNECT_MS_OPTIONS.map {
-                        stringResource(R.string.notification_display_island_disconnect_value, it)
-                    },
-                    selectedIndex = NotificationIslandStyle.DISCONNECT_MS_OPTIONS
-                        .indexOf(style.island.disconnectMs).coerceAtLeast(0),
-                    onSelect = { index ->
-                        write {
-                            it.copy(
-                                island = it.island.copy(
-                                    disconnectMs = NotificationIslandStyle.DISCONNECT_MS_OPTIONS[index],
-                                ),
-                            )
-                        }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.notification_display_island_outer_glow),
-                    subtitle = stringResource(R.string.notification_display_island_outer_glow_hint),
-                    checked = style.island.outerGlow,
-                    onCheckedChange = { checked ->
-                        write { it.copy(island = it.island.copy(outerGlow = checked)) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.notification_display_island_keep_shade),
-                    subtitle = stringResource(R.string.notification_display_island_keep_shade_hint),
-                    checked = style.island.keepShadeNotification,
-                    onCheckedChange = { checked ->
-                        write { it.copy(island = it.island.copy(keepShadeNotification = checked)) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.notification_display_island_drag_share),
-                    subtitle = stringResource(R.string.notification_display_island_drag_share_hint),
-                    checked = style.island.dragShare,
-                    onCheckedChange = { checked ->
-                        write { it.copy(island = it.island.copy(dragShare = checked)) }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.notification_display_island_timeout),
-                    subtitle = stringResource(R.string.notification_display_island_timeout_hint),
-                    options = listOf(
-                        stringResource(R.string.notification_display_island_timeout_none),
-                        stringResource(R.string.notification_display_island_timeout_5m),
-                        stringResource(R.string.notification_display_island_timeout_30m),
-                        stringResource(R.string.notification_display_island_timeout_1h),
-                    ),
-                    selectedIndex = NotificationIslandStyle.TIMEOUT_SECONDS_OPTIONS
-                        .indexOf(style.island.timeoutSeconds).coerceAtLeast(0),
-                    onSelect = { index ->
-                        write {
-                            it.copy(
-                                island = it.island.copy(
-                                    timeoutSeconds = NotificationIslandStyle.TIMEOUT_SECONDS_OPTIONS[index],
-                                ),
-                            )
-                        }
-                    },
-                )
-            }
-            section(
-                title = stringResource(R.string.island_layout_group),
-                subtitle = stringResource(R.string.island_layout_group_hint),
-            ) {
-                islandLayoutRows(
-                    layout = style.island.layout,
-                    onLayoutChange = { layout ->
-                        write { it.copy(island = it.island.copy(layout = layout)) }
-                    },
-                )
-            }
-            section(
-                title = stringResource(R.string.island_card_group),
-                subtitle = stringResource(R.string.island_card_group_hint),
-            ) {
-                islandCardRows(
-                    card = style.island.card,
-                    enabled = true,
-                    onCardChange = { card ->
-                        write { it.copy(island = it.island.copy(card = card)) }
-                    },
-                )
-                dropdownRow(
-                    title = stringResource(R.string.notification_island_progress),
-                    subtitle = stringResource(R.string.notification_island_progress_hint),
-                    options = listOf(
-                        stringResource(R.string.notification_island_progress_follow),
-                        stringResource(R.string.notification_island_progress_fixed),
-                        stringResource(R.string.notification_island_progress_off),
-                    ),
-                    selectedIndex = style.island.progress.mode.ordinal,
-                    onSelect = { index ->
-                        write {
-                            it.copy(
-                                island = it.island.copy(progress = it.island.progress.copy(mode = IslandProgressMode.entries[index])),
-                            )
-                        }
-                    },
-                )
-                if (style.island.progress.mode == IslandProgressMode.FIXED) {
+                if (style.usesToast) {
                     dropdownRow(
-                        title = stringResource(R.string.notification_island_progress_percent),
-                        options = IslandProgressStyle.FIXED_PERCENT_OPTIONS.map {
-                            stringResource(R.string.notification_island_progress_percent_value, it)
+                        title = stringResource(R.string.notification_toast_seconds),
+                        subtitle = stringResource(R.string.notification_toast_seconds_hint),
+                        options = NotificationStyle.TOAST_SECONDS_OPTIONS.map {
+                            stringResource(R.string.notification_toast_seconds_value, it)
                         },
-                        selectedIndex = IslandProgressStyle.FIXED_PERCENT_OPTIONS
-                            .indexOf(style.island.progress.fixedPercent).coerceAtLeast(0),
+                        selectedIndex = NotificationStyle.TOAST_SECONDS_OPTIONS
+                            .indexOf(style.toastSeconds).coerceAtLeast(0),
                         onSelect = { index ->
                             write {
-                                it.copy(
-                                    island = it.island.copy(
-                                        progress = it.island.progress.copy(
-                                            fixedPercent = IslandProgressStyle.FIXED_PERCENT_OPTIONS[index],
-                                        ),
-                                    ),
-                                )
+                                it.copy(toastSeconds = NotificationStyle.TOAST_SECONDS_OPTIONS[index])
                             }
                         },
-                    )
-                }
-            }
-            section(
-                title = stringResource(R.string.notification_style_channel_group),
-                subtitle = stringResource(R.string.notification_style_channel_hint),
-            ) {
-                dropdownRow(
-                    title = stringResource(R.string.notification_style_channel_importance),
-                    options = listOf(
-                        stringResource(R.string.notification_style_importance_default),
-                        stringResource(R.string.notification_style_importance_high),
-                        stringResource(R.string.notification_style_importance_normal),
-                        stringResource(R.string.notification_style_importance_low),
-                    ),
-                    selectedIndex = when (style.channel.importance) {
-                        null -> 0
-                        NotificationChannelImportance.HIGH -> 1
-                        NotificationChannelImportance.DEFAULT -> 2
-                        NotificationChannelImportance.LOW -> 3
-                    },
-                    onSelect = { index ->
-                        val importance = when (index) {
-                            1 -> NotificationChannelImportance.HIGH
-                            2 -> NotificationChannelImportance.DEFAULT
-                            3 -> NotificationChannelImportance.LOW
-                            else -> null
-                        }
-                        write { it.copy(channel = it.channel.copy(importance = importance)) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.notification_style_channel_sound),
-                    checked = style.channel.sound != false,
-                    onCheckedChange = { checked ->
-                        write { it.copy(channel = it.channel.copy(sound = checked)) }
-                    },
-                )
-                switchRow(
-                    title = stringResource(R.string.notification_style_channel_vibration),
-                    checked = style.channel.vibration != false,
-                    onCheckedChange = { checked ->
-                        write { it.copy(channel = it.channel.copy(vibration = checked)) }
-                    },
-                )
-            }
-            section(
-                title = stringResource(R.string.notification_display_color_group),
-                subtitle = stringResource(R.string.notification_island_accent_hint),
-            ) {
-                row(
-                    title = stringResource(R.string.notification_island_accent),
-                    subtitle = style.accentColor?.let {
-                        stringResource(R.string.notification_island_accent_value, it)
-                    } ?: stringResource(R.string.notification_island_accent_follow),
-                    leading = {
-                        Box(
-                            modifier = Modifier
-                                .size(NotificationPreviewAccentDotSize)
-                                .clip(CircleShape)
-                                .background(
-                                    style.accentColor?.let { Color(it) }
-                                        ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
-                                ),
-                        )
-                    },
-                    onClick = { showAccentPicker = true },
-                )
-                if (style.accentColor != null) {
-                    row(
-                        title = stringResource(R.string.notification_island_accent_reset),
-                        icon = LunoIcons.Refresh,
-                        onClick = { write { it.copy(accentColor = null) } },
                     )
                 }
             }
@@ -530,15 +396,27 @@ fun NotificationPresetEditorScreen(
                 title = stringResource(R.string.notification_style_template_group),
                 subtitle = stringResource(R.string.notification_style_template_hint),
             ) {
+                val noPlaceholdersNote = if (placeholders.isEmpty()) {
+                    stringResource(R.string.notification_style_template_no_placeholders)
+                } else {
+                    ""
+                }
                 item { shape ->
                     LunoCardInput(
                         value = style.titleTemplate,
                         onValueChange = { value -> write { it.copy(titleTemplate = value) } },
                         label = stringResource(R.string.notification_style_template_title),
                         placeholder = stringResource(R.string.notification_style_template_title_placeholder),
-                        supportingText = stringResource(R.string.notification_style_placeholders),
+                        supportingText = noPlaceholdersNote,
                         singleLine = true,
                         shape = shape,
+                        trailing = {
+                            PlaceholderMenuButton(placeholders) {
+                                titleInsert = it.templateToken
+                            }
+                        },
+                        insertRequest = titleInsert,
+                        onInsertRequestConsumed = { titleInsert = null },
                     )
                 }
                 item { shape ->
@@ -547,147 +425,587 @@ fun NotificationPresetEditorScreen(
                         onValueChange = { value -> write { it.copy(textTemplate = value) } },
                         label = stringResource(R.string.notification_style_template_text),
                         placeholder = stringResource(R.string.notification_style_template_text_placeholder),
-                        supportingText = stringResource(R.string.notification_style_placeholders),
+                        supportingText = noPlaceholdersNote,
                         singleLine = false,
                         minLines = 2,
                         shape = shape,
+                        trailing = {
+                            PlaceholderMenuButton(placeholders) {
+                                textInsert = it.templateToken
+                            }
+                        },
+                        insertRequest = textInsert,
+                        onInsertRequestConsumed = { textInsert = null },
                     )
                 }
-                item { shape ->
-                    LunoCardInput(
-                        value = style.capsuleTemplate,
-                        onValueChange = { value -> write { it.copy(capsuleTemplate = value) } },
-                        label = stringResource(R.string.notification_style_template_capsule),
-                        placeholder = stringResource(R.string.notification_style_template_capsule_placeholder),
-                        supportingText = stringResource(R.string.notification_style_placeholders),
-                        singleLine = true,
-                        shape = shape,
+                if (style.usesCapsule) {
+                    item { shape ->
+                        LunoCardInput(
+                            value = style.capsuleTemplate,
+                            onValueChange = { value -> write { it.copy(capsuleTemplate = value) } },
+                            label = stringResource(R.string.notification_style_template_capsule),
+                            placeholder = stringResource(R.string.notification_style_template_capsule_placeholder),
+                            supportingText = noPlaceholdersNote,
+                            singleLine = true,
+                            shape = shape,
+                            trailing = {
+                                PlaceholderMenuButton(placeholders) {
+                                    capsuleInsert = it.templateToken
+                                }
+                            },
+                            insertRequest = capsuleInsert,
+                            onInsertRequestConsumed = { capsuleInsert = null },
+                        )
+                    }
+                    dropdownRow(
+                        title = stringResource(R.string.notification_style_capsule_chars),
+                        subtitle = stringResource(R.string.notification_style_capsule_chars_hint),
+                        options = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS.map { chars ->
+                            when {
+                                chars == null -> stringResource(R.string.notification_style_capsule_chars_default)
+                                chars <= 0 -> stringResource(R.string.notification_style_capsule_chars_none)
+                                else -> stringResource(R.string.notification_style_capsule_chars_value, chars)
+                            }
+                        },
+                        selectedIndex = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS
+                            .indexOf(style.capsuleMaxChars).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    capsuleMaxChars = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS[index],
+                                )
+                            }
+                        },
                     )
                 }
+            }
+            section(title = stringResource(R.string.notification_display_behavior_group)) {
                 dropdownRow(
-                    title = stringResource(R.string.notification_style_capsule_chars),
-                    subtitle = stringResource(R.string.notification_style_capsule_chars_hint),
-                    options = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS.map {
-                        if (it <= 0) {
-                            stringResource(R.string.notification_style_capsule_chars_none)
-                        } else {
-                            stringResource(R.string.notification_style_capsule_chars_value, it)
+                    title = stringResource(R.string.notification_display_timeout),
+                    subtitle = stringResource(R.string.notification_display_timeout_hint),
+                    options = NotificationStyle.TIMEOUT_SECONDS_OPTIONS.map {
+                        when (it) {
+                            0 -> stringResource(R.string.notification_display_timeout_none)
+                            300 -> stringResource(R.string.notification_display_timeout_5m)
+                            1800 -> stringResource(R.string.notification_display_timeout_30m)
+                            else -> stringResource(R.string.notification_display_timeout_1h)
                         }
                     },
-                    selectedIndex = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS
-                        .indexOf(style.capsuleMaxChars).coerceAtLeast(0),
+                    selectedIndex = NotificationStyle.TIMEOUT_SECONDS_OPTIONS
+                        .indexOf(style.timeoutSeconds).coerceAtLeast(0),
                     onSelect = { index ->
-                        write {
-                            it.copy(capsuleMaxChars = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS[index])
-                        }
+                        write { it.copy(timeoutSeconds = NotificationStyle.TIMEOUT_SECONDS_OPTIONS[index]) }
+                    },
+                )
+                if (!style.usesToast) {
+                    switchRow(
+                        title = stringResource(R.string.notification_shade_large_icon),
+                        subtitle = stringResource(R.string.notification_shade_large_icon_hint),
+                        checked = style.shade.largeIcon,
+                        onCheckedChange = { checked ->
+                            write { it.copy(shade = it.shade.copy(largeIcon = checked)) }
+                        },
+                    )
+                    row(
+                        title = stringResource(R.string.notification_shade_color),
+                        subtitle = style.shade.color?.let {
+                            stringResource(R.string.notification_shade_color_value, it)
+                        } ?: stringResource(R.string.notification_shade_color_follow),
+                        onClick = { showShadeColorPicker = true },
+                    )
+                    if (style.shade.color != null) {
+                        row(
+                            title = stringResource(R.string.notification_shade_color_reset),
+                            icon = LunoIcons.Refresh,
+                            onClick = { write { it.copy(shade = it.shade.copy(color = null)) } },
+                        )
+                    }
+                    switchRow(
+                        title = stringResource(R.string.notification_shade_timestamp),
+                        checked = style.shade.showTimestamp,
+                        onCheckedChange = { checked ->
+                            write { it.copy(shade = it.shade.copy(showTimestamp = checked)) }
+                        },
+                    )
+                    dropdownRow(
+                        title = stringResource(R.string.notification_shade_visibility),
+                        subtitle = stringResource(R.string.notification_shade_visibility_hint),
+                        options = listOf(
+                            stringResource(R.string.notification_shade_follow),
+                            stringResource(R.string.notification_shade_visibility_public),
+                            stringResource(R.string.notification_shade_visibility_private),
+                            stringResource(R.string.notification_shade_visibility_secret),
+                        ),
+                        selectedIndex = when (style.shade.visibility) {
+                            null -> 0
+                            hunoia.luno.core.domain.NotificationVisibility.PUBLIC -> 1
+                            hunoia.luno.core.domain.NotificationVisibility.PRIVATE -> 2
+                            hunoia.luno.core.domain.NotificationVisibility.SECRET -> 3
+                        },
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    shade = it.shade.copy(
+                                        visibility = when (index) {
+                                            1 -> hunoia.luno.core.domain.NotificationVisibility.PUBLIC
+                                            2 -> hunoia.luno.core.domain.NotificationVisibility.PRIVATE
+                                            3 -> hunoia.luno.core.domain.NotificationVisibility.SECRET
+                                            else -> null
+                                        },
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    dropdownRow(
+                        title = stringResource(R.string.notification_shade_category),
+                        subtitle = stringResource(R.string.notification_shade_category_hint),
+                        options = listOf(
+                            stringResource(R.string.notification_shade_follow),
+                            stringResource(R.string.notification_shade_category_reminder),
+                            stringResource(R.string.notification_shade_category_error),
+                            stringResource(R.string.notification_shade_category_status),
+                            stringResource(R.string.notification_shade_category_progress),
+                            stringResource(R.string.notification_shade_category_service),
+                            stringResource(R.string.notification_shade_category_message),
+                        ),
+                        selectedIndex = when (style.shade.category) {
+                            null -> 0
+                            hunoia.luno.core.domain.NotificationCategory.REMINDER -> 1
+                            hunoia.luno.core.domain.NotificationCategory.ERROR -> 2
+                            hunoia.luno.core.domain.NotificationCategory.STATUS -> 3
+                            hunoia.luno.core.domain.NotificationCategory.PROGRESS -> 4
+                            hunoia.luno.core.domain.NotificationCategory.SERVICE -> 5
+                            hunoia.luno.core.domain.NotificationCategory.MESSAGE -> 6
+                        },
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    shade = it.shade.copy(
+                                        category = when (index) {
+                                            1 -> hunoia.luno.core.domain.NotificationCategory.REMINDER
+                                            2 -> hunoia.luno.core.domain.NotificationCategory.ERROR
+                                            3 -> hunoia.luno.core.domain.NotificationCategory.STATUS
+                                            4 -> hunoia.luno.core.domain.NotificationCategory.PROGRESS
+                                            5 -> hunoia.luno.core.domain.NotificationCategory.SERVICE
+                                            6 -> hunoia.luno.core.domain.NotificationCategory.MESSAGE
+                                            else -> null
+                                        },
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.notification_shade_open_on_click),
+                        subtitle = stringResource(R.string.notification_shade_open_on_click_hint),
+                        checked = style.shade.openOnClick,
+                        onCheckedChange = { checked ->
+                            write { it.copy(shade = it.shade.copy(openOnClick = checked)) }
+                        },
+                    )
+                    triStateSilentRow(style = style, onWrite = ::write)
+                    switchRow(
+                        title = stringResource(R.string.notification_shade_alert_once),
+                        subtitle = stringResource(R.string.notification_shade_alert_once_hint),
+                        checked = style.shade.alertOnce,
+                        onCheckedChange = { checked ->
+                            write { it.copy(shade = it.shade.copy(alertOnce = checked)) }
+                        },
+                    )
+                }
+            }
+            if (style.mode == NotificationMode.LIVE) {
+                section(
+                    title = stringResource(R.string.notification_live_group),
+                    subtitle = stringResource(R.string.notification_live_group_hint),
+                ) {
+                    switchRow(
+                        title = stringResource(R.string.notification_live_chronometer),
+                        subtitle = stringResource(R.string.notification_live_chronometer_hint),
+                        checked = style.live.chronometer,
+                        onCheckedChange = { checked ->
+                            write { it.copy(live = it.live.copy(chronometer = checked)) }
+                        },
+                    )
+                    if (style.live.chronometer) {
+                        switchRow(
+                            title = stringResource(R.string.notification_live_countdown),
+                            subtitle = stringResource(R.string.notification_live_countdown_hint),
+                            checked = style.live.countDown,
+                            onCheckedChange = { checked ->
+                                write { it.copy(live = it.live.copy(countDown = checked)) }
+                            },
+                        )
+                    }
+                }
+            }
+            section(
+                title = stringResource(R.string.notification_actions_group),
+                subtitle = stringResource(R.string.notification_actions_group_hint),
+            ) {
+                switchRow(
+                    title = stringResource(R.string.notification_actions_collapse_default),
+                    subtitle = stringResource(R.string.notification_actions_collapse_default_hint),
+                    checked = style.actions.defaultCollapseOnClick,
+                    onCheckedChange = { checked ->
+                        write { it.copy(actions = it.actions.copy(defaultCollapseOnClick = checked)) }
                     },
                 )
             }
-            section(title = stringResource(R.string.notification_display_test_group)) {
-                row(
-                    title = stringResource(R.string.notification_preset_trial),
-                    subtitle = stringResource(R.string.notification_preset_trial_hint),
-                    icon = LunoIcons.NotificationsActive,
-                    onClick = { sendTrial() },
-                )
+            if (!style.usesToast) {
+                section(
+                    title = stringResource(R.string.notification_aggregation_group),
+                    subtitle = stringResource(R.string.notification_aggregation_group_hint),
+                ) {
+                    dropdownRow(
+                        title = stringResource(R.string.notification_aggregation_from),
+                        subtitle = stringResource(R.string.notification_aggregation_from_hint),
+                        options = NotificationAggregationStyle.FROM_OPTIONS.map {
+                            if (it == 0) {
+                                stringResource(R.string.notification_aggregation_off)
+                            } else {
+                                stringResource(R.string.notification_aggregation_from_value, it)
+                            }
+                        },
+                        selectedIndex = NotificationAggregationStyle.FROM_OPTIONS
+                            .indexOf(style.aggregation.from).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    aggregation = it.aggregation.copy(
+                                        from = NotificationAggregationStyle.FROM_OPTIONS[index],
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    if (style.aggregation.from > 0) {
+                        item { shape ->
+                            LunoCardInput(
+                                value = style.aggregation.summaryTitleTemplate,
+                                onValueChange = { value ->
+                                    write { it.copy(aggregation = it.aggregation.copy(summaryTitleTemplate = value)) }
+                                },
+                                label = stringResource(R.string.notification_aggregation_title),
+                                placeholder = stringResource(R.string.notification_aggregation_title_placeholder),
+                                singleLine = true,
+                                shape = shape,
+                            )
+                        }
+                        item { shape ->
+                            LunoCardInput(
+                                value = style.aggregation.summaryTextTemplate,
+                                onValueChange = { value ->
+                                    write { it.copy(aggregation = it.aggregation.copy(summaryTextTemplate = value)) }
+                                },
+                                label = stringResource(R.string.notification_aggregation_text),
+                                placeholder = stringResource(R.string.notification_aggregation_text_placeholder),
+                                singleLine = true,
+                                shape = shape,
+                            )
+                        }
+                    }
+                }
+            }
+            if (style.usesIsland) {
+                section(title = stringResource(R.string.notification_display_island_group)) {
+                    switchRow(
+                        title = stringResource(R.string.notification_display_island_auto_expand),
+                        subtitle = stringResource(R.string.notification_display_island_auto_expand_hint),
+                        checked = style.island.autoExpand,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(autoExpand = checked)) }
+                        },
+                    )
+                    dropdownRow(
+                        title = stringResource(R.string.notification_display_island_expand_seconds),
+                        subtitle = stringResource(R.string.notification_display_island_expand_seconds_hint),
+                        options = listOf(
+                            stringResource(R.string.notification_display_island_expand_3s),
+                            stringResource(R.string.notification_display_island_expand_5s),
+                            stringResource(R.string.notification_display_island_expand_10s),
+                        ),
+                        selectedIndex = NotificationIslandStyle.EXPAND_SECONDS_OPTIONS
+                            .indexOf(style.island.expandSeconds).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        expandSeconds = NotificationIslandStyle.EXPAND_SECONDS_OPTIONS[index],
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    dropdownRow(
+                        title = stringResource(R.string.notification_display_island_disconnect),
+                        subtitle = stringResource(R.string.notification_display_island_disconnect_hint),
+                        options = NotificationIslandStyle.DISCONNECT_MS_OPTIONS.map {
+                            stringResource(R.string.notification_display_island_disconnect_value, it)
+                        },
+                        selectedIndex = NotificationIslandStyle.DISCONNECT_MS_OPTIONS
+                            .indexOf(style.island.disconnectMs).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        disconnectMs = NotificationIslandStyle.DISCONNECT_MS_OPTIONS[index],
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.notification_display_island_outer_glow),
+                        subtitle = stringResource(R.string.notification_display_island_outer_glow_hint),
+                        checked = style.island.outerGlow,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(outerGlow = checked)) }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.notification_display_island_keep_shade),
+                        subtitle = stringResource(R.string.notification_display_island_keep_shade_hint),
+                        checked = style.island.keepShadeNotification,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(keepShadeNotification = checked)) }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.notification_display_island_drag_share),
+                        subtitle = stringResource(R.string.notification_display_island_drag_share_hint),
+                        checked = style.island.dragShare,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(dragShare = checked)) }
+                        },
+                    )
+                }
+                section(
+                    title = stringResource(R.string.island_layout_group),
+                    subtitle = stringResource(R.string.island_layout_group_hint),
+                ) {
+                    islandLayoutRows(
+                        layout = style.island.layout,
+                        onLayoutChange = { layout ->
+                            write { it.copy(island = it.island.copy(layout = layout)) }
+                        },
+                    )
+                }
+                section(
+                    title = stringResource(R.string.island_card_group),
+                    subtitle = stringResource(R.string.island_card_group_hint),
+                ) {
+                    islandCardRows(
+                        card = style.island.card,
+                        enabled = true,
+                        onCardChange = { card ->
+                            write { it.copy(island = it.island.copy(card = card)) }
+                        },
+                    )
+                    dropdownRow(
+                        title = stringResource(R.string.notification_island_progress),
+                        subtitle = stringResource(R.string.notification_island_progress_hint),
+                        options = listOf(
+                            stringResource(R.string.notification_island_progress_follow),
+                            stringResource(R.string.notification_island_progress_fixed),
+                            stringResource(R.string.notification_island_progress_off),
+                        ),
+                        selectedIndex = style.island.progress.mode.ordinal,
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        progress = it.island.progress.copy(mode = IslandProgressMode.entries[index]),
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    if (style.island.progress.mode == IslandProgressMode.FIXED) {
+                        dropdownRow(
+                            title = stringResource(R.string.notification_island_progress_percent),
+                            options = IslandProgressStyle.FIXED_PERCENT_OPTIONS.map {
+                                stringResource(R.string.notification_island_progress_percent_value, it)
+                            },
+                            selectedIndex = IslandProgressStyle.FIXED_PERCENT_OPTIONS
+                                .indexOf(style.island.progress.fixedPercent).coerceAtLeast(0),
+                            onSelect = { index ->
+                                write {
+                                    it.copy(
+                                        island = it.island.copy(
+                                            progress = it.island.progress.copy(
+                                                fixedPercent = IslandProgressStyle.FIXED_PERCENT_OPTIONS[index],
+                                            ),
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    }
+                }
+                section(
+                    title = stringResource(R.string.notification_display_color_group),
+                    subtitle = stringResource(R.string.notification_island_accent_hint),
+                ) {
+                    row(
+                        title = stringResource(R.string.notification_island_accent),
+                        subtitle = style.accentColor?.let {
+                            stringResource(R.string.notification_island_accent_value, it)
+                        } ?: stringResource(R.string.notification_island_accent_follow),
+                        leading = {
+                            Box(
+                                modifier = Modifier
+                                    .size(NotificationPreviewAccentDotSize)
+                                    .clip(CircleShape)
+                                    .background(
+                                        style.accentColor?.let { Color(it) }
+                                            ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                                    ),
+                            )
+                        },
+                        onClick = { showAccentPicker = true },
+                    )
+                    if (style.accentColor != null) {
+                        row(
+                            title = stringResource(R.string.notification_island_accent_reset),
+                            icon = LunoIcons.Refresh,
+                            onClick = { write { it.copy(accentColor = null) } },
+                        )
+                    }
+                }
+                section(
+                    title = stringResource(R.string.notification_island_experiments_group),
+                    subtitle = stringResource(R.string.notification_island_experiments_hint),
+                ) {
+                    item { shape ->
+                        LunoCardInput(
+                            value = style.island.tickerTemplate,
+                            onValueChange = { value ->
+                                write { it.copy(island = it.island.copy(tickerTemplate = value)) }
+                            },
+                            label = stringResource(R.string.notification_island_ticker),
+                            placeholder = stringResource(R.string.notification_island_ticker_placeholder),
+                            singleLine = true,
+                            shape = shape,
+                        )
+                    }
+                    dropdownRow(
+                        title = stringResource(R.string.notification_island_property),
+                        subtitle = stringResource(R.string.notification_island_property_hint),
+                        options = listOf(
+                            stringResource(R.string.notification_island_property_auto),
+                            stringResource(R.string.notification_island_property_info),
+                            stringResource(R.string.notification_island_property_action),
+                        ),
+                        selectedIndex = style.island.islandProperty.ordinal,
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        islandProperty = IslandPropertyMode.entries[index],
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.notification_island_updatable),
+                        subtitle = stringResource(R.string.notification_island_updatable_hint),
+                        checked = style.island.updatable,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(updatable = checked)) }
+                        },
+                    )
+                }
+                section(
+                    title = stringResource(R.string.notification_style_channel_group),
+                    subtitle = stringResource(R.string.notification_style_channel_hint),
+                ) {
+                    row(
+                        title = stringResource(R.string.notification_style_channel_open),
+                        subtitle = stringResource(R.string.notification_style_channel_open_hint),
+                        icon = LunoIcons.OpenInNew,
+                        onClick = { openChannelSettings(context, presetKindHint) },
+                    )
+                    row(
+                        title = stringResource(R.string.notification_style_channel_rebuild),
+                        subtitle = stringResource(R.string.notification_style_channel_rebuild_hint),
+                        icon = LunoIcons.Refresh,
+                        onClick = {
+                            scope.launch {
+                                TuneConfig.updateAdvanced { current ->
+                                    current.copy(
+                                        notificationDisplay = current.notificationDisplay
+                                            .rebuildChannel(presetKindHint),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * 预设预览卡：**示意**，实际由系统渲染（HyperOS 岛卡有自己的内边距、字号与截断）。
- * 只画模型里可控的部分：图标位置、主 / 副行、分割线、底部提示、进度条。
+ * 静默三态行：跟随调用方 / 永远静音 / 永远响铃。用下拉承载三态。
  */
 @Composable
-private fun PresetPreviewCard(style: NotificationStyle, shape: Shape) {
-    val card = style.island.card
-    val accent = style.accentColor?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
-    val title = sampleText(card.titleSource)
-    val subtitle = if (card.subtitleSource == IslandTextSource.NONE) {
-        ""
-    } else {
-        sampleText(card.subtitleSource)
-    }
-    val progress = when (style.island.progress.mode) {
-        IslandProgressMode.FOLLOW -> 0.6f
-        IslandProgressMode.FIXED -> style.island.progress.fixedPercent / 100f
-        IslandProgressMode.OFF -> null
-    }
-    LunoGroupItem(shape = shape) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = NotificationPreviewPaddingHorizontal, vertical = NotificationPreviewPaddingVertical),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (card.icon == IslandCardIcon.LEFT) {
-                    Icon(
-                        imageVector = LunoIcons.Mark,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(RowIconSize),
-                    )
-                    Spacer(Modifier.width(NotificationPreviewIconGap))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = accent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (subtitle.isNotEmpty()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (card.icon == IslandCardIcon.RIGHT) {
-                    Spacer(Modifier.width(NotificationPreviewIconGap))
-                    Icon(
-                        imageVector = LunoIcons.Mark,
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(RowIconSize),
-                    )
-                }
-            }
-            if (card.divider) {
-                HorizontalDivider(Modifier.padding(vertical = NotificationPreviewDividerGap))
-            }
-            if (card.hint.isNotBlank()) {
-                Text(
-                    text = card.hint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = NotificationPreviewTextGap),
+private fun LunoGroupScope.triStateSilentRow(
+    style: NotificationStyle,
+    onWrite: ((NotificationStyle) -> NotificationStyle) -> Unit,
+) {
+    dropdownRow(
+        title = stringResource(R.string.notification_shade_silent),
+        subtitle = stringResource(R.string.notification_shade_silent_hint),
+        options = listOf(
+            stringResource(R.string.notification_shade_follow),
+            stringResource(R.string.notification_shade_silent_on),
+            stringResource(R.string.notification_shade_silent_off),
+        ),
+        selectedIndex = when (style.shade.silent) {
+            null -> 0
+            true -> 1
+            false -> 2
+        },
+        onSelect = { index ->
+            onWrite { current ->
+                current.copy(
+                    shade = current.shade.copy(
+                        silent = when (index) {
+                            1 -> true
+                            2 -> false
+                            else -> null
+                        },
+                    ),
                 )
             }
-            if (progress != null) {
-                LunoLinearProgress(
-                    progress = { progress },
-                    color = accent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = NotificationPreviewDividerGap),
-                )
-            }
-        }
-    }
+        },
+    )
 }
 
-@Composable
-private fun sampleText(source: IslandTextSource): String = when (source) {
-    IslandTextSource.CAPSULE -> stringResource(R.string.notification_preset_preview_sample_capsule)
-    IslandTextSource.TITLE -> stringResource(R.string.notification_preset_preview_sample_title)
-    IslandTextSource.TEXT -> stringResource(R.string.notification_preset_preview_sample_text)
-    IslandTextSource.NONE -> ""
+/** 深链到系统的通道通知设置；拿不到具体通道时退回应用通知设置。 */
+internal fun openChannelSettings(context: Context, kind: NotificationKind) {
+    val channel = runCatching {
+        hunoia.luno.capability.notify.LunoNotifier.get(context.applicationContext).channelId(kind)
+    }.getOrNull()
+    val opened = runCatching {
+        context.startActivity(
+            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, channel)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }.isSuccess
+    if (!opened) {
+        runCatching {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
 }

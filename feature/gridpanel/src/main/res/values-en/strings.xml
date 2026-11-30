@@ -358,7 +358,6 @@
     <string name="trend_time_today">Today %1$s</string>
     <string name="trend_time_yesterday">Yesterday %1$s</string>
     <string name="trend_not_recorded_today">Not recorded today</string>
-<string name="habit_reminder_channel">Habit reminders</string>
 <string name="habit_reminder_title">Habit reminder</string>
 <string name="habit_reminder_done">+1</string>
 <string name="habit_reminder_complete">Done</string>
@@ -372,17 +371,14 @@
 <string name="habit_reminder_status_plain">Time to check in</string>
 <string name="habit_reminder_share_content">[%1$s] %2$s</string>
 <string name="habit_reminder_capsule">Check in</string>
-<string name="todo_reminder_channel">Todo reminders</string>
 <string name="todo_reminder_title">Todo reminder</string>
 <string name="todo_reminder_done">Done</string>
 <string name="todo_reminder_share_content">[%1$s] %2$s</string>
 <string name="habit_reminder_test_name">Test reminder</string>
 <string name="habit_reminder_test_title">Habit reminder (test)</string>
 <string name="habit_reminder_test_body">Test notification · auto-dismisses in 60 s</string>
-<string name="trend_reminder_channel">Trend reminders</string>
 <string name="trend_reminder_title">Record %1$s</string>
 <string name="trend_reminder_text">No record for “%1$s” today. Tap to add one.</string>
-<string name="trend_reminder_channel_desc">At most one reminder per metric per day; skipped when already recorded</string>
 
     <!-- Record center / trend v2 -->
     <string name="record_center_empty">Nothing to record today</string>
@@ -455,4 +451,12 @@
     <string name="trend_compare_baseline">Baseline: %1$s</string>
     <string name="trend_compare_r_compact">r %1$.2f · n %2$d</string>
     <string name="trend_band_target_a11y">Target %1$s</string>
+    <!-- Notification template placeholders (labels shown in settings menus). -->
+    <string name="habit_placeholder_name">Habit name</string>
+    <string name="habit_placeholder_count">Current count</string>
+    <string name="habit_placeholder_target">Target count</string>
+    <string name="habit_placeholder_streak">Streak days</string>
+    <string name="todo_placeholder_text">Todo text</string>
+    <string name="todo_placeholder_due">Due time</string>
+    <string name="trend_placeholder_metric">Metric name</string>
 </resources>

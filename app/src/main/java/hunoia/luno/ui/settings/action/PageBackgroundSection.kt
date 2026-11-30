@@ -139,10 +139,22 @@ fun PageBackgroundSection(
             }
         }
 
-        // 纯色跟随主题时没有「来源色」可调强度（就是页面底色），只在有调色板或渐变时给滑杆。
-        if (background.mode == PageBackgroundMode.Gradient ||
-            (background.mode == PageBackgroundMode.Solid && background.paletteId != null)
-        ) {
+        // 纯色跟随主题时背景就是页面底色，两个滑杆都没有可调对象；其余模式都显示。
+        if (background.mode != PageBackgroundMode.Solid || background.paletteId != null) {
+            var themeAdaptDraft by remember(background.themeAdapt) {
+                mutableFloatStateOf(background.themeAdapt.toFloat())
+            }
+            sliderRow(
+                value = themeAdaptDraft,
+                onValueChange = { themeAdaptDraft = it },
+                onValueChangeFinished = {
+                    update(background.withThemeAdapt(themeAdaptDraft.roundToInt()))
+                },
+                text = stringResource(R.string.appearance_background_theme_adapt),
+                valueDisplay = { "${it.roundToInt()}%" },
+                valueRange = 0f..100f,
+            )
+
             var strengthDraft by remember(background.strength) {
                 mutableFloatStateOf(background.strength.toFloat())
             }
@@ -178,21 +190,6 @@ fun PageBackgroundSection(
                 )
             }
         }
-
-        // 遮罩对所有模式生效（纯色 / 渐变用它压回页面色可读性）；模糊只对图片可见，但保留滑杆。
-        var maskDraft by remember(background.maskPercent) {
-            mutableFloatStateOf(background.maskPercent.toFloat())
-        }
-        sliderRow(
-            value = maskDraft,
-            onValueChange = { maskDraft = it },
-            onValueChangeFinished = {
-                update(background.withMaskPercent(maskDraft.roundToInt()))
-            },
-            text = stringResource(R.string.appearance_background_mask),
-            valueDisplay = { "${it.roundToInt()}%" },
-            valueRange = 0f..80f,
-        )
 
         if (background.mode == PageBackgroundMode.Image) {
             row(

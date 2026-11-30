@@ -9,15 +9,46 @@
 
 所有业务通知都经这里发，调用方只交 `NotificationSpec`（内容 + 业务行为）：
 
-- 门面负责：读 `NotificationDisplaySettings`（预设库 + 全局 / 类型 / Toast 引用）、
-  套标题 / 正文 / 胶囊模板、按类型的胶囊截断、幂等建通道、岛 → 实时 → 标准回退链、
-  小图标选择（调用方 PNG → 类型设置 PNG → Luno 默认）。
-- 调用方负责：通道 id / 名称、通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、
-  动作、点击 Intent、强调色、进度、静默标志。门面不按 kind 写业务分支。
+- 门面负责：读 `NotificationDisplaySettings`（预设库 + 全局 / 类型 / 规则预设引用）、
+  套标题 / 正文 / 胶囊模板、按类型的胶囊截断、按**类型注册表**幂等建通道、
+  岛 → 实时 → 标准 → **Toast** 的呈现决策、同类聚合摘要、小图标选择
+  （调用方 PNG → 类型设置 PNG → Luno 默认）。模板里调用方没提供的占位直接隐藏。
+- 调用方负责：通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、动作、
+  点击 Intent、强调色、进度、静默标志。**通道 id / 名称不再由调用方传**——
+  `NotificationSpec.channelOverride` 只留给调试探针。门面不按 kind 写业务分支。
 - 生命周期也归门面：`post` / `cancel` / `isActive` / `ensureChannel` / `warmupIsland`，
   进程内单例（`LunoNotifier.get(context)`）。
 - 门禁：`app/src/test/.../arch/NotificationSinglePortTest.kt` —— 除本模块与两个前台服务外，
   任何文件 import `Notification.Builder` / `NotificationChannel` 直接失败。
+
+## 呈现方式（NotificationMode）
+
+- `STANDARD` / `LIVE` / `ISLAND` 语义不变；新增 `TOAST`：**系统 Toast 浮层**
+  （`Toast.makeText().show()`，`core:bridge` 的 `showToastOverlay`）。预设 `toastSeconds`
+  （2/3/5/10）只有短 / 长两档语义（≤ 3 短、≥ 5 长）；**不需要通知权限**（权限关了照样弹）、
+  不建通道、不进通知栏、无动作 / 图标 / 进度槽位、不进岛、不聚合；熄屏丢弃（沿用
+  `showSystemToast` 的 interactive 判定）。文案取模板渲染后的正文，空则回退标题，
+  两者都空 = SKIPPED。不走回退链，失败不降级成常驻通知。
+- Toast 是**呈现方式**：任意 `NotificationKind` 都能引用一条 Toast 预设；
+  历史的 `NotificationKind.TOAST` 已改名 `PROMPT`（序列化名保留 `TOAST`，旧配置能读），
+  其默认预设「提示」就是 Toast 模式，缺引用回退提示预设而不是全局预设。
+
+## 通道注册表
+
+- `NotificationChannelRegistry`：类型 → 通道 id / 名称 / 描述 / 默认重要级 / 声音 / 震动 / 角标，
+  文案在本模块 `res`（`notification_channel_*`）。调用方不再自持通道字符串。
+- 通道行为创建后不可变：预设不再保存重要级 / 声音 / 震动（历史字段已删）。要改行为：
+  系统通道设置深链，或「重建通道」——`NotificationDisplaySettings.channelVersions[kind]`
+  自增生成 `<id>.v2`，按类型默认重新创建；旧通道留在系统里，用户可手动删。
+
+## 同类聚合
+
+- `NotificationAggregationStyle.from`（默认 3，0 = 关）：同 `kind` 活动通知达到阈值时，
+  门面补一条 `setGroupSummary` 摘要（id = `NotificationIds.summary(kind)`，永远静默，
+  `GROUP_ALERT_CHILDREN`）；个体通知与岛完全不变。
+- 摘要文案走预设 `aggregation.summaryTitleTemplate` / `summaryTextTemplate`，
+  占位 `{count}` / `{kind}`（通道名）/ `{latest}`（最新一条正文）。
+- 每次 post / cancel 后重算；应用启动 `resyncGroups()` 兜底重建。
 
 ## 底层契约
 
@@ -98,9 +129,7 @@
   避免死选项）；副行缺文案直接省略（回退会与主行重复）；岛上文本一律单行化；右块的
   「图标+文本」协议上不生效，不暴露。最小化小岛（`smallIslandArea`）协议上只有图标槽，
   **文本位置由 SystemUI 决定，不参与排版**。
-- **Toast 胶囊长度独立**：`NotificationDisplaySettings.toastCapsuleMaxChars`（默认 20，
-  档位 12/16/20/24/28/不截断）只作用于 Toast 的岛 / 胶囊呈现，不跟预设的
-  `capsuleMaxChars`（默认 8）混用。
+
 - **底部提示不是按钮**：`hintInfo` 只渲染一行文字，不给点击行为；要可点动作仍用
   `textButton` + `miui.focus.actions`。
 - `islandProperty` 有按钮用 2、纯信息用 1；`isShowNotification` 由调用方按
@@ -136,17 +165,29 @@
 `NotificationDisplaySettings`：
 
 - `presets: List<NotificationPreset>` — **样式的唯一存放处**：一条预设 = 名字 + 一份完整
-  `NotificationStyle`（模式、`island`（自动展开 / 停留 / 断网 / 外发光 / 通知栏 / 拖拽分享 /
-  超时 / 卡片排版 / 进度条）、`channel`（重要级 / 声音 / 震动）、`icon` + `iconPath`、
-  `titleTemplate` / `textTemplate` / `capsuleTemplate`、`capsuleMaxChars`）。
-- 引用：`globalPresetId`（全局）、`kindPresetIds`（按 `NotificationKind`，缺键 = 跟随全局）、
-  `toastPresetId`（Toast）。改样式只能改预设；引用处只换 id。
-- `DEFAULT_PRESET_ID` 恒存在、可编辑但不可删；引用到已删除 / 缺失的 id 读时回退默认。
-- `toastPresentation` / `progressDismissSeconds` 是单列设置（Toast 不是 kind）。
-- 默认值 = 迁移前各通知器硬编码的行为；通道重要级缺省按类型（提醒类 HIGH、一次性 DEFAULT）。
+  `NotificationStyle`（模式、`timeoutSeconds`、`island`（自动展开 / 停留 / 断网 / 外发光 /
+  通知栏 / 拖拽分享 / 卡片排版 / 进度条 / ticker / islandProperty / updatable）、
+  `shade`（大图标 / 颜色 / 时间戳 / 锁屏可见性 / 分类 / 点击响应 / 静默 / 仅一次）、
+  `live`（计时器 / 倒计时）、`actions`（默认收起）、`aggregation`（阈值 / 摘要模板）、
+  `toastSeconds`、`icon` + `iconPath`、`titleTemplate` / `textTemplate` / `capsuleTemplate`、
+  `capsuleMaxChars`、`accentColor`）。**通道行为不在预设里**（见「通道注册表」）。
+- 引用：`globalPresetId`（全局）、`kindPresetIds`（按 `NotificationKind`，含 `PROMPT`；
+  缺键 = 跟随全局，**PROMPT 缺键回退提示预设**）、`RecognitionNotifySpec.presetId`
+  （识别规则逐规则引用，null = 跟随识别类型）。改样式只能改预设；引用处只换 id。
+- `DEFAULT_PRESET_ID` 与 `PROMPT_PRESET_ID` 恒存在、可编辑但不可删；全局 / 类型引用缺失
+  回退默认，**规则引用缺失回退识别类型的预设**；删除预设时会顺手把规则引用清成 null。
+  旧配置没有提示预设时 `normalized()` 读时兜底补齐。
+- `progressDismissSeconds` 是单列设置（编排在 `:capability:notify` 的
+  `ProgressNotificationDismisser`，不再住在 `:feature:gridpanel`）。
+- `capsuleMaxChars` 为 null = 按类型默认（PROMPT 20、其他 8）；`timeoutSeconds` 对一次性
+  通知到点移除，常驻提醒只在超级岛模式作为岛超时。
+- 模板占位由调用方声明（`NotificationPlaceholder`：token + 本地化含义）；未提供的 token
+  直接隐藏，渲染为空回退直给文案。
+- 默认值 = 迁移前各通知器硬编码的行为；通道重要级缺省按类型（提醒类 / 提示 HIGH、
+  一次性 DEFAULT），提示默认静音 / 不震（都在注册表）。
 
 **通道行为创建后不可变**：重要级 / 声音 / 震动只对新建通道生效；`ensureChannel` 发现通道
-已存在就不动（重建会清掉用户在系统里的通道设置）。设置页对此有明确提示。
+已存在就不动（重建会清掉用户在系统里的通道设置）。设置页提供系统通道深链与「重建通道」。
 
 ## 使用方
 
@@ -158,17 +199,18 @@
 - `TrendReminderNotifier`（`:gridpanel`）：TREND，一次性、默认标准通知，可被用户改成岛/实时。
 - `AutoBackupNotifier`（`:app`）：BACKUP，一次性短岛（「岛超时 = 不限」时兜底 5 分钟），无动作。
 - `IncidentNotifier`（`:app`）：INCIDENT，崩溃 / ANR 汇总成一条，文案不开放模板。
-- `RecognitionNotifier`（`:feature:link`）：RECOGNITION，每规则模板与呈现档覆盖；
+- `RecognitionNotifier`（`:feature:link`）：RECOGNITION，每规则模板与**预设引用**；
   通知栏可划掉、岛仍 ongoing（`islandOngoing = true`），带「完成」按钮。
-- `ConfigurableToastPresenter`（`:app`）：Toast 提示，传显式 `style`（读 Toast 预设，
-  不参与按类型引用）。
-- `NotificationSettingsScreen`（`:app`）：全局 / 各类型 / Toast 的**预设引用**页；
+- `ConfigurableToastPresenter`（`:app`）：动作提示，构造 `NotificationKind.PROMPT` 交给门面，
+  默认预设「提示」是 Toast 模式；只传文本 / 图标 / 是否长提示。
+- `NotificationSettingsScreen`（`:app`）：全局 / 各类型（含 Toast）的**预设引用**页；
   `NotificationPresetLibraryScreen` + `NotificationPresetEditorScreen` 是样式的唯一编辑入口
-  （新建 / 改名 / 删除 / 编辑）。「发送测试通知」有普通与进度两条（进度测试假数据 1/3，
-  点 +1 只改内存计数，验进度组件 / 多动作布局 / 自动移除）。
+  （新建 / 改名 / 删除 / 编辑）。「发送测试通知」有习惯普通、习惯进度、Toast 三条（进度测试
+  假数据 1/3，点 +1 只改内存计数，验进度组件 / 多动作布局 / 自动移除）。
 
-Toast 不在此模块：系统 Toast 是平台原语，唯一入口在 `:core:bridge`
-（`bridge.ui.showToast` / `showToastLong`），归位理由见 `docs/archive.md` §14。
+页面操作反馈的系统 Toast 是平台原语，唯一入口在 `:core:bridge`
+（`bridge.ui.showToast` / `showToastLong`），不走通知设置；动作提示走 `showActionToast`
+并按 `NotificationKind.PROMPT` 呈现（默认 Toast 模式），归位理由见 `docs/archive.md` §14。
 
 ## 调试
 

@@ -38,8 +38,8 @@ import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
-import kotlinx.coroutines.launch
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.coroutines.launch
 
 /**
  * 通知胶囊设置页：显示/跟手/停留时长/队列/同屏条数/行高与黑名单。

@@ -17,16 +17,22 @@ import androidx.compose.ui.text.TextRange
  * 内部编辑经 [snapshotFlow] 上报给 [onValueChange]，外部写入（吸管取色、代码改值）在下一帧回写
  * state。文本已等于目标值时不重复写入，避免和 IME 合成态打架。
  *
+ * [insertRequest] 非空时在**当前光标 / 选区**插入一次文本（占位下拉用），
+ * 插入后回调 [onInsertRequestConsumed]；调用方负责把请求状态清空。
+ *
  * 外部值若做了归一化（过滤 / 大写），等长时保住光标位置，长度变化（过滤掉字符）才放到末尾。
  */
 @Composable
 fun rememberControlledTextFieldState(
     value: String,
     onValueChange: (String) -> Unit,
+    insertRequest: String? = null,
+    onInsertRequestConsumed: () -> Unit = {},
 ): TextFieldState {
     val state = rememberTextFieldState(value)
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val latestConsumed by rememberUpdatedState(onInsertRequestConsumed)
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { text ->
             if (text != latestValue) latestOnValueChange(text)
@@ -43,6 +49,11 @@ fun rememberControlledTextFieldState(
         if (keepCaret) {
             state.edit { selection = TextRange(caret.coerceIn(0, value.length)) }
         }
+    }
+    LaunchedEffect(insertRequest) {
+        if (insertRequest.isNullOrEmpty()) return@LaunchedEffect
+        state.edit { replace(selection.min, selection.max, insertRequest) }
+        latestConsumed()
     }
     return state
 }

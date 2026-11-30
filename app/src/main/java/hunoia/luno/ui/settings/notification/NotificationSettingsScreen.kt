@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -26,7 +28,6 @@ import hunoia.luno.bridge.ui.showActionToast
 import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
@@ -38,9 +39,8 @@ import kotlinx.coroutines.launch
 /**
  * 通用通知设置页（全局入口）。
  *
- * - 呈现模式 / 岛细节 / 通道 / 图标 / 文案模板都收进「通知样式」二级页（全局一份，
- *   按类型各自可覆盖）。
- * - Toast 提示仍是独立一档（不是通知类型，只借通知机制呈现）。
+ * - 预设库 / 全局预设 / 按类型引用都在这里；样式细节只在预设编辑页改。
+ * - 动作提示是 [NotificationKind.PROMPT]，Toast 是它默认预设的呈现方式。
  * - 「发送测试通知」走真实发布链路（含绕过事务）；非标准模式下发完切桌面看岛效果。
  */
 /**
@@ -93,6 +93,8 @@ fun NotificationSettingsScreen(
 
     // 测试通知复用习惯提醒链路（与待办提醒同样带按钮）；非标准模式发完切最近任务看岛。
     val testMode = display.styleFor(NotificationKind.HABIT).mode
+    val globalPreset = display.effectivePreset(display.globalPresetId)
+    var kindGroupExpanded by rememberSaveable { mutableStateOf(display.kindPresetIds.isNotEmpty()) }
 
     // 测试通知发前先切走：应用在前台时 SystemUI 不建岛，首帧浮出判定在投递瞬间。
     // goHome 必须在主线程 + activity context（后台线程发 HOME 会被系统拒；applicationContext
@@ -109,14 +111,13 @@ fun NotificationSettingsScreen(
         }
     }
 
-    // 测试 Toast 提示：走非页面链路 showActionToast（读 toastPresentation 呈现），与通知测试分开，
-    // 单测系统 Toast / 标准 / 实时 / 岛 / 胶囊。岛 / 胶囊同样要先切走（前台不建岛）。
+    // 测试动作提示：走非页面链路 showActionToast（PROMPT 类型预设呈现），与通知测试分开。
     // 这条链路只服务动作执行等非页面操作提示（见 showActionToast），页面操作恒系统 Toast、
     // 不经此设置，故这里用 showActionToast 才测得到设置的效果。
     fun sendTestToast() {
         val app = context.applicationContext
-        val toastMode = display.toastPresentation
-        val away = toastMode == ToastPresentation.ISLAND || toastMode == ToastPresentation.CAPSULE
+        val toastMode = display.styleFor(NotificationKind.PROMPT).mode
+        val away = toastMode != NotificationMode.STANDARD
         if (away) goHome(context)
         AppContext.applicationScope?.launch {
             if (away) delay(TEST_AWAY_DELAY_MS)
@@ -149,11 +150,25 @@ fun NotificationSettingsScreen(
                     onSelect = { id ->
                         if (id != null) update { it.copy(globalPresetId = id) }
                     },
+                    subtitle = stringResource(
+                        R.string.notification_preset_global_hint,
+                        stringResource(globalPreset.style.mode.labelRes),
+                        globalPreset.name,
+                    ),
                 )
             }
+            val overrideCount = display.kindPresetIds.size
             section(
                 title = stringResource(R.string.notification_display_override_group),
-                subtitle = stringResource(R.string.notification_display_override_hint),
+                subtitle = stringResource(R.string.notification_display_override_hint, NotificationKind.entries.size),
+                badgeText = if (overrideCount > 0) {
+                    stringResource(R.string.notification_display_override_badge, overrideCount)
+                } else {
+                    null
+                },
+                collapsible = true,
+                expanded = kindGroupExpanded,
+                onToggle = { kindGroupExpanded = !kindGroupExpanded },
             ) {
                 NotificationKind.entries.forEach { kind ->
                     val assigned = display.kindPresetIds[kind]
@@ -170,60 +185,11 @@ fun NotificationSettingsScreen(
                             } else {
                                 R.string.notification_style_kind_overridden
                             },
+                            stringResource(preset.style.mode.labelRes),
                             preset.name,
                         ),
                     )
                 }
-            }
-            section(
-                title = stringResource(R.string.toast_presentation_group),
-                subtitle = stringResource(R.string.toast_presentation_hint),
-            ) {
-                dropdownRow(
-                    title = stringResource(R.string.toast_presentation_row),
-                    options = listOf(
-                        stringResource(R.string.toast_presentation_toast),
-                        stringResource(R.string.toast_presentation_standard),
-                        stringResource(R.string.toast_presentation_live),
-                        stringResource(R.string.toast_presentation_island),
-                        stringResource(R.string.toast_presentation_capsule),
-                    ),
-                    selectedIndex = display.toastPresentation.ordinal,
-                    onSelect = { index ->
-                        update { it.copy(toastPresentation = ToastPresentation.entries[index]) }
-                    },
-                )
-                presetDropdown(
-                    title = stringResource(R.string.toast_preset_row),
-                    display = display,
-                    selectedId = display.toastPresetId,
-                    followGlobal = false,
-                    onSelect = { id ->
-                        if (id != null) update { it.copy(toastPresetId = id) }
-                    },
-                    subtitle = stringResource(R.string.toast_preset_row_hint),
-                )
-                dropdownRow(
-                    title = stringResource(R.string.toast_capsule_chars),
-                    subtitle = stringResource(R.string.toast_capsule_chars_hint),
-                    options = NotificationDisplaySettings.TOAST_CAPSULE_MAX_CHARS_OPTIONS.map {
-                        if (it <= 0) {
-                            stringResource(R.string.notification_style_capsule_chars_none)
-                        } else {
-                            stringResource(R.string.notification_style_capsule_chars_value, it)
-                        }
-                    },
-                    selectedIndex = NotificationDisplaySettings.TOAST_CAPSULE_MAX_CHARS_OPTIONS
-                        .indexOf(display.toastCapsuleMaxChars).coerceAtLeast(0),
-                    onSelect = { index ->
-                        update {
-                            it.copy(
-                                toastCapsuleMaxChars = NotificationDisplaySettings
-                                    .TOAST_CAPSULE_MAX_CHARS_OPTIONS[index],
-                            )
-                        }
-                    },
-                )
             }
             section(title = stringResource(R.string.notification_display_progress_group)) {
                 dropdownRow(
@@ -302,6 +268,7 @@ internal fun notificationKindLabel(kind: NotificationKind): String = stringResou
         NotificationKind.RECOGNITION -> R.string.notification_display_kind_recognition
         NotificationKind.TREND -> R.string.notification_display_kind_trend
         NotificationKind.INCIDENT -> R.string.notification_display_kind_incident
+        NotificationKind.PROMPT -> R.string.notification_display_kind_toast
     },
 )
 
@@ -311,6 +278,7 @@ internal val NotificationMode.labelRes: Int
         NotificationMode.STANDARD -> R.string.notification_display_mode_standard
         NotificationMode.LIVE -> R.string.notification_display_mode_live
         NotificationMode.ISLAND -> R.string.notification_display_mode_island
+        NotificationMode.TOAST -> R.string.notification_display_mode_toast
     }
 
 private fun canScheduleExactAlarms(context: Context): Boolean {

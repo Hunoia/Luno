@@ -564,6 +564,7 @@ internal fun buildShardPieces(
                     val len = hypot(dx, dy).coerceAtLeast(0.001f)
                     Offset(dx / len, dy / len)
                 }
+
                 else -> {
                     val angle = if (p.fill == ShardFill.Diagonal) {
                         if (centroid.x + centroid.y <= 1f) {

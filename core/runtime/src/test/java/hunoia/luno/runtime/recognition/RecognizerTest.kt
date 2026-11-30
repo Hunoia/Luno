@@ -2,7 +2,6 @@ package hunoia.luno.runtime.recognition
 
 import hunoia.luno.config.model.LinkMatchType
 import hunoia.luno.config.model.LinkMissMode
-import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionDefaults
 import hunoia.luno.config.model.RecognitionDisplay
@@ -421,7 +420,7 @@ class RecognizerTest {
     }
 
     @Test
-    fun `notify rule json round trip keeps spec and mode override`() {
+    fun `notify rule json round trip keeps spec and preset reference`() {
         val rule = RecognitionRule(
             id = "r-notify",
             name = "取件码",
@@ -431,7 +430,7 @@ class RecognizerTest {
                 RecognitionNotifySpec(
                     title = "取件码",
                     text = "{value}",
-                    mode = NotificationMode.ISLAND,
+                    presetId = "island-style",
                 ),
             ),
             directPromptText = "已复制 {value}",
@@ -444,8 +443,8 @@ class RecognizerTest {
     }
 
     @Test
-    fun `notify rule with null mode round trips as follow global`() {
-        // mode 缺省为 null：跟随全局通知设置。空 spec 也必须能完整往返。
+    fun `notify rule with null preset round trips as follow type`() {
+        // presetId 缺省为 null：跟随识别提醒类型。空 spec 也必须能完整往返。
         val rule = RecognitionRule(
             id = "r-notify",
             name = "取件码",
@@ -457,13 +456,13 @@ class RecognizerTest {
         val decoded = JsonSerializer.decodeFromString<List<RecognitionRule>>(json)
         assertEquals(listOf(rule), decoded)
         val spec = (decoded.single().output as RecognitionOutput.Notify).spec
-        assertNull(spec.mode)
+        assertNull(spec.presetId)
     }
 
     @Test
-    fun `legacy notify spec drops removed display fields`() {
-        // 旧版 spec 带显示字段（autoExpand/expandedSeconds/timeoutSeconds/keepInShade），
-        // 已从模型删除；ignoreUnknownKeys 应静默丢弃，只留内容模板 + 仍有效的 mode。
+    fun `legacy notify spec drops removed fields and mode`() {
+        // 旧版 spec 带显示字段（autoExpand/expandedSeconds/timeoutSeconds/keepInShade）
+        // 与 mode；前者早已删除，mode 已被 presetId 取代。ignoreUnknownKeys 应静默丢弃。
         val expected = RecognitionRule(
             id = "r-notify",
             name = "取件码",
@@ -474,7 +473,7 @@ class RecognizerTest {
                     title = "取件码",
                     text = "{value}",
                     capsuleText = "取件码",
-                    mode = NotificationMode.LIVE,
+                    presetId = "legacy-style",
                 ),
             ),
         )
@@ -486,6 +485,7 @@ class RecognizerTest {
         spec["expandedSeconds"] = JsonPrimitive(5)
         spec["timeoutSeconds"] = JsonPrimitive(0)
         spec["keepInShade"] = JsonPrimitive(true)
+        spec["mode"] = JsonPrimitive("LIVE")
         output["spec"] = JsonObject(spec)
         item["output"] = JsonObject(output)
         val legacy = JsonArray(listOf(JsonObject(item))).toString()

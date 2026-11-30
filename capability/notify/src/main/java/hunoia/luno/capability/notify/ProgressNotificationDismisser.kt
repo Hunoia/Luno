@@ -1,7 +1,6 @@
-package hunoia.luno.gridpanel.reminder
+package hunoia.luno.capability.notify
 
 import android.app.AlarmManager
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -22,11 +21,15 @@ import hunoia.luno.core.LunoLog
  * 协程在广播结束就收掉了），且用户可能立刻息屏。`setAndAllowWhileIdle` 不走 exact 通道，
  * 不依赖「闹钟和提醒」权限；几秒级误差对「一会自己移除」没有影响。
  *
- * 被移除的是通知 id 本身（岛 + 通知栏一起走），由 [ProgressNotificationDismissReceiver] 执行。
+ * 被移除的是通知 id 本身（岛 + 通知栏一起走），由 [ProgressNotificationDismissReceiver]
+ * 转交 [LunoNotifier.cancel]，顺带重算同类聚合摘要。
+ *
+ * 这是通知生命周期的一部分，所以住在 `:capability:notify`，不再挂在 `:feature:gridpanel`
+ * 让其它调用方各抄一份。
  */
 object ProgressNotificationDismisser {
 
-    /** 自动移除广播：只带通知 id，不区分业务类型（以后进度类通知共用）。 */
+    /** 自动移除广播：只带通知 id，不区分业务类型（进度类通知共用）。 */
     const val ACTION_DISMISS = "hunoia.luno.action.PROGRESS_NOTIFICATION_DISMISS"
     const val EXTRA_NOTIFICATION_ID = "notification_id"
 
@@ -74,20 +77,15 @@ object ProgressNotificationDismisser {
 /**
  * 到时移除通知本体（岛 + 通知栏）。
  *
- * 与 `HabitReminderNotifier.cancel` 同口径：少数 HyperOS 版本 `cancel` 会被岛自愈贴回，
- * 仍活跃时补一次。进程若在排程期间被杀，广播会把进程拉起来执行，不依赖常驻。
+ * 交给 [LunoNotifier.cancel]：少数 HyperOS 版本 `cancel` 会被岛自愈贴回，门面里补一次；
+ * 同时重算同类聚合摘要。进程若在排程期间被杀，广播会把进程拉起来执行，不依赖常驻。
  */
 class ProgressNotificationDismissReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != ProgressNotificationDismisser.ACTION_DISMISS) return
         val id = intent.getIntExtra(ProgressNotificationDismisser.EXTRA_NOTIFICATION_ID, -1)
         if (id < 0) return
-        val app = context.applicationContext
-        val manager = app.getSystemService(NotificationManager::class.java) ?: return
         LunoLog.i(LOG_TAG, "progress notification dismiss fired: id=$id")
-        manager.cancel(id)
-        if (runCatching { manager.activeNotifications?.any { it.id == id } == true }.getOrDefault(false)) {
-            manager.cancel(id)
-        }
+        LunoNotifier.get(context.applicationContext).cancel(id)
     }
 }

@@ -44,11 +44,11 @@ import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.system.PermissionStateUseCase
+import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.missingHomePermissions
 import hunoia.luno.gridpanel.habit.HabitListContent
 import hunoia.luno.gridpanel.todo.TodoListContent
 import hunoia.luno.gridpanel.trend.TrendCenterScreen
-import hunoia.luno.ui.component.DefaultHomeDockSide
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
 import hunoia.luno.ui.component.HomeDockSide
@@ -111,29 +111,35 @@ val MainTab.titleRes: Int
 /**
  * 导航球收起时显示哪一页，也就是点它之后会切到哪一页：
  * - 当前页就在该球组内 → 当前页（点球只展开胶囊）；
- * - 左球在组外 → 固定回主页；
- * - 中球在组外 → 回到组内上次停留的记录页。
+ * - 当前页在组外 → 回到该组上次停留的页面；
+ * - 该组还没有有效记忆 → 左组回主页、中组回习惯。
+ *
+ * 两球都只按各自组记忆；主页设置不影响这里（主页只决定启动与返回落点）。
  */
 fun collapsedBallTab(
     current: MainTab,
     group: HomeDockSide,
-    lastRecordTab: MainTab,
+    lastTabInGroup: MainTab,
 ): MainTab = when {
     current.group == group -> current
+    lastTabInGroup.group == group -> lastTabInGroup
     group == HomeDockSide.NAV -> MainTab.Home
-    lastRecordTab.group == HomeDockSide.SECONDARY -> lastRecordTab
     else -> MainTab.Habits
 }
 
 /**
  * 系统返回键在主页外壳里的落点：
  * - 弹层开着 → null，先关弹层（ui-guidelines §3.2 第 5 条：返回键先关弹层再退页面）；
- * - 非主页 tab → 主页（与左导航球「组外固定回主页」同语义，见 [collapsedBallTab]）；
- * - 主页 tab → null，不拦截，交给系统退出应用。
+ * - 非配置主页 tab → 配置主页；
+ * - 已停在配置主页 → null，不拦截，交给系统退出应用。
  */
-fun homeBackTargetTab(current: MainTab, overlayOpen: Boolean): MainTab? = when {
+fun homeBackTargetTab(
+    current: MainTab,
+    overlayOpen: Boolean,
+    homeTab: MainTab,
+): MainTab? = when {
     overlayOpen -> null
-    current != MainTab.Home -> MainTab.Home
+    current != homeTab -> homeTab
     else -> null
 }
 
@@ -182,6 +188,11 @@ fun HomeScreen(
 ) {
     val facades = LocalFacades.current
     val vm: HomeVM = viewModel { vmFactory(facades) }
+    val advancedSettings by TuneConfig.advanced.collectAsStateWithLifecycle(
+        initialValue = TuneConfig.latestAdvanced(),
+    )
+    // 主页只决定启动与返回落点；两球停靠栏仍按各自组的记忆工作。
+    val configuredHomeTab = advancedSettings.homeTab.toMainTab()
     val homeListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     val habitListState = rememberLazyListState()
@@ -190,21 +201,35 @@ fun HomeScreen(
     val navigationWindowInsets = WindowInsets.navigationBars.only(
         WindowInsetsSides.Bottom,
     )
-    var mainTab by rememberSaveable { mutableStateOf(MainTab.Home) }
-    // 三球停靠栏：会话内记住展开的一侧（转屏保持），杀进程回默认导航球。
+    var mainTab by rememberSaveable { mutableStateOf(configuredHomeTab) }
+    // 三球停靠栏：会话内记住展开的一侧（转屏保持）；首次进入展开配置主页所在组。
     var dockSide by rememberSaveable(
         stateSaver = Saver(
             save = { it.name },
             restore = { HomeDockSide.valueOf(it) },
         ),
-    ) { mutableStateOf(DefaultHomeDockSide) }
-    // 中球收起时显示「组内上次停留的记录页」；离开记录组后仍然记住。
+    ) { mutableStateOf(configuredHomeTab.group) }
+    // 左球 / 中球收起时分别显示各自组上次停留的页面；离开该组后仍然记住。
+    var lastNavTab by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.name },
+            restore = { MainTab.valueOf(it) },
+        ),
+    ) {
+        mutableStateOf(
+            configuredHomeTab.takeIf { it.group == HomeDockSide.NAV } ?: MainTab.Home,
+        )
+    }
     var lastRecordTab by rememberSaveable(
         stateSaver = Saver(
             save = { it.name },
             restore = { MainTab.valueOf(it) },
         ),
-    ) { mutableStateOf(MainTab.Habits) }
+    ) {
+        mutableStateOf(
+            configuredHomeTab.takeIf { it.group == HomeDockSide.SECONDARY } ?: MainTab.Habits,
+        )
+    }
     // 功能球在待办页触发新建：递增一次，嵌入的待办内容消费后归零。
     var todoAddRequest by rememberSaveable { mutableIntStateOf(0) }
     var expandedGestureSection by rememberSaveable(
@@ -216,11 +241,14 @@ fun HomeScreen(
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
     val context = LocalContext.current
 
-    // 选页统一入口：tab 决定哪颗球展开；记录页顺手更新中球的记忆。
+    // 选页统一入口：tab 决定哪颗球展开，并更新该球所在组的上次页记忆。
     fun selectTab(tab: MainTab) {
         mainTab = tab
         dockSide = tab.group
-        if (tab.group == HomeDockSide.SECONDARY) lastRecordTab = tab
+        when (tab.group) {
+            HomeDockSide.NAV -> lastNavTab = tab
+            HomeDockSide.SECONDARY -> lastRecordTab = tab
+        }
     }
 
     // 桌面部件 / 动作面板 / 提醒通知要求「打开主页并停在某个 tab」。
@@ -272,6 +300,7 @@ fun HomeScreen(
         val homeBackTarget = homeBackTargetTab(
             mainTab,
             colorPickerTarget != null || uiState.renameDialogTarget != null,
+            configuredHomeTab,
         )
         BackHandler(enabled = homeBackTarget != null) {
             homeBackTarget?.let(::selectTab)
@@ -367,8 +396,8 @@ fun HomeScreen(
                 }
                 val navTabs = MainTab.entries.filter { it.group == HomeDockSide.NAV }
                 val recordTabs = MainTab.entries.filter { it.group == HomeDockSide.SECONDARY }
-                // 收起球显示哪一页，点它就是切到哪一页。
-                val navBallTab = collapsedBallTab(mainTab, HomeDockSide.NAV, lastRecordTab)
+                // 收起球显示该组上次页，点它就是切到那一页。
+                val navBallTab = collapsedBallTab(mainTab, HomeDockSide.NAV, lastNavTab)
                 val recordBallTab = collapsedBallTab(mainTab, HomeDockSide.SECONDARY, lastRecordTab)
                 val recordSelectedIndex = recordTabs.indexOf(mainTab).takeIf { it >= 0 }
                     ?: recordTabs.indexOf(lastRecordTab).coerceAtLeast(0)

@@ -61,10 +61,12 @@ internal enum class CoverRecipe(val family: CoverFamily, val labelRes: Int) {
             tiles = if (this == Tiles) TilesCover() else base.tiles,
             shards = when (this) {
                 Shards -> ShardsCover(fill = ShardFill.Center)
+
                 Diagonal -> ShardsCover(
                     fill = ShardFill.Diagonal,
                     spread = 0.85f,
                 )
+
                 else -> base.shards
             },
         )

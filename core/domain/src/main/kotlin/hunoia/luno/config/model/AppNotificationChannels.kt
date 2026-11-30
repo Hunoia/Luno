@@ -1,31 +1,46 @@
 package hunoia.luno.config.model
 
 /**
- * 应用内通知通道 / 前台服务通知 id 收口：跨模块（提醒 / 固定通知隐藏 / 保活）都要引用，
+ * 应用内通知 id 收口：跨模块（提醒 / 固定通知隐藏 / 保活 / 聚合摘要）都要引用，
  * 避免字符串 / 数字漂移。
  *
- * [HABIT_REMINDER_CHANNEL_ID] / [TODO_REMINDER_CHANNEL_ID] / [TREND_REMINDER_CHANNEL_ID]
- * 是用户显式开启、面向用户的常驻提醒通知。
+ * **通道 id 不在这里**：通道由 `:capability:notify` 的注册表按 [NotificationKind] 决定，
+ * 调用方不再自持通道字符串。
  */
-const val HABIT_REMINDER_CHANNEL_ID = "habit_reminder"
+object NotificationIds {
+    /** 保活守护的前台服务通知 id（手势待命 / 无障碍保活）。 */
+    const val DAEMON = 2001
 
-/** 待办提醒独立通道：用户可单独关闭，不与习惯提醒混在一起。 */
-const val TODO_REMINDER_CHANNEL_ID = "todo_reminder"
+    /** 悬浮球的前台服务通知 id。 */
+    const val FLOATBALL = 2002
 
-/** 趋势记录提醒独立通道：每天至多一条，当天已记录时不发。 */
-const val TREND_REMINDER_CHANNEL_ID = "trend_reminder"
+    /** 自动备份失败通知。 */
+    const val AUTO_BACKUP = 2101
 
-/** 保活守护的前台服务通知 id（手势待命 / 无障碍保活）。 */
-const val DAEMON_NOTIFICATION_ID = 2001
+    /** 故障通知（固定一条，新故障覆盖旧故障）。 */
+    const val INCIDENT = 0x4C554E4F
 
-/** 悬浮球的前台服务通知 id。 */
-const val FLOATBALL_NOTIFICATION_ID = 2002
+    /** 动作提示（Toast 模式 / 动作反馈）。 */
+    const val PROMPT = 3001
 
-/** 系统 Toast 提示可配置呈现的通知通道（用户可单独管理）。 */
-const val TOAST_CHANNEL_ID = "toast_prompt"
+    /** 聚合摘要 id 段：4000 + [NotificationKind.ordinal]。 */
+    const val SUMMARY_BASE = 4000
 
-/** 系统 Toast 提示通知的固定 id。 */
-const val TOAST_NOTIFICATION_ID = 3001
+    /** 某个类型的聚合摘要 id。 */
+    fun summary(kind: NotificationKind): Int = SUMMARY_BASE + kind.ordinal
+
+    /** 固定通知隐藏只该收走这两个「运行保活」的前台服务通知。 */
+    val keepAlive: Set<Int> = setOf(DAEMON, FLOATBALL)
+}
+
+/** 兼容既有引用：保活通知 id。 */
+const val DAEMON_NOTIFICATION_ID: Int = NotificationIds.DAEMON
+
+/** 兼容既有引用：悬浮球通知 id。 */
+const val FLOATBALL_NOTIFICATION_ID: Int = NotificationIds.FLOATBALL
+
+/** 兼容既有引用：动作提示通知 id。 */
+const val TOAST_NOTIFICATION_ID: Int = NotificationIds.PROMPT
 
 /**
  * 固定通知隐藏只该收走这两个「运行保活」的前台服务通知（daemon / float ball），
@@ -33,5 +48,4 @@ const val TOAST_NOTIFICATION_ID = 3001
  * 不得因「隐藏 Luno 通知」被收走。精确按 id 匹配，不靠通道豁免——
  * 将来新增任何通知都不会被误伤。
  */
-val KeepAliveNotificationIds: Set<Int> =
-    setOf(DAEMON_NOTIFICATION_ID, FLOATBALL_NOTIFICATION_ID)
+val KeepAliveNotificationIds: Set<Int> = NotificationIds.keepAlive

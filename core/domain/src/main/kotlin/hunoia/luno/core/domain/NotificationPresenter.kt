@@ -3,6 +3,7 @@ package hunoia.luno.core.domain
 import hunoia.luno.config.model.IslandCard
 import hunoia.luno.config.model.IslandLayout
 import hunoia.luno.config.model.IslandProgressStyle
+import hunoia.luno.config.model.IslandPropertyMode
 import hunoia.luno.config.model.NotificationIslandStyle
 
 /**
@@ -69,6 +70,11 @@ data class IslandNotificationSpec(
     /** 小岛 / 胶囊摘要文案（实现侧截断，超长不进 payload）。 */
     val capsuleText: String,
     /**
+     * 收起态最上方的 ticker 文案；空 = 用 [capsuleText]。
+     * 由预设的 `island.tickerTemplate` 渲染，调用方无感。
+     */
+    val tickerText: String = "",
+    /**
      * 可选图标 PNG 绝对路径：null = 用应用图标。
      *
      * 只给「直执行提示」这类需要每规则图标的调用方；解码失败时发布器静默回退应用图标。
@@ -99,6 +105,10 @@ data class IslandNotificationSpec(
     val progressPercent: Int? = null,
     /** 岛内进度条策略（跟随 / 固定 / 关闭）；默认跟随通知进度。 */
     val progress: IslandProgressStyle = IslandProgressStyle(),
+    /** 实验：`islandProperty` 覆盖（AUTO = 有按钮 2 / 无按钮 1）。 */
+    val islandProperty: IslandPropertyMode = IslandPropertyMode.AUTO,
+    /** 实验：焦点通知是否允许原地更新；false = 一次性（协议上会被当成瞬时事件）。 */
+    val updatable: Boolean = true,
     /** true = 常驻（ongoing，habit）；false = 一次性事件（backup），到时 / 点击自动收走。 */
     val ongoing: Boolean = true,
     /** 强调色（ARGB）：标题 / 高亮文字用；**不做背景**。null = 不染色。 */
@@ -109,6 +119,28 @@ data class IslandNotificationSpec(
     val contentIntentUri: String? = null,
     /** 岛上的动作（最多 2 个，超出的丢弃）；key 用于日志追踪。 */
     val actions: List<IslandActionSpec> = emptyList(),
+    /** 通知栏外观（分类 / 可见性 / 时间戳 / 颜色 / 大图标 / 分组 / 静默）。 */
+    val shade: IslandShadeSpec = IslandShadeSpec(),
+    /** 动作未声明 `collapseOnClick` 时的默认值。 */
+    val defaultCollapseOnClick: Boolean = true,
+)
+
+/**
+ * 岛路径同时写进通知栏条目时的外观。标准路径与岛路径共用同一份语义，
+ * 避免「标准通知是 PRIVATE、切成岛就变 PUBLIC」这类漂移。
+ */
+data class IslandShadeSpec(
+    val category: NotificationCategory = NotificationCategory.REMINDER,
+    val visibility: NotificationVisibility = NotificationVisibility.PRIVATE,
+    val showWhen: Boolean = true,
+    /** 通知栏强调色（`setColor`）；null = 不染。 */
+    val color: Int? = null,
+    /** 大图标 PNG；null = 不设。 */
+    val largeIconPath: String? = null,
+    /** 聚合分组标签；null = 不分组。 */
+    val groupKey: String? = null,
+    val silent: Boolean = false,
+    val alertOnce: Boolean = true,
 )
 
 /**
@@ -129,12 +161,18 @@ data class IslandActionSpec(
     /** 高亮（实底色按钮）；否则默认样式。 */
     val highlighted: Boolean = false,
     /**
+     * 按钮图标 PNG；null = Luno 单色图标。
+     *
+     * 系统要求 `Notification.Action` 必须带 Icon，所以这里是「换图标」而不是「隐藏图标」。
+     */
+    val iconPath: String? = null,
+    /**
      * 点击后是否让 SystemUI 立刻收起岛。
      *
      * `false` 用于需要展示结果的动作（习惯「+1」）：岛原地更新内容，由发布方重投；
-     * `true` 用于一按就结束的动作（推迟 / 关闭）。
+     * `true` 用于一按就结束的动作（推迟 / 关闭）；`null` = 用预设的默认值。
      */
-    val collapseOnClick: Boolean = true,
+    val collapseOnClick: Boolean? = null,
 )
 
 interface NotificationPresenter {

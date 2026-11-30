@@ -206,7 +206,7 @@ fun ColorPickerBottomSheet(
 
     // 输入框走 TextFieldState（foundation 1.13 起 value/onValueChange 重载弃用）：归一化仍在
     // 这里做，回写由桥接负责（外部值 → state，state 变化 → onValueChange）。
-    val hexState = rememberControlledTextFieldState(hexField) { raw ->
+    val hexState = rememberControlledTextFieldState(value = hexField, onValueChange = { raw ->
         val digits = raw.uppercase(Locale.ROOT)
             .filter { it.isDigit() || it in 'A'..'F' }
             .take(8)
@@ -224,7 +224,7 @@ fun ColorPickerBottomSheet(
         }
         hexField = "#$digits"
         applyHex(digits)
-    }
+    })
 
     val context = LocalContext.current
     val copiedHint = stringResource(R.string.color_picker_copied)

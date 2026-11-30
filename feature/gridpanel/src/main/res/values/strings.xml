@@ -363,7 +363,6 @@
     <string name="trend_time_today">今天 %1$s</string>
     <string name="trend_time_yesterday">昨天 %1$s</string>
     <string name="trend_not_recorded_today">今天未记录</string>
-<string name="habit_reminder_channel">习惯提醒</string>
 <string name="habit_reminder_title">习惯提醒</string>
 <string name="habit_reminder_done">+1</string>
 <string name="habit_reminder_complete">完成</string>
@@ -377,17 +376,14 @@
 <string name="habit_reminder_status_plain">该打卡了</string>
 <string name="habit_reminder_share_content">【%1$s】%2$s</string>
 <string name="habit_reminder_capsule">该打卡</string>
-<string name="todo_reminder_channel">待办提醒</string>
 <string name="todo_reminder_title">待办提醒</string>
 <string name="todo_reminder_done">完成</string>
 <string name="todo_reminder_share_content">【%1$s】%2$s</string>
 <string name="habit_reminder_test_name">测试提醒</string>
 <string name="habit_reminder_test_title">习惯提醒（测试）</string>
 <string name="habit_reminder_test_body">测试通知 · 60 s 后自动收起</string>
-<string name="trend_reminder_channel">趋势提醒</string>
 <string name="trend_reminder_title">记录 %1$s</string>
 <string name="trend_reminder_text">今天还没有记录「%1$s」，点按补上。</string>
-<string name="trend_reminder_channel_desc">每个指标每天最多提醒一次；当天已记录则跳过</string>
 
     <!-- 记录中心 / 趋势 v2 -->
     <string name="record_center_empty">今天还没有要记录的内容</string>
@@ -460,4 +456,12 @@
     <string name="trend_compare_baseline">基准：%1$s</string>
     <string name="trend_compare_r_compact">r %1$.2f · n %2$d</string>
     <string name="trend_band_target_a11y">目标 %1$s</string>
+    <!-- 通知模板占位（设置页菜单显示的含义）。 -->
+    <string name="habit_placeholder_name">习惯名称</string>
+    <string name="habit_placeholder_count">当前次数</string>
+    <string name="habit_placeholder_target">目标次数</string>
+    <string name="habit_placeholder_streak">连续天数</string>
+    <string name="todo_placeholder_text">待办内容</string>
+    <string name="todo_placeholder_due">到期时间</string>
+    <string name="trend_placeholder_metric">指标名称</string>
 </resources>

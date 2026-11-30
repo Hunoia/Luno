@@ -11,7 +11,6 @@ import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandIntentKind
 import hunoia.luno.core.domain.NotificationCategory
-import hunoia.luno.core.domain.NotificationChannelSpec
 import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.link.R
@@ -27,18 +26,13 @@ import kotlinx.coroutines.withContext
  * 呈现机制（模式、岛细节、通道、图标、回退链）统一走 `:capability:notify` 的 [LunoNotifier]；
  * 本类只保留识别语义：
  * - 每规则模板（`{value}` `{rule}` `{host}`）先解析成直给文案，per-kind 模板再在其上兜底；
- * - 每规则呈现档覆盖（[RecognitionNotifySpec.mode]）；
+ * - 每规则通知预设引用（[RecognitionNotifySpec.presetId]）；
  * - 一次性凭证：通知栏可划掉，岛仍是 ongoing（否则 HyperOS 不给展开），带「完成」按钮。
  *
  * 通道归属识别模块（用户能单独静音），图标走类型设置（不跟规则走 —— 规则的图标只用于
  * 直执行提示）。
  */
 internal object RecognitionNotifier {
-
-    /** 识别器专用通道；与待办 / 习惯分开，用户能单独静音。 */
-    const val CHANNEL_ID = "recognition"
-
-    private const val CHANNEL_NAME = "识别提醒"
 
     /** 点「完成」的广播。 */
     const val ACTION_DISMISS = "hunoia.luno.action.RECOGNITION_NOTIFY_DISMISS"
@@ -67,11 +61,6 @@ internal object RecognitionNotifier {
         val notification =
             NotificationSpec(
                 kind = NotificationKind.RECOGNITION,
-                channel = NotificationChannelSpec(
-                    id = CHANNEL_ID,
-                    name = CHANNEL_NAME,
-                    description = "识别器命中规则时发通知",
-                ),
                 notificationId = id,
                 content = NotificationContent(
                     title = title,
@@ -86,7 +75,7 @@ internal object RecognitionNotifier {
                 ongoing = false,
                 islandOngoing = true,
                 autoCancel = true,
-                modeOverride = spec.mode,
+                presetIdOverride = spec.presetId,
                 category = NotificationCategory.STATUS,
                 actions = if (doneUri != null) {
                     listOf(
@@ -103,7 +92,7 @@ internal object RecognitionNotifier {
                 },
             )
         val result = notifier.post(notification)
-        LunoLog.i(LOG_TAG, "recognition notify: id=$id result=$result override=${spec.mode} key=$idempotencyKey")
+        LunoLog.i(LOG_TAG, "recognition notify: id=$id result=$result preset=${spec.presetId} key=$idempotencyKey")
         result.delivered
     }
 

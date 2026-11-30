@@ -1882,10 +1882,9 @@ class FloatBallService :
             ?.let { resolveRecognitionTemplate(it, first) }
             ?.ifBlank { null }
             ?: fallback
-        val mode = rule?.directPromptMode ?: recognition.directPromptMode
         val iconPath = rule?.directPromptIconPath?.takeIf { it.isNotBlank() }
         scope.launch(Dispatchers.Main) {
-            showToast(text, presentation = mode, iconPath = iconPath)
+            showToast(text, iconPath = iconPath)
         }
     }
 

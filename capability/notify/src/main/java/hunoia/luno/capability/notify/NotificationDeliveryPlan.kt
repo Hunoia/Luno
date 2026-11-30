@@ -23,5 +23,8 @@ internal object NotificationDeliveryPlan {
             NotificationPostResult.LIVE,
             NotificationPostResult.STANDARD,
         )
+
+        // Toast 是独立呈现：失败（无权限 / 投递被拒）就结束，不降级成常驻通知。
+        NotificationMode.TOAST -> listOf(NotificationPostResult.TOAST)
     }
 }

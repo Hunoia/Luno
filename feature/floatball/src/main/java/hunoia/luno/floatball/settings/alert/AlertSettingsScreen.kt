@@ -19,8 +19,8 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
-import kotlinx.coroutines.launch
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.coroutines.launch
 
 /**
  * 到达提示动效（消费方设置页）：开关 / 单选预设 / 全局强度与速度 / 行为。

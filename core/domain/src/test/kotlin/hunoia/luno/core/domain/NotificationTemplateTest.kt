@@ -22,10 +22,18 @@ class NotificationTemplateTest {
     }
 
     @Test
-    fun `未知占位原样保留`() {
+    fun `未提供的占位直接隐藏`() {
         assertEquals(
-            "喝水 {unknown}",
+            "喝水",
             NotificationTemplate.render("{name} {unknown}", "ignored", placeholders),
+        )
+    }
+
+    @Test
+    fun `未提供占位去重列出用于日志`() {
+        assertEquals(
+            listOf("unknown", "nmae"),
+            NotificationTemplate.unresolvedTokens("{name} {unknown} {unknown} {nmae}", placeholders),
         )
     }
 

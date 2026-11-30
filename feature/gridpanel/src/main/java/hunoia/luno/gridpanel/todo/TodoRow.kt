@@ -53,7 +53,6 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.cardSurfaceColor
-import hunoia.luno.ui.theme.pageSurfaceColor
 import java.time.ZoneId
 import kotlin.math.abs
 
@@ -189,12 +188,24 @@ private fun SwipeableTodoCard(
 /**
  * 滑动背景：一整块随方向变色的圆角层（右滑完成 = 主色容器，左滑删除 = error 容器），
  * 图标随行程淡入放大；不再用左右两块半宽色硬拼。
+ *
+ * 只用 [SwipeToDismissBoxState.dismissDirection] 判断是否在滑动：静止时它是 `Settled`，
+ * 卡片回位（offset 归零）后同样回到 `Settled`。**不能用 `progress`**——那个值按
+ * settled→target 的距离计算，静止时距离为 0 会兜底返回 1f，看起来像「滑满了」。
  */
 @Composable
 private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
     val scheme = MaterialTheme.colorScheme
-    val completing = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+    val direction = state.dismissDirection
+    val completing = direction == SwipeToDismissBoxValue.StartToEnd
     val progress = abs(state.progress).coerceIn(0f, 1f)
+
+    // 未滑动：不留底色，避免半透明列表卡后面透出红色。
+    if (direction == SwipeToDismissBoxValue.Settled) {
+        Box(modifier = Modifier.fillMaxSize())
+        return
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -383,7 +394,10 @@ private fun ReminderLine(
 /**
  * 紧迫度 / 已完成分区头：标题 + 计数徽标（>1 才显示，与全局组头徽标 [SectionBadge] 一致）
  * + 可选展开箭头。标题左缩进 [PageGutter]，与全局组标题（`LunoGroup`）对齐；
- * 可点击时整行只做展开 / 收起；吸顶背景用页面底色，滚动时内容从下面穿过。
+ * 可点击时整行只做展开 / 收起。
+ *
+ * 自身不铺底色：只有吸顶调用方（`stickyHeader`）需要一层页色挡住滚过的行，
+ * 由调用方经 [modifier] 传入；普通 item 的「已完成」头不该多出一层背景。
  */
 @Composable
 fun TodoSectionHeader(
@@ -403,8 +417,6 @@ fun TodoSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // 底色包住上留白：吸顶时是一整块实心，不会漏出下面滚过的行。
-            .background(pageSurfaceColor())
             .padding(top = 8.dp, start = PageGutter, end = PageGutter)
             .heightIn(min = if (onClick != null) MinInteractiveSize else 32.dp)
             .then(if (onClick != null) Modifier.pressClickable(onClickLabel = toggleLabel, onClick = onClick) else Modifier),

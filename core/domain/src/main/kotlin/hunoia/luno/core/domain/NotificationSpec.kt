@@ -1,25 +1,27 @@
 package hunoia.luno.core.domain
 
 import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.NotificationStyle
 
 /**
  * 一条通知的**内容与行为**（调用方给），呈现机制归 `:capability:notify` 的统一门面。
  *
  * 语义分工（architecture §通知链路）：
- * - 调用方：通道 id / 名称、通知 id、标题正文、占位表、动作、点击 Intent、常驻语义、
- *   强调色、进度；
- * - 门面：读 [NotificationStyle]（全局 + 按 [kind] 覆盖）、套模板、截断胶囊、建通道、
- *   执行 岛 → 实时 → 标准 回退链、选小图标。
+ * - 调用方：通知 id、标题正文、占位表、动作、点击 Intent、常驻语义、强调色、进度；
+ * - 门面：按 [kind] 的预设引用解析样式，套模板、截断胶囊，从通道注册表建通道，
+ *   执行 岛 → 实时 → 标准 回退链、选小图标、聚合摘要。
  *
- * 这样「新增通知」只写内容，不可能再各自实现一遍回退链 / 通道 / 图标。
+ * 通道 id / 名称 / 默认重要级统一归 `:capability:notify` 的注册表，调用方不再传
+ * [NotificationChannelSpec]；[channelOverride] 只留给调试探针。
  */
 data class NotificationSpec(
-    /** 业务通知类型；null = 没有类型的瞬时提示（Toast），此时必须给 [style]。 */
-    val kind: NotificationKind?,
-    val channel: NotificationChannelSpec,
+    /** 业务通知类型；Toast 是呈现方式（`NotificationMode.TOAST`），不是类型。 */
+    val kind: NotificationKind,
     val notificationId: Int,
+    /**
+     * 调试探针专用的通道覆盖；业务调用方必须留空（通道由 kind 注册表决定）。
+     */
+    val channelOverride: NotificationChannelSpec? = null,
     val content: NotificationContent,
     /** true = 常驻（提醒类）；false = 一次性事件，到时 / 点击收走。 */
     val ongoing: Boolean,
@@ -39,13 +41,17 @@ data class NotificationSpec(
     val accentColor: Int? = null,
     /** 点击自动收起（一次性通知）；常驻提醒保持 false。 */
     val autoCancel: Boolean = false,
-    /** 覆盖该类型的呈现方式（识别规则 per-rule 覆盖）；null = 跟随设置。 */
-    val modeOverride: NotificationMode? = null,
+    /**
+     * 覆盖该类型引用的预设（识别规则逐规则选预设）；null = 跟随设置。
+     *
+     * 预设已删除时回退该类型的预设，不跳默认预设。需要配合 [kind] 使用。
+     */
+    val presetIdOverride: String? = null,
     /** 覆盖「自动展开」；null = 跟随设置。一次性通知由门面强制 false。 */
     val autoExpandOverride: Boolean? = null,
     /** 覆盖「展开停留秒数」；null = 跟随设置。 */
     val expandedSecondsOverride: Int? = null,
-    /** 覆盖岛超时；null = 跟随设置，仍为 0 时用 [oneShotTimeoutFallbackSeconds]。 */
+    /** 覆盖通知超时（秒）；null = 跟随设置，仍为 0 时用 [oneShotTimeoutFallbackSeconds]。 */
     val timeoutSeconds: Int? = null,
     /** 设置为「不限」时一次性通知的兜底超时（秒）；0 = 不设超时。 */
     val oneShotTimeoutFallbackSeconds: Int = 0,
@@ -62,13 +68,13 @@ data class NotificationSpec(
     /** 通知分类（系统过滤 / 排序用）。 */
     val category: NotificationCategory = NotificationCategory.REMINDER,
     /** 锁屏可见性。 */
-    val visibility: NotificationVisibility = NotificationVisibility.DEFAULT,
+    val visibility: NotificationVisibility = NotificationVisibility.PRIVATE,
     /** 是否显示时间戳（Toast 语义关掉）。 */
     val showWhen: Boolean = true,
     /**
-     * 显式样式：非空 = 跳过设置解析（Toast / 测试这类没有 [NotificationKind] 的提示）。
-     * 普通业务通知必须留空，否则会绕开用户设置 —— `NotificationSinglePortTest` 拦不住运行时，
-     * 但 code review 与文档都以此为准。
+     * 显式样式：非空 = 跳过设置解析（预设试发 / 调试这类需要指定完整样式的场景）。
+     * 普通业务通知（含 Toast）必须留空，否则会绕开用户设置 —— `NotificationSinglePortTest`
+     * 拦不住运行时，但 code review 与文档都以此为准。
      */
     val style: NotificationStyle? = null,
 )
@@ -105,10 +111,10 @@ data class NotificationProgressSpec(
 )
 
 /** 通知分类；映射到 `Notification.CATEGORY_*` 由 `:capability:notify` 做。 */
-enum class NotificationCategory { REMINDER, ERROR, STATUS }
+enum class NotificationCategory { REMINDER, ERROR, STATUS, PROGRESS, SERVICE, MESSAGE }
 
 /** 锁屏可见性；映射到 `Notification.VISIBILITY_*` 由 `:capability:notify` 做。 */
-enum class NotificationVisibility { DEFAULT, PRIVATE, SECRET }
+enum class NotificationVisibility { PUBLIC, PRIVATE, SECRET }
 
 /** 统一门面的投递结果（调用方只关心「有没有发出去」时用 [delivered]）。 */
 enum class NotificationPostResult {
@@ -120,6 +126,9 @@ enum class NotificationPostResult {
 
     /** 标准通知。 */
     STANDARD,
+
+    /** Toast 呈现（3 秒后自动消失、不进通知栏常驻）。 */
+    TOAST,
 
     /** 通知被关闭 / 无权限 / 构造失败：什么都没发。 */
     SKIPPED,

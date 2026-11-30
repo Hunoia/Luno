@@ -28,26 +28,25 @@ class LucidePack(override val id: IconPackId, private val strokeWeight: Float) :
         return cache.getOrPut(icon.id) { spec.build(icon.id, strokeWeight) }
     }
 
-    private fun PathSpec.build(id: String, weight: Float): ImageVector =
-        ImageVector.Builder(
-            name = "$id@$weight",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-            autoMirror = mirror,
-        ).apply {
-            paths.forEach { d ->
-                addPath(
-                    pathData = PathParser().parsePathString(d).toNodes(),
-                    fill = null,
-                    stroke = SolidColor(Color.Black),
-                    strokeLineWidth = weight,
-                    strokeLineCap = StrokeCap.Round,
-                    strokeLineJoin = StrokeJoin.Round,
-                )
-            }
-        }.build()
+    private fun PathSpec.build(id: String, weight: Float): ImageVector = ImageVector.Builder(
+        name = "$id@$weight",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+        autoMirror = mirror,
+    ).apply {
+        paths.forEach { d ->
+            addPath(
+                pathData = PathParser().parsePathString(d).toNodes(),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = weight,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }.build()
 
     private class PathSpec(val paths: List<String>, val mirror: Boolean)
 

@@ -22,11 +22,11 @@ import com.materialkolor.hct.Hct
 import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.PageBackgroundMaxBlurDp
-import hunoia.luno.config.model.PageBackgroundMaxMaskPercent
 import hunoia.luno.config.model.PageBackgroundMaxStrength
+import hunoia.luno.config.model.PageBackgroundMaxThemeAdapt
 import hunoia.luno.config.model.PageBackgroundMinBlurDp
-import hunoia.luno.config.model.PageBackgroundMinMaskPercent
 import hunoia.luno.config.model.PageBackgroundMinStrength
+import hunoia.luno.config.model.PageBackgroundMinThemeAdapt
 import hunoia.luno.config.model.PageBackgroundMode
 import hunoia.luno.config.model.normalizeGradientAngle
 import hunoia.luno.config.model.rainbowRing
@@ -39,8 +39,11 @@ import kotlin.math.sin
  * 全站页面背景（ui-guidelines §2.5「页面背景」）。
  *
  * 只换页面底：卡片 / 顶栏 / 底栏 / sheet / dialog 仍走各自的容器色，不跟着换。
- * 纯色与渐变会把来源色压到当前页面亮度附近（保证 onSurface 文字可读），强度只缩放饱和度；
- * 背景用可调遮罩（所有模式）+ 模糊（仅图片可见）兜底可读性。文件失效时回退页面纯色，不崩。
+ *
+ * 所有模式共用一条管线：内容（纯色 / 渐变 / 图片）→ 主题适配 → 强度混合 → 模糊（仅图片）。
+ * - 主题适配：纯色 / 渐变把明暗拉向页面 tone；图片叠一层页面色 tint（浅色提亮、深色压暗）。
+ * - 强度：背景与页面底色按比例混合，0 = 页面底色、100 = 背景原样，文字对比度由页面色兜底。
+ * 文件失效时回退页面纯色，不崩。
  */
 @Composable
 fun PageBackground(modifier: Modifier = Modifier) {
@@ -60,9 +63,12 @@ fun PageBackground(modifier: Modifier = Modifier) {
             listOf(scheme.primary, scheme.tertiary, scheme.secondary).map { it.toArgb() }
         }
     }
-    val strength = settings.strength.coerceIn(PageBackgroundMinStrength, PageBackgroundMaxStrength)
-    val adapted = remember(sourceColors, page, dark, strength) {
-        adaptedPageBackgroundColors(sourceColors, page.toArgb(), dark, strength)
+    val themeAdapt = settings.themeAdapt.coerceIn(
+        PageBackgroundMinThemeAdapt,
+        PageBackgroundMaxThemeAdapt,
+    )
+    val adapted = remember(sourceColors, page, dark, themeAdapt) {
+        adaptedPageBackgroundColors(sourceColors, page.toArgb(), dark, themeAdapt)
     }
     val angle = remember(settings.paletteId, UiAppearance.paletteGradientAngles) {
         settings.paletteId?.let { UiAppearance.paletteGradientAngles[it] }
@@ -70,10 +76,12 @@ fun PageBackground(modifier: Modifier = Modifier) {
             ?: PageBackgroundDefaultGradientAngle
     }
 
-    val mask = settings.maskPercent.coerceIn(PageBackgroundMinMaskPercent, PageBackgroundMaxMaskPercent) / 100f
+    val strength = settings.strength.coerceIn(PageBackgroundMinStrength, PageBackgroundMaxStrength)
+    val scrimAlpha = backgroundScrimAlpha(strength)
+    val tintAlpha = imageTintAlpha(themeAdapt)
     val blur = settings.blurDp.coerceIn(PageBackgroundMinBlurDp, PageBackgroundMaxBlurDp)
     val scrim: @Composable (Modifier) -> Modifier = { m ->
-        m.background(page.copy(alpha = mask))
+        m.background(page.copy(alpha = scrimAlpha))
     }
 
     when (settings.mode) {
@@ -107,11 +115,16 @@ fun PageBackground(modifier: Modifier = Modifier) {
                             .fillMaxSize()
                             .blur(blur.dp),
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(page.copy(alpha = mask)),
-                    )
+                    // 主题适配：页面色 tint，把图片明暗拉向当前页面；浅色页提亮、深色页压暗。
+                    if (tintAlpha > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(page.copy(alpha = tintAlpha)),
+                        )
+                    }
+                    // 强度：与页面底色混合，决定背景最终露出多少。
+                    Box(modifier = Modifier.fillMaxSize().then(scrim(Modifier)))
                 }
             }
         }
@@ -122,30 +135,48 @@ fun PageBackground(modifier: Modifier = Modifier) {
 internal fun AlertPalette.displayColors(): List<Int> = if (rainbow) rainbowRing() else colors
 
 /**
- * 把调色板颜色压到当前页面亮度附近：保留色相，色度按 [strength] 缩放并封顶，
+ * 把调色板颜色按 [themeAdapt] 拉向当前页面亮度：保留色相，色度封顶（固定可读性规则），
  * 多色时在页面 tone 上下做小幅分布给渐变一点层次。纯函数，供单测。
  *
- * 结果 tone 始终落在页面 tone 附近（浅色向下、深色向上），文字对比度由页面色保证。
+ * - [themeAdapt] = 100：tone 完全落在页面 tone 附近（浅色向下、深色向上），文字对比度由页面色保证；
+ * - [themeAdapt] = 0：保留来源色原来的明暗，不做干预。
  */
 fun adaptedPageBackgroundColors(
     sourceArgb: List<Int>,
     pageArgb: Int,
     dark: Boolean,
-    strength: Int,
+    themeAdapt: Int,
 ): List<Color> {
     if (sourceArgb.isEmpty()) return listOf(Color(pageArgb))
     val page = Hct.fromInt(pageArgb)
-    val scale = strength.coerceIn(PageBackgroundMinStrength, PageBackgroundMaxStrength) / 100f
+    val adapt = themeAdapt.coerceIn(PageBackgroundMinThemeAdapt, PageBackgroundMaxThemeAdapt) / 100f
     // 浅色页面向下压（背景比页面略深），深色页面向上提（背景比页面略亮）；两端各留 3 tone。
     val spread = if (dark) 6.0 else -6.0
     return sourceArgb.mapIndexed { index, argb ->
         val src = Hct.fromInt(argb)
         val t = if (sourceArgb.size == 1) 0.5 else index.toDouble() / (sourceArgb.lastIndex)
-        val tone = (page.tone + (t - 0.5) * spread).coerceIn(0.0, 100.0)
-        val chroma = minOf(src.chroma, MaxBackgroundChroma) * scale
+        val target = (page.tone + (t - 0.5) * spread).coerceIn(0.0, 100.0)
+        val tone = (src.tone + (target - src.tone) * adapt).coerceIn(0.0, 100.0)
+        val chroma = minOf(src.chroma, MaxBackgroundChroma)
         Color(Hct.from(src.hue, chroma, tone).toInt())
     }
 }
+
+/**
+ * 背景强度 → 页面色遮罩 alpha（0..1）。强度 0 = 完全页面底色，100 = 背景原样。
+ * 纯色 / 渐变 / 图片共用同一条混合规则。纯函数，供单测。
+ */
+fun backgroundScrimAlpha(strength: Int): Float = 1f - strength.coerceIn(PageBackgroundMinStrength, PageBackgroundMaxStrength) / 100f
+
+/**
+ * 主题适配 → 图片 tint alpha（0..1）。图片没有可插值的 tone，改用页面色 tint 拉明暗；
+ * 100 时封顶 [MaxImageTintAlpha]，避免适配把图片整张洗成页面色。纯函数，供单测。
+ */
+fun imageTintAlpha(themeAdapt: Int): Float = themeAdapt.coerceIn(PageBackgroundMinThemeAdapt, PageBackgroundMaxThemeAdapt) / 100f *
+    MaxImageTintAlpha
+
+/** 图片主题适配的 tint 上限：再高就等于把图片抹掉，而不是调明暗。 */
+internal const val MaxImageTintAlpha = 0.30f
 
 /** 页面背景饱和度上限：超过这个值即使是浅色底也会压住正文。 */
 private const val MaxBackgroundChroma = 40.0

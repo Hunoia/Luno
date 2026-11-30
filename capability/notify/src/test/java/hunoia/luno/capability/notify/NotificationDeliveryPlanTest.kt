@@ -37,12 +37,17 @@ class NotificationDeliveryPlanTest {
     }
 
     @Test
-    fun `每种模式都以标准兜底`() {
-        for (mode in NotificationMode.entries) {
+    fun `岛与实时都以标准兜底，Toast 失败不降级`() {
+        for (mode in listOf(NotificationMode.STANDARD, NotificationMode.LIVE, NotificationMode.ISLAND)) {
             assertEquals(
                 NotificationPostResult.STANDARD,
                 NotificationDeliveryPlan.steps(mode).last(),
             )
         }
+        // Toast 是独立呈现：投递失败直接结束（调用方决定要不要回退系统 Toast）。
+        assertEquals(
+            listOf(NotificationPostResult.TOAST),
+            NotificationDeliveryPlan.steps(NotificationMode.TOAST),
+        )
     }
 }

@@ -5,30 +5,28 @@ import android.os.Looper
 import android.os.PowerManager
 import android.widget.Toast
 import androidx.annotation.StringRes
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.AppContext
 
 private val handler = Handler(Looper.getMainLooper())
 
 /**
- * 系统 Toast 提示的可配置呈现器（由组装根注入）。
+ * 动作执行等非页面提示的呈现器（由组装根注入）。
  *
- * 呈现机制（系统 Toast / 通知 / 实时 / 岛 / 胶囊）是平台策略，变化原因与具体 feature
- * 无关（同一轴上的 [hunoia.luno.config.model.ToastPresentation]），所以契约放这里
- * （bridge 是平台边界），实现在 `:app`（组装根，读通知设置 + 用 `:capability:notify`
- * 的 [hunoia.luno.core.domain.NotificationPresenter] 契约呈现）。未注入时保持系统 Toast。
+ * Toast 是呈现方式（`NotificationMode.TOAST`），任意通知类型都能选；动作提示
+ * （`NotificationKind.PROMPT`）的呈现方式完全由通知预设决定，调用方只声明文本与图标。
+ * 契约放在 bridge（平台边界），实现在 `:app`（组装根，走通知门面）。
  */
 fun interface ToastPresenter {
     /**
-     * 呈现一条提示；[mode] 非空 = 强制该呈现方式，null = 读全局配置分派
-     * （toast / 标准 / 实时 / 岛 / 胶囊）。实现由组装根注入。
+     * 呈现一条提示。
      *
-     * [iconPath] 非空 = 用该 PNG 作为通知小图标 / 岛 logo（系统 Toast 无图标，忽略）。
+     * [iconPath] 非空 = 用该 PNG 作为通知小图标 / 岛 logo。
+     * [long] = 长提示（通知侧用更长的自动收起时间；系统 Toast 回退用 LENGTH_LONG）。
      */
     fun present(
         text: String,
-        mode: ToastPresentation?,
         iconPath: String?,
+        long: Boolean,
     )
 }
 
@@ -41,14 +39,27 @@ fun setToastPresenter(presenter: ToastPresenter?) {
 }
 
 /**
- * presenter 的 TOAST 分支用：直接弹系统 Toast（悬浮窗 / 无障碍 overlay 收起时也能显示）。
- * 供 [ConfigurableToastPresenter] 在配置为系统 Toast 时回退。
+ * presenter 的通知投递失败时回退：直接弹系统 Toast。
+ * 供 [ConfigurableToastPresenter] 在没有通知权限 / 投递被跳过时使用。
  */
 fun showSystemToastCompat(
     text: String,
     long: Boolean = false,
 ) {
     showSystemToast(text, long)
+}
+
+/**
+ * 系统 Toast 浮层的公开入口（通知门面的 Toast 模式走这里）。
+ *
+ * 系统只有短 / 长两档：[seconds] ≤ 3 映射 [Toast.LENGTH_SHORT]，≥ 5 映射 [Toast.LENGTH_LONG]。
+ * 悬浮窗 / 无障碍 overlay 收起时也能显示；调用方可能来自任意线程，内部切主线程再弹。
+ */
+fun showToastOverlay(
+    text: String,
+    seconds: Int = 3,
+) {
+    showSystemToast(text, long = seconds >= 5)
 }
 
 /**
@@ -83,18 +94,16 @@ private fun showSystemToast(
 }
 
 /**
- * 可配置呈现的统一入口（[showActionToast] 专用）：优先走可配置呈现器
- * （用户把动作提示设为其它通知方式时）；未注入 / 未设置时回退系统 Toast。
+ * 动作提示的统一入口：优先走可配置呈现器（通知类型 Toast）；未注入时回退系统 Toast。
  */
 private fun presentToast(
     text: String,
     long: Boolean,
-    presentation: ToastPresentation? = null,
     iconPath: String? = null,
 ) {
     val presenter = toastPresenter
     if (presenter != null) {
-        presenter.present(text, presentation, iconPath)
+        presenter.present(text, iconPath, long)
         return
     }
     showSystemToast(text, long)
@@ -112,14 +121,14 @@ private fun scheduleContinue(
 }
 
 /**
- * 页面操作反馈的统一出口：**恒走系统 Toast**，不读全局 [ToastPresentation]。
+ * 页面操作反馈的统一出口：**恒走系统 Toast**。
  *
  * 页面操作（设置页保存 / 复制 / 失败提示、表单校验、选择器回填……）发生时用户正对着一个
  * 前台页面，而实时 / 岛 / 胶囊通知在页面前台不显示（岛 / 胶囊要 app 退到后台才建），读了
- * 全局设置就会把这类反馈静默丢掉。所以页面操作**不可改、恒系统 Toast**——它悬浮于一切之上、
+ * 通知设置就会把这类反馈静默丢掉。所以页面操作**不可改、恒系统 Toast**——它悬浮于一切之上、
  * 熄屏丢弃语义也最贴合「瞬时反馈」。
  *
- * 动作执行等**非页面操作**（前台未必有页面）走 [showActionToast]，跟全局设置分派。
+ * 动作执行等**非页面操作**（前台未必有页面）走 [showActionToast]，按 Toast 通知类型的预设呈现。
  */
 fun showToast(
     text: String,
@@ -158,24 +167,23 @@ fun showToastLong(
 }
 
 /**
- * 动作执行等**非页面操作**提示的唯一出口：读全局 [ToastPresentation] 分派
- * （系统 Toast / 标准 / 实时 / 岛 / 胶囊），由 [ConfigurableToastPresenter] 实现。
+ * 动作执行等**非页面操作**提示的唯一出口：类型是 [hunoia.luno.config.model.NotificationKind.PROMPT]，
+ * 呈现方式由其引用的预设决定（默认 Toast 模式，也可标准 / 实时 / 超级岛），
+ * 由 [ConfigurableToastPresenter] 实现。
  *
  * 只给「前台未必有页面」的场景用——动作执行（手势 / 悬浮球 / 快捷方式触发）、浮层 overlay、
  * 后台服务、launcher。这类提示发生在页面前台之外，岛 / 胶囊 / 实时通知才显示得出来，
  * 跟用户设的呈现方式才有意义。页面操作反馈走 [showToast]（恒系统 Toast），不读设置。
  *
- * [presentation] 非空 = 强制该方式（每规则覆盖，如识别规则的「直接提示方式」）；
- * null = 读全局 [ToastPresentation]。[iconPath] 非空 = 通知小图标 / 岛 logo。
+ * [iconPath] 非空 = 通知小图标 / 岛 logo。呈现方式不再由调用方覆盖。
  */
 fun showActionToast(
     text: String,
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
-    presentation: ToastPresentation? = null,
     iconPath: String? = null,
 ) {
-    presentToast(text, long = false, presentation, iconPath)
+    presentToast(text, long = false, iconPath)
     scheduleContinue(delayMs, continueBlock)
 }
 
@@ -183,10 +191,9 @@ fun showActionToastLong(
     text: String,
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
-    presentation: ToastPresentation? = null,
     iconPath: String? = null,
 ) {
-    presentToast(text, long = true, presentation, iconPath)
+    presentToast(text, long = true, iconPath)
     scheduleContinue(delayMs, continueBlock)
 }
 

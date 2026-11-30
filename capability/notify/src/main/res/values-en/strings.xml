@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_channel_habit">Habit reminders</string>
+    <string name="notification_channel_habit_desc">Reminders when a habit is due</string>
+    <string name="notification_channel_todo">Todo reminders</string>
+    <string name="notification_channel_todo_desc">Reminders when a todo is due</string>
+    <string name="notification_channel_trend">Trend reminders</string>
+    <string name="notification_channel_trend_desc">Reminders to record a trend</string>
+    <string name="notification_channel_recognition">Recognition</string>
+    <string name="notification_channel_recognition_desc">Shown when a recognition rule matches</string>
+    <string name="notification_channel_backup">Auto backup</string>
+    <string name="notification_channel_backup_desc">Shown when an automatic backup fails</string>
+    <string name="notification_channel_incident">Incidents</string>
+    <string name="notification_channel_incident_desc">Crashes, ANRs and runtime errors</string>
+    <string name="notification_channel_prompt">Prompts</string>
+    <string name="notification_channel_prompt_desc">Short action feedback</string>
+</resources>

@@ -19,11 +19,10 @@ import hunoia.luno.config.model.IslandProgressMode
 import hunoia.luno.config.model.IslandProgressStyle
 import hunoia.luno.config.model.IslandTextSource
 import hunoia.luno.config.model.NotificationChannelImportance
-import hunoia.luno.config.model.NotificationChannelStyle
 import hunoia.luno.config.model.NotificationIslandStyle
+import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.NotificationStyle
-import hunoia.luno.config.model.ToastPresentation
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandCapability
@@ -38,6 +37,7 @@ import hunoia.luno.core.domain.NotificationPostResult
 import hunoia.luno.core.domain.NotificationProgressSpec
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.core.domain.NotificationVisibility
+import hunoia.luno.domain.tune.TuneConfig
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -399,15 +399,10 @@ internal object NotificationProbeSender {
                 keepShadeNotification = true,
                 card = options.card,
             ),
-            channel = NotificationChannelStyle(
-                importance = options.importance,
-                sound = options.sound,
-                vibration = options.vibration,
-            ),
         )
         val spec = NotificationSpec(
-            kind = null,
-            channel = NotificationChannelSpec(id = channelId, name = "通知探针"),
+            kind = NotificationKind.HABIT,
+            channelOverride = NotificationChannelSpec(id = channelId, name = "通知探针"),
             notificationId = STANDARD_ID,
             content = NotificationContent(
                 title = "探针 · ${options.mode.name}",
@@ -425,7 +420,7 @@ internal object NotificationProbeSender {
                 null
             },
             category = NotificationCategory.REMINDER,
-            visibility = NotificationVisibility.DEFAULT,
+            visibility = NotificationVisibility.PRIVATE,
             showWhen = true,
             style = style,
         )
@@ -436,30 +431,30 @@ internal object NotificationProbeSender {
         return result
     }
 
-    /** Toast：走真实的可配置呈现器；岛 / 胶囊先回桌面。 */
-    fun sendToast(
-        context: Context,
-        presentation: ToastPresentation,
-    ) {
-        val text = "探针 Toast · ${presentation.name}"
-        val away = presentation == ToastPresentation.ISLAND || presentation == ToastPresentation.CAPSULE
+    /** Toast：走真实的可配置呈现器；Toast 类型预设为岛时先回桌面。 */
+    fun sendToast(context: Context) {
+        val text = "探针 Toast"
+        val mode = runCatching {
+            TuneConfig.latestAdvanced().notificationDisplay
+                .styleFor(NotificationKind.PROMPT).mode
+        }.getOrDefault(NotificationMode.STANDARD)
+        val away = mode != NotificationMode.STANDARD
         if (away) goHome(context)
         val scope = AppContext.applicationScope
         if (scope == null) {
-            NotificationProbeLog.add("Toast·${presentation.name} → 无应用级 scope")
+            NotificationProbeLog.add("Toast → 无应用级 scope")
             return
         }
         scope.launch {
             if (away) delay(AWAY_DELAY_MS)
-            showActionToast(text, presentation = presentation)
-            NotificationProbeLog.add("Toast·${presentation.name} → 已调用")
+            showActionToast(text)
+            NotificationProbeLog.add("Toast·$mode → 已调用")
         }
     }
 
     /**
-     * 验证「Toast 岛」到底能不能展开：当前 [ConfigurableToastPresenter] 传 `ongoing=false`，
-     * 门面按「一次性通知不展开」把 autoExpand 强制关掉，所以设置页的岛展开 / 版式对 Toast 都是死的。
-     * 这里用 `islandOngoing=true` + `autoExpandOverride=true` 走同一门面，看 HyperOS 是否肯展开。
+     * 验证「Toast 岛」能否展开：Toast 类型预设为超级岛时，呈现器用 `islandOngoing=true`
+     * 让门面允许首发展开；这里用显式样式 + `autoExpandOverride` 单独探一次。
      */
     suspend fun sendToastIslandExpanded(
         context: Context,
@@ -482,15 +477,10 @@ internal object NotificationProbeSender {
                 expandSeconds = 3,
                 keepShadeNotification = true,
             ),
-            channel = NotificationChannelStyle(
-                importance = NotificationChannelImportance.HIGH,
-                sound = false,
-                vibration = false,
-            ),
         )
         val spec = NotificationSpec(
-            kind = null,
-            channel = NotificationChannelSpec(id = channelId, name = "通知探针 Toast"),
+            kind = NotificationKind.PROMPT,
+            channelOverride = NotificationChannelSpec(id = channelId, name = "通知探针 Toast"),
             notificationId = 8803,
             content = NotificationContent(
                 title = "提示",

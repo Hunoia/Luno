@@ -259,6 +259,8 @@ class LunoGroupScope @PublishedApi internal constructor() {
         singleLine: Boolean = true,
         keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
         trailing: (@Composable () -> Unit)? = null,
+        insertRequest: String? = null,
+        onInsertRequestConsumed: () -> Unit = {},
         key: Any? = null,
     ) = add(key) { shape ->
         LunoInputRow(
@@ -273,6 +275,8 @@ class LunoGroupScope @PublishedApi internal constructor() {
             singleLine = singleLine,
             keyboardOptions = keyboardOptions,
             trailing = trailing,
+            insertRequest = insertRequest,
+            onInsertRequestConsumed = onInsertRequestConsumed,
             shape = shape,
         )
     }

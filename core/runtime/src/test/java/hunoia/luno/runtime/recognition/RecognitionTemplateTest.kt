@@ -35,9 +35,9 @@ class RecognitionTemplateTest {
     }
 
     @Test
-    fun `rule placeholder falls back to id and unknown placeholders stay`() {
+    fun `rule placeholder falls back to id and unknown placeholders are hidden`() {
         val text = resolveRecognitionTemplate("{rule}|{unknown}", item(ruleName = ""))
 
-        assertEquals("r1|{unknown}", text)
+        assertEquals("r1|", text)
     }
 }

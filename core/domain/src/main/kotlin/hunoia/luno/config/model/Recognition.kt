@@ -39,8 +39,6 @@ data class RecognitionRule(
     val display: RecognitionDisplay = RecognitionDisplay.Capsule,
     /** 直执行提示开关：null = 跟随全局 [RecognitionSettings.directToastEnabled]。 */
     val directPromptEnabled: Boolean? = null,
-    /** 直执行提示呈现方式：null = 跟随全局 [RecognitionSettings.directPromptMode]。 */
-    val directPromptMode: ToastPresentation? = null,
     /**
      * 直执行提示文案模板：空 = 沿用「已执行：{rule}」；支持 `{value}` `{rule}` `{host}`。
      *
@@ -316,26 +314,27 @@ enum class LinkMissMode {
 }
 
 /**
- * 通知输出规格：内容模板 + 通知方式覆盖（[RecognitionNotifySpec.mode]）。
+ * 通知输出规格：内容模板 + 通知预设引用（[RecognitionNotifySpec.presetId]）。
  *
- * 只放识别器自己关心的内容；通知方式（标准 / 实时 / 超级岛）见 [NotificationMode]，
- * 默认跟随通用通知设置（`NotificationKind.RECOGNITION`），岛外观始终走全局设置。
+ * 只放识别器自己关心的内容；呈现样式（标准 / 实时 / 超级岛 / 岛外观 / 图标 / 模板）
+ * 由 [NotificationPreset] 决定。默认跟随通用通知设置（`NotificationKind.RECOGNITION`）。
  */
 @Serializable
 @Keep
 data class RecognitionNotifySpec(
-    /** 通知标题；支持 `{value}` `{rule}` 占位（空 = 用规则名）。 */
+    /** 通知标题；支持占位（空 = 用规则名）。 */
     val title: String = "",
     /** 展开态正文；支持占位（空 = 用捕获值）。 */
     val text: String = "",
     /** 小岛 / 胶囊摘要；空 = 从捕获值截断。 */
     val capsuleText: String = "",
     /**
-     * 通知方式覆盖：null = **跟随全局通知设置**（`NotificationDisplaySettings`
-     * `modeFor(RECOGNITION)`）；非 null = 本规则覆盖（标准 / 实时 / 超级岛）。
-     * 岛外观（自动展开 / 停留 / 超时 / 保留通知栏）始终由全局设置决定。
+     * 通知预设覆盖：null = **跟随识别提醒类型**的预设；非 null = 本规则引用该预设。
+     *
+     * 预设已删除时回退识别类型的预设（不是默认预设）。规则自己的标题 / 正文 / 胶囊
+     * 始终作为 fallback：预设的文案模板非空时，模板优先。
      */
-    val mode: NotificationMode? = null,
+    val presetId: String? = null,
 )
 
 /**
@@ -388,11 +387,6 @@ data class RecognitionSettings(
     /** 直接执行档落地后是否留一行「已执行：规则名」短提示。 */
     val directToastEnabled: Boolean = true,
     /**
-     * 直执行提示的呈现方式（独立于全局 Toast 呈现；默认系统 Toast，维持现行为）。
-     * 每规则可单独覆盖（[RecognitionRule.directPromptMode]）。
-     */
-    val directPromptMode: ToastPresentation = ToastPresentation.TOAST,
-    /**
      * 命中规则的通知是否也从系统通知栏清掉。
      *
      * 与 [directToastEnabled] 同为**呈现**轴（不是读取许可）：不改变规则读不读通知、
@@ -429,6 +423,11 @@ fun RecognitionSettings.upsertRule(rule: RecognitionRule): RecognitionSettings {
 }
 
 fun RecognitionSettings.removeRule(ruleId: String): RecognitionSettings = copy(rules = rules.filterNot { it.id == ruleId })
+
+/** 规则里显式引用的通知预设 id；启动预热与预设使用数共用这一份。 */
+fun RecognitionSettings.referencedNotifyPresetIds(): Set<String> = rules.mapNotNull { rule ->
+    (rule.output as? RecognitionOutput.Notify)?.spec?.presetId
+}.toSet()
 
 /**
  * 情景识别的应用名单模式：

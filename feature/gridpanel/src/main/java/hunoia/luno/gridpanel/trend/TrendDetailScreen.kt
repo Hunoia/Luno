@@ -262,7 +262,7 @@ fun TrendDetailScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(pageSurfaceColor()),
+                            .background(pageSurfaceColor().copy(alpha = 0.85f)),
                     ) {
                         LunoSectionTitle(
                             title = stringResource(R.string.trend_detail_records),

@@ -4,13 +4,12 @@ import android.content.Context
 import android.content.Intent
 import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.TREND_REMINDER_CHANNEL_ID
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.NotificationCategory
-import hunoia.luno.core.domain.NotificationChannelSpec
 import hunoia.luno.core.domain.NotificationContent
+import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.core.domain.NotificationVisibility
 import hunoia.luno.gridpanel.R
@@ -25,7 +24,10 @@ import hunoia.luno.gridpanel.TrendExtras
  */
 object TrendReminderNotifier {
 
-    private const val CHANNEL_ID = TREND_REMINDER_CHANNEL_ID
+    /** 模板可用的占位；设置页与运行时 key 共用这一份。 */
+    val placeholders: List<NotificationPlaceholder> = listOf(
+        NotificationPlaceholder("metric", R.string.trend_placeholder_metric),
+    )
 
     private val notifier: LunoNotifier by lazy { LunoNotifier.get(hunoia.luno.core.AppContext.get()) }
 
@@ -36,11 +38,6 @@ object TrendReminderNotifier {
         val spec =
             NotificationSpec(
                 kind = NotificationKind.TREND,
-                channel = NotificationChannelSpec(
-                    id = CHANNEL_ID,
-                    name = app.getString(R.string.trend_reminder_channel),
-                    description = app.getString(R.string.trend_reminder_channel_desc),
-                ),
                 notificationId = TrendReminderScheduler.notificationId(metric.id),
                 content = NotificationContent(
                     title = title,

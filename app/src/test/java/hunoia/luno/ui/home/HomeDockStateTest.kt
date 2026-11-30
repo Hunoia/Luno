@@ -1,13 +1,14 @@
 package hunoia.luno.ui.home
 
+import hunoia.luno.config.model.HomeTab
 import hunoia.luno.ui.component.HomeDockSide
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 三球停靠栏的选页规则（ui-guidelines §4.2）：
- * 收起球显示哪一页，点它就切到哪一页；左球在组外固定回主页，中球在组外回到上次记录页。
+ * 主页外壳的选页规则（ui-guidelines §4.2）：
+ * 两球都按各自组的「上次页」收起与落点；主页设置只决定启动与返回键落点。
  */
 class HomeDockStateTest {
     @Test
@@ -24,28 +25,28 @@ class HomeDockStateTest {
     fun `组内点球只展开，不改页`() {
         assertEquals(
             MainTab.ActionLibrary,
-            collapsedBallTab(MainTab.ActionLibrary, HomeDockSide.NAV, MainTab.Habits),
+            collapsedBallTab(MainTab.ActionLibrary, HomeDockSide.NAV, MainTab.Home),
         )
         assertEquals(
             MainTab.Todos,
-            collapsedBallTab(MainTab.Todos, HomeDockSide.SECONDARY, MainTab.Todos),
+            collapsedBallTab(MainTab.Todos, HomeDockSide.SECONDARY, MainTab.Habits),
         )
     }
 
     @Test
-    fun `组外点左球固定回主页`() {
+    fun `组外点左球回上次导航页`() {
         assertEquals(
-            MainTab.Home,
-            collapsedBallTab(MainTab.Habits, HomeDockSide.NAV, MainTab.Habits),
+            MainTab.Settings,
+            collapsedBallTab(MainTab.Habits, HomeDockSide.NAV, MainTab.Settings),
         )
         assertEquals(
-            MainTab.Home,
-            collapsedBallTab(MainTab.Records, HomeDockSide.NAV, MainTab.Habits),
+            MainTab.ActionLibrary,
+            collapsedBallTab(MainTab.Todos, HomeDockSide.NAV, MainTab.ActionLibrary),
         )
     }
 
     @Test
-    fun `组外点中球回到上次记录页`() {
+    fun `组外点中球回上次记录页`() {
         assertEquals(
             MainTab.Records,
             collapsedBallTab(MainTab.Home, HomeDockSide.SECONDARY, MainTab.Records),
@@ -61,7 +62,11 @@ class HomeDockStateTest {
     }
 
     @Test
-    fun `上次记录页非法时回落到习惯`() {
+    fun `上次页不在本组时回默认页`() {
+        assertEquals(
+            MainTab.Home,
+            collapsedBallTab(MainTab.Habits, HomeDockSide.NAV, MainTab.Records),
+        )
         assertEquals(
             MainTab.Habits,
             collapsedBallTab(MainTab.Home, HomeDockSide.SECONDARY, MainTab.Settings),
@@ -69,20 +74,38 @@ class HomeDockStateTest {
     }
 
     @Test
-    fun `非主页 tab 按返回固定回主页`() {
-        for (tab in MainTab.entries.filter { it != MainTab.Home }) {
-            assertEquals(tab.name, MainTab.Home, homeBackTargetTab(tab, overlayOpen = false))
+    fun `非主页 tab 按返回回配置主页`() {
+        for (homeTab in MainTab.entries) {
+            for (tab in MainTab.entries.filter { it != homeTab }) {
+                assertEquals(
+                    "home=$homeTab tab=$tab",
+                    homeTab,
+                    homeBackTargetTab(tab, overlayOpen = false, homeTab = homeTab),
+                )
+            }
         }
     }
 
     @Test
-    fun `主页 tab 按返回不拦截`() {
-        assertNull(homeBackTargetTab(MainTab.Home, overlayOpen = false))
+    fun `配置主页按返回不拦截`() {
+        for (homeTab in MainTab.entries) {
+            assertNull(homeBackTargetTab(homeTab, overlayOpen = false, homeTab = homeTab))
+        }
     }
 
     @Test
     fun `弹层打开时返回先关弹层`() {
-        assertNull(homeBackTargetTab(MainTab.Habits, overlayOpen = true))
-        assertNull(homeBackTargetTab(MainTab.Settings, overlayOpen = true))
+        assertNull(homeBackTargetTab(MainTab.Habits, overlayOpen = true, homeTab = MainTab.Home))
+        assertNull(homeBackTargetTab(MainTab.Settings, overlayOpen = true, homeTab = MainTab.Records))
+    }
+
+    @Test
+    fun `主页枚举与一级 tab 一一对应`() {
+        for (tab in MainTab.entries) {
+            assertEquals(tab, tab.toHomeTab().toMainTab())
+        }
+        for (homeTab in HomeTab.entries) {
+            assertEquals(homeTab, homeTab.toMainTab().toHomeTab())
+        }
     }
 }
