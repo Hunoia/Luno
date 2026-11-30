@@ -83,6 +83,41 @@ enum class ToastPresentation {
 }
 
 /**
+ * Toast 提示（动作执行等非页面操作）的岛 / 胶囊样式：**独立于 [NotificationStyle] 全局样式、
+ * 可配置**。选岛 / 胶囊呈现时，岛展开停留 / 外发光 / 保留通知栏 / 拖拽分享 / 胶囊长度走这里，
+ * 不跟全局通知样式（toast 是即时反馈，样式不该被长期通知带偏）。
+ *
+ * 默认值 = 迁移前 [ConfigurableToastPresenter] 硬编码的行为，升级后未改过设置的用户零感知。
+ *
+ * **即时反馈不变量不在此模型、由呈现器固定**：`autoExpand`（岛展开、胶囊不展开，是岛 / 胶囊
+ * 的模式语义）、`timeoutSeconds`（3s 自动收起）、通道（HIGH 静音，悬浮态要高重要级但即时
+ * 反馈不打扰）——这些不开放配置，故模型里不存（避免出现「存了但不生效」的死字段）。
+ *
+ * 呈现方式（系统 Toast / 标准 / 实时 / 岛 / 胶囊）由 [NotificationDisplaySettings.toastPresentation]
+ * 决定，可被识别规则「直接提示方式」按规则覆盖；无论来自全局还是规则覆盖，岛 / 胶囊样式都读这里。
+ */
+@Serializable
+@Keep
+data class ToastPromptStyle(
+    /** 岛细节：仅 ISLAND 呈现时生效（CAPSULE 不展开，展开秒数无意义）。 */
+    val island: NotificationIslandStyle = NotificationIslandStyle(
+        autoExpand = true,
+        expandSeconds = DEFAULT_EXPAND_SECONDS,
+        keepShadeNotification = true,
+    ),
+    /** 胶囊 / 状态栏短文案上限（字符数）；仅 CAPSULE 呈现时生效。 */
+    val capsuleMaxChars: Int = DEFAULT_CAPSULE_MAX_CHARS,
+) {
+    companion object {
+        /** toast 岛展开停留默认 3 秒：即时反馈，比长期通知（5s）短。 */
+        const val DEFAULT_EXPAND_SECONDS = 3
+
+        /** toast 胶囊默认上限 20 字：即时反馈比状态栏常驻（8 字）宽。 */
+        const val DEFAULT_CAPSULE_MAX_CHARS = 20
+    }
+}
+
+/**
  * 超级岛细节（全局一份，按 [NotificationKind] 可整块覆盖）。
  *
  * 默认值 = 迁移前各通知器硬编码的行为，升级后未改过设置的用户零感知。
@@ -205,6 +240,11 @@ data class NotificationDisplaySettings(
     val overrides: Map<NotificationKind, NotificationStyleOverride> = emptyMap(),
     /** 系统 Toast 提示的呈现方式（全局）；默认保持系统 Toast。 */
     val toastPresentation: ToastPresentation = ToastPresentation.DEFAULT,
+    /**
+     * Toast 提示的岛 / 胶囊样式（独立于 [global]，可配置）：选岛 / 胶囊呈现时生效。
+     * 仅作用于动作执行等非页面操作提示，页面操作恒系统 Toast 不经此设置。
+     */
+    val toastStyle: ToastPromptStyle = ToastPromptStyle(),
     /**
      * 进度类通知（点了会更新进度的，如习惯「+1」）点击后自动移除整条通知的延时（秒）。
      * 0 = 不移除（可继续点）。到点前再点一次会重置计时；达标立即移除。

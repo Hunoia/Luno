@@ -35,7 +35,7 @@ class LunoExecuteMessages(private val context: Context) : ExecuteMessages {
         },
     )
 
-    override fun showToast(text: String) = hunoia.luno.bridge.ui.showToast(text)
+    override fun showToast(text: String) = hunoia.luno.bridge.ui.showActionToast(text)
 }
 
 /** 宿主能力：直接转发 [GestureHost]，执行口不 import 宿主实现。 */

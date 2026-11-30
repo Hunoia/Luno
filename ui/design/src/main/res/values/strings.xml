@@ -27,28 +27,6 @@
     <string name="color_picker_copied">已复制</string>
     <string name="color_picker_swatch_selected">%1$s，已选中</string>
     <string name="color_picker_extract_swatch">提取 %1$d</string>
-    <!-- 标准色板 21 色名称（Material 500 系） -->
-    <string name="color_picker_swatch_red">红</string>
-    <string name="color_picker_swatch_pink">粉</string>
-    <string name="color_picker_swatch_purple">紫</string>
-    <string name="color_picker_swatch_deep_purple">深紫</string>
-    <string name="color_picker_swatch_indigo">靖蓝</string>
-    <string name="color_picker_swatch_blue">蓝</string>
-    <string name="color_picker_swatch_light_blue">浅蓝</string>
-    <string name="color_picker_swatch_cyan">青</string>
-    <string name="color_picker_swatch_teal">蓝绿</string>
-    <string name="color_picker_swatch_green">绿</string>
-    <string name="color_picker_swatch_light_green">浅绿</string>
-    <string name="color_picker_swatch_lime">黄绿</string>
-    <string name="color_picker_swatch_yellow">黄</string>
-    <string name="color_picker_swatch_amber">琥珀</string>
-    <string name="color_picker_swatch_orange">橙</string>
-    <string name="color_picker_swatch_deep_orange">深橙</string>
-    <string name="color_picker_swatch_brown">棕</string>
-    <string name="color_picker_swatch_grey">灰</string>
-    <string name="color_picker_swatch_blue_grey">蓝灰</string>
-    <string name="color_picker_swatch_black">黑</string>
-    <string name="color_picker_swatch_white">白</string>
     <string name="theme_color_on_surface">文字色</string>
     <string name="theme_color_on_surface_variant">辅助文字</string>
     <string name="theme_color_outline">轮廓色</string>
@@ -60,6 +38,7 @@
     <string name="theme_color_surface">表面色</string>
     <string name="theme_color_surface_container">中层表面</string>
     <string name="theme_color_surface_container_high">高层表面</string>
+    <string name="theme_color_surface_container_highest">最高层表面</string>
     <string name="theme_color_surface_container_low">低层表面</string>
     <string name="theme_color_surface_variant">表面变体</string>
     <string name="theme_color_tertiary">第三色</string>

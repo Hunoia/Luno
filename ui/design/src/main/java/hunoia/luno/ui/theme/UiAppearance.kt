@@ -101,6 +101,12 @@ object UiAppearance {
      */
     var customPalettes: List<AlertPalette> by mutableStateOf(emptyList())
 
+    /**
+     * 调色板渐变角度覆盖（paletteId → 0..359°），由 `App` 订阅 `AlertLibrary.gradientAngles` 写入。
+     * 背景渲染与调色板查看页共用这一份；缺省取 `PageBackgroundDefaultGradientAngle`。
+     */
+    var paletteGradientAngles: Map<String, Int> by mutableStateOf(emptyMap())
+
     // 形状按（角色, 形态, 半径）缓存：设置不变时与固定 Shape 等价，改设置才重建。
     private val cache = HashMap<ShapeKey, Shape>()
 
@@ -240,6 +246,15 @@ object UiAppearance {
     val topBarGlass: GlassSetting get() = settings.topBarGlass
     val topBarCapsuleGlass: GlassSetting get() = settings.topBarCapsuleGlass
     val floatingGlass: GlassSetting get() = settings.floatingGlass
+
+    /**
+     * 列表卡片层不透明度（0 = 全透明，1 = 不透明）。
+     * 由页面背景的 `listOpacity` 控制，只作用于卡片层容器，不改文字 / 顶栏 / 弹层。
+     */
+    val listCardAlpha: Float get() = settings.background.listOpacity.coerceIn(
+        hunoia.luno.config.model.PageBackgroundMinListOpacity,
+        hunoia.luno.config.model.PageBackgroundMaxListOpacity,
+    ) / 100f
 }
 
 /** 角色 → 所属设置项。 */

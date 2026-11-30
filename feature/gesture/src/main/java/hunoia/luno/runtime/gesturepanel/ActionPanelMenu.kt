@@ -67,6 +67,7 @@ import hunoia.luno.ui.component.actionText
 import hunoia.luno.ui.component.panel.panelAppear
 import hunoia.luno.ui.component.panel.panelFadeIn
 import hunoia.luno.ui.component.panel.panelFadeOut
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MiniWindowDefaultHeight
 import hunoia.luno.ui.theme.MiniWindowWidth
@@ -326,6 +327,15 @@ internal fun ActionPanelIcon(
         is ImageVector -> Image(
             modifier = iconModifier.size(iconSize),
             imageVector = actionIcon,
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(tint),
+        )
+
+        // 内置动作图标收口成 LunoIcon（按当前图标包解析），必须显式接住——否则会掉进
+        // 下面的 else 被当成位图 model 交给 AsyncImage，渲染成空白（只剩圆背景没图标）。
+        is LunoIcon -> Image(
+            modifier = iconModifier.size(iconSize),
+            imageVector = actionIcon.vector,
             contentDescription = null,
             colorFilter = ColorFilter.tint(tint),
         )

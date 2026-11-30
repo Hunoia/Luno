@@ -203,16 +203,18 @@ class App :
         // 外观设置同一进程级状态：这里先触碰一次，保证 state 在主线程创建（同上）。
         hunoia.luno.ui.theme.UiAppearance.settings
         hunoia.luno.ui.theme.UiAppearance.customPalettes
+        hunoia.luno.ui.theme.UiAppearance.paletteGradientAngles
         hunoia.luno.domain.tune.TuneConfig.advanced
             .onEach {
                 hunoia.luno.ui.theme.MotionTuning.profile = it.motion.toProfile()
                 hunoia.luno.ui.theme.UiAppearance.settings = it.ui
             }.launchIn(appScope)
-        // 主题可选到达提示素材库里的用户自定义色板：定义仍只有一处，这里只同步只读列表。
+        // 主题 / 页面背景可选到达提示素材库里的用户自定义色板：定义仍只有一处，这里只同步只读列表。
         hunoia.luno.domain.tune.TuneConfig.action
             .onEach {
-                hunoia.luno.ui.theme.UiAppearance.customPalettes =
-                    it.floatBall.notificationCapsule.alertLibrary.palettes
+                val library = it.floatBall.notificationCapsule.alertLibrary
+                hunoia.luno.ui.theme.UiAppearance.customPalettes = library.palettes
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientAngles = library.gradientAngles
             }.launchIn(appScope)
 
         UDFComponentDefaults.set(UDFComponentDefaultsImpl())

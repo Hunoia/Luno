@@ -10,7 +10,6 @@ import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.RecentsPickerLayout
 import hunoia.luno.action.model.recentsPickerConfigOrDefault
 import hunoia.luno.action.model.volumeScrubConfig
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.ActionPanelStyle
 import hunoia.luno.config.model.AdvancedSettings
@@ -53,6 +52,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 private const val SUB_GESTURE_DIRECT_ACTION_DELAY_MS = 50L
 

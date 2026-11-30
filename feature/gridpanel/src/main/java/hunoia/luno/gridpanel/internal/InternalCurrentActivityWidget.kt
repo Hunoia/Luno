@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
@@ -38,6 +37,7 @@ import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.rememberAppLabel
 import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.launch
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 /**
  * 当前界面：两行显示前台 Activity（行1「应用名 · 短名」，行2 完整组件名小字）。

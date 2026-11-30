@@ -22,7 +22,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
-import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.bridge.ui.showActionToast
 import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
@@ -56,6 +56,7 @@ private val PROGRESS_DISMISS_OPTIONS = NotificationDisplaySettings.PROGRESS_DISM
 fun NotificationSettingsScreen(
     onBack: () -> Unit,
     onOpenStyle: (NotificationKind?) -> Unit = {},
+    onOpenToastStyle: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -108,8 +109,10 @@ fun NotificationSettingsScreen(
         }
     }
 
-    // 测试 Toast 提示：只走全局 showToast（读 toastPresentation 呈现），与通知测试分开，
+    // 测试 Toast 提示：走非页面链路 showActionToast（读 toastPresentation 呈现），与通知测试分开，
     // 单测系统 Toast / 标准 / 实时 / 岛 / 胶囊。岛 / 胶囊同样要先切走（前台不建岛）。
+    // 这条链路只服务动作执行等非页面操作提示（见 showActionToast），页面操作恒系统 Toast、
+    // 不经此设置，故这里用 showActionToast 才测得到设置的效果。
     fun sendTestToast() {
         val app = context.applicationContext
         val toastMode = display.toastPresentation
@@ -117,7 +120,7 @@ fun NotificationSettingsScreen(
         if (away) goHome(context)
         AppContext.applicationScope?.launch {
             if (away) delay(TEST_AWAY_DELAY_MS)
-            showToast(R.string.notification_display_test_toast_sent)
+            showActionToast(R.string.notification_display_test_toast_sent)
         }
     }
 
@@ -174,6 +177,13 @@ fun NotificationSettingsScreen(
                     onSelect = { index ->
                         update { it.copy(toastPresentation = ToastPresentation.entries[index]) }
                     },
+                )
+                // 岛 / 胶囊样式入口**常显**：呈现方式可被识别规则「直接提示方式」按规则覆盖
+                // （全局设系统 Toast，某规则仍可单独强制岛 / 胶囊），故不能只在选岛 / 胶囊时显示。
+                row(
+                    title = stringResource(R.string.toast_style_entry),
+                    subtitle = stringResource(R.string.toast_style_entry_hint),
+                    onClick = onOpenToastStyle,
                 )
             }
             section(title = stringResource(R.string.notification_display_progress_group)) {

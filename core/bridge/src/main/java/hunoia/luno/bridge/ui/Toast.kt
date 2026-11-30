@@ -83,8 +83,8 @@ private fun showSystemToast(
 }
 
 /**
- * 优先走可配置呈现器（用户把 toast 设为其它通知方式时）；
- * 未注入 / 未设置时回退系统 Toast。
+ * 可配置呈现的统一入口（[showActionToast] 专用）：优先走可配置呈现器
+ * （用户把动作提示设为其它通知方式时）；未注入 / 未设置时回退系统 Toast。
  */
 private fun presentToast(
     text: String,
@@ -111,7 +111,64 @@ private fun scheduleContinue(
     }
 }
 
+/**
+ * 页面操作反馈的统一出口：**恒走系统 Toast**，不读全局 [ToastPresentation]。
+ *
+ * 页面操作（设置页保存 / 复制 / 失败提示、表单校验、选择器回填……）发生时用户正对着一个
+ * 前台页面，而实时 / 岛 / 胶囊通知在页面前台不显示（岛 / 胶囊要 app 退到后台才建），读了
+ * 全局设置就会把这类反馈静默丢掉。所以页面操作**不可改、恒系统 Toast**——它悬浮于一切之上、
+ * 熄屏丢弃语义也最贴合「瞬时反馈」。
+ *
+ * 动作执行等**非页面操作**（前台未必有页面）走 [showActionToast]，跟全局设置分派。
+ */
 fun showToast(
+    text: String,
+    delayMs: Long = 0,
+    continueBlock: (() -> Unit)? = null,
+) {
+    showSystemToast(text, long = false)
+    scheduleContinue(delayMs, continueBlock)
+}
+
+fun showToastLong(
+    text: String,
+    delayMs: Long = 0,
+    continueBlock: (() -> Unit)? = null,
+) {
+    showSystemToast(text, long = true)
+    scheduleContinue(delayMs, continueBlock)
+}
+
+fun showToast(
+    @StringRes resId: Int,
+    delayMs: Long = 0,
+    continueBlock: (() -> Unit)? = null,
+) {
+    resId.resolveText()?.let { showSystemToast(it, long = false) }
+    scheduleContinue(delayMs, continueBlock)
+}
+
+fun showToastLong(
+    @StringRes resId: Int,
+    delayMs: Long = 0,
+    continueBlock: (() -> Unit)? = null,
+) {
+    resId.resolveText()?.let { showSystemToast(it, long = true) }
+    scheduleContinue(delayMs, continueBlock)
+}
+
+/**
+ * 动作执行等**非页面操作**提示的唯一出口：读全局 [ToastPresentation] 分派
+ * （系统 Toast / 标准 / 实时 / 岛 / 胶囊），由 [ConfigurableToastPresenter] 实现。
+ *
+ * 只给「前台未必有页面」的场景用——动作执行（手势 / 悬浮球 / 快捷方式触发）、浮层 overlay、
+ * 后台服务、launcher。这类提示发生在页面前台之外，岛 / 胶囊 / 实时通知才显示得出来，
+ * 跟用户设的呈现方式才有意义。页面操作反馈走 [showToast]（恒系统 Toast），不读设置。
+ *
+ * [presentation] 非空 = 强制该方式（每规则覆盖，如识别规则的「直接提示方式」）；
+ * null = 读全局 [ToastPresentation]。[iconPath] 非空 = 通知小图标 / 岛 logo。
+ */
+fun showActionToast(
     text: String,
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
@@ -122,7 +179,7 @@ fun showToast(
     scheduleContinue(delayMs, continueBlock)
 }
 
-fun showToastLong(
+fun showActionToastLong(
     text: String,
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
@@ -133,7 +190,7 @@ fun showToastLong(
     scheduleContinue(delayMs, continueBlock)
 }
 
-fun showToast(
+fun showActionToast(
     @StringRes resId: Int,
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,
@@ -142,7 +199,7 @@ fun showToast(
     scheduleContinue(delayMs, continueBlock)
 }
 
-fun showToastLong(
+fun showActionToastLong(
     @StringRes resId: Int,
     delayMs: Long = 0,
     continueBlock: (() -> Unit)? = null,

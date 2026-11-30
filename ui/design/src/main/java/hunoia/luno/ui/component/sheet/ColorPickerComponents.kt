@@ -171,6 +171,13 @@ internal fun ColorSlider(
     valueText: String,
     modifier: Modifier = Modifier,
     checker: Boolean = false,
+    /**
+     * 滑杆值域。明度 / 透明度是 0..1；明度偏移是 `LayerToneOffset`（±12）这类非 0..1 的
+     * 整数偏移，必须显式传入真实值域，否则内部写死 0..1 会把值夹平（表现为只能拖到 +1）。
+     */
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    /** 离散档数：0 = 连续；非 0 时松手吸附到 `valueRange` 均分的整数刻度上。 */
+    steps: Int = 0,
 ) {
     val density = LocalDensity.current
     val tile = with(density) { 8.dp.toPx() }
@@ -182,7 +189,7 @@ internal fun ColorSlider(
     // 外部改值（吸管取色、十六进制输入）同步回 state，避免拇指停在旧位置；
     // 拖动态加守卫跳过 —— 外部 value 可能松手才落盘，无守卫时每次重组把 state 拉回旧值，
     // 圆点跟不动。
-    val sliderState = rememberSliderState(value = value, trackRange = 0f..1f)
+    val sliderState = rememberSliderState(value = value, trackRange = valueRange)
     var isDragging by remember { mutableStateOf(false) }
     // 圆点由本层自己摆位（见下），用轨道实测宽度换算两端偏移。
     var trackWidthPx by remember { mutableIntStateOf(0) }
@@ -253,12 +260,12 @@ internal fun ColorSlider(
                     .height(thumbSize)
                     .semantics {
                         progressBarRangeInfo = ProgressBarRangeInfo(
-                            current = sliderState.value.coerceIn(0f, 1f),
-                            range = 0f..1f,
-                            steps = 0,
+                            current = sliderState.value.coerceIn(valueRange.start, valueRange.endInclusive),
+                            range = valueRange,
+                            steps = steps,
                         )
                         setProgress { target ->
-                            val next = target.coerceIn(0f, 1f)
+                            val next = target.coerceIn(valueRange.start, valueRange.endInclusive)
                             sliderState.value = next
                             onValueChange(next)
                             true
@@ -272,8 +279,13 @@ internal fun ColorSlider(
                     .size(thumbSize)
                     .align(Alignment.CenterStart)
                     .offset {
-                        val frac = sliderState.value.coerceIn(0f, 1f)
-                        IntOffset(((trackWidthPx - thumbSizePx) * frac).roundToInt(), 0)
+                        val span = valueRange.endInclusive - valueRange.start
+                        val frac = if (span > 0f) {
+                            (sliderState.value - valueRange.start) / span
+                        } else {
+                            0f
+                        }
+                        IntOffset(((trackWidthPx - thumbSizePx) * frac.coerceIn(0f, 1f)).roundToInt(), 0)
                     }
                     // 白实心 + 深色细环：alpha 再低、底色再浅也不隐形。
                     .drawWithCache {
@@ -293,8 +305,8 @@ internal fun ColorSlider(
                 modifier = Modifier
                     .matchParentSize()
                     .horizontalSliderDrag(
-                        valueRange = 0f..1f,
-                        steps = 0,
+                        valueRange = valueRange,
+                        steps = steps,
                         currentValue = { sliderState.value },
                         interactionSource = interactionSource,
                         // 行程换算必须用**本层实际画出的圆点直径**（HueBarTouchHeight），

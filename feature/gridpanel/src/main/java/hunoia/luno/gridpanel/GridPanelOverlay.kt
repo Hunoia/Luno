@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.system.gotoOverlaySettings
-import hunoia.luno.bridge.ui.showToastLong
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanelGeometry
 import hunoia.luno.config.model.singlePanelWidgetId
@@ -46,6 +45,7 @@ import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.motionMillis
 import kotlinx.coroutines.launch
+import hunoia.luno.bridge.ui.showActionToastLong as showToastLong
 import hunoia.luno.core.LunoLog as Log
 
 /**

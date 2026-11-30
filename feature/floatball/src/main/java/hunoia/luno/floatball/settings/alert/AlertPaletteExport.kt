@@ -27,6 +27,7 @@ import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPalette
+import hunoia.luno.config.model.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.rainbowRing
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.floatball.R
@@ -35,6 +36,7 @@ import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetContentTopPadding
+import hunoia.luno.ui.theme.gradientEndpoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,9 +49,11 @@ enum class PaletteCardSize(val aspect: Float) {
     Portrait916(16f / 9f),
 }
 
-/** 导出哪一页：整套（等高分横带）或某个颜色（整屏单色）。 */
+/** 导出哪一页：整套（等高分横带）、渐变（按角度插值）或某个颜色（整屏单色）。 */
 sealed interface PaletteCardPage {
     data object All : PaletteCardPage
+
+    data object Gradient : PaletteCardPage
 
     data class Single(val index: Int) : PaletteCardPage
 }
@@ -67,6 +71,7 @@ internal object AlertPaletteExport {
         palette: AlertPalette,
         page: PaletteCardPage,
         size: PaletteCardSize,
+        gradientAngleDeg: Int = PageBackgroundDefaultGradientAngle,
     ): Bitmap {
         val height = (Width * size.aspect).roundToInt()
         val bitmap = Bitmap.createBitmap(Width, height, Bitmap.Config.ARGB_8888)
@@ -79,6 +84,8 @@ internal object AlertPaletteExport {
         when (page) {
             PaletteCardPage.All -> drawAll(canvas, colors, palette.rainbow, height)
 
+            PaletteCardPage.Gradient -> drawGradient(canvas, colors, gradientAngleDeg, height)
+
             is PaletteCardPage.Single -> drawSingle(
                 canvas = canvas,
                 argb = colors.getOrElse(page.index) { colors.first() },
@@ -87,11 +94,38 @@ internal object AlertPaletteExport {
                 height = height,
             )
         }
-        if (page is PaletteCardPage.All) {
+        if (page is PaletteCardPage.All || page is PaletteCardPage.Gradient) {
             drawNameBadge(canvas, palette.name, contrastFor(colors.first()))
         }
         drawWordmark(canvas, width = Width, height = height, argb = colors.last())
         return bitmap
+    }
+
+    /** 渐变卡：与查看页 / 页面背景共用 [gradientEndpoints] 的角度定义。 */
+    private fun drawGradient(
+        canvas: Canvas,
+        colors: List<Int>,
+        angleDeg: Int,
+        height: Int,
+    ) {
+        if (colors.isEmpty()) return
+        if (colors.size == 1) {
+            canvas.drawColor(colors.first())
+            return
+        }
+        val (start, end) = gradientEndpoints(angleDeg, Width.toFloat(), height.toFloat())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                start.x,
+                start.y,
+                end.x,
+                end.y,
+                colors.toIntArray(),
+                null,
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRect(0f, 0f, Width.toFloat(), height.toFloat(), paint)
     }
 
     private fun drawAll(
@@ -221,6 +255,7 @@ internal fun PaletteExportSheet(
     palette: AlertPalette,
     page: PaletteCardPage,
     onDismiss: () -> Unit,
+    gradientAngleDeg: Int = PageBackgroundDefaultGradientAngle,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -232,7 +267,7 @@ internal fun PaletteExportSheet(
     fun export(share: Boolean) {
         scope.launch {
             val savedUri = withContext(Dispatchers.IO) {
-                val bitmap = AlertPaletteExport.render(palette, page, size)
+                val bitmap = AlertPaletteExport.render(palette, page, size, gradientAngleDeg)
                 try {
                     if (share) {
                         ImageOutput.savePngToCache(context, bitmap, "palette")

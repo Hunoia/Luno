@@ -112,9 +112,10 @@ fun TodoListContent(
 
     fun delete(todo: TodoItem) {
         scope.launch {
-            TodoCenter.deleteTodo(todo.id)
+            // 记下删除时的下标，撤销时按原位插回（而不是追加到列表末尾）。
+            val index = TodoCenter.deleteTodo(todo.id)
             undo = TodoUndo(text = todo.text, kind = TodoUndoKind.Delete) {
-                scope.launch { TodoCenter.addTodo(todo) }
+                scope.launch { TodoCenter.insertTodo(todo, index.coerceAtLeast(0)) }
             }
         }
     }

@@ -42,6 +42,7 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MarkColorSize
@@ -49,7 +50,6 @@ import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.toMarkColor
-import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun SubGestureSettingsScreen(
@@ -80,39 +80,6 @@ fun SubGestureSettingsScreen(
             )
         }
         val gesture = uiState.subGesture ?: return@UDFComponent
-        if (showGestureAngles) {
-            SubGestureAngleContent(
-                angle = gesture.angle,
-                onDismissRequest = { showGestureAngles = false },
-                onConfirm = { newAngle ->
-                    vm.updateAngle(newAngle)
-                    showGestureAngles = false
-                },
-                color = gesture.colorSpec.toColor(),
-            )
-        }
-        if (showSubVibrationSettings) {
-            LunoSheet(
-                onDismissRequest = { showSubVibrationSettings = false },
-                title = stringResource(R.string.gesture_button_vibration),
-            ) {
-                SubGestureVibrationContent(
-                    gesture = gesture,
-                    vm = vm,
-                )
-            }
-        }
-        if (showSubTriggerDistanceSettings) {
-            LunoSheet(
-                onDismissRequest = { showSubTriggerDistanceSettings = false },
-                title = stringResource(R.string.gesture_button_trigger_distance),
-            ) {
-                SubGestureTriggerDistanceContent(
-                    gesture = gesture,
-                    vm = vm,
-                )
-            }
-        }
         LunoPage(
             title = uiState.subGesture.name.ifEmpty { stringResource(id = R.string.sub_gesture) },
             onBack = onBack,
@@ -138,6 +105,43 @@ fun SubGestureSettingsScreen(
                     contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                     onClick = { vm.showDeleteWarningDialog(true) },
                 )
+            },
+            dialogs = {
+                if (showGestureAngles) {
+                    SubGestureAngleContent(
+                        angle = gesture.angle,
+                        onDismissRequest = { showGestureAngles = false },
+                        onConfirm = { newAngle ->
+                            vm.updateAngle(newAngle)
+                            showGestureAngles = false
+                        },
+                        color = gesture.colorSpec.toColor(),
+                    )
+                }
+            },
+            sheets = {
+                if (showSubVibrationSettings) {
+                    LunoSheet(
+                        onDismissRequest = { showSubVibrationSettings = false },
+                        title = stringResource(R.string.gesture_button_vibration),
+                    ) {
+                        SubGestureVibrationContent(
+                            gesture = gesture,
+                            vm = vm,
+                        )
+                    }
+                }
+                if (showSubTriggerDistanceSettings) {
+                    LunoSheet(
+                        onDismissRequest = { showSubTriggerDistanceSettings = false },
+                        title = stringResource(R.string.gesture_button_trigger_distance),
+                    ) {
+                        SubGestureTriggerDistanceContent(
+                            gesture = gesture,
+                            vm = vm,
+                        )
+                    }
+                }
             },
         ) {
             list(state = listState) {

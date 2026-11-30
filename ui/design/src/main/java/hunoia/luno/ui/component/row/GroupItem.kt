@@ -27,11 +27,11 @@ private val DividedLineWidth = 1.dp
 private const val DividedLineAlpha = 0.6f
 
 /**
- * 组内条目的统一容器：**分段风格**是独立圆角块（`shape` + `surfaceBright` 底色），
+ * 组内条目的统一容器：**分段风格**是独立圆角块（`shape` + [cardSurfaceColor] 底色），
  * **大卡分割线风格**改成通透矩形，由 `LunoGroup` 的卡片托底，自己只补顶部缩进分割线。
  *
  * 所有「放在 `LunoGroup` 里、自带底色的条目」都必须走这个容器，不要在页面里各写一遍
- * `clip(shape) + background(surfaceBright)`：那只实现了分段风格，大卡风格下会退化成
+ * `clip(shape) + background(cardSurfaceColor())`：那只实现了分段风格，大卡风格下会退化成
  * 「卡里套卡」（ui-guidelines §4.1）。内容自己带左右内边距，容器只负责外形与底色。
  */
 @Composable

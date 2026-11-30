@@ -7,6 +7,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +29,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.LayerColorsSetting
 import hunoia.luno.config.model.ShadowStrength
+import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.ui.theme.CapsuleShape
 
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
@@ -131,7 +133,7 @@ fun Modifier.glassCapsuleBackground(hazeState: HazeState?): Modifier {
     )
         // clip 在 haze 之外：方形糊输出裁成连续曲率胶囊（只裁绘制，不影响采样）。
         .clip(capsuleShape)
-        // 底色对齐 FlClash 浮动层（亮 surfaceBright / 暗 surfaceContainerHigh）：底栏胶囊
+        // 底色对齐 FlClash 浮动层（= 抬升层 `surfaceContainerHigh`，两态同名角色）：底栏胶囊
         // 与列表行同一层灰，看起来是列表的一部分而不是另一张浮卡；不描边（边缘靠阴影与底色差表达）。
         .appHazeEffect(
             hazeState,
@@ -162,31 +164,49 @@ fun topBarMask(): Brush {
 }
 
 /**
- * 容器色阶梯（ui-guidelines §2.2「容器色阶」）：页 → 卡 → 抬升 → 浮层，
- * 亮暗两套都逐级**提亮**（暗色里提亮 = 抬升），只有 page 跟随主题的 `surface`。所有层级都从主题色板取，不新增色值；页面与 feature 只读 token，不直读
+ * 容器色阶梯（ui-guidelines §2.2「容器色阶」）：页 → 卡 → 抬升 → 浮层。
+ * 所有层级都从主题色板取，不新增色值；页面与 feature 只读 token，不直读
  * `colorScheme.surface*`（门禁 `raw-surface-color`）。
  *
- * 亮色侧阶梯：页面 94（surfaceContainer）→ 卡 = 抬升 98（surfaceBright，带 seed 色调）。
- * 抬升曾用 `surfaceContainerLowest`（tone 100 纯白），换色板后 sheet / 菜单永远死白，
- * 读作「没走主题色」；亮色侧「抬升比卡片亮」因此放宽为「不低于卡片」。
+ * 两态语义对称：**页面恒为基色 `surface`**，容器族（卡 / 抬升）在它之上「高一行」——
+ * 亮色 `surface` 近白，容器向下走一档（`surfaceContainer` → `surfaceContainerHigh`）读作浮出；
+ * 暗色 `surface` 最暗，容器向上走一档读作提亮。默认映射与亮暗无关（两态同名角色）。
+ *
+ * 历史：亮色侧曾把页面压到 `surfaceContainer`（94）、卡与抬升都挤到 `surfaceBright`（98），
+ * 为的是「让卡片比页面亮」；代价是页面穿上容器色、内容穿上高亮色，语义反了，且 card 与
+ * raised 同档导致亮色下 sheet / 菜单和列表卡片撞色。现统一为「页面基色 + container 族」。
  * 每层可被用户覆盖（§2.5 容器色阶，[UiAppearance.settings.layerColors]）。
  */
 
-/** 页面层：sheet 背后的内容页。 */
+/**
+ * 页面内容里「列表卡片半透明」的当前不透明度（0..1，默认 1 = 完全不透明）。
+ *
+ * 只由 `LunoPage` 在内容槽里按 `UiAppearance.settings.background.listOpacity` 提供，因此只
+ * 作用于页面内的组卡 / 行；sheet / dialog / 面板 / 悬浮窗等不经过页面内容槽，读到默认 1f
+ * 恒不透明——`listOpacity` 仅页面级（ui-guidelines §2.5）。
+ */
+val LocalPageCardOpacity = compositionLocalOf { 1f }
+
+/** 页面层：内容页底、Scaffold 容器，以及滑上来的全屏内容面（sheet / dialog）。两态恒为基色 `surface`。 */
 @Composable
 @ReadOnlyComposable
 fun pageSurfaceColor(): Color = layerColor(ContainerLayer.Page, UiAppearance.settings.layerColors.page)
 
-/** 卡片层：组卡 / 行 / 空态 / 卡内输入底。 */
+/** 卡片层：组卡 / 行 / 空态 / 卡内输入底。页面内容里按 [LocalPageCardOpacity] 半透明。 */
 @Composable
 @ReadOnlyComposable
-fun cardSurfaceColor(): Color = layerColor(ContainerLayer.Card, UiAppearance.settings.layerColors.card)
+fun cardSurfaceColor(): Color {
+    val base = layerColor(ContainerLayer.Card, UiAppearance.settings.layerColors.card)
+    return base.copy(alpha = base.alpha * LocalPageCardOpacity.current)
+}
 
 /**
- * 抬升层：顶栏收起底、顶栏图标胶囊、下拉菜单、sheet / dialog。
+ * 抬升层：顶栏收起底、顶栏图标胶囊、下拉菜单、面板。**不含 sheet / dialog**——那两个是
+ * 滑上来的全屏内容面（= 一个 page），走 [pageSurfaceColor]，不与这类小浮标同层。
  *
- * 亮色默认 `surfaceBright`（tone 98，带 seed 色调）：曾用 `surfaceContainerLowest`
- * （tone 100 纯白），换主题色板后 sheet / 菜单永远死白，读作「没走主题色」。
+ * 两态同为 `surfaceContainerHigh`（比卡片层 `surfaceContainer` 再高一行）。曾用
+ * `surfaceContainerLowest`（tone 100 纯白，死白被否）、又曾与卡片同挤 `surfaceBright`，
+ * 都已废弃。
  */
 @Composable
 @ReadOnlyComposable
@@ -226,12 +246,34 @@ fun subtleSurfaceColor(): Color = layerColor(ContainerLayer.Subtle, UiAppearance
 /** 容器色阶的 5 层（ui-guidelines §2.2）：默认映射与设置页共用一份。 */
 enum class ContainerLayer { Page, Card, Raised, Track, Subtle }
 
-/** 层的默认映射（亮 / 暗两套，§2.2 色阶表）。 */
-fun defaultLayerColor(layer: ContainerLayer, dark: Boolean, scheme: ColorScheme): Color = when (layer) {
-    ContainerLayer.Page -> if (dark) scheme.surface else scheme.surfaceContainer
-    ContainerLayer.Card -> if (dark) scheme.surfaceContainer else scheme.surfaceBright
-    ContainerLayer.Raised -> if (dark) scheme.surfaceContainerHigh else scheme.surfaceBright
+/**
+ * 该层默认映射对应的主题角色：供选色器首次打开预选「对应的表面色 / 中层表面…」，
+ * 与 [defaultLayerColor] 一一对应（Track 用 `SurfaceContainerHighest`）。
+ */
+fun ContainerLayer.defaultThemeKey(): ThemeColorKey = when (this) {
+    ContainerLayer.Page -> ThemeColorKey.Surface
+    ContainerLayer.Card -> ThemeColorKey.SurfaceContainer
+    ContainerLayer.Raised -> ThemeColorKey.SurfaceContainerHigh
+    ContainerLayer.Track -> ThemeColorKey.SurfaceContainerHighest
+    ContainerLayer.Subtle -> ThemeColorKey.SurfaceVariant
+}
+
+/** 层的默认映射（§2.2 色阶表；两态同名角色，与亮暗无关）。 */
+fun defaultLayerColor(layer: ContainerLayer, scheme: ColorScheme): Color = when (layer) {
+    // 页面层两态都钉在基色 `surface`：它是全站背景的语义基线，亮暗对称（此前亮色用
+    // `surfaceContainer`、暗色用 `surface`，同一个「页面」跨态换角色，是历史为「让卡片比页面
+    // 亮」硬挪的产物）。卡片改由 container 族与页面拉开，不再依赖「比页面亮」。
+    ContainerLayer.Page -> scheme.surface
+
+    // 卡片层走 container 族：亮色比页面（surface，近白）暗一档浮出，暗色比页面亮一档浮出
+    // —— 两态都是「容器比页面高一档」，只是亮色向下、暗色向上（M3 tonal 常规）。
+    ContainerLayer.Card -> scheme.surfaceContainer
+
+    // 抬升层（下拉菜单 / 顶栏胶囊 / 面板）比卡片再高一档，两态同为 `surfaceContainerHigh`。
+    ContainerLayer.Raised -> scheme.surfaceContainerHigh
+
     ContainerLayer.Track -> scheme.surfaceContainerHighest
+
     ContainerLayer.Subtle -> scheme.surfaceVariant
 }
 
@@ -239,18 +281,16 @@ fun defaultLayerColor(layer: ContainerLayer, dark: Boolean, scheme: ColorScheme)
 fun layerColor(
     layer: ContainerLayer,
     setting: LayerColorSetting,
-    dark: Boolean,
     scheme: ColorScheme,
-): Color = (setting.spec?.toColor(scheme) ?: defaultLayerColor(layer, dark, scheme))
+): Color = (setting.spec?.toColor(scheme) ?: defaultLayerColor(layer, scheme))
     .shiftTone(setting.toneOffset)
 
-/** Compose 便捷入口：读 [isSystemInDarkTheme] 与当前 [ColorScheme]。 */
+/** Compose 便捷入口：读当前 [ColorScheme]。 */
 @Composable
 @ReadOnlyComposable
 fun layerColor(layer: ContainerLayer, setting: LayerColorSetting): Color = layerColor(
     layer,
     setting,
-    dark = isSystemInDarkTheme(),
     scheme = MaterialTheme.colorScheme,
 )
 

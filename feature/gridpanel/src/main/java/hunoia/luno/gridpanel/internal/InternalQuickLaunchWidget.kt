@@ -14,7 +14,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.AppLaunchAction
@@ -26,6 +25,7 @@ import hunoia.luno.quickaccess.panel.QuickLaunchBody
 import hunoia.luno.quickaccess.panel.QuickLaunchContentState
 import hunoia.luno.quickaccess.query.AppListRepository
 import hunoia.luno.runtime.surface.SurfaceDispatch
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 private const val TAG = "QuickLaunchWidget"
 

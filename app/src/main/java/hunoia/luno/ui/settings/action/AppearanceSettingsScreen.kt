@@ -48,7 +48,6 @@ import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ShapeMode
 import hunoia.luno.config.model.ShapeModeSetting
 import hunoia.luno.config.model.ShapeSetting
-import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.ThemeContrast
 import hunoia.luno.config.model.ThemeMode
 import hunoia.luno.config.model.ThemePaletteSetting
@@ -68,6 +67,7 @@ import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContainerLayer
@@ -81,14 +81,15 @@ import hunoia.luno.ui.theme.ShapeRole
 import hunoia.luno.ui.theme.SliderInnerPadding
 import hunoia.luno.ui.theme.SliderRowMinHeight
 import hunoia.luno.ui.theme.UiAppearance
+import hunoia.luno.ui.theme.defaultThemeKey
 import hunoia.luno.ui.theme.layerColor
 import hunoia.luno.ui.theme.radiusOptions
 import hunoia.luno.ui.theme.settingOf
 import hunoia.luno.ui.theme.toProfile
 import hunoia.luno.ui.theme.withLayer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 外观设置页：列表风格、动效档位、可调外观（圆角 / 玻璃 / 间距）。
@@ -179,6 +180,13 @@ fun AppearanceSettingsScreen(
                     onInspectPalette = onInspectPalette,
                 )
             }
+            block {
+                PageBackgroundSection(
+                    ui = ui,
+                    onChange = { next -> updateUi { next } },
+                    onInspectPalette = onInspectPalette,
+                )
+            }
             section(title = stringResource(R.string.appearance_group_icon)) {
                 dropdownRow(
                     title = stringResource(R.string.appearance_icon_pack),
@@ -206,7 +214,13 @@ fun AppearanceSettingsScreen(
                 group {
                     row(
                         title = stringResource(R.string.appearance_reset),
-                        onClick = { updateUi { UiAppearanceSettings() } },
+                        onClick = {
+                            val oldImage = ui.background.imagePath
+                            updateUi { UiAppearanceSettings() }
+                            if (oldImage != null) {
+                                scope.launch(Dispatchers.IO) { PageBackgroundFiles.delete(oldImage) }
+                            }
+                        },
                     )
                     if (BuildConfig.DEBUG) {
                         row(
@@ -322,7 +336,7 @@ private fun ThemeSection(
  * 只是同一份选择 sheet。定义只有一处（到达提示素材库），这里只组装一份 [AlertLibrary]。
  */
 @Composable
-private fun rememberUiThemeLibrary(): AlertLibrary {
+internal fun rememberUiThemeLibrary(): AlertLibrary {
     val customPalettes = UiAppearance.customPalettes
     val action by TuneConfig.action.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())
     val library = action.floatBall.notificationCapsule.alertLibrary
@@ -384,7 +398,7 @@ private fun ThemeSeedRow(
 
 /** 主色色点：正圆语义，选中加主题描边（近白色块也能辨出边界）。 */
 @Composable
-private fun SeedDot(
+internal fun SeedDot(
     argb: Int,
     label: String,
     selected: Boolean,
@@ -703,10 +717,11 @@ private fun motionSpeedOptions(): List<String> = listOf(
 )
 
 /**
- * 容器色阶（ui-guidelines §2.2 / §2.5）：5 层（页面 / 卡片 / 浮层 / 轨道 / 次级）各自可
- * 覆盖色源（主题角色或自定义色）+ 明度偏移（[UiAppearancePresets.LayerToneOffset]）。
+ * 容器色阶（ui-guidelines §2.2 / §2.5）：5 层（页面 / 卡片 / 抬升 / 轨道 / 次级）各自可
+ * 覆盖色源（主题角色或自定义色）；明度偏移只作用于「主题色」档（自定义为精确色）。
  *
- * 选色复用 [ColorPickerBottomSheet]（主题 / 自定义 / 标准 / 提取四 tab + 明度滑杆），
+ * 选色复用 [ColorPickerBottomSheet]（主题色 / 自定义两档；明度滑杆仅在主题色档显示），
+ * 未设置过首次打开预选该层默认映射对应的主题角色（表面 / 中层表面…）。
  * 确定即落盘、实时生效；行尾「重置」恢复该层跟随默认。
  */
 @Composable
@@ -775,16 +790,24 @@ private fun LayerColorsSection(
     }
     editing?.let { layer ->
         val setting = ui.layerColors.settingOf(layer)
+        // 默认预选该层对应的主题角色：未设置过时首次打开就高亮「表面 / 中层表面…」，
+        // 而不是一律落到 Primary。
+        val defaultSelection = ColorSelection.Theme(layer.defaultThemeKey())
         var pendingTone by remember(editing) { mutableIntStateOf(setting.toneOffset) }
         ColorPickerBottomSheet(
             onDismissRequest = { editing = null },
-            initialSelection = setting.spec?.toInitialSelection(scheme)
-                ?: ColorSelection.Theme(ThemeColorKey.Primary),
+            initialSelection = setting.spec?.toInitialSelection(scheme) ?: defaultSelection,
             initialToneOffset = setting.toneOffset,
             onToneOffsetSelected = { pendingTone = it },
             onColorSelected = { selection ->
-                val spec = selection.toColorSpec(scheme)
-                val tone = pendingTone
+                val tone = if (selection is ColorSelection.Theme) pendingTone else 0
+                // 选中的正是该层默认角色 = 跟随默认（spec 存 null），明度偏移仍按 tone 叠加，
+                // 不把层锁死到某个主题角色、也不误点亮重置按钮。
+                val spec = if (selection == defaultSelection) {
+                    null
+                } else {
+                    selection.toColorSpec(scheme)
+                }
                 onChange(
                     ui.copy(
                         layerColors = ui.layerColors.withLayer(layer, LayerColorSetting(spec, tone)),

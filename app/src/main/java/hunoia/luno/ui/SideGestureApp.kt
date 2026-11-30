@@ -154,6 +154,7 @@ import hunoia.luno.ui.navigation.SearchEngineSettings
 import hunoia.luno.ui.navigation.SearchSourceSettings
 import hunoia.luno.ui.navigation.SinglePanelEdit
 import hunoia.luno.ui.navigation.StatusBarIconSettings
+import hunoia.luno.ui.navigation.ToastStyleSettings
 import hunoia.luno.ui.navigation.TodoSettings
 import hunoia.luno.ui.navigation.TrendBatchRecord
 import hunoia.luno.ui.navigation.TrendCompare
@@ -177,6 +178,7 @@ import hunoia.luno.ui.settings.backup.AutoBackupSettingsScreen
 import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
 import hunoia.luno.ui.settings.notification.NotificationStyleSettingsScreen
 import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
+import hunoia.luno.ui.settings.notification.ToastStyleSettingsScreen
 import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
 import hunoia.luno.ui.settings.statusbar.StatusBarIconSettingsScreen
 import hunoia.luno.ui.theme.SideGestureTheme
@@ -522,7 +524,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onOpenStyle = { kind ->
                                 navController.navigate(NotificationStyleSettings(kind?.name.orEmpty()))
                             },
+                            onOpenToastStyle = {
+                                navController.navigate(ToastStyleSettings)
+                            },
                         )
+                    }
+                    myComposable<ToastStyleSettings> {
+                        ToastStyleSettingsScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<NotificationStyleSettings> {
                         val kindName = it.toRoute<NotificationStyleSettings>().kind

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.lerp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
@@ -57,7 +58,6 @@ import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.topBarMask
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 悬浮顶栏宿主：把顶栏画在内容**之上**，并量出它（含自身状态栏让位）的完整高度
@@ -229,7 +229,7 @@ internal val LocalTopBarGlass = compositionLocalOf<TopBarGlassState?> { null }
 @Composable
 fun TopBarActionGroup(
     modifier: Modifier = Modifier,
-    /** 胶囊底：顶栏随收拢在 `surfaceContainer`(顶栏色) ↔ `surfaceBright`(列表色) 间过渡。 */
+    /** 胶囊底：顶栏随收拢在 `pageSurfaceColor`(页面) ↔ `raisedSurfaceColor`(抬升) 间过渡。 */
     color: Color = raisedSurfaceColor(),
     content: @Composable RowScope.() -> Unit,
 ) {

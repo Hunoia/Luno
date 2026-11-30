@@ -218,14 +218,21 @@ object LunoPaletteScheme {
         }
     }
 
+    /** id → 色板定义：内置优先，其次素材库自定义；找不到返回 null。 */
+    fun paletteById(
+        id: String?,
+        customPalettes: List<AlertPalette> = UiAppearance.customPalettes,
+    ): AlertPalette? {
+        if (id == null) return null
+        return BuiltinAlertPalettes.builtin(id) ?: customPalettes.firstOrNull { it.id == id }
+    }
+
     /** 主题设置 → 实际色板；System / 找不到都返回 null（调用方走动态取色）。 */
     fun resolve(
         settings: ThemePaletteSetting,
         customPalettes: List<AlertPalette> = UiAppearance.customPalettes,
     ): AlertPalette? {
         if (settings.mode != hunoia.luno.config.model.ThemeMode.Palette) return null
-        val id = settings.paletteId ?: return null
-        return BuiltinAlertPalettes.builtin(id)
-            ?: customPalettes.firstOrNull { it.id == id }
+        return paletteById(settings.paletteId, customPalettes)
     }
 }

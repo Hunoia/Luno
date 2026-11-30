@@ -11,7 +11,9 @@ import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.ui.theme.ContainerLayer
 import hunoia.luno.ui.theme.defaultLayerColor
+import hunoia.luno.ui.theme.defaultThemeKey
 import hunoia.luno.ui.theme.layerColor
+import hunoia.luno.ui.theme.resolveColor
 import hunoia.luno.ui.theme.settingOf
 import hunoia.luno.ui.theme.shiftTone
 import hunoia.luno.ui.theme.withLayer
@@ -43,13 +45,30 @@ class LayerColorTest {
 
     @Test
     fun `默认映射遵循色阶表`() {
-        assertEquals(light.surfaceContainer, defaultLayerColor(ContainerLayer.Page, dark = false, scheme = light))
-        assertEquals(light.surfaceBright, defaultLayerColor(ContainerLayer.Card, dark = false, scheme = light))
-        // 亮色抬升 = surfaceBright（曾用 Lowest 纯白，换色板后 sheet 发白）。
-        assertEquals(light.surfaceBright, defaultLayerColor(ContainerLayer.Raised, dark = false, scheme = light))
-        assertEquals(dark.surfaceContainerHigh, defaultLayerColor(ContainerLayer.Raised, dark = true, scheme = dark))
-        assertEquals(light.surfaceContainerHighest, defaultLayerColor(ContainerLayer.Track, dark = false, scheme = light))
-        assertEquals(dark.surfaceVariant, defaultLayerColor(ContainerLayer.Subtle, dark = true, scheme = dark))
+        // 页面层两态恒为基色 surface（亮暗对称）。
+        assertEquals(light.surface, defaultLayerColor(ContainerLayer.Page, light))
+        assertEquals(dark.surface, defaultLayerColor(ContainerLayer.Page, dark))
+        // 卡片层走 container 族：亮色向下、暗色向上，都「比页面高一档」。
+        assertEquals(light.surfaceContainer, defaultLayerColor(ContainerLayer.Card, light))
+        assertEquals(dark.surfaceContainer, defaultLayerColor(ContainerLayer.Card, dark))
+        // 抬升层两态同为 surfaceContainerHigh（比卡片再高一档）。
+        assertEquals(light.surfaceContainerHigh, defaultLayerColor(ContainerLayer.Raised, light))
+        assertEquals(dark.surfaceContainerHigh, defaultLayerColor(ContainerLayer.Raised, dark))
+        assertEquals(light.surfaceContainerHighest, defaultLayerColor(ContainerLayer.Track, light))
+        assertEquals(dark.surfaceVariant, defaultLayerColor(ContainerLayer.Subtle, dark))
+    }
+
+    @Test
+    fun `每层默认主题角色解析等于默认映射`() {
+        listOf(light, dark).forEach { scheme ->
+            ContainerLayer.entries.forEach { layer ->
+                assertEquals(
+                    "layer ${layer.name}",
+                    defaultLayerColor(layer, scheme),
+                    layer.defaultThemeKey().resolveColor(scheme),
+                )
+            }
+        }
     }
 
     @Test
@@ -84,11 +103,11 @@ class LayerColorTest {
             customColor = light.primary.toArgb(),
         )
         val setting = LayerColorSetting(spec = spec, toneOffset = 0)
-        assertEquals(light.primary, layerColor(ContainerLayer.Raised, setting, dark = false, scheme = light))
+        assertEquals(light.primary, layerColor(ContainerLayer.Raised, setting, scheme = light))
         // 同一 spec 叠正偏移：亮度必须变化。
         assertNotEquals(
             light.primary,
-            layerColor(ContainerLayer.Raised, setting.copy(toneOffset = 6), dark = false, scheme = light),
+            layerColor(ContainerLayer.Raised, setting.copy(toneOffset = 6), scheme = light),
         )
     }
 

@@ -25,9 +25,13 @@ object TodoCenter {
 
     suspend fun addTodo(todo: TodoItem) = ConfigProvider.addTodo(todo)
 
+    /** 按原位插回（撤销删除用）：[index] 来自 [deleteTodo] 的返回值。 */
+    suspend fun insertTodo(todo: TodoItem, index: Int) = ConfigProvider.insertTodo(todo, index)
+
     suspend fun updateTodo(todo: TodoItem) = ConfigProvider.updateTodo(todo)
 
-    suspend fun deleteTodo(todoId: String) = ConfigProvider.deleteTodo(todoId)
+    /** 返回被删项原下标（`-1` = 不存在），供撤销删除按原位恢复。 */
+    suspend fun deleteTodo(todoId: String): Int = ConfigProvider.deleteTodo(todoId)
 
     /** 待办域全局推迟时长（分钟）：只影响通知「推迟」后的重弹间隔，不改原提醒时间。 */
     suspend fun setReminderSnoozeMinutes(minutes: Int) = ConfigProvider.updateTodoConfig { it.withReminderSnoozeMinutes(minutes) }

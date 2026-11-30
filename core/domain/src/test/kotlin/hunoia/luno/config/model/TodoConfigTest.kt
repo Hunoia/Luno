@@ -20,6 +20,21 @@ class TodoConfigTest {
     }
 
     @Test
+    fun `add at index restores original position`() {
+        val cfg = TodoConfig(todos = listOf(TodoItem(id = "t1"), TodoItem(id = "t2"), TodoItem(id = "t3")))
+        val deleted = cfg.deleteTodo("t2")
+        val restored = deleted.addTodo(TodoItem(id = "t2"), index = 1)
+        assertEquals(listOf("t1", "t2", "t3"), restored.todos.map { it.id })
+    }
+
+    @Test
+    fun `add index clamps to list bounds`() {
+        val cfg = TodoConfig(todos = listOf(TodoItem(id = "t1")))
+        assertEquals(listOf("t1", "t2"), cfg.addTodo(TodoItem(id = "t2"), index = 9).todos.map { it.id })
+        assertEquals(listOf("t0", "t1"), cfg.addTodo(TodoItem(id = "t0"), index = -3).todos.map { it.id })
+    }
+
+    @Test
     fun `update replaces in place`() {
         val cfg = TodoConfig(todos = listOf(TodoItem(id = "t1", text = "旧")))
         val renamed = cfg.updateTodo(TodoItem(id = "t1", text = "新"))

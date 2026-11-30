@@ -11,10 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.annotate.model.Pt
-import hunoia.luno.bridge.ui.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 /**
  * 贴纸选择交接中心（P2e）：`StickerPickActivity` 在 :service 进程内解码选中图片后

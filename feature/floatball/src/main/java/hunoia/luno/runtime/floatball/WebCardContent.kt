@@ -56,7 +56,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.floatball.R
@@ -68,6 +67,7 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuIconButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.panelTeardownDelayMillis
 import hunoia.luno.ui.theme.raisedSurfaceColor
@@ -79,8 +79,8 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.roundToInt
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 图片字节上限：网页图超出直接放弃（readBytes 全量进内存，防 MB 级大图 OOM）。 */
 private const val MaxImageBytes = 30L * 1024 * 1024

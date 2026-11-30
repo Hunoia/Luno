@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.AppDrawerWidgetParams
 import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.GridPanelDefaults
@@ -42,10 +41,11 @@ import hunoia.luno.ui.component.IndexBar
 import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.IndexBarSide
 import hunoia.luno.ui.component.rememberIndexBarMetrics
+import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.quickaccess.R as QuickAccessR
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 抽屉网格的内边距：格子只有面板的一小块，留 4dp 让图标别贴边。 */
 private val DrawerPadding = 4.dp

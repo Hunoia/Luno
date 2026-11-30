@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import hunoia.luno.bridge.launcher.ShortcutQuery
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.capability.launch.R
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.OpenAppOrUrlData
@@ -20,6 +19,7 @@ import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.quickaccess.launch.Launcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
 
 /**

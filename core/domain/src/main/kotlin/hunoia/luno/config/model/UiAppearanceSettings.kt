@@ -45,6 +45,8 @@ data class UiAppearanceSettings(
     val layerColors: LayerColorsSetting = LayerColorsSetting(),
     /** 主题色：跟随系统动态取色，或选一套色板。 */
     val theme: ThemePaletteSetting = ThemePaletteSetting(),
+    /** 全站页面背景：纯色 / 渐变 / 图片（ui-guidelines §2.5「页面背景」）。 */
+    val background: PageBackgroundSettings = PageBackgroundSettings(),
     /** 图标风格：全站单色 UI 图标取自哪套图标包（ui-guidelines §2.5「图标风格」）。 */
     val iconPack: IconPackId = IconPackId.Material,
 )

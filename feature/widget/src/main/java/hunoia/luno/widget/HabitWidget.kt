@@ -189,6 +189,7 @@ private fun themeColor(key: ThemeColorKey, colors: ColorProviders): ColorProvide
     ThemeColorKey.SurfaceContainerLow,
     ThemeColorKey.SurfaceContainer,
     ThemeColorKey.SurfaceContainerHigh,
+    ThemeColorKey.SurfaceContainerHighest,
     -> colors.surfaceVariant
 }
 

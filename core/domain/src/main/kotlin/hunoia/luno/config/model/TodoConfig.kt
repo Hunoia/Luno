@@ -76,7 +76,16 @@ data class TodoConfig(
 
     fun todoById(id: String): TodoItem? = todos.firstOrNull { it.id == id }
 
-    fun addTodo(todo: TodoItem): TodoConfig = copy(todos = todos + todo)
+    /**
+     * 加入一条代办：默认追加到末尾（新建）；传 [index] 时插回该位置。
+     * 撤销删除靠它回到原位，而不是落到列表最后；下标越界（例如等待期间被保留期裁剪）
+     * 收敛到首/尾，不抛异常。
+     */
+    fun addTodo(todo: TodoItem, index: Int = todos.size): TodoConfig {
+        val at = index.coerceIn(0, todos.size)
+        if (at == todos.size) return copy(todos = todos + todo)
+        return copy(todos = todos.toMutableList().apply { add(at, todo) })
+    }
 
     fun updateTodo(todo: TodoItem): TodoConfig = copy(todos = todos.map { if (it.id == todo.id) todo else it })
 

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -47,7 +48,9 @@ import hunoia.luno.ui.theme.ExtraLargeShape
 import hunoia.luno.ui.theme.ImeBootstrapTimeoutMs
 import hunoia.luno.ui.theme.LargeGutter
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.LocalPageCardOpacity
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.panelSpec
 import hunoia.luno.ui.theme.tween
 import kotlinx.coroutines.flow.first
@@ -328,7 +331,7 @@ internal fun DialogCard(
             .fillMaxWidth()
             .then(modifier),
         shape = ExtraLargeShape,
-        color = MaterialTheme.colorScheme.surface,
+        color = pageSurfaceColor(),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
@@ -342,7 +345,11 @@ internal fun DialogCard(
                 )
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
-            content = content,
-        )
+        ) {
+            // dialog 是「滑上来的全屏内容面」，不是页面级列表：重置不透明度，卡片恒不透明。
+            CompositionLocalProvider(LocalPageCardOpacity provides 1f) {
+                content()
+            }
+        }
     }
 }

@@ -28,6 +28,7 @@ val ThemeColorKey.displayNameRes: Int
         ThemeColorKey.SurfaceContainerLow -> R.string.theme_color_surface_container_low
         ThemeColorKey.SurfaceContainer -> R.string.theme_color_surface_container
         ThemeColorKey.SurfaceContainerHigh -> R.string.theme_color_surface_container_high
+        ThemeColorKey.SurfaceContainerHighest -> R.string.theme_color_surface_container_highest
     }
 
 @androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ fun ThemeColorKey.resolveColor(): Color = when (this) {
     ThemeColorKey.SurfaceContainerLow -> MaterialTheme.colorScheme.surfaceContainerLow
     ThemeColorKey.SurfaceContainer -> MaterialTheme.colorScheme.surfaceContainer
     ThemeColorKey.SurfaceContainerHigh -> MaterialTheme.colorScheme.surfaceContainerHigh
+    ThemeColorKey.SurfaceContainerHighest -> MaterialTheme.colorScheme.surfaceContainerHighest
 }
 
 fun ThemeColorKey.resolveColor(scheme: ColorScheme): Color = when (this) {
@@ -65,6 +67,7 @@ fun ThemeColorKey.resolveColor(scheme: ColorScheme): Color = when (this) {
     ThemeColorKey.SurfaceContainerLow -> scheme.surfaceContainerLow
     ThemeColorKey.SurfaceContainer -> scheme.surfaceContainer
     ThemeColorKey.SurfaceContainerHigh -> scheme.surfaceContainerHigh
+    ThemeColorKey.SurfaceContainerHighest -> scheme.surfaceContainerHighest
 }
 
 @Composable

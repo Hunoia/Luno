@@ -19,7 +19,6 @@ import hunoia.luno.bridge.system.buildViewIntent
 import hunoia.luno.bridge.system.hasViewActivity
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
 import hunoia.luno.bridge.system.shellQuote
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.bridge.ui.systemBarsSafeArea
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.capability.launch.R
@@ -39,6 +38,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
 
 object Launcher {

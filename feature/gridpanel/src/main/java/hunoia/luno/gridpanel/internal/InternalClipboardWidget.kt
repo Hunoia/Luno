@@ -53,7 +53,6 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.bridge.system.FileOutput
 import hunoia.luno.bridge.system.shareText
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
@@ -83,6 +82,7 @@ import hunoia.luno.ui.component.overlay.EdgeBarDragState
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressScale
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.GridCellSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
@@ -92,7 +92,7 @@ import hunoia.luno.ui.theme.panelTileContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 /**
  * 与 `InternalSysMonitorWidget` 同一口径：部件自有几何，不进主题 token（ui-guidelines §2.1）。

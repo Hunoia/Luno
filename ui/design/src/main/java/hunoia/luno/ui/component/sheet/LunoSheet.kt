@@ -17,13 +17,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,6 +64,7 @@ import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.DialogScrimAlpha
+import hunoia.luno.ui.theme.LocalPageCardOpacity
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetFloatInset
 import hunoia.luno.ui.theme.SheetRubberBandExtent
@@ -73,7 +74,7 @@ import hunoia.luno.ui.theme.SheetWheelTurnGapMillis
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.lunoSelectionColors
-import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.theme.pageSurfaceColor
 import kotlin.math.roundToInt
 
 private val SheetDialogProperties = DialogProperties(
@@ -95,7 +96,7 @@ private val SheetDialogProperties = DialogProperties(
  * - 返回键 large → medium → 关闭；卡外点击直接关闭；鼠标滚轮一次翻一段。
  *
  * 视觉：medium 停靠时左右 / 底部各内缩 [SheetFloatInset]、四角全圆（浮卡，**等比**缩放，
- * 只缩 X 会把文字压扁）；large 停靠通栏贴底、上圆下直；实色 [raisedSurfaceColor]，不画
+ * 只缩 X 会把文字压扁）；large 停靠通栏贴底、上圆下直；实色 [pageSurfaceColor]，不画
  * 阴影（§4.6）。键盘抬起时浮起解除（0/1 弹簧，不跟 inset 逐帧走）。
  *
  * **键盘不驱动 sheet 几何**：`WindowInsets.ime` 在 MIUI 上**不是单调的**——侧边返回收起键盘时，系统会
@@ -358,7 +359,7 @@ private fun BoxScope.SheetSurface(
                             }
                             shape = UiAppearance.sheetShape(bottomProgress = shapeProgress)
                         }
-                        .background(raisedSurfaceColor())
+                        .background(pageSurfaceColor())
                         .nestedScroll(nestedScroll)
                         .pointerInput(latch, model) {
                             // DOWN 清锁存，并把停靠弹簧冻在当前位移（新拖拽从这儿继续）。
@@ -409,7 +410,10 @@ private fun BoxScope.SheetSurface(
                             .fillMaxWidth()
                             .padding(horizontal = horizontalPadding),
                     ) {
-                        content()
+                        // sheet 是「滑上来的全屏内容面」，不是页面级列表：重置不透明度，卡片恒不透明。
+                        CompositionLocalProvider(LocalPageCardOpacity provides 1f) {
+                            content()
+                        }
                     }
                     // 内建固定悬浮顶栏（FlClash `FloatingHeaderBody`）：手柄 + 标题 + 动作
                     // 胶囊钉在卡片顶；调用方给滚动内容留出 top padding，上滑后内容从顶栏后穿过。
@@ -464,7 +468,7 @@ private fun SheetTopBar(
     horizontalPadding: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val scrim = raisedSurfaceColor()
+    val scrim = pageSurfaceColor()
     Column(
         modifier = modifier
             .fillMaxWidth()

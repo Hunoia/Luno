@@ -89,6 +89,7 @@
     <string name="float_ball_capsule_alert_palette_hard_bands">Hard bands</string>
     <string name="float_ball_capsule_alert_palette_hard_bands_subtitle">One solid color per segment; off interpolates along edge / angle</string>
     <string name="float_ball_capsule_alert_palette_gradient">Gradient</string>
+    <string name="float_ball_capsule_alert_palette_gradient_angle">Gradient angle</string>
     <string name="float_ball_capsule_alert_palette_search">Search name or category</string>
     <string name="float_ball_capsule_alert_palette_filter_all">All</string>
     <string name="float_ball_capsule_alert_palette_filter_favorites">Favorites</string>

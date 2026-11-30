@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,15 +38,19 @@ import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.BuiltinAlertPalettes
 import hunoia.luno.config.model.PaletteCategory
 import hunoia.luno.config.model.categoryOf
+import hunoia.luno.config.model.gradientAngleOf
 import hunoia.luno.config.model.rainbowRing
 import hunoia.luno.config.model.removePalette
 import hunoia.luno.config.model.toggleFavoritePalette
+import hunoia.luno.config.model.withGradientAngle
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
@@ -55,18 +59,27 @@ import hunoia.luno.ui.theme.PaletteColorGap
 import hunoia.luno.ui.theme.PalettePagerDotSelectedSize
 import hunoia.luno.ui.theme.PalettePagerDotSize
 import hunoia.luno.ui.theme.PalettePagerDotTouchSize
-import hunoia.luno.ui.theme.PaletteRainbowStripHeight
 import hunoia.luno.ui.theme.floatingSurfaceColor
+import hunoia.luno.ui.theme.gradientBackground
 import kotlinx.coroutines.launch
 import java.util.UUID
-import hunoia.luno.ui.icon.LunoIcons
+import kotlin.math.roundToInt
 
 /**
- * 调色板查看页（photoo 同款全屏 pager）：第 1 页整套色带，之后每种颜色一页整屏铺色；
+ * 调色板查看页（photoo 同款全屏 pager）：第 1 页整套色带，之后渐变页 + 每种颜色一页整屏铺色；
  * 文字按底色亮度自动黑 / 白。顶栏浮层只做返回与标题，动作在底部胶囊。
  *
- * 分享导出当前页：整套 → 等高分横带卡，单色 → 整屏单色卡。彩虹只有一页渐变。
+ * 分享导出当前页：整套 → 等高分横带卡，渐变 → 同角度渐变卡，单色 → 整屏单色卡。
+ * 彩虹只有一页渐变（角度同样可调）。
  */
+private sealed interface PalettePage {
+    data object All : PalettePage
+
+    data object Gradient : PalettePage
+
+    data class Single(val index: Int) : PalettePage
+}
+
 @Composable
 fun AlertPaletteViewScreen(
     paletteId: String,
@@ -91,20 +104,27 @@ fun AlertPaletteViewScreen(
     } else {
         palette.colors.take(AlertLimits.MaxPaletteColors).ifEmpty { listOf(0xFF9E9E9E.toInt()) }
     }
-    val hasAllPage = !palette.rainbow && colors.size > 1
-    val pageCount = if (palette.rainbow) 1 else colors.size + if (hasAllPage) 1 else 0
-    val pagerState = rememberPagerState { pageCount }
-    LaunchedEffect(pageCount) {
-        if (pagerState.currentPage > pageCount - 1) pagerState.scrollToPage(0)
+    val pages = remember(colors, palette.rainbow) {
+        buildList {
+            if (!palette.rainbow && colors.size > 1) add(PalettePage.All)
+            if (colors.size > 1) add(PalettePage.Gradient)
+            if (!palette.rainbow) colors.indices.forEach { add(PalettePage.Single(it)) }
+        }
+    }
+    val pagerState = rememberPagerState { pages.size }
+    LaunchedEffect(pages.size) {
+        if (pagerState.currentPage > pages.lastIndex) pagerState.scrollToPage(0)
     }
     val current = pagerState.currentPage
-    val singleIndex = if (hasAllPage) (current - 1).coerceAtLeast(0) else current
+    val currentPage = pages.getOrNull(current) ?: PalettePage.All
+    val angle = editor.library.gradientAngleOf(palette.id)
+    var angleDraft by remember(palette.id, angle) { mutableFloatStateOf(angle.toFloat()) }
 
     fun shareCurrent() {
-        exportPage = if (palette.rainbow || (hasAllPage && current == 0)) {
-            PaletteCardPage.All
-        } else {
-            PaletteCardPage.Single(singleIndex.coerceIn(0, colors.lastIndex))
+        exportPage = when (val page = currentPage) {
+            PalettePage.All -> PaletteCardPage.All
+            PalettePage.Gradient -> PaletteCardPage.Gradient
+            is PalettePage.Single -> PaletteCardPage.Single(page.index.coerceIn(0, colors.lastIndex))
         }
     }
 
@@ -161,16 +181,20 @@ fun AlertPaletteViewScreen(
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    when {
-                        palette.rainbow -> RainbowPage(colors)
+                ) { index ->
+                    when (val page = pages.getOrNull(index)) {
+                        PalettePage.All -> AllColorsPage(colors)
 
-                        hasAllPage && page == 0 -> AllColorsPage(colors)
+                        PalettePage.Gradient -> GradientPage(
+                            colors = colors,
+                            angle = angleDraft.roundToInt(),
+                        )
 
-                        else -> {
-                            val index = if (hasAllPage) page - 1 else page
-                            SingleColorPage(colors.getOrElse(index) { colors.first() })
-                        }
+                        is PalettePage.Single -> SingleColorPage(
+                            colors.getOrElse(page.index) { colors.first() },
+                        )
+
+                        null -> Unit
                     }
                 }
 
@@ -183,8 +207,24 @@ fun AlertPaletteViewScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                 ) {
-                    if (!palette.rainbow) {
+                    if (currentPage == PalettePage.Gradient && colors.size > 1) {
+                        LunoTextSlider(
+                            value = angleDraft,
+                            onValueChange = { angleDraft = it },
+                            onValueChangeFinished = {
+                                editor.updateLibrary {
+                                    it.withGradientAngle(palette.id, angleDraft.roundToInt())
+                                }
+                            },
+                            text = stringResource(R.string.float_ball_capsule_alert_palette_gradient_angle),
+                            shape = CapsuleShape,
+                            valueDisplay = { "${it.roundToInt()}°" },
+                            valueRange = 0f..359f,
+                        )
+                    }
+                    if (pages.size > 1) {
                         PageDots(
+                            pages = pages,
                             colors = colors,
                             current = current,
                             onClick = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
@@ -285,6 +325,7 @@ fun AlertPaletteViewScreen(
         PaletteExportSheet(
             palette = palette,
             page = page,
+            gradientAngleDeg = angle,
             onDismiss = { exportPage = null },
         )
     }
@@ -343,43 +384,27 @@ private fun SingleColorPage(argb: Int) {
     }
 }
 
-/** 彩虹页：竖向渐变 + 采样色点。 */
+/** 渐变页：整屏按调色板全部颜色 + 当前角度铺开，滑杆在页面底部浮动。 */
 @Composable
-private fun RainbowPage(colors: List<Int>) {
-    val brush = Brush.verticalGradient(colors.map { Color(it) } + Color(colors.first()))
+private fun GradientPage(
+    colors: List<Int>,
+    angle: Int,
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(brush),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(PageGutter)
-                .clip(CapsuleShape),
-            horizontalArrangement = Arrangement.spacedBy(PaletteColorGap),
-        ) {
-            colors.forEach { argb ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(PaletteRainbowStripHeight)
-                        .background(Color(argb)),
-                )
-            }
-        }
-    }
+            .gradientBackground(colors.map { Color(it) }, angle),
+    )
 }
 
-/** 底部色点指示：点哪个跳哪页。 */
+/** 底部色点指示：点哪个跳哪页；渐变页用迷你渐变点区分。 */
 @Composable
 private fun PageDots(
+    pages: List<PalettePage>,
     colors: List<Int>,
     current: Int,
     onClick: (Int) -> Unit,
 ) {
-    val pages = colors.size + if (colors.size > 1) 1 else 0
     Row(
         modifier = Modifier
             .clip(CapsuleShape)
@@ -389,26 +414,37 @@ private fun PageDots(
         horizontalArrangement = Arrangement.spacedBy(PaletteColorGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        repeat(pages) { index ->
-            val color = if (index == 0) colors.first() else colors[(index - 1).coerceIn(0, colors.lastIndex)]
+        pages.forEachIndexed { index, page ->
             Box(
                 modifier = Modifier
                     .size(PalettePagerDotTouchSize)
                     .pressClickable(onClick = { onClick(index) }),
                 contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(
-                            if (index == current) {
-                                PalettePagerDotSelectedSize
-                            } else {
-                                PalettePagerDotSize
-                            },
-                        )
-                        .clip(CircleShape)
-                        .background(Color(color)),
-                )
+                val dot = Modifier
+                    .size(
+                        if (index == current) {
+                            PalettePagerDotSelectedSize
+                        } else {
+                            PalettePagerDotSize
+                        },
+                    )
+                    .clip(CircleShape)
+                when (page) {
+                    PalettePage.All -> Box(dot.background(Color(colors.first())))
+
+                    PalettePage.Gradient -> Box(
+                        if (colors.size > 1) {
+                            dot.background(Brush.linearGradient(colors.map { Color(it) }))
+                        } else {
+                            dot.background(Color(colors.first()))
+                        },
+                    )
+
+                    is PalettePage.Single -> Box(
+                        dot.background(Color(colors.getOrElse(page.index) { colors.first() })),
+                    )
+                }
             }
         }
     }

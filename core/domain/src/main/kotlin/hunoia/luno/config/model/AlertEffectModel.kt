@@ -200,7 +200,21 @@ data class AlertLibrary(
     val favoritePaletteIds: List<String> = emptyList(),
     /** 最近使用的调色板 id（本机习惯，不进导出）。 */
     val recentPaletteIds: List<String> = emptyList(),
+    /**
+     * 调色板渐变角度覆盖（paletteId → 0..359°，缺省 [PageBackgroundDefaultGradientAngle]）。
+     * 内置色板不可改定义，所以角度单独存这里；本机展示偏好，不进素材库导出。
+     */
+    val gradientAngles: Map<String, Int> = emptyMap(),
 )
+
+/** 该调色板的渐变角度：覆盖值优先，否则缺省 90°，一律归一到 0..359。 */
+fun AlertLibrary.gradientAngleOf(paletteId: String): Int = normalizeGradientAngle(gradientAngles[paletteId] ?: PageBackgroundDefaultGradientAngle)
+
+/** 写入一个调色板的渐变角度（归一后落盘）。 */
+fun AlertLibrary.withGradientAngle(
+    paletteId: String,
+    angle: Int,
+): AlertLibrary = copy(gradientAngles = gradientAngles + (paletteId to normalizeGradientAngle(angle)))
 
 /**
  * 预设选择里的「随机」哨兵：不是真实预设 id。

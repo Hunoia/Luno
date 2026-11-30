@@ -34,6 +34,7 @@ enum class ThemeColorKey {
     SurfaceContainerLow,
     SurfaceContainer,
     SurfaceContainerHigh,
+    SurfaceContainerHighest,
 }
 
 /**

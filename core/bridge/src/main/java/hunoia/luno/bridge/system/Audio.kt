@@ -6,8 +6,8 @@ import android.content.Intent
 import android.media.AudioManager
 import android.provider.Settings
 import android.view.KeyEvent
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.bridge.R
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 fun Context.volumeUp() {
     val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager

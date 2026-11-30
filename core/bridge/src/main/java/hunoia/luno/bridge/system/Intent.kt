@@ -7,8 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.bridge.R
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 fun Context.gotoAppDetailSettings() {
     Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)

@@ -35,7 +35,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.hapticLongPress
 import hunoia.luno.bridge.ui.hapticMove
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.bridge.ui.systemBarsSafeArea
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.EditRowExtra
@@ -86,6 +85,7 @@ import hunoia.luno.ui.theme.tween
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
 
 /** 点空白退出编辑后，这段时间内的项点按不执行（防连点误触）。 */

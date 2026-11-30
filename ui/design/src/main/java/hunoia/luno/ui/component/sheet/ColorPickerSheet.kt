@@ -62,6 +62,7 @@ import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ColorWheelSize
@@ -83,7 +84,6 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 import android.graphics.Color as AndroidColor
-import hunoia.luno.ui.icon.LunoIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +98,7 @@ fun ColorPickerBottomSheet(
     onCopyColor: ((String) -> Unit)? = null,
     /** 初始明度偏移（HCT tone ±）；仅 [onToneOffsetSelected] 非空时生效。 */
     initialToneOffset: Int = 0,
-    /** 非空时显示「明度偏移」滑杆（[UiAppearancePresets.LayerToneOffset]），确定时回传。 */
+    /** 非空时在「主题色」档显示「明度偏移」滑杆（[UiAppearancePresets.LayerToneOffset]），确定时回传。 */
     onToneOffsetSelected: ((Int) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -114,7 +114,7 @@ fun ColorPickerBottomSheet(
         mutableStateOf((initialSelection as? ColorSelection.Theme)?.key)
     }
     var toneOffset by remember(initialToneOffset) { mutableIntStateOf(initialToneOffset) }
-    // 标准色板 / 提取色板里点选的色（ARGB）；点主题色或动圆盘/滑块时清除，让对应控件重新主导。
+    // 提取色板里点选的色（ARGB）；点主题色或动圆盘/滑块时清除，让对应控件重新主导。
     var swatchArgb by remember(initialSelection) { mutableStateOf<Int?>(null) }
     var alpha by remember(initialSelection) { mutableFloatStateOf(startColor.alpha) }
     var hue by remember(initialSelection) { mutableFloatStateOf(0f) }
@@ -137,9 +137,12 @@ fun ColorPickerBottomSheet(
         else -> swatchArgb?.let { Color(it) } ?: resolvedColor
     }
     // 明度偏移只改预览与输出，不改底下的 HSV 状态：切 tab / 再开选择器不串味。
-    val previewColor = previewBase.shiftTone(if (onToneOffsetSelected != null) toneOffset else 0)
+    // 只对主题角色档生效（自定义为精确色不叠偏移）。
+    val previewColor = previewBase.shiftTone(
+        if (onToneOffsetSelected != null && selectedTab == 1) toneOffset else 0,
+    )
     val previewHex = remember(previewColor) { formatHex(previewColor) }
-    // 确认可用性：主题档要选了角色、自定义档恒可选（色轮 / 标准色 / 提取色都在此档）。
+    // 确认可用性：主题档要选了角色、自定义档恒可选（色轮 / 提取色都在此档）。
     val confirmEnabled = when (selectedTab) {
         1 -> selectedThemeKey != null
         else -> true
@@ -170,9 +173,13 @@ fun ColorPickerBottomSheet(
                 if (argb != null) ColorSelection.Custom(Color(argb)) else ColorSelection.Custom(resolvedColor)
             }
         }
+        // 明度偏移只服务主题角色档：自定义为精确色，恒传 0。
+        val effectiveTone = if (selectedTab == 1) toneOffset else 0
+        // 先更新调用方的 tone（LayerColorsSection 的 onColorSelected 读 pendingTone），
+        // 再回调 selection；否则新增的明度偏移会被旧值覆盖、落盘后仍是原主题色。
+        onToneOffsetSelected?.invoke(effectiveTone)
         RecentColors.push(selection.toArgb(scheme))
         onColorSelected(selection)
-        onToneOffsetSelected?.invoke(toneOffset)
         onDismissRequest()
     }
 
@@ -341,8 +348,8 @@ fun ColorPickerBottomSheet(
                     }
                 }
 
-                // 两档 chip（4 档合并）：主题色一档；自定义一档 = 色轮 + 标准色板同屏，
-                // 提取（图片/壁纸）是自定义档内的入口行。chip 不再横滚。
+                // 两档 chip：主题色一档；自定义一档 = 色轮，提取（图片/壁纸）是自定义档内的入口行。
+                // chip 不再横滚。
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
@@ -400,10 +407,6 @@ fun ColorPickerBottomSheet(
                         else -> Column(
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
-                            StandardColorPalette(
-                                selectedArgb = swatchArgb,
-                                onSelect = ::selectSwatch,
-                            )
                             CustomColorContent(
                                 hue = hue,
                                 saturation = saturation,
@@ -428,8 +431,8 @@ fun ColorPickerBottomSheet(
                     }
                 }
 
-                // 明度偏移（容器色阶专用）：在所选颜色上做 HCT tone ± 微调，预览实时反映。
-                if (onToneOffsetSelected != null) {
+                // 明度偏移（容器色阶专用）：只服务主题角色档，在所选主题色上做 HCT tone ± 微调，预览实时反映。
+                if (onToneOffsetSelected != null && selectedTab == 1) {
                     val toneRange = UiAppearancePresets.LayerToneOffset
                     ColorSlider(
                         value = toneOffset.toFloat(),
@@ -442,6 +445,9 @@ fun ColorPickerBottomSheet(
                         ),
                         label = stringResource(id = R.string.color_picker_tone),
                         valueText = if (toneOffset > 0) "+$toneOffset" else toneOffset.toString(),
+                        // 值域是 ±12 的整数偏移，不是 0..1：不传真实值域会被内部写死的 0..1
+                        // 夹平（表现为只能拖到 +1）。连续拖动，落盘按整数 tone 取整。
+                        valueRange = toneRange.first.toFloat()..toneRange.last.toFloat(),
                     )
                 }
             }
@@ -555,53 +561,6 @@ internal object RecentColors {
             items.add(0, argb)
             while (items.size > Max) items.removeAt(items.size - 1)
         }
-    }
-}
-
-// ---------------------------------------------------------------- 标准色板
-
-/** Material 500 主色 + 中性灰：ARGB 与色名资源成对，卡片要同时显示两者。 */
-private data class StandardSwatch(val argb: Int, val nameRes: Int)
-
-private val StandardMaterialColors: List<StandardSwatch> = listOf(
-    StandardSwatch(0xFFF44336.toInt(), R.string.color_picker_swatch_red),
-    StandardSwatch(0xFFE91E63.toInt(), R.string.color_picker_swatch_pink),
-    StandardSwatch(0xFF9C27B0.toInt(), R.string.color_picker_swatch_purple),
-    StandardSwatch(0xFF673AB7.toInt(), R.string.color_picker_swatch_deep_purple),
-    StandardSwatch(0xFF3F51B5.toInt(), R.string.color_picker_swatch_indigo),
-    StandardSwatch(0xFF2196F3.toInt(), R.string.color_picker_swatch_blue),
-    StandardSwatch(0xFF03A9F4.toInt(), R.string.color_picker_swatch_light_blue),
-    StandardSwatch(0xFF00BCD4.toInt(), R.string.color_picker_swatch_cyan),
-    StandardSwatch(0xFF009688.toInt(), R.string.color_picker_swatch_teal),
-    StandardSwatch(0xFF4CAF50.toInt(), R.string.color_picker_swatch_green),
-    StandardSwatch(0xFF8BC34A.toInt(), R.string.color_picker_swatch_light_green),
-    StandardSwatch(0xFFCDDC39.toInt(), R.string.color_picker_swatch_lime),
-    StandardSwatch(0xFFFFEB3B.toInt(), R.string.color_picker_swatch_yellow),
-    StandardSwatch(0xFFFFC107.toInt(), R.string.color_picker_swatch_amber),
-    StandardSwatch(0xFFFF9800.toInt(), R.string.color_picker_swatch_orange),
-    StandardSwatch(0xFFFF5722.toInt(), R.string.color_picker_swatch_deep_orange),
-    StandardSwatch(0xFF795548.toInt(), R.string.color_picker_swatch_brown),
-    StandardSwatch(0xFF9E9E9E.toInt(), R.string.color_picker_swatch_grey),
-    StandardSwatch(0xFF607D8B.toInt(), R.string.color_picker_swatch_blue_grey),
-    StandardSwatch(0xFF000000.toInt(), R.string.color_picker_swatch_black),
-    StandardSwatch(0xFFFFFFFF.toInt(), R.string.color_picker_swatch_white),
-)
-
-@Composable
-private fun StandardColorPalette(
-    selectedArgb: Int?,
-    onSelect: (Int) -> Unit,
-) {
-    ColorSwatchGrid(count = StandardMaterialColors.size) { index, cardModifier ->
-        val swatch = StandardMaterialColors[index]
-        ColorSwatchCard(
-            color = Color(swatch.argb),
-            name = stringResource(swatch.nameRes),
-            hex = formatHex(Color(swatch.argb)),
-            selected = selectedArgb == swatch.argb,
-            onClick = { onSelect(swatch.argb) },
-            modifier = cardModifier,
-        )
     }
 }
 

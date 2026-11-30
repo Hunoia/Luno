@@ -61,6 +61,11 @@ data object NotificationSettings
 @Serializable
 data class NotificationStyleSettings(val kind: String = "")
 
+/** Toast 提示的岛 / 胶囊样式：独立于全局通知样式、可配置，选岛 / 胶囊呈现时生效。 */
+@Keep
+@Serializable
+data object ToastStyleSettings
+
 /** 状态栏图标隐藏：读写 `Settings.Secure.icon_blacklist`。 */
 @Keep
 @Serializable

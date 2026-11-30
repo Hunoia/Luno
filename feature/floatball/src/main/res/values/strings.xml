@@ -87,6 +87,7 @@
     <string name="float_ball_capsule_alert_palette_hard_bands">硬分段</string>
     <string name="float_ball_capsule_alert_palette_hard_bands_subtitle">每段一个纯色；关闭则沿边 / 角度插值</string>
     <string name="float_ball_capsule_alert_palette_gradient">渐变</string>
+    <string name="float_ball_capsule_alert_palette_gradient_angle">渐变角度</string>
     <string name="float_ball_capsule_alert_palette_search">搜索名称或分类</string>
     <string name="float_ball_capsule_alert_palette_filter_all">全部</string>
     <string name="float_ball_capsule_alert_palette_filter_favorites">收藏</string>

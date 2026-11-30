@@ -367,12 +367,26 @@ object ConfigProvider {
         updateTodoConfig { it.addTodo(todo) }
     }
 
+    /** 按 [index] 插回（撤销删除按原位恢复）；下标越界由 [TodoConfig.addTodo] 收敛。 */
+    suspend fun insertTodo(todo: TodoItem, index: Int) {
+        updateTodoConfig { it.addTodo(todo, index) }
+    }
+
     suspend fun updateTodo(todo: TodoItem) {
         updateTodoConfig { it.updateTodo(todo) }
     }
 
-    suspend fun deleteTodo(todoId: String) {
-        updateTodoConfig { it.deleteTodo(todoId) }
+    /**
+     * 删除代办，返回它在被删那份配置里的下标（`-1` = 不存在），供撤销条按原位插回。
+     * 下标在同一个 transform 内取得，避免「先读下标、再删」被并发写入插队。
+     */
+    suspend fun deleteTodo(todoId: String): Int {
+        var removedIndex = -1
+        updateTodoConfig { current ->
+            removedIndex = current.todos.indexOfFirst { it.id == todoId }
+            current.deleteTodo(todoId)
+        }
+        return removedIndex
     }
 
     /** 设置已完成保留天数：降低档位时立即按新档裁剪，避免旧数据滞留。 */

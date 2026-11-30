@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.action.controller.ImageInserter
 import hunoia.luno.action.controller.TextInserter
 import hunoia.luno.bridge.ui.hapticLongPress
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.AppContext
 import hunoia.luno.gridpanel.R
 import hunoia.luno.runtime.surface.GestureCommand
@@ -33,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import hunoia.luno.bridge.ui.showActionToast as showToast
 
 /** 拖拽落点后等面板窗口真正摘掉的时间（退场动画 + 移除）。 */
 internal const val PanelCloseSettleMs = 260L

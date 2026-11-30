@@ -23,11 +23,11 @@ import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.config.model.NotificationStyleOverride
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.IconRasterizer
-import hunoia.luno.ui.icon.IconPacks
-import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoCardInput
+import hunoia.luno.ui.icon.IconPacks
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -384,7 +384,7 @@ fun NotificationStyleSettingsScreen(
                         if (it <= 0) {
                             stringResource(R.string.notification_style_capsule_chars_none)
                         } else {
-                            stringResource(R.string.notification_display_progress_dismiss_value, it)
+                            stringResource(R.string.notification_style_capsule_chars_value, it)
                         }
                     },
                     selectedIndex = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS

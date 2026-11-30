@@ -34,12 +34,12 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toMarkColor
-import hunoia.luno.ui.icon.LunoIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,16 +92,8 @@ fun GestureButtonSettingsScreen(
             floatingContent = {
                 GestureButtonBoundsOverlay(uiState)
             },
-            sheets = {
+            dialogs = {
                 val sheetButton = uiState.gestureButton
-                if (showVibrationSettings && sheetButton != null) {
-                    LunoSheet(
-                        onDismissRequest = { showVibrationSettings = false },
-                        title = stringResource(R.string.gesture_button_vibration),
-                    ) {
-                        GestureButtonVibrationContent(button = sheetButton, vm = vm)
-                    }
-                }
                 if (showGestureAngles && sheetButton != null) {
                     GestureButtonAngleContent(
                         angle = sheetButton.angle,
@@ -111,6 +103,17 @@ fun GestureButtonSettingsScreen(
                             showGestureAngles = false
                         },
                     )
+                }
+            },
+            sheets = {
+                val sheetButton = uiState.gestureButton
+                if (showVibrationSettings && sheetButton != null) {
+                    LunoSheet(
+                        onDismissRequest = { showVibrationSettings = false },
+                        title = stringResource(R.string.gesture_button_vibration),
+                    ) {
+                        GestureButtonVibrationContent(button = sheetButton, vm = vm)
+                    }
                 }
                 if (showTriggerDistanceSettings && sheetButton != null) {
                     LunoSheet(

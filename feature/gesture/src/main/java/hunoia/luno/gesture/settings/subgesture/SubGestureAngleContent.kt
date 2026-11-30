@@ -7,11 +7,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,22 +51,21 @@ import hunoia.luno.ui.component.DirectionLabels
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.directionLabel
-import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.AnchoredDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasHitRadius
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CanvasThumbRadius
 import hunoia.luno.ui.theme.ExtraLargeShape
-import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun SubGestureAngleContent(
@@ -78,21 +75,31 @@ fun SubGestureAngleContent(
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     val state = rememberDirectionAngleEditorState(angle.boundaries)
-    LunoSheet(
-        onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.sub_gesture_angles),
-        actions = {
-            PressIconButton(
-                onClick = { onConfirm(SubGestureAngle(boundaries = state.boundaries)) },
-            ) {
-                Icon(
-                    imageVector = LunoIcons.Check.vector,
-                    contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
-                )
+    // 与 ConfirmDialog 同一套 pending 桥：确认/取消都先播退场，退场完成回调里才执行动作。
+    // 调用方在 onConfirm 里同步清「显示」状态不会截断退场动画。取消不提交，只有确认写回。
+    var pendingConfirm by remember { mutableStateOf(false) }
+    AnchoredDialog(
+        onDismiss = {
+            if (pendingConfirm) {
+                pendingConfirm = false
+                onConfirm(SubGestureAngle(boundaries = state.boundaries))
             }
+            onDismissRequest()
         },
-    ) {
+    ) { dismiss ->
+        Text(
+            text = stringResource(R.string.sub_gesture_angles),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         DirectionAngleContent(state = state, color = color)
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                pendingConfirm = true
+                dismiss()
+            },
+        )
     }
 }
 
@@ -104,21 +111,29 @@ fun GestureButtonAngleContent(
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     val state = rememberDirectionAngleEditorState(angle.boundaries)
-    LunoSheet(
-        onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.gesture_angles),
-        actions = {
-            PressIconButton(
-                onClick = { onConfirm(GestureButtonAngle(boundaries = state.boundaries)) },
-            ) {
-                Icon(
-                    imageVector = LunoIcons.Check.vector,
-                    contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
-                )
+    var pendingConfirm by remember { mutableStateOf(false) }
+    AnchoredDialog(
+        onDismiss = {
+            if (pendingConfirm) {
+                pendingConfirm = false
+                onConfirm(GestureButtonAngle(boundaries = state.boundaries))
             }
+            onDismissRequest()
         },
-    ) {
+    ) { dismiss ->
+        Text(
+            text = stringResource(R.string.gesture_angles),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
         DirectionAngleContent(state = state, color = color)
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                pendingConfirm = true
+                dismiss()
+            },
+        )
     }
 }
 
@@ -163,7 +178,6 @@ private fun DirectionAngleContent(
 
     LunoColumn(
         contentPadding = NoSpacing,
-        topPadding = SheetContentTopPadding,
         bottomPadding = PageGutter,
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
@@ -183,8 +197,6 @@ private fun DirectionAngleContent(
                 onCountChange = state::setCount,
             )
         }
-
-        Spacer(modifier = Modifier.height(ListItemVerticalPadding))
 
         Box(
             modifier = Modifier

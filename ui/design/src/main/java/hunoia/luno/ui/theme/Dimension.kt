@@ -78,6 +78,9 @@ val CompactControlIconSize = 20.dp
 val RowIconSize = 24.dp
 val BadgeIconSize = 16.dp
 
+/** 页面背景图片选择行的缩略图边长（正方形裁切）。 */
+val PageBackgroundThumbSize = 40.dp
+
 /** 工具条内相邻图标按钮的间隙：只为拆开命中区，不是页面级留白。 */
 val ToolbarIconGap = 4.dp
 

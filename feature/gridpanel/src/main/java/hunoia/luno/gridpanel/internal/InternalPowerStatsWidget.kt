@@ -75,7 +75,6 @@ import hunoia.luno.bridge.system.UsageForegroundEntry
 import hunoia.luno.bridge.system.UsageStatsPowerReader
 import hunoia.luno.bridge.system.UsageTimelineReader
 import hunoia.luno.bridge.system.foldUsageEvents
-import hunoia.luno.bridge.ui.showToastLong
 import hunoia.luno.config.model.BatteryHistory
 import hunoia.luno.config.model.BatteryPowerStatus
 import hunoia.luno.config.model.BatterySample
@@ -89,6 +88,8 @@ import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.Dispatchers
@@ -96,8 +97,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.bridge.ui.showActionToastLong as showToastLong
 
 /**
  * 应用耗电统计部件 / 单功能整页面板：本次充电以来各应用耗电排行 + 前后台拆分 +

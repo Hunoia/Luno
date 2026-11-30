@@ -27,28 +27,6 @@
     <string name="color_picker_copied">Copied</string>
     <string name="color_picker_swatch_selected">%1$s, selected</string>
     <string name="color_picker_extract_swatch">Extract %1$d</string>
-    <!-- Standard palette: 21 Material 500 colors -->
-    <string name="color_picker_swatch_red">Red</string>
-    <string name="color_picker_swatch_pink">Pink</string>
-    <string name="color_picker_swatch_purple">Purple</string>
-    <string name="color_picker_swatch_deep_purple">Deep purple</string>
-    <string name="color_picker_swatch_indigo">Indigo</string>
-    <string name="color_picker_swatch_blue">Blue</string>
-    <string name="color_picker_swatch_light_blue">Light blue</string>
-    <string name="color_picker_swatch_cyan">Cyan</string>
-    <string name="color_picker_swatch_teal">Teal</string>
-    <string name="color_picker_swatch_green">Green</string>
-    <string name="color_picker_swatch_light_green">Light green</string>
-    <string name="color_picker_swatch_lime">Lime</string>
-    <string name="color_picker_swatch_yellow">Yellow</string>
-    <string name="color_picker_swatch_amber">Amber</string>
-    <string name="color_picker_swatch_orange">Orange</string>
-    <string name="color_picker_swatch_deep_orange">Deep orange</string>
-    <string name="color_picker_swatch_brown">Brown</string>
-    <string name="color_picker_swatch_grey">Grey</string>
-    <string name="color_picker_swatch_blue_grey">Blue grey</string>
-    <string name="color_picker_swatch_black">Black</string>
-    <string name="color_picker_swatch_white">White</string>
     <string name="theme_color_on_surface">Text color</string>
     <string name="theme_color_on_surface_variant">Secondary text</string>
     <string name="theme_color_outline">Outline</string>
@@ -60,6 +38,7 @@
     <string name="theme_color_surface">Surface</string>
     <string name="theme_color_surface_container">Surface container</string>
     <string name="theme_color_surface_container_high">Surface container high</string>
+    <string name="theme_color_surface_container_highest">Surface container highest</string>
     <string name="theme_color_surface_container_low">Surface container low</string>
     <string name="theme_color_surface_variant">Surface variant</string>
     <string name="theme_color_tertiary">Tertiary</string>

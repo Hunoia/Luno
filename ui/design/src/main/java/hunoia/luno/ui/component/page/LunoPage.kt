@@ -31,6 +31,9 @@ import hunoia.luno.ui.component.feedback.PageLoadingState
 import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.rememberLunoTopBarScrollBehavior
+import hunoia.luno.ui.theme.LocalPageCardOpacity
+import hunoia.luno.ui.theme.PageBackground
+import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.rememberAppHazeState
 
@@ -105,7 +108,13 @@ fun LunoPage(
             contentWindowInsets = WindowInsets(),
         ) { _ ->
             Box(modifier = Modifier.fillMaxSize()) {
-                CompositionLocalProvider(LocalLunoPageEnv provides env) {
+                PageBackground(modifier = Modifier.fillMaxSize())
+                // `listOpacity` 仅页面级：只把当前值提供给页面内容槽，组卡 / 行按它半透明；
+                // sheet / dialog / 面板 / 悬浮窗不经过这里，读默认 1f 恒不透明。
+                CompositionLocalProvider(
+                    LocalLunoPageEnv provides env,
+                    LocalPageCardOpacity provides UiAppearance.listCardAlpha,
+                ) {
                     val scope = remember { LunoPageScope() }
                     scope.content()
                 }

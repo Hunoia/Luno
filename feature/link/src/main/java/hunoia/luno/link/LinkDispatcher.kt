@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.RecognitionMatch
 import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
@@ -18,6 +17,7 @@ import hunoia.luno.link.R
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.recognition.LinkShortLinkResolver
 import hunoia.luno.runtime.recognition.LinkUrls
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
 
 /** 规则解析出的分发目标（胶囊上显示用）。 */

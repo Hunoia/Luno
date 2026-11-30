@@ -21,7 +21,6 @@ import hunoia.luno.bridge.system.PersistentNotificationShell
 import hunoia.luno.bridge.system.SelfWriteGuard
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.ActivityFloatSettings
@@ -105,6 +104,7 @@ import hunoia.luno.runtime.recognition.resolveRecognitionTemplate
 import hunoia.luno.runtime.surface.GestureCommand
 import hunoia.luno.runtime.surface.SurfaceController
 import hunoia.luno.runtime.surface.SurfaceDispatch
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.MotionTuning
 import hunoia.luno.ui.theme.toMotionFamily
@@ -124,8 +124,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import hunoia.luno.bridge.ui.showActionToast as showToast
 import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 悬浮球宿主，跑在独立 `:service` 进程（前台通知常驻）：三颗球（主球 / 通知球 /
