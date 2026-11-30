@@ -35,10 +35,10 @@ import hunoia.luno.ui.component.rememberDragReorderState
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 单个动作面板编辑器：改名 + 面板项增删排序 + 逐项设长按变体。

@@ -9,6 +9,7 @@ import hunoia.luno.config.model.Habit
 import hunoia.luno.config.model.HabitDayState
 import hunoia.luno.config.model.HabitMaxSnoozeMinutes
 import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandActionSpec
@@ -88,6 +89,7 @@ object HabitReminderNotifier {
         context: Context,
         progress: Boolean = false,
         count: Int = 1,
+        style: NotificationStyle? = null,
     ) {
         val app = context.applicationContext
         if (progress) {
@@ -109,7 +111,7 @@ object HabitReminderNotifier {
         } else {
             null
         }
-        post(context, habit, day, status = status, slotMinutes = 0, test = true)
+        post(context, habit, day, status = status, slotMinutes = 0, test = true, style = style)
     }
 
     /**
@@ -165,6 +167,7 @@ object HabitReminderNotifier {
         silent: Boolean = false,
         autoExpandOverride: Boolean? = null,
         expandedSecondsOverride: Int? = null,
+        style: NotificationStyle? = null,
     ) {
         val app = context.applicationContext
         val notificationId = HabitReminderScheduler.notificationId(habit.id)
@@ -216,6 +219,7 @@ object HabitReminderNotifier {
                     null
                 },
                 silent = silent,
+                style = style,
             )
         val result = notifier.post(spec)
         LunoLog.i(LOG_TAG, "habit reminder posted: id=$notificationId result=$result test=$test")

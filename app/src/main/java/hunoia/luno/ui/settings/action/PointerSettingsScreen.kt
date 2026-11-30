@@ -12,9 +12,9 @@ import hunoia.luno.R
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 指针设置页：起始位置、移动手感、光标外观。

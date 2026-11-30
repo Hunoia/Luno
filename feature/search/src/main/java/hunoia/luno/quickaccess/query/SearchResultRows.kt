@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.CalendarContract
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP

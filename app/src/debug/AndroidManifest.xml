@@ -57,5 +57,20 @@
             android:name="hunoia.luno.ui.theme.DesignGalleryActivity"
             android:exported="true"
             android:theme="@style/Theme.SideGesture" />
+
+        <!-- 通知探针：验证标准 / 实时 / 超级岛 / Toast 哪些参数真的生效。 -->
+        <activity
+            android:name="hunoia.luno.notification.NotificationProbeActivity"
+            android:exported="true"
+            android:theme="@style/Theme.SideGesture" />
+
+        <!-- adb 直接触发通知探针，免去点屏；岛变体前先按 Home。 -->
+        <receiver
+            android:name="hunoia.luno.notification.NotificationProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="hunoia.luno.debug.NOTIFICATION_PROBE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

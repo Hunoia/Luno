@@ -30,12 +30,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 卡片色块高度：卡片主体，比旧版 36dp 方块大一圈。 */
 private val SwatchBlockHeight = 56.dp

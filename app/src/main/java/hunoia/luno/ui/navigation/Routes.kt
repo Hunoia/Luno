@@ -54,17 +54,15 @@ data object PersistentNotificationSettings
 @Serializable
 data object NotificationSettings
 
-/**
- * 通知样式编辑：`kind` 空 = 全局样式，否则 [hunoia.luno.config.model.NotificationKind] 的覆盖。
- */
+/** 通知预设库：样式的唯一编辑入口（新建 / 删除 / 改名 / 编辑）。 */
 @Keep
 @Serializable
-data class NotificationStyleSettings(val kind: String = "")
+data object NotificationPresetLibrary
 
-/** Toast 提示的岛 / 胶囊样式：独立于全局通知样式、可配置，选岛 / 胶囊呈现时生效。 */
+/** 编辑一条通知预设：`id` = [hunoia.luno.config.model.NotificationPreset.id]。 */
 @Keep
 @Serializable
-data object ToastStyleSettings
+data class NotificationPresetEditor(val id: String = "")
 
 /** 状态栏图标隐藏：读写 `Settings.Secure.icon_blacklist`。 */
 @Keep

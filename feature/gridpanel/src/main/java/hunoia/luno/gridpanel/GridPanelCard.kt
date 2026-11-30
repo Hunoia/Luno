@@ -95,6 +95,7 @@ import hunoia.luno.gridpanel.ui.pageDotSlots
 import hunoia.luno.gridpanel.ui.pinchToColumns
 import hunoia.luno.ui.component.panel.panelAppear
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PanelAppearSlide
@@ -105,7 +106,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 拖拽到距可视区上下沿这么多 dp 内开始自动滚动。 */
 private val EdgeScrollBand = 56.dp

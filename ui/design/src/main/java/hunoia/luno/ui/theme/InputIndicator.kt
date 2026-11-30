@@ -37,10 +37,12 @@ fun lunoCursorBrush(): Brush = SolidColor(MaterialTheme.colorScheme.primary)
  */
 @Composable
 fun lunoSelectionColors(hidden: Boolean = false): TextSelectionColors {
-    if (hidden) return TextSelectionColors(
-        handleColor = Color.Transparent,
-        backgroundColor = Color.Transparent,
-    )
+    if (hidden) {
+        return TextSelectionColors(
+            handleColor = Color.Transparent,
+            backgroundColor = Color.Transparent,
+        )
+    }
     val primary = MaterialTheme.colorScheme.primary
     return TextSelectionColors(
         handleColor = primary,

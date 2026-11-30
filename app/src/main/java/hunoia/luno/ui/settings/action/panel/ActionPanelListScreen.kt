@@ -27,10 +27,10 @@ import hunoia.luno.ui.component.screen.PanelListRow
 import hunoia.luno.ui.component.screen.PanelListScreen
 import hunoia.luno.ui.component.screen.PanelListSection
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.settings.action.gridpanel.PanelAppearanceConfigContent
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 全局面板列表。

@@ -8,13 +8,12 @@ import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.NotificationChannelImportance
 import hunoia.luno.config.model.NotificationChannelStyle
-import hunoia.luno.config.model.NotificationIslandStyle
+import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.config.model.TOAST_CHANNEL_ID
 import hunoia.luno.config.model.TOAST_NOTIFICATION_ID
 import hunoia.luno.config.model.ToastPresentation
-import hunoia.luno.config.model.ToastPromptStyle
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationChannelSpec
@@ -52,9 +51,12 @@ class ConfigurableToastPresenter : ToastPresenter {
                 return@launch
             }
             val app = runCatching { AppContext.get() }.getOrNull() ?: return@launch
-            // 岛 / 胶囊细节读独立可配置的 toast 样式（不跟全局通知样式）。
-            val toastStyleConfig = display?.toastStyle ?: ToastPromptStyle()
-            post(app, text, effective, iconPath, toastStyleConfig)
+            // 岛 / 胶囊细节读 Toast 引用的预设（独立于全局预设）。
+            val toastStyleConfig = display?.toastStyle() ?: NotificationStyle()
+            // Toast 胶囊长度独立于长期通知（默认 20 字），显示不了整句会只剩半句话。
+            val capsuleChars = display?.toastCapsuleMaxChars
+                ?: NotificationDisplaySettings.DEFAULT_TOAST_CAPSULE_MAX_CHARS
+            post(app, text, effective, iconPath, toastStyleConfig, capsuleChars)
         }
     }
 
@@ -63,7 +65,8 @@ class ConfigurableToastPresenter : ToastPresenter {
         text: String,
         presentation: ToastPresentation,
         iconPath: String?,
-        toastStyleConfig: ToastPromptStyle,
+        toastStyleConfig: NotificationStyle,
+        capsuleChars: Int,
     ) {
         val spec =
             NotificationSpec(
@@ -79,20 +82,25 @@ class ConfigurableToastPresenter : ToastPresenter {
                     capsuleText = text,
                 ),
                 ongoing = false,
+                // Toast 的岛是「一次性提示」：通知栏条目不常驻，但岛本身要以 ongoing 语义投递，
+                // 否则 HyperOS 不建大岛（门面会按 ongoing=false 强制关掉自动展开，设置页的
+                // 「岛展开 / 3s 收起」就全部失效，实际只剩胶囊）。
+                islandOngoing = presentation == ToastPresentation.ISLAND,
                 iconPath = iconPath,
                 autoCancel = true,
                 timeoutSeconds = TOAST_TIMEOUT_SECONDS,
                 category = NotificationCategory.STATUS,
                 showWhen = false,
-                style = toastStyle(presentation, toastStyleConfig),
+                style = toastStyle(presentation, toastStyleConfig, capsuleChars),
             )
         LunoNotifier.get(app).post(spec)
     }
 
-    /** 瞬时提示的显式样式：岛 / 胶囊细节读 [toastStyle] 配置，即时反馈不变量固定。 */
+    /** 瞬时提示的显式样式：岛 / 胶囊细节读 Toast 预设，即时反馈不变量仍固定。 */
     private fun toastStyle(
         presentation: ToastPresentation,
-        config: ToastPromptStyle,
+        config: NotificationStyle,
+        capsuleChars: Int,
     ): NotificationStyle {
         val expand = presentation == ToastPresentation.ISLAND
         return NotificationStyle(
@@ -102,15 +110,11 @@ class ConfigurableToastPresenter : ToastPresenter {
                 ToastPresentation.ISLAND, ToastPresentation.CAPSULE -> NotificationMode.ISLAND
                 ToastPresentation.TOAST -> NotificationMode.STANDARD
             },
-            island = NotificationIslandStyle(
-                // 岛展开、胶囊不展开 —— 这是岛 / 胶囊的模式语义，不开放配置。
+            // 岛展开 / 胶囊不展开、3s 自动收起都是即时反馈不变量，覆盖预设里的同名项。
+            island = config.island.copy(
                 autoExpand = expand,
                 expandSeconds = if (expand) config.island.expandSeconds else 0,
-                // 即时反馈 3s 自动收起，固定；不跟长期通知的超时。
                 timeoutSeconds = TOAST_TIMEOUT_SECONDS,
-                outerGlow = config.island.outerGlow,
-                keepShadeNotification = config.island.keepShadeNotification,
-                dragShare = config.island.dragShare,
             ),
             channel = NotificationChannelStyle(
                 // 岛 / 胶囊悬浮态需要高重要级；toast 是即时反馈，固定静音不打扰。
@@ -118,7 +122,10 @@ class ConfigurableToastPresenter : ToastPresenter {
                 sound = false,
                 vibration = false,
             ),
-            capsuleMaxChars = config.capsuleMaxChars,
+            capsuleMaxChars = capsuleChars,
+            accentColor = config.accentColor,
+            icon = config.icon,
+            iconPath = config.iconPath,
         )
     }
 

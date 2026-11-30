@@ -548,3 +548,11 @@ val HabitWeekdayAlpha = 0.7f
 val HabitTodayDotSize = 10.dp
 val HabitTodayDotMarkSize = 6.dp
 val HabitTodayDotGap = 3.dp
+
+// 通知预设编辑页的示意卡（只用于「示意，实际由系统渲染」的预览，不参与真实发布）。
+val NotificationPreviewPaddingHorizontal = 16.dp
+val NotificationPreviewPaddingVertical = 14.dp
+val NotificationPreviewIconGap = 12.dp
+val NotificationPreviewAccentDotSize = 20.dp
+val NotificationPreviewDividerGap = 10.dp
+val NotificationPreviewTextGap = 6.dp

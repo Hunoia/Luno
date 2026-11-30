@@ -48,6 +48,7 @@ import hunoia.luno.gridpanel.TodoReminderFormat
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.SectionBadge
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
@@ -55,8 +56,6 @@ import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.pageSurfaceColor
 import java.time.ZoneId
 import kotlin.math.abs
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /*
  * 待办页的行与小节头（页面自有组件，见 ui-guidelines §4.1 例外记录）。

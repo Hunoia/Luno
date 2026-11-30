@@ -38,11 +38,11 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.LunoLinearProgress
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.ProgressBarHeight
-import hunoia.luno.ui.icon.LunoIcons
 
 /*
  * 待办页的共享小件：勾选圆点、顶部进度摘要、撤销条。

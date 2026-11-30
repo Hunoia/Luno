@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.ui.component.TextIcon
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.component.input.LunoTextSlider
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SegmentedGap
 

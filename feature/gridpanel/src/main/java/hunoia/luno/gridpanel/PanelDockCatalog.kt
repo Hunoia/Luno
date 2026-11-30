@@ -1,7 +1,6 @@
 package hunoia.luno.gridpanel
 
 import android.content.Context
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanel
@@ -9,6 +8,7 @@ import hunoia.luno.config.model.PanelDockDefaults
 import hunoia.luno.config.model.singlePanelWidgetId
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 
 /** 底栏 tab 的图标：矢量图标，或名称 / 自定义文字的首字字标。 */

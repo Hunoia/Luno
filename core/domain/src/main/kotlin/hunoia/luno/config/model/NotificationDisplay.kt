@@ -66,7 +66,7 @@ enum class NotificationChannelImportance { HIGH, DEFAULT, LOW }
  * - [CAPSULE]：岛胶囊不展开、几秒自关（不可展开胶囊岛，同系统切换静音时的胶囊）。
  *   岛 / 胶囊依赖焦点通知能力，失败按 LIVE → STANDARD 回退。
  *
- * Toast **不是** [NotificationKind]：它没有通道、不参与按类型覆盖，只借用通知的呈现机制。
+ * Toast **不是** [NotificationKind]：它不参与按类型引用，只借用通知的呈现机制（读自己的预设）。
  */
 @Keep
 enum class ToastPresentation {
@@ -83,42 +83,7 @@ enum class ToastPresentation {
 }
 
 /**
- * Toast 提示（动作执行等非页面操作）的岛 / 胶囊样式：**独立于 [NotificationStyle] 全局样式、
- * 可配置**。选岛 / 胶囊呈现时，岛展开停留 / 外发光 / 保留通知栏 / 拖拽分享 / 胶囊长度走这里，
- * 不跟全局通知样式（toast 是即时反馈，样式不该被长期通知带偏）。
- *
- * 默认值 = 迁移前 [ConfigurableToastPresenter] 硬编码的行为，升级后未改过设置的用户零感知。
- *
- * **即时反馈不变量不在此模型、由呈现器固定**：`autoExpand`（岛展开、胶囊不展开，是岛 / 胶囊
- * 的模式语义）、`timeoutSeconds`（3s 自动收起）、通道（HIGH 静音，悬浮态要高重要级但即时
- * 反馈不打扰）——这些不开放配置，故模型里不存（避免出现「存了但不生效」的死字段）。
- *
- * 呈现方式（系统 Toast / 标准 / 实时 / 岛 / 胶囊）由 [NotificationDisplaySettings.toastPresentation]
- * 决定，可被识别规则「直接提示方式」按规则覆盖；无论来自全局还是规则覆盖，岛 / 胶囊样式都读这里。
- */
-@Serializable
-@Keep
-data class ToastPromptStyle(
-    /** 岛细节：仅 ISLAND 呈现时生效（CAPSULE 不展开，展开秒数无意义）。 */
-    val island: NotificationIslandStyle = NotificationIslandStyle(
-        autoExpand = true,
-        expandSeconds = DEFAULT_EXPAND_SECONDS,
-        keepShadeNotification = true,
-    ),
-    /** 胶囊 / 状态栏短文案上限（字符数）；仅 CAPSULE 呈现时生效。 */
-    val capsuleMaxChars: Int = DEFAULT_CAPSULE_MAX_CHARS,
-) {
-    companion object {
-        /** toast 岛展开停留默认 3 秒：即时反馈，比长期通知（5s）短。 */
-        const val DEFAULT_EXPAND_SECONDS = 3
-
-        /** toast 胶囊默认上限 20 字：即时反馈比状态栏常驻（8 字）宽。 */
-        const val DEFAULT_CAPSULE_MAX_CHARS = 20
-    }
-}
-
-/**
- * 超级岛细节（全局一份，按 [NotificationKind] 可整块覆盖）。
+ * 超级岛细节（属于预设的一部分，见 [NotificationPreset]）。
  *
  * 默认值 = 迁移前各通知器硬编码的行为，升级后未改过设置的用户零感知。
  */
@@ -142,6 +107,17 @@ data class NotificationIslandStyle(
     val dragShare: Boolean = false,
     /** 岛超时秒数；0 = 不设超时（跟随通知 ongoing 语义）。 */
     val timeoutSeconds: Int = 0,
+    /**
+     * 收起态浮岛版式（`param_island.bigIslandArea` 的左右图文块）。
+     *
+     * 收起态（图标 + 文字那条浮岛）由 `imageTextInfoLeft/Right` 的槽位决定；
+     * 展开后的大卡另由 [card] 的主卡组件渲染。两者互不覆盖。
+     */
+    val layout: IslandLayout = IslandLayout(),
+    /** 展开大岛卡片的排版（图标位置 / 文本行来源 / 分割线 / 底部提示）；默认 = 现状。 */
+    val card: IslandCard = IslandCard(),
+    /** 岛内进度条（`param_v2.progressInfo`）；默认跟随通知进度。 */
+    val progress: IslandProgressStyle = IslandProgressStyle(),
 ) {
     companion object {
         /** 与 LinkGo / InstallerX 默认一致：展开 5 秒后收回胶囊。 */
@@ -162,6 +138,202 @@ data class NotificationIslandStyle(
 }
 
 /**
+ * 收起态浮岛版式（FocusTemplate `param_island.bigIslandArea` 的槽位组装）。
+ *
+ * **两态分开**：收起态浮岛（图标 + 文字那条）由 `imageTextInfoLeft` / `imageTextInfoRight`
+ * 两个图文块决定；展开后的大卡由 `param_v2.iconTextInfo` / `baseInfo` 决定（见 [IslandCard]）。
+ * 收起态改这里，展开态改 [IslandCard]，互不覆盖。
+ *
+ * - [IslandLayoutSlot.ICON]：只放图标（`picInfo`）。
+ * - [IslandLayoutSlot.ICON_TEXT]：图标 + 文本同块（文本紧贴图标）。
+ * - [IslandLayoutSlot.TEXT]：只放文本（`textInfo`）。
+ * - [IslandLayoutSlot.NONE]：整块省略。
+ *
+ * 默认值 = 现状（左图标 / 右文本、主行胶囊摘要、无副行），升级零感知。
+ * 文本行来源由 [IslandTextSource] 决定（胶囊摘要 / 通知标题 / 正文）。
+ * 最小化小胶囊（`smallIslandArea`）协议上只有图标槽，不在版式内。
+ */
+@Serializable
+@Keep
+data class IslandLayout(
+    /** 左块内容；默认纯图标（现状）。 */
+    val left: IslandLayoutSlot = IslandLayoutSlot.ICON,
+    /** 右块内容；默认文本（现状）。右块只有「纯文本 / 图标 / 空」，没有图标+文本。 */
+    val right: IslandLayoutSlot = IslandLayoutSlot.TEXT,
+    /** 主行（`textInfo.title`）文本来源；默认胶囊摘要（现状）。 */
+    val titleSource: IslandTextSource = IslandTextSource.CAPSULE,
+    /** 副行（`textInfo.content`）文本来源；默认无（现状，单行）。 */
+    val subtitleSource: IslandTextSource = IslandTextSource.NONE,
+) {
+    companion object {
+        /** 现状版式：与旧 payload 等价，发布器无需特殊分支。 */
+        val DEFAULT = IslandLayout()
+
+        /** 左块可选档（设置页下拉顺序）：图标 / 图标+文本 / 文本 / 空。 */
+        val LEFT_SLOT_OPTIONS = listOf(
+            IslandLayoutSlot.ICON,
+            IslandLayoutSlot.ICON_TEXT,
+            IslandLayoutSlot.TEXT,
+            IslandLayoutSlot.NONE,
+        )
+
+        /** 右块可选档：纯文本 / 图标 / 空（右块的「图标+文本」协议上不生效，不暴露）。 */
+        val RIGHT_SLOT_OPTIONS = listOf(
+            IslandLayoutSlot.TEXT,
+            IslandLayoutSlot.ICON,
+            IslandLayoutSlot.NONE,
+        )
+
+        /** 主行来源可选档：不含「无」——主行选空会回退胶囊摘要，是死选项。 */
+        val TITLE_SOURCE_OPTIONS = listOf(
+            IslandTextSource.CAPSULE,
+            IslandTextSource.TITLE,
+            IslandTextSource.TEXT,
+        )
+
+        /** 副行来源可选档：「无」= 保持单行。 */
+        val SUBTITLE_SOURCE_OPTIONS = listOf(
+            IslandTextSource.CAPSULE,
+            IslandTextSource.TITLE,
+            IslandTextSource.TEXT,
+            IslandTextSource.NONE,
+        )
+    }
+}
+
+/** 收起态浮岛图文块（`imageTextInfoLeft` / `imageTextInfoRight`）的槽位内容。 */
+@Serializable
+@Keep
+enum class IslandLayoutSlot {
+    /** 只放图标。 */
+    ICON,
+
+    /** 图标 + 文本同块（文本紧贴图标）。 */
+    ICON_TEXT,
+
+    /** 只放文本。 */
+    TEXT,
+
+    /** 整块省略。 */
+    NONE,
+}
+
+/**
+ * 展开大岛卡片的排版。**两态分开（2026-12，HyperOS 4 / Android 17）**：
+ *
+ * - 展开态正文由主卡组件渲染：`iconTextInfo`（左图标 + 标题 + 正文）或 `baseInfo`
+ *   （标题 / 正文 + 右侧功能图标）；收起态浮岛另由 `bigIslandArea` 的左右图文块渲染
+ *   （见 [IslandLayout]），本模型只管展开态。
+ * - `baseInfo` 额外提供副行 + `picFunction`（右侧功能图标）+ `showDivider`（分割线），
+ *   `hintInfo` 提供卡片底部提示行（`type:1` 显示次要文本）。
+ *
+ * 默认值 = 迁移前的 `iconTextInfo` 单卡（左图标 / 标题 / 正文），升级零感知。
+ */
+@Serializable
+@Keep
+data class IslandCard(
+    /**
+     * 图标位置：左（应用图标，`iconTextInfo.animIconInfo`）/ 右（功能图标，
+     * `baseInfo.picFunction`）/ 无（纯文本卡，`baseInfo` 不带图标）。
+     *
+     * 文本始终紧贴图标（`iconTextInfo` 与 `baseInfo` 都是「图标 + 文本」的主卡组件）；
+     * 收起态最小胶囊只有图标，文字位置由 SystemUI 决定，不在本模型内。
+     */
+    val icon: IslandCardIcon = IslandCardIcon.LEFT,
+    /** 主行（标题行）文本来源；默认通知标题。 */
+    val titleSource: IslandTextSource = IslandTextSource.TITLE,
+    /** 副行文本来源；[IslandTextSource.NONE] = 卡内单行。 */
+    val subtitleSource: IslandTextSource = IslandTextSource.TEXT,
+    /** 副行与底部提示之间画分割线（`baseInfo.showDivider`）。 */
+    val divider: Boolean = false,
+    /** 卡片底部提示文案（`hintInfo.title`，如「点击结束」）；空 = 不显示提示行。 */
+    val hint: String = "",
+) {
+    companion object {
+        /** 现状排版：左图标 + 标题 + 正文。 */
+        val DEFAULT = IslandCard()
+
+        /** 图标位置可选档（设置页下拉顺序）。 */
+        val ICON_OPTIONS = listOf(IslandCardIcon.LEFT, IslandCardIcon.RIGHT, IslandCardIcon.NONE)
+
+        /** 主行来源可选档：不含「无」——主行选空会回退胶囊摘要，是死选项。 */
+        val TITLE_SOURCE_OPTIONS = listOf(
+            IslandTextSource.TITLE,
+            IslandTextSource.TEXT,
+            IslandTextSource.CAPSULE,
+        )
+
+        /** 副行来源可选档：「无」= 保持单行（唯一有意义的空档）。 */
+        val SUBTITLE_SOURCE_OPTIONS = listOf(
+            IslandTextSource.TITLE,
+            IslandTextSource.TEXT,
+            IslandTextSource.CAPSULE,
+            IslandTextSource.NONE,
+        )
+    }
+}
+
+/** 卡片图标槽：左（应用图标）/ 右（功能图标）/ 无（纯文本）。 */
+@Serializable
+@Keep
+enum class IslandCardIcon {
+    LEFT,
+    RIGHT,
+    NONE,
+}
+
+/** 大岛文本行（主行 / 副行）的内容来源。 */
+@Serializable
+@Keep
+enum class IslandTextSource {
+    /** 胶囊摘要（`capsuleText`，已套模板与长度截断）。 */
+    CAPSULE,
+
+    /** 通知标题（模板渲染后）。 */
+    TITLE,
+
+    /** 通知正文（模板渲染后，长文本自行单行化）。 */
+    TEXT,
+
+    /** 不显示（仅副行有意义）。 */
+    NONE,
+}
+
+/**
+ * 岛内进度条（`param_v2.progressInfo`，渲染在卡片内的一条横条）。
+ *
+ * 2026-12 真机（HyperOS 4）：只有**顶层** `progressInfo` 会渲染；挂在 `bigIslandArea`
+ * 下的 `progressTextInfo` / `multiProgressInfo` 都不出。与底部提示同时配置时提示行被挤掉。
+ */
+@Serializable
+@Keep
+data class IslandProgressStyle(
+    /** 显示策略：跟随通知进度 / 固定百分比 / 不显示。 */
+    val mode: IslandProgressMode = IslandProgressMode.FOLLOW,
+    /** [IslandProgressMode.FIXED] 下显示的百分比（0..100）。 */
+    val fixedPercent: Int = 50,
+) {
+    companion object {
+        /** 固定进度可选档位（百分数）。 */
+        val FIXED_PERCENT_OPTIONS = listOf(10, 25, 50, 75, 100)
+    }
+}
+
+/** 岛内进度条显示策略。 */
+@Serializable
+@Keep
+enum class IslandProgressMode {
+    /** 通知带进度（`NotificationSpec.progress`）时画，否则不画。 */
+    FOLLOW,
+
+    /** 始终画 [IslandProgressStyle.fixedPercent]，忽略通知进度。 */
+    FIXED,
+
+    /** 从不画。 */
+    OFF,
+}
+
+/**
  * 通道行为（重要级 / 声音 / 震动）。
  *
  * Android 的通道行为**创建后不可变**：只对新建通道生效，已有通道需用户在系统里改
@@ -177,7 +349,7 @@ data class NotificationChannelStyle(
 )
 
 /**
- * 某个通知类型的完整呈现样式（全局默认 + 按类型覆盖后的结果）。
+ * 一份完整的呈现样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊），是预设的载荷。
  *
  * 模板字段为空 = 用调用方给的直给文案；非空则按占位表渲染（未知占位原样保留）。
  * 图标为 null = 默认 Luno 单色图标；[icon] 非空时 [iconPath] 是保存时落盘的 PNG
@@ -196,6 +368,13 @@ data class NotificationStyle(
     val capsuleTemplate: String = "",
     /** 胶囊 / 状态栏短文案上限（字符数）；0 = 不截断。 */
     val capsuleMaxChars: Int = DEFAULT_CAPSULE_MAX_CHARS,
+    /**
+     * 强调色（ARGB）；null = 跟随调用方（如习惯色）。
+     *
+     * 真机只染 `colorTitle` / `highlightColor`（标题与高亮），**不改岛背景**——
+     * `bgInfo.colorBg` 在 HyperOS 4 上不生效，故不进模型。
+     */
+    val accentColor: Int? = null,
 ) {
     companion object {
         /** HyperOS 实测胶囊超过约 8 字会被系统裁掉，先自行收敛。 */
@@ -207,78 +386,147 @@ data class NotificationStyle(
 }
 
 /**
- * 按类型覆盖项：**null = 继承全局**，空串 = 显式回退（模板 / 图标）。
+ * 一条通知预设：**完整**的一份呈现样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊长度）。
  *
- * [island] / [channel] 是整块替换而不是字段级合并：改一项时其余项取该块的默认值，
- * 避免「只改了外发光，展开时长被 null 吃掉」这种半继承的歧义。
+ * 预设是样式的唯一存放处：全局、各通知类型、Toast 都只引用预设 id，不各自存样式。
+ * 改样式只能改预设（默认预设除外——它是 [NotificationDisplaySettings.DEFAULT_PRESET_ID]，
+ * 可编辑但不可删除，删别的预设时引用回退到它）。
  */
 @Serializable
 @Keep
-data class NotificationStyleOverride(
-    val mode: NotificationMode? = null,
-    val island: NotificationIslandStyle? = null,
-    val channel: NotificationChannelStyle? = null,
-    /** null = 继承全局图标；`""` = 显式用默认 Luno 图标。 */
-    val icon: String? = null,
-    val iconPath: String? = null,
-    val titleTemplate: String? = null,
-    val textTemplate: String? = null,
-    val capsuleTemplate: String? = null,
-    val capsuleMaxChars: Int? = null,
+data class NotificationPreset(
+    val id: String,
+    val name: String,
+    val style: NotificationStyle = NotificationStyle(),
 )
 
 /**
  * 通用通知显示设置（D11：不做旧配置兼容，字段重排即迁移到默认值）。
  *
- * 结构 = 全局 [global] + 按 [NotificationKind] 的稀疏 [overrides] + Toast 的单列设置。
+ * 结构 = 预设库 [presets] + 引用（全局 / 按 [NotificationKind] / Toast）+ Toast 呈现方式。
  * 所有通知都经过 `:capability:notify` 的统一门面，门面只读这里，调用方不各自解析设置。
+ *
+ * **引用语义**：类型引用为空 = 跟随全局；引用一个已删除的 id = 回退默认预设（读时兜底，
+ * 不要求写入方清理）。默认预设恒存在，因此 [styleFor] 永远有结果。
  */
 @Serializable
 @Keep
 data class NotificationDisplaySettings(
-    val global: NotificationStyle = NotificationStyle(),
-    val overrides: Map<NotificationKind, NotificationStyleOverride> = emptyMap(),
+    val presets: List<NotificationPreset> =
+        listOf(NotificationPreset(DEFAULT_PRESET_ID, DEFAULT_PRESET_NAME)),
+    /** 全局预设 id（未单独指定类型的通知都走它）。 */
+    val globalPresetId: String = DEFAULT_PRESET_ID,
+    /** 按类型的预设引用；缺键 = 跟随全局。 */
+    val kindPresetIds: Map<NotificationKind, String> = emptyMap(),
+    /** Toast 提示引用的预设（岛 / 胶囊呈现时读它的岛样式与胶囊长度）。 */
+    val toastPresetId: String = DEFAULT_PRESET_ID,
     /** 系统 Toast 提示的呈现方式（全局）；默认保持系统 Toast。 */
     val toastPresentation: ToastPresentation = ToastPresentation.DEFAULT,
     /**
-     * Toast 提示的岛 / 胶囊样式（独立于 [global]，可配置）：选岛 / 胶囊呈现时生效。
-     * 仅作用于动作执行等非页面操作提示，页面操作恒系统 Toast 不经此设置。
+     * Toast 走岛 / 胶囊呈现时的胶囊短文案上限（字符数）。
+     *
+     * 与长期通知的 [NotificationStyle.capsuleMaxChars]（默认 8）分开：Toast 是一句话提示，
+     * 8 字会被裁得看不懂，默认放宽到 20。0 = 不截断。
      */
-    val toastStyle: ToastPromptStyle = ToastPromptStyle(),
+    val toastCapsuleMaxChars: Int = DEFAULT_TOAST_CAPSULE_MAX_CHARS,
     /**
      * 进度类通知（点了会更新进度的，如习惯「+1」）点击后自动移除整条通知的延时（秒）。
      * 0 = 不移除（可继续点）。到点前再点一次会重置计时；达标立即移除。
      */
     val progressDismissSeconds: Int = DEFAULT_PROGRESS_DISMISS_SECONDS,
 ) {
-    /** [kind] 的最终生效样式：覆盖项优先，缺省继承全局。 */
-    fun styleFor(kind: NotificationKind): NotificationStyle {
-        val override = overrides[kind] ?: return global
-        val base = global
-        val iconInherited = override.icon == null
-        return NotificationStyle(
-            mode = override.mode ?: base.mode,
-            island = override.island ?: base.island,
-            channel = override.channel ?: base.channel,
-            icon = if (iconInherited) base.icon else override.icon,
-            iconPath = if (iconInherited) base.iconPath else override.iconPath,
-            titleTemplate = override.titleTemplate ?: base.titleTemplate,
-            textTemplate = override.textTemplate ?: base.textTemplate,
-            capsuleTemplate = override.capsuleTemplate ?: base.capsuleTemplate,
-            capsuleMaxChars = override.capsuleMaxChars ?: base.capsuleMaxChars,
-        )
-    }
+    /** 按 id 找预设；不存在返回 null。 */
+    fun preset(id: String): NotificationPreset? = presets.firstOrNull { it.id == id }
+
+    /** 按 id 取预设；缺失 / 已删除回退默认预设（默认预设总在）。 */
+    fun effectivePreset(id: String): NotificationPreset = preset(id)
+        ?: preset(DEFAULT_PRESET_ID)
+        ?: presets.firstOrNull()
+        ?: NotificationPreset(DEFAULT_PRESET_ID, DEFAULT_PRESET_NAME)
+
+    /** [kind] 的最终生效样式：类型引用 → 全局 → 默认。 */
+    fun styleFor(kind: NotificationKind): NotificationStyle = effectivePreset(kindPresetIds[kind] ?: globalPresetId).style
+
+    /** Toast 的生效样式（呈现方式在 [toastPresentation]，样式仍读预设）。 */
+    fun toastStyle(): NotificationStyle = effectivePreset(toastPresetId).style
 
     /** [kind] 的通道重要级：显式设置优先，否则用类型默认。 */
     fun importanceFor(kind: NotificationKind): NotificationChannelImportance = styleFor(kind).channel.importance ?: kind.defaultImportance
 
-    /** 是否有任何类型（全局或覆盖）会用到超级岛 —— 决定启动时要不要做鉴权预热。 */
-    fun usesIsland(): Boolean = global.mode == NotificationMode.ISLAND ||
-        overrides.values.any { it.mode == NotificationMode.ISLAND }
+    /** 是否有任何被引用的预设会用到超级岛 —— 决定启动时要不要做鉴权预热。 */
+    fun usesIsland(): Boolean {
+        val referenced = buildSet {
+            add(globalPresetId)
+            addAll(kindPresetIds.values)
+            // Toast 的呈现方式可被识别规则按规则覆盖成岛，故 Toast 预设一律计入。
+            add(toastPresetId)
+        }
+        return referenced.any { effectivePreset(it).style.mode == NotificationMode.ISLAND }
+    }
+
+    /** 改某条预设的样式（唯一修改入口）。 */
+    fun updatePresetStyle(
+        id: String,
+        transform: (NotificationStyle) -> NotificationStyle,
+    ): NotificationDisplaySettings = copy(
+        presets = presets.map { if (it.id == id) it.copy(style = transform(it.style)) else it },
+    )
+
+    /** 重命名预设；空名保留原名（设置页允许输入中间态）。 */
+    fun renamePreset(id: String, name: String): NotificationDisplaySettings = copy(
+        presets = presets.map {
+            if (it.id == id && name.isNotBlank()) it.copy(name = name) else it
+        },
+    )
+
+    /** 追加预设（id 重复时替换）。 */
+    fun addPreset(preset: NotificationPreset): NotificationDisplaySettings = copy(
+        presets = presets.filterNot { it.id == preset.id } + preset,
+    )
+
+    /** 另存为副本：复制 [id] 的样式到 [newId]（新预设插在末尾，不改引用）。 */
+    fun duplicatePreset(id: String, newId: String, name: String): NotificationDisplaySettings {
+        val source = effectivePreset(id)
+        return addPreset(NotificationPreset(id = newId, name = name, style = source.style))
+    }
+
+    /** 删除预设：默认预设不可删；引用它的位置回退默认。 */
+    fun deletePreset(id: String): NotificationDisplaySettings {
+        if (id == DEFAULT_PRESET_ID) return this
+        return copy(
+            presets = presets.filterNot { it.id == id },
+            globalPresetId = if (globalPresetId == id) DEFAULT_PRESET_ID else globalPresetId,
+            kindPresetIds = kindPresetIds.mapValues { (_, presetId) ->
+                if (presetId == id) DEFAULT_PRESET_ID else presetId
+            },
+            toastPresetId = if (toastPresetId == id) DEFAULT_PRESET_ID else toastPresetId,
+        )
+    }
+
+    /** 给某个通知类型指定预设；`null` = 跟随全局。 */
+    fun assignPreset(kind: NotificationKind, presetId: String?): NotificationDisplaySettings = copy(
+        kindPresetIds = if (presetId == null) {
+            kindPresetIds - kind
+        } else {
+            kindPresetIds + (kind to presetId)
+        },
+    )
 
     companion object {
+        /** 默认预设 id：恒存在、不可删除，未配置时所有通知都用它。 */
+        const val DEFAULT_PRESET_ID = "default"
+
+        /** 默认预设显示名。 */
+        const val DEFAULT_PRESET_NAME = "默认"
+
         /** 进度类通知点击后的自动移除延时默认 30 秒：够看清进度、也够补点。 */
         const val DEFAULT_PROGRESS_DISMISS_SECONDS = 30
+
+        /** Toast 胶囊默认放宽到 20 字（一句话提示）。 */
+        const val DEFAULT_TOAST_CAPSULE_MAX_CHARS = 20
+
+        /** Toast 胶囊截断可选档位（字符）；0 = 不截断。 */
+        val TOAST_CAPSULE_MAX_CHARS_OPTIONS = listOf(12, 16, 20, 24, 28, 0)
 
         /** 自动移除延时可选档位（秒）；0 = 不移除。 */
         val PROGRESS_DISMISS_SECONDS_OPTIONS = listOf(0, 10, 30, 60, 120)

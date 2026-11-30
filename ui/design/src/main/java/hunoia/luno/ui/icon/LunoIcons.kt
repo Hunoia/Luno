@@ -24,7 +24,8 @@ class LunoIcon internal constructor(
 ) {
     /** 当前图标包下的矢量；每次组合读 [LocalIconPack]，切包即整棵子树重取。 */
     val vector: ImageVector
-        @Composable @ReadOnlyComposable get() = IconPacks.resolve(LocalIconPack.current, this)
+        @Composable @ReadOnlyComposable
+        get() = IconPacks.resolve(LocalIconPack.current, this)
 
     override fun equals(other: Any?): Boolean = other is LunoIcon && other.id == id
 

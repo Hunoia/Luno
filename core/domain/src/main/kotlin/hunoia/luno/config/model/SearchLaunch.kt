@@ -76,9 +76,13 @@ sealed interface SearchLaunch {
  */
 fun SearchLaunch.editableTemplate(): String = when (this) {
     is SearchLaunch.Url -> template
+
     is SearchLaunch.Chooser -> template
+
     is SearchLaunch.Share -> textTemplate
+
     is SearchLaunch.Action -> copyTemplate
+
     is SearchLaunch.ShareImage,
     is SearchLaunch.Activity,
     -> ""

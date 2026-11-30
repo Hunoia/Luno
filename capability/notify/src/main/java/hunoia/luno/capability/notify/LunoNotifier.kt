@@ -174,8 +174,14 @@ class LunoNotifier private constructor(context: Context) {
             share = if (island.dragShare) spec.share else null,
             blockWindowMs = island.disconnectMs,
             timeoutSeconds = timeout,
+            layout = island.layout,
+            card = island.card,
+            progressPercent = spec.progress
+                ?.takeIf { it.target > 1 }
+                ?.let { progress -> (progress.count * 100 / progress.target).coerceIn(0, 100) },
+            progress = island.progress,
             ongoing = islandOngoing,
-            accentColor = spec.accentColor,
+            accentColor = style.accentColor ?: spec.accentColor,
             contentIntentUri = spec.contentIntentUri,
             actions = spec.actions,
         )

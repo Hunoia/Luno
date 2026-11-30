@@ -9,7 +9,7 @@
 
 所有业务通知都经这里发，调用方只交 `NotificationSpec`（内容 + 业务行为）：
 
-- 门面负责：读 `NotificationDisplaySettings`（全局 + 按 `NotificationKind` 覆盖）、
+- 门面负责：读 `NotificationDisplaySettings`（预设库 + 全局 / 类型 / Toast 引用）、
   套标题 / 正文 / 胶囊模板、按类型的胶囊截断、幂等建通道、岛 → 实时 → 标准回退链、
   小图标选择（调用方 PNG → 类型设置 PNG → Luno 默认）。
 - 调用方负责：通道 id / 名称、通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、
@@ -61,17 +61,48 @@
   `clickWithCollapse` 按动作给（`IslandActionSpec.collapseOnClick`）：默认 `true`（一按就收），
   需要展示结果的动作写 `false`，否则点击瞬间岛就被收走，用户看不到重投的进度。
 - **进度呈现**（实测结论）：
-  - 岛上**没有可用的进度组件**——`progressInfo` / `multiProgressInfo` / 小岛 `combinePicInfo`
-    环在本机对三方包均不渲染（换了官方推荐的 `baseInfo{type:2}+picInfo` 搭配也一样），
-    带进度的模板属于审核场景。岛上只用文字：展开态「今日 x/y」、胶囊「x/y 名字」。
+  - 岛上进度只认**顶层** `param_v2.progressInfo{progress, colorProgress}`：真机渲染成卡片内
+    横条。**`colorProgress` 必填**——缺了整段组件被静默丢弃（`progress` 单给无效），所以没
+    强调色时也写默认色 `DEFAULT_PROGRESS_COLOR`。`bigIslandArea.progressTextInfo` 不需要
+    （单独给也不出）；`multiProgressInfo` / 小岛 `combinePicInfo` 环仍无效果。
+    进度条出现时卡片切成进度版式，分割线与 `hintInfo` 提示行都不显示（两者不要同时配）。
   - 通知栏：`NotificationProgress`（本模块）用 API 36 原生 `Notification.ProgressStyle`，
     但**只能用于标准模式**：实时 / 岛模式下系统会按进度卡渲染，把岛和动作按钮吃掉。
   - `target ≤ 1` 不表现进度（没有进度语义）。
 - **背景与强调色分开**：`bgInfo{type:1,colorBg}` 只由 `backgroundColor` 驱动。曾把业务强调色
-  （习惯色）当背景，整块岛被染成习惯颜色；现在默认不染背景，跟随系统。
-- **展开态主卡**：只用 `iconTextInfo`（左侧图标 + 标题 + 正文）。旧版 `baseInfo{type:1}`
-  在通知栏可用但大岛拿不到标准图文组件；`param_v2.picInfo`（右上角小图标）也去掉了——
-  左侧已经有图标，右侧重复同一个 logo 只是噪音。
+  （习惯色）当背景，整块岛被染成习惯颜色；现在默认不染背景，跟随系统。**强调色可以进预设**
+  （`NotificationStyle.accentColor`）：null = 跟随调用方，非空则覆盖调用方，只染
+  `colorTitle` / `colorTitleDark` / `highlightColor` 与进度色；`bgInfo.colorBg` 真机不生效，
+  所以预设里不提供背景色。
+- **收起态 / 展开态两套组件**（2026-12 真机复核）：
+  - **收起态浮岛**（图标 + 文字那条）由 `param_island.bigIslandArea.imageTextInfoLeft/Right`
+    渲染：左块 `type:1` 可同时带 `picInfo` + `textInfo`（文本贴图标）；右块 `type:3`
+    纯文本、`type:2` 图标；`textInfo.content` 是副行。版式由 `IslandLayout` 配置
+    （默认左图标 + 右侧胶囊摘要、单行；左右都为空回退默认）。
+  - **展开态大卡**由 `param_v2.iconTextInfo` / `baseInfo{type:2}` 渲染，版式由 `IslandCard`
+    配置。两套字段互不覆盖；`bigIslandArea` 同时仍是「出不出浮岛」的判定信号。
+- **展开态主卡**（`IslandCard`）：
+  - `iconTextInfo`：左侧应用图标（`animIconInfo`）+ 主行 + 副行；
+  - `baseInfo{type:2}`：标题在上、正文在下，可带 `picFunction`（**右侧功能图标**）、
+    `showDivider`/`showContentDivider`（副行与提示之间的分割线）与逐行配色；
+    不写 `picFunction` 即**纯文本卡**（无图标）。
+  三档同写会互相压制图标槽，按 `IslandCard.icon` 三选一（左 / 右 / 无图标）；
+  `hintInfo{type:1,title}` 提供卡片底部提示行（`IslandCard.hint`，空 = 不显示）。
+- **两套版式都可配**：
+  - 收起态 `NotificationIslandStyle.layout` → `IslandLayout`（左块 / 右块 / 收起主行 /
+    收起副行），组装在文件级纯函数 `islandCollapsedArea`；
+  - 展开态 `NotificationIslandStyle.card` → `IslandCard`（图标位置 / 展开主行 / 展开副行 /
+    分割线 / 底部提示），组装在 `islandCardJson`。
+  JVM 单测 `IslandLayoutPayloadTest` / `IslandCardPayloadTest` 直接断言 JSON。约束：默认版式
+  与历史 payload 一致；主行缺文案按「来源 → 胶囊摘要 → 标题」回退（主行下拉不含「无」，
+  避免死选项）；副行缺文案直接省略（回退会与主行重复）；岛上文本一律单行化；右块的
+  「图标+文本」协议上不生效，不暴露。最小化小岛（`smallIslandArea`）协议上只有图标槽，
+  **文本位置由 SystemUI 决定，不参与排版**。
+- **Toast 胶囊长度独立**：`NotificationDisplaySettings.toastCapsuleMaxChars`（默认 20，
+  档位 12/16/20/24/28/不截断）只作用于 Toast 的岛 / 胶囊呈现，不跟预设的
+  `capsuleMaxChars`（默认 8）混用。
+- **底部提示不是按钮**：`hintInfo` 只渲染一行文字，不给点击行为；要可点动作仍用
+  `textButton` + `miui.focus.actions`。
 - `islandProperty` 有按钮用 2、纯信息用 1；`isShowNotification` 由调用方按
   `islandKeepShadeNotification` 给（关掉 = 只上岛、通知栏不留条目）。
 - **可选呈现**（都在 `IslandNotificationSpec` 上，由通用通知设置驱动）：
@@ -104,11 +135,13 @@
 
 `NotificationDisplaySettings`：
 
-- `global: NotificationStyle` — 模式、`island`（自动展开 / 停留 / 断网 / 外发光 / 通知栏 /
-  拖拽分享 / 超时）、`channel`（重要级 / 声音 / 震动）、`icon` + `iconPath`、
-  `titleTemplate` / `textTemplate` / `capsuleTemplate`、`capsuleMaxChars`。
-- `overrides: Map<NotificationKind, NotificationStyleOverride>` — 稀疏覆盖：
-  `null` = 继承全局，空串 = 显式回退，`island` / `channel` 整块替换。
+- `presets: List<NotificationPreset>` — **样式的唯一存放处**：一条预设 = 名字 + 一份完整
+  `NotificationStyle`（模式、`island`（自动展开 / 停留 / 断网 / 外发光 / 通知栏 / 拖拽分享 /
+  超时 / 卡片排版 / 进度条）、`channel`（重要级 / 声音 / 震动）、`icon` + `iconPath`、
+  `titleTemplate` / `textTemplate` / `capsuleTemplate`、`capsuleMaxChars`）。
+- 引用：`globalPresetId`（全局）、`kindPresetIds`（按 `NotificationKind`，缺键 = 跟随全局）、
+  `toastPresetId`（Toast）。改样式只能改预设；引用处只换 id。
+- `DEFAULT_PRESET_ID` 恒存在、可编辑但不可删；引用到已删除 / 缺失的 id 读时回退默认。
 - `toastPresentation` / `progressDismissSeconds` 是单列设置（Toast 不是 kind）。
 - 默认值 = 迁移前各通知器硬编码的行为；通道重要级缺省按类型（提醒类 HIGH、一次性 DEFAULT）。
 
@@ -127,9 +160,11 @@
 - `IncidentNotifier`（`:app`）：INCIDENT，崩溃 / ANR 汇总成一条，文案不开放模板。
 - `RecognitionNotifier`（`:feature:link`）：RECOGNITION，每规则模板与呈现档覆盖；
   通知栏可划掉、岛仍 ongoing（`islandOngoing = true`），带「完成」按钮。
-- `ConfigurableToastPresenter`（`:app`）：Toast 提示，传显式 `style`（不参与按类型覆盖）。
-- `NotificationSettingsScreen` / `NotificationStyleSettingsScreen`（`:app`）：全局样式与
-  按类型覆盖两个二级页；「发送测试通知」有普通与进度两条（进度测试假数据 1/3，
+- `ConfigurableToastPresenter`（`:app`）：Toast 提示，传显式 `style`（读 Toast 预设，
+  不参与按类型引用）。
+- `NotificationSettingsScreen`（`:app`）：全局 / 各类型 / Toast 的**预设引用**页；
+  `NotificationPresetLibraryScreen` + `NotificationPresetEditorScreen` 是样式的唯一编辑入口
+  （新建 / 改名 / 删除 / 编辑）。「发送测试通知」有普通与进度两条（进度测试假数据 1/3，
   点 +1 只改内存计数，验进度组件 / 多动作布局 / 自动移除）。
 
 Toast 不在此模块：系统 Toast 是平台原语，唯一入口在 `:core:bridge`

@@ -148,6 +148,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
@@ -221,7 +222,6 @@ import androidx.compose.material.icons.filled.Web
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiTethering
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Window
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.Accessibility
@@ -310,6 +310,7 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MoreVert
@@ -383,7 +384,6 @@ import androidx.compose.material.icons.outlined.Web
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiTethering
-import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Window
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Accessibility
@@ -472,6 +472,7 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
@@ -545,7 +546,6 @@ import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiTethering
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Window
 import androidx.compose.material.icons.sharp.AcUnit
 import androidx.compose.material.icons.sharp.Accessibility
@@ -634,6 +634,7 @@ import androidx.compose.material.icons.sharp.LocationOn
 import androidx.compose.material.icons.sharp.Lock
 import androidx.compose.material.icons.sharp.LockOpen
 import androidx.compose.material.icons.sharp.Mail
+import androidx.compose.material.icons.sharp.Menu
 import androidx.compose.material.icons.sharp.Mic
 import androidx.compose.material.icons.sharp.MoreHoriz
 import androidx.compose.material.icons.sharp.MoreVert
@@ -707,7 +708,6 @@ import androidx.compose.material.icons.sharp.Web
 import androidx.compose.material.icons.sharp.Widgets
 import androidx.compose.material.icons.sharp.Wifi
 import androidx.compose.material.icons.sharp.WifiTethering
-import androidx.compose.material.icons.sharp.Menu
 import androidx.compose.material.icons.sharp.Window
 import androidx.compose.ui.graphics.vector.ImageVector
 import hunoia.luno.config.model.IconPackId
@@ -1447,7 +1447,6 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "menu" to Icons.Sharp.Menu,
         "window" to Icons.Sharp.Window,
     )
-
 }
 
 enum class MaterialStyle { Filled, Outlined, Rounded, Sharp }

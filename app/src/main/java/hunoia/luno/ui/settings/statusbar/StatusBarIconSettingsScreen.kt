@@ -27,11 +27,11 @@ import hunoia.luno.domain.system.StatusBarIconHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.NoticeBanner
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 状态栏图标隐藏设置页。

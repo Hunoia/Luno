@@ -27,12 +27,12 @@ import hunoia.luno.domain.system.PersistentNotificationHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 固定通知隐藏设置页。

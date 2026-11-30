@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
-import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -47,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.AppSectionHeaderIconSize
 import hunoia.luno.ui.theme.LetterIndexBubbleGap
 import hunoia.luno.ui.theme.LetterIndexBubbleSize

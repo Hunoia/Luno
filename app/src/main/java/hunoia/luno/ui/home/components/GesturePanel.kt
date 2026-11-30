@@ -25,6 +25,7 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.BadgeIconSize
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.CompactControlIconSize
@@ -32,7 +33,6 @@ import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.toMarkColor
-import hunoia.luno.ui.icon.LunoIcons
 enum class GesturePanelSection {
     TouchButton,
     SubGesture,

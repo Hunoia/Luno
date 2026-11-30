@@ -8,8 +8,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.page.LunoPage
-import kotlinx.coroutines.launch
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.coroutines.launch
 
 /**
  * 动作小设置聚合页：最近应用 + 手势工具（后续动作小设置并入）。

@@ -73,6 +73,7 @@ import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.swallowTouches
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.toIconBitmap
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
 import hunoia.luno.ui.theme.BottomBarHeight
@@ -94,7 +95,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 进程内上一份清单：退页再进先拿它铺满，缓存命中时连整页加载都不出现（一秒都不闪）。

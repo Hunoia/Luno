@@ -35,10 +35,10 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.ui.component.pressCombinedClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
 import hunoia.luno.ui.theme.containerShape
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 最近应用：一排图标（旧 → 新，最多 6 个，不含当前前台），点按直达。

@@ -22,13 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.overlay.EdgeBar
 import hunoia.luno.ui.overlay.EdgeBarEdge
 import hunoia.luno.ui.overlay.EdgeBarLayout

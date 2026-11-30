@@ -48,8 +48,7 @@ object IconPacks {
     val currentId: IconPackId get() = UiAppearance.settings.iconPack
 
     /** 组合期解析：按 [LocalIconPack] 指定的包取矢量，缺图回退 Material 填充。 */
-    fun resolve(pack: IconPackId, icon: LunoIcon): ImageVector =
-        packs.getValue(pack).vector(icon) ?: packs.getValue(IconPackId.Material).vector(icon)
+    fun resolve(pack: IconPackId, icon: LunoIcon): ImageVector = packs.getValue(pack).vector(icon) ?: packs.getValue(IconPackId.Material).vector(icon)
         ?: error("Material 图标包缺 ${icon.id}，它是所有包的回退基线")
 
     /** 非组合解析：按当前外观设置取矢量（给光栅化 / 纯函数消费方）。 */

@@ -1,5 +1,8 @@
 package hunoia.luno.core.domain
 
+import hunoia.luno.config.model.IslandCard
+import hunoia.luno.config.model.IslandLayout
+import hunoia.luno.config.model.IslandProgressStyle
 import hunoia.luno.config.model.NotificationIslandStyle
 
 /**
@@ -88,6 +91,14 @@ data class IslandNotificationSpec(
     val blockWindowMs: Int = 0,
     /** 岛超时秒数；0 = 不设超时。 */
     val timeoutSeconds: Int = 0,
+    /** 收起态浮岛版式（`bigIslandArea` 左右图文块）；默认 = 现状。 */
+    val layout: IslandLayout = IslandLayout(),
+    /** 展开大岛卡片的排版（图标位置 / 文本行来源 / 分割线 / 底部提示）；默认 = 现状。 */
+    val card: IslandCard = IslandCard(),
+    /** 岛内进度百分比（0..100）；null = 通知没有进度。由门面按预设的进度策略消费。 */
+    val progressPercent: Int? = null,
+    /** 岛内进度条策略（跟随 / 固定 / 关闭）；默认跟随通知进度。 */
+    val progress: IslandProgressStyle = IslandProgressStyle(),
     /** true = 常驻（ongoing，habit）；false = 一次性事件（backup），到时 / 点击自动收走。 */
     val ongoing: Boolean = true,
     /** 强调色（ARGB）：标题 / 高亮文字用；**不做背景**。null = 不染色。 */

@@ -18,4 +18,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.annotation)
     testImplementation(libs.junit)
+    // 单测里 bigIslandArea 组装 miui.focus.param JSON；Android 的 org.json 在 JVM 单测中是空实现。
+    testImplementation(libs.org.json)
 }

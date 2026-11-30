@@ -69,6 +69,8 @@ import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.theme.containerShape
 import kotlinx.coroutines.Dispatchers
@@ -76,8 +78,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 资源监控部件：内存 / CPU 汇总（含曲线与每核占用）+ 各应用进程级占用列表。

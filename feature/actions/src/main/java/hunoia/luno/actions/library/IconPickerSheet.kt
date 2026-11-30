@@ -25,7 +25,6 @@ import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageMatchIconSize
 import hunoia.luno.ui.theme.SmallShape

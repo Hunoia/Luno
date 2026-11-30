@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import hunoia.luno.ui.icon.LunoIcon
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -18,6 +17,7 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumn
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 
 /** 面板列表屏的一行：[id] 进编辑页，[title]/[subtitle] 展示。 */

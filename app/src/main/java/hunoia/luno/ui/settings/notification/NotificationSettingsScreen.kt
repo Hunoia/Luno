@@ -31,6 +31,7 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoGroupScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -47,7 +48,7 @@ import kotlinx.coroutines.launch
  * 首帧浮出判定发生在**投递瞬间**——应用在前台时 SystemUI 连胶囊都不给（2026-12 真机验证），
  * 且投递时桌面切换必须已结束；1s 足够 HOME 动画（约 300-500ms）完成。
  */
-private const val TEST_AWAY_DELAY_MS = 1000L
+internal const val TEST_AWAY_DELAY_MS = 1000L
 
 /** 进度类通知点击后的自动移除延时（秒）；0 = 不移除。 */
 private val PROGRESS_DISMISS_OPTIONS = NotificationDisplaySettings.PROGRESS_DISMISS_SECONDS_OPTIONS
@@ -55,8 +56,7 @@ private val PROGRESS_DISMISS_OPTIONS = NotificationDisplaySettings.PROGRESS_DISM
 @Composable
 fun NotificationSettingsScreen(
     onBack: () -> Unit,
-    onOpenStyle: (NotificationKind?) -> Unit = {},
-    onOpenToastStyle: () -> Unit = {},
+    onOpenPresets: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -129,14 +129,26 @@ fun NotificationSettingsScreen(
         onBack = onBack,
     ) {
         column {
-            section(title = stringResource(R.string.notification_display_mode_group)) {
+            section(
+                title = stringResource(R.string.notification_preset_group),
+                subtitle = stringResource(R.string.notification_preset_group_hint),
+            ) {
                 row(
-                    title = stringResource(R.string.notification_style_global_title),
+                    title = stringResource(R.string.notification_preset_library_entry),
                     subtitle = stringResource(
-                        R.string.notification_style_global_hint,
-                        stringResource(display.global.mode.labelRes),
+                        R.string.notification_preset_library_entry_hint,
+                        display.presets.size,
                     ),
-                    onClick = { onOpenStyle(null) },
+                    onClick = onOpenPresets,
+                )
+                presetDropdown(
+                    title = stringResource(R.string.notification_preset_global),
+                    display = display,
+                    selectedId = display.globalPresetId,
+                    followGlobal = false,
+                    onSelect = { id ->
+                        if (id != null) update { it.copy(globalPresetId = id) }
+                    },
                 )
             }
             section(
@@ -144,19 +156,22 @@ fun NotificationSettingsScreen(
                 subtitle = stringResource(R.string.notification_display_override_hint),
             ) {
                 NotificationKind.entries.forEach { kind ->
-                    val style = display.styleFor(kind)
-                    val overridden = display.overrides.containsKey(kind)
-                    row(
+                    val assigned = display.kindPresetIds[kind]
+                    val preset = display.effectivePreset(assigned ?: display.globalPresetId)
+                    presetDropdown(
                         title = notificationKindLabel(kind),
+                        display = display,
+                        selectedId = assigned,
+                        followGlobal = true,
+                        onSelect = { id -> update { it.assignPreset(kind, id) } },
                         subtitle = stringResource(
-                            if (overridden) {
-                                R.string.notification_style_kind_overridden
-                            } else {
+                            if (assigned == null) {
                                 R.string.notification_style_kind_following
+                            } else {
+                                R.string.notification_style_kind_overridden
                             },
-                            stringResource(style.mode.labelRes),
+                            preset.name,
                         ),
-                        onClick = { onOpenStyle(kind) },
                     )
                 }
             }
@@ -178,12 +193,36 @@ fun NotificationSettingsScreen(
                         update { it.copy(toastPresentation = ToastPresentation.entries[index]) }
                     },
                 )
-                // 岛 / 胶囊样式入口**常显**：呈现方式可被识别规则「直接提示方式」按规则覆盖
-                // （全局设系统 Toast，某规则仍可单独强制岛 / 胶囊），故不能只在选岛 / 胶囊时显示。
-                row(
-                    title = stringResource(R.string.toast_style_entry),
-                    subtitle = stringResource(R.string.toast_style_entry_hint),
-                    onClick = onOpenToastStyle,
+                presetDropdown(
+                    title = stringResource(R.string.toast_preset_row),
+                    display = display,
+                    selectedId = display.toastPresetId,
+                    followGlobal = false,
+                    onSelect = { id ->
+                        if (id != null) update { it.copy(toastPresetId = id) }
+                    },
+                    subtitle = stringResource(R.string.toast_preset_row_hint),
+                )
+                dropdownRow(
+                    title = stringResource(R.string.toast_capsule_chars),
+                    subtitle = stringResource(R.string.toast_capsule_chars_hint),
+                    options = NotificationDisplaySettings.TOAST_CAPSULE_MAX_CHARS_OPTIONS.map {
+                        if (it <= 0) {
+                            stringResource(R.string.notification_style_capsule_chars_none)
+                        } else {
+                            stringResource(R.string.notification_style_capsule_chars_value, it)
+                        }
+                    },
+                    selectedIndex = NotificationDisplaySettings.TOAST_CAPSULE_MAX_CHARS_OPTIONS
+                        .indexOf(display.toastCapsuleMaxChars).coerceAtLeast(0),
+                    onSelect = { index ->
+                        update {
+                            it.copy(
+                                toastCapsuleMaxChars = NotificationDisplaySettings
+                                    .TOAST_CAPSULE_MAX_CHARS_OPTIONS[index],
+                            )
+                        }
+                    },
                 )
             }
             section(title = stringResource(R.string.notification_display_progress_group)) {
@@ -318,7 +357,7 @@ private fun openAppDetails(context: Context) {
  * 直接发 HOME intent 切走前台；应用在前台时 SystemUI 不建岛，回桌面后岛才浮出。
  * 必须在主线程 + activity context 调用（后台线程发 startActivity 会被系统拒）。
  */
-private fun goHome(context: Context) {
+internal fun goHome(context: Context) {
     runCatching {
         context.startActivity(
             Intent(Intent.ACTION_MAIN)
@@ -326,4 +365,43 @@ private fun goHome(context: Context) {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
+}
+
+/**
+ * 预设选择行：`followGlobal = true` 时首项是「跟随全局」（写 null），其余为预设 id。
+ * 选项文案只取预设名：样式细节在预设库编辑，不在引用处展示（单处编辑）。
+ */
+@Composable
+private fun LunoGroupScope.presetDropdown(
+    title: String,
+    display: NotificationDisplaySettings,
+    selectedId: String?,
+    followGlobal: Boolean,
+    onSelect: (String?) -> Unit,
+    subtitle: String = "",
+) {
+    val presets = display.presets
+    val options = if (followGlobal) {
+        listOf(stringResource(R.string.notification_preset_follow_global)) + presets.map { it.name }
+    } else {
+        presets.map { it.name }
+    }
+    val index = if (followGlobal) {
+        if (selectedId == null) 0 else presets.indexOfFirst { it.id == selectedId } + 1
+    } else {
+        presets.indexOfFirst { it.id == selectedId }
+    }
+    dropdownRow(
+        title = title,
+        subtitle = subtitle,
+        options = options,
+        selectedIndex = index.coerceAtLeast(0),
+        onSelect = { picked ->
+            if (followGlobal && picked == 0) {
+                onSelect(null)
+            } else {
+                onSelect(presets[(if (followGlobal) picked - 1 else picked).coerceIn(presets.indices)].id)
+            }
+        },
+    )
 }

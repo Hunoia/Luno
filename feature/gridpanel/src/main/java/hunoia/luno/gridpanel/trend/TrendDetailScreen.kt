@@ -64,6 +64,7 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
@@ -72,7 +73,6 @@ import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 详情页首次渲染多少条记录；「加载更多」每次追加这么多。 */
 private const val TrendRecordPageSize = 200

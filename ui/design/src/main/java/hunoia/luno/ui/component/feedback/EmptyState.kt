@@ -13,9 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.EmptyStateIconSize
 import hunoia.luno.ui.theme.EmptyStatePaddingVertical
@@ -25,7 +26,6 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.cardSurfaceColor
-import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 fun EmptyState(

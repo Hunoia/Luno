@@ -33,9 +33,9 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 internal fun PrivilegedPermission.title(): String = stringResource(

@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.geometry.ResizeCorner
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.containerShape
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 编辑态的删除角标（右上）。是项的子层且排在最后：子层先拿到指针事件，

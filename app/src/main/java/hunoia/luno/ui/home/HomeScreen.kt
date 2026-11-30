@@ -65,6 +65,8 @@ import hunoia.luno.ui.component.sheet.ColorSelection
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.navigation.ACTION_LIBRARY_ENTRY_ID
 import hunoia.luno.ui.navigation.PendingHomeTab
 import hunoia.luno.ui.settings.action.ActionSettingsTab
@@ -74,8 +76,6 @@ import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockOverlayGap
 import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 enum class MainTab(
     val icon: LunoIcon,

@@ -34,7 +34,6 @@ import hunoia.luno.actions.library.ActionLibraryEditScreen
 import hunoia.luno.actions.shortcut.DynamicShortcutsScreen
 import hunoia.luno.appcontrol.AppControlScreen
 import hunoia.luno.clipboard.ClipboardScreen
-import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
@@ -131,8 +130,9 @@ import hunoia.luno.ui.navigation.LogSettings
 import hunoia.luno.ui.navigation.MiniWindowAdjust
 import hunoia.luno.ui.navigation.MiniWindowSettings
 import hunoia.luno.ui.navigation.NotificationBlocklist
+import hunoia.luno.ui.navigation.NotificationPresetEditor
+import hunoia.luno.ui.navigation.NotificationPresetLibrary
 import hunoia.luno.ui.navigation.NotificationSettings
-import hunoia.luno.ui.navigation.NotificationStyleSettings
 import hunoia.luno.ui.navigation.PendingAppPicker
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
@@ -154,7 +154,6 @@ import hunoia.luno.ui.navigation.SearchEngineSettings
 import hunoia.luno.ui.navigation.SearchSourceSettings
 import hunoia.luno.ui.navigation.SinglePanelEdit
 import hunoia.luno.ui.navigation.StatusBarIconSettings
-import hunoia.luno.ui.navigation.ToastStyleSettings
 import hunoia.luno.ui.navigation.TodoSettings
 import hunoia.luno.ui.navigation.TrendBatchRecord
 import hunoia.luno.ui.navigation.TrendCompare
@@ -175,10 +174,10 @@ import hunoia.luno.ui.settings.action.gridpanel.GridPanelEditScreen
 import hunoia.luno.ui.settings.action.panel.ActionPanelEditScreen
 import hunoia.luno.ui.settings.action.panel.ActionPanelListScreen
 import hunoia.luno.ui.settings.backup.AutoBackupSettingsScreen
+import hunoia.luno.ui.settings.notification.NotificationPresetEditorScreen
+import hunoia.luno.ui.settings.notification.NotificationPresetLibraryScreen
 import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
-import hunoia.luno.ui.settings.notification.NotificationStyleSettingsScreen
 import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
-import hunoia.luno.ui.settings.notification.ToastStyleSettingsScreen
 import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
 import hunoia.luno.ui.settings.statusbar.StatusBarIconSettingsScreen
 import hunoia.luno.ui.theme.SideGestureTheme
@@ -521,22 +520,20 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<NotificationSettings> {
                         NotificationSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenStyle = { kind ->
-                                navController.navigate(NotificationStyleSettings(kind?.name.orEmpty()))
-                            },
-                            onOpenToastStyle = {
-                                navController.navigate(ToastStyleSettings)
-                            },
+                            onOpenPresets = { navController.navigate(NotificationPresetLibrary) },
                         )
                     }
-                    myComposable<ToastStyleSettings> {
-                        ToastStyleSettingsScreen(onBack = { navController.popBackStack() })
-                    }
-                    myComposable<NotificationStyleSettings> {
-                        val kindName = it.toRoute<NotificationStyleSettings>().kind
-                        NotificationStyleSettingsScreen(
-                            kind = NotificationKind.entries.firstOrNull { entry -> entry.name == kindName },
+                    myComposable<NotificationPresetLibrary> {
+                        NotificationPresetLibraryScreen(
                             onBack = { navController.popBackStack() },
+                            onOpenEditor = { id -> navController.navigate(NotificationPresetEditor(id)) },
+                        )
+                    }
+                    myComposable<NotificationPresetEditor> {
+                        NotificationPresetEditorScreen(
+                            presetId = it.toRoute<NotificationPresetEditor>().id,
+                            onBack = { navController.popBackStack() },
+                            onOpenPreset = { id -> navController.navigate(NotificationPresetEditor(id)) },
                         )
                     }
                     myComposable<StatusBarIconSettings> {

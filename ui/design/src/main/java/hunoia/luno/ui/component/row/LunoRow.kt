@@ -56,16 +56,16 @@ import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.lunoMenuTrigger
 import hunoia.luno.ui.component.pressScale
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.DisabledAlpha
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListRowMinHeight
-import hunoia.luno.ui.theme.lunoCursorBrush
 import hunoia.luno.ui.theme.MotionSelection
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
+import hunoia.luno.ui.theme.lunoCursorBrush
 import hunoia.luno.ui.theme.subtleSurfaceColor
-import hunoia.luno.ui.icon.LunoIcon
 
 /**
  * 列表行的唯一实现，三种预设共用：内边距由页面 gutter 或 [LunoGroup] 提供，
@@ -496,6 +496,7 @@ fun LunoCardInput(
     placeholder: String = "",
     supportingText: String = "",
     isError: Boolean = false,
+    enabled: Boolean = true,
     singleLine: Boolean = true,
     minLines: Int = 1,
     shape: Shape = LargeShape,
@@ -503,6 +504,12 @@ fun LunoCardInput(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // 禁用态与行组件同口径（0.38 透明度），避免看起来还能输入。
+    val valueColor = when {
+        !enabled -> colorScheme.onSurface.copy(alpha = 0.38f)
+        isError -> colorScheme.error
+        else -> colorScheme.onSurface
+    }
     val fieldState = rememberControlledTextFieldState(value, onValueChange)
     LunoGroupItem(shape = shape, modifier = modifier) {
         Column(
@@ -525,8 +532,9 @@ fun LunoCardInput(
                 BasicTextField(
                     state = fieldState,
                     modifier = Modifier.weight(1f),
+                    enabled = enabled,
                     textStyle = MaterialTheme.typography.titleMedium.copy(
-                        color = if (isError) colorScheme.error else colorScheme.onSurface,
+                        color = valueColor,
                     ),
                     cursorBrush = lunoCursorBrush(),
                     lineLimits = if (singleLine) {
