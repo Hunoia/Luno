@@ -39,6 +39,7 @@ import hunoia.luno.config.repository.AppUsageRepository
 import hunoia.luno.config.repository.QuickLauncherRepository
 import hunoia.luno.config.store.SettingsFlowCache
 import hunoia.luno.config.store.SettingsStores
+import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.core.domain.DynamicShortcutRefs
 import hunoia.luno.core.domain.HomeSwitchSnapshot
@@ -284,6 +285,15 @@ object ConfigProvider {
     ): ClipboardHistory? = runCatching {
         stores._clipboardHistory.updateData(transform)
     }.getOrNull()
+
+    // ---------- 记账域 ----------
+    // 记账是应用内数据（配置写入语义），走 domain 门面写回；
+    // 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
+    // 存储是 Room（§11.5）：仓库惰性建库，主进程独占。
+
+    val ledgerRepository: hunoia.luno.core.data.ledger.LedgerRepository by lazy {
+        hunoia.luno.core.data.ledger.LedgerRepository.get(hunoia.luno.core.AppContext.get())
+    }
 
     // ---------- 电池历史域 ----------
     // 电量 / 功率采样是设备本地派生数据，不进备份；写入不走 Dispatcher（§1.3）。

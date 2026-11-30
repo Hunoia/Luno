@@ -37,6 +37,11 @@ import hunoia.luno.core.LunoLog as Log
 internal class ConfigBackupRepository(
     private val stores: SettingsStores,
 ) {
+    /** 记账域的 Room 仓库：备份链路是它的第二个消费方（第一个是 LedgerCenter）。 */
+    private val ledgerRepository by lazy {
+        hunoia.luno.core.data.ledger.LedgerRepository.get(hunoia.luno.core.AppContext.get())
+    }
+
     suspend fun snapshotAll(): Backup = coroutineScope {
         val initialDeferred = async { stores._initialSettings.data.first() }
         val advancedDeferred = async { stores._advancedSettings.data.first() }
@@ -55,6 +60,7 @@ internal class ConfigBackupRepository(
         val clipboardSettingsDeferred = async { stores._clipboardSettings.data.first() }
         val clipboardHistoryDeferred = async { stores._clipboardHistory.data.first() }
         val appControlDeferred = async { stores._appControlSettings.data.first() }
+        val ledgerDeferred = async { ledgerRepository.configOnce() }
         Backup(
             backupFormatVersion = BackupVersions.FORMAT,
             gestureSchemaVersion = BackupVersions.GESTURE,
@@ -67,6 +73,7 @@ internal class ConfigBackupRepository(
             clipboardSchemaVersion = BackupVersions.CLIPBOARD,
             appControlSchemaVersion = BackupVersions.APP_CONTROL,
             trendSchemaVersion = BackupVersions.TREND,
+            ledgerSchemaVersion = BackupVersions.LEDGER,
             initialSettings = initialDeferred.await(),
             advancedSettings = advancedDeferred.await(),
             gestureSettings = gestureDeferred.await(),
@@ -84,6 +91,7 @@ internal class ConfigBackupRepository(
             clipboardSettings = clipboardSettingsDeferred.await(),
             clipboardPinned = clipboardHistoryDeferred.await().exportablePinned().ifEmpty { null },
             appControlSettings = appControlDeferred.await(),
+            ledgerConfig = ledgerDeferred.await(),
         )
     }
 
@@ -112,6 +120,8 @@ internal class ConfigBackupRepository(
         // 固定项合并而不是覆盖：备份里的固定项是用户资产，不能顺手抹掉本机现有历史。
         launch { backup.clipboardPinned?.let { v -> writeSection("clipboardPinned") { stores._clipboardHistory.updateData { it.mergePinned(v) } } } }
         launch { backup.appControlSettings?.let { v -> writeSection("appControlSettings") { stores._appControlSettings.updateData { v } } } }
+        // 记账恢复是 Room 整域覆盖；空域跳过（旧备份没有 LEDGER 段 = 保留本机数据）。
+        launch { backup.ledgerConfig?.let { v -> writeSection("ledgerConfig") { ledgerRepository.replaceAll(v) } } }
     }
 
     /**
@@ -175,5 +185,6 @@ internal class ConfigBackupRepository(
         launch { stores._trendConfig.updateData { TrendConfig() } }
         launch { stores._annotateSettings.updateData { AnnotateSettings() } }
         launch { stores._appControlSettings.updateData { AppControlSettings() } }
+        launch { ledgerRepository.resetToSeed() }
     }
 }

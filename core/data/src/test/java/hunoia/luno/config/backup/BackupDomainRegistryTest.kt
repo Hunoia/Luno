@@ -146,6 +146,44 @@ class BackupDomainRegistryTest {
     }
 
     @Test
+    fun `ledger domain snapshot projects only ledger section`() {
+        Backup().isSupported()
+
+        val config = hunoia.luno.config.model.LedgerDefaults.seed()
+        val full = Backup(
+            backupFormatVersion = BackupVersions.FORMAT,
+            ledgerSchemaVersion = BackupVersions.LEDGER,
+            ledgerConfig = config,
+            trendConfig = TrendConfig(),
+        )
+        val ledger = BackupDomainRegistry.snapshot(full, BackupDomain.LEDGER)
+        assertEquals(config, ledger.ledgerConfig)
+        assertNull(ledger.trendConfig)
+        assertNull(
+            BackupDomainRegistry.validate(
+                Backup(
+                    backupFormatVersion = BackupVersions.FORMAT,
+                    ledgerSchemaVersion = BackupVersions.LEDGER,
+                    ledgerConfig = config,
+                ),
+                BackupDomain.LEDGER,
+            ),
+        )
+        assertNotNull(
+            BackupDomainRegistry.validate(
+                Backup(
+                    backupFormatVersion = BackupVersions.FORMAT,
+                    ledgerSchemaVersion = BackupVersions.LEDGER + 1,
+                    ledgerConfig = config,
+                ),
+                BackupDomain.LEDGER,
+            ),
+        )
+        // 空域（无记账段）：旧备份缺 LEDGER 段是合法形态。
+        assertTrue(BackupDomainRegistry.isEmpty(Backup()))
+    }
+
+    @Test
     fun `duplicate domain registration fails fast`() {
         Backup().isSupported()
         try {

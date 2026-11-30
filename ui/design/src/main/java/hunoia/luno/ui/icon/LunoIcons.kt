@@ -73,6 +73,8 @@ object LunoIcons {
     val Category = LunoIcon("category")
     val CenterFocusStrong = LunoIcon("center_focus_strong")
     val ChangeHistory = LunoIcon("change_history")
+    val CleaningServices = LunoIcon("cleaning_services")
+    val CreditCard = LunoIcon("credit_card")
     val CloudOff = LunoIcon("cloud_off")
     val Code = LunoIcon("code")
     val DarkMode = LunoIcon("dark_mode")
@@ -89,6 +91,18 @@ object LunoIcons {
     val Info = LunoIcon("info")
     val Keyboard = LunoIcon("keyboard")
     val Lightbulb = LunoIcon("lightbulb")
+
+    // 记账语义（种子分类 / 支付方式）：snake_case 是 Material 名，映射表见 icon-packs/map/。
+    val AccountBalanceWallet = LunoIcon("account_balance_wallet")
+    val DirectionsBus = LunoIcon("directions_bus")
+    val LocalHospital = LunoIcon("local_hospital")
+    val Payments = LunoIcon("payments")
+    val Redeem = LunoIcon("redeem")
+    val Restaurant = LunoIcon("restaurant")
+    val Savings = LunoIcon("savings")
+    val School = LunoIcon("school")
+    val ShoppingBag = LunoIcon("shopping_bag")
+    val SportsEsports = LunoIcon("sports_esports")
     val Palette = LunoIcon("palette")
     val Person = LunoIcon("person")
     val QrCode = LunoIcon("qr_code")
@@ -239,11 +253,13 @@ object LunoIcons {
                 AcUnit, Accessibility, Add, AddChart, AddTask, Adjust, AirplanemodeActive, Alarm, AllInclusive,
                 Android, AppShortcut, Apps, Assistant, AutoAwesome, AutoFixOff, BatteryChargingFull, BatteryFull,
                 Block, Bluetooth, BlurOn, Brightness6, BrightnessAuto, Brush, BugReport, Build, Camera, Category,
-                CenterFocusStrong, ChangeHistory, CloudOff, Code, DarkMode, Dashboard, Description, DocumentScanner, DragHandle,
+                CenterFocusStrong, ChangeHistory, CleaningServices, CloudOff, Code, CreditCard, DarkMode, Dashboard, Description, DocumentScanner, DragHandle,
                 Gesture, GridOn, GridView, Highlight, HorizontalRule, Image, Info, Keyboard, Lightbulb, Palette,
                 Person, QrCode, Rectangle, Repeat, ScreenLockPortrait, ScreenRotation, Screenshot, Settings, Shield,
                 Shuffle, Speed, Star, StarBorder, Straighten, Swipe, Terminal, TextFields, Timer, Today, TouchApp,
                 Tune, VerifiedUser, Widgets, Window,
+                AccountBalanceWallet, DirectionsBus, LocalHospital, Payments, Redeem, Restaurant, Savings, School,
+                ShoppingBag, SportsEsports,
                 ArrowBack, ArrowDownward, ArrowForward, ArrowOutward, ArrowUpward, ChevronRight, CompareArrows, ExpandLess,
                 ExpandMore, Home, SwapHoriz,
                 Check, CheckCircle, Checklist, Close, ClearAll, ContentCopy, ContentPaste, Delete, DoNotDisturbOn, Edit,

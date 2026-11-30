@@ -146,6 +146,16 @@ data object TrendBatchRecord
 @Serializable
 data object TrendCompare
 
+/** 记账页：月汇总 + 分类占比 + 按天分组流水；主操作「记一笔」。 */
+@Keep
+@Serializable
+data object Ledger
+
+/** 记账分类管理：支出 / 收入 / 支付方式三组，删除走归档。 */
+@Keep
+@Serializable
+data object LedgerCategories
+
 @Keep
 @Serializable
 data object SearchEngineSettings

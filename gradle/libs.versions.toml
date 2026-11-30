@@ -35,6 +35,10 @@ paletteKtx = "1.0.0"
 glance = "1.2.0"
 androidxWork = "2.12.0"
 browser = "1.8.0"
+# Room：记账域（§11.5）首个关系型存储。2.8.x KSP2 流水线。
+room = "2.8.5"
+# KSP 2.3 起与 Kotlin 版本解耦（官方支持 KGP 2.4.x），不再按 <kotlin>-<ksp> 配对。
+ksp = "2.3.14"
 
 
 [libraries]
@@ -62,6 +66,11 @@ androidx-browser = { group = "androidx.browser", name = "browser", version.ref =
 # 自动备份定时：系统级周期调度（Doze 下会推迟，重启后自动恢复）。
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "androidxWork" }
 androidx-collection = { group = "androidx.collection", name = "collection", version.ref = "collection" }
+
+# Room（记账域）：runtime / ktx 在主源集，compiler 只进 ksp 配置。
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "composeTrain" }
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation", version.ref = "composeTrain" }
@@ -114,3 +123,4 @@ jetbrains-kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin"
 jetbrains-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 jetbrains-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 jetbrains-kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

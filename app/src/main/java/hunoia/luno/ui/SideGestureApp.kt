@@ -360,6 +360,12 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToTrendCompare = {
                                 navController.navigate(TrendCompare)
                             },
+                            onNavToLedger = {
+                                navController.navigate(hunoia.luno.ui.navigation.Ledger)
+                            },
+                            onNavToLedgerCategories = {
+                                navController.navigate(hunoia.luno.ui.navigation.LedgerCategories)
+                            },
                             onNavToScreenPickSettings = {
                                 navController.navigate(ScreenPickSettings)
                             },
@@ -902,6 +908,17 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     }
                     myComposable<TrendCompare> {
                         TrendCompareScreen(onBack = { navController.popBackStack() })
+                    }
+                    myComposable<hunoia.luno.ui.navigation.Ledger> {
+                        hunoia.luno.gridpanel.ledger.LedgerScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenCategories = { navController.navigate(hunoia.luno.ui.navigation.LedgerCategories) },
+                        )
+                    }
+                    myComposable<hunoia.luno.ui.navigation.LedgerCategories> {
+                        hunoia.luno.gridpanel.ledger.LedgerCategoriesScreen(
+                            onBack = { navController.popBackStack() },
+                        )
                     }
                     myComposable<SearchEngineSettings> {
                         SearchEngineSettingsScreen(

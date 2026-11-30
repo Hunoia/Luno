@@ -179,5 +179,17 @@
   "widgets": "layout-dashboard",
   "wifi": "wifi",
   "wifi_tethering": "wifi",
-  "window": "app-window"
+  "window": "app-window",
+  "restaurant": "utensils",
+  "directions_bus": "bus",
+  "shopping_bag": "shopping-bag",
+  "local_hospital": "medical-cross",
+  "school": "school",
+  "payments": "cash",
+  "savings": "pig-money",
+  "redeem": "gift",
+  "account_balance_wallet": "wallet",
+  "credit_card": "credit-card",
+  "sports_esports": "device-gamepad",
+  "cleaning_services": "spray-can"
 }

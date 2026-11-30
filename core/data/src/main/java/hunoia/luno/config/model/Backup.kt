@@ -39,6 +39,9 @@ object BackupVersions {
      * 版本闸只拒绝「备份版本 > 当前版本」，旧备份仍可导入。
      */
     const val TREND = 2
+
+    /** 1：记账域（Room 存储：分类/支付方式定义 + 条目）。首版。 */
+    const val LEDGER = 1
 }
 
 /** 备份域：整机备份含全部，单域导出一次一域。 */
@@ -53,6 +56,7 @@ enum class BackupDomain {
     CLIPBOARD,
     APP_CONTROL,
     TREND,
+    LEDGER,
 }
 
 @Serializable
@@ -70,6 +74,7 @@ data class Backup(
     val clipboardSchemaVersion: Int = 1,
     val appControlSchemaVersion: Int = 1,
     val trendSchemaVersion: Int = 1,
+    val ledgerSchemaVersion: Int = 1,
     val initialSettings: InitialSettings? = null,
     val advancedSettings: AdvancedSettings? = null,
     val gestureSettings: GestureSettings? = null,
@@ -92,6 +97,8 @@ data class Backup(
     val appControlSettings: AppControlSettings? = null,
     /** 趋势记录：指标定义 + 数值时间序列。 */
     val trendConfig: TrendConfig? = null,
+    /** 记账：分类/支付方式定义 + 条目（Room 存储，§11.5）。 */
+    val ledgerConfig: LedgerConfig? = null,
 )
 
 /**

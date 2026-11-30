@@ -182,6 +182,8 @@ fun HomeScreen(
     onNavToTrendDetail: (metricId: String) -> Unit = {},
     onNavToTrendBatch: () -> Unit = {},
     onNavToTrendCompare: () -> Unit = {},
+    onNavToLedger: () -> Unit = {},
+    onNavToLedgerCategories: () -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
     vmFactory: (hunoia.luno.facade.Facades) -> HomeVM = { HomeVM(it) },
@@ -646,6 +648,7 @@ fun HomeScreen(
                             onOpenTodosTab = { selectTab(MainTab.Todos) },
                             onNewHabit = { onNavToHabitEdit(null) },
                             onNewMetric = { onNavToTrendEdit(null) },
+                            onOpenLedger = onNavToLedger,
                             state = recordListState,
                             undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
                         )

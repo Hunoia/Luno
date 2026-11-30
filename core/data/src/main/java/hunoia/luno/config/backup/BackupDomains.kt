@@ -120,6 +120,7 @@ internal fun Backup.schemaVersionOf(domain: BackupDomain): Int = when (domain) {
     BackupDomain.CLIPBOARD -> clipboardSchemaVersion
     BackupDomain.APP_CONTROL -> appControlSchemaVersion
     BackupDomain.TREND -> trendSchemaVersion
+    BackupDomain.LEDGER -> ledgerSchemaVersion
 }
 
 /** 去掉版本元信息，只留各域内容；用于恢复后的内容比对。 */
@@ -135,6 +136,7 @@ private fun Backup.withoutVersionMetadata(): Backup = copy(
     clipboardSchemaVersion = 0,
     appControlSchemaVersion = 0,
     trendSchemaVersion = 0,
+    ledgerSchemaVersion = 0,
 )
 
 /** 内置备份域：按语义分组的全部可备份配置。 */
@@ -282,6 +284,20 @@ internal object BuiltinBackupDomains {
                 )
             },
             isEmpty = { it.trendConfig == null },
+            maxExportBytes = 32L * 1024 * 1024,
+        )
+        register(
+            domain = BackupDomain.LEDGER,
+            schemaVersion = BackupVersions.LEDGER,
+            snapshot = { full ->
+                Backup(
+                    backupFormatVersion = full.backupFormatVersion,
+                    ledgerSchemaVersion = full.ledgerSchemaVersion,
+                    ledgerConfig = full.ledgerConfig,
+                )
+            },
+            isEmpty = { it.ledgerConfig == null },
+            // 记账条目是用户数据，上限比照趋势域（5–20 条/天，多年 ≈ 数 MB JSON）。
             maxExportBytes = 32L * 1024 * 1024,
         )
     }

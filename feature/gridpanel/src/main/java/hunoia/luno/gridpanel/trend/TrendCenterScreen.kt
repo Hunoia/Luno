@@ -65,6 +65,7 @@ import hunoia.luno.gridpanel.habit.groupHabitsToday
 import hunoia.luno.gridpanel.habit.habitStatusText
 import hunoia.luno.gridpanel.habit.toPendingCheck
 import hunoia.luno.gridpanel.internal.rememberTodayEpochDay
+import hunoia.luno.gridpanel.ledger.LedgerSummarySection
 import hunoia.luno.gridpanel.todo.TodoCard
 import hunoia.luno.gridpanel.todo.TodoEditDialog
 import hunoia.luno.gridpanel.todo.TodoUndoBar
@@ -117,6 +118,7 @@ fun TrendCenterScreen(
     onOpenTodosTab: () -> Unit,
     onNewHabit: () -> Unit,
     onNewMetric: () -> Unit,
+    onOpenLedger: () -> Unit = {},
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = ContentBottom,
@@ -215,6 +217,13 @@ fun TrendCenterScreen(
                             },
                         )
                     }
+                }
+                // 记账聚合卡：本月支出/结余一行摘要 + 快记入口；完整流水在记账页。
+                item(key = "record_ledger") {
+                    LedgerSummarySection(
+                        onOpen = onOpenLedger,
+                        onQuickAdd = onOpenLedger,
+                    )
                 }
                 if (habitGroups.due.isNotEmpty()) {
                     item(key = "record_habits") {

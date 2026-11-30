@@ -464,4 +464,36 @@
     <string name="todo_placeholder_text">待办内容</string>
     <string name="todo_placeholder_due">到期时间</string>
     <string name="trend_placeholder_metric">指标名称</string>
+
+    <!-- 记账（§11.5）：录入 / 流水 / 分类管理 -->
+    <string name="ledger_amount">金额</string>
+    <string name="ledger_category">分类</string>
+    <string name="ledger_payment_none">不填</string>
+    <string name="ledger_note">备注</string>
+    <string name="ledger_date">日期</string>
+    <string name="ledger_expense">支出</string>
+    <string name="ledger_income">收入</string>
+    <string name="ledger_balance">结余</string>
+    <string name="ledger_save">保存</string>
+    <string name="ledger_add_entry">记一笔</string>
+    <string name="ledger_edit_entry">编辑记录</string>
+    <string name="ledger_this_month">本月</string>
+    <string name="ledger_month_prev">上一月</string>
+    <string name="ledger_month_next">下一月</string>
+    <string name="ledger_entries_empty">本月还没有记录</string>
+    <string name="ledger_amount_invalid">请输入有效金额</string>
+    <string name="ledger_category_required">请选择分类</string>
+    <string name="ledger_deleted">已删除</string>
+    <string name="ledger_categories_title">分类管理</string>
+    <string name="ledger_categories_expense">支出分类</string>
+    <string name="ledger_categories_income">收入分类</string>
+    <string name="ledger_payments_title">支付方式</string>
+    <string name="ledger_add_category">新建分类</string>
+    <string name="ledger_add_payment">新建支付方式</string>
+    <string name="ledger_edit_definition">编辑</string>
+    <string name="ledger_archived_section">已归档</string>
+    <string name="ledger_unarchive">恢复</string>
+    <string name="ledger_definition_name">名称</string>
+    <string name="ledger_usage_count">%1$d 条记录</string>
+    <string name="ledger_today">今天</string>
 </resources>
