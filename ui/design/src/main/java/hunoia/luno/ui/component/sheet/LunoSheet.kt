@@ -92,8 +92,9 @@ private val SheetDialogProperties = DialogProperties(
  * - **下拉内容优先**：内容滚到顶后继续下拉才收卡；本次手势**开始时**内容已滚离顶部则整段
  *   都不动卡片（复刻 `startedAtEdge`）。
  * - 松手按速度投影挑最近停靠点，反方向的甩动丢掉。
- * - 停靠弹簧未落定时内容不接收点击（复刻 `_SettlingScrollActivity.shouldIgnorePointer`）。
  * - 返回键 large → medium → 关闭；卡外点击直接关闭；鼠标滚轮一次翻一段。
+ * - `presentation` 同一时刻只有一个写者（模型持有唯一动画 Job）：进场 / 退场 / 回弹
+ *   互相取消，绝不会两条弹簧对拉。
  *
  * 视觉：medium 停靠时左右 / 底部各内缩 [SheetFloatInset]、四角全圆（浮卡，**等比**缩放，
  * 只缩 X 会把文字压扁）；large 停靠通栏贴底、上圆下直；实色 [pageSurfaceColor]，不画
@@ -149,11 +150,11 @@ fun LunoSheet(
     val model = remember { SheetModel(scope, initialDetent) }
     val latestDismiss by rememberUpdatedState(onDismissRequest)
 
-    // 进场：先落一帧 presentation = 0，再起播（§5.1 第 6 条）。
+    // 进场：先落一帧 presentation = 0，再起播（§5.1 第 6 条）。起播由模型内部收口：
+    // 关闭先到时（closing）不再起播，也不会和退场抢 `presentation`。
     LaunchedEffect(model) {
         withFrameNanos { }
-        model.openAt(initialDetent)
-        model.animatePresentation(1f)
+        model.open(initialDetent)
     }
 
     // 退场播完（presentation 到 0）才拆窗：晚一帧拆会截断动画（§5.1）。
@@ -362,7 +363,8 @@ private fun BoxScope.SheetSurface(
                         .background(pageSurfaceColor())
                         .nestedScroll(nestedScroll)
                         .pointerInput(latch, model) {
-                            // DOWN 清锁存，并把停靠弹簧冻在当前位移（新拖拽从这儿继续）。
+                            // DOWN 清锁存，并把停靠弹簧冻在当前位移（新拖拽从这儿继续；
+                            // closing 后 `stop()` 直接返回，退场不被按下打断）。
                             awaitPointerEventScope {
                                 while (true) {
                                     val event = awaitPointerEvent(PointerEventPass.Initial)

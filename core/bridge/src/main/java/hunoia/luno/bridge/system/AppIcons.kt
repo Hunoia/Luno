@@ -12,9 +12,30 @@ import android.os.UserHandle
  *
  * 分身的包名/Activity 与主应用完全相同，只有用户不同；LauncherApps 会返回
  * MIUI 自带的「分身角标」图标（getBadgedIcon），这也是系统选择器里看到的样式。
+ *
+ * **单口**：全站应用图标都经 [drawable]——先问 [AppIconPacks]（应用图标包 / 单 App 覆盖），
+ * 没有覆盖再走 [systemDrawable]。页面 / feature 不得直接调 PackageManager 取应用图标。
  */
 object AppIcons {
+
+    /**
+     * 图标包设置 / 包变化的版本号：上层图标缓存（Coil 请求键、Compose 记忆键）带上它，
+     * 改包或图标包更新后旧图不会被复用。
+     */
+    @Volatile
+    var iconPackRevision: Int = 0
+
     fun drawable(
+        context: Context,
+        packageName: String,
+        className: String = "",
+        userId: Int = 0,
+    ): Drawable? =
+        AppIconPacks.resolve(context, packageName, className, userId)
+            ?: systemDrawable(context, packageName, className, userId)
+
+    /** 系统图标（不经过图标包）：图标包实现内部的回退路径，业务代码不要直接调。 */
+    fun systemDrawable(
         context: Context,
         packageName: String,
         className: String = "",

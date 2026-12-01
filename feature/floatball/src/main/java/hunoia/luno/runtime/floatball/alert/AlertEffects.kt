@@ -2075,7 +2075,7 @@ private fun sampleSizeFor(width: Int, height: Int): Int {
 
 private fun decodeAppIcon(context: Context, appPackage: String?): androidx.compose.ui.graphics.ImageBitmap? {
     val pkg = appPackage ?: return null
-    val drawable = context.packageManager.getApplicationIcon(pkg)
+    val drawable = hunoia.luno.bridge.system.AppIcons.drawable(context, pkg) ?: return null
     val intrinsic = maxOf(drawable.intrinsicWidth, drawable.intrinsicHeight, 1)
     val scale = (ParticleImageMaxPx.toFloat() / intrinsic).coerceAtMost(1f)
     val width = (drawable.intrinsicWidth * scale).toInt().coerceAtLeast(1)

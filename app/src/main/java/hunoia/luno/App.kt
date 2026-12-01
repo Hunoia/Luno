@@ -204,10 +204,59 @@ class App :
         hunoia.luno.ui.theme.UiAppearance.settings
         hunoia.luno.ui.theme.UiAppearance.customPalettes
         hunoia.luno.ui.theme.UiAppearance.paletteGradientAngles
+        // 应用图标包：桥接层在首次取图标前先拿一份真实设置（配置流随后覆盖），
+        // 并注册包变更监听（图标包安装 / 更新 / 卸载后缓存失效）。
+        hunoia.luno.bridge.system.AppIconPacks.init(applicationContext)
+        // 图标包安装 / 更新 / 卸载：桥接层会失效自己的映射；上层图标缓存也要一起失效，
+        // 否则包里新加的图标 / 换掉的 drawable 会被旧的 Drawable / 位图缓存挡住。
+        runCatching {
+            hunoia.luno.bridge.system.PackageChangeReceiver.register(applicationContext) {
+                hunoia.luno.ui.icon.SearchIconCache.clear()
+                hunoia.luno.ui.icon.AppIconCache.clear()
+                hunoia.luno.quickaccess.icon.AppIconRequests.clear()
+            }
+        }
+        hunoia.luno.bridge.system.AppIconPacks.settings =
+            hunoia.luno.domain.tune.TuneConfig.latestAdvanced().ui.appIconPack
+        appScope.launch(Dispatchers.IO) {
+            // 等配置流首值：冷启动首帧 `latest*()` 可能还是默认值，会先把快捷方式打开再关掉。
+            val settings = hunoia.luno.domain.tune.TuneConfig.advanced.first()
+            hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
+                applicationContext,
+                settings.ui.launcherIcon.showShortcuts,
+            )
+        }
         hunoia.luno.domain.tune.TuneConfig.advanced
-            .onEach {
-                hunoia.luno.ui.theme.MotionTuning.profile = it.motion.toProfile()
-                hunoia.luno.ui.theme.UiAppearance.settings = it.ui
+            .onEach { advanced ->
+                val previous = hunoia.luno.ui.theme.UiAppearance.settings
+                hunoia.luno.ui.theme.MotionTuning.profile = advanced.motion.toProfile()
+                hunoia.luno.ui.theme.UiAppearance.settings = advanced.ui
+                hunoia.luno.bridge.system.AppIconPacks.settings = advanced.ui.appIconPack
+                if (advanced.ui.appIconPack != previous.appIconPack) {
+                    // 图标包 / 覆盖变化：清掉三份图标缓存 + Coil 内存缓存，下次取图按新设置。
+                    hunoia.luno.ui.icon.SearchIconCache.clear()
+                    hunoia.luno.ui.icon.AppIconCache.clear()
+                    hunoia.luno.quickaccess.icon.AppIconRequests.clear()
+                    runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
+                }
+                if (advanced.ui.launcherIcon != previous.launcherIcon) {
+                    // 桌面图标 alias 也跟随配置：恢复默认外观 / 导入备份后不必等下次进 Activity 才对齐。
+                    // 只让主进程写组件状态，:service 不碰。
+                    if (isProviderProcess) {
+                        appScope.launch(Dispatchers.IO) {
+                            hunoia.luno.bridge.system.LauncherIconSwitcher.apply(
+                                applicationContext,
+                                advanced.ui.launcherIcon,
+                            )
+                        }
+                    }
+                    if (advanced.ui.launcherIcon.showShortcuts != previous.launcherIcon.showShortcuts) {
+                        hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
+                            applicationContext,
+                            advanced.ui.launcherIcon.showShortcuts,
+                        )
+                    }
+                }
             }.launchIn(appScope)
         // 主题 / 页面背景可选到达提示素材库里的用户自定义色板：定义仍只有一处，这里只同步只读列表。
         hunoia.luno.domain.tune.TuneConfig.action

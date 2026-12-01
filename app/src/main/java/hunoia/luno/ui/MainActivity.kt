@@ -16,7 +16,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import hunoia.luno.bridge.system.LauncherIconSwitcher
 import hunoia.luno.domain.AppGraph
+import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.domain.log.IncidentNotifier
 import hunoia.luno.records.HabitExtras
 import hunoia.luno.records.TodoExtras
@@ -25,12 +27,16 @@ import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.ui.SideGestureApp
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.home.MainTab
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
+import hunoia.luno.ui.navigation.PendingHomeTab
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.navigation.PendingTrendRecord
+import hunoia.luno.ui.shortcut.LauncherShortcuts
 import hunoia.luno.ui.shortcut.ShortcutImportHomeActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -66,6 +72,17 @@ class MainActivity : ComponentActivity() {
         handleTrendIntent(intent)
         handleIncidentIntent(intent)
         handleDynamicShortcutIntent(intent)
+        handleLauncherShortcutIntent(intent)
+
+        // 桌面图标 alias 自愈：配置是事实源，清数据 / 系统重置后按配置重新对齐。
+        // 必须等配置流首值（DataStore 真实值）：`latest*()` 在冷启动首帧可能还是默认值，
+        // 拿默认值自愈会把用户选过的图标 / 名称 / 隐藏状态覆盖回默认。
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                val settings = TuneConfig.advanced.first().ui.launcherIcon
+                LauncherIconSwitcher.apply(applicationContext, settings)
+            }
+        }
 
         setContent {
             // 门面注入点（architecture §8.4）：页面与状态持有者只读 LocalFacades。
@@ -94,6 +111,14 @@ class MainActivity : ComponentActivity() {
         handleTrendIntent(intent)
         handleIncidentIntent(intent)
         handleDynamicShortcutIntent(intent)
+        handleLauncherShortcutIntent(intent)
+    }
+
+    /** 长按桌面图标的「设置」快捷方式：一次性切到设置 tab。 */
+    private fun handleLauncherShortcutIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(LauncherShortcuts.EXTRA_OPEN_SETTINGS, false) != true) return
+        intent.removeExtra(LauncherShortcuts.EXTRA_OPEN_SETTINGS)
+        PendingHomeTab.request(MainTab.Settings)
     }
 
     /**

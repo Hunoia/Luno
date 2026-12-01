@@ -44,7 +44,7 @@ const val TOAST_NOTIFICATION_ID: Int = NotificationIds.PROMPT
 
 /**
  * 固定通知隐藏只该收走这两个「运行保活」的前台服务通知（daemon / float ball），
- * 其余 Luno 通知（习惯 / 待办 / 趋势 / 识别提醒）都是用户显式开启、面向用户的，
+ * 其余 Luno 通知（记录提醒 / 识别提醒）都是用户显式开启、面向用户的，
  * 不得因「隐藏 Luno 通知」被收走。精确按 id 匹配，不靠通道豁免——
  * 将来新增任何通知都不会被误伤。
  */

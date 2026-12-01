@@ -54,11 +54,6 @@ data object PersistentNotificationSettings
 @Serializable
 data object NotificationSettings
 
-/** 通知预设库：样式的唯一编辑入口（新建 / 删除 / 改名 / 编辑）。 */
-@Keep
-@Serializable
-data object NotificationPresetLibrary
-
 /** 编辑一条通知预设：`id` = [hunoia.luno.config.model.NotificationPreset.id]。 */
 @Keep
 @Serializable
@@ -201,6 +196,17 @@ data object DynamicShortcutSettings
 @Keep
 @Serializable
 data object AppearanceSettings
+
+/** 应用图标包：全局选一个已安装图标包 + 单 App 覆盖。 */
+@Keep
+@Serializable
+data object AppIconPackSettings
+
+/** Luno 桌面图标：变体 / 名称 / 隐藏 / 长按快捷方式。 */
+@Keep
+@Serializable
+data object LauncherIconSettings
+
 
 /** 指针位置调整页：[follow] 为 true 编辑跟随偏移，否则编辑初始落点。 */
 @Keep

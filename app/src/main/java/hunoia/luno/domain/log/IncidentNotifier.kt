@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
  *
  * 只保留一个通知 ID：新故障更新同一条通知，避免错误循环把通知栏刷爆；
  * 去重与限频在 [IncidentLog] 内完成。呈现机制走 [LunoNotifier] 的统一门面
- * （[NotificationKind.INCIDENT]），文案模板不对用户开放 —— 诊断通知不该被改写。
+ * （[NotificationKind.SYSTEM]），文案模板不对用户开放 —— 诊断通知不该被改写。
  * 通知开关关闭或无权限时静默降级，记录照常。
  */
 object IncidentNotifier {
@@ -79,7 +79,7 @@ object IncidentNotifier {
                     }
                 val spec =
                     NotificationSpec(
-                        kind = NotificationKind.INCIDENT,
+                        kind = NotificationKind.SYSTEM,
                         notificationId = NOTIFICATION_ID,
                         content = NotificationContent(
                             title = title,

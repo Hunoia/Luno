@@ -18,18 +18,23 @@ import hunoia.luno.config.model.IslandCardIcon
 import hunoia.luno.config.model.IslandProgressMode
 import hunoia.luno.config.model.IslandProgressStyle
 import hunoia.luno.config.model.IslandTextSource
+import hunoia.luno.config.model.NotificationActionButtonStyle
+import hunoia.luno.config.model.NotificationActionSlot
+import hunoia.luno.config.model.NotificationActionSource
+import hunoia.luno.config.model.NotificationActionStyle
 import hunoia.luno.config.model.NotificationChannelImportance
 import hunoia.luno.config.model.NotificationIslandStyle
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.core.AppContext
-import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandCapability
-import hunoia.luno.core.domain.IslandIntentKind
+import hunoia.luno.core.domain.IslandHint
 import hunoia.luno.core.domain.IslandNotificationSpec
 import hunoia.luno.core.domain.IslandPublishResult
 import hunoia.luno.core.domain.IslandShareSpec
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationChannelSpec
 import hunoia.luno.core.domain.NotificationContent
@@ -90,6 +95,8 @@ internal object NotificationProbeSender {
         val backgroundColor: Int? = null,
         val accentColor: Int? = null,
         val actions: Int = 0,
+        /** 底部提示行（hintInfo）；null = 无提示行。 */
+        val hint: IslandHint? = null,
         val ongoing: Boolean = true,
     )
 
@@ -185,6 +192,39 @@ internal object NotificationProbeSender {
         ProbeVariant("share", "长按拖拽分享", IslandOptions(label = "拖拽分享", dragShare = true)),
         ProbeVariant("actions", "两个动作（第二个不收起）", IslandOptions(label = "动作", actions = 2)),
         ProbeVariant(
+            "hint_action",
+            "提示行动作标签",
+            IslandOptions(
+                label = "提示标签",
+                card = IslandCard(divider = true),
+                hint = IslandHint(title = "已完成", content = "已完成"),
+            ),
+        ),
+        ProbeVariant(
+            "hint_label",
+            "提示行文字标签（无动作）",
+            IslandOptions(
+                label = "提示文字",
+                card = IslandCard(divider = true),
+                hint = IslandHint(title = "取件码 A-123", content = "进行中"),
+            ),
+        ),
+        ProbeVariant(
+            "hint_round_button",
+            "组件2 圆头按钮 · 副标题 + 四段文本",
+            IslandOptions(
+                label = "提示副标题",
+                card = IslandCard(divider = true),
+                hint = IslandHint(
+                    type = IslandHint.TYPE_ROUND_BUTTON,
+                    title = "9:20 开场",
+                    subTitle = "4 排 6 座",
+                    content = "时间",
+                    subContent = "座位",
+                ),
+            ),
+        ),
+        ProbeVariant(
             "no_expand",
             "不自动展开：只出胶囊 / 小岛",
             IslandOptions(label = "不展开", autoExpand = false),
@@ -222,57 +262,6 @@ internal object NotificationProbeSender {
 
     fun findVariant(id: String): ProbeVariant? = variants.firstOrNull { it.id == id }
 
-    /** Moting「取件码超级岛」结构的最小样例（可被页面 / adb 覆盖）。 */
-    val rawSample: String = """
-        {
-          "protocol": 1,
-          "business": "todo",
-          "enableFloat": true,
-          "updatable": true,
-          "islandFirstFloat": true,
-          "ticker": "取件码",
-          "tickerPic": "miui.focus.pic_island_logo",
-          "aodTitle": "待取件",
-          "isShowNotification": true,
-          "timeout": 720,
-          "baseInfo": {
-            "type": 2,
-            "title": "取件码",
-            "content": "菜鸟驿站 · 生活超市",
-            "picFunction": "miui.focus.pic_island_logo"
-          },
-          "hintInfo": {
-            "type": 1,
-            "title": "点击完成"
-          },
-          "param_island": {
-            "islandProperty": 1,
-            "islandPriority": 2,
-            "islandTimeout": 3600,
-            "expandedTime": 5,
-            "maxSize": false,
-            "dismissIsland": false,
-            "needCloseAnimation": true,
-            "bigIslandArea": {
-              "textInfo": {
-                "type": 1,
-                "title": "8-2-104\n菜鸟驿站\n安宁华庭2区8号底商店",
-                "narrowFont": false,
-                "showHighlightColor": false
-              },
-              "imageTextInfoLeft": {
-                "type": 1,
-                "content": "菜鸟驿站",
-                "picFunction": "miui.focus.pic_island_logo"
-              }
-            },
-            "smallIslandArea": {
-              "picInfo": { "type": 1, "pic": "miui.focus.pic_island_logo" }
-            }
-          }
-        }
-    """.trimIndent()
-
     /** 官方 HyperNotification README 的 V3 最小样例（无 business / 无 baseInfo 额外槽）。 */
     val rawOfficialSample: String = """
         {
@@ -300,12 +289,6 @@ internal object NotificationProbeSender {
           }
         }
     """.trimIndent()
-
-    /** 同一结构的收起态（不自动展开），用于验证“点胶囊后的大岛”是否才是 bigIslandArea。 */
-    val rawCollapsedSample: String = rawSample
-        .replace("\"enableFloat\": true", "\"enableFloat\": false")
-        .replace("\"islandFirstFloat\": true", "\"islandFirstFloat\": false")
-        .replace("\"expandedTime\": 5", "\"expandedTime\": 0")
 
     suspend fun sendRawIsland(
         context: Context,
@@ -399,9 +382,19 @@ internal object NotificationProbeSender {
                 keepShadeNotification = true,
                 card = options.card,
             ),
+            // 探针固定「第 2 个跟随强调色」：验证颜色只对岛生效，通知栏只换图标 / 文案。
+            actions = NotificationActionStyle(
+                slots = listOf(
+                    NotificationActionSlot(source = NotificationActionSource.CALLER_FIRST),
+                    NotificationActionSlot(
+                        source = NotificationActionSource.CALLER_SECOND,
+                        buttonStyle = NotificationActionButtonStyle.FILLED_ACCENT,
+                    ),
+                ),
+            ),
         )
         val spec = NotificationSpec(
-            kind = NotificationKind.HABIT,
+            kind = NotificationKind.REMINDER,
             channelOverride = NotificationChannelSpec(id = channelId, name = "通知探针"),
             notificationId = STANDARD_ID,
             content = NotificationContent(
@@ -575,25 +568,42 @@ internal object NotificationProbeSender {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .toUri(Intent.URI_INTENT_SCHEME),
         actions = probeActions(context, actions),
+        hint = hint?.withProbeAction(context),
     )
 
-    private fun probeActions(context: Context, count: Int): List<IslandActionSpec> {
+    private fun probeActions(context: Context, count: Int): List<NotificationActionSpec> {
         if (count <= 0) return emptyList()
         val app = context.applicationContext
         return (0 until count.coerceAtMost(2)).map { index ->
             val intent = Intent(app, NotificationProbeReceiver::class.java)
                 .setAction(NotificationProbeReceiver.ACTION_CLICK)
                 .putExtra(NotificationProbeReceiver.EXTRA_ACTION_INDEX, index)
-            IslandActionSpec(
-                key = "probe_action_$index",
+            NotificationActionSpec(
+                // 与真实调用方同名：系统动作形态会映射成 `miui.focus.action_done` / `_snooze`，
+                // 探针才验得到 SystemUI 是否认这一族 key。
+                key = if (index == 0) "done" else "snooze",
                 title = if (index == 0) "动作 A" else "动作 B",
-                intentUri = intent.toUri(Intent.URI_INTENT_SCHEME),
-                intentKind = IslandIntentKind.BROADCAST,
-                highlighted = index == 1,
+                target = NotificationActionTarget.Broadcast(intent.toUri(Intent.URI_INTENT_SCHEME)),
                 // 第一个点完收起；第二个保持，验证「不收起」是否符合预期。
                 collapseOnClick = index == 0,
             )
         }
+    }
+
+    /** 提示行统一挂一个探针动作：点一下广播回接收器（`hintInfo.actionInfo` 必须能落地）。 */
+    private fun IslandHint.withProbeAction(context: Context): IslandHint {
+        val app = context.applicationContext
+        val intent = Intent(app, NotificationProbeReceiver::class.java)
+            .setAction(NotificationProbeReceiver.ACTION_CLICK)
+            .putExtra(NotificationProbeReceiver.EXTRA_ACTION_INDEX, 9)
+        return copy(
+            action = NotificationActionSpec(
+                key = "miui.focus.action_hint",
+                title = title,
+                target = NotificationActionTarget.Broadcast(intent.toUri(Intent.URI_INTENT_SCHEME)),
+                collapseOnClick = false,
+            ),
+        )
     }
 
     private fun standardChannelId(options: StandardOptions): String = "${CHANNEL_PREFIX}std_${options.importance.name.lowercase()}_${options.sound}_${options.vibration}"

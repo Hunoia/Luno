@@ -16,6 +16,11 @@ data class AppIconModel(
     val sizePx: Int,
     /** 0 = 主用户；分身走 LauncherApps 的角标图标。 */
     val userId: Int = 0,
+    /**
+     * 图标包设置 / 包变化的版本号。只用于把旧图挤出缓存：真正取图时
+     * `AppIcons.drawable` 会读当时的设置，不依赖这个值。
+     */
+    val revision: Int = 0,
 )
 
 /**
@@ -23,10 +28,15 @@ data class AppIconModel(
  * 拼到键后面，所以不同像素尺寸的同一个应用是两条独立缓存，不会互相覆盖。
  * 不要用 `ImageRequest.Builder.memoryCacheKey()` 直接写死包名：那个值会被原样当作完整键，
  * 候选行与网格两个尺寸就会互相污染。
+ *
+ * [AppIconModel.revision] 进键：改图标包后同尺寸的旧图不会命中。
  */
 object AppIconKeyer : Keyer<AppIconModel> {
     override fun key(
         data: AppIconModel,
         options: Options,
-    ): String = if (data.userId == 0) data.packageName else "${data.packageName}@user${data.userId}"
+    ): String {
+        val base = if (data.userId == 0) data.packageName else "${data.packageName}@user${data.userId}"
+        return if (data.revision == 0) base else "$base#${data.revision}"
+    }
 }

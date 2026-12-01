@@ -30,17 +30,17 @@ class NotificationDisplaySettingsTest {
         assertEquals(2, settings.presets.size)
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.presets.first().id)
         assertEquals(NotificationMode.STANDARD, settings.globalPresetId.let { settings.effectivePreset(it).style.mode })
-        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.HABIT).mode)
-        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.TREND).mode)
-        // 动作提示缺引用时回退「提示」预设（Toast 模式），不是全局预设。
+        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.REMINDER).mode)
+        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.SYSTEM).mode)
+        // 动作执行提示缺引用时回退「提示」预设（Toast 模式），不是全局预设。
         assertEquals(NotificationMode.TOAST, settings.styleFor(NotificationKind.PROMPT).mode)
     }
 
     @Test
     fun `全局预设决定未指定类型的通知`() {
         val settings = settings(presets = listOf(islandPreset("a")), global = "a")
-        assertEquals(NotificationMode.ISLAND, settings.styleFor(NotificationKind.HABIT).mode)
-        assertEquals(NotificationMode.ISLAND, settings.styleFor(NotificationKind.BACKUP).mode)
+        assertEquals(NotificationMode.ISLAND, settings.styleFor(NotificationKind.REMINDER).mode)
+        assertEquals(NotificationMode.ISLAND, settings.styleFor(NotificationKind.SYSTEM).mode)
     }
 
     @Test
@@ -50,12 +50,12 @@ class NotificationDisplaySettingsTest {
                 NotificationPreset("default", "默认"),
                 NotificationPreset("quiet", "安静", NotificationStyle(mode = NotificationMode.LIVE)),
             ),
-            kinds = mapOf(NotificationKind.TODO to "quiet"),
+            kinds = mapOf(NotificationKind.SYSTEM to "quiet"),
         )
-        assertEquals(NotificationMode.LIVE, settings.styleFor(NotificationKind.TODO).mode)
-        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.HABIT).mode)
+        assertEquals(NotificationMode.LIVE, settings.styleFor(NotificationKind.SYSTEM).mode)
+        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.REMINDER).mode)
         // null = 跟随全局（删除该类型的引用）。
-        assertEquals(null, settings.assignPreset(NotificationKind.TODO, null).kindPresetIds[NotificationKind.TODO])
+        assertEquals(null, settings.assignPreset(NotificationKind.SYSTEM, null).kindPresetIds[NotificationKind.SYSTEM])
     }
 
     @Test
@@ -73,7 +73,7 @@ class NotificationDisplaySettingsTest {
         assertEquals(NotificationMode.LIVE, settings.styleFor(NotificationKind.RECOGNITION, "gone").mode)
         assertEquals(NotificationMode.LIVE, settings.styleFor(NotificationKind.RECOGNITION, null).mode)
         // 识别类型没单独设引用时，回退全局。
-        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.HABIT, "gone").mode)
+        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.REMINDER, "gone").mode)
         assertEquals("kind", settings.presetFor(NotificationKind.RECOGNITION).id)
     }
 
@@ -86,11 +86,11 @@ class NotificationDisplaySettingsTest {
                 NotificationPreset("b", "B"),
             ),
             global = "a",
-            kinds = mapOf(NotificationKind.TODO to "b", NotificationKind.PROMPT to "a"),
+            kinds = mapOf(NotificationKind.SYSTEM to "b", NotificationKind.PROMPT to "a"),
         )
-        // 「全局或显式引用 == a」的所有类型：TODO 单独指向 b，其余（含显式指回 a 的 PROMPT）都算 a。
-        assertEquals(NotificationKind.entries.toSet() - NotificationKind.TODO, settings.kindsReferencing("a"))
-        assertEquals(setOf(NotificationKind.TODO), settings.kindsReferencing("b"))
+        // 「全局或显式引用 == a」的所有类型：SYSTEM 单独指向 b，其余（含显式指回 a 的 PROMPT）都算 a。
+        assertEquals(NotificationKind.entries.toSet() - NotificationKind.SYSTEM, settings.kindsReferencing("a"))
+        assertEquals(setOf(NotificationKind.SYSTEM), settings.kindsReferencing("b"))
         assertEquals(emptySet<NotificationKind>(), settings.kindsReferencing("unused"))
     }
 
@@ -104,9 +104,9 @@ class NotificationDisplaySettingsTest {
 
     @Test
     fun `引用已删除的预设回退默认而不是崩`() {
-        val settings = settings(kinds = mapOf(NotificationKind.TODO to "gone"))
+        val settings = settings(kinds = mapOf(NotificationKind.SYSTEM to "gone"))
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.effectivePreset("gone").id)
-        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.TODO).mode)
+        assertEquals(NotificationMode.STANDARD, settings.styleFor(NotificationKind.SYSTEM).mode)
     }
 
     @Test
@@ -117,10 +117,10 @@ class NotificationDisplaySettingsTest {
                 NotificationPreset("gone", "将被删", NotificationStyle(mode = NotificationMode.ISLAND)),
             ),
             global = "gone",
-            kinds = mapOf(NotificationKind.HABIT to "gone", NotificationKind.PROMPT to "gone"),
+            kinds = mapOf(NotificationKind.REMINDER to "gone", NotificationKind.PROMPT to "gone"),
         ).deletePreset("gone")
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.globalPresetId)
-        assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.HABIT])
+        assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.REMINDER])
         // PROMPT 的引用被删后写回默认（读时 presetFor 会再回退提示预设，见 normalized 测试）。
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.PROMPT])
         // 旧配置（没有提示预设）删掉 "gone" 后只剩默认；normalized() 才补提示预设。
@@ -155,23 +155,20 @@ class NotificationDisplaySettingsTest {
     }
 
     @Test
-    fun `默认重要级在类型上：提醒类高、一次性事件普通`() {
-        assertEquals(NotificationChannelImportance.HIGH, NotificationKind.HABIT.defaultImportance)
-        assertEquals(NotificationChannelImportance.HIGH, NotificationKind.TODO.defaultImportance)
+    fun `默认重要级在类型上：提醒类高、系统事件普通`() {
+        assertEquals(NotificationChannelImportance.HIGH, NotificationKind.REMINDER.defaultImportance)
         assertEquals(NotificationChannelImportance.HIGH, NotificationKind.RECOGNITION.defaultImportance)
         assertEquals(NotificationChannelImportance.HIGH, NotificationKind.PROMPT.defaultImportance)
-        assertEquals(NotificationChannelImportance.DEFAULT, NotificationKind.BACKUP.defaultImportance)
-        assertEquals(NotificationChannelImportance.DEFAULT, NotificationKind.TREND.defaultImportance)
-        assertEquals(NotificationChannelImportance.DEFAULT, NotificationKind.INCIDENT.defaultImportance)
+        assertEquals(NotificationChannelImportance.DEFAULT, NotificationKind.SYSTEM.defaultImportance)
     }
 
     @Test
     fun `重建通道版本自增`() {
         val rebuilt = NotificationDisplaySettings()
-            .rebuildChannel(NotificationKind.HABIT)
-            .rebuildChannel(NotificationKind.HABIT)
-        assertEquals(2, rebuilt.channelVersion(NotificationKind.HABIT))
-        assertEquals(0, rebuilt.channelVersion(NotificationKind.TODO))
+            .rebuildChannel(NotificationKind.REMINDER)
+            .rebuildChannel(NotificationKind.REMINDER)
+        assertEquals(2, rebuilt.channelVersion(NotificationKind.REMINDER))
+        assertEquals(0, rebuilt.channelVersion(NotificationKind.SYSTEM))
     }
 
     @Test
@@ -233,7 +230,7 @@ class NotificationDisplaySettingsTest {
                 ),
             ),
         )
-        val island = settings.styleFor(NotificationKind.HABIT).island
+        val island = settings.styleFor(NotificationKind.REMINDER).island
         assertEquals(IslandLayoutSlot.ICON_TEXT, island.layout.left)
         assertEquals(IslandLayoutSlot.NONE, island.layout.right)
         assertEquals(IslandTextSource.TEXT, island.layout.subtitleSource)
@@ -256,7 +253,7 @@ class NotificationDisplaySettingsTest {
                 ),
             ),
         )
-        val island = settings.styleFor(NotificationKind.HABIT).island
+        val island = settings.styleFor(NotificationKind.REMINDER).island
         assertEquals(IslandCardIcon.RIGHT, island.card.icon)
         assertEquals("点击结束", island.card.hint)
         assertEquals(IslandProgressMode.FIXED, island.progress.mode)
@@ -272,8 +269,8 @@ class NotificationDisplaySettingsTest {
         assertTrue(NotificationStyle.TIMEOUT_SECONDS_OPTIONS.contains(NotificationStyle().timeoutSeconds))
         assertTrue(IslandProgressStyle.FIXED_PERCENT_OPTIONS.contains(IslandProgressStyle().fixedPercent))
         assertTrue(
-            NotificationDisplaySettings.PROGRESS_DISMISS_SECONDS_OPTIONS
-                .contains(NotificationDisplaySettings.DEFAULT_PROGRESS_DISMISS_SECONDS),
+            NotificationStyle.PROGRESS_DISMISS_SECONDS_OPTIONS
+                .contains(NotificationStyle.DEFAULT_PROGRESS_DISMISS_SECONDS),
         )
         assertTrue(IslandLayout.LEFT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.left))
         assertTrue(IslandLayout.RIGHT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.right))
@@ -282,20 +279,35 @@ class NotificationDisplaySettingsTest {
     }
 
     @Test
-    fun `胶囊长度默认按类型：动作提示 20、其他 8、显式值覆盖`() {
+    fun `进度移除延时按预设独立生效`() {
+        val settings = settings(
+            presets = listOf(
+                NotificationPreset("default", "默认"),
+                NotificationPreset("quick", "快收", NotificationStyle(progressDismissSeconds = 10)),
+            ),
+            kinds = mapOf(NotificationKind.REMINDER to "quick"),
+        )
+        assertEquals(10, settings.styleFor(NotificationKind.REMINDER).progressDismissSeconds)
+        // 未单独引用的类型走全局默认预设，保持默认 30。
+        assertEquals(30, settings.styleFor(NotificationKind.SYSTEM).progressDismissSeconds)
+        assertEquals(30, NotificationStyle().progressDismissSeconds)
+    }
+
+    @Test
+    fun `胶囊长度默认按类型：动作执行提示 20、其他 8、显式值覆盖`() {
         assertEquals(20, NotificationKind.PROMPT.defaultCapsuleMaxChars)
-        assertEquals(8, NotificationKind.HABIT.defaultCapsuleMaxChars)
+        assertEquals(8, NotificationKind.REMINDER.defaultCapsuleMaxChars)
         assertNull(NotificationStyle().capsuleMaxChars)
         assertEquals(12, NotificationStyle(capsuleMaxChars = 12).capsuleMaxChars)
     }
 
     @Test
-    fun `动作提示类型默认通道静音且高重要级`() {
+    fun `动作执行提示类型默认通道静音且高重要级`() {
         assertEquals(NotificationChannelImportance.HIGH, NotificationKind.PROMPT.defaultImportance)
         assertFalse(NotificationKind.PROMPT.defaultSound)
         assertFalse(NotificationKind.PROMPT.defaultVibration)
-        assertTrue(NotificationKind.HABIT.defaultSound)
-        assertTrue(NotificationKind.HABIT.defaultVibration)
+        assertTrue(NotificationKind.REMINDER.defaultSound)
+        assertTrue(NotificationKind.REMINDER.defaultVibration)
     }
 
     @Test
@@ -349,7 +361,7 @@ class NotificationDisplaySettingsTest {
         assertTrue(
             settings(
                 presets = listOf(NotificationPreset("default", "默认"), islandPreset("island")),
-                kinds = mapOf(NotificationKind.TODO to "island"),
+                kinds = mapOf(NotificationKind.SYSTEM to "island"),
             ).usesIsland(),
         )
         assertTrue(

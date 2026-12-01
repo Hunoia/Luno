@@ -1,6 +1,8 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationVisibility
 import kotlinx.serialization.Serializable
@@ -33,44 +35,38 @@ enum class NotificationMode {
 /**
  * 受通用通知设置管理的通知类型（封闭枚举）。
  *
- * [PROMPT] 是动作执行等非页面操作的短提示：它和其他类型一样引用预设，默认预设的
- * 呈现方式是 [NotificationMode.TOAST]。**Toast 现在是呈现方式，不是类型**。
+ * 类型按「用户能否分别调呈现 / 通道」收敛为 4 个：
+ * - [REMINDER]：记录提醒（习惯 / 待办 / 趋势共用一份预设与一个通道）；
+ * - [SYSTEM]：系统事件（自动备份失败 / 运行故障共用）；
+ * - [RECOGNITION]：识别规则通知；
+ * - [PROMPT]：动作执行等非页面操作的短提示（默认预设呈现方式是 [NotificationMode.TOAST]）。
+ *
+ * **Toast 是呈现方式，不是类型**。
  *
  * **加类型时回归 `NotificationDisplaySettingsTest`**：默认重要级、设置页标签都要补齐。
  * 枚举本身可以安全追加（旧数据里没有该键，落默认），删值会让旧配置整域重置。
  */
 @Keep
 enum class NotificationKind {
-    HABIT,
-    TODO,
-    BACKUP,
+    REMINDER,
+    SYSTEM,
     RECOGNITION,
-    TREND,
-    INCIDENT,
-
-    /**
-     * 动作提示（原 `TOAST` 类型）。
-     *
-     * 旧配置里 `kindPresetIds` 的 `"TOAST"` 键要能继续读进来，否则枚举反序列化会直接抛；
-     * 序列化名保留 `TOAST`，界面与代码语义统一叫 [PROMPT]。
-     */
-    @kotlinx.serialization.SerialName("TOAST")
     PROMPT,
     ;
 
     /**
      * 该类型的默认通道重要级（通道注册表用它）。
      *
-     * 提醒类（习惯 / 待办 / 识别）与动作提示需要 heads-up / 岛悬浮，用 HIGH；
-     * 一次性事件（备份 / 趋势 / 故障）用 DEFAULT，避免打扰。
+     * 记录提醒 / 识别提醒 / 动作执行提示需要 heads-up / 岛悬浮，用 HIGH；
+     * 系统事件用 DEFAULT，避免打扰。
      */
     val defaultImportance: NotificationChannelImportance
         get() = when (this) {
-            HABIT, TODO, RECOGNITION, PROMPT -> NotificationChannelImportance.HIGH
-            BACKUP, TREND, INCIDENT -> NotificationChannelImportance.DEFAULT
+            REMINDER, RECOGNITION, PROMPT -> NotificationChannelImportance.HIGH
+            SYSTEM -> NotificationChannelImportance.DEFAULT
         }
 
-    /** 该类型未显式设置胶囊长度时的默认值；动作提示是一句话，放宽到 20 字。 */
+    /** 该类型未显式设置胶囊长度时的默认值；动作执行提示是一句话，放宽到 20 字。 */
     val defaultCapsuleMaxChars: Int
         get() = if (this == PROMPT) {
             PROMPT_DEFAULT_CAPSULE_MAX_CHARS
@@ -78,16 +74,16 @@ enum class NotificationKind {
             NotificationStyle.DEFAULT_CAPSULE_MAX_CHARS
         }
 
-    /** 该类型未显式设置通道行为时的默认提示音；动作提示默认静音。 */
+    /** 该类型未显式设置通道行为时的默认提示音；动作执行提示默认静音。 */
     val defaultSound: Boolean
         get() = this != PROMPT
 
-    /** 该类型未显式设置通道行为时的默认震动；动作提示默认不震。 */
+    /** 该类型未显式设置通道行为时的默认震动；动作执行提示默认不震。 */
     val defaultVibration: Boolean
         get() = this != PROMPT
 
     companion object {
-        /** 动作提示默认胶囊长度：一句话提示按 8 字裁会只剩半句。 */
+        /** 动作执行提示默认胶囊长度：一句话提示按 8 字裁会只剩半句。 */
         const val PROMPT_DEFAULT_CAPSULE_MAX_CHARS = 20
     }
 }
@@ -135,10 +131,24 @@ data class NotificationIslandStyle(
      * 占位表与标题 / 正文相同（调用方没提供的 token 被隐藏）。
      */
     val tickerTemplate: String = "",
+    /** 息屏文案模板（`param_v2.aodTitle`）；空 = 不显示息屏文案。 */
+    val aodTitleTemplate: String = "",
     /** 实验：`islandProperty` 覆盖；默认按「有按钮 = 2 / 无按钮 = 1」自动。 */
     val islandProperty: IslandPropertyMode = IslandPropertyMode.AUTO,
     /** 实验：`updatable`；关掉后 SystemUI 会把焦点通知当一次性事件，点击即收走。 */
     val updatable: Boolean = true,
+    /** 最小化小岛（`smallIslandArea`）：右侧可加文字 / 图标。 */
+    val smallArea: IslandSmallArea = IslandSmallArea(),
+    /** 实验：`islandOrder`。 */
+    val islandOrder: Boolean = false,
+    /** 实验：`maxSize`。 */
+    val maxSize: Boolean = false,
+    /** 实验：`dismissIsland`。 */
+    val dismissIsland: Boolean = false,
+    /** 实验：`needCloseAnimation`（默认 true）。 */
+    val needCloseAnimation: Boolean = true,
+    /** 图标动效（`picInfo.loop / autoplay / number`）。 */
+    val logoAnim: IslandLogoAnim = IslandLogoAnim(),
 ) {
     companion object {
         /** 与 LinkGo / InstallerX 默认一致：展开 5 秒后收回胶囊。 */
@@ -182,6 +192,10 @@ data class IslandLayout(
     val titleSource: IslandTextSource = IslandTextSource.CAPSULE,
     /** 副行（`textInfo.content`）文本来源；默认无（现状，单行）。 */
     val subtitleSource: IslandTextSource = IslandTextSource.NONE,
+    /** 前置小标题（`textInfo.frontTitle`）；空 = 不写。 */
+    val frontTitle: String = "",
+    /** 主文本使用强调色高亮（`textInfo.showHighlightColor`）。 */
+    val highlightColor: Boolean = false,
 ) {
     companion object {
         /** 现状版式：与旧 payload 等价，发布器无需特殊分支。 */
@@ -272,10 +286,30 @@ data class IslandCard(
     val titleSource: IslandTextSource = IslandTextSource.TITLE,
     /** 副行文本来源；[IslandTextSource.NONE] = 卡内单行。 */
     val subtitleSource: IslandTextSource = IslandTextSource.TEXT,
-    /** 副行与底部提示之间画分割线（`baseInfo.showDivider`）。 */
+    /** 主行与副行之间画分割线（`baseInfo.showDivider`）。 */
     val divider: Boolean = false,
+    /** 副行与底部提示之间再画一条分割线（`baseInfo.showContentDivider`）；依赖 [divider]。 */
+    val contentDivider: Boolean = true,
+    /** 主行文字色（`colorTitle`）；null = 跟随强调色 / 系统默认。 */
+    val titleColor: Int? = null,
+    /** 副行文字色（`colorContent`）；null = 系统默认。 */
+    val contentColor: Int? = null,
+    /** 窄体字（收起态 `textInfo.narrowFont`）；长文本更紧凑。 */
+    val narrowFont: Boolean = false,
     /** 卡片底部提示文案（`hintInfo.title`，如「点击结束」）；空 = 不显示提示行。 */
     val hint: String = "",
+    /**
+     * 提示行副标题（`hintInfo.subTitle`）：非空时提示行切成「圆头图文按钮」组件
+     * （标题 + 副标题两行），与标签组件互斥。
+     */
+    val hintSubtitle: String = "",
+    /**
+     * 提示行「前置文本」1（`hintInfo.content`）：组件 2 里显示在主标题前的小标题；
+     * 组件 1（标签）里是标签文字——留空则用动作标题。
+     */
+    val hintContent: String = "",
+    /** 提示行「前置文本」2（`hintInfo.subContent`）：组件 2 里副标题前的小标题。 */
+    val hintSubContent: String = "",
 ) {
     companion object {
         /** 现状排版：左图标 + 标题 + 正文。 */
@@ -388,6 +422,35 @@ data class NotificationShadeStyle(
     val alertOnce: Boolean = false,
 )
 
+/** 最小化小岛（`param_island.smallIslandArea`）的右侧块。 */
+@Serializable
+@Keep
+data class IslandSmallArea(
+    /** 右侧文字来源；[IslandTextSource.NONE] = 只有图标（现状）。 */
+    val titleSource: IslandTextSource = IslandTextSource.NONE,
+    /** 右侧是否带图标（`picInfo{type:4}`）。 */
+    val showIcon: Boolean = false,
+) {
+    companion object {
+        val TITLE_OPTIONS = listOf(
+            IslandTextSource.NONE,
+            IslandTextSource.CAPSULE,
+            IslandTextSource.TITLE,
+            IslandTextSource.TEXT,
+        )
+    }
+}
+
+/** 图标动效（`picInfo`）：循环 / 自动播放 / 帧数。 */
+@Serializable
+@Keep
+data class IslandLogoAnim(
+    val loop: Boolean = false,
+    val autoplay: Boolean = false,
+    /** 帧数；0 = 不写。 */
+    val frames: Int = 0,
+)
+
 /** 实时活动（Android 16+ promotedOngoing）专属外观。 */
 @Serializable
 @Keep
@@ -396,15 +459,218 @@ data class NotificationLiveStyle(
     val chronometer: Boolean = false,
     /** 倒计时到超时（仅在 `chronometer=true` 且设置了超时时生效）。 */
     val countDown: Boolean = false,
+    /**
+     * 状态栏 / 灵动胶囊的短文案（`android.shortCriticalText`）模板；空 = 用胶囊文案。
+     * 占位与标题 / 正文同表。
+     */
+    val shortCriticalTextTemplate: String = "",
 )
 
-/** 动作按钮的预设级默认（逐动作的图标 / 高亮仍由调用方在 [IslandActionSpec] 给）。 */
+/**
+ * 按钮的预设级策略：**呈现与槽位全在这里**，调用方只给动作语义。
+ *
+ * 固定两个槽位（岛 / 通知栏都最多 2 个按钮），每个槽位从「调用方第 1/2 个动作」或
+ * 「预设动作 1/2」里取一个来源，因此显隐、排序、样式、图标、文案模板、收起行为都由
+ * 预设决定。默认槽位 = 调用方原顺序（无底色）。
+ */
 @Serializable
 @Keep
 data class NotificationActionStyle(
-    /** 动作没有声明 `collapseOnClick` 时的默认值。 */
+    /** 动作没有声明 `collapseOnClick`、槽位也没指定时的默认值。 */
     val defaultCollapseOnClick: Boolean = true,
+    /** 两个槽位（不足/多余都按 2 截断）；空 = 不显示按钮。 */
+    val slots: List<NotificationActionSlot> = DEFAULT_SLOTS,
+    /** 预设自带动作（关闭通知 / 收起岛），供槽位引用；最多 2 个。 */
+    val presetActions: List<PresetAction> = emptyList(),
+) {
+    companion object {
+        /** 通知栏与岛最多都只放 2 个按钮。 */
+        const val MAX_SLOTS = 2
+
+        /** 预设自带动作上限。 */
+        const val MAX_PRESET_ACTIONS = 2
+
+        /** 默认槽位：调用方第 1 / 第 2 个，都不加实底（样式只在预设里显式开）。 */
+        val DEFAULT_SLOTS: List<NotificationActionSlot> = listOf(
+            NotificationActionSlot(source = NotificationActionSource.CALLER_FIRST),
+            NotificationActionSlot(source = NotificationActionSource.CALLER_SECOND),
+        )
+    }
+}
+
+/** 胶囊按钮的呈现样式；颜色只对超级岛生效，通知栏只换图标 / 文案。 */
+@Serializable
+@Keep
+enum class NotificationActionButtonStyle {
+    /** 无底色文字。 */
+    PLAIN,
+
+    /** 无底色 + 自定义文字色。 */
+    TEXT_COLOR,
+
+    /** 实底 + 固定系统蓝 / 白字。 */
+    FILLED_SYSTEM,
+
+    /** 实底，底色跟随通知强调色（习惯色），文字按对比度自动黑 / 白。 */
+    FILLED_ACCENT,
+
+    /** 实底 + 自定义底色 / 文字色。 */
+    FILLED_CUSTOM,
+}
+
+/** 按钮槽位的来源。 */
+@Serializable
+@Keep
+enum class NotificationActionSource {
+    /** 调用方声明的第 1 个动作。 */
+    CALLER_FIRST,
+
+    /** 调用方声明的第 2 个动作。 */
+    CALLER_SECOND,
+
+    /** 预设动作 1（关闭通知 / 收起岛）。 */
+    PRESET_FIRST,
+
+    /** 预设动作 2。 */
+    PRESET_SECOND,
+}
+
+/** 一个按钮槽位的呈现配置。 */
+@Serializable
+@Keep
+data class NotificationActionSlot(
+    /** 该槽位显示哪个动作。 */
+    val source: NotificationActionSource = NotificationActionSource.CALLER_FIRST,
+    /**
+     * 动作放在岛的哪一行：整行按钮（[NotificationActionPlace.ROW]）或底部提示行的图文标签
+     * （[NotificationActionPlace.HINT]）。提示行只能放一个动作，多个 HINT 槽位只取第一个。
+     */
+    val place: NotificationActionPlace = NotificationActionPlace.ROW,
+    /** 关闭后该槽位不占位（后面的槽位顺位上移）。 */
+    val visible: Boolean = true,
+    /** 按钮样式；颜色只对超级岛生效，通知栏按钮只有图标与文案。 */
+    val buttonStyle: NotificationActionButtonStyle = NotificationActionButtonStyle.PLAIN,
+    /** [NotificationActionButtonStyle.FILLED_CUSTOM] 的底色（ARGB）；null = 系统蓝。 */
+    val backgroundColor: Int? = null,
+    /** [NotificationActionButtonStyle.TEXT_COLOR] / [NotificationActionButtonStyle.FILLED_CUSTOM] 的文字色；null = 自动。 */
+    val textColor: Int? = null,
+    /** 按钮图标 PNG；null = 用来源动作自己的图标。 */
+    val iconPath: String? = null,
+    /** 按钮文案模板；空 = 用来源动作的文案。占位由调用方声明，没提供的不渲染。 */
+    val titleTemplate: String = "",
+    /**
+     * 点击后是否收起岛：`null` = 跟随动作自身语义（再回退
+     * [NotificationActionStyle.defaultCollapseOnClick]）。系统动作形态下不生效。
+     */
+    val collapseOnClick: Boolean? = null,
 )
+
+/**
+ * 预设自带的按钮动作：**只做通知本地动作**，不绑定动作库。
+ *
+ * - [PresetActionKind.DISMISS]：撤掉这条通知；
+ * - [PresetActionKind.COLLAPSE]：只收起岛（`clickWithCollapse`），通知留在通知栏。
+ */
+@Serializable
+@Keep
+data class PresetAction(
+    val title: String = "",
+    val iconPath: String? = null,
+    val kind: PresetActionKind = PresetActionKind.DISMISS,
+)
+
+/** 预设动作放在岛的哪一行。 */
+@Serializable
+@Keep
+enum class NotificationActionPlace {
+    /** `textButton` 整行按钮（默认）。 */
+    ROW,
+
+    /**
+     * 底部提示行的图文标签（`hintInfo`）：不占整行，和提示文字并排；
+     * 无法自定义底色（真机验证 `colorContentBg` / `actionBgColor` 均不生效）。
+     */
+    HINT,
+}
+
+/** 预设动作能做的事；扩展时同步设置页的选项文案与 [resolveActions]。 */
+@Serializable
+@Keep
+enum class PresetActionKind {
+    /** 关闭通知。 */
+    DISMISS,
+
+    /** 收起岛，通知留在通知栏。 */
+    COLLAPSE,
+}
+
+/** 预设槽位解析后的一条按钮（门面据此渲染，不再回看调用方顺序）。 */
+data class ResolvedNotificationAction(
+    val action: NotificationActionSpec,
+    /** 预设槽位的按钮样式。 */
+    val buttonStyle: NotificationActionButtonStyle,
+    /** 自定义底色（仅 FILLED_CUSTOM 读）。 */
+    val backgroundColor: Int?,
+    /** 自定义文字色（TEXT_COLOR / FILLED_CUSTOM 读）。 */
+    val textColor: Int?,
+    /** 预设槽位的文案模板；空 = 用 [action] 的文案。 */
+    val titleTemplate: String,
+    /** 预设槽位覆盖后的图标；null = 用动作自带图标。 */
+    val iconPath: String?,
+    /** 预设槽位强制的收起行为；null = 跟随动作语义。 */
+    val collapseOnClick: Boolean?,
+    /** 该动作放在整行还是底部提示行。 */
+    val place: NotificationActionPlace,
+)
+
+/**
+ * 按预设槽位解析最终按钮列表：可见槽位 → 取来源 → 丢弃缺失来源 → 同来源去重 → 截断到 2 个。
+ *
+ * 纯函数，不碰模板渲染（文案模板要用调用方的占位表，由门面渲染）。
+ */
+fun NotificationActionStyle.resolveActions(
+    callerActions: List<NotificationActionSpec>,
+): List<ResolvedNotificationAction> {
+    val presetSpecs = presetActions.take(NotificationActionStyle.MAX_PRESET_ACTIONS).mapIndexed { index, preset ->
+        NotificationActionSpec(
+            key = "preset_$index",
+            title = preset.title,
+            target = when (preset.kind) {
+                PresetActionKind.DISMISS -> NotificationActionTarget.Dismiss
+                PresetActionKind.COLLAPSE -> NotificationActionTarget.Collapse
+            },
+            iconPath = preset.iconPath,
+            // 「收起岛」靠 SystemUI 收尾：动作本身是空操作，必须让它收起。
+            collapseOnClick = if (preset.kind == PresetActionKind.COLLAPSE) true else null,
+        )
+    }
+    val used = mutableSetOf<NotificationActionSource>()
+    return buildList {
+        for (slot in slots.take(NotificationActionStyle.MAX_SLOTS)) {
+            if (!slot.visible) continue
+            if (!used.add(slot.source)) continue
+            val source = when (slot.source) {
+                NotificationActionSource.CALLER_FIRST -> callerActions.getOrNull(0)
+                NotificationActionSource.CALLER_SECOND -> callerActions.getOrNull(1)
+                NotificationActionSource.PRESET_FIRST -> presetSpecs.getOrNull(0)
+                NotificationActionSource.PRESET_SECOND -> presetSpecs.getOrNull(1)
+            } ?: continue
+            add(
+                ResolvedNotificationAction(
+                    action = source,
+                    buttonStyle = slot.buttonStyle,
+                    backgroundColor = slot.backgroundColor,
+                    textColor = slot.textColor,
+                    titleTemplate = slot.titleTemplate,
+                    iconPath = slot.iconPath ?: source.iconPath,
+                    collapseOnClick = slot.collapseOnClick,
+                    place = slot.place,
+                ),
+            )
+            if (size == NotificationActionStyle.MAX_SLOTS) break
+        }
+    }
+}
 
 /**
  * 同类通知聚合：活动数达到 [from] 时在通知栏加一条摘要（个体通知与岛不受影响）。
@@ -428,7 +694,7 @@ data class NotificationAggregationStyle(
 }
 
 /**
- * 一份完整的呈现样式（模式 / 岛 / 图标 / 模板 / 胶囊 / 超时 / 通知栏 / 实时 / 动作 / 聚合）。
+ * 一份完整的呈现样式（模式 / 岛 / 图标 / 模板 / 胶囊 / 超时 / 进度移除 / 通知栏 / 实时 / 动作 / 聚合）。
  *
  * 模板字段为空 = 用调用方给的直给文案；非空则按占位表渲染。**调用方没提供的占位
  * 直接隐藏**（不显示字面量 `{token}`），渲染为空回退直给文案——预设可能被多个类型
@@ -461,6 +727,13 @@ data class NotificationStyle(
      * Toast 模式读 [toastSeconds]，不读这里。
      */
     val timeoutSeconds: Int = 0,
+    /**
+     * 进度类通知（点了会更新进度的，如习惯「+1」）点击后自动移除整条通知的延时（秒）。
+     *
+     * 0 = 不移除（可继续点）。到点前再点一次会重置计时；达标立即移除。读的是**该类型引用
+     * 的预设**，不是全局单列设置，所以每份预设可以有自己的收尾节奏。
+     */
+    val progressDismissSeconds: Int = DEFAULT_PROGRESS_DISMISS_SECONDS,
     /**
      * 强调色（ARGB）；null = 跟随调用方（如习惯色）。
      *
@@ -507,6 +780,12 @@ data class NotificationStyle(
 
         /** Toast 停留可选档位（秒）。 */
         val TOAST_SECONDS_OPTIONS = listOf(2, 3, 5, 10)
+
+        /** 进度类通知点击后的自动移除延时默认 30 秒：够看清进度、也够补点。 */
+        const val DEFAULT_PROGRESS_DISMISS_SECONDS = 30
+
+        /** 自动移除延时可选档位（秒）；0 = 不移除。 */
+        val PROGRESS_DISMISS_SECONDS_OPTIONS = listOf(0, 10, 30, 60, 120)
     }
 }
 
@@ -549,11 +828,6 @@ data class NotificationDisplaySettings(
     val globalPresetId: String = DEFAULT_PRESET_ID,
     /** 按类型的预设引用；缺键 = 跟随全局（[NotificationKind.PROMPT] 例外，缺键走提示预设）。 */
     val kindPresetIds: Map<NotificationKind, String> = mapOf(NotificationKind.PROMPT to PROMPT_PRESET_ID),
-    /**
-     * 进度类通知（点了会更新进度的，如习惯「+1」）点击后自动移除整条通知的延时（秒）。
-     * 0 = 不移除（可继续点）。到点前再点一次会重置计时；达标立即移除。
-     */
-    val progressDismissSeconds: Int = DEFAULT_PROGRESS_DISMISS_SECONDS,
     /**
      * 通道版本：0 / 缺键 = 用基础通道 id；「重建通道」时自增，生成 `<id>.v2` 这类新通道，
      * 让重要级 / 声音 / 震动重新按类型默认生效（Android 不允许静默改已有通道）。
@@ -714,11 +988,5 @@ data class NotificationDisplaySettings(
             NotificationPreset(DEFAULT_PRESET_ID, DEFAULT_PRESET_NAME),
             PROMPT_PRESET,
         )
-
-        /** 进度类通知点击后的自动移除延时默认 30 秒：够看清进度、也够补点。 */
-        const val DEFAULT_PROGRESS_DISMISS_SECONDS = 30
-
-        /** 自动移除延时可选档位（秒）；0 = 不移除。 */
-        val PROGRESS_DISMISS_SECONDS_OPTIONS = listOf(0, 10, 30, 60, 120)
     }
 }

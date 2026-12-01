@@ -18,7 +18,7 @@ import hunoia.luno.records.TrendExtras
 /**
  * 趋势提醒通知：默认轻量标准通知，不常驻、不推迟。
  *
- * 呈现方式跟随通用通知设置（[NotificationKind.TREND]），用户可以把它改成实时 / 岛；
+ * 呈现方式跟随通用通知设置（[NotificationKind.REMINDER]），用户可以把它改成实时 / 岛；
  * 机制走 [LunoNotifier] 的统一门面。默认重要级 DEFAULT，避免打断当前操作。
  * 点击直接进该指标详情并弹出快速记录，减少一次点击。
  */
@@ -37,7 +37,7 @@ object TrendReminderNotifier {
         val body = app.getString(R.string.trend_reminder_text, metric.name)
         val spec =
             NotificationSpec(
-                kind = NotificationKind.TREND,
+                kind = NotificationKind.REMINDER,
                 notificationId = TrendReminderScheduler.notificationId(metric.id),
                 content = NotificationContent(
                     title = title,

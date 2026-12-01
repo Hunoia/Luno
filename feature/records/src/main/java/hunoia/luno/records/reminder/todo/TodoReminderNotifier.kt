@@ -10,9 +10,9 @@ import hunoia.luno.config.model.TodoMaxSnoozeMinutes
 import hunoia.luno.config.model.TodoReminder
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.core.domain.IslandActionSpec
-import hunoia.luno.core.domain.IslandIntentKind
 import hunoia.luno.core.domain.IslandShareSpec
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationSpec
@@ -63,7 +63,7 @@ object TodoReminderNotifier {
         val title = todo.text.ifBlank { app.getString(R.string.todo_reminder_title) }
         val spec =
             NotificationSpec(
-                kind = NotificationKind.TODO,
+                kind = NotificationKind.REMINDER,
                 notificationId = notificationId,
                 content = NotificationContent(
                     title = title,
@@ -94,25 +94,22 @@ object TodoReminderNotifier {
         app: Context,
         todoId: String,
         snoozeMinutes: Int,
-    ): List<IslandActionSpec> = buildList {
+    ): List<NotificationActionSpec> = buildList {
         actionIntentUri(app, todoId, TodoReminderScheduler.ACTION_COMPLETE)?.let {
             add(
-                IslandActionSpec(
+                NotificationActionSpec(
                     key = ACTION_KEY_DONE,
                     title = app.getString(R.string.todo_reminder_done),
-                    intentUri = it,
-                    intentKind = IslandIntentKind.BROADCAST,
-                    highlighted = true,
+                    target = NotificationActionTarget.Broadcast(it),
                 ),
             )
         }
         actionIntentUri(app, todoId, TodoReminderScheduler.ACTION_SNOOZE)?.let {
             add(
-                IslandActionSpec(
+                NotificationActionSpec(
                     key = ACTION_KEY_SNOOZE,
                     title = TodoReminderFormat.snoozeActionLabel(app, snoozeMinutes),
-                    intentUri = it,
-                    intentKind = IslandIntentKind.BROADCAST,
+                    target = NotificationActionTarget.Broadcast(it),
                 ),
             )
         }

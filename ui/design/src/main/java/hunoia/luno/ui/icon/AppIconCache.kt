@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import hunoia.luno.ui.theme.UiAppearance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,28 +28,44 @@ object AppIconCache {
     fun put(key: String, drawable: Drawable) {
         cache.put(key, drawable)
     }
+
+    /** 应用图标包 / 单 App 覆盖变化后整体失效（调用方随后按新设置重新取图）。 */
+    fun clear() {
+        cache.evictAll()
+    }
 }
 
 /**
  * 组合期先吃缓存；未命中异步补载（IO）后触发一次重组 —— 主线程组合不再同步做 Binder。
  * 首帧未就绪时返回 null，调用方按各自占位回落（与原先「取不到图标返回 null」同构）。
+ *
+ * 应用图标包 / 单 App 覆盖是「图标来源」的一部分，进缓存键与 remember 键：改包后正在
+ * 显示的行立即重取，旧 Drawable 也不会从 [AppIconCache] 复用（否则要等页面重建才刷新）。
+ * 设置默认（系统图标、无覆盖）时不加后缀，键保持原样。
  */
 @Composable
 fun rememberAppDrawable(key: String, load: () -> Drawable?): Drawable? {
+    val appIconPack = UiAppearance.settings.appIconPack
+    val effectiveKey =
+        if (appIconPack.packPackage == null && appIconPack.overrides.isEmpty()) {
+            key
+        } else {
+            "$key#${appIconPack.hashCode()}"
+        }
     // 缓存命中也要 remember：AppIconCache.get 返回的是新克隆，直接 return 会让
     // 每次重组都换一个 Drawable 实例，AsyncImage 以 model 身份判断，结果就是反复
     // 重新加载（面板缩放时逐帧重组 → 图标闪烁）。
-    var loaded by remember(key) { mutableStateOf(AppIconCache.get(key)) }
-    LaunchedEffect(key) {
+    var loaded by remember(effectiveKey) { mutableStateOf(AppIconCache.get(effectiveKey)) }
+    LaunchedEffect(effectiveKey) {
         if (loaded != null) return@LaunchedEffect
-        AppIconCache.get(key)?.let {
+        AppIconCache.get(effectiveKey)?.let {
             loaded = it
             return@LaunchedEffect
         }
         val result = withContext(Dispatchers.IO) { runCatching(load).getOrNull() }
         if (result != null) {
-            AppIconCache.put(key, result)
-            loaded = AppIconCache.get(key)
+            AppIconCache.put(effectiveKey, result)
+            loaded = AppIconCache.get(effectiveKey)
         }
     }
     return loaded

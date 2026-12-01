@@ -108,6 +108,8 @@ import kotlin.math.roundToInt
 fun AppearanceSettingsScreen(
     onBack: () -> Unit,
     onInspectPalette: (String) -> Unit = {},
+    onNavToAppIconPack: () -> Unit = {},
+    onNavToLauncherIcon: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -214,6 +216,16 @@ fun AppearanceSettingsScreen(
                     onSelect = { index ->
                         updateUi { it.copy(iconPack = IconPackId.entries[index]) }
                     },
+                )
+                row(
+                    title = stringResource(R.string.appearance_app_icon_pack),
+                    subtitle = stringResource(R.string.appearance_app_icon_pack_hint),
+                    onClick = onNavToAppIconPack,
+                )
+                row(
+                    title = stringResource(R.string.appearance_launcher_icon),
+                    subtitle = stringResource(R.string.appearance_launcher_icon_hint),
+                    onClick = onNavToLauncherIcon,
                 )
             }
             block {

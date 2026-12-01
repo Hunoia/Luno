@@ -22,8 +22,8 @@ class NotificationGroupingTest {
 
     @Test
     fun `分组标签按类型且稳定`() {
-        assertEquals("luno.group.HABIT", NotificationGrouping.groupTag(NotificationKind.HABIT))
-        assertEquals("luno.group.TODO", NotificationGrouping.groupTag(NotificationKind.TODO))
+        assertEquals("luno.group.REMINDER", NotificationGrouping.groupTag(NotificationKind.REMINDER))
+        assertEquals("luno.group.SYSTEM", NotificationGrouping.groupTag(NotificationKind.SYSTEM))
     }
 
     @Test

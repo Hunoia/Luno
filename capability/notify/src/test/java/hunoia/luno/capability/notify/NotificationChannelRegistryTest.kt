@@ -26,17 +26,25 @@ class NotificationChannelRegistryTest {
 
     @Test
     fun `版本号拼进通道 id`() {
-        assertEquals("habit_reminder", NotificationChannelRegistry.id(NotificationKind.HABIT, 0))
-        assertEquals("habit_reminder.v2", NotificationChannelRegistry.id(NotificationKind.HABIT, 2))
+        assertEquals("records_reminder", NotificationChannelRegistry.id(NotificationKind.REMINDER, 0))
+        assertEquals("records_reminder.v2", NotificationChannelRegistry.id(NotificationKind.REMINDER, 2))
+    }
+
+    @Test
+    fun `合并类型各自一条通道`() {
+        assertEquals("records_reminder", NotificationChannelRegistry.id(NotificationKind.REMINDER, 0))
+        assertEquals("system_event", NotificationChannelRegistry.id(NotificationKind.SYSTEM, 0))
+        // 旧的 habit / todo / trend / backup / incident 通道不再由注册表创建。
+        assertEquals(4, NotificationKind.entries.size)
     }
 
     @Test
     fun `提醒类高重要级且提示静音`() {
-        assertEquals(NotificationChannelImportance.HIGH, NotificationChannelRegistry.entry(NotificationKind.HABIT).importance)
-        assertEquals(NotificationChannelImportance.DEFAULT, NotificationChannelRegistry.entry(NotificationKind.BACKUP).importance)
+        assertEquals(NotificationChannelImportance.HIGH, NotificationChannelRegistry.entry(NotificationKind.REMINDER).importance)
+        assertEquals(NotificationChannelImportance.DEFAULT, NotificationChannelRegistry.entry(NotificationKind.SYSTEM).importance)
         assertFalse(NotificationChannelRegistry.entry(NotificationKind.PROMPT).sound)
         assertFalse(NotificationChannelRegistry.entry(NotificationKind.PROMPT).vibration)
-        assertTrue(NotificationChannelRegistry.entry(NotificationKind.INCIDENT).showBadge)
+        assertTrue(NotificationChannelRegistry.entry(NotificationKind.SYSTEM).showBadge)
     }
 
     @Test

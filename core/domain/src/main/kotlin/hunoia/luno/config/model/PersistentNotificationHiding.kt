@@ -59,7 +59,7 @@ fun PersistentNotificationHidingSettings.withTargetHidden(
 
 /**
  * 是否应隐藏这条通知。只处理常驻通知；Luno 自身按保活通知 id 精确命中（[KeepAliveNotificationIds]），
- * 其余 Luno 通知（习惯 / 待办 / 趋势 / 识别提醒）一律不隐藏。
+ * 其余 Luno 通知（记录提醒 / 识别提醒）一律不隐藏。
  */
 fun PersistentNotificationHidingSettings.shouldHide(
     ownPackage: String,

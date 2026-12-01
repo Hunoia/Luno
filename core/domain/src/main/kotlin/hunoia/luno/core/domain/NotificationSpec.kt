@@ -7,7 +7,8 @@ import hunoia.luno.config.model.NotificationStyle
  * 一条通知的**内容与行为**（调用方给），呈现机制归 `:capability:notify` 的统一门面。
  *
  * 语义分工（architecture §通知链路）：
- * - 调用方：通知 id、标题正文、占位表、动作、点击 Intent、常驻语义、强调色、进度；
+ * - 调用方：通知 id、标题正文、占位表、动作语义（`NotificationActionTarget`）、点击 Intent、
+ *   常驻语义、强调色、进度；按钮呈现与分发归门面。
  * - 门面：按 [kind] 的预设引用解析样式，套模板、截断胶囊，从通道注册表建通道，
  *   执行 岛 → 实时 → 标准 回退链、选小图标、聚合摘要。
  *
@@ -60,7 +61,7 @@ data class NotificationSpec(
     /** 长按拖拽分享内容；是否启用由设置的 `island.dragShare` 决定。 */
     val share: IslandShareSpec? = null,
     /** 岛 / 通知动作（最多 2 个，超出的丢弃）。 */
-    val actions: List<IslandActionSpec> = emptyList(),
+    val actions: List<NotificationActionSpec> = emptyList(),
     /** 进度组件（仅标准模式渲染，实时 / 岛会被系统进度卡吃掉），null = 不显示。 */
     val progress: NotificationProgressSpec? = null,
     /** true = 不重新响铃 / 震动（补弹、进度刷新）。 */

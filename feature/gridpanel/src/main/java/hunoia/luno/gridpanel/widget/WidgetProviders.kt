@@ -166,7 +166,7 @@ fun List<WidgetProviderGroup>.searchBy(query: String): List<WidgetProviderGroup>
 }
 
 /** provider 没给预览图时的回落图标。 */
-fun applicationIconOf(info: AppWidgetProviderInfo, packageManager: PackageManager) = runCatching { packageManager.getApplicationIcon(info.provider.packageName) }.getOrNull()
+fun applicationIconOf(info: AppWidgetProviderInfo, context: Context) = hunoia.luno.bridge.system.AppIcons.drawable(context, info.provider.packageName)
 
 /**
  * 预览图：provider 自带的 previewImage 按当前屏密解出为 Drawable；

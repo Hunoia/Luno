@@ -13,8 +13,9 @@
   套标题 / 正文 / 胶囊模板、按类型的胶囊截断、按**类型注册表**幂等建通道、
   岛 → 实时 → 标准 → **Toast** 的呈现决策、同类聚合摘要、小图标选择
   （调用方 PNG → 类型设置 PNG → Luno 默认）。模板里调用方没提供的占位直接隐藏。
-- 调用方负责：通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、动作、
-  点击 Intent、强调色、进度、静默标志。**通道 id / 名称不再由调用方传**——
+- 调用方负责：通知 id、占位表、常驻语义（`ongoing` / `islandOngoing`）、**动作语义**
+  （`NotificationActionTarget`，不设高亮）、点击 Intent、强调色、进度、静默标志。
+  **通道 id / 名称不再由调用方传**——
   `NotificationSpec.channelOverride` 只留给调试探针。门面不按 kind 写业务分支。
 - 生命周期也归门面：`post` / `cancel` / `isActive` / `ensureChannel` / `warmupIsland`，
   进程内单例（`LunoNotifier.get(context)`）。
@@ -30,13 +31,18 @@
   `showSystemToast` 的 interactive 判定）。文案取模板渲染后的正文，空则回退标题，
   两者都空 = SKIPPED。不走回退链，失败不降级成常驻通知。
 - Toast 是**呈现方式**：任意 `NotificationKind` 都能引用一条 Toast 预设；
-  历史的 `NotificationKind.TOAST` 已改名 `PROMPT`（序列化名保留 `TOAST`，旧配置能读），
-  其默认预设「提示」就是 Toast 模式，缺引用回退提示预设而不是全局预设。
+  动作执行提示的类型是 `PROMPT`，其默认预设「提示」就是 Toast 模式，缺引用回退提示预设
+  而不是全局预设。**旧枚举名不兼容**：类型合并直接删值，升级时 `AdvancedSettings` 按既有
+  D11 口径整域重置（先留 `.bak`），不做 serializer / 迁移。
 
 ## 通道注册表
 
+- 类型收敛为 4 个：`REMINDER`（记录提醒：习惯 / 待办 / 趋势共用一份预设与一个通道）、
+  `SYSTEM`（系统事件：备份失败 / 运行故障共用）、`RECOGNITION`、`PROMPT`（动作执行提示）。
 - `NotificationChannelRegistry`：类型 → 通道 id / 名称 / 描述 / 默认重要级 / 声音 / 震动 / 角标，
   文案在本模块 `res`（`notification_channel_*`）。调用方不再自持通道字符串。
+  `REMINDER` = `records_reminder`（HIGH），`SYSTEM` = `system_event`（DEFAULT、带角标）；
+  旧的 habit / todo / trend / backup / incident 通道不再引用（系统设置里会继续残留，可手动删）。
 - 通道行为创建后不可变：预设不再保存重要级 / 声音 / 震动（历史字段已删）。要改行为：
   系统通道设置深链，或「重建通道」——`NotificationDisplaySettings.channelVersions[kind]`
   自增生成 `<id>.v2`，按类型默认重新创建；旧通道留在系统里，用户可手动删。
@@ -59,10 +65,51 @@
   调用方按结果执行回退链（LIVE → STANDARD），内容与通道始终归调用方。
 - `IslandNotificationSpec`：通道、通知 id、标题 / 正文 / 胶囊摘要、展开与超时、**强调色与背景色分开**
   （`accentColor` 只用于标题 / 高亮，`backgroundColor` 才是 `bgInfo.colorBg`；默认都不染，跟随系统）、
-  点击 Intent URI、最多 2 个动作。PendingIntent 不进契约层，由发布器按
-  `IslandIntentKind`（ACTIVITY / BROADCAST）构建。
-- `IslandActionSpec.collapseOnClick`：点击后是否让 SystemUI 立刻收岛。需要展示结果的
-  动作（习惯「+1」）传 `false`，由发布方重投新内容。
+  点击 Intent URI、最多 2 个动作。PendingIntent 不进契约层，由 `NotificationActionIntents` 统一构建。
+- `NotificationActionSpec` 是按钮的**语义**：`target` 只说「做什么」——
+  `Broadcast` / `Activity`（调用方 intent URI）、`Dismiss`（关闭通知）、`Collapse`（收起岛）。
+  高亮 / 显隐 / 排序 / 图标 / 文案模板 / 收起行为全在预设的 `NotificationActionStyle` 里，
+  调用方不要设置 `highlighted`。
+- `NotificationActionSpec.collapseOnClick`：动作自身的收起语义。需要展示结果的
+  动作（习惯「+1」）传 `false`；预设槽位显式设置时覆盖它。
+
+## 按钮（预设槽位 + 统一分发）
+
+- 预设固定 **2 个槽位**：每个槽位选来源（调用方第 1/2 个动作、预设动作 1/2），可以关闭显示、
+  选按钮样式（颜色只对超级岛生效；通知栏按钮只有图标与文案）、覆盖图标与文案模板。排序 = 改来源，
+  隐藏后后面的槽位顺位上移；来源缺失 / 重复会跳过。
+- **槽位样式**（`NotificationActionButtonStyle`）：`PLAIN` / `TEXT_COLOR` / `FILLED_SYSTEM` /
+  `FILLED_ACCENT`（跟随通知强调色，文字按相对亮度自动黑 / 白）/ `FILLED_CUSTOM`。颜色解析在
+  `NotificationActionPalette`（纯函数，JVM 单测覆盖）；协议只吃「底色 + 文字色」一对，没有
+  描边 / 圆角 / 字号。
+- **不做图标按钮**：`textButton.actionIcon` 在真机上会让 SystemUI 直接丢掉整个按钮（不是
+  不显示图标）；裸 `miui.focus.actions`（不写 `textButton`）也不会被渲染成动作行。所以整行按钮
+  只有「文字 + 可选底色 / 文字色」。
+- **底部提示行**（`IslandNotificationSpec.hint` → `hintInfo`）：协议里两个组件共用这一行，
+  **不占 `textButton` 整行**，标签和提示文字并排。槽位把 `place` 设为 `HINT` 时，该动作
+  走这条通道（`hintInfo.actionInfo` 引用 `miui.focus.actions` 的同名 Action），提示文字取
+  `IslandCard.hint`、标签文字取动作标题（槽位的文案模板同样生效；可用 `hintContent` 覆盖）。
+  `IslandCard.hintSubtitle` 非空时提示行换成「圆头图文按钮」组件（`type=2`：标题 + 副标题
+  两行 + `hintContent` / `hintSubContent` 两段前置文本，动作渲染在右侧）。
+  **标签底色不可自定义**：`colorContentBg` 与 `actionInfo.actionBgColor` 均不生效（真机验证），
+  所以提示行标签只有系统默认底。
+  - `TYPE_TAG`（`type=1`，默认）：`title` 主要文本 + 图文特殊标签（`content` 标签文字、
+    `picContent` 图标取 `miui.focus.pics` 的 logo key、`colorContentBg` 标签底色）+ 动作；
+  - `TYPE_ROUND_BUTTON`（`type=2`）：`title` / `subTitle` 两行主要文本 + `content` /
+    `subContent` 两段前置文本 + 动作（`subTitle` 就是这一行的副标题）。
+  - 动作走 `actionInfo.action` 引用 `miui.focus.actions` 里的同名 `Notification.Action`；
+    `hint` 存在时整行 `textButton` 不写（空数组会撑出一行空按钮）。
+- **岛行为 / 小岛 / 动效**：`smallIslandArea` 右侧可配文字与图标；`picInfo` 的
+  `loop` / `autoplay` / `number` 暴露成「图标动效」；`islandOrder` / `maxSize` /
+  `dismissIsland` / `needCloseAnimation` 作为实验开关直接透传。分割线拆成
+  `showDivider`（主行/副行）与 `showContentDivider`（副行/提示行）。
+- **预设动作**（`PresetAction`）只做通知本地动作：`DISMISS`（撤通知）/ `COLLAPSE`（只收岛，
+  通知留在通知栏）；不绑定动作库，因此没有 extras 需要序列化。
+- 分发：`Broadcast` / `Activity` 直接建 PendingIntent；`Dismiss` / `Collapse` 编码成显式广播投给
+  `:app` 的 `hunoia.luno.notify.NotificationActionReceiver`（清单里不导出）：前者撤通知（并取消
+  进度移除排程），后者是空操作，收岛由 SystemUI 的 `clickWithCollapse` 完成。
+- PendingIntent 的 requestCode 用 `notificationId * 10 + index`：两个按钮必须分开，否则
+  `FLAG_UPDATE_CURRENT` 会让后建的覆盖前一个的 extras。
 
 ## 实现要点
 
@@ -86,11 +133,12 @@
   不出胶囊」不成立）。
 - **首帧展开时长**：`param_island.expandedTime` 随 `autoExpand` 给 5 秒，0 = 不展开；
   到时大岛自动收回胶囊（真机验证）。
-- **动作形态**：`textButton[i]` 用 `type=2`（文字按钮）+ `actionIntentType=1` + `action`
-  键；对应 `miui.focus.actions` Bundle 的值必须是 `Notification.Action`（含有效 Icon）。
+- **动作形态**：`textButton[i]` 用 `type`（默认 2 = 文字按钮；样式里可选 0 圆按钮，实验）
+  + `actionIntentType=1` + `action` 键；对应 `miui.focus.actions` Bundle 的值必须是
+  `Notification.Action`（含有效 Icon）。
   **裸 PendingIntent 不行**：按钮能渲染，点击零反应（无广播、无异常日志）。
-  `clickWithCollapse` 按动作给（`IslandActionSpec.collapseOnClick`）：默认 `true`（一按就收），
-  需要展示结果的动作写 `false`，否则点击瞬间岛就被收走，用户看不到重投的进度。
+  `clickWithCollapse` 按解析后的按钮给：默认 `true`（一按就收），需要展示结果的动作
+  （习惯「+1」）最终解析成 `false`，否则点击瞬间岛就被收走，用户看不到重投的进度。
 - **进度呈现**（实测结论）：
   - 岛上进度只认**顶层** `param_v2.progressInfo{progress, colorProgress}`：真机渲染成卡片内
     横条。**`colorProgress` 必填**——缺了整段组件被静默丢弃（`progress` 单给无效），所以没
@@ -165,10 +213,11 @@
 `NotificationDisplaySettings`：
 
 - `presets: List<NotificationPreset>` — **样式的唯一存放处**：一条预设 = 名字 + 一份完整
-  `NotificationStyle`（模式、`timeoutSeconds`、`island`（自动展开 / 停留 / 断网 / 外发光 /
+  `NotificationStyle`（模式、`timeoutSeconds`、`progressDismissSeconds`、`island`（自动展开 / 停留 / 断网 / 外发光 /
   通知栏 / 拖拽分享 / 卡片排版 / 进度条 / ticker / islandProperty / updatable）、
   `shade`（大图标 / 颜色 / 时间戳 / 锁屏可见性 / 分类 / 点击响应 / 静默 / 仅一次）、
-  `live`（计时器 / 倒计时）、`actions`（默认收起）、`aggregation`（阈值 / 摘要模板）、
+  `live`（计时器 / 倒计时）、`actions`（2 个按钮槽位 + 预设动作 + 默认收起，见「按钮」）、
+  `aggregation`（阈值 / 摘要模板）、
   `toastSeconds`、`icon` + `iconPath`、`titleTemplate` / `textTemplate` / `capsuleTemplate`、
   `capsuleMaxChars`、`accentColor`）。**通道行为不在预设里**（见「通道注册表」）。
 - 引用：`globalPresetId`（全局）、`kindPresetIds`（按 `NotificationKind`，含 `PROMPT`；
@@ -177,10 +226,10 @@
 - `DEFAULT_PRESET_ID` 与 `PROMPT_PRESET_ID` 恒存在、可编辑但不可删；全局 / 类型引用缺失
   回退默认，**规则引用缺失回退识别类型的预设**；删除预设时会顺手把规则引用清成 null。
   旧配置没有提示预设时 `normalized()` 读时兜底补齐。
-- `progressDismissSeconds` 是单列设置（编排在 `:capability:notify` 的
-  `ProgressNotificationDismisser`，不再住在 `:feature:gridpanel`）。
 - `capsuleMaxChars` 为 null = 按类型默认（PROMPT 20、其他 8）；`timeoutSeconds` 对一次性
-  通知到点移除，常驻提醒只在超级岛模式作为岛超时。
+  通知到点移除，常驻提醒只在超级岛模式作为岛超时。`progressDismissSeconds` 是**预设字段**：
+  进度类通知点击后按该类型引用预设里的延时自动移除（编排在 `:capability:notify` 的
+  `ProgressNotificationDismisser`，0 = 不移除）。
 - 模板占位由调用方声明（`NotificationPlaceholder`：token + 本地化含义）；未提供的 token
   直接隐藏，渲染为空回退直给文案。
 - 默认值 = 迁移前各通知器硬编码的行为；通道重要级缺省按类型（提醒类 / 提示 HIGH、
@@ -191,22 +240,23 @@
 
 ## 使用方
 
-- `HabitReminderNotifier`（`:gridpanel`）：HABIT，两个 broadcast 动作——「完成」（打卡，幂等）、
-  「推迟 N 分钟」（N 取自习惯设置，收起当前提醒并挂一次性闹钟）。多次习惯的「+1」按
-  `collapseOnClick = false` 投递，点击后由调用方重投新进度；「点击后到时移除」由
-  `ProgressNotificationDismisser` 编排（延时读通用通知设置），不属于本模块。
-- `TodoReminderNotifier`（`:gridpanel`）：TODO，常驻，「完成」/「推迟」两个动作。
-- `TrendReminderNotifier`（`:gridpanel`）：TREND，一次性、默认标准通知，可被用户改成岛/实时。
-- `AutoBackupNotifier`（`:app`）：BACKUP，一次性短岛（「岛超时 = 不限」时兜底 5 分钟），无动作。
-- `IncidentNotifier`（`:app`）：INCIDENT，崩溃 / ANR 汇总成一条，文案不开放模板。
+- `HabitReminderNotifier`（`:feature:records`）：REMINDER，两个 broadcast 动作——「完成」（打卡，幂等）、
+  「推迟 N 分钟」（N 取自习惯设置，收起当前提醒并挂一次性闹钟）。多次习惯的「+1」声明
+  `collapseOnClick = false`（预设槽位没强制时生效），点击后由调用方重投新进度；「点击后到时移除」由
+  `ProgressNotificationDismisser` 编排（延时读该类型引用预设的 `progressDismissSeconds`），
+  不属于本模块。
+- `TodoReminderNotifier`（`:feature:records`）：REMINDER，常驻，「完成」/「推迟」两个动作。
+- `TrendReminderNotifier`（`:feature:records`）：REMINDER，一次性、默认标准通知，可被用户改成岛/实时。
+- `AutoBackupNotifier`（`:app`）：SYSTEM，一次性短岛（「岛超时 = 不限」时兜底 5 分钟），无动作。
+- `IncidentNotifier`（`:app`）：SYSTEM，崩溃 / ANR 汇总成一条，文案不开放模板。
 - `RecognitionNotifier`（`:feature:link`）：RECOGNITION，每规则模板与**预设引用**；
   通知栏可划掉、岛仍 ongoing（`islandOngoing = true`），带「完成」按钮。
 - `ConfigurableToastPresenter`（`:app`）：动作提示，构造 `NotificationKind.PROMPT` 交给门面，
   默认预设「提示」是 Toast 模式；只传文本 / 图标 / 是否长提示。
-- `NotificationSettingsScreen`（`:app`）：全局 / 各类型（含 Toast）的**预设引用**页；
-  `NotificationPresetLibraryScreen` + `NotificationPresetEditorScreen` 是样式的唯一编辑入口
-  （新建 / 改名 / 删除 / 编辑）。「发送测试通知」有习惯普通、习惯进度、Toast 三条（进度测试
-  假数据 1/3，点 +1 只改内存计数，验进度组件 / 多动作布局 / 自动移除）。
+- `NotificationSettingsScreen`（`:app`）：全局 / 各类型（含 Toast）的**预设引用**页。
+  预设列表直接内联在「通知预设」组里（点一条进 `NotificationPresetEditorScreen` 改样式），
+  「新建预设」在页面底栏；不再有独立的预设库二级页。测试发送入口已从设置页删除，调试走
+  debug 变体的 `NotificationProbeActivity`。
 
 页面操作反馈的系统 Toast 是平台原语，唯一入口在 `:core:bridge`
 （`bridge.ui.showToast` / `showToastLong`），不走通知设置；动作提示走 `showActionToast`
@@ -214,10 +264,15 @@
 
 ## 调试
 
-真机验证「测试发送」在 `NotificationSettingsScreen` 的「发送测试通知」入口
-（`HabitReminderNotifier.showTest`，progress 参数走进度组件 / 多动作布局 / 自动移除）。
-调试构建的 `IslandProbeReceiver`（adbd 直接投递 focus 通知）已随提醒栈迁入
-`:feature:gridpanel` 的调试变体移除，不再保留 adb 广播入口。
+debug 变体里有独立的通知探针页 `NotificationProbeActivity`（不写用户配置，直接验证标准 /
+实时 / 超级岛 / Toast 的参数）：
+
+```
+adb shell am start -n hunoia.luno.debug/hunoia.luno.notification.NotificationProbeActivity
+```
+
+设置页不再提供测试发送入口；习惯提醒的进度组件 / 多动作布局 / 自动移除由该探针的进度选项
+覆盖（`NotificationProbeSender`）。
 
 日志 tag：`NotifyPresenter`（判定链 / 结果）、`XmsfGate`（防火墙链与恢复）、
 `IslandProbe`（能力条件）。

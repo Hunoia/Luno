@@ -9,12 +9,14 @@ import hunoia.luno.config.model.IslandCard
 import hunoia.luno.config.model.IslandCardIcon
 import hunoia.luno.config.model.IslandLayout
 import hunoia.luno.config.model.IslandLayoutSlot
+import hunoia.luno.config.model.IslandLogoAnim
 import hunoia.luno.config.model.IslandProgressMode
 import hunoia.luno.config.model.IslandPropertyMode
 import hunoia.luno.config.model.IslandTextSource
-import hunoia.luno.core.domain.IslandActionSpec
-import hunoia.luno.core.domain.IslandIntentKind
+import hunoia.luno.core.domain.IslandHint
 import hunoia.luno.core.domain.IslandNotificationSpec
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -146,6 +148,8 @@ internal class IslandPublisher(
         val customIcon = hunoia.luno.bridge.ui.loadNotificationIcon(spec.iconPath)
         val logoIcon = customIcon ?: Icon.createWithResource(appContext, appIconRes())
         val logoKey = KEY_LOGO
+        // 按钮（textButton + miui.focus.actions）一次构建。
+        val builtActions = actionsBundle(spec)
 
         val generatedParamV2 =
             JSONObject()
@@ -153,6 +157,12 @@ internal class IslandPublisher(
                 .put("business", BUSINESS_NAME)
                 .put("ticker", escapeHtml(spec.tickerText.ifBlank { spec.capsuleText.ifBlank { spec.title } }))
                 .put("tickerPic", logoKey)
+                .apply {
+                    if (spec.aodTitle.isNotBlank()) {
+                        put("aodTitle", escapeHtml(spec.aodTitle))
+                        put("aodPic", logoKey)
+                    }
+                }
                 // 保持通知可更新：不可更新的焦点通知被 SystemUI 视为一次性，点击即收走。
                 .put("updatable", spec.updatable)
                 .put("reopen", "close")
@@ -185,7 +195,9 @@ internal class IslandPublisher(
                     card.keys().forEach { key -> put(key, card.get(key)) }
                 }.put("param_island", islandPayload(spec, accentHtml))
                 .apply {
-                    if (spec.actions.isNotEmpty()) {
+                    // 只有整行动作才写 textButton；仅提示行标签时整行必须留空，
+                    // 否则空数组会把岛撑成一行空按钮。
+                    if (builtActions != null && spec.actions.isNotEmpty()) {
                         put("textButton", actionsPayload(spec))
                     }
                 }
@@ -207,7 +219,7 @@ internal class IslandPublisher(
                 putParcelable(logoKey, logoIcon)
             }
 
-        return Notification
+        val builder = Notification
             .Builder(appContext, spec.channelId)
             .setSmallIcon(logoIcon)
             .setContentTitle(spec.title)
@@ -242,13 +254,14 @@ internal class IslandPublisher(
                 android.os.Bundle().apply {
                     putString(FOCUS_PARAM, payload)
                     putBundle(FOCUS_PICS, pics)
-                    actionsBundle(spec)?.let { putBundle(FOCUS_ACTIONS, it) }
+                    builtActions?.let { putBundle(FOCUS_ACTIONS, it) }
                     putBoolean(ISLAND_UPDATE_NO_FLOAT, !spec.autoExpand)
                     putBoolean(ISLAND_FIRST_FLOAT, spec.autoExpand)
                     // 与 param_v2.enableFloat 同口径（浮出开关必须同值）。
                     putBoolean(MIUI_ENABLE_FLOAT, spec.autoExpand)
                 },
-            ).build()
+            )
+        return builder.build()
     }
 
     private fun islandPayload(
@@ -258,11 +271,11 @@ internal class IslandPublisher(
         // 「操作为主」：岛上有按钮时用 2；信息展示为主（无按钮，如备份失败）时用 1。
         // 预设可以把 islandProperty 固定成 1 / 2（实验项）。
         .put("islandProperty", islandProperty(spec))
-        .put("islandOrder", false)
+        .put("islandOrder", spec.islandOrder)
         .put("islandPriority", 2)
-        .put("dismissIsland", false)
-        .put("needCloseAnimation", true)
-        .put("maxSize", false)
+        .put("dismissIsland", spec.dismissIsland)
+        .put("needCloseAnimation", spec.needCloseAnimation)
+        .put("maxSize", spec.maxSize)
         // 首帧展开后大岛停留秒数；0 = 不展开（此时 islandFirstFloat 也是 false）。
         .put("expandedTime", if (spec.autoExpand) expandedSeconds(spec.expandedSeconds) else 0)
         // 长按岛卡片拖拽分享：三段纯文本（预览卡 + 最终插入文本）。
@@ -278,13 +291,7 @@ internal class IslandPublisher(
             }
         }.apply { accentHtml?.let { put("highlightColor", it) } }
         .put("bigIslandArea", islandCollapsedArea(spec, KEY_LOGO))
-        .put(
-            "smallIslandArea",
-            JSONObject().put(
-                "picInfo",
-                JSONObject().put("type", 1).put("pic", KEY_LOGO),
-            ),
-        ).apply {
+        .put("smallIslandArea", islandSmallArea(spec, KEY_LOGO)).apply {
             if (spec.timeoutSeconds > 0) {
                 put("islandTimeout", islandTimeoutSeconds(spec.timeoutSeconds))
             }
@@ -310,11 +317,14 @@ internal class IslandPublisher(
                     // 动作可以声明「不收起岛」：+1 这类要留在原地展示进度变化。
                     .put("clickWithCollapse", action.collapseOnClick ?: spec.defaultCollapseOnClick)
                     .apply {
-                        if (action.highlighted) {
-                            put("actionBgColor", HIGHLIGHT_BG)
-                            put("actionBgColorDark", HIGHLIGHT_BG)
-                            put("actionTitleColor", HIGHLIGHT_TITLE)
-                            put("actionTitleColorDark", HIGHLIGHT_TITLE)
+                        // 颜色只对超级岛生效；两个主题用同一值（协议没有按主题分别取样的入口）。
+                        action.bgColor?.let {
+                            put("actionBgColor", colorToHtml(it))
+                            put("actionBgColorDark", colorToHtml(it))
+                        }
+                        action.titleColor?.let {
+                            put("actionTitleColor", colorToHtml(it))
+                            put("actionTitleColorDark", colorToHtml(it))
                         }
                     },
             )
@@ -330,42 +340,37 @@ internal class IslandPublisher(
      */
     private fun actionsBundle(spec: IslandNotificationSpec): android.os.Bundle? {
         val taken = spec.actions.take(MAX_ISLAND_ACTIONS)
-        if (taken.isEmpty()) return null
+        if (taken.isEmpty() && spec.hint?.action == null) return null
         val fallback = Icon.createWithResource(appContext, appIconRes())
-        return android.os.Bundle().apply {
-            taken.forEachIndexed { index, action ->
-                val icon = action.iconPath?.let { hunoia.luno.bridge.ui.loadNotificationIcon(it) } ?: fallback
-                putParcelable(
-                    action.key,
-                    Notification.Action
-                        .Builder(
-                            icon,
-                            action.title,
-                            actionPendingIntent(spec.notificationId, index, action),
-                        ).build(),
-                )
-            }
+        val bundle = android.os.Bundle()
+        taken.forEachIndexed { index, action ->
+            val icon = action.iconPath?.let { hunoia.luno.bridge.ui.loadNotificationIcon(it) } ?: fallback
+            val pending = actionPendingIntent(spec.notificationId, index, action)
+                ?: return@forEachIndexed
+            bundle.putParcelable(
+                action.key,
+                Notification.Action.Builder(icon, action.title, pending).build(),
+            )
         }
+        // 提示行标签动作（hintInfo.actionInfo）与 textButton 同一 Bundle 查找；下标顺延，
+        // 避免与整行动作的 requestCode 撞车。
+        spec.hint?.action?.let { action ->
+            val icon = action.iconPath?.let { hunoia.luno.bridge.ui.loadNotificationIcon(it) } ?: fallback
+            val pending = actionPendingIntent(spec.notificationId, taken.size, action) ?: return@let
+            bundle.putParcelable(
+                action.key,
+                Notification.Action.Builder(icon, action.title, pending).build(),
+            )
+        }
+        return bundle.takeIf { it.isEmpty().not() }
     }
 
-    /** 契约层不携带 PendingIntent（见 [IslandIntentKind]），这里按 kind 构建。 */
+    /** 契约层不携带 PendingIntent（见 [NotificationActionTarget]），统一由编码器构建。 */
     private fun actionPendingIntent(
         notificationId: Int,
         index: Int,
-        action: IslandActionSpec,
-    ): PendingIntent {
-        val intent = Intent.parseUri(action.intentUri, Intent.URI_INTENT_SCHEME)
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return when (action.intentKind) {
-            IslandIntentKind.ACTIVITY -> {
-                PendingIntent.getActivity(appContext, notificationId + index, intent, flags)
-            }
-
-            IslandIntentKind.BROADCAST -> {
-                PendingIntent.getBroadcast(appContext, notificationId + index, intent, flags)
-            }
-        }
-    }
+        action: NotificationActionSpec,
+    ): PendingIntent? = NotificationActionIntents.pendingIntent(appContext, notificationId, index, action)
 
     private fun contentIntent(spec: IslandNotificationSpec): PendingIntent? {
         val uri = spec.contentIntentUri ?: return null
@@ -386,12 +391,7 @@ internal class IslandPublisher(
 
     private fun escapeHtml(value: String): String = islandEscapeHtml(value)
 
-    private fun colorToHtml(color: Int): String = "#%02X%02X%02X".format(
-        java.util.Locale.US,
-        (color shr 16) and 0xFF,
-        (color shr 8) and 0xFF,
-        color and 0xFF,
-    )
+    private fun colorToHtml(color: Int): String = islandColorHtml(color)
 
     internal sealed interface Result {
         data object Posted : Result
@@ -431,9 +431,6 @@ internal class IslandPublisher(
         const val MAX_FOCUS_PARAM_BYTES = 3_072
         const val MAX_ISLAND_ACTIONS = 2
 
-        /** textButton 组件类型：2 = 文字按钮（0 圆按钮 / 1 进度按钮）。 */
-        const val ACTION_TYPE_TEXT = 2
-
         /** `baseInfo.type`：2 = 主要文本在前（标题在上、正文在下）。 */
         const val BASE_INFO_TYPE = 2
 
@@ -442,6 +439,13 @@ internal class IslandPublisher(
 
         /** actionIntentType：1 = 用 `miui.focus.actions` 里的 PendingIntent（2 = 用 actionIntent URI）。 */
         const val ACTION_INTENT_TYPE_PENDING = 1
+
+        /** `hintInfo.actionInfo.actionIntentType`：1 = 拉起 Activity，2 = 发广播。 */
+        const val ACTION_INTENT_TYPE_ACTIVITY = 1
+        const val ACTION_INTENT_TYPE_BROADCAST = 2
+
+        /** textButton 组件类型：2 = 文字按钮。 */
+        const val ACTION_TYPE_TEXT = 2
 
         /** 进度条默认颜色（`colorProgress` 必填；没有强调色时用它）。 */
         const val DEFAULT_PROGRESS_COLOR = "#FF3D7EFF"
@@ -452,9 +456,6 @@ internal class IslandPublisher(
         /** 拖拽分享文本上限（与 LinkGo 同口径：title 32 / content 80 / shareContent 500）。 */
         const val SHARE_TEXT_MAX = 32
         const val SHARE_CONTENT_MAX = 80
-
-        const val HIGHLIGHT_BG = "#006EFF"
-        const val HIGHLIGHT_TITLE = "#FFFFFF"
     }
 }
 
@@ -512,7 +513,10 @@ internal fun islandCardJson(
         IslandCardIcon.RIGHT, IslandCardIcon.NONE -> json.put("baseInfo", islandBaseInfoJson(spec, accentHtml, logoKey))
     }
     progress?.let { json.put("progressInfo", it) }
-    if (card.hint.isNotBlank()) {
+    val hint = spec.hint
+    if (hint != null) {
+        json.put("hintInfo", islandHintJson(hint, logoKey))
+    } else if (card.hint.isNotBlank()) {
         json.put(
             "hintInfo",
             JSONObject().put("type", IslandPublisher.HINT_TYPE_TEXT).put("title", islandEscapeHtml(card.hint)),
@@ -520,6 +524,90 @@ internal fun islandCardJson(
     }
     return json
 }
+
+/**
+ * `hintInfo`：底部提示行（字段见官方《小米超级岛模板库》「按钮组件 2 / 3」）。
+ *
+ * - [IslandHint.TYPE_TAG]（1）：主要文本 + 图文特殊标签（`content` 标签文字、
+ *   `picContent` 图标、`colorContentBg` 底色）+ 动作；
+ * - [IslandHint.TYPE_ROUND_BUTTON]（2）：`title` / `subTitle` 两行主要文本 +
+ *   `content` / `subContent` 两段前置文本 + 动作。
+ *
+ * 底色两条口径（`colorContentBg` 与 `actionInfo.actionBgColor`）同值时都写，避免押错。
+ */
+internal fun islandHintJson(hint: IslandHint, logoKey: String): JSONObject = JSONObject()
+    .put("type", hint.type)
+    .put("title", islandEscapeHtml(hint.title))
+    .apply {
+        val action = hint.action
+        val hintBg = hint.bgColor
+        if (hint.type == IslandHint.TYPE_ROUND_BUTTON) {
+            if (hint.subTitle.isNotBlank()) put("subTitle", islandEscapeHtml(hint.subTitle))
+            if (hint.content.isNotBlank()) put("content", islandEscapeHtml(hint.content))
+            if (hint.subContent.isNotBlank()) put("subContent", islandEscapeHtml(hint.subContent))
+            if (hintBg != null) {
+                put("colorContentBg", islandColorHtml(hintBg))
+            }
+        } else {
+            // 标签只写 `content` 文本 + `colorContentBg`，**不带 `picContent`**
+            // （带图标会走另一条渲染路径）。
+            if (hint.content.isNotBlank()) put("content", islandEscapeHtml(hint.content))
+            if (hintBg != null) {
+                val bg = islandColorHtml(hintBg)
+                put("colorContentBg", bg)
+                // 标签文字色：深底配白字，动作自带文字色优先。
+                val text = action?.titleColor ?: 0xFFFFFFFF.toInt()
+                put("colorContent", islandColorHtml(text))
+                put("colorContentDark", islandColorHtml(text))
+            }
+        }
+        action?.let {
+            put(
+                "actionInfo",
+                JSONObject().put("action", it.key)
+                    .put("actionTitle", islandEscapeHtml(it.title))
+                    .put("actionIntentType", IslandPublisher.ACTION_INTENT_TYPE_PENDING)
+                    .apply {
+                        hintBg?.let {
+                            val bg = islandColorHtml(it)
+                            put("actionBgColor", bg)
+                            put("actionBgColorDark", bg)
+                        }
+                        it.titleColor?.let {
+                            val text = islandColorHtml(it)
+                            put("actionTitleColor", text)
+                            put("actionTitleColorDark", text)
+                        }
+                    },
+            )
+        }
+    }
+
+/** 卡片主行颜色：显式 `titleColor` 优先，否则跟随强调色（都没设就不写键）。 */
+private fun JSONObject.putTitleColors(card: IslandCard, accentHtml: String?) {
+    card.titleColor?.let {
+        val html = islandColorHtml(it)
+        put("colorTitle", html)
+        put("colorTitleDark", html)
+    } ?: accentHtml?.let { put("colorTitle", it).put("colorTitleDark", it) }
+}
+
+/** 卡片副行颜色（`colorContent`）；只显式设置时才写。 */
+private fun JSONObject.putContentColors(card: IslandCard) {
+    card.contentColor?.let {
+        val html = islandColorHtml(it)
+        put("colorContent", html)
+        put("colorContentDark", html)
+    }
+}
+
+/** 岛内颜色统一 `#RRGGBB`（SystemUI 只认这一种写法）。 */
+internal fun islandColorHtml(color: Int): String = "#%02X%02X%02X".format(
+    java.util.Locale.US,
+    (color shr 16) and 0xFF,
+    (color shr 8) and 0xFF,
+    color and 0xFF,
+)
 
 /** `iconTextInfo`：左应用图标 + 主行 + 副行。 */
 private fun islandIconTextInfoJson(
@@ -533,7 +621,10 @@ private fun islandIconTextInfoJson(
         if (subtitle.isNotBlank()) put("content", islandEscapeHtml(subtitle))
     }
     .put("animIconInfo", JSONObject().put("type", 0).put("src", logoKey))
-    .apply { accentHtml?.let { put("colorTitle", it).put("colorTitleDark", it) } }
+    .apply {
+        putTitleColors(spec.card, accentHtml)
+        putContentColors(spec.card)
+    }
 
 /**
  * 岛内进度条（`param_v2.progressInfo`）：只有**顶层**组件会渲染（2026-12 实测），
@@ -571,9 +662,13 @@ private fun islandBaseInfoJson(
     .apply {
         // 纯文本卡（NONE）不写 picFunction：baseInfo 不带图标槽，即「无图标」。
         if (spec.card.icon == IslandCardIcon.RIGHT) put("picFunction", logoKey)
-        if (spec.card.divider) put("showDivider", true).put("showContentDivider", true)
+        if (spec.card.divider) put("showDivider", true)
+        if (spec.card.divider && spec.card.contentDivider) put("showContentDivider", true)
     }
-    .apply { accentHtml?.let { put("colorTitle", it).put("colorTitleDark", it) } }
+    .apply {
+        putTitleColors(spec.card, accentHtml)
+        putContentColors(spec.card)
+    }
 
 /**
  * 收起态浮岛（`param_island.bigIslandArea`）：按 [IslandLayout] 逐槽组装
@@ -613,7 +708,7 @@ private fun islandCollapsedLeftBlock(
     .put("type", 1)
     .apply {
         if (layout.left == IslandLayoutSlot.ICON || layout.left == IslandLayoutSlot.ICON_TEXT) {
-            put("picInfo", JSONObject().put("type", 1).put("pic", logoKey))
+            put("picInfo", islandPicInfo(logoKey, spec.logoAnim))
         }
         if (layout.left == IslandLayoutSlot.ICON_TEXT || layout.left == IslandLayoutSlot.TEXT) {
             put("textInfo", islandCollapsedTextInfo(layout, spec, title))
@@ -642,8 +737,13 @@ private fun islandCollapsedTextInfo(
     spec: IslandNotificationSpec,
     title: String,
 ): JSONObject = JSONObject()
+    .apply {
+        if (layout.frontTitle.isNotBlank()) put("frontTitle", islandEscapeHtml(layout.frontTitle))
+    }
     .put("title", islandEscapeHtml(title))
     .apply {
+        if (spec.card.narrowFont) put("narrowFont", true)
+        if (layout.highlightColor) put("showHighlightColor", true)
         val subtitle = layout.subtitleSource
             .takeIf { it != IslandTextSource.NONE }
             ?.let { islandSingleLine(islandSourceText(it, spec)) }
@@ -697,3 +797,42 @@ internal fun blockWindowMs(
     ?.toLong()
     ?.coerceIn(IslandPublisher.MIN_BLOCK_WINDOW_MS, IslandPublisher.MAX_BLOCK_WINDOW_MS)
     ?: fallbackMs
+
+/**
+ * 最小化小岛（`param_island.smallIslandArea`）：默认只有图标；配了右侧文字 / 图标时改走
+ * `imageTextInfoRight{type:6}`（文字 + `picInfo{type:4}`）。
+ */
+internal fun islandSmallArea(spec: IslandNotificationSpec, logoKey: String): JSONObject {
+    val area = spec.smallArea
+    if (area.titleSource == IslandTextSource.NONE && !area.showIcon) {
+        return JSONObject().put("picInfo", islandPicInfo(logoKey, spec.logoAnim))
+    }
+    val text = islandSingleLine(islandSourceText(area.titleSource, spec))
+    return JSONObject().put(
+        "imageTextInfoRight",
+        JSONObject()
+            .put("type", 6)
+            .apply {
+                if (text.isNotBlank()) {
+                    put(
+                        "textInfo",
+                        JSONObject()
+                            .put("title", islandEscapeHtml(text))
+                            .put("showHighlightColor", spec.layout.highlightColor)
+                            .put("narrowFont", spec.card.narrowFont),
+                    )
+                }
+                if (area.showIcon) put("picInfo", JSONObject().put("type", 4).put("pic", logoKey))
+            },
+    )
+}
+
+/** `picInfo`：图标 + 可选动效（`loop` / `autoplay` / `number`）。 */
+internal fun islandPicInfo(logoKey: String, anim: IslandLogoAnim): JSONObject = JSONObject()
+    .put("type", 1)
+    .put("pic", logoKey)
+    .apply {
+        if (anim.loop) put("loop", true)
+        if (anim.autoplay) put("autoplay", true)
+        if (anim.frames > 0) put("number", anim.frames)
+    }

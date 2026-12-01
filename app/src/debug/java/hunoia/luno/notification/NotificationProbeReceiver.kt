@@ -101,7 +101,7 @@ class NotificationProbeReceiver : BroadcastReceiver() {
 
                     "raw" -> NotificationProbeSender.sendRawIsland(
                         app,
-                        rawJson ?: NotificationProbeSender.rawSample,
+                        rawJson ?: NotificationProbeSender.rawOfficialSample,
                     )
 
                     "raw_official" -> NotificationProbeSender.sendRawIsland(

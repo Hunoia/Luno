@@ -49,6 +49,76 @@ data class UiAppearanceSettings(
     val background: PageBackgroundSettings = PageBackgroundSettings(),
     /** 图标风格：全站单色 UI 图标取自哪套图标包（ui-guidelines §2.5「图标风格」）。 */
     val iconPack: IconPackId = IconPackId.Material,
+    /** 应用图标包：Luno 内其他 App 的图标来源（ui-guidelines §2.5「应用图标包」）。 */
+    val appIconPack: AppIconPackSettings = AppIconPackSettings(),
+    /** Luno 自己的桌面图标（launcher alias 变体 + 名称 + 隐藏，ui-guidelines §2.5「桌面图标」）。 */
+    val launcherIcon: LauncherIconSettings = LauncherIconSettings(),
+)
+
+/**
+ * 应用图标包设置：全局包 + 单 App 覆盖。
+ *
+ * 只读系统里已安装的图标包 APK（ADW / Nova / GO / Apex 兼容格式），不导入本地文件。
+ * 覆盖按包名生效（分身与主应用共享），存的是「哪个包的哪个 drawable」，切全局包不影响
+ * 已有覆盖；覆盖指向的包被卸载时回退全局包，再回退系统图标。
+ */
+@Serializable
+@Keep
+data class AppIconPackSettings(
+    /** 全局图标包包名；null = 系统图标。 */
+    val packPackage: String? = null,
+    /** 单 App 覆盖；key = packageName。无条目 = 跟随全局包。 */
+    val overrides: Map<String, AppIconOverride> = emptyMap(),
+) {
+    /** 单 App 显式「系统图标」也占一条覆盖（[AppIconOverride.packPackage] 为 null）。 */
+    fun overrideOf(packageName: String): AppIconOverride? = overrides[packageName]
+}
+
+/** 单 App 的图标来源覆盖。 */
+@Serializable
+@Keep
+data class AppIconOverride(
+    /** null = 系统图标；非空 = 从该包取 [drawableName]。 */
+    val packPackage: String? = null,
+    val drawableName: String? = null,
+)
+
+/** Luno 自己的桌面图标变体（对应 manifest 里的 activity-alias 资源）。 */
+@Serializable
+@Keep
+enum class LauncherIconVariant {
+    /** Material You 动态渐变底 + 白色标记（现有默认）。 */
+    Dynamic,
+
+    /** 浅色白底黑标 / 深色黑底白标（values-night 自适应）。 */
+    System,
+
+    /** 透明底 + 单色填充标记（配合 Android 13 主题图标）。 */
+    Mono,
+
+    /** 透明底 + 细线描边标记。 */
+    Thin,
+}
+
+/** 桌面图标下方的应用名（alias 的 android:label，只支持预置项）。 */
+@Serializable
+@Keep
+enum class LauncherLabel {
+    Luno,
+    Tools,
+    Settings,
+}
+
+/** Luno 桌面图标设置：变体 × 名称 + 隐藏 + 长按快捷方式开关。 */
+@Serializable
+@Keep
+data class LauncherIconSettings(
+    val icon: LauncherIconVariant = LauncherIconVariant.Dynamic,
+    val label: LauncherLabel = LauncherLabel.Luno,
+    /** true = 禁用全部 launcher alias，桌面不显示 Luno。 */
+    val hidden: Boolean = false,
+    /** true = 长按桌面图标显示搜索 / 设置 / 识屏快捷方式。 */
+    val showShortcuts: Boolean = true,
 )
 
 /**

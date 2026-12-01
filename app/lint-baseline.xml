@@ -592,28 +592,6 @@
     </issue>
 
     <issue
-        id="TypographyFractions"
-        message="Use fraction character ⅓ (&amp;#8531;) instead of 1/3?"
-        errorLine1="    &lt;string name=&quot;notification_display_test_progress_hint&quot;>Fake 1/3; +1 checks progress and auto-dismiss&lt;/string>"
-        errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-en/strings.xml"
-            line="562"
-            column="60"/>
-    </issue>
-
-    <issue
-        id="TypographyFractions"
-        message="Use fraction character ⅓ (&amp;#8531;) instead of 1/3?"
-        errorLine1="    &lt;string name=&quot;notification_display_test_progress_hint&quot;>假数据 1/3；点「+1」验进度与自动移除&lt;/string>"
-        errorLine2="                                                           ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="570"
-            column="60"/>
-    </issue>
-
-    <issue
         id="UseKtx"
         message="Use the KTX function `createBitmap` instead?"
         errorLine1="        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)"

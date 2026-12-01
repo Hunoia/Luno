@@ -4,6 +4,7 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.GestureSettings
+import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.repository.PanelCleaner
 import kotlinx.coroutines.flow.Flow
 
@@ -15,6 +16,9 @@ object TuneConfig {
 
     /** 返回导航页那一帧的配置兜底：必须是真实值，不能用 `XxxSettings()` 空默认。 */
     fun latestAdvanced(): AdvancedSettings = ConfigProvider.latestAdvancedSettings()
+
+    /** 手势总开关 / 引导设置：首页与「隐藏桌面图标」入口检查用。 */
+    fun latestInitial(): InitialSettings = ConfigProvider.latestInitialSettings()
 
     fun latestGesture(): GestureSettings = ConfigProvider.latestGestureSettings()
 

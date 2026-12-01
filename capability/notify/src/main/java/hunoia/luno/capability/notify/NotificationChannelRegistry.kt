@@ -11,10 +11,13 @@ import hunoia.luno.config.model.NotificationKind
  * 散在各个模块，识别通道名还是硬编码中文）。通道创建后不可变，所以行为只在
  * 「第一次建通道」时生效；要换重要级 / 声音 / 震动只能走系统设置或重建通道
  * （`NotificationDisplaySettings.channelVersions` 自增 → `<id>.v2`）。
+ *
+ * 类型已按用户可调粒度收敛为 4 个（记录提醒 / 系统事件 / 识别提醒 / 动作执行提示）：
+ * 习惯 / 待办 / 趋势共用 `records_reminder`，备份失败 / 运行故障共用 `system_event`。
  */
 internal object NotificationChannelRegistry {
 
-    /** 动作提示（Toast 模式）固定用的通道 id。 */
+    /** 动作执行提示（Toast 模式）固定用的通道 id。 */
     const val PROMPT_CHANNEL_ID = "toast_prompt"
 
     /**
@@ -33,31 +36,23 @@ internal object NotificationChannelRegistry {
     )
 
     fun entry(kind: NotificationKind): Entry = when (kind) {
-        NotificationKind.HABIT -> Entry(
-            baseId = "habit_reminder",
-            nameRes = R.string.notification_channel_habit,
-            descriptionRes = R.string.notification_channel_habit_desc,
+        NotificationKind.REMINDER -> Entry(
+            baseId = "records_reminder",
+            nameRes = R.string.notification_channel_reminder,
+            descriptionRes = R.string.notification_channel_reminder_desc,
             importance = kind.defaultImportance,
             sound = kind.defaultSound,
             vibration = kind.defaultVibration,
         )
 
-        NotificationKind.TODO -> Entry(
-            baseId = "todo_reminder",
-            nameRes = R.string.notification_channel_todo,
-            descriptionRes = R.string.notification_channel_todo_desc,
+        NotificationKind.SYSTEM -> Entry(
+            baseId = "system_event",
+            nameRes = R.string.notification_channel_system,
+            descriptionRes = R.string.notification_channel_system_desc,
             importance = kind.defaultImportance,
             sound = kind.defaultSound,
             vibration = kind.defaultVibration,
-        )
-
-        NotificationKind.TREND -> Entry(
-            baseId = "trend_reminder",
-            nameRes = R.string.notification_channel_trend,
-            descriptionRes = R.string.notification_channel_trend_desc,
-            importance = kind.defaultImportance,
-            sound = kind.defaultSound,
-            vibration = kind.defaultVibration,
+            showBadge = true,
         )
 
         NotificationKind.RECOGNITION -> Entry(
@@ -67,25 +62,6 @@ internal object NotificationChannelRegistry {
             importance = kind.defaultImportance,
             sound = kind.defaultSound,
             vibration = kind.defaultVibration,
-        )
-
-        NotificationKind.BACKUP -> Entry(
-            baseId = "auto_backup",
-            nameRes = R.string.notification_channel_backup,
-            descriptionRes = R.string.notification_channel_backup_desc,
-            importance = kind.defaultImportance,
-            sound = kind.defaultSound,
-            vibration = kind.defaultVibration,
-        )
-
-        NotificationKind.INCIDENT -> Entry(
-            baseId = "runtime_incidents",
-            nameRes = R.string.notification_channel_incident,
-            descriptionRes = R.string.notification_channel_incident_desc,
-            importance = kind.defaultImportance,
-            sound = kind.defaultSound,
-            vibration = kind.defaultVibration,
-            showBadge = true,
         )
 
         NotificationKind.PROMPT -> Entry(

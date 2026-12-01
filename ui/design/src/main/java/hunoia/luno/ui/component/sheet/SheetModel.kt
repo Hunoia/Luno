@@ -41,10 +41,6 @@ internal class SheetModel(
     var presentation by mutableFloatStateOf(0f)
         private set
 
-    /** 停靠弹簧还在动：期间内容不接收点击（[SheetSurface] 盖一层吞触摸的遮罩）。 */
-    var settling by mutableStateOf(false)
-        private set
-
     /** 短内容：两段合一，上拉没有行程。 */
     var single by mutableStateOf(false)
         private set
@@ -144,6 +140,18 @@ internal class SheetModel(
     private var activity: SheetActivity = SheetActivity.Resting(0)
     private var settleJob: Job? = null
 
+    /**
+     * 进出场弹簧的**唯一写者**：`presentation` 同一时刻只允许一条帧循环写。
+     *
+     * 两条 [runPresentationSpring]（进场 / 退场 / 回弹）并发时，各自每帧都拿**共享**的
+     * `presentation` 当起点、朝相反方向推进，净增量在约 0.46 处互相抵消，两条弹簧都永远
+     * 不 `isDone`：卡片半开卡死，`closing` 已为 true，遮罩点击 / 返回键 / 下拉全变成空操作，
+     * 全屏 Dialog 把整页吞住。所以任何新动画都必须先取消旧动画；
+     * [presentationGeneration] 是双保险——被取消的循环即使还有一帧在途，也不许再写。
+     */
+    private var presentationJob: Job? = null
+    private var presentationGeneration = 0
+
     /** 卡片高度上限（px），含橡皮筋。`Layout` 的 `maxHeight` 取它。 */
     val height: Float
         get() = (held.coerceIn(0f, stops.last()) + sheetRubberBand(overshoot, stretchExtent))
@@ -231,20 +239,27 @@ internal class SheetModel(
         }
     }
 
-    /** 进场：落到 [initialDetent]（内容太短时退化成 medium）。 */
-    fun openAt(target: SheetDetent) {
+    /**
+     * 进场：落到 [target]（内容太短时退化成 medium），并从当前位移弹到 1。
+     *
+     * 调用方先 `await` 一帧再调（§5.1），所以卡片第一帧是 `presentation = 0`。
+     * `closing` 之后不再起播：否则进场会把刚起的退场顶掉，退场永远播不完。
+     */
+    fun open(target: SheetDetent) {
+        if (closing) return
         rest(if (target == SheetDetent.Large && !single) 1 else 0)
+        launchPresentation(1f)
     }
 
     /** 回到 medium（返回键两段的第一段 / 手柄点按）。 */
     fun settleToDetent(target: SheetDetent) {
-        if (single) return
+        if (single || closing) return
         settleTo(if (target == SheetDetent.Large) 1 else 0, 0f)
     }
 
     /** 手柄点按：medium ↔ large。 */
     fun toggleDetent() {
-        if (single) return
+        if (single || closing) return
         settleTo(if (detent == SheetDetent.Large) 0 else 1, 0f)
     }
 
@@ -253,8 +268,8 @@ internal class SheetModel(
         if (closing) return
         closing = true
         settleJob?.cancel()
-        settling = false
-        scope.launch { animatePresentation(0f, velocity) }
+        // 取消在途的进场 / 回弹：退场必须是 `presentation` 的唯一写者。
+        launchPresentation(0f, velocity)
     }
 
     /**
@@ -321,7 +336,8 @@ internal class SheetModel(
 
             shown < 1f -> {
                 rest(0)
-                scope.launch { animatePresentation(1f, if (extent > 0f) velocity / extent else 0f) }
+                // 回弹也是一条 `presentation` 弹簧：走同一入口，取消可能还在跑的进场动画。
+                launchPresentation(1f, if (extent > 0f) velocity / extent else 0f)
             }
 
             else -> settleTo(target, velocity)
@@ -330,7 +346,7 @@ internal class SheetModel(
 
     /** 鼠标滚轮：一次滚动翻一段（正数 = 下一段更高），返回是否真的动了。 */
     fun settleTowards(direction: Float): Boolean {
-        if (direction == 0f || stops.lastIndex == 0) return false
+        if (closing || direction == 0f || stops.lastIndex == 0) return false
         val current = height
         val target = when {
             direction > 0f -> stops.indexOfFirst { it > current + EpsilonPx }
@@ -345,25 +361,55 @@ internal class SheetModel(
         return true
     }
 
-    /** 新按下：把停靠弹簧冻在当前位移（之后 [dragBy] 从这里继续）。 */
+    /** 新按下：把停靠弹簧冻在当前位移（之后 [dragBy] 从这里继续）。closing 后不再改模型。 */
     fun stop() {
+        if (closing) return
         val settlingActivity = activity as? SheetActivity.Settling ?: return
         settleJob?.cancel()
-        settling = false
         overshoot = 0f
         activity = SheetActivity.Resting(settlingActivity.stop)
         held = stops[settlingActivity.stop.coerceIn(0, stops.lastIndex)] +
             settlingActivity.offset
     }
 
-    /** 进出场：弹簧动画 [presentation]，播完才返回。 */
-    suspend fun animatePresentation(target: Float, velocity: Float = 0f) {
+    /** 取消在途的进出场弹簧（新动画 / 手指接管 / 关闭）。 */
+    private fun cancelPresentation() {
+        presentationJob?.cancel()
+        presentationJob = null
+        presentationGeneration++
+    }
+
+    /**
+     * 起播一条新的进出场弹簧：**后来者取消前者**，保证 `presentation` 只有一个写者
+     * （见 [presentationJob] 的注释）。
+     */
+    private fun launchPresentation(target: Float, velocity: Float = 0f) {
+        cancelPresentation()
+        val generation = presentationGeneration
+        presentationJob = scope.launch { runPresentationSpring(target, velocity, generation) }
+    }
+
+    /**
+     * 进出场：弹簧动画 [presentation]，播完才返回。
+     *
+     * 只允许经 [launchPresentation] 起播。每帧先核对 [generation]：对不上说明已被更新的
+     * 动画 / 手指接管取消，立刻退出，不再写 `presentation`。
+     */
+    private suspend fun runPresentationSpring(target: Float, velocity: Float, generation: Int) {
         val launch = sheetLaunch(target - presentation, velocity, overshoots = false)
         var currentVelocity = launch.velocity
-        var last = System.nanoTime()
+        // 首帧只记时基：dt 一律取**相邻帧**的差。用 `System.nanoTime()` 当初值时，起播
+        // 到首帧之间的调度延迟会算进第一帧（卡顿时卡片会跳一格），也依赖帧时钟与
+        // `nanoTime` 同一时基（单测的帧钟不保证）。
+        var last = 0L
         while (true) {
             var done = false
             withFrameNanos { frameTime ->
+                if (generation != presentationGeneration) return@withFrameNanos
+                if (last == 0L) {
+                    last = frameTime
+                    return@withFrameNanos
+                }
                 val seconds = ((frameTime - last) / NANOS_PER_SECOND).toFloat()
                 last = frameTime
                 val spring = SheetSpring(
@@ -382,7 +428,7 @@ internal class SheetModel(
                     currentVelocity = spring.velocity(seconds)
                 }
             }
-            if (done) return
+            if (generation != presentationGeneration || done) return
         }
     }
 
@@ -411,10 +457,15 @@ internal class SheetModel(
         activity = SheetActivity.Settling(index, offset, launch.velocity, launch.ratio)
         settleJob?.cancel()
         settleJob = scope.launch {
-            var last = System.nanoTime()
+            // 首帧只记时基，理由同 [runPresentationSpring]。
+            var last = 0L
             while (true) {
                 var finished = false
                 withFrameNanos { frameTime ->
+                    if (last == 0L) {
+                        last = frameTime
+                        return@withFrameNanos
+                    }
                     val seconds = ((frameTime - last) / NANOS_PER_SECOND).toFloat()
                     last = frameTime
                     val current = activity as? SheetActivity.Settling
@@ -442,12 +493,10 @@ internal class SheetModel(
                 if (finished) return@launch
             }
         }
-        settling = true
     }
 
     private fun rest(index: Int) {
         settleJob?.cancel()
-        settling = false
         overshoot = 0f
         activity = SheetActivity.Resting(index)
         detent = if (index == 1) SheetDetent.Large else SheetDetent.Medium
@@ -457,8 +506,11 @@ internal class SheetModel(
     private fun hold(dragged: Boolean) {
         val current = activity
         if (current is SheetActivity.Holding && current.dragged == dragged) return
+        // 手指开始拖 = 接管位移：掐掉在途的进场 / 回弹弹簧，否则它每帧还会把 `presentation`
+        // 推向 1，和 [dragBy] 抢同一个值（卡片在手指下自己往上跳）。
+        // `dragged = false` 只来自 [dragEnd] 的 closing 分支，**不能**取消退场。
+        if (dragged) cancelPresentation()
         settleJob?.cancel()
-        settling = false
         val currentHeight = height
         activity = SheetActivity.Holding(
             height = currentHeight.coerceIn(stops.first(), stops.last()),

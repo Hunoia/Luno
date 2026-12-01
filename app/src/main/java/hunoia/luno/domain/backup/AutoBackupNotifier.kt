@@ -16,7 +16,7 @@ import hunoia.luno.ui.MainActivity
 /**
  * 自动备份失败通知（成功保持静默）。
  *
- * 呈现方式跟随通用通知设置（[NotificationKind.BACKUP]）：默认标准通知；用户改成岛时是
+ * 呈现方式跟随通用通知设置（[NotificationKind.SYSTEM]）：默认标准通知；用户改成岛时是
  * 一次性短岛（`islandTimeout` 收尾，设「不限」时取 5 分钟兜底）。回退链与通道由
  * [LunoNotifier] 统一处理。通知权限没给时**静默降级**：不申请权限、不弹窗，反馈由设置
  * 子页的红字状态承担（`AutoBackupSettings.lastError`）。
@@ -38,7 +38,7 @@ object AutoBackupNotifier {
         val text = app.getString(failure.labelRes())
         val spec =
             NotificationSpec(
-                kind = NotificationKind.BACKUP,
+                kind = NotificationKind.SYSTEM,
                 notificationId = NOTIFICATION_ID,
                 content = NotificationContent(title = title, text = text, capsuleText = title),
                 ongoing = false,

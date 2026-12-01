@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108.0"
+    android:viewportHeight="108.0">
+    <group
+        android:scaleX="2.4"
+        android:scaleY="2.4"
+        android:translateX="25.2"
+        android:translateY="25.2">
+        <!-- 细线极简：圆角「L」+ 右上圆点，只描边不填充。 -->
+        <path
+            android:pathData="M 7 5 L 7 19 L 17 19"
+            android:strokeColor="@color/ic_launcher_system_fg"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="@color/ic_launcher_system_fg"
+            android:pathData="M 16.5 7 m -1.5 0 a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0" />
+    </group>
+</vector>

@@ -26,6 +26,7 @@ import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.config.model.IslandProgressMode
 import hunoia.luno.config.model.IslandProgressStyle
 import hunoia.luno.config.model.IslandPropertyMode
+import hunoia.luno.config.model.IslandSmallArea
 import hunoia.luno.config.model.NotificationAggregationStyle
 import hunoia.luno.config.model.NotificationDisplaySettings
 import hunoia.luno.config.model.NotificationIslandStyle
@@ -62,9 +63,33 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * 试发 / 切桌面后等通知投递的间隔：等桌面切换动画完成，岛才会浮出。
+ *
+ * 首帧浮出判定发生在**投递瞬间**——应用在前台时 SystemUI 连胶囊都不给（2026-12 真机验证），
+ * 且投递时桌面切换必须已结束；1s 足够 HOME 动画（约 300-500ms）完成。
+ */
+internal const val TEST_AWAY_DELAY_MS = 1000L
+
+/**
+ * 试发前回桌面。
+ *
+ * 直接发 HOME intent 切走前台；应用在前台时 SystemUI 不建岛，回桌面后岛才浮出。
+ * 必须在主线程 + activity context 调用（后台线程发 startActivity 会被系统拒）。
+ */
+internal fun goHome(context: Context) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
+/**
  * 通知预设编辑页 —— **样式的唯一编辑入口**。
  *
- * 预设是一份完整样式（模式 / 岛 / 通道 / 图标 / 模板 / 胶囊 / 超时 / 强调色），
+ * 预设是一份完整样式（模式 / 岛 / 图标 / 模板 / 胶囊 / 超时 / 进度移除 / 强调色），
  * 全局、各类型（含 Toast）与识别规则只引用它的 id。默认预设可编辑但不可删除；删除别的
  * 预设时，全局 / 类型引用回退默认，识别规则引用回退跟随类型。页面按 [NotificationStyle.mode] 裁剪：
  * 标准不显示胶囊 / 岛，实时只显示胶囊，超级岛才显示完整岛配置。
@@ -88,7 +113,7 @@ fun NotificationPresetEditorScreen(
     }
     // 通道行为按类型创建；从预设反推一个「最可能的类型」给深链 / 重建通道用。
     val presetKindHint = remember(preset.id) {
-        display.kindsReferencing(preset.id).firstOrNull() ?: NotificationKind.HABIT
+        display.kindsReferencing(preset.id).firstOrNull() ?: NotificationKind.REMINDER
     }
     val referencedKinds = display.kindsReferencing(preset.id) +
         if (rulesUsingPreset.isNotEmpty()) setOf(NotificationKind.RECOGNITION) else emptySet()
@@ -106,6 +131,11 @@ fun NotificationPresetEditorScreen(
     var textInsert by remember(preset.id) { mutableStateOf<String?>(null) }
     var capsuleInsert by remember(preset.id) { mutableStateOf<String?>(null) }
     var nameDraft by remember(preset.id) { mutableStateOf(preset.name) }
+    var buttonIconTarget by remember { mutableStateOf<NotificationButtonIcon?>(null) }
+    var buttonColorTarget by remember { mutableStateOf<NotificationButtonColor?>(null) }
+    var cardColorTarget by remember { mutableStateOf<NotificationCardColor?>(null) }
+    var previewField by remember { mutableStateOf<IslandPreviewField?>(null) }
+    var previewCollapsed by remember { mutableStateOf(false) }
 
     fun write(transform: (NotificationStyle) -> NotificationStyle) {
         scope.launch {
@@ -210,6 +240,25 @@ fun NotificationPresetEditorScreen(
         }
     }
 
+    /** 按钮图标：和预设图标同一套落盘流程，只是写进槽位 / 预设动作。 */
+    fun pickButtonIcon(key: String, target: NotificationButtonIcon) {
+        scope.launch {
+            val path = withContext(Dispatchers.IO) {
+                val bitmap = IconPalette.byKey(key)
+                    ?.let { IconRasterizer.vector(IconPacks.current(it)) }
+                    ?: IconRasterizer.text(key)
+                NotificationIconFiles.save(context, bitmap, key)
+            }
+            when (target) {
+                is NotificationButtonIcon.Slot ->
+                    write { it.withSlot(target.index) { slot -> slot.copy(iconPath = path) } }
+
+                is NotificationButtonIcon.PresetAction ->
+                    write { it.withPresetAction(target.index) { preset -> preset.copy(iconPath = path) } }
+            }
+        }
+    }
+
     LunoPage(
         title = stringResource(R.string.notification_preset_editor_title, nameDraft),
         onBack = onBack,
@@ -257,6 +306,92 @@ fun NotificationPresetEditorScreen(
                     },
                     currentKey = style.icon,
                     defaultIcon = LunoIcons.Mark,
+                )
+            }
+            val iconTarget = buttonIconTarget
+            if (iconTarget != null) {
+                IconPickerSheet(
+                    onDismissRequest = { buttonIconTarget = null },
+                    onPick = { key ->
+                        buttonIconTarget = null
+                        when {
+                            key == null -> when (val target = iconTarget) {
+                                is NotificationButtonIcon.Slot ->
+                                    write { it.withSlot(target.index) { slot -> slot.copy(iconPath = null) } }
+
+                                is NotificationButtonIcon.PresetAction ->
+                                    write {
+                                        it.withPresetAction(target.index) { preset ->
+                                            preset.copy(iconPath = null)
+                                        }
+                                    }
+                            }
+
+                            else -> pickButtonIcon(key, iconTarget)
+                        }
+                    },
+                    currentKey = null,
+                    defaultIcon = LunoIcons.Mark,
+                )
+            }
+            val colorTarget = buttonColorTarget
+            if (colorTarget != null) {
+                val slot = style.actionSlots()[colorTarget.index]
+                val current = when (colorTarget) {
+                    is NotificationButtonColor.Background -> slot.backgroundColor
+                    is NotificationButtonColor.Text -> slot.textColor
+                }
+                ColorPickerBottomSheet(
+                    onDismissRequest = { buttonColorTarget = null },
+                    initialSelection = ColorSelection.Custom(
+                        current?.let { Color(it) } ?: scheme.primary,
+                    ),
+                    onColorSelected = { selection ->
+                        val argb = selection.toArgb(scheme)
+                        buttonColorTarget = null
+                        when (colorTarget) {
+                            is NotificationButtonColor.Background ->
+                                write {
+                                    it.withSlot(colorTarget.index) { slot ->
+                                        slot.copy(backgroundColor = argb)
+                                    }
+                                }
+
+                            is NotificationButtonColor.Text ->
+                                write {
+                                    it.withSlot(colorTarget.index) { slot ->
+                                        slot.copy(textColor = argb)
+                                    }
+                                }
+                        }
+                    },
+                )
+            }
+            val cardColor = cardColorTarget
+            if (cardColor != null) {
+                val card = style.island.card
+                ColorPickerBottomSheet(
+                    onDismissRequest = { cardColorTarget = null },
+                    initialSelection = ColorSelection.Custom(
+                        (when (cardColor) {
+                            NotificationCardColor.Title -> card.titleColor
+                            NotificationCardColor.Content -> card.contentColor
+                        })?.let { Color(it) } ?: scheme.primary,
+                    ),
+                    onColorSelected = { selection ->
+                        val argb = selection.toArgb(scheme)
+                        cardColorTarget = null
+                        write {
+                            it.copy(
+                                island = it.island.copy(
+                                    card = when (cardColor) {
+                                        NotificationCardColor.Title -> it.island.card.copy(titleColor = argb)
+                                        NotificationCardColor.Content -> it.island.card.copy(contentColor = argb)
+                                    },
+                                ),
+                            )
+                        }
+                    },
                 )
             }
             if (showShadeColorPicker) {
@@ -615,11 +750,49 @@ fun NotificationPresetEditorScreen(
                     )
                 }
             }
+            // 进度类通知的收尾节奏跟着预设走（原来是通知设置根页的全局单列设置）。
+            if (!style.usesToast) {
+                section(title = stringResource(R.string.notification_display_progress_group)) {
+                    dropdownRow(
+                        title = stringResource(R.string.notification_display_progress_dismiss),
+                        subtitle = stringResource(R.string.notification_display_progress_dismiss_hint),
+                        options = NotificationStyle.PROGRESS_DISMISS_SECONDS_OPTIONS.map {
+                            if (it == 0) {
+                                stringResource(R.string.notification_display_progress_dismiss_none)
+                            } else {
+                                stringResource(R.string.notification_display_progress_dismiss_value, it)
+                            }
+                        },
+                        selectedIndex = NotificationStyle.PROGRESS_DISMISS_SECONDS_OPTIONS
+                            .indexOf(style.progressDismissSeconds).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    progressDismissSeconds =
+                                    NotificationStyle.PROGRESS_DISMISS_SECONDS_OPTIONS[index],
+                                )
+                            }
+                        },
+                    )
+                }
+            }
             if (style.mode == NotificationMode.LIVE) {
                 section(
                     title = stringResource(R.string.notification_live_group),
                     subtitle = stringResource(R.string.notification_live_group_hint),
                 ) {
+                    item { shape ->
+                        LunoCardInput(
+                            value = style.live.shortCriticalTextTemplate,
+                            onValueChange = { value ->
+                                write { it.copy(live = it.live.copy(shortCriticalTextTemplate = value)) }
+                            },
+                            label = stringResource(R.string.notification_live_critical_text),
+                            supportingText = stringResource(R.string.notification_live_critical_text_hint),
+                            singleLine = true,
+                            shape = shape,
+                        )
+                    }
                     switchRow(
                         title = stringResource(R.string.notification_live_chronometer),
                         subtitle = stringResource(R.string.notification_live_chronometer_hint),
@@ -640,18 +813,38 @@ fun NotificationPresetEditorScreen(
                     }
                 }
             }
-            section(
-                title = stringResource(R.string.notification_actions_group),
-                subtitle = stringResource(R.string.notification_actions_group_hint),
-            ) {
-                switchRow(
-                    title = stringResource(R.string.notification_actions_collapse_default),
-                    subtitle = stringResource(R.string.notification_actions_collapse_default_hint),
-                    checked = style.actions.defaultCollapseOnClick,
-                    onCheckedChange = { checked ->
-                        write { it.copy(actions = it.actions.copy(defaultCollapseOnClick = checked)) }
-                    },
-                )
+            if (!style.usesToast) {
+                section(
+                    title = stringResource(R.string.notification_actions_group),
+                    subtitle = stringResource(R.string.notification_actions_group_hint),
+                ) {
+                    notificationActionSlotRows(
+                        style = style,
+                        onWrite = ::write,
+                        onPickIcon = { buttonIconTarget = it },
+                        onPickColor = { buttonColorTarget = it },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.notification_actions_collapse_default),
+                        subtitle = stringResource(R.string.notification_actions_collapse_default_hint),
+                        checked = style.actions.defaultCollapseOnClick,
+                        onCheckedChange = { checked ->
+                            write { it.copy(actions = it.actions.copy(defaultCollapseOnClick = checked)) }
+                        },
+                    )
+                }
+                if (style.referencedPresetActionIndexes().isNotEmpty()) {
+                    section(
+                        title = stringResource(R.string.notification_preset_actions_group),
+                        subtitle = stringResource(R.string.notification_preset_actions_group_hint),
+                    ) {
+                        notificationPresetActionRows(
+                            style = style,
+                            onWrite = ::write,
+                            onPickIcon = { buttonIconTarget = it },
+                        )
+                    }
+                }
             }
             if (!style.usesToast) {
                 section(
@@ -790,6 +983,130 @@ fun NotificationPresetEditorScreen(
                         onLayoutChange = { layout ->
                             write { it.copy(island = it.island.copy(layout = layout)) }
                         },
+                        highlighted = previewCollapsed,
+                    )
+                }
+                section(
+                    title = stringResource(R.string.island_small_group),
+                    subtitle = stringResource(R.string.island_small_group_hint),
+                ) {
+                    dropdownRow(
+                        title = stringResource(R.string.island_small_title),
+                        subtitle = stringResource(R.string.island_small_title_hint),
+                        options = IslandSmallArea.TITLE_OPTIONS.map { islandSourceOptionLabel(it) },
+                        selectedIndex = IslandSmallArea.TITLE_OPTIONS
+                            .indexOf(style.island.smallArea.titleSource).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        smallArea = it.island.smallArea.copy(
+                                            titleSource = IslandSmallArea.TITLE_OPTIONS[index],
+                                        ),
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.island_small_icon),
+                        subtitle = stringResource(R.string.island_small_icon_hint),
+                        checked = style.island.smallArea.showIcon,
+                        onCheckedChange = { checked ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        smallArea = it.island.smallArea.copy(showIcon = checked),
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.island_logo_loop),
+                        subtitle = stringResource(R.string.island_logo_loop_hint),
+                        checked = style.island.logoAnim.loop,
+                        onCheckedChange = { checked ->
+                            write {
+                                it.copy(island = it.island.copy(logoAnim = it.island.logoAnim.copy(loop = checked)))
+                            }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.island_logo_autoplay),
+                        checked = style.island.logoAnim.autoplay,
+                        onCheckedChange = { checked ->
+                            write {
+                                it.copy(island = it.island.copy(logoAnim = it.island.logoAnim.copy(autoplay = checked)))
+                            }
+                        },
+                    )
+                    dropdownRow(
+                        title = stringResource(R.string.island_logo_frames),
+                        subtitle = stringResource(R.string.island_logo_frames_hint),
+                        options = listOf("0", "2", "4", "6", "8"),
+                        selectedIndex = listOf(0, 2, 4, 6, 8)
+                            .indexOf(style.island.logoAnim.frames).coerceAtLeast(0),
+                        onSelect = { index ->
+                            write {
+                                it.copy(
+                                    island = it.island.copy(
+                                        logoAnim = it.island.logoAnim.copy(frames = listOf(0, 2, 4, 6, 8)[index]),
+                                    ),
+                                )
+                            }
+                        },
+                    )
+                }
+                section(
+                    title = stringResource(R.string.island_behavior_group),
+                    subtitle = stringResource(R.string.island_behavior_group_hint),
+                ) {
+                    switchRow(
+                        title = stringResource(R.string.island_behavior_order),
+                        subtitle = stringResource(R.string.island_behavior_order_hint),
+                        checked = style.island.islandOrder,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(islandOrder = checked)) }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.island_behavior_max_size),
+                        subtitle = stringResource(R.string.island_behavior_max_size_hint),
+                        checked = style.island.maxSize,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(maxSize = checked)) }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.island_behavior_dismiss),
+                        subtitle = stringResource(R.string.island_behavior_dismiss_hint),
+                        checked = style.island.dismissIsland,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(dismissIsland = checked)) }
+                        },
+                    )
+                    switchRow(
+                        title = stringResource(R.string.island_behavior_close_anim),
+                        subtitle = stringResource(R.string.island_behavior_close_anim_hint),
+                        checked = style.island.needCloseAnimation,
+                        onCheckedChange = { checked ->
+                            write { it.copy(island = it.island.copy(needCloseAnimation = checked)) }
+                        },
+                    )
+                }
+                item {
+                    IslandCardPreview(
+                        style = style,
+                        selected = previewField,
+                        onSelect = { previewField = it },
+                    )
+                }
+                item {
+                    IslandCollapsedPreview(
+                        style = style,
+                        selected = previewCollapsed,
+                        onSelect = { previewCollapsed = !previewCollapsed },
                     )
                 }
                 section(
@@ -802,6 +1119,8 @@ fun NotificationPresetEditorScreen(
                         onCardChange = { card ->
                             write { it.copy(island = it.island.copy(card = card)) }
                         },
+                        onPickColor = { cardColorTarget = it },
+                        highlight = previewField,
                     )
                     dropdownRow(
                         title = stringResource(R.string.notification_island_progress),
@@ -878,6 +1197,18 @@ fun NotificationPresetEditorScreen(
                     title = stringResource(R.string.notification_island_experiments_group),
                     subtitle = stringResource(R.string.notification_island_experiments_hint),
                 ) {
+                    item { shape ->
+                        LunoCardInput(
+                            value = style.island.aodTitleTemplate,
+                            onValueChange = { value ->
+                                write { it.copy(island = it.island.copy(aodTitleTemplate = value)) }
+                            },
+                            label = stringResource(R.string.notification_island_aod_title),
+                            supportingText = stringResource(R.string.notification_island_aod_title_hint),
+                            singleLine = true,
+                            shape = shape,
+                        )
+                    }
                     item { shape ->
                         LunoCardInput(
                             value = style.island.tickerTemplate,

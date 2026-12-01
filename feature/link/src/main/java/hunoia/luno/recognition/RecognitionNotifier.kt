@@ -8,8 +8,8 @@ import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.RecognitionNotifySpec
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.core.domain.IslandActionSpec
-import hunoia.luno.core.domain.IslandIntentKind
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationSpec
@@ -79,11 +79,10 @@ internal object RecognitionNotifier {
                 category = NotificationCategory.STATUS,
                 actions = if (doneUri != null) {
                     listOf(
-                        IslandActionSpec(
+                        NotificationActionSpec(
                             key = "done",
                             title = app.getString(R.string.recognition_notify_done),
-                            intentUri = doneUri,
-                            intentKind = IslandIntentKind.BROADCAST,
+                            target = NotificationActionTarget.Broadcast(doneUri),
                             collapseOnClick = true,
                         ),
                     )

@@ -34,6 +34,7 @@ import hunoia.luno.gridpanel.widget.applicationIconOf
 import hunoia.luno.gridpanel.widget.widgetPreviewOf
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.subtleSurfaceColor
@@ -50,8 +51,8 @@ internal fun WidgetGroupHeaderRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val icon = remember(group.providers.firstOrNull()?.provider) {
-        group.providers.firstOrNull()?.let { applicationIconOf(it, context.packageManager) }
+    val icon = rememberAppDrawable("widget/${group.providers.firstOrNull()?.provider?.flattenToString()}") {
+        group.providers.firstOrNull()?.let { applicationIconOf(it, context) }
     }
     Row(
         modifier = modifier
@@ -158,7 +159,9 @@ internal fun WidgetPreviewCard(
 ) {
     val context = LocalContext.current
     val preview = remember(info.previewImage, info.provider) { widgetPreviewOf(info, context) }
-    val appIcon = remember(info.provider) { applicationIconOf(info, context.packageManager) }
+    val appIcon = rememberAppDrawable("widget/${info.provider?.flattenToString()}") {
+        applicationIconOf(info, context)
+    }
     val label = remember(info.provider) {
         runCatching { info.loadLabel(context.packageManager).toString() }
             .getOrDefault(info.provider?.className ?: "")

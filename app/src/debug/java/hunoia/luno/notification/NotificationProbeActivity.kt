@@ -154,7 +154,7 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
     var standardProgress by remember { mutableStateOf(false) }
     var standardActions by remember { mutableIntStateOf(0) }
     var standardOngoing by remember { mutableStateOf(true) }
-    var rawJson by remember { mutableStateOf(NotificationProbeSender.rawSample) }
+    var rawJson by remember { mutableStateOf(NotificationProbeSender.rawOfficialSample) }
 
     val toastStyle = advanced.notificationDisplay.styleFor(NotificationKind.PROMPT)
     val toastCapsuleChars = toastStyle.capsuleMaxChars ?: NotificationKind.PROMPT.defaultCapsuleMaxChars
@@ -397,7 +397,7 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
 
             section(
                 title = "超级岛 · Raw 组件",
-                subtitle = "直接投递 param_v2；验证 bigIslandArea.textInfo / imageTextInfo / 取件码数字 / 进度 / 大图等",
+                subtitle = "直接投递 param_v2；验证 bigIslandArea.textInfo / imageTextInfo / 进度 / 大图等组件",
             ) {
                 item { shape ->
                     LunoCardInput(
@@ -416,8 +416,8 @@ private fun NotificationProbeScreen(onBack: () -> Unit) {
                     onClick = { sendRawIsland() },
                 )
                 row(
-                    title = "恢复 Moting 样例",
-                    onClick = { rawJson = NotificationProbeSender.rawSample },
+                    title = "恢复官方样例",
+                    onClick = { rawJson = NotificationProbeSender.rawOfficialSample },
                 )
             }
 

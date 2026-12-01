@@ -15,18 +15,23 @@ import androidx.core.app.NotificationManagerCompat
 import hunoia.luno.bridge.ui.loadNotificationIcon
 import hunoia.luno.bridge.ui.loadNotificationIconBitmap
 import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.NotificationActionPalette
+import hunoia.luno.config.model.NotificationActionPlace
 import hunoia.luno.config.model.NotificationChannelImportance
 import hunoia.luno.config.model.NotificationDisplaySettings
+import hunoia.luno.config.model.NotificationIslandStyle
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.resolveActions
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.core.domain.IslandActionSpec
-import hunoia.luno.core.domain.IslandIntentKind
+import hunoia.luno.core.domain.IslandHint
 import hunoia.luno.core.domain.IslandNotificationSpec
 import hunoia.luno.core.domain.IslandPublishResult
 import hunoia.luno.core.domain.IslandShadeSpec
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationPostResult
 import hunoia.luno.core.domain.NotificationSpec
@@ -110,8 +115,14 @@ class LunoNotifier private constructor(context: Context) {
         result
     }
 
-    /** 撤掉通知；少数 HyperOS 版本会被岛自愈贴回，补一次。随后重算聚合摘要。 */
+    /**
+     * 撤掉通知；少数 HyperOS 版本会被岛自愈贴回，补一次。随后重算聚合摘要。
+     *
+     * 同时取消进度类通知的「点击后到时移除」排程：用户手动撤掉（划掉 / 预设按钮）后，残留
+     * 的闹钟会在几十秒后把同 id 的**新**通知误撤。
+     */
     fun cancel(notificationId: Int) {
+        ProgressNotificationDismisser.cancel(appContext, notificationId)
         val manager = notificationManager() ?: return
         manager.cancel(notificationId)
         if (isActive(notificationId)) manager.cancel(notificationId)
@@ -155,6 +166,14 @@ class LunoNotifier private constructor(context: Context) {
             NotificationKind.entries.forEach { kind ->
                 syncGroup(kind, settings.styleFor(kind), settings)
             }
+            // 类型合并后，按旧 ordinal 算出的摘要 id（4004..4006）已不在新序列里：
+            // 启动时清一次，否则通知栏会留一条永远不会更新的摘要。
+            val live = NotificationKind.entries
+                .mapTo(mutableSetOf()) { hunoia.luno.config.model.NotificationIds.summary(it) }
+            for (offset in 0..16) {
+                val id = hunoia.luno.config.model.NotificationIds.SUMMARY_BASE + offset
+                if (id !in live) runCatching { notificationManager()?.cancel(id) }
+            }
         }
     }
 
@@ -180,12 +199,12 @@ class LunoNotifier private constructor(context: Context) {
                 }
 
                 NotificationPostResult.LIVE -> {
-                    val result = postStandard(spec, style, channel, title, text, bigText, capsule, wantLive = true)
+                    val result = postStandard(spec, style, channel, title, text, bigText, capsule, placeholders, wantLive = true)
                     if (result.delivered) return result
                 }
 
                 NotificationPostResult.STANDARD -> {
-                    val result = postStandard(spec, style, channel, title, text, bigText, capsule, wantLive = false)
+                    val result = postStandard(spec, style, channel, title, text, bigText, capsule, placeholders, wantLive = false)
                     if (result.delivered) return result
                 }
 
@@ -224,6 +243,7 @@ class LunoNotifier private constructor(context: Context) {
             text = text,
             capsuleText = capsule,
             tickerText = ticker,
+            aodTitle = NotificationTemplate.render(island.aodTitleTemplate, "", placeholders),
             iconPath = spec.iconPath ?: style.iconPath,
             autoExpand = autoExpand,
             expandedSeconds = spec.expandedSecondsOverride ?: island.expandSeconds,
@@ -239,15 +259,20 @@ class LunoNotifier private constructor(context: Context) {
                 ?.let { progress -> NotificationProgress.percent(progress.count, progress.target) },
             progress = island.progress,
             islandProperty = island.islandProperty,
+            smallArea = island.smallArea,
+            islandOrder = island.islandOrder,
+            maxSize = island.maxSize,
+            dismissIsland = island.dismissIsland,
+            needCloseAnimation = island.needCloseAnimation,
+            logoAnim = island.logoAnim,
             updatable = island.updatable,
             ongoing = islandOngoing,
             accentColor = style.accentColor ?: spec.accentColor,
             contentIntentUri = if (style.shade.openOnClick) spec.contentIntentUri else null,
-            actions = spec.actions.map { action ->
-                action.copy(
-                    collapseOnClick = action.collapseOnClick ?: style.actions.defaultCollapseOnClick,
-                )
-            },
+            actions = resolvedActions(spec, style, placeholders)
+                .filter { it.place == NotificationActionPlace.ROW }
+                .map { it.action },
+            hint = islandHint(spec, style, placeholders, island),
             shade = IslandShadeSpec(
                 category = effectiveCategory(style, spec),
                 visibility = effectiveVisibility(style, spec),
@@ -277,6 +302,7 @@ class LunoNotifier private constructor(context: Context) {
         text: String,
         bigText: String,
         capsule: String,
+        placeholders: Map<String, String>,
         wantLive: Boolean,
     ): NotificationPostResult {
         val app = appContext
@@ -293,7 +319,12 @@ class LunoNotifier private constructor(context: Context) {
                 .setOngoing(spec.ongoing)
                 .setAutoCancel(spec.autoCancel || !spec.ongoing)
         applyShade(builder, style, spec)
-        val promoted = if (wantLive) promote(builder, spec, style, capsule, timeout) else false
+        val shortCriticalText = NotificationTemplate.render(
+            style.live.shortCriticalTextTemplate,
+            capsule,
+            placeholders,
+        )
+        val promoted = if (wantLive) promote(builder, spec, style, shortCriticalText, timeout) else false
         if (promoted) builder.setOngoing(true)
         val progress = spec.progress
         // ProgressStyle 只在标准模式画得出来：实时 / 岛下系统会按进度卡渲染，把岛和按钮吃掉。
@@ -302,7 +333,7 @@ class LunoNotifier private constructor(context: Context) {
         } else {
             builder.setStyle(Notification.BigTextStyle().bigText(bigText))
         }
-        styleActions(spec, builder)
+        styleActions(spec, style, builder, placeholders)
         if (style.shade.openOnClick) contentIntent(spec)?.let(builder::setContentIntent)
         // 常驻提醒的「岛超时」只作用在岛上（README 结论）：通知栏条目要留到用户处理完。
         if ((!spec.ongoing || promoted) && timeout > 0) builder.setTimeoutAfter(timeout * 1000L)
@@ -386,7 +417,7 @@ class LunoNotifier private constructor(context: Context) {
         builder: Notification.Builder,
         spec: NotificationSpec,
         style: NotificationStyle,
-        capsule: String,
+        shortCriticalText: String,
         timeoutSeconds: Int,
     ): Boolean {
         if (Build.VERSION.SDK_INT < 36) return false
@@ -398,7 +429,7 @@ class LunoNotifier private constructor(context: Context) {
         }
         builder.setOngoing(true)
         runCatching { builder.setRequestPromotedOngoing(true) }
-        builder.setShortCriticalText(capsule)
+        if (shortCriticalText.isNotBlank()) builder.setShortCriticalText(shortCriticalText)
         if (style.live.chronometer) {
             builder.setUsesChronometer(true)
             builder.setChronometerCountDown(style.live.countDown)
@@ -415,28 +446,105 @@ class LunoNotifier private constructor(context: Context) {
 
     private fun styleActions(
         spec: NotificationSpec,
+        style: NotificationStyle,
         builder: Notification.Builder,
+        placeholders: Map<String, String>,
     ) {
         val fallback = Icon.createWithResource(appContext, hunoia.luno.core.bridge.R.drawable.ic_notification_luno)
-        spec.actions.take(MAX_ACTIONS).forEachIndexed { index, action ->
-            val icon = action.iconPath?.let(::loadNotificationIcon) ?: fallback
-            val pending = actionPendingIntent(spec.notificationId, index, action)
-            builder.addAction(Notification.Action.Builder(icon, action.title, pending).build())
+        resolvedActions(spec, style, placeholders)
+            .filter { it.place == NotificationActionPlace.ROW }
+            .take(MAX_ACTIONS)
+            .forEachIndexed { index, resolved ->
+                val action = resolved.action
+                val icon = action.iconPath?.let(::loadNotificationIcon) ?: fallback
+                val pending = NotificationActionIntents.pendingIntent(appContext, spec.notificationId, index, action)
+                    ?: return@forEachIndexed
+                builder.addAction(Notification.Action.Builder(icon, action.title, pending).build())
+            }
+    }
+
+    /**
+     * 按预设槽位解析最终按钮：来源（调用方 / 预设动作）→ 文案模板 → 图标 → 配色 → 收起行为。
+     *
+     * 调用方只声明动作语义；形态 / 样式 / 显隐 / 排序 / 图标 / 文案模板都在预设里。
+     */
+    private fun resolvedActions(
+        spec: NotificationSpec,
+        style: NotificationStyle,
+        placeholders: Map<String, String>,
+    ): List<PlacedAction> {
+        // 强调色优先级与岛标题一致：预设覆盖 > 调用方（如习惯色）。
+        val accent = style.accentColor ?: spec.accentColor
+        return style.actions.resolveActions(spec.actions).map { resolved ->
+            val fallbackTitle = resolved.action.title.ifBlank {
+                when (resolved.action.target) {
+                    NotificationActionTarget.Dismiss ->
+                        appContext.getString(R.string.notification_action_dismiss)
+
+                    NotificationActionTarget.Collapse ->
+                        appContext.getString(R.string.notification_action_collapse_island)
+
+                    else -> appContext.getString(R.string.notification_action_default_title)
+                }
+            }
+            val colors = NotificationActionPalette.resolve(
+                style = resolved.buttonStyle,
+                backgroundColor = resolved.backgroundColor,
+                textColor = resolved.textColor,
+                accentColor = accent,
+            )
+            PlacedAction(
+                action = resolved.action.copy(
+                    title = NotificationTemplate.render(
+                        resolved.titleTemplate,
+                        fallbackTitle,
+                        placeholders,
+                    ),
+                    iconPath = resolved.iconPath,
+                    collapseOnClick = resolved.collapseOnClick
+                        ?: resolved.action.collapseOnClick
+                        ?: style.actions.defaultCollapseOnClick,
+                    bgColor = colors.background,
+                    titleColor = colors.title,
+                ),
+                place = resolved.place,
+            )
         }
     }
 
-    private fun actionPendingIntent(
-        notificationId: Int,
-        index: Int,
-        action: IslandActionSpec,
-    ): PendingIntent {
-        val intent = Intent.parseUri(action.intentUri, Intent.URI_INTENT_SCHEME)
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return when (action.intentKind) {
-            IslandIntentKind.ACTIVITY -> PendingIntent.getActivity(appContext, notificationId + index, intent, flags)
-            IslandIntentKind.BROADCAST -> PendingIntent.getBroadcast(appContext, notificationId + index, intent, flags)
-        }
+    /**
+     * 底部提示行：有 HINT 槽位或填了副标题才渲染。
+     *
+     * - 副标题非空 → 圆头图文按钮组件（`type=2`）：标题 + 副标题 + 两段前置文本；
+     * - 否则 → 图文标签组件（`type=1`）：标签文字优先用「提示前置文本 1」，留空用动作标题。
+     */
+    private fun islandHint(
+        spec: NotificationSpec,
+        style: NotificationStyle,
+        placeholders: Map<String, String>,
+        island: NotificationIslandStyle,
+    ): IslandHint? {
+        val action = resolvedActions(spec, style, placeholders)
+            .firstOrNull { it.place == NotificationActionPlace.HINT }
+            ?.action
+        val card = island.card
+        if (action == null && card.hintSubtitle.isBlank()) return null
+        val round = card.hintSubtitle.isNotBlank()
+        return IslandHint(
+            title = card.hint,
+            subTitle = card.hintSubtitle,
+            content = if (round) card.hintContent else card.hintContent.ifBlank { action?.title.orEmpty() },
+            subContent = card.hintSubContent,
+            type = if (round) IslandHint.TYPE_ROUND_BUTTON else IslandHint.TYPE_TAG,
+            action = action,
+        )
     }
+
+    /** 解析后的按钮 + 它该落在哪一行。 */
+    private data class PlacedAction(
+        val action: NotificationActionSpec,
+        val place: NotificationActionPlace,
+    )
 
     private fun contentIntent(spec: NotificationSpec): PendingIntent? {
         val uri = spec.contentIntentUri ?: return null
@@ -602,9 +710,8 @@ class LunoNotifier private constructor(context: Context) {
         }
     }
 
-    private fun smallIconForStyle(style: NotificationStyle): Icon =
-        loadNotificationIcon(style.iconPath)
-            ?: Icon.createWithResource(appContext, hunoia.luno.core.bridge.R.drawable.ic_notification_luno)
+    private fun smallIconForStyle(style: NotificationStyle): Icon = loadNotificationIcon(style.iconPath)
+        ?: Icon.createWithResource(appContext, hunoia.luno.core.bridge.R.drawable.ic_notification_luno)
 
     // ---------------------------------------------------------------------
 

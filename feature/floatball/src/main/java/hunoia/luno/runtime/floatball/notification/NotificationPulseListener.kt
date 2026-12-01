@@ -191,7 +191,7 @@ class NotificationPulseListener : NotificationListenerService() {
     ): Boolean {
         if (!hidingLoaded) return false
         // 常驻判定 + 隐藏判定都收口在 shouldHide（只精确命中「运行保活」通知 id）；
-        // 识别提醒 / 习惯 / 待办等面向用户的常驻通知不在这里被收走。
+        // 记录 / 识别提醒等面向用户的常驻通知不在这里被收走。
         val flags = sbn.notification.flags
         val persistent = sbn.isOngoing ||
             (

@@ -7,6 +7,7 @@ import android.os.SystemClock
 import hunoia.luno.capability.notify.ProgressNotificationDismisser
 import hunoia.luno.config.model.HabitDayState
 import hunoia.luno.config.model.HabitDefaultSnoozeMinutes
+import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.currentStreak
 import hunoia.luno.config.model.habitDayState
 import hunoia.luno.core.LOG_TAG
@@ -120,6 +121,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         ProgressNotificationDismisser.scheduleFromSettings(
                             context,
                             HabitReminderScheduler.notificationId(habitId),
+                            NotificationKind.REMINDER,
                         )
                     }
                 }
@@ -175,6 +177,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         ProgressNotificationDismisser.scheduleFromSettings(
                             context,
                             HabitReminderScheduler.notificationId(habitId),
+                            NotificationKind.REMINDER,
                         )
                     }
                 }

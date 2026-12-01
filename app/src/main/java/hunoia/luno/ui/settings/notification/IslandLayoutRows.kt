@@ -19,10 +19,12 @@ import hunoia.luno.ui.component.row.LunoGroupScope
 fun LunoGroupScope.islandLayoutRows(
     layout: IslandLayout,
     onLayoutChange: (IslandLayout) -> Unit,
+    highlighted: Boolean = false,
 ) {
+    fun mark(): String = if (highlighted) "▶ " else ""
     dropdownRow(
         title = stringResource(R.string.island_layout_left_slot),
-        subtitle = stringResource(R.string.island_layout_slot_hint),
+        subtitle = mark() + stringResource(R.string.island_layout_slot_hint),
         options = IslandLayout.LEFT_SLOT_OPTIONS.map { slotLabel(it) },
         selectedIndex = IslandLayout.LEFT_SLOT_OPTIONS.indexOf(layout.left).coerceAtLeast(0),
         onSelect = { index ->
@@ -31,7 +33,7 @@ fun LunoGroupScope.islandLayoutRows(
     )
     dropdownRow(
         title = stringResource(R.string.island_layout_right_slot),
-        subtitle = stringResource(R.string.island_layout_slot_hint),
+        subtitle = mark() + stringResource(R.string.island_layout_slot_hint),
         options = IslandLayout.RIGHT_SLOT_OPTIONS.map { slotLabel(it) },
         selectedIndex = IslandLayout.RIGHT_SLOT_OPTIONS.indexOf(layout.right).coerceAtLeast(0),
         onSelect = { index ->
@@ -40,7 +42,7 @@ fun LunoGroupScope.islandLayoutRows(
     )
     dropdownRow(
         title = stringResource(R.string.island_layout_title_source),
-        subtitle = stringResource(R.string.island_layout_title_source_hint),
+        subtitle = mark() + stringResource(R.string.island_layout_title_source_hint),
         options = IslandLayout.TITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
         selectedIndex = IslandLayout.TITLE_SOURCE_OPTIONS.indexOf(layout.titleSource).coerceAtLeast(0),
         onSelect = { index ->
@@ -49,12 +51,25 @@ fun LunoGroupScope.islandLayoutRows(
     )
     dropdownRow(
         title = stringResource(R.string.island_layout_subtitle_source),
-        subtitle = stringResource(R.string.island_layout_subtitle_source_hint),
+        subtitle = mark() + stringResource(R.string.island_layout_subtitle_source_hint),
         options = IslandLayout.SUBTITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
         selectedIndex = IslandLayout.SUBTITLE_SOURCE_OPTIONS.indexOf(layout.subtitleSource).coerceAtLeast(0),
         onSelect = { index ->
             onLayoutChange(layout.copy(subtitleSource = IslandLayout.SUBTITLE_SOURCE_OPTIONS[index]))
         },
+    )
+    inputRow(
+        label = stringResource(R.string.island_layout_front_title),
+        value = layout.frontTitle,
+        onValueChange = { onLayoutChange(layout.copy(frontTitle = it)) },
+        placeholder = stringResource(R.string.island_layout_front_title_placeholder),
+        subtitle = stringResource(R.string.island_layout_front_title_hint),
+    )
+    switchRow(
+        title = stringResource(R.string.island_layout_highlight),
+        subtitle = stringResource(R.string.island_layout_highlight_hint),
+        checked = layout.highlightColor,
+        onCheckedChange = { onLayoutChange(layout.copy(highlightColor = it)) },
     )
 }
 
@@ -70,6 +85,17 @@ private fun slotLabel(slot: IslandLayoutSlot): String = stringResource(
 
 @Composable
 private fun sourceLabel(source: IslandTextSource): String = stringResource(
+    when (source) {
+        IslandTextSource.CAPSULE -> R.string.island_card_source_capsule
+        IslandTextSource.TITLE -> R.string.island_card_source_title
+        IslandTextSource.TEXT -> R.string.island_card_source_text
+        IslandTextSource.NONE -> R.string.island_card_source_none
+    },
+)
+
+/** 小岛右侧 / 其它来源下拉的文案（与收起态同表，供预设编辑页复用）。 */
+@Composable
+internal fun islandSourceOptionLabel(source: IslandTextSource): String = stringResource(
     when (source) {
         IslandTextSource.CAPSULE -> R.string.island_card_source_capsule
         IslandTextSource.TITLE -> R.string.island_card_source_title

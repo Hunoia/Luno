@@ -93,7 +93,9 @@ import hunoia.luno.ui.navigation.ActionPanelEdit
 import hunoia.luno.ui.navigation.ActionPanelList
 import hunoia.luno.ui.navigation.AppControl
 import hunoia.luno.ui.navigation.AppPicker
+import hunoia.luno.ui.navigation.AppIconPackSettings
 import hunoia.luno.ui.navigation.AppearanceSettings
+import hunoia.luno.ui.navigation.LauncherIconSettings
 import hunoia.luno.ui.navigation.AutoBackupSettings
 import hunoia.luno.ui.navigation.ButtonVisibility
 import hunoia.luno.ui.navigation.ButtonVisibilityEdit
@@ -131,7 +133,6 @@ import hunoia.luno.ui.navigation.MiniWindowAdjust
 import hunoia.luno.ui.navigation.MiniWindowSettings
 import hunoia.luno.ui.navigation.NotificationBlocklist
 import hunoia.luno.ui.navigation.NotificationPresetEditor
-import hunoia.luno.ui.navigation.NotificationPresetLibrary
 import hunoia.luno.ui.navigation.NotificationSettings
 import hunoia.luno.ui.navigation.PendingAppPicker
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
@@ -160,7 +161,9 @@ import hunoia.luno.ui.navigation.TrendCompare
 import hunoia.luno.ui.navigation.TrendDetail
 import hunoia.luno.ui.navigation.TrendEdit
 import hunoia.luno.ui.settings.accessibility.AccessibilityManagerScreen
+import hunoia.luno.ui.settings.action.AppIconPackSettingsScreen
 import hunoia.luno.ui.settings.action.AppearanceSettingsScreen
+import hunoia.luno.ui.settings.action.LauncherIconSettingsScreen
 import hunoia.luno.ui.settings.action.DropZoneAdjustScreen
 import hunoia.luno.ui.settings.action.LogSettingsScreen
 import hunoia.luno.ui.settings.action.MiniWindowAdjustScreen
@@ -175,7 +178,6 @@ import hunoia.luno.ui.settings.action.panel.ActionPanelEditScreen
 import hunoia.luno.ui.settings.action.panel.ActionPanelListScreen
 import hunoia.luno.ui.settings.backup.AutoBackupSettingsScreen
 import hunoia.luno.ui.settings.notification.NotificationPresetEditorScreen
-import hunoia.luno.ui.settings.notification.NotificationPresetLibraryScreen
 import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
 import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
 import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
@@ -526,13 +528,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<NotificationSettings> {
                         NotificationSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenPresets = { navController.navigate(NotificationPresetLibrary) },
-                        )
-                    }
-                    myComposable<NotificationPresetLibrary> {
-                        NotificationPresetLibraryScreen(
-                            onBack = { navController.popBackStack() },
-                            onOpenEditor = { id -> navController.navigate(NotificationPresetEditor(id)) },
+                            onOpenPreset = { id -> navController.navigate(NotificationPresetEditor(id)) },
                         )
                     }
                     myComposable<NotificationPresetEditor> {
@@ -569,7 +565,15 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onInspectPalette = { paletteId ->
                                 navController.navigate(FloatBallAlertPaletteView(paletteId))
                             },
+                            onNavToAppIconPack = { navController.navigate(AppIconPackSettings) },
+                            onNavToLauncherIcon = { navController.navigate(LauncherIconSettings) },
                         )
+                    }
+                    myComposable<AppIconPackSettings> {
+                        AppIconPackSettingsScreen(onBack = { navController.popBackStack() })
+                    }
+                    myComposable<LauncherIconSettings> {
+                        LauncherIconSettingsScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<PointerAdjust> {
                         PointerAdjustScreen(

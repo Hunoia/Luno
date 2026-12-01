@@ -1,5 +1,8 @@
 # icon-packs
 
+> 这里只放 **Luno 自身 UI 图标包**（Lucide / Tabler）。给其他 App 换图标的**应用图标包**是另一套：
+> 读系统里已安装的 ADW / Nova / GO 兼容包（`appfilter.xml`），见 `ui-guidelines` §2.5「应用图标包」。
+
 内置图标包的 SVG 源与映射表。由 `scripts/gen-icon-pack.py` 编译成
 `ui/design/src/main/java/hunoia/luno/ui/icon/generated/` 下的 Kotlin `ImageVector`。
 

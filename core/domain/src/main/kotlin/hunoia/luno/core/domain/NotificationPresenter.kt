@@ -2,8 +2,10 @@ package hunoia.luno.core.domain
 
 import hunoia.luno.config.model.IslandCard
 import hunoia.luno.config.model.IslandLayout
+import hunoia.luno.config.model.IslandLogoAnim
 import hunoia.luno.config.model.IslandProgressStyle
 import hunoia.luno.config.model.IslandPropertyMode
+import hunoia.luno.config.model.IslandSmallArea
 import hunoia.luno.config.model.NotificationIslandStyle
 
 /**
@@ -74,6 +76,8 @@ data class IslandNotificationSpec(
      * 由预设的 `island.tickerTemplate` 渲染，调用方无感。
      */
     val tickerText: String = "",
+    /** 息屏（AOD）文案（`param_v2.aodTitle`）；空 = 不写。 */
+    val aodTitle: String = "",
     /**
      * 可选图标 PNG 绝对路径：null = 用应用图标。
      *
@@ -107,6 +111,15 @@ data class IslandNotificationSpec(
     val progress: IslandProgressStyle = IslandProgressStyle(),
     /** 实验：`islandProperty` 覆盖（AUTO = 有按钮 2 / 无按钮 1）。 */
     val islandProperty: IslandPropertyMode = IslandPropertyMode.AUTO,
+    /** 最小化小岛右侧块（文字 / 图标）。 */
+    val smallArea: IslandSmallArea = IslandSmallArea(),
+    /** 实验：`param_island` 行为开关。 */
+    val islandOrder: Boolean = false,
+    val maxSize: Boolean = false,
+    val dismissIsland: Boolean = false,
+    val needCloseAnimation: Boolean = true,
+    /** 图标动效（`picInfo.loop / autoplay / number`）。 */
+    val logoAnim: IslandLogoAnim = IslandLogoAnim(),
     /** 实验：焦点通知是否允许原地更新；false = 一次性（协议上会被当成瞬时事件）。 */
     val updatable: Boolean = true,
     /** true = 常驻（ongoing，habit）；false = 一次性事件（backup），到时 / 点击自动收走。 */
@@ -118,12 +131,49 @@ data class IslandNotificationSpec(
     /** 点击岛主体的 Activity Intent URI；null = 不响应点击。 */
     val contentIntentUri: String? = null,
     /** 岛上的动作（最多 2 个，超出的丢弃）；key 用于日志追踪。 */
-    val actions: List<IslandActionSpec> = emptyList(),
+    val actions: List<NotificationActionSpec> = emptyList(),
+    /**
+     * 底部提示行（`hintInfo`）：不占 `textButton` 整行，可带标签动作与多段文本。
+     * null = 纯文本提示（[IslandCard.hint]，没有时整行省略）。
+     */
+    val hint: IslandHint? = null,
     /** 通知栏外观（分类 / 可见性 / 时间戳 / 颜色 / 大图标 / 分组 / 静默）。 */
     val shade: IslandShadeSpec = IslandShadeSpec(),
     /** 动作未声明 `collapseOnClick` 时的默认值。 */
     val defaultCollapseOnClick: Boolean = true,
 )
+
+/**
+ * 底部提示行（`hintInfo`）。
+ *
+ * 协议里两个组件共用这一行（字段说明见官方《小米超级岛模板库》）：
+ * - [type] = 1 图文特殊标签组件：`title` + 图文标签（`content` + `picContent` +
+ *   `colorContentBg`）+ 动作，标签带系统默认底色；
+ * - [type] = 2 圆头图文按钮组件：`title` / `subTitle` 两行主要文本 + `content` /
+ *   `subContent` 两段前置文本 + 动作。
+ *
+ * 取件码类通知的「已完成」标签就是 type=1 + `actionInfo`。
+ */
+data class IslandHint(
+    val title: String,
+    /** `subTitle`：主要小文本 2（组件 2）。 */
+    val subTitle: String = "",
+    /** `content`：组件 2 的前置文本 1 / 组件 3 的图文标签文本。 */
+    val content: String = "",
+    /** `subContent`：组件 2 的前置文本 2。 */
+    val subContent: String = "",
+    /** 组件类型：1 = 图文特殊标签，2 = 圆头图文按钮（带副标题）。 */
+    val type: Int = IslandHint.TYPE_TAG,
+    /** 图文标签底色（组件 3 的 `colorContentBg`）；null = 系统默认。 */
+    val bgColor: Int? = null,
+    /** 标签动作（`actionInfo`）；null = 纯展示标签。 */
+    val action: NotificationActionSpec? = null,
+) {
+    companion object {
+        const val TYPE_TAG = 1
+        const val TYPE_ROUND_BUTTON = 2
+    }
+}
 
 /**
  * 岛路径同时写进通知栏条目时的外观。标准路径与岛路径共用同一份语义，
@@ -144,22 +194,41 @@ data class IslandShadeSpec(
 )
 
 /**
- * 岛主体 / 按钮的 Intent 载体。`intentUri` 是 `Intent.toUri(URI_INTENT_SCHEME)` 产物
- * （含 action / component / extras）；PendingIntent 不进契约层（同 [NotificationPulse]），
- * 由发布器按 [intentKind] 构建，包成 `Notification.Action` 放进 `miui.focus.actions`
- * Bundle（键与 `textButton[i].action` 同名）。裸 PendingIntent 不放：SystemUI 取的是
- * Action 的 `actionIntent`，裸 PendingIntent 能渲染按钮但点击无反应（2026-12 实测）。
+ * 按钮点击目标。PendingIntent 不进契约层（同 [NotificationPulse]），由门面统一构建：
+ * `Broadcast` / `Activity` 用调用方的 `intentUri`（`Intent.toUri(URI_INTENT_SCHEME)` 产物），
+ * `Dismiss` / `Collapse` 由门面编码成发给 `NotificationActionReceiver` 的广播。
+ * 裸 PendingIntent 不放：SystemUI 取的是 Action 的 `actionIntent`，裸 PendingIntent 能
+ * 渲染按钮但点击无反应（2026-12 实测）。
  */
-enum class IslandIntentKind { ACTIVITY, BROADCAST }
+sealed interface NotificationActionTarget {
+    /** 发给调用方业务接收器的广播（打卡 / 推迟 / 完成这类）。 */
+    data class Broadcast(val intentUri: String) : NotificationActionTarget
 
-/** 岛上按钮（最多投递 2 个）。 */
-data class IslandActionSpec(
+    /** 拉起页面（打开详情 / 编辑页）。 */
+    data class Activity(val intentUri: String) : NotificationActionTarget
+
+    /** 只关闭这条通知。 */
+    data object Dismiss : NotificationActionTarget
+
+    /**
+     * 只收起岛，通知留在通知栏（靠 SystemUI 的 `clickWithCollapse` 收尾，本身是空操作）。
+     *
+     * 只在超级岛模式下看得出来；标准通知没有岛，点了只有按钮反馈。
+     */
+    data object Collapse : NotificationActionTarget
+}
+
+/**
+ * 一条通知按钮的**语义**（调用方给）。
+ *
+ * 呈现（高亮 / 显隐 / 排序 / 图标 / 文案模板 / 点击后是否收起）归预设的
+ * `NotificationActionStyle`；这里只声明「做什么、默认叫什么」。门面解析预设槽位后
+ * 才决定最终投递哪两个按钮。
+ */
+data class NotificationActionSpec(
     val key: String,
     val title: String,
-    val intentUri: String,
-    val intentKind: IslandIntentKind = IslandIntentKind.ACTIVITY,
-    /** 高亮（实底色按钮）；否则默认样式。 */
-    val highlighted: Boolean = false,
+    val target: NotificationActionTarget,
     /**
      * 按钮图标 PNG；null = Luno 单色图标。
      *
@@ -167,12 +236,18 @@ data class IslandActionSpec(
      */
     val iconPath: String? = null,
     /**
-     * 点击后是否让 SystemUI 立刻收起岛。
-     *
-     * `false` 用于需要展示结果的动作（习惯「+1」）：岛原地更新内容，由发布方重投；
-     * `true` 用于一按就结束的动作（推迟 / 关闭）；`null` = 用预设的默认值。
+     * 动作自身的收起语义：`false` = 需要展示结果（习惯「+1」）不立刻收岛；
+     * `true` = 一按就结束；`null` = 用预设默认。预设槽位显式设置时覆盖这里。
      */
     val collapseOnClick: Boolean? = null,
+    /**
+     * 岛按钮底色（ARGB）；null = 不写颜色键。**由门面按预设样式填充**，调用方不要设置。
+     */
+    val bgColor: Int? = null,
+    /**
+     * 岛按钮文字色（ARGB）；null = 不写颜色键。**由门面按预设样式填充**，调用方不要设置。
+     */
+    val titleColor: Int? = null,
 )
 
 interface NotificationPresenter {

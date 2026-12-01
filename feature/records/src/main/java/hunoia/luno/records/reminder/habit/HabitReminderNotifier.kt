@@ -13,10 +13,10 @@ import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.config.model.referencedNotifyPresetIds
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.core.domain.IslandActionSpec
 import hunoia.luno.core.domain.IslandCapability
-import hunoia.luno.core.domain.IslandIntentKind
 import hunoia.luno.core.domain.IslandShareSpec
+import hunoia.luno.core.domain.NotificationActionSpec
+import hunoia.luno.core.domain.NotificationActionTarget
 import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationProgressSpec
@@ -133,8 +133,8 @@ object HabitReminderNotifier {
         }.getOrDefault(emptySet())
         if (!display.usesIsland(rulePresetIds)) return
         if (notifier.probeIslandCapability() != IslandCapability.READY) return
-        notifier.ensureChannel(NotificationKind.HABIT)
-        notifier.warmupIsland(notifier.channelId(NotificationKind.HABIT))
+        notifier.ensureChannel(NotificationKind.REMINDER)
+        notifier.warmupIsland(notifier.channelId(NotificationKind.REMINDER))
         // 进程被杀可能让聚合摘要与活动通知错位：启动时重算一次（幂等）。
         notifier.resyncGroups()
     }
@@ -197,7 +197,7 @@ object HabitReminderNotifier {
         val count = status?.count ?: 0
         val spec =
             NotificationSpec(
-                kind = NotificationKind.HABIT,
+                kind = NotificationKind.REMINDER,
                 notificationId = notificationId,
                 content = NotificationContent(
                     title = if (test) app.getString(R.string.habit_reminder_test_title) else name,
@@ -241,16 +241,15 @@ object HabitReminderNotifier {
         day: Long,
         slotMinutes: Int,
         test: Boolean,
-    ): List<IslandActionSpec> = buildList {
+    ): List<NotificationActionSpec> = buildList {
         actionIntentUri(app, habit.id, day, slotMinutes, HabitReminderScheduler.ACTION_MARK_DONE)?.let {
             add(
-                IslandActionSpec(
+                NotificationActionSpec(
                     key = ACTION_KEY_DONE,
                     title = doneLabel(app, habit),
-                    intentUri = it,
-                    intentKind = IslandIntentKind.BROADCAST,
-                    highlighted = true,
+                    target = NotificationActionTarget.Broadcast(it),
                     // 点了不立刻收岛：先重投新进度，看到变化后再由系统收回胶囊。
+                    // 预设槽位显式设置收起行为时以预设为准。
                     collapseOnClick = false,
                 ),
             )
@@ -260,11 +259,10 @@ object HabitReminderNotifier {
         if (!test || isProgressTestHabit(habit.id)) {
             snoozeActionUri(app, habit, day, slotMinutes)?.let {
                 add(
-                    IslandActionSpec(
+                    NotificationActionSpec(
                         key = ACTION_KEY_SNOOZE,
                         title = snoozeLabel(app, habit),
-                        intentUri = it,
-                        intentKind = IslandIntentKind.BROADCAST,
+                        target = NotificationActionTarget.Broadcast(it),
                     ),
                 )
             }

@@ -6,16 +6,17 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.NotificationDisplaySettings
+import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 
 /**
  * 进度类通知的「点击后到时移除」编排。
  *
- * 语义（通用通知设置 → 进度通知）：点了会更新进度的通知（习惯「+1」这类）在最后一次点击
- * 之后经过 `progressDismissSeconds` 自动移除整条通知；期间再点一次会重置计时，达标则由
- * 业务侧立即移除并取消计时。
+ * 语义（预设 → 进度通知）：点了会更新进度的通知（习惯「+1」这类）在最后一次点击之后经过
+ * 该类型引用预设的 `progressDismissSeconds` 自动移除整条通知；期间再点一次会重置计时，
+ * 达标则由业务侧立即移除并取消计时。
  *
  * 为什么用 AlarmManager 而不是协程：计时需要跨进程存活（`BroadcastReceiver` 的 `goAsync`
  * 协程在广播结束就收掉了），且用户可能立刻息屏。`setAndAllowWhileIdle` 不走 exact 通道，
@@ -33,11 +34,15 @@ object ProgressNotificationDismisser {
     const val ACTION_DISMISS = "hunoia.luno.action.PROGRESS_NOTIFICATION_DISMISS"
     const val EXTRA_NOTIFICATION_ID = "notification_id"
 
-    /** 按通用通知设置里的延时排程；0 / 读配置失败 → 取消已有排程（不变更通知）。 */
-    suspend fun scheduleFromSettings(context: Context, notificationId: Int) {
+    /**
+     * 按 [kind] 引用预设里的延时排程；0 / 读配置失败 → 取消已有排程（不变更通知）。
+     *
+     * 延时在**点击时**读当前预设：用户改了预设，下一次点击就按新值计时。
+     */
+    suspend fun scheduleFromSettings(context: Context, notificationId: Int, kind: NotificationKind) {
         val seconds = runCatching {
-            ConfigProvider.getAdvancedSettings().notificationDisplay.progressDismissSeconds
-        }.getOrDefault(NotificationDisplaySettings.DEFAULT_PROGRESS_DISMISS_SECONDS)
+            ConfigProvider.getAdvancedSettings().notificationDisplay.styleFor(kind).progressDismissSeconds
+        }.getOrDefault(NotificationStyle.DEFAULT_PROGRESS_DISMISS_SECONDS)
         schedule(context, notificationId, seconds)
     }
 

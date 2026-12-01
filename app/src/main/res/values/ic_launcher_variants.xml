@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 「跟随系统」变体的底色 / 标记色：浅色白底黑标，深色黑底白标（values-night 覆盖）。 -->
+    <color name="ic_launcher_system_bg">#FFFFFFFF</color>
+    <color name="ic_launcher_system_fg">#FF000000</color>
+</resources>

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
@@ -308,6 +310,37 @@ object LunoIcons {
                     fill = SolidColor(Color.Black),
                 )
                 clearGroup()
+            }
+            .build()
+    }
+
+    /**
+     * 细线极简版标记（桌面图标变体用）：圆角「L」+ 右上圆点，只描边不填充。
+     * 与 [Mark] 同属品牌 logo，不进图标包。
+     */
+    val MarkThin: ImageVector by lazy {
+        ImageVector
+            .Builder(
+                name = "LunoMarkThin",
+                defaultWidth = 24.dp,
+                defaultHeight = 24.dp,
+                viewportWidth = 24f,
+                viewportHeight = 24f,
+            )
+            .apply {
+                addPath(
+                    pathData = PathParser().parsePathString("M 7 5 L 7 19 L 17 19").toNodes(),
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 2f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+                addPath(
+                    pathData = PathParser()
+                        .parsePathString("M 16.5 7 m -1.5 0 a 1.5 1.5 0 1 0 3 0 a 1.5 1.5 0 1 0 -3 0")
+                        .toNodes(),
+                    fill = SolidColor(Color.Black),
+                )
             }
             .build()
     }

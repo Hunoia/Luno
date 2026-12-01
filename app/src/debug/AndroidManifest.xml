@@ -28,7 +28,7 @@
 
         <!-- 网格面板进出场探针：调动效/白闪时免手势触发。 -->
         <receiver
-            android:name="hunoia.luno.domain.gridpanel.GridPanelProbeReceiver"
+            android:name="hunoia.luno.gridpanel.domain.GridPanelProbeReceiver"
             android:exported="true"
             android:process=":service">
             <intent-filter>

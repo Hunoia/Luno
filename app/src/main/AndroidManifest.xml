@@ -75,13 +75,190 @@
             android:launchMode="singleTask"
             android:exported="true"
             android:theme="@style/Theme.SideGesture"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 桌面入口：MainActivity 不再直接挂 LAUNCHER，由 4 变体 × 3 名称的 activity-alias 承担。
+             同一时刻只启用一个；全部禁用 = 隐藏桌面图标。切换 / 自愈见 LauncherIconSwitcher。 -->
+        <activity-alias
+            android:name=".LauncherDynamicLuno"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic"
+            android:label="@string/launcher_label_luno"
+            android:roundIcon="@mipmap/ic_launcher_dynamic"
+            android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDynamicTools"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic"
+            android:label="@string/launcher_label_tools"
+            android:roundIcon="@mipmap/ic_launcher_dynamic"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherDynamicSettings"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_dynamic"
+            android:label="@string/launcher_label_settings"
+            android:roundIcon="@mipmap/ic_launcher_dynamic"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSystemLuno"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system"
+            android:label="@string/launcher_label_luno"
+            android:roundIcon="@mipmap/ic_launcher_system"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSystemTools"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system"
+            android:label="@string/launcher_label_tools"
+            android:roundIcon="@mipmap/ic_launcher_system"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSystemSettings"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_system"
+            android:label="@string/launcher_label_settings"
+            android:roundIcon="@mipmap/ic_launcher_system"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMonoLuno"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:label="@string/launcher_label_luno"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMonoTools"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:label="@string/launcher_label_tools"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMonoSettings"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:label="@string/launcher_label_settings"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherThinLuno"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_thin"
+            android:label="@string/launcher_label_luno"
+            android:roundIcon="@mipmap/ic_launcher_thin"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherThinTools"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_thin"
+            android:label="@string/launcher_label_tools"
+            android:roundIcon="@mipmap/ic_launcher_thin"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherThinSettings"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_thin"
+            android:label="@string/launcher_label_settings"
+            android:roundIcon="@mipmap/ic_launcher_thin"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
 
         <!-- 临时桌面入口：只为取得动态快捷方式的读取 / pin 权限。按 Home 时登记
              「打开导入页」并回主界面，不做任何桌面功能。 -->
@@ -391,6 +568,10 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- 通知按钮的统一执行入口（预设动作 / 关闭通知）：只接本应用显式广播，不导出。 -->
+        <receiver
+            android:name="hunoia.luno.notify.NotificationActionReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

@@ -18,6 +18,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.drawable.updateBounds
 import androidx.core.graphics.scale
 import hunoia.luno.bridge.launcher.LauncherInfo
+import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.bridge.ui.DensityProvider
 import kotlin.math.min
 
@@ -32,17 +33,7 @@ val LauncherInfo.icon: Drawable? @Composable get() {
     return rememberAppDrawable("info/$packageName/$className") { getIcon(context) }
 }
 
-fun LauncherInfo.getIcon(context: Context): Drawable? = try {
-    val pkgManager = context.packageManager
-    if (className.isNotEmpty()) {
-        pkgManager.getActivityIcon(ComponentName.createRelative(packageName, className))
-    } else {
-        pkgManager.getApplicationIcon(packageName)
-    }
-} catch (_: Exception) {
-    // 取不到图标是常态（应用被卸载/跨用户/权限限制），降级为 null 而非视为异常
-    null
-}
+fun LauncherInfo.getIcon(context: Context): Drawable? = AppIcons.drawable(context, packageName, className)
 
 val LauncherInfo.ShortcutInfo.componentName: ComponentName get() = ComponentName.createRelative(packageName, className)
 
@@ -54,8 +45,29 @@ val LauncherInfo.ShortcutInfo.componentName: ComponentName get() = ComponentName
 fun rememberPackageIcon(packageName: String): Drawable? {
     val context = LocalContext.current
     return rememberAppDrawable("pkg/$packageName") {
-        runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull()
+        AppIcons.drawable(context, packageName)
     }
+}
+
+/**
+ * 应用图标位图：读当前图标包设置作为记忆键，图标包 / 单 App 覆盖变化后当前行立即刷新
+ * （其它页面由 `App` 的缓存失效 + 下次进入刷新）。
+ */
+@Composable
+fun rememberAppIconBitmap(
+    packageName: String,
+    userId: Int = 0,
+    sizePx: Int,
+    className: String = "",
+): ImageBitmap? {
+    val context = LocalContext.current.applicationContext
+    // 改包 / 改覆盖的失效由 rememberAppDrawable 统一按 appIconPack 入键，这里不再自己拼版本。
+    val key = "appicon/$packageName/$className@$userId"
+    val drawable =
+        rememberAppDrawable(key) {
+            AppIcons.drawable(context, packageName, className, userId)
+        } ?: return null
+    return remember(drawable, sizePx) { drawable.toIconBitmap(sizePx) }
 }
 
 /**

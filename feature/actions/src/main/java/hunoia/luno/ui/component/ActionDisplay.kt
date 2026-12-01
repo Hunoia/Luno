@@ -127,13 +127,11 @@ fun actionIcon(action: StoredAction): Any? {
         val className = (action.params["className"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull.orEmpty()
         // 取图标是跨进程 PM 查询：走缓存 + IO 异步，组合期不再同步阻塞（面板首帧 N 行 × Binder）。
         return rememberAppDrawable("launch/$packageName/$className") {
-            if (className.isNotEmpty()) {
-                context.packageManager.getActivityIcon(
-                    android.content.ComponentName.createRelative(packageName!!, className),
-                )
-            } else {
-                context.packageManager.getApplicationIcon(packageName!!)
-            }
+            hunoia.luno.bridge.system.AppIcons.drawable(
+                context,
+                packageName!!,
+                className,
+            )
         } ?: LunoIcons.Android
     }
     if (action.typeId == "app.launchShortcut") {
