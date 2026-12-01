@@ -184,6 +184,7 @@ dependencies {
     implementation(project(":feature:gesture"))
     implementation(project(":feature:floatball"))
     implementation(project(":feature:gridpanel"))
+    implementation(project(":feature:records"))
     implementation(project(":feature:widget"))
     implementation(project(":feature:annotate"))
     implementation(project(":feature:clipboard"))

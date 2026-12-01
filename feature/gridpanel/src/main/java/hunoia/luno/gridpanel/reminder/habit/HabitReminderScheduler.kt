@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.config.model.Habit
 import hunoia.luno.config.model.HabitConfig
 import hunoia.luno.config.model.HabitDayState
@@ -12,7 +13,6 @@ import hunoia.luno.config.model.habitDayState
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.gridpanel.reminder.ReminderAlarms
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -322,24 +322,24 @@ object HabitReminderScheduler {
     }
 
     private fun setAlarm(context: Context, habitId: String, slot: Int, triggerMillis: Long) {
-        ReminderAlarms.setExactFallback(context, triggerMillis, reminderPendingIntent(context, habitId, slot), "habit reminder")
+        AlarmScheduler.setExactFallback(context, triggerMillis, reminderPendingIntent(context, habitId, slot), "habit reminder")
     }
 
     private fun cancelAlarm(context: Context, habitId: String, slot: Int) {
-        ReminderAlarms.cancel(context, reminderPendingIntent(context, habitId, slot))
+        AlarmScheduler.cancel(context, reminderPendingIntent(context, habitId, slot))
     }
 
     /** 「推迟」到点重弹：独立闹钟，不动每日调度。 */
     fun scheduleSnooze(context: Context, habitId: String, minutes: Int, slot: Int) {
         val safeMinutes = minutes.coerceIn(1, HabitMaxSnoozeMinutes)
         val trigger = System.currentTimeMillis() + safeMinutes.toLong() * 60_000L
-        ReminderAlarms.setExactFallback(context, trigger, snoozePendingIntent(context, habitId, slot), "habit snooze")
+        AlarmScheduler.setExactFallback(context, trigger, snoozePendingIntent(context, habitId, slot), "habit snooze")
         LunoLog.i(LOG_TAG, "habit snooze scheduled: habit=$habitId minutes=$safeMinutes slot=$slot")
     }
 
     fun cancelSnooze(context: Context, habitId: String) {
         // 同一习惯同一时刻只有一个在途的推迟闹钟：请求码只按 habitId 区分，槽位放在 extra 里。
-        ReminderAlarms.cancel(context, snoozePendingIntent(context, habitId, slot = 0))
+        AlarmScheduler.cancel(context, snoozePendingIntent(context, habitId, slot = 0))
     }
 
     private fun snoozePendingIntent(context: Context, habitId: String, slot: Int): PendingIntent {
@@ -362,11 +362,11 @@ object HabitReminderScheduler {
             .atStartOfDay(ZoneId.systemDefault())
             .toInstant()
             .toEpochMilli()
-        ReminderAlarms.setExactFallback(context, trigger, expiryPendingIntent(context), "habit reminder expiry")
+        AlarmScheduler.setExactFallback(context, trigger, expiryPendingIntent(context), "habit reminder expiry")
     }
 
     private fun cancelExpiryAlarm(context: Context) {
-        ReminderAlarms.cancel(context, expiryPendingIntent(context))
+        AlarmScheduler.cancel(context, expiryPendingIntent(context))
     }
 
     private fun expiryPendingIntent(context: Context): PendingIntent {

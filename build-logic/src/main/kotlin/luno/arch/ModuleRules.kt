@@ -20,6 +20,7 @@ object ModuleRules {
         ":feature:clipboard",
         ":feature:widget",
         ":feature:picker",
+        ":feature:records",
         ":app",
     )
 
@@ -107,6 +108,13 @@ object ModuleRules {
             ":capability:appcatalog",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":ui:design",
+        ),
+        // 记录域（待办 / 习惯 / 趋势 / 记账）：四类记录共享记录中心聚合、撤销条与提醒调度，
+        // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
+        // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
+        ":feature:records" to setOf(
+            ":core:common", ":core:domain", ":core:data", ":core:bridge",
+            ":ui:design", ":feature:actions", ":capability:notify",
         ),
         // 桌面小部件（Glance）：主进程运行，直读 MultiProcess DataStore；复用 gridpanel 域门面
         // 与跳转 extras（HabitExtras/TodoExtras），不触碰 app 层。

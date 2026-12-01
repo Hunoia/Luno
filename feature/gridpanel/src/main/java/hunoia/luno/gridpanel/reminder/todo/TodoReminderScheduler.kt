@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TodoItem
 import hunoia.luno.config.model.TodoMaxSnoozeMinutes
@@ -12,7 +13,6 @@ import hunoia.luno.config.model.TodoReminder
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.gridpanel.TodoCenter
-import hunoia.luno.gridpanel.reminder.ReminderAlarms
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -286,19 +286,19 @@ object TodoReminderScheduler {
     private fun snoozeKey(todoId: String): String = KEY_SNOOZE_PREFIX + todoId
 
     private fun setReminderAlarm(context: Context, todoId: String, triggerMillis: Long) {
-        ReminderAlarms.setExactFallback(context, triggerMillis, reminderPendingIntent(context, todoId), "todo reminder")
+        AlarmScheduler.setExactFallback(context, triggerMillis, reminderPendingIntent(context, todoId), "todo reminder")
     }
 
     private fun cancelReminderAlarm(context: Context, todoId: String) {
-        ReminderAlarms.cancel(context, reminderPendingIntent(context, todoId))
+        AlarmScheduler.cancel(context, reminderPendingIntent(context, todoId))
     }
 
     private fun setSnoozeAlarm(context: Context, todoId: String, triggerMillis: Long) {
-        ReminderAlarms.setExactFallback(context, triggerMillis, snoozePendingIntent(context, todoId), "todo snooze")
+        AlarmScheduler.setExactFallback(context, triggerMillis, snoozePendingIntent(context, todoId), "todo snooze")
     }
 
     private fun cancelSnoozeAlarm(context: Context, todoId: String) {
-        ReminderAlarms.cancel(context, snoozePendingIntent(context, todoId))
+        AlarmScheduler.cancel(context, snoozePendingIntent(context, todoId))
     }
 
     private fun reminderPendingIntent(context: Context, todoId: String): PendingIntent {

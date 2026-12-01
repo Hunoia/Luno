@@ -1,4 +1,4 @@
-package hunoia.luno.gridpanel.reminder
+package hunoia.luno.bridge.system
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -8,12 +8,13 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 
 /**
- * 待办 / 习惯 / 趋势三个提醒调度器共用的 AlarmManager 机械层。
+ * 一次性精确闹钟的平台机械层（唯一实现）。
  *
- * 只收口与「策略」无关的样板：精确闹钟档位（API 31+ 查权限、SecurityException 降级
- * 非精确）与取消。何时触发、补弹、推迟状态等域逻辑仍归各 Scheduler。
+ * 只收口与「策略」无关的样板：精确闹钟档位（API 31+ 查权限、[SecurityException] 降级为
+ * 非精确）与取消。何时触发、补弹、推迟状态等域逻辑仍归各调用方的 Scheduler。
+ * 属于平台边界（`:core:bridge`），供任意 feature 复用，不含任何记录域语义。
  */
-internal object ReminderAlarms {
+object AlarmScheduler {
 
     /**
      * 精确闹钟优先：API 31+ 无 `SCHEDULE_EXACT_ALARM` 权限或抛 [SecurityException] 时

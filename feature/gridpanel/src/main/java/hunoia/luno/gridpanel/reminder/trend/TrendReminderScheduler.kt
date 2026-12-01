@@ -3,12 +3,12 @@ package hunoia.luno.gridpanel.reminder.trend
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.config.model.TrendConfig
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.gridpanel.TrendCenter
-import hunoia.luno.gridpanel.reminder.ReminderAlarms
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -138,10 +138,10 @@ object TrendReminderScheduler {
     }
 
     private fun setAlarm(context: Context, metricId: String, atMillis: Long) {
-        ReminderAlarms.setExactFallback(context, atMillis, pendingIntent(context, metricId), "trend reminder")
+        AlarmScheduler.setExactFallback(context, atMillis, pendingIntent(context, metricId), "trend reminder")
     }
 
     private fun cancelAlarm(context: Context, metricId: String) {
-        ReminderAlarms.cancel(context, pendingIntent(context, metricId))
+        AlarmScheduler.cancel(context, pendingIntent(context, metricId))
     }
 }
