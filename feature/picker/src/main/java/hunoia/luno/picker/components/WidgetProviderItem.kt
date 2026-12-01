@@ -33,10 +33,10 @@ import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.applicationIconOf
 import hunoia.luno.gridpanel.widget.widgetPreviewOf
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.subtleSurfaceColor
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 小部件选择器：每 app 一个分区，分区内横向滚动预览卡（恒单选）。

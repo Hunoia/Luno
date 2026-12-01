@@ -35,7 +35,7 @@ import hunoia.luno.config.model.NotificationStyle
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
+import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem

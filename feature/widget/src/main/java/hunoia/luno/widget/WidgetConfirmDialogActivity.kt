@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import hunoia.luno.config.model.canCheck
-import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.domain.gridpanel.TodoCenter
+import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.sheet.ConfirmDialogContent
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.launch

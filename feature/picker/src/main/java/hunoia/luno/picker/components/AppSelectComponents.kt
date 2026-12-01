@@ -21,12 +21,12 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.BadgeIconSize
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.quickaccess.model.icon as appIcon
 import hunoia.luno.ui.icon.icon as launcherIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用行：行本身选中应用；有快捷方式时行尾箭头展开「创建快捷方式 / 已有快捷方式」子行。

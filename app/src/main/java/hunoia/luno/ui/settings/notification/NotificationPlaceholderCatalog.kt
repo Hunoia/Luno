@@ -2,10 +2,10 @@ package hunoia.luno.ui.settings.notification
 
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.core.domain.NotificationPlaceholder
-import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
-import hunoia.luno.gridpanel.reminder.todo.TodoReminderNotifier
-import hunoia.luno.gridpanel.reminder.trend.TrendReminderNotifier
 import hunoia.luno.recognition.RecognitionNotificationPlaceholders
+import hunoia.luno.records.reminder.habit.HabitReminderNotifier
+import hunoia.luno.records.reminder.todo.TodoReminderNotifier
+import hunoia.luno.records.reminder.trend.TrendReminderNotifier
 
 /**
  * 通知类型 → 调用方声明的模板占位。

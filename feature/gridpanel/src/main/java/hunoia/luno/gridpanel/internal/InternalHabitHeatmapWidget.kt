@@ -37,16 +37,17 @@ import androidx.compose.ui.unit.sp
 import hunoia.luno.config.model.HabitConfig
 import hunoia.luno.config.model.canCheck
 import hunoia.luno.config.model.currentStreak
-import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.gridpanel.HabitExtras
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
-import hunoia.luno.gridpanel.habit.HabitHeatmapGrid
-import hunoia.luno.gridpanel.habit.HabitTitleGap
-import hunoia.luno.gridpanel.habit.HabitTitleHeight
-import hunoia.luno.gridpanel.habit.habitHeatmapGeometry
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
+import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.common.rememberTodayEpochDay
+import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.habit.HabitHeatmapGrid
+import hunoia.luno.records.habit.HabitTitleGap
+import hunoia.luno.records.habit.HabitTitleHeight
+import hunoia.luno.records.habit.habitHeatmapGeometry
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.toColor
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
  *
  * 与桌面 Glance 热力图部件同口径：单个习惯的近 90 天，7 行 × 自适应列数（最多 13 列），
  * 底层所有有效日淡色、上层按完成度 1–5 档叠习惯色；几何 / 分档共用
- * [hunoia.luno.gridpanel.habit.HabitHeatmapGeometry]（architecture §7.5）。
+ * [hunoia.luno.records.habit.HabitHeatmapGeometry]（architecture §7.5）。
  *
  * 数据源 [HabitCenter.habitConfig]；打卡写回走 [HabitCenter.incrementHabit]（应用内状态变更，
  * 不走 Dispatcher）。交互与点阵部件一致：标题 → 编辑页；网格区今天可打卡 → 内联倒计时环

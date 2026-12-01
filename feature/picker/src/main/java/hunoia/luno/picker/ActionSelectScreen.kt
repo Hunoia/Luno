@@ -48,12 +48,8 @@ import hunoia.luno.config.model.HabitWidgetParams
 import hunoia.luno.config.model.TrendWidgetParams
 import hunoia.luno.core.Paths
 import hunoia.luno.core.domain.JsonSerializer
-import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.domain.gridpanel.TrendCenter
 import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
-import hunoia.luno.gridpanel.habit.HabitPickerDialog
 import hunoia.luno.gridpanel.internal.InternalWidgetIds
-import hunoia.luno.gridpanel.trend.TrendPickerDialog
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHost
 import hunoia.luno.gridpanel.widget.WidgetProviderGroup
 import hunoia.luno.gridpanel.widget.WidgetSpan
@@ -61,8 +57,13 @@ import hunoia.luno.gridpanel.widget.loadWidgetProviderGroups
 import hunoia.luno.gridpanel.widget.widgetSpanFor
 import hunoia.luno.picker.R
 import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.TrendCenter
+import hunoia.luno.records.habit.HabitPickerDialog
+import hunoia.luno.records.trend.TrendPickerDialog
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.rememberAppHazeState
@@ -71,7 +72,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import hunoia.luno.core.LunoLog as Log
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 已分配 id、等着某个 Activity 回话的小部件。 */
 private class PendingWidget(

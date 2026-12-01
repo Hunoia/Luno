@@ -8,8 +8,8 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import hunoia.luno.core.AppContext
-import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.domain.gridpanel.TodoCenter
+import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.TodoCenter
 import kotlinx.coroutines.launch
 import hunoia.luno.core.LunoLog as Log
 

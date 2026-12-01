@@ -58,16 +58,16 @@ import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.canCheck
 import hunoia.luno.config.model.currentStreak
 import hunoia.luno.config.model.lastNDaysDots
-import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.gridpanel.HabitExtras
-import hunoia.luno.gridpanel.habit.HabitDayMark
-import hunoia.luno.gridpanel.habit.HabitDayMarkTint
-import hunoia.luno.gridpanel.habit.HabitDayRole
-import hunoia.luno.gridpanel.habit.HabitDayVisual
-import hunoia.luno.gridpanel.habit.HabitTitleGap
-import hunoia.luno.gridpanel.habit.dotSize
-import hunoia.luno.gridpanel.habit.habitGridGeometry
-import hunoia.luno.gridpanel.habit.visual
+import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.habit.HabitDayMark
+import hunoia.luno.records.habit.HabitDayMarkTint
+import hunoia.luno.records.habit.HabitDayRole
+import hunoia.luno.records.habit.HabitDayVisual
+import hunoia.luno.records.habit.HabitTitleGap
+import hunoia.luno.records.habit.dotSize
+import hunoia.luno.records.habit.habitGridGeometry
+import hunoia.luno.records.habit.visual
 import java.time.LocalDate
 
 /** 部件圆角：镜像内置 `ItemCorner`（gridpanel geometry = 14dp）。 */

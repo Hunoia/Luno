@@ -18,11 +18,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import hunoia.luno.domain.AppGraph
 import hunoia.luno.domain.log.IncidentNotifier
-import hunoia.luno.gridpanel.HabitExtras
-import hunoia.luno.gridpanel.TodoExtras
-import hunoia.luno.gridpanel.TrendExtras
-import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
-import hunoia.luno.gridpanel.todo.TodoListRequests
+import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.TodoExtras
+import hunoia.luno.records.TrendExtras
+import hunoia.luno.records.reminder.habit.HabitReminderNotifier
+import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.ui.SideGestureApp
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts

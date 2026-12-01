@@ -33,18 +33,19 @@ import hunoia.luno.config.model.TrendWidgetParams
 import hunoia.luno.config.model.samplesFor
 import hunoia.luno.config.model.trendFieldStats
 import hunoia.luno.core.domain.JsonSerializer
-import hunoia.luno.domain.gridpanel.TrendCenter
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
-import hunoia.luno.gridpanel.TrendExtras
 import hunoia.luno.gridpanel.geometry.ItemCorner
-import hunoia.luno.gridpanel.trend.TrendMiniChart
-import hunoia.luno.gridpanel.trend.formatTrendDelta
-import hunoia.luno.gridpanel.trend.formatTrendValue
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
+import hunoia.luno.records.TrendExtras
+import hunoia.luno.records.domain.TrendCenter
+import hunoia.luno.records.trend.TrendMiniChart
+import hunoia.luno.records.trend.formatTrendDelta
+import hunoia.luno.records.trend.formatTrendValue
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.toColor
+import hunoia.luno.records.R as RecordsR
 
 internal fun parseTrendWidgetParams(params: String?): TrendWidgetParams? {
     if (params.isNullOrBlank()) return null
@@ -155,7 +156,7 @@ internal fun TrendWidgetCell(
                 val latest = stats?.latest
                 if (latest == null) {
                     Text(
-                        text = stringResource(R.string.trend_detail_no_entries),
+                        text = stringResource(RecordsR.string.trend_detail_no_entries),
                         style = MaterialTheme.typography.bodySmall,
                         color = onCard.copy(alpha = 0.7f),
                     )
@@ -179,7 +180,7 @@ internal fun TrendWidgetCell(
                     stats?.deltaFromPrevious?.let { delta ->
                         Text(
                             text = stringResource(
-                                R.string.trend_delta_from_previous,
+                                RecordsR.string.trend_delta_from_previous,
                                 formatTrendDelta(delta, metric.safeDecimals) + metric.unit,
                             ),
                             style = MaterialTheme.typography.bodySmall,

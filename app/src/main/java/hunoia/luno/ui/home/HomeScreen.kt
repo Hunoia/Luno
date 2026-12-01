@@ -46,9 +46,9 @@ import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.missingHomePermissions
-import hunoia.luno.gridpanel.habit.HabitListContent
-import hunoia.luno.gridpanel.todo.TodoListContent
-import hunoia.luno.gridpanel.trend.TrendCenterScreen
+import hunoia.luno.records.habit.HabitListContent
+import hunoia.luno.records.todo.TodoListContent
+import hunoia.luno.records.trend.TrendCenterScreen
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
 import hunoia.luno.ui.component.HomeDockSide
@@ -94,9 +94,9 @@ enum class MainTab(
 val MainTab.contentDescriptionRes: Int
     get() = when (this) {
         MainTab.Home -> R.string.home_tab
-        MainTab.Habits -> hunoia.luno.gridpanel.R.string.habit_list_title
-        MainTab.Todos -> hunoia.luno.gridpanel.R.string.todo_list_title
-        MainTab.Records -> hunoia.luno.gridpanel.R.string.record_center_title
+        MainTab.Habits -> hunoia.luno.records.R.string.habit_list_title
+        MainTab.Todos -> hunoia.luno.records.R.string.todo_list_title
+        MainTab.Records -> hunoia.luno.records.R.string.record_center_title
         MainTab.ActionLibrary -> hunoia.luno.actions.R.string.action_library
         MainTab.Settings -> R.string.settings
     }
@@ -325,7 +325,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = LunoIcons.Settings.vector,
                             contentDescription = stringResource(
-                                hunoia.luno.gridpanel.R.string.todo_settings_title,
+                                hunoia.luno.records.R.string.todo_settings_title,
                             ),
                         )
                     }
@@ -335,7 +335,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = LunoIcons.CompareArrows.vector,
                             contentDescription = stringResource(
-                                hunoia.luno.gridpanel.R.string.trend_compare_title,
+                                hunoia.luno.records.R.string.trend_compare_title,
                             ),
                         )
                     }
@@ -343,7 +343,7 @@ fun HomeScreen(
                         Icon(
                             imageVector = LunoIcons.Edit.vector,
                             contentDescription = stringResource(
-                                hunoia.luno.gridpanel.R.string.trend_batch_title,
+                                hunoia.luno.records.R.string.trend_batch_title,
                             ),
                         )
                     }
@@ -415,19 +415,19 @@ fun HomeScreen(
 
                     MainTab.Habits -> DockFunctionBall(
                         icon = LunoIcons.AddTask,
-                        label = stringResource(hunoia.luno.gridpanel.R.string.habit_add),
+                        label = stringResource(hunoia.luno.records.R.string.habit_add),
                         onClick = { onNavToHabitEdit(null) },
                     )
 
                     MainTab.Todos -> DockFunctionBall(
                         icon = LunoIcons.PlaylistAdd,
-                        label = stringResource(hunoia.luno.gridpanel.R.string.todo_add),
+                        label = stringResource(hunoia.luno.records.R.string.todo_add),
                         onClick = { todoAddRequest++ },
                     )
 
                     MainTab.Records -> DockFunctionBall(
                         icon = LunoIcons.Add,
-                        label = stringResource(hunoia.luno.gridpanel.R.string.record_center_add),
+                        label = stringResource(hunoia.luno.records.R.string.record_center_add),
                         onClick = {},
                     )
 
@@ -706,17 +706,17 @@ private fun RecordAddMenu(
 ) {
     LunoDropdownMenu(state = state) {
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.gridpanel.R.string.habit_add),
+            text = stringResource(hunoia.luno.records.R.string.habit_add),
             leadingIcon = { Icon(LunoIcons.AddTask.vector, contentDescription = null) },
             onClick = onHabit,
         )
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.gridpanel.R.string.todo_add),
+            text = stringResource(hunoia.luno.records.R.string.todo_add),
             leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
             onClick = onTodo,
         )
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.gridpanel.R.string.trend_add),
+            text = stringResource(hunoia.luno.records.R.string.trend_add),
             leadingIcon = { Icon(LunoIcons.AddChart.vector, contentDescription = null) },
             onClick = onMetric,
         )

@@ -62,14 +62,6 @@ import hunoia.luno.gesture.settings.global.GlobalGestureZoneEditorScreen
 import hunoia.luno.gesture.settings.subgesture.SubGestureSettingsScreen
 import hunoia.luno.gesture.settings.visibility.ButtonVisibilityEditScreen
 import hunoia.luno.gesture.settings.visibility.ButtonVisibilityScreen
-import hunoia.luno.gridpanel.habit.HabitDetailScreen
-import hunoia.luno.gridpanel.habit.HabitEditScreen
-import hunoia.luno.gridpanel.todo.TodoListRequests
-import hunoia.luno.gridpanel.todo.TodoSettingsScreen
-import hunoia.luno.gridpanel.trend.TrendBatchRecordScreen
-import hunoia.luno.gridpanel.trend.TrendCompareScreen
-import hunoia.luno.gridpanel.trend.TrendDetailScreen
-import hunoia.luno.gridpanel.trend.TrendEditScreen
 import hunoia.luno.picker.ActionSelect
 import hunoia.luno.picker.ActionSelectContent
 import hunoia.luno.picker.FloatBallSlot
@@ -78,6 +70,14 @@ import hunoia.luno.quickaccess.settings.SearchEngineSettingsScreen
 import hunoia.luno.quickaccess.settings.SearchSourceSettingsScreen
 import hunoia.luno.recognition.RecognitionRuleEditScreen
 import hunoia.luno.recognition.RecognitionSettingsScreen
+import hunoia.luno.records.habit.HabitDetailScreen
+import hunoia.luno.records.habit.HabitEditScreen
+import hunoia.luno.records.todo.TodoListRequests
+import hunoia.luno.records.todo.TodoSettingsScreen
+import hunoia.luno.records.trend.TrendBatchRecordScreen
+import hunoia.luno.records.trend.TrendCompareScreen
+import hunoia.luno.records.trend.TrendDetailScreen
+import hunoia.luno.records.trend.TrendEditScreen
 import hunoia.luno.ui.component.page.pagePopEnter
 import hunoia.luno.ui.component.page.pagePopExit
 import hunoia.luno.ui.component.page.pagePushEnter
@@ -910,13 +910,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         TrendCompareScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<hunoia.luno.ui.navigation.Ledger> {
-                        hunoia.luno.gridpanel.ledger.LedgerScreen(
+                        hunoia.luno.records.ledger.LedgerScreen(
                             onBack = { navController.popBackStack() },
                             onOpenCategories = { navController.navigate(hunoia.luno.ui.navigation.LedgerCategories) },
                         )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerCategories> {
-                        hunoia.luno.gridpanel.ledger.LedgerCategoriesScreen(
+                        hunoia.luno.records.ledger.LedgerCategoriesScreen(
                             onBack = { navController.popBackStack() },
                         )
                     }

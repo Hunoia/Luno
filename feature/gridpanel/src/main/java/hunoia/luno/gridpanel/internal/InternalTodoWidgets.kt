@@ -44,13 +44,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TodoItem
-import hunoia.luno.domain.gridpanel.TodoCenter
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
-import hunoia.luno.gridpanel.TodoExtras
-import hunoia.luno.gridpanel.TodoReminderFormat
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
+import hunoia.luno.records.TodoExtras
+import hunoia.luno.records.domain.TodoCenter
+import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.containerShape

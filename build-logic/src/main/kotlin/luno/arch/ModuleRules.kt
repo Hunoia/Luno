@@ -67,7 +67,7 @@ object ModuleRules {
         ":feature:picker" to setOf(
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":ui:design",
-            ":feature:actions", ":feature:gridpanel", ":feature:quickaccess", ":feature:search",
+            ":feature:actions", ":feature:gridpanel", ":feature:records", ":feature:quickaccess", ":feature:search",
             ":feature:gesture", ":feature:floatball", ":capability:appcatalog",
         ),
         ":feature:quickaccess" to setOf(
@@ -94,7 +94,7 @@ object ModuleRules {
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:actions",
             ":feature:execute", ":feature:quickaccess",
-            ":ui:design",
+            ":ui:design", ":feature:records",
         ),
         ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design"),
         // 剪贴板管理页：读写唯一入口在 :core:data，OCR 结果页经 :core:facade 注入
@@ -118,7 +118,7 @@ object ModuleRules {
         ),
         // 桌面小部件（Glance）：主进程运行，直读 MultiProcess DataStore；复用 gridpanel 域门面
         // 与跳转 extras（HabitExtras/TodoExtras），不触碰 app 层。
-        ":feature:widget" to setOf(":core:common", ":core:domain", ":feature:gridpanel", ":ui:design"),
+        ":feature:widget" to setOf(":core:common", ":core:domain", ":feature:gridpanel", ":feature:records", ":ui:design"),
         ":app" to (knownModules - ":app"),
     )
 

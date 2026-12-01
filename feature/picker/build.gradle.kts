@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":ui:design"))
     implementation(project(":feature:actions"))
     implementation(project(":feature:gridpanel"))
+    implementation(project(":feature:records"))
     implementation(project(":feature:gesture"))
     implementation(project(":feature:floatball"))
     implementation(project(":feature:quickaccess"))

@@ -40,9 +40,9 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import hunoia.luno.config.model.TodoItem
-import hunoia.luno.domain.gridpanel.TodoCenter
-import hunoia.luno.gridpanel.TodoExtras
-import hunoia.luno.gridpanel.TodoReminderFormat
+import hunoia.luno.records.TodoExtras
+import hunoia.luno.records.domain.TodoCenter
+import hunoia.luno.records.todo.TodoReminderFormat
 
 /** 行高：镜像内置 TodoListCell 的 `TodoRowH`。 */
 private val TodoRowH = 32.dp

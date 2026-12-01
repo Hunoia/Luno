@@ -7,8 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.core.LunoLog
-import hunoia.luno.gridpanel.TodoExtras
-import hunoia.luno.gridpanel.todo.TodoEditDialog
+import hunoia.luno.records.TodoExtras
+import hunoia.luno.records.todo.TodoEditDialog
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.launch
 
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
  *
  * 经 [TodoExtras.EXTRA_TODO_ID] 区分：空 = 新增，非空 = 编辑（预填文字 + 提醒 + 删除）。
  * 弹窗本体与提醒视图收口在 [TodoEditDialog]（与列表页共用），这里只负责窗口样式与收尾。
- * 写回 [hunoia.luno.domain.gridpanel.TodoCenter] 后由 WidgetSync 的配置订阅刷新全部待办部件；
+ * 写回 [hunoia.luno.records.domain.TodoCenter] 后由 WidgetSync 的配置订阅刷新全部待办部件；
  * 这里额外主动刷一次，保证弹窗关闭瞬间部件已更新。
  */
 class TodoEditDialogActivity : ComponentActivity() {

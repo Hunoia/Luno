@@ -4,10 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.core.AppContext
-import hunoia.luno.gridpanel.reminder.habit.HabitReminderScheduler
-import hunoia.luno.gridpanel.reminder.todo.TodoReminderScheduler
-import hunoia.luno.gridpanel.reminder.trend.TrendReminderScheduler
 import hunoia.luno.launch.PackageControl
+import hunoia.luno.records.reminder.habit.HabitReminderScheduler
+import hunoia.luno.records.reminder.todo.TodoReminderScheduler
+import hunoia.luno.records.reminder.trend.TrendReminderScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 

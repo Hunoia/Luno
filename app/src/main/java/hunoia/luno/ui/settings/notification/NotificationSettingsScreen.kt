@@ -30,7 +30,7 @@ import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.gridpanel.reminder.habit.HabitReminderNotifier
+import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroupScope
 import kotlinx.coroutines.delay

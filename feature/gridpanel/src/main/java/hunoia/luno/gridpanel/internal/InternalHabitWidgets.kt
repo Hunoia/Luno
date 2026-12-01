@@ -48,30 +48,32 @@ import hunoia.luno.config.model.canCheck
 import hunoia.luno.config.model.currentStreak
 import hunoia.luno.config.model.lastNDaysDots
 import hunoia.luno.core.domain.JsonSerializer
-import hunoia.luno.domain.gridpanel.HabitCenter
-import hunoia.luno.gridpanel.HabitExtras
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
-import hunoia.luno.gridpanel.habit.HabitDayMarkIcon
-import hunoia.luno.gridpanel.habit.HabitDayPalette
-import hunoia.luno.gridpanel.habit.HabitProgressArc
-import hunoia.luno.gridpanel.habit.HabitTitleGap
-import hunoia.luno.gridpanel.habit.borderColor
-import hunoia.luno.gridpanel.habit.dotSize
-import hunoia.luno.gridpanel.habit.fillColor
-import hunoia.luno.gridpanel.habit.habitDayPalette
-import hunoia.luno.gridpanel.habit.habitGridGeometry
-import hunoia.luno.gridpanel.habit.label
-import hunoia.luno.gridpanel.habit.markTint
-import hunoia.luno.gridpanel.habit.visual
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
+import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.common.rememberTodayEpochDay
+import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.habit.HabitDayMarkIcon
+import hunoia.luno.records.habit.HabitDayPalette
+import hunoia.luno.records.habit.HabitProgressArc
+import hunoia.luno.records.habit.HabitTitleGap
+import hunoia.luno.records.habit.borderColor
+import hunoia.luno.records.habit.dotSize
+import hunoia.luno.records.habit.fillColor
+import hunoia.luno.records.habit.habitDayPalette
+import hunoia.luno.records.habit.habitGridGeometry
+import hunoia.luno.records.habit.label
+import hunoia.luno.records.habit.markTint
+import hunoia.luno.records.habit.visual
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import hunoia.luno.records.R as RecordsR
 
 /**
  * 习惯部件：历史（HabitHistoryCell）。
@@ -344,7 +346,7 @@ internal fun EmptyHabitCell(
 ) {
     val onCard = gridPanelOnCardColor
     val clickable = enabled && configHasHabits && onReconfigure != null
-    val hint = stringResource(R.string.grid_panel_habit_missing_reselect)
+    val hint = stringResource(RecordsR.string.grid_panel_habit_missing_reselect)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -364,8 +366,8 @@ internal fun EmptyHabitCell(
         Text(
             text = stringResource(
                 when {
-                    clickable -> R.string.grid_panel_habit_missing_reselect
-                    configHasHabits -> R.string.grid_panel_habit_missing
+                    clickable -> RecordsR.string.grid_panel_habit_missing_reselect
+                    configHasHabits -> RecordsR.string.grid_panel_habit_missing
                     else -> R.string.grid_panel_habit_empty
                 },
             ),
