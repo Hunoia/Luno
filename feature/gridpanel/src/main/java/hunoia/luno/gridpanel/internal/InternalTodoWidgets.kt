@@ -50,7 +50,11 @@ import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.domain.TodoCenter
+import hunoia.luno.records.todo.ReminderTone
 import hunoia.luno.records.todo.TodoReminderFormat
+import hunoia.luno.records.todo.rememberNow
+import hunoia.luno.records.todo.sortPending
+import hunoia.luno.records.todo.tone
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.containerShape
@@ -68,6 +72,12 @@ import kotlinx.coroutines.launch
 /** 行高：固定高度，列表用 verticalScroll 滚动（不再截断 +M）。 */
 private val TodoRowH = 32.dp
 
+/**
+ * 行内「图标 + 时间」需要的最小内容宽：低于它只保留闹钟图标、隐藏时间文案。
+ * 时间文案是无 weight 的固有宽度，宽不够时会先把正文挤成 0（窄宽部件必现）。
+ */
+private val TodoReminderLabelMinWidth = 160.dp
+
 @Composable
 internal fun TodoListCell(
     modifier: Modifier = Modifier,
@@ -84,7 +94,9 @@ internal fun TodoListCell(
     val closePanel = LocalGridPanelClose.current
 
     // 只展示未完成：完成即从部件消失（管理页仍可见、可撤销）。
-    val pending = config.todos.filter { !it.done }
+    // 统一展示序：有提醒的按提醒时刻升序，无提醒排最后（与待办页 / 桌面部件同一份排序）。
+    val now = rememberNow()
+    val pending = remember(config.todos, now) { sortPending(config.todos.filter { !it.done }, now) }
 
     // 新建 / 编辑都直达待办编辑弹窗 Activity（与桌面部件同一入口、同一 Intent 构造）。
     fun openTodoDialog(todoId: String? = null) {
@@ -119,6 +131,8 @@ internal fun TodoListCell(
             .semantics { contentDescription = cellDesc },
     ) {
         val contentW = (maxWidth - WidgetInnerPadding * 2).coerceAtLeast(24.dp)
+        // 窄宽时行内隐藏提醒时间文案，把宽度让回正文，避免正文被时间全挡住。
+        val showReminderLabel = contentW >= TodoReminderLabelMinWidth
 
         Column(
             modifier = Modifier
@@ -202,11 +216,13 @@ internal fun TodoListCell(
                     pending.forEach { todo ->
                         TodoRow(
                             todo = todo,
+                            now = now,
                             pending = pendingId == todo.id,
                             progress = progress,
                             accent = accent,
                             onCard = onCard,
                             enabled = enabled,
+                            showReminderLabel = showReminderLabel,
                             onCircleTap = {
                                 if (pendingId == todo.id) {
                                     // 双击确认完成。
@@ -232,11 +248,13 @@ internal fun TodoListCell(
 @Composable
 private fun TodoRow(
     todo: TodoItem,
+    now: Long,
     pending: Boolean,
     progress: Float,
     accent: Color,
     onCard: Color,
     enabled: Boolean,
+    showReminderLabel: Boolean,
     onCircleTap: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -274,30 +292,30 @@ private fun TodoRow(
             overflow = TextOverflow.Ellipsis,
         )
         todo.reminder?.let { reminder ->
-            val past = reminder.isPast(System.currentTimeMillis())
+            // 与待办页同一套三态色调：过期红 / 今明主色 / 其它中性。
+            val tint = when (reminder.tone(now)) {
+                ReminderTone.Overdue -> MaterialTheme.colorScheme.error
+                ReminderTone.Soon -> MaterialTheme.colorScheme.primary
+                ReminderTone.Neutral -> onCard.copy(alpha = 0.7f)
+            }
             Spacer(Modifier.width(4.dp))
             Icon(
                 imageVector = LunoIcons.Alarm.vector,
                 contentDescription = null,
                 modifier = Modifier.size(12.dp),
-                tint = if (past) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    onCard.copy(alpha = 0.7f)
-                },
+                tint = tint,
             )
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = TodoReminderFormat.label(LocalContext.current, reminder),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (past) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    onCard.copy(alpha = 0.7f)
-                },
-                fontSize = 9.sp,
-                maxLines = 1,
-            )
+            // 窄宽时只留闹钟图标、隐藏时间文案，把宽度让回正文，避免正文被时间全挡住。
+            if (showReminderLabel) {
+                Spacer(Modifier.width(2.dp))
+                Text(
+                    text = TodoReminderFormat.label(LocalContext.current, reminder, now),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tint,
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

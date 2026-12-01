@@ -55,6 +55,8 @@ import hunoia.luno.config.model.ThemePaletteSetting
 import hunoia.luno.config.model.ThemeVariant
 import hunoia.luno.config.model.UiAppearancePresets
 import hunoia.luno.config.model.UiAppearanceSettings
+import hunoia.luno.config.model.layerColorsFor
+import hunoia.luno.config.model.withLayerColors
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.settings.alert.AlertPaletteRow
 import hunoia.luno.ui.component.MotionTuningPreview
@@ -75,6 +77,7 @@ import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContainerLayer
 import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.LocalDarkTheme
 import hunoia.luno.ui.theme.LunoPaletteScheme
 import hunoia.luno.ui.theme.PaletteDotSize
 import hunoia.luno.ui.theme.PaletteDotSpacing
@@ -762,9 +765,11 @@ private fun motionSpeedOptions(): List<String> = listOf(
  * 容器色阶（ui-guidelines §2.2 / §2.5）：5 层（页面 / 卡片 / 抬升 / 轨道 / 次级）各自可
  * 覆盖色源（主题角色或自定义色）；明度偏移只作用于「主题色」档（自定义为精确色）。
  *
+ * **亮/暗两份覆盖各自独立**：按当前 AppTheme 的亮暗态只编辑对应的一份（亮色改
+ * `layerColors`、暗色改 `layerColorsDark`），色点预览就是当前模式的实际生效色。
  * 选色复用 [ColorPickerBottomSheet]（主题色 / 自定义两档；明度滑杆仅在主题色档显示），
  * 未设置过首次打开预选该层默认映射对应的主题角色（表面 / 中层表面…）。
- * 确定即落盘、实时生效；行尾「重置」恢复该层跟随默认。
+ * 确定即落盘、实时生效；行尾「重置」恢复该层（当前模式这份）跟随默认。
  */
 @Composable
 private fun LayerColorsSection(
@@ -772,6 +777,9 @@ private fun LayerColorsSection(
     onChange: (UiAppearanceSettings) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // 亮色模式下调亮色那份，暗色模式下调暗色那份，两份互不牵连。
+    val dark = LocalDarkTheme.current
+    val colors = ui.layerColorsFor(dark)
     var editing by remember { mutableStateOf<ContainerLayer?>(null) }
     val layers = listOf(
         ContainerLayer.Page to R.string.appearance_layer_page,
@@ -780,9 +788,18 @@ private fun LayerColorsSection(
         ContainerLayer.Track to R.string.appearance_layer_track,
         ContainerLayer.Subtle to R.string.appearance_layer_subtle,
     )
-    group(title = stringResource(R.string.appearance_group_layers)) {
+    group(
+        title = stringResource(R.string.appearance_group_layers),
+        subtitle = stringResource(
+            if (dark) {
+                R.string.appearance_layers_mode_dark
+            } else {
+                R.string.appearance_layers_mode_light
+            },
+        ),
+    ) {
         layers.forEach { (layer, labelRes) ->
-            val setting = ui.layerColors.settingOf(layer)
+            val setting = colors.settingOf(layer)
             val overridden = setting.spec != null || setting.toneOffset != 0
             val resetCd = stringResource(R.string.appearance_layer_reset_cd)
             val dotCd = stringResource(R.string.appearance_layer_color_cd)
@@ -796,11 +813,9 @@ private fun LayerColorsSection(
                             PressIconButton(
                                 onClick = {
                                     onChange(
-                                        ui.copy(
-                                            layerColors = ui.layerColors.withLayer(
-                                                layer,
-                                                LayerColorSetting(),
-                                            ),
+                                        ui.withLayerColors(
+                                            dark,
+                                            colors.withLayer(layer, LayerColorSetting()),
                                         ),
                                     )
                                 },
@@ -831,7 +846,7 @@ private fun LayerColorsSection(
         }
     }
     editing?.let { layer ->
-        val setting = ui.layerColors.settingOf(layer)
+        val setting = colors.settingOf(layer)
         // 默认预选该层对应的主题角色：未设置过时首次打开就高亮「表面 / 中层表面…」，
         // 而不是一律落到 Primary。
         val defaultSelection = ColorSelection.Theme(layer.defaultThemeKey())
@@ -851,8 +866,9 @@ private fun LayerColorsSection(
                     selection.toColorSpec(scheme)
                 }
                 onChange(
-                    ui.copy(
-                        layerColors = ui.layerColors.withLayer(layer, LayerColorSetting(spec, tone)),
+                    ui.withLayerColors(
+                        dark,
+                        colors.withLayer(layer, LayerColorSetting(spec, tone)),
                     ),
                 )
             },

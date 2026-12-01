@@ -61,13 +61,13 @@ import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.pressCombinedClickable
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.containerShape
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 卡内条数上限：排序靠前的胜出（Pin 已被置顶排在桶首）。 */
 private const val CardItemLimit = 8

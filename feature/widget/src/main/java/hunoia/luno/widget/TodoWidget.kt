@@ -13,6 +13,9 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
@@ -42,7 +45,10 @@ import androidx.glance.unit.ColorProvider
 import hunoia.luno.config.model.TodoItem
 import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.domain.TodoCenter
+import hunoia.luno.records.todo.ReminderTone
 import hunoia.luno.records.todo.TodoReminderFormat
+import hunoia.luno.records.todo.sortPending
+import hunoia.luno.records.todo.tone
 
 /** 行高：镜像内置 TodoListCell 的 `TodoRowH`。 */
 private val TodoRowH = 32.dp
@@ -52,6 +58,19 @@ private val TodoDotSize = 22.dp
 
 /** 底部内边距比左右/顶部少 2dp，和顶部 14dp 外边距配合收紧底部。 */
 private val TodoBottomPadding = WidgetInnerPadding - 2.dp
+
+/**
+ * 行内「图标 + 时间」需要的最小内宽：低于它只保留闹钟图标、隐藏时间文案，
+ * 否则时间文案是固有宽度，会先把正文挤成 0（窄宽部件必现）。
+ */
+private val ReminderLabelMinWidth = 160.dp
+
+/**
+ * 行点击携带的待办 id。行在 LazyColumn 里，Glance 用 fill-in intent 分发，
+ * 其 `Intent.fillIn` 不搬运 extras——只有 ActionParameters 能逐项带到 Activity
+ * （[androidx.glance.appwidget.action.actionStartActivity] 会把参数作为 extras 写入）。
+ */
+private val TodoIdParam = ActionParameters.Key<String>(TodoExtras.EXTRA_TODO_ID)
 
 /**
  * 待办桌面小部件（Glance）：未完成列表（可滚动 LazyColumn，不截断不计数） +
@@ -90,11 +109,15 @@ class TodoWidget : GlanceAppWidget() {
                     ) {}
                 }
             } else {
-                val pending = loaded.todos.filter { !it.done }
+                // 组合时取一次 now：排序与行内 isPast / 文案 / 色调共用同一时刻，避免同帧不一致。
+                val now = System.currentTimeMillis()
+                // 统一展示序：有提醒的按提醒时刻升序，无提醒排最后（与待办页 / 面板部件同一份排序）。
+                val pending = sortPending(loaded.todos.filter { !it.done }, now)
 
                 TodoContent(
                     context = context,
                     pending = pending,
+                    now = now,
                     title = context.getString(R.string.widget_todo_title, pending.size),
                     emptyText = context.getString(R.string.widget_todo_empty),
                 )
@@ -107,6 +130,7 @@ class TodoWidget : GlanceAppWidget() {
 private fun TodoContent(
     context: Context,
     pending: List<TodoItem>,
+    now: Long,
     title: String,
     emptyText: String,
 ) {
@@ -114,6 +138,9 @@ private fun TodoContent(
     val accent = colors.primary
     val onSurface = colors.onSurface
     val onSurfaceVariant = colors.onSurfaceVariant
+    // 部件内宽（扣左右内边距）：窄宽时行内隐藏提醒时间文案，把宽度让回正文。
+    val innerW = (LocalSize.current.width - WidgetInnerPadding * 2).coerceAtLeast(24.dp)
+    val showReminderLabel = innerW >= ReminderLabelMinWidth
     // 外层只负责顶部外边距（透明），卡片背景放在内层。
     Box(
         modifier = GlanceModifier.fillMaxSize().padding(top = WidgetOuterTop),
@@ -181,6 +208,8 @@ private fun TodoContent(
                         TodoRowContent(
                             context = context,
                             todo = todo,
+                            now = now,
+                            showReminderLabel = showReminderLabel,
                             onSurface = onSurface,
                         )
                     }
@@ -194,6 +223,8 @@ private fun TodoContent(
 private fun TodoRowContent(
     context: Context,
     todo: TodoItem,
+    now: Long,
+    showReminderLabel: Boolean,
     onSurface: ColorProvider,
 ) {
     val openDesc = context.getString(R.string.widget_todo_open, todo.text)
@@ -229,15 +260,18 @@ private fun TodoRowContent(
             )
         }
         Spacer(GlanceModifier.width(8.dp))
-        // 行文字：点击打开编辑弹窗（Glance 嵌套 clickable 不生效，编辑只挂在文字上，
-        // 避免吞掉圆点完成；点行空白不触发编辑）。
+        // 行文字：点击打开该条编辑弹窗。Glance 嵌套 clickable 不生效，编辑只挂在文字上，
+        // 避免吞掉圆点完成；点行空白不触发编辑。id 走 ActionParameters（见 [TodoIdParam]）。
         Text(
             text = todo.text,
             modifier = GlanceModifier
                 .defaultWeight()
                 .semantics { contentDescription = openDesc }
                 .clickable(
-                    onClick = actionStartActivity(TodoExtras.editIntent(context, todo.id)),
+                    onClick = actionStartActivity(
+                        TodoExtras.editIntent(context, todo.id),
+                        actionParametersOf(TodoIdParam to todo.id),
+                    ),
                 ),
             style = TextStyle(
                 color = onSurface,
@@ -246,8 +280,12 @@ private fun TodoRowContent(
             maxLines = 1,
         )
         todo.reminder?.let { reminder ->
-            val past = reminder.isPast(System.currentTimeMillis())
-            val tint = if (past) GlanceTheme.colors.error else onSurface.alpha(context, 0.65f)
+            // 与待办页同一套三态色调：过期红 / 今明主色 / 其它中性。
+            val tint = when (reminder.tone(now)) {
+                ReminderTone.Overdue -> GlanceTheme.colors.error
+                ReminderTone.Soon -> GlanceTheme.colors.primary
+                ReminderTone.Neutral -> onSurface.alpha(context, 0.65f)
+            }
             Spacer(GlanceModifier.width(4.dp))
             Image(
                 provider = ImageProvider(R.drawable.widget_alarm),
@@ -255,12 +293,15 @@ private fun TodoRowContent(
                 modifier = GlanceModifier.size(12.dp),
                 colorFilter = ColorFilter.tint(tint),
             )
-            Spacer(GlanceModifier.width(2.dp))
-            Text(
-                text = TodoReminderFormat.label(context, reminder),
-                style = TextStyle(color = tint, fontSize = 9.sp),
-                maxLines = 1,
-            )
+            // 窄宽时只留闹钟图标、隐藏时间文案，把宽度让回正文，避免正文被时间全挡住。
+            if (showReminderLabel) {
+                Spacer(GlanceModifier.width(2.dp))
+                Text(
+                    text = TodoReminderFormat.label(context, reminder, now),
+                    style = TextStyle(color = tint, fontSize = 9.sp),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

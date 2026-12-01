@@ -41,8 +41,16 @@ data class UiAppearanceSettings(
         ),
     /** 页面边距与列表间距。 */
     val spacing: SpacingSetting = SpacingSetting(),
-    /** 容器色阶 5 层的用户覆盖（页面 / 卡片 / 抬升 / 轨道 / 次级）。 */
+    /** 亮色模式下的容器色阶 5 层覆盖（页面 / 卡片 / 抬升 / 轨道 / 次级）；暗色见 [layerColorsDark]。 */
     val layerColors: LayerColorsSetting = LayerColorsSetting(),
+    /**
+     * 暗色模式下的容器色阶覆盖，与 [layerColors] 各自独立。
+     *
+     * 外观设置页按当前亮暗态只编辑对应的一份：亮色下改的是 [layerColors]，暗色下改的是
+     * 这份。缺省（默认映射）不会互相牵连；旧版本只有一份 `layerColors`，升级后继续作为
+     * 亮色配置，暗色从默认阶梯起步。
+     */
+    val layerColorsDark: LayerColorsSetting = LayerColorsSetting(),
     /** 主题色：跟随系统动态取色，或选一套色板。 */
     val theme: ThemePaletteSetting = ThemePaletteSetting(),
     /** 全站页面背景：纯色 / 渐变 / 图片（ui-guidelines §2.5「页面背景」）。 */
@@ -179,13 +187,12 @@ data class LauncherIconSettings(
     val pin: LauncherPinSettings? = null,
 ) {
     /** 当前启用的 alias 组合（隐藏 = 空；次入口与主入口相同则只留主入口）。 */
-    fun enabledEntries(): List<LauncherEntry> =
-        if (hidden) {
-            emptyList()
-        } else {
-            val main = LauncherEntry(icon, label)
-            listOf(main, secondary?.takeIf { it != main }).filterNotNull()
-        }
+    fun enabledEntries(): List<LauncherEntry> = if (hidden) {
+        emptyList()
+    } else {
+        val main = LauncherEntry(icon, label)
+        listOf(main, secondary?.takeIf { it != main }).filterNotNull()
+    }
 }
 
 /**
@@ -245,6 +252,15 @@ data class LayerColorsSetting(
     val track: LayerColorSetting = LayerColorSetting(),
     val subtle: LayerColorSetting = LayerColorSetting(),
 )
+
+/** 当前亮暗态对应的容器色阶覆盖（亮色 = [UiAppearanceSettings.layerColors]，暗色 = `layerColorsDark`）。 */
+fun UiAppearanceSettings.layerColorsFor(dark: Boolean): LayerColorsSetting = if (dark) layerColorsDark else layerColors
+
+/** 按亮暗态写回容器色阶覆盖，另一态保持不动。 */
+fun UiAppearanceSettings.withLayerColors(
+    dark: Boolean,
+    colors: LayerColorsSetting,
+): UiAppearanceSettings = if (dark) copy(layerColorsDark = colors) else copy(layerColors = colors)
 
 /** 主题色模式：系统动态 / 选定色板。 */
 @Serializable

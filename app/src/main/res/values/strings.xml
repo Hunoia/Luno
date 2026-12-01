@@ -76,7 +76,7 @@
     <string name="pointer_cursor_alpha">%1$d%%</string>
     <!-- 动作面板（显式动作类型 internal.actionPanel）全局列表与编辑器 -->
     <string name="action_panels">动作面板</string>
-    <string name="add_action_panel">添加面板</string>
+    <string name="add_action_panel">动作面板</string>
     <string name="action_panel_name_hint">名称</string>
     <string name="action_panel_items">面板内容</string>
     <string name="action_panel_empty_hint">还没有面板项。添加后，触钮动作选「动作面板」即可弹出。</string>
@@ -287,6 +287,8 @@
     <string name="appearance_layer_subtle">次级</string>
     <string name="appearance_layer_reset_cd">恢复本层跟随默认</string>
     <string name="appearance_layer_color_cd">当前生效色</string>
+    <string name="appearance_layers_mode_light">当前编辑亮色配置</string>
+    <string name="appearance_layers_mode_dark">当前编辑暗色配置</string>
     <string name="settings_debug_gallery">开发者画廊</string>
     <string name="settings_debug_gallery_hint">加载动效、组件样例（仅 debug 包）</string>
     <string name="appearance_group_list">列表</string>
@@ -353,9 +355,12 @@
     <string name="action_panel_items_count">%1$d 项</string>
     <string name="action_panel_count">%1$d 个面板</string>
     <string name="action_panel_item_no_long_press">长按：同短按</string>
-    <string name="grid_panels">面板</string>
+    <string name="grid_panels">网格面板</string>
     <string name="single_panels">单功能面板</string>
-    <string name="grid_panel_add">添加面板</string>
+    <string name="grid_panel_add">网格面板</string>
+    <string name="panel_create">新建面板</string>
+    <string name="panel_appearance_group_visual">外观</string>
+    <string name="panel_appearance_group_placement">位置与边距</string>
     <string name="grid_panel_empty_hint">还没有面板。添加后，动作选「面板」即可在触点附近弹出。</string>
     <string name="grid_panel_summary">%1$d 项 · %2$d 列</string>
     <string name="grid_panel_delete_title">删除面板</string>
@@ -379,8 +384,7 @@
     <string name="panel_dock_candidates">可添加</string>
     <string name="panel_dock_candidates_empty">没有更多可添加的面板</string>
     <string name="panel_dock_full">已达上限（%1$d 块）</string>
-    <string name="panel_dock_move_up">上移</string>
-    <string name="panel_dock_move_down">下移</string>
+    <string name="panel_dock_drag">拖动排序</string>
     <string name="panel_dock_remove">从底栏移除</string>
     <string name="gesture_button_name">触钮 %1$d</string>
     <string name="gesture_button_size_max">已达到最大触钮数量</string>

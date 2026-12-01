@@ -27,9 +27,9 @@ import dev.chrisbanes.haze.HazeState
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.config.model.DefaultSearchEngines
 import hunoia.luno.config.model.QuickSearchListStyle
 import hunoia.luno.config.model.QuickSearchSettings
-import hunoia.luno.config.model.DefaultSearchEngines
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.allEngines
@@ -57,13 +57,13 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.SegmentedGap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 导入预览：解析好待并入的引擎 + 标识冲突条数，确认后才写库。 */
 private data class ImportPreview(
@@ -339,9 +339,8 @@ fun SearchEngineSettingsScreen(
                     "engines",
                     title = { stringResource(R.string.search_engine_group_title) },
                     emptyContent = {
-                        group(title = stringResource(R.string.search_engine_group_title)) {
-                            EmptyState(message = stringResource(R.string.search_engine_empty_hint))
-                        }
+                        // 空态单独成卡（全站约定）：不套组卡，避免与 EmptyState 自带卡片叠层。
+                        EmptyState(message = stringResource(R.string.search_engine_empty_hint))
                     },
                 ) { shape, position, engine ->
                     val launch = engine.launch

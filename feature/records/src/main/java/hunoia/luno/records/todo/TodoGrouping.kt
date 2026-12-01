@@ -41,16 +41,37 @@ fun TodoItem.urgency(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): To
 }
 
 /**
+ * 未完成待办的展示序（待办页 / 面板部件 / 桌面部件共用一份）：
+ * 先按紧迫度（[TodoUrgency] 声明序：已过期 → 今天 → 即将 → 无提醒），
+ * 组内按提醒时刻**升序**（最早到期在前）。无提醒的次键取 [Long.MAX_VALUE]，
+ * 稳定排序让它保持原创建顺序排在最后。
+ */
+fun todoDisplayComparator(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Comparator<TodoItem> = compareBy<TodoItem> { it.urgency(nowMillis, zone).ordinal }
+    .thenBy { it.reminder?.toEpochMillis(zone) ?: Long.MAX_VALUE }
+
+/** 未完成列表按 [todoDisplayComparator] 排序（部件用：不分组，直接给有序平铺列表）。 */
+fun sortPending(
+    todos: List<TodoItem>,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<TodoItem> = todos.sortedWith(todoDisplayComparator(nowMillis, zone))
+
+/**
  * 未完成按紧迫度分组，组序固定为 [TodoUrgency] 声明序（已过期 → 无提醒）；
- * 空组不保留，组内保持原创建顺序。
+ * 空组不保留，组内按 [todoDisplayComparator] 排序（有提醒的按时间升序，无提醒保持创建顺序）。
  */
 fun groupPending(
     todos: List<TodoItem>,
     nowMillis: Long,
     zone: ZoneId = ZoneId.systemDefault(),
 ): List<TodoGroup> = TodoUrgency.entries
-    .map { urgency -> TodoGroup(urgency, todos.filter { it.urgency(nowMillis, zone) == urgency }) }
-    .filter { it.todos.isNotEmpty() }
+    .mapNotNull { urgency ->
+        todos
+            .filter { it.urgency(nowMillis, zone) == urgency }
+            .sortedWith(todoDisplayComparator(nowMillis, zone))
+            .takeIf { it.isNotEmpty() }
+            ?.let { TodoGroup(urgency, it) }
+    }
 
 /**
  * 未完成分区是否要画标题：只有一个非空分区时省掉标题。

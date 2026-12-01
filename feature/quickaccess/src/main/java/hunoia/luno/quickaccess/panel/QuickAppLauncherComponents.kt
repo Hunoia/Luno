@@ -39,6 +39,7 @@ import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.R
 import hunoia.luno.ui.component.pressCombinedClickable
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.AppIconDecodeSize
 import hunoia.luno.ui.theme.AppItemPadding
 import hunoia.luno.ui.theme.DragThresholdPx
@@ -49,7 +50,6 @@ import hunoia.luno.ui.theme.PillHeight
 import hunoia.luno.ui.theme.PillPaddingVertical
 import hunoia.luno.ui.theme.PillWidth
 import hunoia.luno.ui.theme.panelTileContainer
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 键盘按键。用类型区分功能键而不是比较中文字符串——`label` 只用于显示，逻辑分支全走类型，

@@ -5,26 +5,26 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.net.toUri
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.net.toUri
 import hunoia.luno.R
 import hunoia.luno.action.model.ActionDeepLink
 import hunoia.luno.actions.resolvedIcon
-import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.config.model.LauncherIconSettings
 import hunoia.luno.config.model.LauncherShortcutPreset
 import hunoia.luno.config.model.LauncherShortcutSlot
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.quickaccess.QuickSearchActivity
 import hunoia.luno.ui.ActionDeepLinkActivity
 import hunoia.luno.ui.MainActivity
 import hunoia.luno.ui.icon.IconPacks
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -99,11 +99,10 @@ object LauncherShortcuts {
     }
 
     /** 按设置解析要发布的槽位（开关关 = 清空；开且无自定义 = 内置三件套）。 */
-    fun slotsFor(settings: LauncherIconSettings): List<LauncherShortcutSlot> =
-        when {
-            !settings.showShortcuts -> emptyList()
-            else -> settings.shortcutSlots.ifEmpty { defaultSlots }
-        }
+    fun slotsFor(settings: LauncherIconSettings): List<LauncherShortcutSlot> = when {
+        !settings.showShortcuts -> emptyList()
+        else -> settings.shortcutSlots.ifEmpty { defaultSlots }
+    }
 
     private fun build(
         context: Context,
@@ -123,7 +122,7 @@ object LauncherShortcuts {
                 // 动作库条目已删除：跳过该槽位，不清配置（恢复条目即恢复槽位）。
                 continue
             }
-            val label = entry.name.ifBlank { entry.typeId }            // 自定义项图标跟随动作库解析结果；文字 / 应用图标类回退统一播放标记。
+            val label = entry.name.ifBlank { entry.typeId } // 自定义项图标跟随动作库解析结果；文字 / 应用图标类回退统一播放标记。
             val icon = entry.resolvedIcon() as? LunoIcon ?: LunoIcons.PlayArrow
             result += shortcut(
                 context = context,
@@ -140,39 +139,38 @@ object LauncherShortcuts {
     private fun presetShortcut(
         context: Context,
         preset: LauncherShortcutPreset,
-    ): ShortcutInfoCompat =
-        when (preset) {
-            LauncherShortcutPreset.Search -> shortcut(
-                context = context,
-                id = ID_SEARCH,
-                label = context.getString(R.string.launcher_icon_shortcut_search),
-                icon = LunoIcons.Search,
-                intent = Intent(context, QuickSearchActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+    ): ShortcutInfoCompat = when (preset) {
+        LauncherShortcutPreset.Search -> shortcut(
+            context = context,
+            id = ID_SEARCH,
+            label = context.getString(R.string.launcher_icon_shortcut_search),
+            icon = LunoIcons.Search,
+            intent = Intent(context, QuickSearchActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
 
-            LauncherShortcutPreset.Settings -> shortcut(
-                context = context,
-                id = ID_SETTINGS,
-                label = context.getString(R.string.launcher_icon_shortcut_settings),
-                icon = LunoIcons.Settings,
-                intent = Intent(context, MainActivity::class.java)
-                    .putExtra(EXTRA_OPEN_SETTINGS, true),
-            )
+        LauncherShortcutPreset.Settings -> shortcut(
+            context = context,
+            id = ID_SETTINGS,
+            label = context.getString(R.string.launcher_icon_shortcut_settings),
+            icon = LunoIcons.Settings,
+            intent = Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_OPEN_SETTINGS, true),
+        )
 
-            LauncherShortcutPreset.ScreenPick -> shortcut(
-                context = context,
-                id = ID_SCREEN_PICK,
-                label = context.getString(R.string.launcher_icon_shortcut_screen_pick),
-                icon = LunoIcons.Screenshot,
-                intent = Intent(context, ActionDeepLinkActivity::class.java)
-                    .setData(
-                        ActionDeepLink
-                            .ofAction(StoredAction.of("accessibility.screenPick"))
-                            .toUri(),
-                    ),
-            )
-        }
+        LauncherShortcutPreset.ScreenPick -> shortcut(
+            context = context,
+            id = ID_SCREEN_PICK,
+            label = context.getString(R.string.launcher_icon_shortcut_screen_pick),
+            icon = LunoIcons.Screenshot,
+            intent = Intent(context, ActionDeepLinkActivity::class.java)
+                .setData(
+                    ActionDeepLink
+                        .ofAction(StoredAction.of("accessibility.screenPick"))
+                        .toUri(),
+                ),
+        )
+    }
 
     private fun shortcut(
         context: Context,
@@ -180,15 +178,14 @@ object LauncherShortcuts {
         label: String,
         icon: LunoIcon,
         intent: Intent,
-    ): ShortcutInfoCompat =
-        ShortcutInfoCompat.Builder(context, id)
-            .setShortLabel(label)
-            .setLongLabel(label)
-            .setIcon(iconCompat(context, icon))
-            // ShortcutService 硬要求 intent 带 action（否则 setDynamicShortcuts 整体失败：
-            // "intent's action must be set"）。显式组件 intent 补一个 VIEW 即可。
-            .setIntent(if (intent.action != null) intent else intent.setAction(Intent.ACTION_VIEW))
-            .build()
+    ): ShortcutInfoCompat = ShortcutInfoCompat.Builder(context, id)
+        .setShortLabel(label)
+        .setLongLabel(label)
+        .setIcon(iconCompat(context, icon))
+        // ShortcutService 硬要求 intent 带 action（否则 setDynamicShortcuts 整体失败：
+        // "intent's action must be set"）。显式组件 intent 补一个 VIEW 即可。
+        .setIntent(if (intent.action != null) intent else intent.setAction(Intent.ACTION_VIEW))
+        .build()
 
     /** 圆底 + 白色单色图标（跟随系统深浅色）：快捷方式图标没有自适应底板，必须自带背景。 */
     private fun iconCompat(

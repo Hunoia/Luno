@@ -27,20 +27,19 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlin.math.roundToInt
 
-/** 面板外观滑杆：卡透明度、背景模糊、跟随触发点的三个边距。全局与单面板编辑共用。 */
+/** 面板外观透明度与模糊：调用方持有草稿，便于与边距共用同一份未落盘值。 */
 @Composable
-internal fun LunoGroupScope.PanelAppearanceSliders(
-    appearance: PanelAppearance,
-    landscape: Boolean,
-    onCommit: (PanelAppearance) -> Unit,
+private fun LunoGroupScope.PanelAppearanceVisualSliders(
+    draft: PanelAppearance,
+    onDraftChange: (PanelAppearance) -> Unit,
+    onCommit: () -> Unit,
 ) {
-    var draft by remember(appearance) { mutableStateOf(appearance) }
     val blurOffLabel = stringResource(R.string.grid_panel_blur_off)
 
     sliderRow(
         value = draft.cardAlpha,
-        onValueChange = { value -> draft = draft.copy(cardAlpha = value.percentStep()) },
-        onValueChangeFinished = { onCommit(draft) },
+        onValueChange = { value -> onDraftChange(draft.copy(cardAlpha = value.percentStep())) },
+        onValueChangeFinished = onCommit,
         text = stringResource(R.string.grid_panel_card_alpha),
         valueDisplay = { "${(it * 100).roundToInt()}%" },
         valueRange = GridPanelDefaults.MinCardAlpha..GridPanelDefaults.MaxCardAlpha,
@@ -48,29 +47,50 @@ internal fun LunoGroupScope.PanelAppearanceSliders(
     )
     sliderRow(
         value = draft.blurRadiusDp,
-        onValueChange = { value -> draft = draft.copy(blurRadiusDp = value.roundToInt().toFloat()) },
-        onValueChangeFinished = { onCommit(draft) },
+        onValueChange = { value ->
+            onDraftChange(draft.copy(blurRadiusDp = value.roundToInt().toFloat()))
+        },
+        onValueChangeFinished = onCommit,
         text = stringResource(R.string.grid_panel_blur_radius),
         valueDisplay = { v -> if (v <= 0f) blurOffLabel else "${v.roundToInt()}dp" },
         valueRange = GridPanelDefaults.MinBlurRadiusDp..GridPanelDefaults.MaxBlurRadiusDp,
         steps = 0,
     )
-    SurfacePlacementSliders(
-        placement = draft.placement(landscape),
-        onCommit = { next ->
-            val updated = draft.withPlacement(landscape, next)
-            draft = updated
-            onCommit(updated)
-        },
-    )
+}
+
+/** 外观 + 边距两组滑杆：全局 sheet、网格面板与单功能面板编辑页共用。 */
+@Composable
+private fun PanelAppearanceSliderGroups(
+    draft: PanelAppearance,
+    onDraftChange: (PanelAppearance) -> Unit,
+    onCommit: (PanelAppearance) -> Unit,
+    landscape: Boolean,
+) {
+    group(title = stringResource(R.string.panel_appearance_group_visual)) {
+        PanelAppearanceVisualSliders(
+            draft = draft,
+            onDraftChange = onDraftChange,
+            onCommit = { onCommit(draft) },
+        )
+    }
+    group(title = stringResource(R.string.panel_appearance_group_placement)) {
+        SurfacePlacementSliders(
+            placement = draft.placement(landscape),
+            onCommit = { next ->
+                val updated = draft.withPlacement(landscape, next)
+                onDraftChange(updated)
+                onCommit(updated)
+            },
+        )
+    }
 }
 
 /**
- * 单面板外观：顶部「跟随全局」开关 + 自定义时的滑杆。
+ * 单面板外观：「跟随全局」开关 + 自定义时的「外观 / 位置与边距」两组滑杆。
  * [appearance] 为 `null` = 跟随全局；关闭开关时调用方把当前全局值写成本面板覆盖。
  */
 @Composable
-internal fun LunoGroupScope.PanelAppearanceControls(
+internal fun PanelAppearanceControls(
     appearance: PanelAppearance?,
     global: PanelAppearance,
     landscape: Boolean,
@@ -78,23 +98,27 @@ internal fun LunoGroupScope.PanelAppearanceControls(
     onCommit: (PanelAppearance) -> Unit,
 ) {
     val following = appearance == null
-    switchRow(
-        title = stringResource(R.string.panel_appearance_follow_global),
-        subtitle = stringResource(
-            if (following) {
-                R.string.panel_appearance_follow_global_hint
-            } else {
-                R.string.panel_appearance_custom_hint
-            },
-        ),
-        checked = following,
-        onCheckedChange = onFollowGlobalChange,
-    )
+    var draft by remember(appearance, global) { mutableStateOf(appearance ?: global) }
+    group {
+        switchRow(
+            title = stringResource(R.string.panel_appearance_follow_global),
+            subtitle = stringResource(
+                if (following) {
+                    R.string.panel_appearance_follow_global_hint
+                } else {
+                    R.string.panel_appearance_custom_hint
+                },
+            ),
+            checked = following,
+            onCheckedChange = onFollowGlobalChange,
+        )
+    }
     if (appearance != null) {
-        PanelAppearanceSliders(
-            appearance = appearance,
-            landscape = landscape,
+        PanelAppearanceSliderGroups(
+            draft = draft,
+            onDraftChange = { draft = it },
             onCommit = onCommit,
+            landscape = landscape,
         )
     }
 }
@@ -108,6 +132,8 @@ internal fun PanelAppearanceConfigContent(
 ) {
     val landscape = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    // 两张组卡共用一份草稿：先调外观再调边距时，边距落盘不会把外观改动打回旧值。
+    var draft by remember(appearance) { mutableStateOf(appearance) }
     // 高度交给 `LunoSheet` 的停靠点（§4.4）：内容自己夹 `heightIn` 会让短内容也撑到上限，
     // 单段 / 两段判定失效。
     Column(
@@ -117,13 +143,12 @@ internal fun PanelAppearanceConfigContent(
             .padding(top = SheetContentTopPadding, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
-        group {
-            PanelAppearanceSliders(
-                appearance = appearance,
-                landscape = landscape,
-                onCommit = onCommit,
-            )
-        }
+        PanelAppearanceSliderGroups(
+            draft = draft,
+            onDraftChange = { draft = it },
+            onCommit = onCommit,
+            landscape = landscape,
+        )
     }
 }
 

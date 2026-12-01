@@ -207,7 +207,6 @@ data object AppIconPackSettings
 @Serializable
 data object LauncherIconSettings
 
-
 /** 指针位置调整页：[follow] 为 true 编辑跟随偏移，否则编辑初始落点。 */
 @Keep
 @Serializable

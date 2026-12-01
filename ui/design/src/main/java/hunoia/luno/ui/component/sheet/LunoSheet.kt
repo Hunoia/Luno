@@ -148,6 +148,7 @@ fun LunoSheet(
 ) {
     val scope = rememberCoroutineScope()
     val model = remember { SheetModel(scope, initialDetent) }
+    val dragLock = remember { SheetDragLock() }
     val latestDismiss by rememberUpdatedState(onDismissRequest)
 
     // 进场：先落一帧 presentation = 0，再起播（§5.1 第 6 条）。起播由模型内部收口：
@@ -222,17 +223,20 @@ fun LunoSheet(
                 ),
             ) {
                 SheetScrim(presentation = { model.presentation }, onClose = { model.close() })
-                SheetSurface(
-                    modifier = modifier,
-                    model = model,
-                    showDragHandle = showDragHandle,
-                    horizontalPadding = horizontalPadding,
-                    // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
-                    paneTitle = paneTitle ?: title,
-                    title = title,
-                    actions = actions,
-                    content = content,
-                )
+                CompositionLocalProvider(LocalSheetDragLock provides dragLock) {
+                    SheetSurface(
+                        modifier = modifier,
+                        model = model,
+                        dragLock = dragLock,
+                        showDragHandle = showDragHandle,
+                        horizontalPadding = horizontalPadding,
+                        // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
+                        paneTitle = paneTitle ?: title,
+                        title = title,
+                        actions = actions,
+                        content = content,
+                    )
+                }
             }
         }
     }
@@ -265,6 +269,7 @@ private fun BoxScope.SheetScrim(
 private fun BoxScope.SheetSurface(
     modifier: Modifier,
     model: SheetModel,
+    dragLock: SheetDragLock,
     showDragHandle: Boolean,
     horizontalPadding: Dp,
     paneTitle: String?,
@@ -397,6 +402,7 @@ private fun BoxScope.SheetSurface(
                         .draggable(
                             state = dragState,
                             orientation = Orientation.Vertical,
+                            enabled = !dragLock.locked,
                             onDragStopped = { velocity ->
                                 // 轻滑直展（同 nested scroll 路径）：手柄/标题区轻划一下也展开。
                                 if (model.detent == SheetDetent.Medium && -velocity > SheetFlickExpandVelocity) {

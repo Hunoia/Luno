@@ -68,6 +68,8 @@ fun AppTheme(
         LocalRippleConfiguration provides null,
         LocalMotionProfile provides motionProfile,
         LocalIconPack provides appearance.iconPack,
+        // 容器色阶的亮/暗覆盖据此选份；用真实主题参数而不是从颜色反推。
+        LocalDarkTheme provides darkTheme,
         // 输入选区（手柄 + 选区底）唯一口径：主题层下发，页面不再自建 TextSelectionColors
         // （§4.1 输入指示，门禁 `InputIndicatorGateTest`）。
         LocalTextSelectionColors provides lunoSelectionColors(),

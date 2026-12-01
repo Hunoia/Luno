@@ -373,10 +373,12 @@ fun NotificationPresetEditorScreen(
                 ColorPickerBottomSheet(
                     onDismissRequest = { cardColorTarget = null },
                     initialSelection = ColorSelection.Custom(
-                        (when (cardColor) {
-                            NotificationCardColor.Title -> card.titleColor
-                            NotificationCardColor.Content -> card.contentColor
-                        })?.let { Color(it) } ?: scheme.primary,
+                        (
+                            when (cardColor) {
+                                NotificationCardColor.Title -> card.titleColor
+                                NotificationCardColor.Content -> card.contentColor
+                            }
+                            )?.let { Color(it) } ?: scheme.primary,
                     ),
                     onColorSelected = { selection ->
                         val argb = selection.toArgb(scheme)

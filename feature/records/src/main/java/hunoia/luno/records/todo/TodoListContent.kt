@@ -294,7 +294,7 @@ private fun urgencyTitle(urgency: TodoUrgency): String = when (urgency) {
  * 跨天 / 提醒到点后的分组与文案停在上一次重组。
  */
 @Composable
-internal fun rememberNow(): Long {
+fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {

@@ -8,7 +8,11 @@ import androidx.compose.ui.graphics.toArgb
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.LayerColorSetting
+import hunoia.luno.config.model.LayerColorsSetting
 import hunoia.luno.config.model.ThemeColorKey
+import hunoia.luno.config.model.UiAppearanceSettings
+import hunoia.luno.config.model.layerColorsFor
+import hunoia.luno.config.model.withLayerColors
 import hunoia.luno.ui.theme.ContainerLayer
 import hunoia.luno.ui.theme.defaultLayerColor
 import hunoia.luno.ui.theme.defaultThemeKey
@@ -109,6 +113,24 @@ class LayerColorTest {
             light.primary,
             layerColor(ContainerLayer.Raised, setting.copy(toneOffset = 6), scheme = light),
         )
+    }
+
+    @Test
+    fun `亮暗两份覆盖按当前模式取值与写回`() {
+        val lightColors = LayerColorsSetting(page = LayerColorSetting(toneOffset = 2))
+        val darkColors = LayerColorsSetting(page = LayerColorSetting(toneOffset = -2))
+        val settings = UiAppearanceSettings(layerColors = lightColors, layerColorsDark = darkColors)
+        assertEquals(lightColors, settings.layerColorsFor(dark = false))
+        assertEquals(darkColors, settings.layerColorsFor(dark = true))
+
+        val next = LayerColorsSetting(track = LayerColorSetting(toneOffset = 6))
+        val updatedLight = settings.withLayerColors(dark = false, next)
+        assertEquals(next, updatedLight.layerColors)
+        assertEquals(darkColors, updatedLight.layerColorsDark)
+
+        val updatedDark = settings.withLayerColors(dark = true, next)
+        assertEquals(next, updatedDark.layerColorsDark)
+        assertEquals(lightColors, updatedDark.layerColors)
     }
 
     @Test

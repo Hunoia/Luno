@@ -30,9 +30,8 @@ object AppIcons {
         packageName: String,
         className: String = "",
         userId: Int = 0,
-    ): Drawable? =
-        AppIconPacks.resolve(context, packageName, className, userId)
-            ?: systemDrawable(context, packageName, className, userId)
+    ): Drawable? = AppIconPacks.resolve(context, packageName, className, userId)
+        ?: systemDrawable(context, packageName, className, userId)
 
     /** 系统图标（不经过图标包）：图标包实现内部的回退路径，业务代码不要直接调。 */
     fun systemDrawable(

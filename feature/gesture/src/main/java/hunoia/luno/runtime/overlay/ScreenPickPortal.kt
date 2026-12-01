@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import hunoia.luno.ui.icon.LunoIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -40,13 +39,14 @@ import hunoia.luno.gesture.R
 import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.ui.component.overlay.EdgeBarSlot
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.overlay.EdgeBar
 import hunoia.luno.ui.overlay.EdgeBarEdge
 import hunoia.luno.ui.overlay.EdgeBarLayout
 import hunoia.luno.ui.theme.containerShape
 import java.util.Locale
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 幽灵卡内容动作。

@@ -79,6 +79,71 @@ class TodoGroupingTest {
         assertEquals(listOf("a"), groups.single().todos.map { it.id })
     }
 
+    @Test
+    fun `groupPending sorts within a group by reminder time`() {
+        val items = listOf(
+            todo("todayLate", TodoReminder(today, 22 * 60)),
+            todo("todayEarly", TodoReminder(today, 14 * 60)),
+        )
+        val groups = groupPending(items, now, zone)
+        assertEquals(TodoUrgency.Today, groups.single().urgency)
+        assertEquals(listOf("todayEarly", "todayLate"), groups.single().todos.map { it.id })
+    }
+
+    // ---------- sortPending ----------
+
+    @Test
+    fun `sortPending sorts dated items by reminder time ascending`() {
+        val items = listOf(
+            todo("late", TodoReminder(today, 22 * 60)),
+            todo("early", TodoReminder(today, 14 * 60)),
+            todo("mid", TodoReminder(today, 18 * 60)),
+        )
+        assertEquals(
+            listOf("early", "mid", "late"),
+            sortPending(items, now, zone).map { it.id },
+        )
+    }
+
+    @Test
+    fun `sortPending keeps no-reminder items last in creation order`() {
+        val items = listOf(
+            todo("no1"),
+            todo("dated", TodoReminder(today, 18 * 60)),
+            todo("no2"),
+        )
+        assertEquals(
+            listOf("dated", "no1", "no2"),
+            sortPending(items, now, zone).map { it.id },
+        )
+    }
+
+    @Test
+    fun `sortPending orders overdue items earliest first`() {
+        val items = listOf(
+            todo("recentOverdue", TodoReminder(today - 1, 18 * 60)),
+            todo("oldOverdue", TodoReminder(today - 3, 9 * 60)),
+        )
+        assertEquals(
+            listOf("oldOverdue", "recentOverdue"),
+            sortPending(items, now, zone).map { it.id },
+        )
+    }
+
+    @Test
+    fun `sortPending orders across urgency buckets by reminder time`() {
+        val items = listOf(
+            todo("upcoming", TodoReminder(today + 2, 9 * 60)),
+            todo("overdue", TodoReminder(today - 1, 9 * 60)),
+            todo("today", TodoReminder(today, 20 * 60)),
+            todo("none"),
+        )
+        assertEquals(
+            listOf("overdue", "today", "upcoming", "none"),
+            sortPending(items, now, zone).map { it.id },
+        )
+    }
+
     // ---------- showSectionHeaders ----------
 
     @Test

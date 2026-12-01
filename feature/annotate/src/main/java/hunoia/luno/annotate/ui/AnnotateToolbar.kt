@@ -40,12 +40,12 @@ import hunoia.luno.config.model.AnnotateToolStyle
 import hunoia.luno.ui.component.PressFilledIconButton
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.LunoSlider
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.ToolbarShape
 import hunoia.luno.ui.theme.raisedSurfaceColor
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 两个宿主共用的工具条内容。宿主只决定它停在哪、是否可拖拽：

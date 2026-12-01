@@ -36,6 +36,10 @@
     <string name="screen_pick_portal_resolving">识别中…</string>
     <string name="screen_pick_portal_more">更多</string>
     <string name="screen_pick_portal_suggestion">建议</string>
+    <string name="action_panel_style_group_size">尺寸</string>
+    <string name="action_panel_style_group_spread">展开</string>
+    <string name="action_panel_style_group_placement">边距</string>
+    <string name="action_panel_style_group_gesture">手感</string>
     <string name="action_panel_app_icon_size">应用图标大小</string>
     <string name="action_panel_item_gap">图标间距</string>
     <string name="action_panel_item_size">动作图标大小</string>

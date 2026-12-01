@@ -21,16 +21,15 @@ import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.gesture.R
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import kotlin.math.roundToInt
-import hunoia.luno.ui.icon.LunoIcons
 
-/** 样式项数量：6 个滑杆 + 3 个边距滑杆 + 1 个振动开关。 */
 /**
  * 动作面板样式与手感：图标大小 / 图标间距 / 弧线铺开程度 / 最大角度 / 长按判定时间 / 屏幕边距。
- * 全局一份，在动作设置里改。内容可滚动（边距项加进来后已超过一屏高度）。
+ * 全局一份，在动作设置里改。按「尺寸 / 展开 / 边距 / 手感」四组呈现；内容可滚动。
  */
 @Composable
 fun ActionPanelStyleConfigContent(
@@ -62,7 +61,7 @@ fun ActionPanelStyleConfigContent(
             .padding(top = SheetContentTopPadding, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
-        group {
+        group(title = stringResource(R.string.action_panel_style_group_size)) {
             sliderRow(
                 value = itemSizeDp,
                 onValueChange = { itemSizeDp = it },
@@ -93,6 +92,8 @@ fun ActionPanelStyleConfigContent(
                 valueDisplay = { "${it.roundToInt()}dp" },
                 valueRange = 0f..24f,
             )
+        }
+        group(title = stringResource(R.string.action_panel_style_group_spread)) {
             sliderRow(
                 value = spreadSpacing,
                 onValueChange = { spreadSpacing = it },
@@ -113,11 +114,15 @@ fun ActionPanelStyleConfigContent(
                 valueDisplay = { "${it.roundToInt()}°" },
                 valueRange = 90f..360f,
             )
+        }
+        group(title = stringResource(R.string.action_panel_style_group_placement)) {
             // 扇菜单离屏幕左右 / 上下的最小边距，与网格面板、快捷启动同一套滑杆。
             SurfacePlacementSliders(
                 placement = style.placement,
                 onCommit = { next -> onStyleChanged(style.copy(placement = next)) },
             )
+        }
+        group(title = stringResource(R.string.action_panel_style_group_gesture)) {
             // 长按判定：按住多久算长按（也是「长按变体是面板时无需抬手」的点火时间）。
             sliderRow(
                 value = longPressMs,

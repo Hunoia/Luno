@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -24,7 +25,11 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.PanelDockEntry
 import hunoia.luno.gridpanel.ui.PanelDockGlyph
+import hunoia.luno.ui.component.DragReorderHandle
+import hunoia.luno.ui.component.dragReorderPlacement
 import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.rememberDragReorderState
+import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcons
@@ -61,6 +66,15 @@ fun PanelDockSheet(
         }
     }
 
+    // 顺序即 tab 顺序：拖动手柄只改本地草稿，松手且顺序变化才落盘。
+    val reorder = rememberDragReorderState(
+        current = { dock.members },
+        onCommit = { order -> update { it.copy(members = order) } },
+    )
+    LaunchedEffect(dock.members) { reorder.syncWithCurrent() }
+    val membersById = remember(members) { members.associateBy { it.id } }
+    val orderedMembers = reorder.items.mapNotNull { membersById[it] }
+
     LunoSheet(
         onDismissRequest = onDismissRequest,
         title = stringResource(R.string.panel_dock),
@@ -91,32 +105,36 @@ fun PanelDockSheet(
                         title = stringResource(R.string.panel_dock_members_empty),
                     )
                 }
-                members.forEachIndexed { index, entry ->
-                    row(
-                        title = entry.label,
-                        leading = dockLeading(entry),
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                LunoIconButton(
-                                    icon = LunoIcons.ArrowUpward,
-                                    contentDescription = stringResource(R.string.panel_dock_move_up),
-                                    enabled = index > 0,
-                                    onClick = { update { it.moved(entry.id, -1) } },
-                                )
-                                LunoIconButton(
-                                    icon = LunoIcons.ArrowDownward,
-                                    contentDescription = stringResource(R.string.panel_dock_move_down),
-                                    enabled = index < members.lastIndex,
-                                    onClick = { update { it.moved(entry.id, 1) } },
-                                )
-                                LunoIconButton(
-                                    icon = LunoIcons.Close,
-                                    contentDescription = stringResource(R.string.panel_dock_remove),
-                                    onClick = { update { it.withoutMember(entry.id) } },
-                                )
-                            }
-                        },
-                    )
+                orderedMembers.forEachIndexed { index, entry ->
+                    // 行按位置标识（不传条目 id 作 key）：拖动实时换位只换内容，持有点击
+                    // 手势的节点不挪窝，长按排序才不会在第一次换位时被打断——与动作面板
+                    // 编辑页同一套写法。
+                    customRow { shape ->
+                        LunoSettingsRow(
+                            title = entry.label,
+                            leading = dockLeading(entry),
+                            modifier = Modifier.dragReorderPlacement(reorder, index),
+                            shape = shape,
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    LunoIconButton(
+                                        icon = LunoIcons.Close,
+                                        contentDescription = stringResource(R.string.panel_dock_remove),
+                                        onClick = { update { it.withoutMember(entry.id) } },
+                                    )
+                                    // 拖拽手柄放最右：长按进入拖动，只改本地顺序，松手落盘。
+                                    // 手势 key 用落盘配置（拖动期间不变）：提交/增删才重建
+                                    // pointerInput，换位过程不重启手势。
+                                    DragReorderHandle(
+                                        reorder,
+                                        index,
+                                        stringResource(R.string.panel_dock_drag),
+                                        dock.members,
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
             group(title = stringResource(R.string.panel_dock_candidates)) {

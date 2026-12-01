@@ -192,13 +192,15 @@ fun ActionPanelEditScreen(
                         )
                     }
                 }
-                item {
-                    group(title = stringResource(R.string.action_panel_items)) {
-                        if (items.isEmpty()) {
-                            customRow { _ ->
-                                EmptyState(message = stringResource(R.string.action_panel_empty_hint))
-                            }
-                        } else {
+                if (items.isEmpty()) {
+                    // 空态按全站约定单独成卡：不再塞进「面板内容」组卡，否则组卡底 + 空态卡底
+                    // 叠成两层。其他页面的空态也都是一张独立 EmptyState，组标题随空态一起隐藏。
+                    item {
+                        EmptyState(message = stringResource(R.string.action_panel_empty_hint))
+                    }
+                } else {
+                    item {
+                        group(title = stringResource(R.string.action_panel_items)) {
                             items.forEachIndexed { index, item ->
                                 val variant = item.longPressVariant()
                                 customRow { shape ->

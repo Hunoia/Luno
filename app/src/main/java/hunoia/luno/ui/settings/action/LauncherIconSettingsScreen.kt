@@ -394,10 +394,9 @@ fun LauncherIconSettingsScreen(onBack: () -> Unit) {
 }
 
 /** 第二入口候选：变体 × 名称全部组合（渲染时排除与主入口相同的一项）。 */
-private fun secondaryEntries(): List<LauncherEntry> =
-    LauncherIconVariant.entries.flatMap { icon ->
-        LauncherLabel.entries.map { label -> LauncherEntry(icon, label) }
-    }
+private fun secondaryEntries(): List<LauncherEntry> = LauncherIconVariant.entries.flatMap { icon ->
+    LauncherLabel.entries.map { label -> LauncherEntry(icon, label) }
+}
 
 @Composable
 private fun CheckMark(visible: Boolean) {
@@ -546,17 +545,22 @@ private fun LauncherIconPreview(
         when (icon) {
             LauncherIconVariant.Dynamic ->
                 Brush.linearGradient(listOf(scheme.primary, scheme.secondary))
+
             LauncherIconVariant.System ->
                 SolidColor(if (dark) Color.Black else Color.White)
+
             LauncherIconVariant.Solid ->
                 SolidColor(scheme.primary)
+
             LauncherIconVariant.Reverse ->
                 Brush.linearGradient(listOf(scheme.secondary, scheme.tertiary))
+
             LauncherIconVariant.Mono, LauncherIconVariant.Thin -> null
         }
     val tint =
         when (icon) {
             LauncherIconVariant.Dynamic, LauncherIconVariant.Solid, LauncherIconVariant.Reverse -> Color.White
+
             LauncherIconVariant.System, LauncherIconVariant.Mono, LauncherIconVariant.Thin ->
                 if (dark) Color.White else Color.Black
         }

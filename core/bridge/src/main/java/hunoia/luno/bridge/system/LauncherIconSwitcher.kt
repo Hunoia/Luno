@@ -30,8 +30,7 @@ object LauncherIconSwitcher {
     ): String = "$ALIAS_CLASS_PREFIX${icon.name}${label.name}"
 
     /** 当前应启用的 alias 类名集合；空 = 隐藏（全部禁用）。 */
-    fun targetComponents(settings: LauncherIconSettings): Set<String> =
-        settings.enabledEntries().mapTo(linkedSetOf()) { componentName(it.icon, it.label) }
+    fun targetComponents(settings: LauncherIconSettings): Set<String> = settings.enabledEntries().mapTo(linkedSetOf()) { componentName(it.icon, it.label) }
 
     /** 按设置对齐 alias 状态；状态已一致时不重复写（避免每次启动都惊动桌面）。 */
     fun apply(

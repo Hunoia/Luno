@@ -72,8 +72,7 @@ object Launcher {
     @Volatile
     private var lastWindowingDispatchAt = 0L
 
-    private fun windowingCooldownActive(): Boolean =
-        SystemClock.uptimeMillis() - lastWindowingDispatchAt < WINDOWING_COOLDOWN_MS
+    private fun windowingCooldownActive(): Boolean = SystemClock.uptimeMillis() - lastWindowingDispatchAt < WINDOWING_COOLDOWN_MS
 
     private fun markWindowingDispatch() {
         lastWindowingDispatchAt = SystemClock.uptimeMillis()
@@ -83,13 +82,12 @@ object Launcher {
      * 只在走小窗/迷你链路时进 [windowingLock] 临界区，普通全屏启动不排队。
      * inline 是为了让被包裹代码里的 `return@withContext` 仍能正常从外层返回。
      */
-    private suspend inline fun <T> guardedWindowing(mini: Boolean, block: () -> T): T =
-        if (mini) {
-            markWindowingDispatch()
-            windowingLock.withLock { block() }
-        } else {
-            block()
-        }
+    private suspend inline fun <T> guardedWindowing(mini: Boolean, block: () -> T): T = if (mini) {
+        markWindowingDispatch()
+        windowingLock.withLock { block() }
+    } else {
+        block()
+    }
 
     suspend fun launchApp(
         context: Context,
@@ -129,88 +127,88 @@ object Launcher {
                         return@withContext true
                     }
                     guardedWindowing(effectiveMini) {
-                    // 优先复用已有 task：目标在最近任务里时，用 startActivityFromRecents 带小窗参数
-                    // 提到前台，而不是重新走一次 Activity 启动。实测能让 2.5s / 5.0s 的
-                    // 「快照启动窗卡在 OPEN 转场直到超时」变成 60–170ms。
-                    // 放在 hasClone / 分身分支之前，保证微信这类装了分身的应用也能命中。
-                    if (effectiveMini && miniReuseEnabled()) {
-                        when (
-                            tryReuseTaskInMiniWindow(
+                        // 优先复用已有 task：目标在最近任务里时，用 startActivityFromRecents 带小窗参数
+                        // 提到前台，而不是重新走一次 Activity 启动。实测能让 2.5s / 5.0s 的
+                        // 「快照启动窗卡在 OPEN 转场直到超时」变成 60–170ms。
+                        // 放在 hasClone / 分身分支之前，保证微信这类装了分身的应用也能命中。
+                        if (effectiveMini && miniReuseEnabled()) {
+                            when (
+                                tryReuseTaskInMiniWindow(
+                                    context = context,
+                                    packageName = packageName,
+                                    userId = userId,
+                                    miniWindowSettings = miniWindowSettings,
+                                    anchor = anchor,
+                                    tLaunch = tLaunch,
+                                    swapExisting = swapExisting,
+                                )
+                            ) {
+                                MiniReuseResult.Reused -> {
+                                    return@withContext true
+                                }
+
+                                MiniReuseResult.Toggled, MiniReuseResult.Switched -> {
+                                    suppressSwap = true
+                                    return@withContext true
+                                }
+
+                                MiniReuseResult.NotHandled -> {
+                                    Unit
+                                }
+                            }
+                        }
+                        if (userId != 0 && userId != Process.myUserHandle().hashCode()) {
+                            return@withContext launchCloneApp(
                                 context = context,
                                 packageName = packageName,
-                                userId = userId,
+                                className = className,
+                                miniWindow = effectiveMini,
                                 miniWindowSettings = miniWindowSettings,
+                                intentAction = intentAction,
+                                data = data,
+                                extras = extras,
+                                userId = userId,
                                 anchor = anchor,
-                                tLaunch = tLaunch,
-                                swapExisting = swapExisting,
                             )
-                        ) {
-                            MiniReuseResult.Reused -> {
-                                return@withContext true
-                            }
-
-                            MiniReuseResult.Toggled, MiniReuseResult.Switched -> {
-                                suppressSwap = true
-                                return@withContext true
-                            }
-
-                            MiniReuseResult.NotHandled -> {
-                                Unit
+                        }
+                        // 目标应用有分身时，普通 startActivity 会被 MIUI XSpace 拦成「主应用/分身」二选一；
+                        // 用 shell 身份显式指定 userId=0 启动，和分身的显式 user 路径保持一致。
+                        if (AppIcons.hasClone(context, packageName) && ShizukuManager.currentStatus().isReady) {
+                            buildLaunchIntent(context, packageName, className, intentAction, data, extras)?.let { intent ->
+                                val options =
+                                    if (effectiveMini) {
+                                        MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
+                                    } else {
+                                        null
+                                    }
+                                if (ShizukuManager.startActivityAsUser(intent, 0, options)) {
+                                    if (effectiveMini) {
+                                        Log.i(
+                                            LOG_TAG,
+                                            "miniWindow shizuku launched elapsedMs=${SystemClock.uptimeMillis() - tLaunch} pkg=$packageName",
+                                        )
+                                    }
+                                    return@withContext true
+                                }
                             }
                         }
-                    }
-                    if (userId != 0 && userId != Process.myUserHandle().hashCode()) {
-                        return@withContext launchCloneApp(
-                            context = context,
-                            packageName = packageName,
-                            className = className,
-                            miniWindow = effectiveMini,
-                            miniWindowSettings = miniWindowSettings,
-                            intentAction = intentAction,
-                            data = data,
-                            extras = extras,
-                            userId = userId,
-                            anchor = anchor,
-                        )
-                    }
-                    // 目标应用有分身时，普通 startActivity 会被 MIUI XSpace 拦成「主应用/分身」二选一；
-                    // 用 shell 身份显式指定 userId=0 启动，和分身的显式 user 路径保持一致。
-                    if (AppIcons.hasClone(context, packageName) && ShizukuManager.currentStatus().isReady) {
-                        buildLaunchIntent(context, packageName, className, intentAction, data, extras)?.let { intent ->
-                            val options =
-                                if (effectiveMini) {
-                                    MiniWindowGeometry.activityOptionsBundle(context, miniWindowSettings, anchor)
-                                } else {
-                                    null
+                        val pm = context.packageManager
+                        val intent =
+                            buildLaunchIntent(context, packageName, className, intentAction, data, extras)
+                                ?: run {
+                                    // 无桌面入口的系统包（或没有 launcher intent 的包）：打开应用详情，
+                                    // 而不是静默失败。包本身不存在时仍返回 false。
+                                    if (runCatching { pm.getApplicationInfo(packageName, 0) }.getOrNull() == null) {
+                                        return@withContext false
+                                    }
+                                    return@withContext openAppDetails(context, packageName)
                                 }
-                            if (ShizukuManager.startActivityAsUser(intent, 0, options)) {
-                                if (effectiveMini) {
-                                    Log.i(
-                                        LOG_TAG,
-                                        "miniWindow shizuku launched elapsedMs=${SystemClock.uptimeMillis() - tLaunch} pkg=$packageName",
-                                    )
-                                }
-                                return@withContext true
-                            }
+                        if (effectiveMini) {
+                            MiniWindow.startActivity(context, intent, miniWindowSettings, anchor)
+                        } else {
+                            context.startActivity(intent)
+                            true
                         }
-                    }
-                    val pm = context.packageManager
-                    val intent =
-                        buildLaunchIntent(context, packageName, className, intentAction, data, extras)
-                            ?: run {
-                                // 无桌面入口的系统包（或没有 launcher intent 的包）：打开应用详情，
-                                // 而不是静默失败。包本身不存在时仍返回 false。
-                                if (runCatching { pm.getApplicationInfo(packageName, 0) }.getOrNull() == null) {
-                                    return@withContext false
-                                }
-                                return@withContext openAppDetails(context, packageName)
-                            }
-                    if (effectiveMini) {
-                        MiniWindow.startActivity(context, intent, miniWindowSettings, anchor)
-                    } else {
-                        context.startActivity(intent)
-                        true
-                    }
                     }
                 }
             if (launched && effectiveMini) {

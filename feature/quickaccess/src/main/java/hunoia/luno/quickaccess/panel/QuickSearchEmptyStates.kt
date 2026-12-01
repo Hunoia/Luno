@@ -40,11 +40,11 @@ import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import hunoia.luno.quickaccess.query.clipResult
 import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.permission.PermissionState
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 空输入态：剪贴板历史最贴胶囊（首条=当前剪贴），其次搜索历史（最近 3）、常用应用，

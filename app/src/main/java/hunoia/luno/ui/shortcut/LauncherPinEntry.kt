@@ -8,8 +8,8 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import hunoia.luno.R
 import hunoia.luno.bridge.system.AppIconPacks
-import hunoia.luno.core.LunoLog
 import hunoia.luno.config.model.LauncherPinSettings
+import hunoia.luno.core.LunoLog
 import hunoia.luno.ui.MainActivity
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.toIconBitmap

@@ -127,7 +127,15 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         listFailed = uri != null && listed.isFailure
     }
 
-    LaunchedEffect(settings?.treeUri) { refresh() }
+    // 立即备份是异步入队：worker 写完文件后只更新 lastSuccess / lastFailure，备份目录
+    // 没变。执行结果也进 key，任务落库后立刻重取列表——否则要等 ON_RESUME 才刷新。
+    LaunchedEffect(
+        settings?.treeUri,
+        settings?.lastSuccessAtMs,
+        settings?.lastFailureAtMs,
+    ) {
+        refresh()
+    }
 
     // 回到本页时重取：自动备份可能在后台跑完、目录可能被系统动过。
     DisposableEffect(lifecycleOwner) {

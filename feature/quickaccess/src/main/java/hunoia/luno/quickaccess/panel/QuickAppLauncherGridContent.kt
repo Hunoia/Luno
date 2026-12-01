@@ -35,6 +35,7 @@ import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.AppDrawerLayout
 import hunoia.luno.quickaccess.query.AppSearch.key
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.AppItemPadding
 import hunoia.luno.ui.theme.AppSectionHeaderBottomPadding
 import hunoia.luno.ui.theme.AppSectionHeaderIconSize
@@ -45,7 +46,6 @@ import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DragThresholdPx
 import hunoia.luno.ui.theme.EmptyStateHeight
 import hunoia.luno.ui.theme.GridCellSpacing
-import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
 internal fun CandidateAppRows(

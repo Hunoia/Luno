@@ -1,6 +1,8 @@
 package hunoia.luno.ui.component
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -20,11 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import hunoia.luno.ui.component.sheet.LocalSheetDragLock
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.RowIconSize
 
@@ -132,9 +136,26 @@ fun DragReorderHandle(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val density = LocalDensity.current
+    val sheetDragLock = LocalSheetDragLock.current
     Box(
         modifier = Modifier
             .size(48.dp)
+            // 按下即锁住 sheet 自身的下拉：长按判定期间卡片不再抢同一次手势。
+            .pointerInput(sheetDragLock) {
+                val lock = sheetDragLock ?: return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    lock.lock()
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.none { it.pressed }) break
+                        }
+                    } finally {
+                        lock.unlock()
+                    }
+                }
+            }
             .pointerInput(*keys) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { state.onDragStart(index, with(density) { 72.dp.toPx() }) },

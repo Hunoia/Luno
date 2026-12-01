@@ -58,6 +58,7 @@ fun PanelListScreen(
     sections: List<PanelListSection>,
     onEditPanel: (sectionIndex: Int, row: PanelListRow) -> Unit,
     createItems: List<PanelCreateItem>,
+    createContentDescription: String = createItems.firstOrNull()?.label.orEmpty(),
     header: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
@@ -70,7 +71,7 @@ fun PanelListScreen(
                 LunoActionBarItem(
                     onClick = {},
                     icon = LunoIcons.Add,
-                    contentDescription = createItems.firstOrNull()?.label.orEmpty(),
+                    contentDescription = createContentDescription,
                     menuState = createMenu,
                 )
                 LunoDropdownMenu(state = createMenu) {

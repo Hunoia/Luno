@@ -293,6 +293,7 @@ val BottomBarTabWidth = 76.dp
 // 主页双球停靠栏（导航球 + 快捷球）的几何 token 见 DockDimension.kt。
 
 // Segmented list tokens
+
 /** 列表 / 组卡当前生效半径：读「列表与卡片」设置，越界由 [UiAppearance.resolvedRadius] 收敛到合法档。 */
 val ContainerRadius: Dp get() = UiAppearance.resolvedRadius(ShapeRole.List).dp
 val ConnectionRadius = 5.dp

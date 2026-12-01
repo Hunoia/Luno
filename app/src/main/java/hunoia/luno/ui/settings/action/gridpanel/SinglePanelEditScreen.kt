@@ -81,22 +81,20 @@ fun SinglePanelEditScreen(
         list(state = rememberLazyListState()) {
             lazy {
                 item {
-                    group {
-                        val ownAppearance = current.appearance
-                        PanelAppearanceControls(
-                            appearance = ownAppearance,
-                            global = globalAppearance,
-                            landscape = landscape,
-                            onFollowGlobalChange = { follow ->
-                                update { panel ->
-                                    panel.copy(
-                                        appearance = if (follow) null else globalAppearance,
-                                    )
-                                }
-                            },
-                            onCommit = { next -> update { it.copy(appearance = next) } },
-                        )
-                    }
+                    val ownAppearance = current.appearance
+                    PanelAppearanceControls(
+                        appearance = ownAppearance,
+                        global = globalAppearance,
+                        landscape = landscape,
+                        onFollowGlobalChange = { follow ->
+                            update { panel ->
+                                panel.copy(
+                                    appearance = if (follow) null else globalAppearance,
+                                )
+                            }
+                        },
+                        onCommit = { next -> update { it.copy(appearance = next) } },
+                    )
                 }
 
                 if (widgetId == SinglePanelIds.QUICK_LAUNCH) {

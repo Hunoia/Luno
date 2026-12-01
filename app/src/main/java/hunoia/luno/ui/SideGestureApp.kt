@@ -93,10 +93,9 @@ import hunoia.luno.ui.navigation.ActionLibraryEdit
 import hunoia.luno.ui.navigation.ActionPanelEdit
 import hunoia.luno.ui.navigation.ActionPanelList
 import hunoia.luno.ui.navigation.AppControl
-import hunoia.luno.ui.navigation.AppPicker
 import hunoia.luno.ui.navigation.AppIconPackSettings
+import hunoia.luno.ui.navigation.AppPicker
 import hunoia.luno.ui.navigation.AppearanceSettings
-import hunoia.luno.ui.navigation.LauncherIconSettings
 import hunoia.luno.ui.navigation.AutoBackupSettings
 import hunoia.luno.ui.navigation.ButtonVisibility
 import hunoia.luno.ui.navigation.ButtonVisibilityEdit
@@ -123,6 +122,7 @@ import hunoia.luno.ui.navigation.GridPanelEdit
 import hunoia.luno.ui.navigation.HabitDetail
 import hunoia.luno.ui.navigation.HabitEdit
 import hunoia.luno.ui.navigation.Home
+import hunoia.luno.ui.navigation.LauncherIconSettings
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
@@ -164,8 +164,8 @@ import hunoia.luno.ui.navigation.TrendEdit
 import hunoia.luno.ui.settings.accessibility.AccessibilityManagerScreen
 import hunoia.luno.ui.settings.action.AppIconPackSettingsScreen
 import hunoia.luno.ui.settings.action.AppearanceSettingsScreen
-import hunoia.luno.ui.settings.action.LauncherIconSettingsScreen
 import hunoia.luno.ui.settings.action.DropZoneAdjustScreen
+import hunoia.luno.ui.settings.action.LauncherIconSettingsScreen
 import hunoia.luno.ui.settings.action.LogSettingsScreen
 import hunoia.luno.ui.settings.action.MiniWindowAdjustScreen
 import hunoia.luno.ui.settings.action.MiniWindowSettingsScreen

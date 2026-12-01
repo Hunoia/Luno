@@ -9,8 +9,8 @@ import hunoia.luno.ui.component.DirectionLabels
 import hunoia.luno.ui.component.RowIconBadge
 import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.row.LunoSettingsRow
-import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.LargeShape
 
 /**
  * 方向动作行：标题/图标都由扇区中心角派生（罗盘名 + 角度、箭头按角度旋转），

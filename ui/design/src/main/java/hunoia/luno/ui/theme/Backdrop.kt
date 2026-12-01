@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
@@ -30,6 +31,7 @@ import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.LayerColorsSetting
 import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ThemeColorKey
+import hunoia.luno.config.model.layerColorsFor
 import hunoia.luno.ui.theme.CapsuleShape
 
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
@@ -187,16 +189,23 @@ fun topBarMask(): Brush {
  */
 val LocalPageCardOpacity = compositionLocalOf { 1f }
 
+/**
+ * 当前 AppTheme 是否为暗色。容器色阶的覆盖分亮/暗两份（[UiAppearance.settings] 的
+ * `layerColors` / `layerColorsDark`），这里只负责告诉 token 该读哪一份；由 `AppTheme`
+ * 用真实的 `darkTheme` 参数下发，不靠 scheme 颜色反推（页面色可能被用户覆盖成任意色）。
+ */
+val LocalDarkTheme = staticCompositionLocalOf { false }
+
 /** 页面层：内容页底、Scaffold 容器，以及滑上来的全屏内容面（sheet / dialog）。两态恒为基色 `surface`。 */
 @Composable
 @ReadOnlyComposable
-fun pageSurfaceColor(): Color = layerColor(ContainerLayer.Page, UiAppearance.settings.layerColors.page)
+fun pageSurfaceColor(): Color = layerColor(ContainerLayer.Page, UiAppearance.settings.layerColorsFor(LocalDarkTheme.current).page)
 
 /** 卡片层：组卡 / 行 / 空态 / 卡内输入底。页面内容里按 [LocalPageCardOpacity] 半透明。 */
 @Composable
 @ReadOnlyComposable
 fun cardSurfaceColor(): Color {
-    val base = layerColor(ContainerLayer.Card, UiAppearance.settings.layerColors.card)
+    val base = layerColor(ContainerLayer.Card, UiAppearance.settings.layerColorsFor(LocalDarkTheme.current).card)
     return base.copy(alpha = base.alpha * LocalPageCardOpacity.current)
 }
 
@@ -210,7 +219,7 @@ fun cardSurfaceColor(): Color {
  */
 @Composable
 @ReadOnlyComposable
-fun raisedSurfaceColor(): Color = layerColor(ContainerLayer.Raised, UiAppearance.settings.layerColors.raised)
+fun raisedSurfaceColor(): Color = layerColor(ContainerLayer.Raised, UiAppearance.settings.layerColorsFor(LocalDarkTheme.current).raised)
 
 /**
  * 浮层：底栏胶囊 / 搜索胶囊 / 面板底栏。几何与 [raisedSurfaceColor] 同层，
@@ -236,12 +245,12 @@ fun overlayGlassColor(): Color = if (HazeBlurRadius > 0.dp) {
 /** 轨道层：进度轨、chip 底、图表网格。 */
 @Composable
 @ReadOnlyComposable
-fun trackSurfaceColor(): Color = layerColor(ContainerLayer.Track, UiAppearance.settings.layerColors.track)
+fun trackSurfaceColor(): Color = layerColor(ContainerLayer.Track, UiAppearance.settings.layerColorsFor(LocalDarkTheme.current).track)
 
 /** 次级层：图标占位、徽标底。 */
 @Composable
 @ReadOnlyComposable
-fun subtleSurfaceColor(): Color = layerColor(ContainerLayer.Subtle, UiAppearance.settings.layerColors.subtle)
+fun subtleSurfaceColor(): Color = layerColor(ContainerLayer.Subtle, UiAppearance.settings.layerColorsFor(LocalDarkTheme.current).subtle)
 
 /** 容器色阶的 5 层（ui-guidelines §2.2）：默认映射与设置页共用一份。 */
 enum class ContainerLayer { Page, Card, Raised, Track, Subtle }

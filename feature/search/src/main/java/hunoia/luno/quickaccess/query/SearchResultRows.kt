@@ -21,8 +21,8 @@ import hunoia.luno.core.domain.ActionSearchEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.TextIcon
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.search.R
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 
 /**

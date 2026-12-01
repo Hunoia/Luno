@@ -141,6 +141,7 @@ fun ActionPanelListScreen(
                 onClick = ::createGridPanel,
             ),
         ),
+        createContentDescription = stringResource(R.string.panel_create),
         header = {
             group(title = stringResource(R.string.action_panel_style_group)) {
                 row(

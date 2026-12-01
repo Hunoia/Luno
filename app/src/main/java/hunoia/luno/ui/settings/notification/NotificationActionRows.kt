@@ -224,33 +224,35 @@ internal fun LunoGroupScope.notificationActionSlotRows(
             },
             placeholder = stringResource(R.string.notification_action_title_template_placeholder),
         )
-        if (slot.place == NotificationActionPlace.ROW) dropdownRow(
-            title = stringResource(R.string.notification_action_collapse),
-            subtitle = stringResource(R.string.notification_action_collapse_hint),
-            options = listOf(
-                stringResource(R.string.notification_action_collapse_follow),
-                stringResource(R.string.notification_action_collapse_on),
-                stringResource(R.string.notification_action_collapse_off),
-            ),
-            selectedIndex = when (slot.collapseOnClick) {
-                null -> 0
-                true -> 1
-                false -> 2
-            },
-            onSelect = { selected ->
-                onWrite { current ->
-                    current.withSlot(index) {
-                        it.copy(
-                            collapseOnClick = when (selected) {
-                                0 -> null
-                                1 -> true
-                                else -> false
-                            },
-                        )
+        if (slot.place == NotificationActionPlace.ROW) {
+            dropdownRow(
+                title = stringResource(R.string.notification_action_collapse),
+                subtitle = stringResource(R.string.notification_action_collapse_hint),
+                options = listOf(
+                    stringResource(R.string.notification_action_collapse_follow),
+                    stringResource(R.string.notification_action_collapse_on),
+                    stringResource(R.string.notification_action_collapse_off),
+                ),
+                selectedIndex = when (slot.collapseOnClick) {
+                    null -> 0
+                    true -> 1
+                    false -> 2
+                },
+                onSelect = { selected ->
+                    onWrite { current ->
+                        current.withSlot(index) {
+                            it.copy(
+                                collapseOnClick = when (selected) {
+                                    0 -> null
+                                    1 -> true
+                                    else -> false
+                                },
+                            )
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }
 

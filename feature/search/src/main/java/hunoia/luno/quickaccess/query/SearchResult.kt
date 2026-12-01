@@ -2,8 +2,8 @@ package hunoia.luno.quickaccess.query
 
 import android.content.Intent
 import androidx.compose.ui.graphics.ImageBitmap
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.ui.icon.LunoIcon
 
 /**
  * 快速搜索的展示层结果：Activity 只认识 [SearchAction]，不再按联系人/短信/文件等

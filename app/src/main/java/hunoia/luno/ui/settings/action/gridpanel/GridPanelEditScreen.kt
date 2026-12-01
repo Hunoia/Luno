@@ -172,22 +172,20 @@ fun GridPanelEditScreen(
                     }
                 }
                 item {
-                    group {
-                        val ownAppearance = current.appearance
-                        PanelAppearanceControls(
-                            appearance = ownAppearance,
-                            global = globalAppearance,
-                            landscape = isLandscape(),
-                            onFollowGlobalChange = { follow ->
-                                update { panel ->
-                                    panel.copy(
-                                        appearance = if (follow) null else globalAppearance,
-                                    )
-                                }
-                            },
-                            onCommit = { next -> update { it.copy(appearance = next) } },
-                        )
-                    }
+                    val ownAppearance = current.appearance
+                    PanelAppearanceControls(
+                        appearance = ownAppearance,
+                        global = globalAppearance,
+                        landscape = isLandscape(),
+                        onFollowGlobalChange = { follow ->
+                            update { panel ->
+                                panel.copy(
+                                    appearance = if (follow) null else globalAppearance,
+                                )
+                            }
+                        },
+                        onCommit = { next -> update { it.copy(appearance = next) } },
+                    )
                 }
             }
         }

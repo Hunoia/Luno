@@ -17,8 +17,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,8 +38,8 @@ import hunoia.luno.bridge.system.AppIconPacks
 import hunoia.luno.config.model.AppIconPackSettings
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.quickaccess.query.AppCatalog
 import hunoia.luno.quickaccess.query.AlphabeticalSection
+import hunoia.luno.quickaccess.query.AppCatalog
 import hunoia.luno.quickaccess.query.AppDrawerSections
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
@@ -56,13 +56,13 @@ import hunoia.luno.ui.icon.rememberAppIconBitmap
 import hunoia.luno.ui.icon.toIconBitmap
 import hunoia.luno.ui.theme.AppIconDecodeSize
 import hunoia.luno.ui.theme.CanvasStrokeWidth
-import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.PageMatchIconSize
 import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SheetListMaxHeight
-import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SmallShape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
