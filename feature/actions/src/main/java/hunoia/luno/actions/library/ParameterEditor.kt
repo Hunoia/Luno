@@ -38,6 +38,7 @@ import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.segmentedShape
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.lunoCursorBrush
@@ -47,7 +48,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import hunoia.luno.ui.icon.LunoIcons
 @Composable
 fun ParameterEditor(
     definition: ParameterDefinition,

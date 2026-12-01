@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.gridpanel.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.AnchoredDialog
-import hunoia.luno.ui.theme.ListSpacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset

@@ -143,8 +143,12 @@ class IconPackBoundaryTest {
         val palette = Files.readString(repo.resolve("feature/actions/src/main/java/hunoia/luno/actions/icon/IconPalette.kt"))
         val lunoIcons = Files.readString(repo.resolve("ui/design/src/main/java/hunoia/luno/ui/icon/LunoIcons.kt"))
         val declared = Regex("""val (\w+) = LunoIcon\(""").findAll(lunoIcons).map { it.groupValues[1] }.toSet()
-        val used = Regex("""PaletteIcon\(LunoIcons\.(\w+)""").findAll(palette).map { it.groupValues[1] }.toSet()
+        val usedList = Regex("""PaletteIcon\(LunoIcons\.(\w+)""").findAll(palette).map { it.groupValues[1] }.toList()
+        val used = usedList.toSet()
         val unknown = used - declared
         assertTrue("IconPalette 引用了不存在的 LunoIcons 常量: $unknown", unknown.isEmpty())
+        // key 重复会让选择器出现重复项，且 byKey 只命中其一（图标与预期不符）。
+        val duplicated = usedList.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        assertTrue("IconPalette 有重复 key: $duplicated", duplicated.isEmpty())
     }
 }

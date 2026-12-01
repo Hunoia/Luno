@@ -138,6 +138,23 @@ object IconPalette {
             ),
         ),
         IconPaletteGroup(
+            "记账",
+            listOf(
+                PaletteIcon(LunoIcons.Restaurant, "餐饮"),
+                PaletteIcon(LunoIcons.DirectionsBus, "交通"),
+                PaletteIcon(LunoIcons.ShoppingBag, "购物"),
+                PaletteIcon(LunoIcons.CleaningServices, "日用"),
+                PaletteIcon(LunoIcons.SportsEsports, "娱乐"),
+                PaletteIcon(LunoIcons.LocalHospital, "医疗"),
+                PaletteIcon(LunoIcons.School, "学习"),
+                PaletteIcon(LunoIcons.Payments, "工资"),
+                PaletteIcon(LunoIcons.Savings, "理财"),
+                PaletteIcon(LunoIcons.Redeem, "红包"),
+                PaletteIcon(LunoIcons.AccountBalanceWallet, "钱包"),
+                PaletteIcon(LunoIcons.CreditCard, "银行卡"),
+            ),
+        ),
+        IconPaletteGroup(
             "操作",
             listOf(
                 PaletteIcon(LunoIcons.ContentCopy, "复制"),

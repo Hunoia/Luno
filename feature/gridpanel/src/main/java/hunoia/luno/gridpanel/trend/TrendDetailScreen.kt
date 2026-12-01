@@ -68,7 +68,6 @@ import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -259,11 +258,7 @@ fun TrendDetailScreen(
                     }
                 }
                 stickyHeader(key = "trend_records_header") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(pageSurfaceColor().copy(alpha = 0.85f)),
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         LunoSectionTitle(
                             title = stringResource(R.string.trend_detail_records),
                             trailing = {

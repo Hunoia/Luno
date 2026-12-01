@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
@@ -218,10 +219,10 @@ internal val LocalTopBarGlass = compositionLocalOf<TopBarGlassState?> { null }
  * 胶囊底，不逐按钮画圆底。恒可见、不随滚动淡出；收拢标题时
  * 动作组照常停在右上。返回键也用本组（单按钮胶囊，与动作组同款底）。
  *
- * 胶囊底随收拢切换（FlClash `SurfaceLevel`）：未收起 = 实色页面底（顶栏透明时
- * 坐在页面上），收起 = 抬升层玻璃（独立可调模糊 / 不透明度，§2.5「顶栏胶囊玻璃」），
- * 随收拢插值。玻璃参数读 [LocalTopBarGlass]（由 [TopBar] 提供），不在顶栏上下文时
- * 退回实色底。
+ * 胶囊底随收拢淡入（FlClash `SurfaceLevel`）：展开（未收起）= 无底（全透明，图标直接
+ * 坐在页面上，不再铺一层页色），收起 = 抬升层玻璃（独立可调模糊 / 不透明度，
+ * §2.5「顶栏胶囊玻璃」），随收拢线性淡入。玻璃参数读 [LocalTopBarGlass]（由 [TopBar]
+ * 提供），不在顶栏上下文时退回实色底（如 sheet 内的动作组）。
  *
  * 何时不用：动作里含文字按钮（如「保存」）时，文字按钮留在组外（页面传
  * `groupActions = false` 或自行只把图标包进本组）。
@@ -229,19 +230,22 @@ internal val LocalTopBarGlass = compositionLocalOf<TopBarGlassState?> { null }
 @Composable
 fun TopBarActionGroup(
     modifier: Modifier = Modifier,
-    /** 胶囊底：顶栏随收拢在 `pageSurfaceColor`(页面) ↔ `raisedSurfaceColor`(抬升) 间过渡。 */
+    /** 胶囊底色：仅收拢后使用（展开态透明）；随收拢在 `pageSurfaceColor`(页面) ↔ `raisedSurfaceColor`(抬升) 间过渡。 */
     color: Color = raisedSurfaceColor(),
     content: @Composable RowScope.() -> Unit,
 ) {
     val glass = LocalTopBarGlass.current
     val background = if (glass != null && glass.hazeState != null) {
-        // 收起 = 玻璃（独立可调模糊 / 不透明度），未收起 = 实色（顶栏透明时按钮要有底）。
         val fraction = glass.collapsedFraction
+        // 展开（fraction=0）时胶囊底全透明、不铺页色；仅收拢后淡入玻璃。
+        // 收起态目标不透明度：关掉模糊（0 档）时必须不透明，半透明没糊反而更花。
+        val collapsedAlpha = if (TopBarCapsuleBlurRadius <= 0.dp) 1f else TopBarCapsuleHazeAlpha
+        val alpha = collapsedAlpha * fraction
         Modifier.appHazeEffect(
             state = glass.hazeState,
-            background = color.copy(alpha = 1f + (TopBarCapsuleHazeAlpha - 1f) * fraction),
+            background = color.copy(alpha = alpha),
             blurRadius = TopBarCapsuleBlurRadius * fraction,
-            solidBackground = color,
+            solidBackground = color.copy(alpha = alpha),
         )
     } else {
         Modifier.background(color)
@@ -258,7 +262,8 @@ fun TopBarActionGroup(
 /**
  * 单行收拢顶栏：112dp ↔ 64dp，标题/返回/动作组**常驻不隐藏**，只缩高度（FlClash 顶栏同款）。
  * 磨砂背景 alpha = 0.7 × 收拢进度——**内容没上滑（fraction=0）时顶栏透明**，上滑后才
- * 淡入磨砂（问题 3）。返回键与动作组都包进 `surfaceContainerHigh` 单胶囊底（问题 2）。
+ * 淡入磨砂（问题 3）。返回键与动作组收起后包进玻璃单胶囊底（展开态无底，见
+ * [TopBarActionGroup]）。
  *
  * 收拢动画全部由 [scrollBehavior] 驱动（跟手）；不用 M3 单行 `TopAppBar`（它会在滚动时把
  * 整根顶栏滚出，见 [LunoTopBarScrollBehavior]）。

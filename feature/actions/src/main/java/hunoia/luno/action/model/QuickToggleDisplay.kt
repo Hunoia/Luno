@@ -1,7 +1,7 @@
 package hunoia.luno.action.model
 
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.core.domain.QuickToggleKind
+import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 
 /**

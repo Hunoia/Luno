@@ -18,6 +18,7 @@ import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.core.domain.launchPackageName
 import hunoia.luno.core.domain.libraryEntryId
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.icon
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
@@ -28,7 +29,6 @@ import hunoia.luno.ui.navigation.LocalPanelRefIcon
 import hunoia.luno.ui.navigation.LocalSubGestures
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import hunoia.luno.ui.icon.LunoIcons
 
 fun Context.actionText(
     action: StoredAction,

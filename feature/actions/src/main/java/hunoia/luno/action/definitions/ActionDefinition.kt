@@ -1,12 +1,12 @@
 package hunoia.luno.action.definitions
 
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import hunoia.luno.ui.icon.LunoIcons
 
 sealed interface ParameterDefinition {
     val key: String

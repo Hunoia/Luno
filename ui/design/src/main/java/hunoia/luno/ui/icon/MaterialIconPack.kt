@@ -63,6 +63,7 @@ import androidx.compose.material.icons.automirrored.sharp.VolumeOff
 import androidx.compose.material.icons.automirrored.sharp.VolumeUp
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddChart
 import androidx.compose.material.icons.filled.AddTask
@@ -97,6 +98,7 @@ import androidx.compose.material.icons.filled.ChangeHistory
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
@@ -104,6 +106,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Crop32
 import androidx.compose.material.icons.filled.CropFree
@@ -113,6 +116,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.DoNotDisturbOn
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.DragHandle
@@ -144,6 +148,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -161,6 +166,7 @@ import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
@@ -171,13 +177,17 @@ import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Rectangle
+import androidx.compose.material.icons.filled.Redeem
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Screenshot
@@ -188,6 +198,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SkipNext
@@ -196,6 +207,7 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Splitscreen
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.StopCircle
@@ -225,6 +237,7 @@ import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material.icons.filled.Window
 import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.Accessibility
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddChart
 import androidx.compose.material.icons.outlined.AddTask
@@ -259,6 +272,7 @@ import androidx.compose.material.icons.outlined.ChangeHistory
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudOff
@@ -266,6 +280,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.Crop32
 import androidx.compose.material.icons.outlined.CropFree
@@ -275,6 +290,7 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.DoNotDisturbOn
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.DragHandle
@@ -306,6 +322,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LayersClear
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -323,6 +340,7 @@ import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.OpenWith
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -333,13 +351,17 @@ import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.Rectangle
+import androidx.compose.material.icons.outlined.Redeem
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.Repeat
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SaveAlt
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.ScreenLockPortrait
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.Screenshot
@@ -350,6 +372,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.SignalCellularAlt
 import androidx.compose.material.icons.outlined.SkipNext
@@ -358,6 +381,7 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Splitscreen
+import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.StopCircle
@@ -387,6 +411,7 @@ import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material.icons.outlined.Window
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Accessibility
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddChart
 import androidx.compose.material.icons.rounded.AddTask
@@ -421,6 +446,7 @@ import androidx.compose.material.icons.rounded.ChangeHistory
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
@@ -428,6 +454,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Crop32
 import androidx.compose.material.icons.rounded.CropFree
@@ -437,6 +464,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.DragHandle
@@ -468,6 +496,7 @@ import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LayersClear
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
@@ -485,6 +514,7 @@ import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -495,13 +525,17 @@ import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Rectangle
+import androidx.compose.material.icons.rounded.Redeem
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.SaveAlt
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Screenshot
@@ -512,6 +546,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.SkipNext
@@ -520,6 +555,7 @@ import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Splitscreen
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.StopCircle
@@ -549,6 +585,7 @@ import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material.icons.rounded.Window
 import androidx.compose.material.icons.sharp.AcUnit
 import androidx.compose.material.icons.sharp.Accessibility
+import androidx.compose.material.icons.sharp.AccountBalanceWallet
 import androidx.compose.material.icons.sharp.Add
 import androidx.compose.material.icons.sharp.AddChart
 import androidx.compose.material.icons.sharp.AddTask
@@ -583,6 +620,7 @@ import androidx.compose.material.icons.sharp.ChangeHistory
 import androidx.compose.material.icons.sharp.Check
 import androidx.compose.material.icons.sharp.CheckCircle
 import androidx.compose.material.icons.sharp.Checklist
+import androidx.compose.material.icons.sharp.CleaningServices
 import androidx.compose.material.icons.sharp.ClearAll
 import androidx.compose.material.icons.sharp.Close
 import androidx.compose.material.icons.sharp.CloudOff
@@ -590,6 +628,7 @@ import androidx.compose.material.icons.sharp.Code
 import androidx.compose.material.icons.sharp.CompareArrows
 import androidx.compose.material.icons.sharp.ContentCopy
 import androidx.compose.material.icons.sharp.ContentPaste
+import androidx.compose.material.icons.sharp.CreditCard
 import androidx.compose.material.icons.sharp.Crop
 import androidx.compose.material.icons.sharp.Crop32
 import androidx.compose.material.icons.sharp.CropFree
@@ -599,6 +638,7 @@ import androidx.compose.material.icons.sharp.Dashboard
 import androidx.compose.material.icons.sharp.DateRange
 import androidx.compose.material.icons.sharp.Delete
 import androidx.compose.material.icons.sharp.Description
+import androidx.compose.material.icons.sharp.DirectionsBus
 import androidx.compose.material.icons.sharp.DoNotDisturbOn
 import androidx.compose.material.icons.sharp.DocumentScanner
 import androidx.compose.material.icons.sharp.DragHandle
@@ -630,6 +670,7 @@ import androidx.compose.material.icons.sharp.Layers
 import androidx.compose.material.icons.sharp.LayersClear
 import androidx.compose.material.icons.sharp.Lightbulb
 import androidx.compose.material.icons.sharp.Link
+import androidx.compose.material.icons.sharp.LocalHospital
 import androidx.compose.material.icons.sharp.LocationOn
 import androidx.compose.material.icons.sharp.Lock
 import androidx.compose.material.icons.sharp.LockOpen
@@ -647,6 +688,7 @@ import androidx.compose.material.icons.sharp.OpenInFull
 import androidx.compose.material.icons.sharp.OpenWith
 import androidx.compose.material.icons.sharp.Palette
 import androidx.compose.material.icons.sharp.Pause
+import androidx.compose.material.icons.sharp.Payments
 import androidx.compose.material.icons.sharp.Person
 import androidx.compose.material.icons.sharp.PhotoLibrary
 import androidx.compose.material.icons.sharp.PlayArrow
@@ -657,13 +699,17 @@ import androidx.compose.material.icons.sharp.QrCode
 import androidx.compose.material.icons.sharp.RadioButtonChecked
 import androidx.compose.material.icons.sharp.RadioButtonUnchecked
 import androidx.compose.material.icons.sharp.Rectangle
+import androidx.compose.material.icons.sharp.Redeem
 import androidx.compose.material.icons.sharp.Refresh
 import androidx.compose.material.icons.sharp.Remove
 import androidx.compose.material.icons.sharp.Repeat
 import androidx.compose.material.icons.sharp.RestartAlt
+import androidx.compose.material.icons.sharp.Restaurant
 import androidx.compose.material.icons.sharp.Restore
 import androidx.compose.material.icons.sharp.Save
 import androidx.compose.material.icons.sharp.SaveAlt
+import androidx.compose.material.icons.sharp.Savings
+import androidx.compose.material.icons.sharp.School
 import androidx.compose.material.icons.sharp.ScreenLockPortrait
 import androidx.compose.material.icons.sharp.ScreenRotation
 import androidx.compose.material.icons.sharp.Screenshot
@@ -674,6 +720,7 @@ import androidx.compose.material.icons.sharp.Settings
 import androidx.compose.material.icons.sharp.SettingsBackupRestore
 import androidx.compose.material.icons.sharp.Share
 import androidx.compose.material.icons.sharp.Shield
+import androidx.compose.material.icons.sharp.ShoppingBag
 import androidx.compose.material.icons.sharp.Shuffle
 import androidx.compose.material.icons.sharp.SignalCellularAlt
 import androidx.compose.material.icons.sharp.SkipNext
@@ -682,6 +729,7 @@ import androidx.compose.material.icons.sharp.Smartphone
 import androidx.compose.material.icons.sharp.SortByAlpha
 import androidx.compose.material.icons.sharp.Speed
 import androidx.compose.material.icons.sharp.Splitscreen
+import androidx.compose.material.icons.sharp.SportsEsports
 import androidx.compose.material.icons.sharp.Star
 import androidx.compose.material.icons.sharp.StarBorder
 import androidx.compose.material.icons.sharp.StopCircle
@@ -906,6 +954,18 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "wallpaper" to Icons.Filled.Wallpaper,
         "menu" to Icons.Filled.Menu,
         "window" to Icons.Filled.Window,
+        "cleaning_services" to Icons.Filled.CleaningServices,
+        "credit_card" to Icons.Filled.CreditCard,
+        "account_balance_wallet" to Icons.Filled.AccountBalanceWallet,
+        "directions_bus" to Icons.Filled.DirectionsBus,
+        "local_hospital" to Icons.Filled.LocalHospital,
+        "payments" to Icons.Filled.Payments,
+        "redeem" to Icons.Filled.Redeem,
+        "restaurant" to Icons.Filled.Restaurant,
+        "savings" to Icons.Filled.Savings,
+        "school" to Icons.Filled.School,
+        "shopping_bag" to Icons.Filled.ShoppingBag,
+        "sports_esports" to Icons.Filled.SportsEsports,
     )
     private val outlined: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Outlined.AcUnit,
@@ -1086,6 +1146,18 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "wallpaper" to Icons.Outlined.Wallpaper,
         "menu" to Icons.Outlined.Menu,
         "window" to Icons.Outlined.Window,
+        "cleaning_services" to Icons.Outlined.CleaningServices,
+        "credit_card" to Icons.Outlined.CreditCard,
+        "account_balance_wallet" to Icons.Outlined.AccountBalanceWallet,
+        "directions_bus" to Icons.Outlined.DirectionsBus,
+        "local_hospital" to Icons.Outlined.LocalHospital,
+        "payments" to Icons.Outlined.Payments,
+        "redeem" to Icons.Outlined.Redeem,
+        "restaurant" to Icons.Outlined.Restaurant,
+        "savings" to Icons.Outlined.Savings,
+        "school" to Icons.Outlined.School,
+        "shopping_bag" to Icons.Outlined.ShoppingBag,
+        "sports_esports" to Icons.Outlined.SportsEsports,
     )
     private val rounded: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Rounded.AcUnit,
@@ -1266,6 +1338,18 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "wallpaper" to Icons.Rounded.Wallpaper,
         "menu" to Icons.Rounded.Menu,
         "window" to Icons.Rounded.Window,
+        "cleaning_services" to Icons.Rounded.CleaningServices,
+        "credit_card" to Icons.Rounded.CreditCard,
+        "account_balance_wallet" to Icons.Rounded.AccountBalanceWallet,
+        "directions_bus" to Icons.Rounded.DirectionsBus,
+        "local_hospital" to Icons.Rounded.LocalHospital,
+        "payments" to Icons.Rounded.Payments,
+        "redeem" to Icons.Rounded.Redeem,
+        "restaurant" to Icons.Rounded.Restaurant,
+        "savings" to Icons.Rounded.Savings,
+        "school" to Icons.Rounded.School,
+        "shopping_bag" to Icons.Rounded.ShoppingBag,
+        "sports_esports" to Icons.Rounded.SportsEsports,
     )
     private val sharp: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Sharp.AcUnit,
@@ -1446,6 +1530,18 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "wallpaper" to Icons.Sharp.Wallpaper,
         "menu" to Icons.Sharp.Menu,
         "window" to Icons.Sharp.Window,
+        "cleaning_services" to Icons.Sharp.CleaningServices,
+        "credit_card" to Icons.Sharp.CreditCard,
+        "account_balance_wallet" to Icons.Sharp.AccountBalanceWallet,
+        "directions_bus" to Icons.Sharp.DirectionsBus,
+        "local_hospital" to Icons.Sharp.LocalHospital,
+        "payments" to Icons.Sharp.Payments,
+        "redeem" to Icons.Sharp.Redeem,
+        "restaurant" to Icons.Sharp.Restaurant,
+        "savings" to Icons.Sharp.Savings,
+        "school" to Icons.Sharp.School,
+        "shopping_bag" to Icons.Sharp.ShoppingBag,
+        "sports_esports" to Icons.Sharp.SportsEsports,
     )
 }
 

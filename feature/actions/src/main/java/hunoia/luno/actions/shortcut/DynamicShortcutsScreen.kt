@@ -17,8 +17,8 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.ListSpacing
 
 /**
  * 动态快捷方式页。

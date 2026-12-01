@@ -60,14 +60,6 @@ fun IconPickerSheet(
     }
     val customText = if (isCustomText) currentKey.orEmpty() else ""
 
-    // 默认图标 label 只在组合期读一次，不进 remember（stringResource 需组合上下文）。
-    val defaultLabel = stringResource(R.string.action_library_icon_default)
-    val icons = remember(defaultIcon, defaultLabel) {
-        listOf(
-            IconChoiceItem(null, defaultIcon, defaultLabel),
-        ) + IconPalette.all.map { IconChoiceItem(it.key, it.icon, it.label) }
-    }
-
     TextInputDialog(
         title = "",
         label = stringResource(R.string.action_library_icon_custom),
@@ -80,12 +72,38 @@ fun IconPickerSheet(
             onPick(text.trim().takeIf { it.isNotEmpty() } ?: selectedKey)
         },
         content = {
-            IconStrip(
-                icons = icons,
+            IconPaletteStrip(
                 selectedKey = selectedKey,
+                defaultIcon = defaultIcon,
                 onSelect = { selectedKey = it },
             )
         },
+    )
+}
+
+/**
+ * 图标选择区（单一实现）：默认项 + [IconPalette] 全集，两排横滚，纯图标无文字，选中高亮。
+ *
+ * - [IconPickerSheet] 用它做弹窗内容；不能嵌弹层的场景（如名字输入弹窗内）直接内联同一份。
+ * - `key` 为 null 表示「默认」图标；[defaultIcon] 是 [LunoIcon] 或品牌 logo `ImageVector`。
+ */
+@Composable
+fun IconPaletteStrip(
+    selectedKey: String?,
+    defaultIcon: Any,
+    onSelect: (String?) -> Unit,
+) {
+    // 默认图标 label 只在组合期读一次，不进 remember（stringResource 需组合上下文）。
+    val defaultLabel = stringResource(R.string.action_library_icon_default)
+    val icons = remember(defaultIcon, defaultLabel) {
+        listOf(
+            IconChoiceItem(null, defaultIcon, defaultLabel),
+        ) + IconPalette.all.map { IconChoiceItem(it.key, it.icon, it.label) }
+    }
+    IconStrip(
+        icons = icons,
+        selectedKey = selectedKey,
+        onSelect = onSelect,
     )
 }
 

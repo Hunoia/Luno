@@ -2,16 +2,13 @@ package hunoia.luno.gridpanel.ledger
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,11 +25,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.LedgerConfig
+import hunoia.luno.actions.library.IconPaletteStrip
 import hunoia.luno.config.model.LedgerDefinition
 import hunoia.luno.config.model.LedgerDefinitionKind
 import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.LedgerMaxDefinitions
 import hunoia.luno.config.model.upsertDefinition
 import hunoia.luno.domain.gridpanel.LedgerCenter
 import hunoia.luno.gridpanel.R
@@ -178,6 +174,11 @@ fun LedgerCategoriesScreen(
             ),
             initialName = editorTarget?.name.orEmpty(),
             initialIconKey = editorTarget?.iconKey.orEmpty(),
+            defaultIcon = when {
+                createKind == LedgerDefinitionKind.PAYMENT -> LunoIcons.Payments
+                editorTarget?.direction == LedgerDirection.INCOME -> LunoIcons.Savings
+                else -> LunoIcons.Category
+            },
             onDismissRequest = {
                 editing = null
                 creatingKind = null
@@ -245,12 +246,13 @@ private fun DefinitionRow(
     }
 }
 
-/** 定义编辑弹窗：名字（TextInputDialog 的 label 位）+ 图标横滚选择。 */
+/** 定义编辑弹窗：名字输入 + 内联图标选择区（同一弹窗，不嵌套第二层弹层）。 */
 @Composable
 private fun LedgerDefinitionDialog(
     title: String,
     initialName: String,
     initialIconKey: String,
+    defaultIcon: LunoIcon,
     onDismissRequest: () -> Unit,
     onConfirm: (name: String, iconKey: String) -> Unit,
 ) {
@@ -265,44 +267,12 @@ private fun LedgerDefinitionDialog(
         onDismissRequest = onDismissRequest,
         onConfirm = { onConfirm(it.trim(), iconKey) },
         content = {
-            IconPickerRow(
-                selectedKey = iconKey,
-                onSelect = { iconKey = it },
+            // 与 IconPickerSheet 共用 IconPaletteStrip（§1 单一实现）；内联而非再开弹层（§3.2 一屏一个弹层）。
+            IconPaletteStrip(
+                selectedKey = iconKey.takeIf { it.isNotBlank() },
+                defaultIcon = defaultIcon,
+                onSelect = { iconKey = it.orEmpty() },
             )
         },
     )
-}
-
-/** 图标横滚：IconPalette 全集（语义图标，随图标包切换）；选中描边。 */
-@Composable
-private fun IconPickerRow(
-    selectedKey: String,
-    onSelect: (String) -> Unit,
-) {
-    val icons: List<Pair<String, LunoIcon>> = remember {
-        hunoia.luno.actions.icon.IconPalette.all.map { it.key to it.icon }
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        icons.forEach { (key, icon) ->
-            val selected = key == selectedKey
-            Icon(
-                imageVector = rememberIconVector(icon),
-                contentDescription = key,
-                tint = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier
-                    .pressClickable { onSelect(key) }
-                    .size(36.dp)
-                    .padding(6.dp),
-            )
-        }
-    }
 }

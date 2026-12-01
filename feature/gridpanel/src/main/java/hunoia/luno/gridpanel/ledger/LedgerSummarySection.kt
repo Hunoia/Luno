@@ -26,7 +26,6 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.ListSpacing
 import java.time.YearMonth
 
 /**

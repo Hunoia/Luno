@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -39,7 +38,6 @@ import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.pageSurfaceColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -185,10 +183,6 @@ fun TodoListContent(
                                     title = urgencyTitle(group.urgency),
                                     count = group.todos.size,
                                     error = group.urgency == TodoUrgency.Overdue,
-                                    // 吸顶头需要一层半透明页色，挡住从下面滚过的行。
-                                    modifier = Modifier.background(
-                                        pageSurfaceColor().copy(alpha = 0.85f),
-                                    ),
                                 )
                             }
                         }

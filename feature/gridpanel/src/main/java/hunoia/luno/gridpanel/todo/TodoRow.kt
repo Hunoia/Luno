@@ -396,8 +396,8 @@ private fun ReminderLine(
  * + 可选展开箭头。标题左缩进 [PageGutter]，与全局组标题（`LunoGroup`）对齐；
  * 可点击时整行只做展开 / 收起。
  *
- * 自身不铺底色：只有吸顶调用方（`stickyHeader`）需要一层页色挡住滚过的行，
- * 由调用方经 [modifier] 传入；普通 item 的「已完成」头不该多出一层背景。
+ * 自身不铺底色：吸顶调用方（`stickyHeader`）也直接裸置，跟其它节头一致，不要再套页色带——
+ * 写死的页色不跟随页面背景，会在渐变 / 图片底下露出一条色块（见 ui-guidelines §2.5）。
  */
 @Composable
 fun TodoSectionHeader(

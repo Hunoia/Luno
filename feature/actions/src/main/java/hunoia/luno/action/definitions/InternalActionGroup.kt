@@ -10,9 +10,9 @@ import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
+import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import hunoia.luno.ui.icon.LunoIcons
 
 /** 应用内部动作：面板、显隐、入口与手势工具。 */
 internal object InternalActionGroup : ActionGroup {
