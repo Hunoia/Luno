@@ -3,4 +3,9 @@
     <!-- 「跟随系统」变体的底色 / 标记色：浅色白底黑标，深色黑底白标（values-night 覆盖）。 -->
     <color name="ic_launcher_system_bg">#FFFFFFFF</color>
     <color name="ic_launcher_system_fg">#FF000000</color>
+
+    <!-- 「纯色主题底」变体底色；「反向渐变」secondary40 → tertiary40（values-night 取亮色阶）。 -->
+    <color name="ic_launcher_solid_bg">@color/material_dynamic_primary40</color>
+    <color name="ic_launcher_background_reverse_start">@color/material_dynamic_secondary40</color>
+    <color name="ic_launcher_background_reverse_end">@color/material_dynamic_tertiary40</color>
 </resources>

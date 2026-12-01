@@ -2,4 +2,9 @@
 <resources>
     <color name="ic_launcher_system_bg">#FF000000</color>
     <color name="ic_launcher_system_fg">#FFFFFFFF</color>
+
+    <!-- 深色与 Dynamic 变体同调：取亮色阶（tone 80），保持夜间整组亮度一致。 -->
+    <color name="ic_launcher_solid_bg">@color/material_dynamic_primary80</color>
+    <color name="ic_launcher_background_reverse_start">@color/material_dynamic_secondary80</color>
+    <color name="ic_launcher_background_reverse_end">@color/material_dynamic_tertiary80</color>
 </resources>

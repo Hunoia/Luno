@@ -27,8 +27,8 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.cardSurfaceColor
-import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.groupItemShape
+import hunoia.luno.ui.theme.listContainerShape
 
 private val GroupSubtitlePadding =
     PaddingValues(start = PageGutter, end = PageGutter, bottom = CardInnerSpacing)
@@ -93,7 +93,7 @@ data class GroupItemCorners(
     val bottomStart: Dp,
     val bottomEnd: Dp,
 ) {
-    fun shape(): Shape = containerShape(topStart, topEnd, bottomStart, bottomEnd)
+    fun shape(): Shape = listContainerShape(topStart, topEnd, bottomStart, bottomEnd)
 
     /** 带组内位置的形状：大卡分割线靠 [index] 判断条目上方是否还有条目。 */
     fun shape(index: Int): Shape = groupItemShape(index, topStart, topEnd, bottomStart, bottomEnd)
@@ -223,7 +223,7 @@ fun LunoGroup(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(containerShape(ContainerRadius))
+                            .clip(listContainerShape(ContainerRadius))
                             .background(cardSurfaceColor()),
                     ) {
                         content()

@@ -81,6 +81,8 @@ class MainActivity : ComponentActivity() {
             runCatching {
                 val settings = TuneConfig.advanced.first().ui.launcherIcon
                 LauncherIconSwitcher.apply(applicationContext, settings)
+                // 自愈可能刚切过组件：重发一次长按快捷方式，绑定到当前启用的 launcher 组件。
+                LauncherShortcuts.publishAfterAliasSwitch(applicationContext, settings)
             }
         }
 

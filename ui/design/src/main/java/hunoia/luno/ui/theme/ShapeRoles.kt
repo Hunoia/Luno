@@ -30,6 +30,8 @@ internal class ContainerShape(
     val bottomEnd: Dp = bottomStart,
     /** 组内下标；null = 调用方没有分组位置（页面自组合形状），只能按顶角推断。 */
     val index: Int? = null,
+    /** 容器平滑度（连续 48 / 标准 0）。列表族由 [listContainerShape] 传入「列表与卡片」形态。 */
+    val smoothing: Int = ContainerSmoothing,
 ) : Shape {
 
     private val delegate = SquircleShape(
@@ -37,7 +39,7 @@ internal class ContainerShape(
         topEnd = topEnd,
         bottomStart = bottomStart,
         bottomEnd = bottomEnd,
-        smoothing = ContainerSmoothing,
+        smoothing = smoothing,
     )
 
     override fun createOutline(
@@ -50,18 +52,20 @@ internal class ContainerShape(
         other.topStart == topStart &&
         other.topEnd == topEnd &&
         other.bottomStart == bottomStart &&
-        other.bottomEnd == bottomEnd
+        other.bottomEnd == bottomEnd &&
+        other.smoothing == smoothing
 
     override fun hashCode(): Int {
         var result = topStart.hashCode()
         result = 31 * result + topEnd.hashCode()
         result = 31 * result + bottomStart.hashCode()
         result = 31 * result + bottomEnd.hashCode()
+        result = 31 * result + smoothing
         return result
     }
 
     override fun toString(): String = "ContainerShape(topStart=$topStart, topEnd=$topEnd, " +
-        "bottomStart=$bottomStart, bottomEnd=$bottomEnd)"
+        "bottomStart=$bottomStart, bottomEnd=$bottomEnd, smoothing=$smoothing)"
 }
 
 /** 四角同档位的容器形状（等价于 `containerShape(r, r, r, r)`），供 `RoundedCornerShape(dp)` 的迁移使用。 */
@@ -72,11 +76,35 @@ fun containerShape(
     topEnd: Dp = topStart,
     bottomStart: Dp = 0.dp,
     bottomEnd: Dp = bottomStart,
-): Shape = ContainerShape(topStart, topEnd, bottomStart, bottomEnd)
+    smoothing: Int = ContainerSmoothing,
+): Shape = ContainerShape(topStart, topEnd, bottomStart, bottomEnd, smoothing = smoothing)
+
+/**
+ * 列表 / 卡片族的容器形状：半径按调用方角值（常取 [hunoia.luno.ui.theme.ContainerRadius]），
+ * 平滑度跟随「列表与卡片」的形态设置（连续 / 标准）。
+ *
+ * 只给列表族用；网格 tile、OCR 卡等非列表容器仍走固定平滑度的 [containerShape]。
+ */
+fun listContainerShape(radius: Dp): Shape = listContainerShape(radius, radius, radius, radius)
+
+fun listContainerShape(
+    topStart: Dp = 0.dp,
+    topEnd: Dp = topStart,
+    bottomStart: Dp = 0.dp,
+    bottomEnd: Dp = bottomStart,
+): Shape = ContainerShape(
+    topStart = topStart,
+    topEnd = topEnd,
+    bottomStart = bottomStart,
+    bottomEnd = bottomEnd,
+    smoothing = containerSmoothing(UiAppearance.settings.list.mode),
+)
 
 /**
  * 组内第 [index] 项的形状：几何与 [containerShape] 相同，额外带上位置，
  * 供 `LunoRowBase` / `LunoGroupItem` 在大卡分割线风格下决定分割线。
+ *
+ * 平滑度默认跟随「列表与卡片」形态（该族只用于列表 / 组卡）。
  */
 internal fun groupItemShape(
     index: Int,
@@ -84,4 +112,5 @@ internal fun groupItemShape(
     topEnd: Dp,
     bottomStart: Dp,
     bottomEnd: Dp,
-): Shape = ContainerShape(topStart, topEnd, bottomStart, bottomEnd, index)
+    smoothing: Int = containerSmoothing(UiAppearance.settings.list.mode),
+): Shape = ContainerShape(topStart, topEnd, bottomStart, bottomEnd, index, smoothing)

@@ -79,7 +79,9 @@ fun Modifier.groupItemTopLine(
     shape: Shape,
     startInset: Dp = RowInnerPadding,
 ): Modifier {
-    if (!LocalInDividedCard.current || !showsDividedCardTopLine(shape)) return this
+    if (!LocalInDividedCard.current || !LocalListDividerVisible.current || !showsDividedCardTopLine(shape)) {
+        return this
+    }
     val color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DividedLineAlpha)
     return drawBehind {
         val y = DividedLineWidth.toPx() / 2f

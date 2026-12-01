@@ -223,7 +223,7 @@ class App :
             val settings = hunoia.luno.domain.tune.TuneConfig.advanced.first()
             hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
                 applicationContext,
-                settings.ui.launcherIcon.showShortcuts,
+                settings.ui.launcherIcon,
             )
         }
         hunoia.luno.domain.tune.TuneConfig.advanced
@@ -244,17 +244,32 @@ class App :
                     // 只让主进程写组件状态，:service 不碰。
                     if (isProviderProcess) {
                         appScope.launch(Dispatchers.IO) {
+                            val previousIcon = previous.launcherIcon
+                            val iconSettings = advanced.ui.launcherIcon
                             hunoia.luno.bridge.system.LauncherIconSwitcher.apply(
                                 applicationContext,
-                                advanced.ui.launcherIcon,
+                                iconSettings,
                             )
+                            // 启用的 alias 变了：MIUI / 澎湃系桌面会丢弃挂在旧组件上的动态
+                            // 快捷方式，必须等组件变更落地后重发；只改槽位内容则直接重发。
+                            if (iconSettings.enabledEntries() != previousIcon.enabledEntries()) {
+                                hunoia.luno.ui.shortcut.LauncherShortcuts.publishAfterAliasSwitch(
+                                    applicationContext,
+                                    iconSettings,
+                                )
+                            } else {
+                                hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
+                                    applicationContext,
+                                    iconSettings,
+                                )
+                            }
+                            if (iconSettings.pin != previousIcon.pin) {
+                                hunoia.luno.ui.shortcut.LauncherPinEntry.applyUpdate(
+                                    applicationContext,
+                                    iconSettings.pin,
+                                )
+                            }
                         }
-                    }
-                    if (advanced.ui.launcherIcon.showShortcuts != previous.launcherIcon.showShortcuts) {
-                        hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
-                            applicationContext,
-                            advanced.ui.launcherIcon.showShortcuts,
-                        )
                     }
                 }
             }.launchIn(appScope)

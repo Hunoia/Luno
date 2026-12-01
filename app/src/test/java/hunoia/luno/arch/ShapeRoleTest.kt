@@ -54,6 +54,63 @@ class ShapeRoleTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
+    /**
+     * §2.5：列表与卡片的圆角 / 形态必须跟随可调外观设置。
+     *
+     * 以前分组行 / 组卡用写死的 `ContainerRadius = 16dp` + 固定平滑度，设置页改了没反应。
+     * 同 §2.1.2 的取舍，这里做源码级断言（不加载形状库，避免测试 JVM 与库字节码版本冲突）：
+     * - `ContainerRadius` 是读设置的 getter；
+     * - 列表族形状走 `listContainerShape` / `groupItemShape`，平滑度取 `list.mode`；
+     * - `LunoGroup` 的组卡裁剪与组内条目形状都走列表族形状；
+     * - `ContainerShape.equals` 包含 smoothing（否则切形态不重绘）。
+     */
+    @Test
+    fun `list and card shapes follow the appearance settings`() {
+        val dimension = dimensionSource()
+        assertTrue(
+            "ContainerRadius 必须读「列表与卡片」设置而不是写死常量（§2.5）",
+            Regex(
+                """val\s+ContainerRadius\s*:\s*Dp\s+get\(\)\s*=\s*UiAppearance\.resolvedRadius\(ShapeRole\.List\)\.dp""",
+            ).containsMatchIn(dimension),
+        )
+
+        val roles = productionFiles.first { it.repoPath() == themeRoot + "ShapeRoles.kt" }.text
+        assertTrue(
+            "listContainerShape 必须存在并按列表形态取平滑度",
+            Regex(
+                """fun\s+listContainerShape[\s\S]{0,600}containerSmoothing\(UiAppearance\.settings\.list\.mode\)""",
+            ).containsMatchIn(roles),
+        )
+        assertTrue(
+            "groupItemShape 的默认平滑度必须跟随列表形态",
+            Regex(
+                """internal\s+fun\s+groupItemShape[\s\S]{0,600}smoothing:\s*Int\s*=\s*containerSmoothing\(UiAppearance\.settings\.list\.mode\)""",
+            ).containsMatchIn(roles),
+        )
+        assertTrue(
+            "ContainerShape.equals 必须比较 smoothing，否则切换形态不会重绘",
+            Regex("""other\.smoothing\s*==\s*smoothing""").containsMatchIn(roles),
+        )
+
+        val group =
+            productionFiles
+                .first { it.repoPath().endsWith("ui/component/row/LunoGroup.kt") }
+                .text
+        assertTrue(
+            "组卡裁剪必须走 listContainerShape(ContainerRadius)",
+            group.contains("clip(listContainerShape(ContainerRadius))"),
+        )
+        assertTrue(
+            "GroupItemCorners.shape() 必须走 listContainerShape",
+            Regex("""fun\s+shape\(\)\s*:\s*Shape\s*=\s*listContainerShape\(""").containsMatchIn(group),
+        )
+        assertTrue(
+            "listContainerShape 必须有「单参四角同值」重载，否则 listContainerShape(ContainerRadius) 只圆顶部、底部变直角",
+            Regex("""fun\s+listContainerShape\(radius:\s*Dp\)\s*:\s*Shape\s*=\s*listContainerShape\(radius,\s*radius,\s*radius,\s*radius\)""")
+                .containsMatchIn(roles),
+        )
+    }
+
     @Test
     fun `smoothing is not overridden outside theme`() {
         val literalSmoothing = Regex("""smoothing\s*=\s*\d""")

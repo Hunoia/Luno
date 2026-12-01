@@ -3,6 +3,7 @@ package hunoia.luno.domain.tune
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
+import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.repository.PanelCleaner
@@ -23,6 +24,9 @@ object TuneConfig {
     fun latestGesture(): GestureSettings = ConfigProvider.latestGestureSettings()
 
     fun latestAction(): ActionSettings = ConfigProvider.latestActionSettings()
+
+    /** 动作库（桌面长按快捷方式槽位取名等 UI 读取用）：与其余域同一入口。 */
+    fun latestActionLibrary(): ActionLibrarySettings = ConfigProvider.latestActionLibrarySettings()
 
     suspend fun getGesture(): GestureSettings = ConfigProvider.getGestureSettings()
 

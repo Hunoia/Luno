@@ -163,6 +163,18 @@ fun AppearanceSettingsScreen(
                         }
                     },
                 )
+                // 仅大卡分割线风格下才有「是否画行间分割线」这一项。
+                if (advanced.listStyle == ListStyle.CardDivided) {
+                    switchRow(
+                        title = stringResource(R.string.list_style_show_divider),
+                        checked = advanced.listDividerVisible,
+                        onCheckedChange = { visible ->
+                            scope.launch {
+                                TuneConfig.updateAdvanced { it.copy(listDividerVisible = visible) }
+                            }
+                        },
+                    )
+                }
             }
             section(title = stringResource(R.string.action_settings_motion_group)) {
                 dropdownRow(

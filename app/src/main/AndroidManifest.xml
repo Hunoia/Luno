@@ -77,8 +77,8 @@
             android:theme="@style/Theme.SideGesture"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- 桌面入口：MainActivity 不再直接挂 LAUNCHER，由 4 变体 × 3 名称的 activity-alias 承担。
-             同一时刻只启用一个；全部禁用 = 隐藏桌面图标。切换 / 自愈见 LauncherIconSwitcher。 -->
+        <!-- 桌面入口：MainActivity 不再直接挂 LAUNCHER，由 6 变体 × 3 名称的 activity-alias 承担。
+             同一时刻最多启用两个（主入口 + 第二入口）；全部禁用 = 隐藏桌面图标。切换 / 自愈见 LauncherIconSwitcher。 -->
         <activity-alias
             android:name=".LauncherDynamicLuno"
             android:enabled="true"
@@ -251,6 +251,96 @@
             android:icon="@mipmap/ic_launcher_thin"
             android:label="@string/launcher_label_settings"
             android:roundIcon="@mipmap/ic_launcher_thin"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSolidLuno"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_solid"
+            android:label="@string/launcher_label_luno"
+            android:roundIcon="@mipmap/ic_launcher_solid"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSolidTools"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_solid"
+            android:label="@string/launcher_label_tools"
+            android:roundIcon="@mipmap/ic_launcher_solid"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherSolidSettings"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_solid"
+            android:label="@string/launcher_label_settings"
+            android:roundIcon="@mipmap/ic_launcher_solid"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherReverseLuno"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_reverse"
+            android:label="@string/launcher_label_luno"
+            android:roundIcon="@mipmap/ic_launcher_reverse"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherReverseTools"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_reverse"
+            android:label="@string/launcher_label_tools"
+            android:roundIcon="@mipmap/ic_launcher_reverse"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherReverseSettings"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_reverse"
+            android:label="@string/launcher_label_settings"
+            android:roundIcon="@mipmap/ic_launcher_reverse"
             android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

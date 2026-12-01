@@ -15,3 +15,10 @@ val LocalListStyle = compositionLocalOf { ListStyle.Segmented }
  * 由卡片容器统一托底裁切（组外独立行不受影响）。
  */
 val LocalInDividedCard = compositionLocalOf { false }
+
+/**
+ * 大卡分割线风格下是否画行间分割线（由 `:app` 根部从
+ * `TuneConfig.advanced.listDividerVisible` 提供，默认 true = 现状）。
+ * 只影响 [groupItemTopLine] 的绘制；卡片托底 / 行透明 / 零间距不受影响。
+ */
+val LocalListDividerVisible = compositionLocalOf { true }

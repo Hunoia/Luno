@@ -51,7 +51,7 @@ data class UiAppearanceSettings(
     val iconPack: IconPackId = IconPackId.Material,
     /** 应用图标包：Luno 内其他 App 的图标来源（ui-guidelines §2.5「应用图标包」）。 */
     val appIconPack: AppIconPackSettings = AppIconPackSettings(),
-    /** Luno 自己的桌面图标（launcher alias 变体 + 名称 + 隐藏，ui-guidelines §2.5「桌面图标」）。 */
+    /** Luno 自己的桌面图标（主 / 次 alias 入口 + 长按快捷方式 + pin 自定义入口，ui-guidelines §2.5「桌面图标」）。 */
     val launcherIcon: LauncherIconSettings = LauncherIconSettings(),
 )
 
@@ -98,6 +98,12 @@ enum class LauncherIconVariant {
 
     /** 透明底 + 细线描边标记。 */
     Thin,
+
+    /** 主题主色纯色底 + 白色标记。 */
+    Solid,
+
+    /** secondary → tertiary 动态渐变底 + 白色标记（与 Dynamic 反向配色）。 */
+    Reverse,
 }
 
 /** 桌面图标下方的应用名（alias 的 android:label，只支持预置项）。 */
@@ -109,17 +115,78 @@ enum class LauncherLabel {
     Settings,
 }
 
-/** Luno 桌面图标设置：变体 × 名称 + 隐藏 + 长按快捷方式开关。 */
+/** 一组预置 alias 桌面入口（变体 × 名称）。 */
+@Serializable
+@Keep
+data class LauncherEntry(
+    val icon: LauncherIconVariant,
+    val label: LauncherLabel,
+)
+
+/** 长按桌面图标的内置快捷方式。 */
+@Serializable
+@Keep
+enum class LauncherShortcutPreset {
+    Search,
+    Settings,
+    ScreenPick,
+}
+
+/**
+ * 长按快捷方式的一个槽位：内置项或动作库条目。
+ *
+ * [entryId] 指向 `ActionLibraryEntry.id`（名字与动作都按 id 现取，动作删除时槽位跳过，
+ * 不在这里冗余存动作内容）。
+ */
+@Serializable
+@Keep
+data class LauncherShortcutSlot(
+    /** 非空 = 内置快捷方式；null = 自定义动作（取 [entryId]）。 */
+    val preset: LauncherShortcutPreset? = null,
+    val entryId: String? = null,
+)
+
+/**
+ * 自定义桌面入口（pin 快捷方式）：alias 矩阵之外的图标样式与任意名称。
+ *
+ * pin 只能由用户手势发起（系统确认弹窗）；本设置是「已建入口」的事实源，改名 / 换图经
+ * `updateShortcuts` 静默更新。[packPackage] + [drawableName] 指向图标包内 drawable，
+ * 包被卸载或取不到时回退默认 Mark 位图。
+ */
+@Serializable
+@Keep
+data class LauncherPinSettings(
+    val name: String,
+    val packPackage: String? = null,
+    val drawableName: String? = null,
+)
+
+/** Luno 桌面图标设置：主 / 次入口 + 隐藏 + 长按快捷方式 + 自定义 pin 入口。 */
 @Serializable
 @Keep
 data class LauncherIconSettings(
     val icon: LauncherIconVariant = LauncherIconVariant.Dynamic,
     val label: LauncherLabel = LauncherLabel.Luno,
+    /** 第二桌面入口：非空时与主入口并存；与主入口相同则自动清空。 */
+    val secondary: LauncherEntry? = null,
     /** true = 禁用全部 launcher alias，桌面不显示 Luno。 */
     val hidden: Boolean = false,
-    /** true = 长按桌面图标显示搜索 / 设置 / 识屏快捷方式。 */
+    /** true = 长按桌面图标显示快捷方式（内容见 [shortcutSlots]）。 */
     val showShortcuts: Boolean = true,
-)
+    /** 长按快捷方式槽位（发布上限 4 个）。空 = 内置三件套（搜索 / 设置 / 识屏）。 */
+    val shortcutSlots: List<LauncherShortcutSlot> = emptyList(),
+    /** 自定义桌面入口（pin 快捷方式）。null = 未创建。 */
+    val pin: LauncherPinSettings? = null,
+) {
+    /** 当前启用的 alias 组合（隐藏 = 空；次入口与主入口相同则只留主入口）。 */
+    fun enabledEntries(): List<LauncherEntry> =
+        if (hidden) {
+            emptyList()
+        } else {
+            val main = LauncherEntry(icon, label)
+            listOf(main, secondary?.takeIf { it != main }).filterNotNull()
+        }
+}
 
 /**
  * 图标包（ui-guidelines §2.5「图标风格」）。

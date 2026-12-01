@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.ui.component.row.LocalListDividerVisible
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.group
@@ -72,7 +73,10 @@ class LinkSelectionActivity : ComponentActivity() {
                 // 本宿主是独立 Activity，须像应用根一样提供该 local，否则永远走默认分段。
                 val advancedSettings by TuneConfig.advanced
                     .collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
-                CompositionLocalProvider(LocalListStyle provides advancedSettings.listStyle) {
+                CompositionLocalProvider(
+                    LocalListStyle provides advancedSettings.listStyle,
+                    LocalListDividerVisible provides advancedSettings.listDividerVisible,
+                ) {
                     when {
                         pickUrl != null -> AppPickerContent(url = pickUrl, onDone = { finish() })
                         else -> LinkSelectionContent(urls = urls, onDone = { finish() })

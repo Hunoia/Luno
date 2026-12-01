@@ -82,6 +82,7 @@ import hunoia.luno.ui.component.page.pagePopEnter
 import hunoia.luno.ui.component.page.pagePopExit
 import hunoia.luno.ui.component.page.pagePushEnter
 import hunoia.luno.ui.component.page.pagePushExit
+import hunoia.luno.ui.component.row.LocalListDividerVisible
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_USER_ID
 import hunoia.luno.ui.component.sheet.LunoAppPicker
@@ -259,6 +260,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             },
             LocalSubGestures provides subGestureSettings.subGestures,
             LocalListStyle provides advancedSettings.listStyle,
+            LocalListDividerVisible provides advancedSettings.listDividerVisible,
         ) {
             Surface(modifier = Modifier.fillMaxSize()) {
                 NavHost(

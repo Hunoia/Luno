@@ -35,6 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -47,6 +49,47 @@ object Launcher {
      * 层真正生效（约 600–700ms）后 `dumpsys` 才能看到带放大的 transform。
      */
     private val learnScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * 串行化 MIUI 的窗口模式切换（全屏 ↔ freeform ↔ 迷你）。
+     *
+     * MIUI 的 freeform 装饰（圆角 / caption / 0.7 合成缩放）由桌面进程 `com.miui.home` 承接，
+     * 切换要 600–700ms 才落定。在上一段转换未落定、或对两个 task 同时各发一次切换时，
+     * MIUI 内部 `MiuiFreeFormActivityStack` 可能为 null，把桌面搞崩 —— 现象就是「小窗显示成
+     * 四角方形 + 整个桌面卡死」。这里用一把 Mutex 把所有派发与回读串到一条临界区里，保证：
+     * 同一时刻只有一段转换在途、每次转换后留出落定时间、再读 `am stack list` 选目标（不再读到过时态）。
+     * 注意 Mutex 不可重入：内部 helper（[restoreTaskToFullscreen] / [tryReuseTaskInMiniWindow]）
+     * 不自取锁，由顶层入口持锁调用。
+     */
+    private val windowingLock = Mutex()
+
+    /** 一次窗口模式切换后留给 MIUI 落定的时间（实测合成层 600–700ms 才生效）。 */
+    private const val WINDOWING_SETTLE_MS = 700L
+
+    /** 迷你/小窗动作的冷却：一次派发后这段时间内重复触发直接吞掉，防止连击叠加转换。 */
+    private const val WINDOWING_COOLDOWN_MS = 800L
+
+    @Volatile
+    private var lastWindowingDispatchAt = 0L
+
+    private fun windowingCooldownActive(): Boolean =
+        SystemClock.uptimeMillis() - lastWindowingDispatchAt < WINDOWING_COOLDOWN_MS
+
+    private fun markWindowingDispatch() {
+        lastWindowingDispatchAt = SystemClock.uptimeMillis()
+    }
+
+    /**
+     * 只在走小窗/迷你链路时进 [windowingLock] 临界区，普通全屏启动不排队。
+     * inline 是为了让被包裹代码里的 `return@withContext` 仍能正常从外层返回。
+     */
+    private suspend inline fun <T> guardedWindowing(mini: Boolean, block: () -> T): T =
+        if (mini) {
+            markWindowingDispatch()
+            windowingLock.withLock { block() }
+        } else {
+            block()
+        }
 
     suspend fun launchApp(
         context: Context,
@@ -81,6 +124,11 @@ object Launcher {
             var suppressSwap = false
             val launched =
                 withContext(Dispatchers.IO) {
+                    if (effectiveMini && windowingCooldownActive()) {
+                        Log.i(LOG_TAG, "miniWindow cooldown skip pkg=$packageName user=$userId")
+                        return@withContext true
+                    }
+                    guardedWindowing(effectiveMini) {
                     // 优先复用已有 task：目标在最近任务里时，用 startActivityFromRecents 带小窗参数
                     // 提到前台，而不是重新走一次 Activity 启动。实测能让 2.5s / 5.0s 的
                     // 「快照启动窗卡在 OPEN 转场直到超时」变成 60–170ms。
@@ -163,6 +211,7 @@ object Launcher {
                         context.startActivity(intent)
                         true
                     }
+                    }
                 }
             if (launched && effectiveMini) {
                 scheduleScaleLearn(context, packageName)
@@ -208,26 +257,29 @@ object Launcher {
         packageName: String,
     ) {
         learnScope.launch {
-            delay(450)
+            delay(WINDOWING_SETTLE_MS)
             if (!ShizukuManager.currentStatus().isReady) return@launch
-            val tasks =
-                parseStackTasks(
-                    ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
-                )
-            val existing =
-                tasks.filter {
-                    it.isFreeform && it.visible &&
-                        it.packageName != packageName &&
-                        it.packageName != context.packageName &&
-                        // 迷你小窗归「迷你小窗」那组设置管，普通小窗互换不去动它。
-                        !ShizukuManager.isMiniFreeFormTask(it.taskId)
+            // A：与新的迷你/小窗派发串行，避免「把旧小窗恢复全屏」撞在另一段未落定的窗口切换上。
+            windowingLock.withLock {
+                val tasks =
+                    parseStackTasks(
+                        ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
+                    )
+                val existing =
+                    tasks.filter {
+                        it.isFreeform && it.visible &&
+                            it.packageName != packageName &&
+                            it.packageName != context.packageName &&
+                            // 迷你小窗归「迷你小窗」那组设置管，普通小窗互换不去动它。
+                            !ShizukuManager.isMiniFreeFormTask(it.taskId)
+                    }
+                for (task in existing) {
+                    Log.i(
+                        LOG_TAG,
+                        "miniWindow swap existing pkg=${task.packageName} task=${task.taskId}",
+                    )
+                    restoreTaskToFullscreen(context, task)
                 }
-            for (task in existing) {
-                Log.i(
-                    LOG_TAG,
-                    "miniWindow swap existing pkg=${task.packageName} task=${task.taskId}",
-                )
-                restoreTaskToFullscreen(context, task)
             }
         }
     }
@@ -253,48 +305,65 @@ object Launcher {
                 Log.i(LOG_TAG, "miniFreeform skip shizuku-not-ready pkg=$packageName")
                 return@withContext false
             }
-            val list = ShizukuManager.executeShell("am stack list", maxChars = 200_000)
-            val plan =
-                chooseMiniWindowTarget(
-                    tasks = parseStackTasks(list.stdout),
-                    packageName = packageName,
-                    userId = userId,
-                    autoSwap = miniFreeform.autoSwap,
-                    selfPackage = context.packageName,
-                )
-            if (plan == null) {
-                Log.i(LOG_TAG, "miniFreeform no-task pkg=$packageName user=$userId")
-                return@withContext false
-            }
-            val target = plan.target
-            // 目标是 freeform（普通小窗或迷你小窗）→ 变全屏（toggle），不挂迷你。
-            // 「普通小窗→迷你」路径已删：restore 全屏后立即挂迷你会撞上未落定的
-            // freeform↔fullscreen 转换，MIUI 内部 MiuiFreeFormActivityStack 为 null →
-            // system_server 崩溃（实测）。迷你小窗同样走恢复全屏（已小窗→全屏）。
-            if (target.isFreeform) {
-                Log.i(
-                    LOG_TAG,
-                    "miniFreeform toggle-to-fullscreen " +
-                        "mini=${ShizukuManager.isMiniFreeFormTask(target.taskId)} " +
-                        "task=${target.taskId} pkg=${target.packageName}",
-                )
-                restoreTaskToFullscreen(context, target)
+            if (windowingCooldownActive()) {
+                Log.i(LOG_TAG, "miniFreeform cooldown skip pkg=$packageName")
                 return@withContext true
             }
-            val positionCode = miniFreeformPositionCode(context, miniFreeform.position, anchor)
-            val tCall = SystemClock.uptimeMillis()
-            val ok = ShizukuManager.launchMiniFreeFormWindow(target.taskId, positionCode)
-            Log.i(
-                LOG_TAG,
-                "miniFreeform task=${target.taskId} pkg=${target.packageName} " +
-                    "user=${target.userId} current=$packageName swappedTarget=${plan.swapped} " +
-                    "position=$positionCode ok=$ok swap=${plan.swap?.packageName} " +
-                    "callMs=${SystemClock.uptimeMillis() - tCall}",
-            )
-            if (ok && plan.swap != null) {
-                restoreTaskToFullscreen(context, plan.swap)
+            // A：整段「读栈 → 选目标 → 派发 → 互换」进临界区串行化。既避免与并发的另一次
+            // 切换、以及异步的旧小窗互换叠加，也保证读到的 windowingMode 是稳定态而非过时快照。
+            windowingLock.withLock {
+                markWindowingDispatch()
+                val list = ShizukuManager.executeShell("am stack list", maxChars = 200_000)
+                val plan =
+                    chooseMiniWindowTarget(
+                        tasks = parseStackTasks(list.stdout),
+                        packageName = packageName,
+                        userId = userId,
+                        autoSwap = miniFreeform.autoSwap,
+                        selfPackage = context.packageName,
+                    )
+                if (plan == null) {
+                    Log.i(LOG_TAG, "miniFreeform no-task pkg=$packageName user=$userId")
+                    return@withContext false
+                }
+                val target = plan.target
+                // 目标是 freeform（普通小窗或迷你小窗）→ 变全屏（toggle），不挂迷你。
+                // 「普通小窗→迷你」路径已删：restore 全屏后立即挂迷你会撞上未落定的
+                // freeform↔fullscreen 转换，把迷你小窗的装饰宿主（桌面 com.miui.home）搞崩 →
+                // 圆角/caption 没上、显示成方形无装饰 + 整个桌面卡死。迷你小窗同样走恢复全屏。
+                if (target.isFreeform) {
+                    Log.i(
+                        LOG_TAG,
+                        "miniFreeform toggle-to-fullscreen " +
+                            "mini=${ShizukuManager.isMiniFreeFormTask(target.taskId)} " +
+                            "task=${target.taskId} pkg=${target.packageName}",
+                    )
+                    restoreTaskToFullscreen(context, target)
+                    return@withContext true
+                }
+                // B：目标其实已是迷你态（快照过时 / 刚被并发派发挂上）→ 不再重复派发。
+                // 重复挂迷你会让系统先恢复全屏再挂回，多造一次未落定的转换，正是崩溃诱因。
+                if (ShizukuManager.isMiniFreeFormTask(target.taskId)) {
+                    Log.i(LOG_TAG, "miniFreeform already-mini skip re-dispatch task=${target.taskId}")
+                    return@withContext true
+                }
+                val positionCode = miniFreeformPositionCode(context, miniFreeform.position, anchor)
+                val tCall = SystemClock.uptimeMillis()
+                val ok = ShizukuManager.launchMiniFreeFormWindow(target.taskId, positionCode)
+                Log.i(
+                    LOG_TAG,
+                    "miniFreeform task=${target.taskId} pkg=${target.packageName} " +
+                        "user=${target.userId} current=$packageName swappedTarget=${plan.swapped} " +
+                        "position=$positionCode ok=$ok swap=${plan.swap?.packageName} " +
+                        "callMs=${SystemClock.uptimeMillis() - tCall}",
+                )
+                if (ok && plan.swap != null) {
+                    // 迷你挂载先落定，再恢复旧小窗：别两段窗口模式转换同时在途（A 的串行 + 这段间隔）。
+                    delay(WINDOWING_SETTLE_MS)
+                    restoreTaskToFullscreen(context, plan.swap)
+                }
+                ok
             }
-            ok
         }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
@@ -328,9 +397,11 @@ object Launcher {
     ): MiniWindowPlan? {
         val current =
             tasks.firstOrNull {
-                it.packageName == packageName && (userId == 0 || it.userId == userId) && it.visible
+                it.packageName == packageName && (userId == 0 || it.userId == userId) &&
+                    it.visible && it.activityType != "home"
             } ?: tasks.firstOrNull {
-                it.packageName == packageName && (userId == 0 || it.userId == userId)
+                it.packageName == packageName && (userId == 0 || it.userId == userId) &&
+                    it.activityType != "home"
             }
         val fullscreenBehind =
             if (autoSwap && current?.isFreeform == true) {
@@ -406,7 +477,9 @@ object Launcher {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 ShizukuManager.startActivityAsUser(intent, task.userId, options)
             }
-        delay(450)
+        // 等这一次模式切换落定再回读 / 让锁。caller 持锁，所以这段间隔同时把下一次派发挡在后面，
+        // 不会有两段窗口模式转换同时在途（见 windowingLock 注释：撞上未落定转换会崩桌面）。
+        delay(WINDOWING_SETTLE_MS)
         val afterTasks =
             parseStackTasks(
                 ShizukuManager.executeShell("am stack list", maxChars = 200_000).stdout,
@@ -591,7 +664,11 @@ object Launcher {
                 LOG_TAG,
                 "miniReuse switch-ok ok=$ok callMs=${SystemClock.uptimeMillis() - tCall}",
             )
-            if (ok) plan.swap?.let { restoreTaskToFullscreen(context, it) }
+            if (ok) {
+                // 小窗化 target 先落定，再恢复 swap，别让两段窗口模式转换同时在途（崩桌面）。
+                delay(WINDOWING_SETTLE_MS)
+                plan.swap?.let { restoreTaskToFullscreen(context, it) }
+            }
             return if (ok) MiniReuseResult.Switched else MiniReuseResult.NotHandled
         }
         val taskId = target.taskId

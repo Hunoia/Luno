@@ -214,4 +214,27 @@ class MiniWindowTaskParseTest {
 
         assertNull(plan)
     }
+
+    @Test
+    fun `桌面 task 不会被选成迷你目标`() {
+        // 在桌面上触发迷你动作时，前台就是 launcher 自己；把 home task 挂成迷你会崩桌面，
+        // 必须选不出计划（返回 null → 动作空转），而不是去派发。
+        val output =
+            """
+            RootTask id=1 bounds=[0,0][1200,2670] displayId=0 userId=0
+              configuration={... mWindowingMode=fullscreen mActivityType=home ...}
+              taskId=2: com.miui.home/com.miui.home.launcher.Launcher bounds=[0,0][1200,2670] userId=0 visible=true topActivity=ComponentInfo{com.miui.home/com.miui.home.launcher.Launcher}
+            """.trimIndent()
+
+        val plan =
+            Launcher.chooseMiniWindowTarget(
+                tasks = Launcher.parseStackTasks(output),
+                packageName = "com.miui.home",
+                userId = 0,
+                autoSwap = false,
+                selfPackage = "hunoia.luno.debug",
+            )
+
+        assertNull(plan)
+    }
 }

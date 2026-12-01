@@ -20,6 +20,7 @@ import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.ui.component.row.LocalListDividerVisible
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
@@ -76,6 +77,7 @@ class ActionSelectHostActivity : ComponentActivity() {
                     },
                     LocalSubGestures provides subGestureSettings.subGestures,
                     LocalListStyle provides advancedSettings.listStyle,
+                    LocalListDividerVisible provides advancedSettings.listDividerVisible,
                 ) {
                     // 参数解不出来（applyIntent 已 finish）时画空壳，别碰选择页内容。
                     if (select != null) {
