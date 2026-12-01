@@ -1,4 +1,4 @@
-package hunoia.luno.records.trend
+package hunoia.luno.records
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -72,6 +72,14 @@ import hunoia.luno.records.todo.TodoUndoBar
 import hunoia.luno.records.todo.TodoUrgency
 import hunoia.luno.records.todo.groupPending
 import hunoia.luno.records.todo.rememberNow
+import hunoia.luno.records.trend.TrendRecordDialog
+import hunoia.luno.records.trend.TrendSparkline
+import hunoia.luno.records.trend.formatTrendValue
+import hunoia.luno.records.trend.trendDeltaArrow
+import hunoia.luno.records.trend.trendDeltaColor
+import hunoia.luno.records.trend.trendFieldLabel
+import hunoia.luno.records.trend.trendGaugeProgress
+import hunoia.luno.records.trend.trendSeriesColor
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -111,7 +119,7 @@ private class CenterUndo(
  * 摘要用三个环替代整句统计，趋势卡用全宽 sparkline 替代文字串；所有写入走各自 domain 门面。
  */
 @Composable
-fun TrendCenterScreen(
+fun RecordCenterScreen(
     onOpenHabit: (String) -> Unit,
     onOpenMetric: (String) -> Unit,
     onOpenHabitsTab: () -> Unit,

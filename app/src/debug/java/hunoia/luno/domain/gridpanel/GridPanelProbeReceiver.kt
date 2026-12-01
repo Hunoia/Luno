@@ -1,4 +1,4 @@
-package hunoia.luno.domain.gridpanel
+package hunoia.luno.gridpanel.domain
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -12,7 +12,7 @@ import hunoia.luno.core.LunoLog as Log
  * debug-only：网格面板进出场探针（调动效不用装完再去找手势触发）。
  *
  * ```
- * adb shell am broadcast -n hunoia.luno.debug/hunoia.luno.domain.gridpanel.GridPanelProbeReceiver \
+ * adb shell am broadcast -n hunoia.luno.debug/hunoia.luno.gridpanel.domain.GridPanelProbeReceiver \
  *     -a hunoia.luno.debug.GRID_PANEL_PROBE [-es panel_id <id>] [-ei x 540] [-ei y 1200] [-ez close true]
  * ```
  *

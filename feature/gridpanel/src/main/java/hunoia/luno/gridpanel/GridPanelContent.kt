@@ -364,7 +364,7 @@ fun GridPanelRoot(
     ) {
         scope.launch {
             runCatching {
-                hunoia.luno.domain.gridpanel.GridPanelCenter.updateActionSettings { settings ->
+                hunoia.luno.gridpanel.domain.GridPanelCenter.updateActionSettings { settings ->
                     val latest = settings.actionGridPanels.panelById(panel.id)
                         ?: return@updateActionSettings settings
                     settings.copy(

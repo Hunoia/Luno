@@ -331,7 +331,7 @@ object GridPanelOverlay : OverlayPanelHost(
                 // （settings / library 为 null 就不画）。空默认会让首帧 panelById 落空，
                 // GridPanelRoot 走「面板已删除」分支且不吃 appearance 动画，会糊一帧
                 // 32% 黑遮罩；null 表示还没读到，此刻不渲染，出场交给 0→1 淡入。
-                val actionSettings by hunoia.luno.domain.gridpanel.GridPanelCenter.actionSettings
+                val actionSettings by hunoia.luno.gridpanel.domain.GridPanelCenter.actionSettings
                     .collectAsStateWithLifecycle(initialValue = null)
                 val librarySettings by hunoia.luno.domain.action.ActionLibrary.settings
                     .collectAsStateWithLifecycle(initialValue = null)
@@ -388,7 +388,7 @@ object GridPanelOverlay : OverlayPanelHost(
                             onCommitGeometry = singleRef?.first?.let { single ->
                                 { geometry: GridPanelGeometry ->
                                     scope.launch {
-                                        hunoia.luno.domain.gridpanel.GridPanelCenter.updateSinglePanel(single.widgetId) {
+                                        hunoia.luno.gridpanel.domain.GridPanelCenter.updateSinglePanel(single.widgetId) {
                                             if (landscape) it.copy(landscape = geometry) else it.copy(portrait = geometry)
                                         }
                                     }

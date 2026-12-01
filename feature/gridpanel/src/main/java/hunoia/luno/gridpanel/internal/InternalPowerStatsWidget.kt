@@ -81,8 +81,8 @@ import hunoia.luno.config.model.BatterySample
 import hunoia.luno.config.model.estimateRemainingHours
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.domain.gridpanel.BatteryHistoryCenter
 import hunoia.luno.gridpanel.R
+import hunoia.luno.gridpanel.domain.BatteryHistoryCenter
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.runtime.surface.SurfaceDispatch

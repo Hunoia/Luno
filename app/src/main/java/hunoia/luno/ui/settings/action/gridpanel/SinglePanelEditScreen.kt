@@ -15,9 +15,9 @@ import hunoia.luno.R
 import hunoia.luno.config.model.PanelAppearance
 import hunoia.luno.config.model.SinglePanel
 import hunoia.luno.config.model.SinglePanelIds
-import hunoia.luno.domain.gridpanel.GridPanelCenter
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.SinglePanelCatalog
+import hunoia.luno.gridpanel.domain.GridPanelCenter
 import hunoia.luno.quickaccess.panel.QuickLauncherSettingsContent
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage

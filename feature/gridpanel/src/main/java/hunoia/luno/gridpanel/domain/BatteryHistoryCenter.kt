@@ -1,4 +1,4 @@
-package hunoia.luno.domain.gridpanel
+package hunoia.luno.gridpanel.domain
 
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.BatteryHistory

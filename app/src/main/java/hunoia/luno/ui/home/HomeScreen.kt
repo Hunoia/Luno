@@ -46,9 +46,9 @@ import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.missingHomePermissions
+import hunoia.luno.records.RecordCenterScreen
 import hunoia.luno.records.habit.HabitListContent
 import hunoia.luno.records.todo.TodoListContent
-import hunoia.luno.records.trend.TrendCenterScreen
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
 import hunoia.luno.ui.component.HomeDockSide
@@ -641,7 +641,7 @@ fun HomeScreen(
                     MainTab.Records -> {
                         val navBottom = navigationWindowInsets.asPaddingValues()
                             .calculateBottomPadding()
-                        TrendCenterScreen(
+                        RecordCenterScreen(
                             onOpenHabit = onNavToHabitDetail,
                             onOpenMetric = onNavToTrendDetail,
                             onOpenHabitsTab = { selectTab(MainTab.Habits) },

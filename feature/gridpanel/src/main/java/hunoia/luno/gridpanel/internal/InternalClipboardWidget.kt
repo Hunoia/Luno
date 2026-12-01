@@ -60,11 +60,11 @@ import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.ClipboardViewMode
 import hunoia.luno.config.model.RecognitionSource
 import hunoia.luno.config.model.orderedFor
-import hunoia.luno.domain.gridpanel.GridPanelCenter
 import hunoia.luno.gridpanel.DragTarget
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.LocalGridPanelDragGhost
 import hunoia.luno.gridpanel.R
+import hunoia.luno.gridpanel.domain.GridPanelCenter
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
 import hunoia.luno.quickaccess.QuickSearchActivity
