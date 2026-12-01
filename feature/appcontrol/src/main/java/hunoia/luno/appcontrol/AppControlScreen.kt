@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,6 +56,7 @@ import hunoia.luno.quickaccess.query.AppAvailability
 import hunoia.luno.quickaccess.query.AppDrawerSections
 import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.SelectionCountBadge
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -74,6 +73,7 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockGutter
@@ -83,7 +83,6 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.MotionSwapOut
 import hunoia.luno.ui.theme.glassCapsule
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 应用冻结管理页：冻结 / 解冻、一键名单、批量操作与失败回执。
@@ -557,12 +556,8 @@ private fun ToolbarSelectionContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = selectedCount.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            // 左边距与按钮图标内缩一致（IconButton 40dp 容器 / 24dp 图标 → 8dp），
-            // 否则选中数比图标更靠左，行首视觉不齐。
+        SelectionCountBadge(
+            count = selectedCount,
             modifier = Modifier.padding(start = 8.dp),
         )
         PressIconButton(onClick = onSelectAll, enabled = canSelectAll && !busy) {

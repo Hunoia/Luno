@@ -95,6 +95,7 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.SelectionCountBadge
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
@@ -111,6 +112,8 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ActionBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.BottomBarTabWidth
@@ -136,8 +139,6 @@ import hunoia.luno.ui.theme.appHazeSource
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.glassCapsule
 import kotlinx.coroutines.launch
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 剪贴板管理页：历史唯一来源 + 固定 / 删除 / 清空 / 搜索 / 批量 / 导入导出。
@@ -808,11 +809,8 @@ private fun ToolbarSelectionContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = selectedCount.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            // 与 AppControl 选中数一致：左边距对齐按钮图标内缩（IconButton 40dp / 24dp → 8dp）。
+        SelectionCountBadge(
+            count = selectedCount,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
         PressIconButton(onClick = onSelectAll) {
@@ -1102,11 +1100,7 @@ private fun CardShell(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(GridCellSpacing)
-                .size(SubMinInteractiveSize)
-                .background(
-                    MaterialTheme.colorScheme.surface.copy(alpha = CardOverlayScrimAlpha),
-                    CircleShape,
-                ),
+                .size(SubMinInteractiveSize),
             contentAlignment = Alignment.Center,
         ) {
             if (selectionMode) {
