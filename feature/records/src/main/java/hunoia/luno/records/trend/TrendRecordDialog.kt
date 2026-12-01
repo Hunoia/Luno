@@ -8,7 +8,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,7 @@ import hunoia.luno.config.model.TrendMaxNoteLength
 import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
@@ -62,9 +62,7 @@ fun TrendRecordDialog(
             dismiss()
         }
 
-        LaunchedEffect(Unit) {
-            runCatching { focusRequesters.firstOrNull()?.requestFocus() }
-        }
+        focusRequesters.firstOrNull()?.let { FocusWhenWindowReady(it) }
 
         Text(
             text = stringResource(R.string.trend_record_title, metric.name),

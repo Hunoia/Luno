@@ -14,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.SheetListMaxHeight
@@ -217,8 +217,10 @@ fun TextInputDialog(
             dismiss()
         }
 
-        // 自动聚焦：窗口获得焦点时由 SOFT_INPUT_STATE_ALWAYS_VISIBLE 拉起键盘，与卡片进场同时。
-        LaunchedEffect(Unit) { focusRequester.requestFocus() }
+        // 自动聚焦：等窗口真正拿到焦点后再请求，冷启动首帧请求会被 Compose 丢掉、拿不到编辑
+        // 会话（IME 收到 inputType=NULL，键盘不弹）。键盘由 AnchoredDialog 内置的
+        // ShowImeOnOpen 在聚焦后显式拉起。
+        FocusWhenWindowReady(focusRequester)
 
         if (title.isNotEmpty()) {
             Text(

@@ -436,10 +436,17 @@ const val MotionContentIn = 200
 const val MotionContentOut = 150
 
 /**
- * 进场等键盘真正出现的兜底上限（ms）：只有等到它才撑掉窗口的 `SOFT_INPUT_STATE_ALWAYS_VISIBLE`，
- * 状态位不能无限留着（留着会在窗口再次获焦点时自己弹键盘）。
+ * 进场等键盘真正出现的兜底上限（ms）：输入弹层 gate 在首个 IME inset 上，显式 `show(ime)`
+ * 被个别 ROM 吞掉时不能一直不显示卡片，等满它就照常起播（键盘之后由用户点输入框拉起）。
  */
 const val ImeBootstrapTimeoutMs = 600L
+
+/**
+ * 退场等键盘真正收起的兜底上限（ms）：卡片已退场后保持窗口，等 IME 隐藏再拆窗（输入框 /
+ * `InputConnection` 活到键盘下滑动画播完，否则最后一段被截断）。键盘不收起时不能一直挡着，
+ * 等满它就照常拆窗。
+ */
+const val ImeHideSettleTimeoutMs = 400L
 
 /** 弹层遮罩不透明度（`scrim` role）：遮罩自己画 + 跟退场动画一起淡出，不用窗口 dim。 */
 const val DialogScrimAlpha = 0.22f

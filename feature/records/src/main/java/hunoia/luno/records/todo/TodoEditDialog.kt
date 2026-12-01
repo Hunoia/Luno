@@ -1,8 +1,5 @@
 package hunoia.luno.records.todo
 
-import android.app.Activity
-import android.view.View
-import android.view.ViewTreeObserver
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -11,10 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -39,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,16 +42,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TodoItem
 import hunoia.luno.config.model.TodoReminder
@@ -66,6 +55,7 @@ import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.input.WheelColumn
 import hunoia.luno.ui.component.input.wheelNumber
@@ -78,11 +68,9 @@ import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionContentIn
 import hunoia.luno.ui.theme.PageGutter
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
-import kotlin.coroutines.resume
 
 /**
  * 待办编辑弹窗（应用内列表页 / 面板部件 / 桌面部件共用）。
@@ -143,11 +131,6 @@ fun TodoEditDialog(
     val mainScroll = rememberScrollState()
 
     val content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit = { dismiss ->
-        val density = LocalDensity.current
-        val dialogView = LocalView.current
-        val hostContext = LocalContext.current
-        val imeInsets = WindowInsets.ime
-
         fun submit() {
             if (trimmed.isEmpty()) return
             // 不收键盘：关窗时 AnchoredDialog 统一 hide + 等 IME 落定，键盘和卡片同一段退场。
@@ -184,24 +167,10 @@ fun TodoEditDialog(
             }
         }
 
-        // 自动聚焦 + 弹键盘。焦点要提前要：等 window focus 再 requestFocus，
-        // 键盘就比卡片晚一两帧，看起来就是「先出弹窗、再弹键盘」。透明 Activity 宿主不再
-        // 依赖窗口的 ALWAYS_VISIBLE（首次聚焦时输入框还没有编辑会话，系统会忽略）。
-        LaunchedEffect(Unit) {
-            focusRequester.requestFocus()
-            dialogView.awaitWindowFocus()
-            withFrameNanos { }
-            // 少数 ROM 首帧拉起被吞：用窗口 insets 控制器再补一次，仍失败就等用户点输入框。
-            // Dialog 宿主取 Dialog 窗口；透明 Activity 宿主没有 DialogWindowProvider，回退到 Activity 窗口。
-            if (imeInsets.getBottom(density) == 0) {
-                val hostWindow = (dialogView.parent as? DialogWindowProvider)?.window
-                    ?: (hostContext as? Activity)?.window
-                if (hostWindow != null) {
-                    WindowInsetsControllerCompat(hostWindow, dialogView)
-                        .show(WindowInsetsCompat.Type.ime())
-                }
-            }
-        }
+        // 自动聚焦：等窗口真正拿到焦点后再请求，冷启动首帧请求会被 Compose 丢掉、拿不到编辑
+        // 会话（IME 收到 inputType=NULL，键盘不弹）。键盘由 AnchoredDialog /
+        // AnchoredDialogContent 内置的 ShowImeOnOpen 在聚焦后显式拉起。
+        FocusWhenWindowReady(focusRequester)
 
         LunoDialogField(
             value = textValue,
@@ -515,29 +484,6 @@ private fun TodoDialogActions(
         }
         PressTextButton(onClick = onConfirm, enabled = confirmEnabled) {
             Text(confirmLabel)
-        }
-    }
-}
-
-/**
- * 等窗口真正拿到焦点。部件弹窗是新建的透明 Activity + Dialog 子窗口，
- * 首帧 requestFocus 时窗口还没有焦点，IME 请求会被丢掉（输入框有光标、键盘不弹）。
- */
-private suspend fun View.awaitWindowFocus() {
-    if (hasWindowFocus()) return
-    suspendCancellableCoroutine { continuation ->
-        val observer = viewTreeObserver
-        val listener: ViewTreeObserver.OnWindowFocusChangeListener =
-            object : ViewTreeObserver.OnWindowFocusChangeListener {
-                override fun onWindowFocusChanged(hasFocus: Boolean) {
-                    if (!hasFocus) return
-                    if (observer.isAlive) observer.removeOnWindowFocusChangeListener(this)
-                    continuation.resume(Unit)
-                }
-            }
-        observer.addOnWindowFocusChangeListener(listener)
-        continuation.invokeOnCancellation {
-            if (observer.isAlive) observer.removeOnWindowFocusChangeListener(listener)
         }
     }
 }

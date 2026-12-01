@@ -13,6 +13,9 @@ import org.junit.Test
  *   页面不得自建 `TextSelectionColors`。
  * - 「键盘收起清焦点」这一交互只有 [FocusToken] 一份实现，宿主调用它，
  *   不得自己摸 `FocusManager.clearFocus()`。
+ * - 「弹层打开时拉起键盘」只有 `ShowImeOnOpen` 一份实现：不得用窗口的
+ *   `SOFT_INPUT_STATE_ALWAYS_VISIBLE`（跳过 IME 入场动画），也不得在别处直接
+ *   `WindowInsetsControllerCompat(...).show(ime)`。
  */
 class InputIndicatorGateTest {
 
@@ -21,6 +24,9 @@ class InputIndicatorGateTest {
 
     /** 键盘收起清焦点的唯一实现文件。 */
     private val focusToken = "ui/design/src/main/java/hunoia/luno/ui/component/input/ImeFocus.kt"
+
+    /** 打开弹层时显式拉起 IME 的唯一实现文件。 */
+    private val imeShowToken = "ui/design/src/main/java/hunoia/luno/ui/component/input/ImeFocus.kt"
 
     @Test
     fun `cursor brush is only built in the token file`() {
@@ -59,6 +65,24 @@ class InputIndicatorGateTest {
             .filter { it.repoPath() != cursorToken }
             .filter { Regex("""\bTextSelectionColors\(""").containsMatchIn(it.codeText()) }
             .map { "${it.repoPath()} 就地构造 TextSelectionColors，选区色由 AppTheme 统一下发" }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `ime show on open has a single implementation`() {
+        val problems = productionFiles.flatMap { file ->
+            file.codeText().lines().mapIndexedNotNull { index, line ->
+                when {
+                    "SOFT_INPUT_STATE_ALWAYS_VISIBLE" in line ->
+                        "${file.repoPath()}:${index + 1} 用 ALWAYS_VISIBLE 拉起键盘会跳过 IME 入场动画，改用 ShowImeOnOpen()"
+
+                    file.repoPath() != imeShowToken && "WindowInsetsControllerCompat(" in line ->
+                        "${file.repoPath()}:${index + 1} 显式 show(ime) 只在 ShowImeOnOpen() 一处实现"
+
+                    else -> null
+                }
+            }
+        }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 

@@ -30,9 +30,9 @@ class TodoEditDialogActivity : ComponentActivity() {
         // 晚一帧再把卡片顶上去」（双窗口闪动）。
         WindowCompat.setDecorFitsSystemWindows(window, false)
         // 不设 SOFT_INPUT_STATE_ALWAYS_VISIBLE：本窗口第一次获得焦点时输入框还没建立
-        // 编辑会话，系统会直接忽略它（实测 ImeVisibilityStateComputer 打出 ignored），
-        // 真正拉起键盘的是内容里的显式 show。窗口属性保持一次设定，避免 IME 动画期间
-        // 改属性触发系统重算可见性（键盘「往回弹一下」）。
+        // 编辑会话，系统会直接忽略它（实测 ImeVisibilityStateComputer 打出 ignored）。
+        // 键盘由 AnchoredDialogContent 内置的 ShowImeOnOpen 在窗口聚焦后显式拉起。
+        // 窗口属性保持一次设定，避免 IME 动画期间改属性触发系统重算可见性（键盘「往回弹一下」）。
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         setContent {
             // 套 Luno 主题：与页面内 TodoEditDialog（SideGestureTheme 下）视觉一致。

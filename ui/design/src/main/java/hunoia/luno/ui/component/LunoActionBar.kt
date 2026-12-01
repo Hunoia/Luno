@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import dev.chrisbanes.haze.HazeState
+import hunoia.luno.ui.component.input.ModalImeFreeze
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.icon.LunoIcon
@@ -63,13 +64,21 @@ fun LunoActionBar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    // 输入弹窗打开期间冻结 IME 让位：模态弹窗背后底栏不跟随键盘上移（§3.2-7）。
+    val imeFrozen = ModalImeFreeze.active
     Column(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(
                 WindowInsets.navigationBars
                     .only(WindowInsetsSides.Bottom)
-                    .union(WindowInsets.ime.only(WindowInsetsSides.Bottom)),
+                    .union(
+                        if (imeFrozen) {
+                            WindowInsets(0, 0, 0, 0)
+                        } else {
+                            WindowInsets.ime.only(WindowInsetsSides.Bottom)
+                        },
+                    ),
             )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .padding(start = PageGutter, end = PageGutter, bottom = BottomBarPadding),

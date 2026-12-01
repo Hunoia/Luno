@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import hunoia.luno.ui.component.input.ModalImeFreeze
 import hunoia.luno.ui.component.row.LunoGroupRows
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.MaxRowsPerLazyItem
@@ -46,9 +47,11 @@ inline fun LunoPageList(
     val scope = LunoPageListScope()
     scope.content()
     val blocks = scope.blocks.toList()
+    // 输入弹窗打开期间冻结 IME 让位：模态弹窗背后页面不跟随键盘，避免列表闪动（§3.2-7）。
+    val imeFrozen = ModalImeFreeze.active
     val listModifier = modifier
         .fillMaxSize()
-        .imePadding()
+        .then(if (imeFrozen) Modifier else Modifier.imePadding())
         .then(
             if (env?.hazeState != null) Modifier.appHazeSource(env.hazeState) else Modifier,
         )
@@ -177,10 +180,12 @@ fun LunoPageColumn(
     val scrollState = rememberScrollState()
     env?.bindTopBarExpand(scrollState)
     val scope = remember { LunoPageColumnScope() }
+    // 输入弹窗打开期间冻结 IME 让位（同 [LunoPageList]）。
+    val imeFrozen = ModalImeFreeze.active
     hunoia.luno.ui.component.LunoColumn(
         modifier = modifier
             .fillMaxSize()
-            .imePadding()
+            .then(if (imeFrozen) Modifier else Modifier.imePadding())
             .then(
                 if (env?.hazeState != null) Modifier.appHazeSource(env.hazeState) else Modifier,
             )

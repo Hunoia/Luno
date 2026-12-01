@@ -42,10 +42,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
+import hunoia.luno.ui.component.input.FreezePageImeWhileActive
+import hunoia.luno.ui.component.input.ShowImeOnOpen
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.ExtraLargeShape
 import hunoia.luno.ui.theme.ImeBootstrapTimeoutMs
+import hunoia.luno.ui.theme.ImeHideSettleTimeoutMs
 import hunoia.luno.ui.theme.LargeGutter
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.LocalPageCardOpacity
@@ -65,14 +68,16 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 关闭是**两段式**：内容里的 [dismiss] 只开始播退场，播完才回调 [onDismiss] 让宿主真正移除窗口。
  * 因此宿主不要在内容里同步卸载本弹层，否则退场被跳过（退化为瞬时消失）。
  *
- * 键盘（ui-guidelines §3.2-7）：进场用窗口的 `SOFT_INPUT_STATE_ALWAYS_VISIBLE` 让系统在窗口获得
- * 焦点时尝试拉起键盘；冷启动时窗口焦点早于输入框焦点，系统会忽略该状态（实测
- * `ImeVisibilityStateComputer: SOFT_INPUT_STATE_ALWAYS_VISIBLE is ignored`），所以内容里的显式
- * `show(ime)` 仍是主路径。等首个 IME inset 到达才起播卡片（`startOnIme`），键盘与卡片同一时刻开始。
+ * 键盘（ui-guidelines §3.2-7）：**不设 `SOFT_INPUT_STATE_ALWAYS_VISIBLE`**。它是窗口存活期内的
+ * 属性变更，系统可能按「窗口获得焦点」直接显示键盘、跳过 IME 入场动画（或被直接忽略），表现就是
+ * 键盘没有上滑、瞬间出现；随后首个 `WindowInsets.ime` 一帧跳到最终值，gate 在它上面的卡片只能
+ * 等键盘完全起来才滑上来。拉起键盘统一走 [ShowImeOnOpen]：窗口拿到焦点、输入框建立编辑会话后
+ * 显式 `show(ime)`，系统走完整动画，等首个 IME inset 到达才起播卡片（`startOnIme`），同帧开始。
  * **卡片内容必须始终参与组合**：输入框聚焦发生在内容里，若把内容一起 gate 在 IME 之后就会死锁，
- * 只能等超时（曾是「弹窗打开慢 600ms、键盘随后才弹」的根因）。退场只 `hide()`，**不等 IME 落定**——
- * 键盘是独立窗口，会自己把下滑动画播完，拿着窗口等反而触发系统再 `show` 一次（「键盘往回弹一下」）。
- * 窗口属性只在创建时设一次——逐帧改会重算 IME 可见性，把正在下滑的键盘重新拉起。
+ * 只能等超时（曾是「弹窗打开慢 600ms、键盘随后才弹」的根因）。退场先 `hide()`，卡片退场播完
+ * **等 `imeVisible=false` 再拆窗**（`ImeHideSettleTimeoutMs` 兜底）：拆窗会先断 `InputConnection`，
+ * 平台重算 IME 把键盘下滑最后一段截断（「收到最后卡一下」）。窗口属性只在创建时设一次——逐帧改
+ * 会重算 IME 可见性，把正在下滑的键盘重新拉起。
  */
 @Composable
 fun AnchoredDialog(
@@ -84,21 +89,22 @@ fun AnchoredDialog(
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val state = rememberAnchoredDialogState()
+    // 输入弹窗打开期间冻结背后页面的 IME 让位：键盘先于卡片上滑时，页面列表 / 底栏不会跟着
+    // 动（否则会从透明弹窗后面看到「闪一下」）。
+    if (imeAutoShow) FreezePageImeWhileActive()
 
     Dialog(onDismissRequest = state::dismiss, properties = properties) {
         // 键盘收起就清焦点：弹窗里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
         // 放在 Dialog 域内 → 用的是弹窗自己的焦点管理器；只在 IME 已翻转为隐藏后触发，
         // 与「hide 前不主动 clearFocus」的时序契约不冲突。
         ClearFocusOnImeHidden()
+        // 自动弹键盘的弹层：等窗口聚焦后显式 show(ime)，不要依赖事后设的
+        // SOFT_INPUT_STATE_ALWAYS_VISIBLE（会跳过 IME 入场动画，见 ShowImeOnOpen）。
+        ShowImeOnOpen(enabled = imeAutoShow)
         // Dialog 是独立窗口且半透明：ADJUST_NOTHING 让窗口不自己缩放/平移，
         // 键盘占位统一交给 imePadding()（否则两套让位叠加，内容被顶两截）。
         val view = LocalView.current
-        val density = LocalDensity.current
         val dialogWindow = (view.parent as? DialogWindowProvider)?.window
-        val imeInsets = WindowInsets.ime
-        val imeVisible by remember(imeInsets, density) {
-            derivedStateOf { imeInsets.getBottom(density) > 0 }
-        }
         // 窗口属性只在窗口创建时设一次。**不要放进 SideEffect**：遮罩动画每帧重组，逐帧
         // setSoftInputMode / setDimAmount 都会触发一次窗口属性变更，系统就重算一轮 IME 可见性，
         // 已实测在关窗时把正在下滑的键盘重新拉起（ImeTracker: CONTROLS_CHANGED show），
@@ -107,22 +113,7 @@ fun AnchoredDialog(
             val window = dialogWindow ?: return@LaunchedEffect
             // 关掉窗口 dim：它不跟退场动画走，会在窗口移除时硬切；遮罩改为 DialogScrim。
             window.setDimAmount(0f)
-            window.setSoftInputMode(
-                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
-                    if (imeAutoShow) {
-                        // 让系统在窗口获得焦点时自己拉起键盘：不等 requestFocus + show 那一两帧，
-                        // 卡片进场与键盘上滑同时开始（「先出弹窗、再弹键盘」就是等出来的）。
-                        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
-                    } else {
-                        WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED
-                    },
-            )
-            if (!imeAutoShow) return@LaunchedEffect
-            // 键盘真正出现后只清一次状态位：留着的话用户手动收了键盘，窗口再获焦点
-            // （返回栈切换、系统弹窗）又会自己弹出来。
-            withTimeoutOrNull(ImeBootstrapTimeoutMs) {
-                snapshotFlow { imeVisible }.first { it }
-            }
+            // 只设一次 ADJUST_NOTHING，键盘由 ShowImeOnOpen 显式拉起。
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
         AnchoredDialogSurface(
@@ -145,23 +136,28 @@ fun AnchoredDialog(
  * 与 [AnchoredDialog] 共用遮罩 / 卡片 / 两段式退场，只是不建 Compose `Dialog` 子窗口：
  * 弹窗内容与宿主 Activity 同属一个窗口，没有第二个窗口的焦点延迟；卡片进场与键盘上滑由
  * `startOnIme` 对齐，也不会出现「先画出卡片、IME inset 晚到一帧再把卡片顶上去」的双窗口闪动。
- * 宿主需要在 `onCreate` 里设好窗口的 softInputMode。
+ * 宿主只需要在 `onCreate` 里设 `SOFT_INPUT_ADJUST_NOTHING`（**不要设 `ALWAYS_VISIBLE`**），
+ * 键盘由 [ShowImeOnOpen] 在窗口聚焦后显式拉起。
  */
 @Composable
 fun AnchoredDialogContent(
     onDismiss: () -> Unit,
     cardModifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(LargeGutter),
-    // true = 等 IME inset 首次可见再起播（宿主窗口已设 ALWAYS_VISIBLE）：卡片从键盘上方滑入，
-    // 不再先画在屏幕底部、再被 inset 顶上去。只 gate 动画，内容始终组合（否则输入框不存在，
-    // 拉不起 IME）。
+    // true = 输入弹层：等 IME inset 首次可见再起播，卡片从键盘上方滑入，不再先画在屏幕底部、
+    // 再被 inset 顶上去。键盘由 [ShowImeOnOpen] 显式拉起。只 gate 动画，内容始终组合
+    // （否则输入框不存在，拉不起 IME）。
     startOnIme: Boolean = false,
     content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
     val state = rememberAnchoredDialogState()
+    // 输入弹层打开期间冻结宿主页面的 IME 让位（同 [AnchoredDialog] 的 imeAutoShow）。
+    if (startOnIme) FreezePageImeWhileActive()
     // 键盘收起就清焦点（§4.1 输入指示）：与宿主 Activity 同窗口，清的是宿主焦点，
     // 只在 IME 已翻转为隐藏后触发。
     ClearFocusOnImeHidden()
+    // 输入弹层（startOnIme = true）：同 [AnchoredDialog] 的 imeAutoShow，窗口聚焦后显式拉起。
+    ShowImeOnOpen(enabled = startOnIme)
     AnchoredDialogSurface(
         state = state,
         onDismiss = onDismiss,
@@ -223,9 +219,10 @@ private fun AnchoredDialogSurface(
         progress.animateTo(1f, panelMotion.tween())
     }
 
-    // 关窗只等退场动画：键盘是独立窗口，它自己会把下滑动画播完（实测拆掉弹窗窗口不会截断它）；
-    // 反而如果我们自己拿着窗口等它，期间系统会因为 controls 变更再 show 一次，
-    // MIUI 输入法就把工具栏又滑上来一条（用户看到的「键盘回弹」）。
+    // 关窗：卡片退场动画播完，还要等键盘收起再拆窗（§3.2-7「键盘收起回弹」）。
+    // 拆窗会先销毁输入框 / `InputConnection`，平台重算 IME 会把键盘下滑的最后一段截断——
+    // 表现就是「收到最后卡一下」。所以卡片退场后保持窗口（卡片已透明）等 `imeVisible=false`；
+    // 窗口属性已不再在关窗时改动，不会触发 `CONTROLS_CHANGED show`。超时兜底，不能一直挡着。
     LaunchedEffect(closing) {
         if (!closing) return@LaunchedEffect
         if (imeVisible) {
@@ -235,6 +232,11 @@ private fun AnchoredDialogSurface(
         progress.animateTo(0f, panelMotion.tween())
         // 退场末帧先画出来再拆窗：animateTo 的续体在末帧提交前恢复（ui-guidelines §5.1）。
         awaitPanelExitFrame()
+        if (imeVisible) {
+            withTimeoutOrNull(ImeHideSettleTimeoutMs) {
+                snapshotFlow { imeVisible }.first { !it }
+            }
+        }
         onDismiss()
     }
 
