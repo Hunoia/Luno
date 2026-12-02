@@ -538,6 +538,15 @@ const val MotionTabSwitch = 340
 /** 页面进场期间的「内容切换保护」窗口：滑入的弹簧尾段（<1px）早已看不见，等它停下才允许换内容。 */
 const val MotionPageSlideSettle = 320
 
+/**
+ * 点击跳转的节流窗口（ms）：与页面过渡时长同档。
+ *
+ * 过渡期间旧页仍可点，连点会连压两层页面；窗口内的重复点击只放行一次。
+ * 不直接复用 [MotionPageSlideSettle]：那个是「内容切换保护」，这个是「点击防抖」，
+ * 将来任一方的时长调整不该牵连另一方。
+ */
+const val NavTapGuardMillis = 350L
+
 const val MotionSwapIn = 160
 const val MotionSwapOut = 120
 const val MotionPress = 120

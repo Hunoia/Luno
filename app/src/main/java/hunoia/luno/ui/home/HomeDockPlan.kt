@@ -38,7 +38,7 @@ fun HomeDockTabs.toPlan(): HomeDockPlan {
 /**
  * 收起球显示哪一页：组内当前页 → 该组上次停留页 → 组内第一页。
  *
- * 空组没有导航球（槽位改画「全部页面」球），返回 null。
+ * 空组没有导航球（调用方连槽位一起不传），返回 null。
  */
 fun collapsedBallTab(
     current: MainTab,
@@ -62,8 +62,8 @@ fun expandedSide(current: MainTab, plan: HomeDockPlan): HomeDockSide? = when {
 fun fallbackTab(plan: HomeDockPlan, homeTab: MainTab): MainTab = if (plan.contains(homeTab)) homeTab else plan.all.firstOrNull() ?: MainTab.Home
 
 /**
- * 只是「配置变更导致当前页被移出」才自动跳；用户从「全部页面」主动打开的未分配页
- * 不在旧分配集合里，不会被弹走。
+ * 只是「配置变更导致当前页被移出」才自动跳；越界滑到的未分配页不在旧分配集合里，
+ * 不会被弹走。
  */
 fun shouldJumpAfterArrangementChange(
     previousAssigned: Set<MainTab>,

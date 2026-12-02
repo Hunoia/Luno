@@ -146,4 +146,37 @@ class HomeDockLayoutTest {
         // 低于 316dp 时保持 48dp 下限，整组向左右 16dp 边距里溢出，不裁切。
         assertEquals(48.dp, HomeDockLayout.tabWidth(160.dp, tabCount, maxTabWidth, innerPadding))
     }
+
+    @Test
+    fun `单组空时对侧球的那份预留要让出来`() {
+        // 空组不画球：预留只剩「功能球间隙 + 功能球」= 66，不再含对侧那颗球。
+        // 320dp：288 − 66 − 8 = 214 → 71.33；胶囊 222；222 + 6 + 60 = 288。
+        val dockWidth = dockWidthFor(320f)
+        val tabWidth = HomeDockLayout.tabWidth(
+            dockWidth = dockWidth,
+            tabCount = tabCount,
+            maxTabWidth = maxTabWidth,
+            innerPadding = innerPadding,
+            reservedWidth = ballSize + gap,
+        )
+        val capsuleWidth = HomeDockLayout.capsuleWidth(tabWidth, tabCount, innerPadding)
+
+        assertEquals(71.33f, tabWidth.value, 0.02f)
+        assertEquals(222f, capsuleWidth.value, 0.02f)
+        assertEquals(dockWidth, capsuleWidth + gap + ballSize)
+    }
+
+    @Test
+    fun `单组且无功能球时胶囊按上限居中`() {
+        // 对侧空 + 功能球隐藏：预留归零，tab 宽直接封顶，胶囊比整行窄、居中即可。
+        val tabWidth = HomeDockLayout.tabWidth(
+            dockWidth = 288.dp,
+            tabCount = tabCount,
+            maxTabWidth = maxTabWidth,
+            innerPadding = innerPadding,
+            reservedWidth = 0.dp,
+        )
+        assertEquals(76.dp, tabWidth)
+        assertEquals(236.dp, HomeDockLayout.capsuleWidth(tabWidth, tabCount, innerPadding))
+    }
 }

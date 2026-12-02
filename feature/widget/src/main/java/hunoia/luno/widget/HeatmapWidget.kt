@@ -208,7 +208,7 @@ private fun HeatmapBody(
     val titleHeight = maxOf(singleLineTextHeight(context, titleSizeSp), 9.dp)
     val gridHeight = (innerH - titleHeight - HabitTitleGap).coerceAtLeast(16.dp)
     val geometry = habitHeatmapGeometry(innerW, gridHeight)
-    val habitColor = habitColor(habit, colors)
+    val habitColor = habitColor(habit, colors, rememberWidgetThemeSchemes())
     val neutral = colors.onSurface
     val (baseBitmap, levelBitmap) = buildHeatmapBitmaps(
         context = context,

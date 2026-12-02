@@ -130,6 +130,7 @@ import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
 import hunoia.luno.ui.navigation.LocalNavController
+import hunoia.luno.ui.navigation.rememberGuardedNavigate
 import hunoia.luno.ui.navigation.LocalPanelRefIcon
 import hunoia.luno.ui.navigation.LocalSubGestures
 import hunoia.luno.ui.navigation.LogSettings
@@ -200,6 +201,8 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
         val context = LocalContext.current
         // 二级页滑入方向：RTL 镜像（+1 恒为「从右侧进」的 LTR 语义）。
         val pageDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+        // 点击跳转统一走节流闸门：过渡期间旧页仍可点，连点会压两层页面（见 NavTapGuard）。
+        val guardedNavigate = rememberGuardedNavigate(navController)
         val actionLibrarySettings by ActionLibrary.settings
             .collectAsStateWithLifecycle(initialValue = ActionLibrary.latestSettings())
         val actionSettings by TuneConfig.action
@@ -283,104 +286,104 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<Home> {
                         HomeScreen(
                             onNavToGestureButtonSettings = { button ->
-                                navController.navigate(GestureButtonSettings(button.id))
+                                guardedNavigate(GestureButtonSettings(button.id))
                             },
                             onNavToSubGestureEditor = { subGestureId ->
-                                navController.navigate(SubGestureEditor(subGestureId))
+                                guardedNavigate(SubGestureEditor(subGestureId))
                             },
                             onNavToGlobalZoneEditor = { zoneId ->
-                                navController.navigate(GlobalGestureZoneEditor(zoneId))
+                                guardedNavigate(GlobalGestureZoneEditor(zoneId))
                             },
-                            onNavToSearchEngines = { navController.navigate(SearchEngineSettings) },
-                            onNavToFloatBallSettings = { navController.navigate(FloatBallEdit) },
+                            onNavToSearchEngines = { guardedNavigate(SearchEngineSettings) },
+                            onNavToFloatBallSettings = { guardedNavigate(FloatBallEdit) },
                             onNavToNotificationCapsuleSettings = {
-                                navController.navigate(FloatBallNotificationCapsule)
+                                guardedNavigate(FloatBallNotificationCapsule)
                             },
                             onNavToAlertPresetLibrary = {
-                                navController.navigate(FloatBallAlertPresetLibrary)
+                                guardedNavigate(FloatBallAlertPresetLibrary)
                             },
                             onNavToAlertPaletteManager = {
-                                navController.navigate(FloatBallAlertPaletteManager)
+                                guardedNavigate(FloatBallAlertPaletteManager)
                             },
                             onNavToActionAlert = {
-                                navController.navigate(FloatBallActionAlert)
+                                guardedNavigate(FloatBallActionAlert)
                             },
-                            onNavToLockAlert = { navController.navigate(FloatBallLockAlert) },
-                            onNavToButtonAlert = { navController.navigate(FloatBallButtonAlert()) },
-                            onNavToButtonVisibility = { navController.navigate(ButtonVisibility) },
-                            onNavToActionPanels = { navController.navigate(ActionPanelList) },
-                            onNavToMiniWindowSettings = { navController.navigate(MiniWindowSettings) },
-                            onNavToPointerSettings = { navController.navigate(PointerSettings) },
+                            onNavToLockAlert = { guardedNavigate(FloatBallLockAlert) },
+                            onNavToButtonAlert = { guardedNavigate(FloatBallButtonAlert()) },
+                            onNavToButtonVisibility = { guardedNavigate(ButtonVisibility) },
+                            onNavToActionPanels = { guardedNavigate(ActionPanelList) },
+                            onNavToMiniWindowSettings = { guardedNavigate(MiniWindowSettings) },
+                            onNavToPointerSettings = { guardedNavigate(PointerSettings) },
                             onNavToDynamicShortcuts = {
-                                navController.navigate(DynamicShortcutSettings)
+                                guardedNavigate(DynamicShortcutSettings)
                             },
                             onNavToRecentsGestureSettings = {
-                                navController.navigate(RecentsGestureSettings)
+                                guardedNavigate(RecentsGestureSettings)
                             },
-                            onNavToAppearanceSettings = { navController.navigate(AppearanceSettings) },
-                            onNavToRecognition = { navController.navigate(RecognitionRules) },
+                            onNavToAppearanceSettings = { guardedNavigate(AppearanceSettings) },
+                            onNavToRecognition = { guardedNavigate(RecognitionRules) },
                             onNavToActionSelect = {
-                                navController.navigate(ActionSelect(copyDeepLink = true))
+                                guardedNavigate(ActionSelect(copyDeepLink = true))
                             },
                             onNavToPrivilegedPermissions = {
-                                navController.navigate(PrivilegedPermissions)
+                                guardedNavigate(PrivilegedPermissions)
                             },
                             onNavToAccessibilityManager = {
-                                navController.navigate(AccessibilityManager)
+                                guardedNavigate(AccessibilityManager)
                             },
                             onNavToPersistentNotificationSettings = {
-                                navController.navigate(PersistentNotificationSettings)
+                                guardedNavigate(PersistentNotificationSettings)
                             },
                             onNavToNotificationSettings = {
-                                navController.navigate(NotificationSettings)
+                                guardedNavigate(NotificationSettings)
                             },
                             onNavToStatusBarIconSettings = {
-                                navController.navigate(StatusBarIconSettings)
+                                guardedNavigate(StatusBarIconSettings)
                             },
                             onNavToLogSettings = {
-                                navController.navigate(LogSettings)
+                                guardedNavigate(LogSettings)
                             },
                             onNavToAutoBackup = {
-                                navController.navigate(AutoBackupSettings)
+                                guardedNavigate(AutoBackupSettings)
                             },
                             onNavToClipboard = {
-                                navController.navigate(Clipboard)
+                                guardedNavigate(Clipboard)
                             },
                             onNavToAppControl = {
-                                navController.navigate(AppControl)
+                                guardedNavigate(AppControl)
                             },
                             onNavToHabitEdit = { habitId ->
-                                navController.navigate(HabitEdit(habitId ?: ""))
+                                guardedNavigate(HabitEdit(habitId ?: ""))
                             },
                             onNavToHabitDetail = { habitId ->
-                                navController.navigate(HabitDetail(habitId))
+                                guardedNavigate(HabitDetail(habitId))
                             },
                             onNavToTodoSettings = {
-                                navController.navigate(TodoSettings)
+                                guardedNavigate(TodoSettings)
                             },
                             onNavToTrendEdit = { metricId ->
-                                navController.navigate(TrendEdit(metricId ?: ""))
+                                guardedNavigate(TrendEdit(metricId ?: ""))
                             },
                             onNavToTrendDetail = { metricId ->
-                                navController.navigate(TrendDetail(metricId))
+                                guardedNavigate(TrendDetail(metricId))
                             },
                             onNavToTrendBatch = {
-                                navController.navigate(TrendBatchRecord)
+                                guardedNavigate(TrendBatchRecord)
                             },
                             onNavToTrendCompare = {
-                                navController.navigate(TrendCompare)
+                                guardedNavigate(TrendCompare)
                             },
                             onNavToLedger = {
-                                navController.navigate(hunoia.luno.ui.navigation.Ledger)
+                                guardedNavigate(hunoia.luno.ui.navigation.Ledger)
                             },
                             onNavToLedgerCategories = {
-                                navController.navigate(hunoia.luno.ui.navigation.LedgerCategories)
+                                guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories)
                             },
                             onNavToScreenPickSettings = {
-                                navController.navigate(ScreenPickSettings)
+                                guardedNavigate(ScreenPickSettings)
                             },
                             onNavToActionLibraryEdit = { entryId, typeId ->
-                                navController.navigate(ActionLibraryEdit(entryId, typeId))
+                                guardedNavigate(ActionLibraryEdit(entryId, typeId))
                             },
                         )
                     }
@@ -388,10 +391,10 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         GestureButtonSettingsScreen(
                             onBack = { navController.navigateUp() },
                             onNavToButtonAlert = { buttonId ->
-                                navController.navigate(FloatBallButtonAlert(buttonId))
+                                guardedNavigate(FloatBallButtonAlert(buttonId))
                             },
                             onNavToActionSelect = { target ->
-                                navController.navigate(
+                                guardedNavigate(
                                     ActionSelect(
                                         gestureButtonId = target.gestureButtonId,
                                         slot = target.slot,
@@ -413,7 +416,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<ScreenPickSettings> {
                         ScreenPickSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onNavToRecognition = { navController.navigate(RecognitionRules) },
+                            onNavToRecognition = { guardedNavigate(RecognitionRules) },
                         )
                     }
                     myComposable<LogSettings> {
@@ -470,14 +473,14 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         RecognitionSettingsScreen(
                             onBack = { navController.popBackStack() },
                             onEditRule = { ruleId ->
-                                navController.navigate(RecognitionRuleEdit(ruleId))
+                                guardedNavigate(RecognitionRuleEdit(ruleId))
                             },
                             onCreateRule = {
-                                navController.navigate(RecognitionRuleEdit(""))
+                                guardedNavigate(RecognitionRuleEdit(""))
                             },
-                            onNavToSceneList = { navController.navigate(SceneRecognizeList) },
+                            onNavToSceneList = { guardedNavigate(SceneRecognizeList) },
                             onNavToResultCapsuleSettings = {
-                                navController.navigate(FloatBallResultCapsule)
+                                guardedNavigate(FloatBallResultCapsule)
                             },
                         )
                     }
@@ -516,14 +519,14 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<RecentsGestureSettings> {
                         RecentsGestureSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onNavToBlocklist = { navController.navigate(RecentAppsBlocklist) },
+                            onNavToBlocklist = { guardedNavigate(RecentAppsBlocklist) },
                         )
                     }
                     myComposable<PrivilegedPermissions> {
                         PrivilegedPermissionsScreen(
                             onBack = { navController.popBackStack() },
                             onNavToAccessibilityManager = {
-                                navController.navigate(AccessibilityManager)
+                                guardedNavigate(AccessibilityManager)
                             },
                         )
                     }
@@ -536,14 +539,14 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<NotificationSettings> {
                         NotificationSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenPreset = { id -> navController.navigate(NotificationPresetEditor(id)) },
+                            onOpenPreset = { id -> guardedNavigate(NotificationPresetEditor(id)) },
                         )
                     }
                     myComposable<NotificationPresetEditor> {
                         NotificationPresetEditorScreen(
                             presetId = it.toRoute<NotificationPresetEditor>().id,
                             onBack = { navController.popBackStack() },
-                            onOpenPreset = { id -> navController.navigate(NotificationPresetEditor(id)) },
+                            onOpenPreset = { id -> guardedNavigate(NotificationPresetEditor(id)) },
                         )
                     }
                     myComposable<StatusBarIconSettings> {
@@ -552,7 +555,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<MiniWindowSettings> {
                         MiniWindowSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onAdjustBounds = { navController.navigate(MiniWindowAdjust) },
+                            onAdjustBounds = { guardedNavigate(MiniWindowAdjust) },
                         )
                     }
                     myComposable<MiniWindowAdjust> {
@@ -561,7 +564,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<PointerSettings> {
                         PointerSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onAdjustPosition = { follow -> navController.navigate(PointerAdjust(follow)) },
+                            onAdjustPosition = { follow -> guardedNavigate(PointerAdjust(follow)) },
                         )
                     }
                     myComposable<DynamicShortcutSettings> {
@@ -571,13 +574,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         AppearanceSettingsScreen(
                             onBack = { navController.popBackStack() },
                             onInspectPalette = { paletteId ->
-                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
                             },
-                            onNavToAppIconPack = { navController.navigate(AppIconPackSettings) },
-                            onNavToLauncherIcon = { navController.navigate(LauncherIconSettings) },
-                            onNavToHomeDock = { navController.navigate(HomeDockSettings) },
-                            onNavToHomeFeature = { navController.navigate(HomeFeatureSettings) },
-                            onNavToOverscrollPage = { navController.navigate(OverscrollPageSettings) },
+                            onNavToAppIconPack = { guardedNavigate(AppIconPackSettings) },
+                            onNavToLauncherIcon = { guardedNavigate(LauncherIconSettings) },
+                            onNavToHomeDock = { guardedNavigate(HomeDockSettings) },
+                            onNavToHomeFeature = { guardedNavigate(HomeFeatureSettings) },
+                            onNavToOverscrollPage = { guardedNavigate(OverscrollPageSettings) },
                         )
                     }
                     myComposable<HomeDockSettings> {
@@ -605,16 +608,16 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         FloatBallEditScreen(
                             onBack = { navController.popBackStack() },
                             onEditTapAction = {
-                                navController.navigate(ActionSelect(floatBallSlot = FloatBallSlot.TAP))
+                                guardedNavigate(ActionSelect(floatBallSlot = FloatBallSlot.TAP))
                             },
                             onEditLongPressAction = {
-                                navController.navigate(ActionSelect(floatBallSlot = FloatBallSlot.LONG_PRESS))
+                                guardedNavigate(ActionSelect(floatBallSlot = FloatBallSlot.LONG_PRESS))
                             },
                             onEditDropAction = {
-                                navController.navigate(ActionSelect(floatBallSlot = FloatBallSlot.DROP_CENTER))
+                                guardedNavigate(ActionSelect(floatBallSlot = FloatBallSlot.DROP_CENTER))
                             },
                             onAdjustDropZone = {
-                                navController.navigate(FloatBallDropZoneAdjust)
+                                guardedNavigate(FloatBallDropZoneAdjust)
                             },
                         )
                     }
@@ -624,9 +627,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<FloatBallNotificationCapsule> {
                         NotificationCapsuleSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onNavToNotificationBlocklist = { navController.navigate(NotificationBlocklist) },
-                            onNavToAlert = { navController.navigate(FloatBallAlert) },
-                            onNavToAlertBlocklist = { navController.navigate(FloatBallAlertBlocklist) },
+                            onNavToNotificationBlocklist = { guardedNavigate(NotificationBlocklist) },
+                            onNavToAlert = { guardedNavigate(FloatBallAlert) },
+                            onNavToAlertBlocklist = { guardedNavigate(FloatBallAlertBlocklist) },
                         )
                     }
                     myComposable<FloatBallActionAlert> {
@@ -650,7 +653,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         AlertSettingsScreen(
                             onBack = { navController.popBackStack() },
                             onNavToAlertBlocklist = {
-                                navController.navigate(FloatBallAlertBlocklist)
+                                guardedNavigate(FloatBallAlertBlocklist)
                             },
                         )
                     }
@@ -658,7 +661,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         AlertPresetLibraryScreen(
                             onBack = { navController.popBackStack() },
                             onEditPreset = { presetId ->
-                                navController.navigate(FloatBallAlertPresetEditor(presetId))
+                                guardedNavigate(FloatBallAlertPresetEditor(presetId))
                             },
                         )
                     }
@@ -668,16 +671,16 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             presetId = route.presetId,
                             onBack = { navController.popBackStack() },
                             onEditLayer = { layerId ->
-                                navController.navigate(
+                                guardedNavigate(
                                     FloatBallAlertLayerEditor(route.presetId, layerId),
                                 )
                             },
                             onAddLayer = {
-                                navController.navigate(FloatBallAlertLayerAdd(route.presetId))
+                                guardedNavigate(FloatBallAlertLayerAdd(route.presetId))
                             },
                             onGone = { navController.popBackStack() },
                             onInspectPalette = { paletteId ->
-                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
                             },
                         )
                     }
@@ -689,7 +692,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onAdded = { layerId ->
                                 // 添加页只做一次选择：从返回栈移掉，层编辑器的返回直接回预设编辑器。
                                 navController.popBackStack()
-                                navController.navigate(
+                                guardedNavigate(
                                     FloatBallAlertLayerEditor(route.presetId, layerId),
                                 )
                             },
@@ -704,7 +707,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             onGone = { navController.popBackStack() },
                             onInspectPalette = { paletteId ->
-                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
                             },
                         )
                     }
@@ -712,10 +715,10 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         AlertPaletteManagerScreen(
                             onBack = { navController.popBackStack() },
                             onViewPalette = { paletteId ->
-                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
                             },
                             onPhotoPalette = {
-                                navController.navigate(FloatBallAlertPalettePhoto)
+                                guardedNavigate(FloatBallAlertPalettePhoto)
                             },
                         )
                     }
@@ -726,7 +729,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             paletteId = route.paletteId,
                             onBack = { navController.popBackStack() },
                             onEdit = { paletteId ->
-                                navController.navigate(FloatBallAlertPaletteEdit(paletteId))
+                                guardedNavigate(FloatBallAlertPaletteEdit(paletteId))
                             },
                             onSetTheme = { paletteId ->
                                 scope.launch {
@@ -762,7 +765,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             onSaved = { paletteId ->
                                 navController.popBackStack()
-                                navController.navigate(FloatBallAlertPaletteView(paletteId))
+                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
                             },
                         )
                     }
@@ -823,9 +826,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         ButtonVisibilityScreen(
                             onBack = { navController.popBackStack() },
                             onEdit = { profileId ->
-                                navController.navigate(ButtonVisibilityEdit(profileId))
+                                guardedNavigate(ButtonVisibilityEdit(profileId))
                             },
-                            onNavToRecentAppsBlocklist = { navController.navigate(RecentAppsBlocklist) },
+                            onNavToRecentAppsBlocklist = { guardedNavigate(RecentAppsBlocklist) },
                         )
                     }
                     myComposable<ButtonVisibilityEdit> {
@@ -834,7 +837,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             appPicker = { request -> LunoAppPicker(request) },
                             onPickTriggerAction = { profileId, enter ->
-                                navController.navigate(
+                                guardedNavigate(
                                     ActionSelect(
                                         visibilityProfileId = profileId,
                                         visibilityEnter = enter,
@@ -870,9 +873,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<ActionPanelList> {
                         ActionPanelListScreen(
                             onBack = { navController.popBackStack() },
-                            onEditActionPanel = { panelId -> navController.navigate(ActionPanelEdit(panelId)) },
-                            onEditSinglePanel = { widgetId -> navController.navigate(SinglePanelEdit(widgetId)) },
-                            onEditGridPanel = { panelId -> navController.navigate(GridPanelEdit(panelId)) },
+                            onEditActionPanel = { panelId -> guardedNavigate(ActionPanelEdit(panelId)) },
+                            onEditSinglePanel = { widgetId -> guardedNavigate(SinglePanelEdit(widgetId)) },
+                            onEditGridPanel = { panelId -> guardedNavigate(GridPanelEdit(panelId)) },
                         )
                     }
                     myComposable<SinglePanelEdit> {
@@ -885,7 +888,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         ActionPanelEditScreen(
                             panelId = it.toRoute<ActionPanelEdit>().panelId,
                             onBack = { navController.popBackStack() },
-                            onPickItem = { navController.navigate(it) },
+                            onPickItem = { guardedNavigate(it) },
                         )
                     }
                     myComposable<GridPanelEdit> {
@@ -904,7 +907,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         HabitDetailScreen(
                             habitId = it.toRoute<HabitDetail>().habitId,
                             onBack = { navController.popBackStack() },
-                            onEdit = { habitId -> navController.navigate(HabitEdit(habitId)) },
+                            onEdit = { habitId -> guardedNavigate(HabitEdit(habitId)) },
                         )
                     }
                     myComposable<TodoSettings> {
@@ -918,7 +921,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             metricId = route.metricId,
                             openRecord = route.openRecord,
                             onBack = { navController.popBackStack() },
-                            onEditMetric = { metricId -> navController.navigate(TrendEdit(metricId)) },
+                            onEditMetric = { metricId -> guardedNavigate(TrendEdit(metricId)) },
                         )
                     }
                     myComposable<TrendEdit> {
@@ -936,7 +939,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<hunoia.luno.ui.navigation.Ledger> {
                         hunoia.luno.records.ledger.LedgerScreen(
                             onBack = { navController.popBackStack() },
-                            onOpenCategories = { navController.navigate(hunoia.luno.ui.navigation.LedgerCategories) },
+                            onOpenCategories = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
                         )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerCategories> {
@@ -947,9 +950,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<SearchEngineSettings> {
                         SearchEngineSettingsScreen(
                             onBack = { navController.popBackStack() },
-                            onNavToSources = { navController.navigate(SearchSourceSettings) },
+                            onNavToSources = { guardedNavigate(SearchSourceSettings) },
                             onNavToEdit = { engineId ->
-                                navController.navigate(SearchEngineEdit(engineId))
+                                guardedNavigate(SearchEngineEdit(engineId))
                             },
                         )
                     }
@@ -971,7 +974,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             zoneId = route.zoneId,
                             onBack = { navController.navigateUp() },
                             onNavToTriggerEditor = { triggerId ->
-                                navController.navigate(GlobalGestureTriggerEditor(route.zoneId, triggerId))
+                                guardedNavigate(GlobalGestureTriggerEditor(route.zoneId, triggerId))
                             },
                         )
                     }
@@ -982,7 +985,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             triggerId = route.triggerId,
                             onBack = { navController.navigateUp() },
                             onNavToActionSelect = { target ->
-                                navController.navigate(
+                                guardedNavigate(
                                     ActionSelect(
                                         gestureButtonId = target.gestureButtonId,
                                         slot = target.slot,
@@ -999,7 +1002,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         SubGestureSettingsScreen(
                             onBack = { navController.navigateUp() },
                             onNavToActionSelect = { target ->
-                                navController.navigate(
+                                guardedNavigate(
                                     ActionSelect(
                                         gestureButtonId = target.gestureButtonId,
                                         slot = target.slot,

@@ -231,6 +231,11 @@ class App :
                 val previous = hunoia.luno.ui.theme.UiAppearance.settings
                 hunoia.luno.ui.theme.MotionTuning.profile = advanced.motion.toProfile()
                 hunoia.luno.ui.theme.UiAppearance.settings = advanced.ui
+                // 部件「习惯色」按应用色板解析：主题变化后让桌面部件按新 scheme 重绘
+                // （含冷启动首次从默认变为用户色板）。
+                if (advanced.ui.theme != previous.theme) {
+                    hunoia.luno.widget.WidgetSync.refreshAll(applicationContext)
+                }
                 hunoia.luno.bridge.system.AppIconPacks.settings = advanced.ui.appIconPack
                 if (advanced.ui.appIconPack != previous.appIconPack) {
                     // 图标包 / 覆盖变化：清掉三份图标缓存 + Coil 内存缓存，下次取图按新设置。
@@ -277,8 +282,13 @@ class App :
         hunoia.luno.domain.tune.TuneConfig.action
             .onEach {
                 val library = it.floatBall.notificationCapsule.alertLibrary
+                val previousPalettes = hunoia.luno.ui.theme.UiAppearance.customPalettes
                 hunoia.luno.ui.theme.UiAppearance.customPalettes = library.palettes
                 hunoia.luno.ui.theme.UiAppearance.paletteGradientAngles = library.gradientAngles
+                // 自定义色板定义变了：引用它的主题 / 部件取色要按新定义重绘。
+                if (library.palettes != previousPalettes) {
+                    hunoia.luno.widget.WidgetSync.refreshAll(applicationContext)
+                }
             }.launchIn(appScope)
 
         UDFComponentDefaults.set(UDFComponentDefaultsImpl())

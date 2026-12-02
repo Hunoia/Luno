@@ -86,14 +86,19 @@ class OverscrollOpenGateTest {
     }
 
     @Test
-    fun `越界设置页走 sanitized`() {
-        // 去重 / 自指清空只有一份实现：页面自己拼规则列表就会写出重复页、或把「目标 = 本页」存下来。
+    fun `越界设置页走 withRule`() {
+        // 去重 / 自指清空 / 必达页复验只有一份实现：页面自己拼规则列表就会写出重复页、
+        // 把「目标 = 本页」存下来，或把主页 / 设置的唯一入口改没。
         val path = "app/src/main/java/hunoia/luno/ui/settings/action/OverscrollPageSettingsScreen.kt"
         val text = productionFiles.firstOrNull { it.repoPath() == path }?.codeText()
             ?: throw AssertionError("找不到 $path，门禁失效")
         assertTrue(
-            "$path 没调用 sanitized()：规则的去重与自指清空必须走模型层唯一实现",
-            text.contains("sanitized()"),
+            "$path 没调用 withRule()：规则写回必须走模型层唯一实现（去重 + 自指清空 + 必达页守卫）",
+            text.contains("withRule("),
+        )
+        assertTrue(
+            "$path 自己拼了 OverscrollPageSettings：规则列表不能在这里手搓",
+            !text.contains("OverscrollPageSettings("),
         )
     }
 

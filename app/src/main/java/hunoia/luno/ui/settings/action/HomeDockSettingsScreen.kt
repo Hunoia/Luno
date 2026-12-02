@@ -15,7 +15,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.config.model.HomeDockTabs
 import hunoia.luno.config.model.HomeTab
+import hunoia.luno.config.model.OverscrollPageSettings
 import hunoia.luno.config.model.sanitized
+import hunoia.luno.config.model.unreachableRequiredTabs
+import hunoia.luno.config.model.withoutTab
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.PressIconButton
@@ -33,6 +36,10 @@ import kotlinx.coroutines.launch
 /**
  * 主页底栏编排：左组 / 中组各 0–3 个一级页，组内拖拽排序，未分配池按「左组 / 中组」加入。
  *
+ * **必达页约束**：主页与设置必须始终可达（在底栏里，或能从底栏页沿越界入口走到，判据见
+ * `reachableTabs`）。所以「移除」只在移除后必达页仍然可达时才可用；越界入口页也同样拦。
+ * 存量非法编排不自动修复，只在顶部挂一条警告。
+ *
  * 只改 `AdvancedSettings.homeDockTabs`，主页下次组合直接用新 plan；这里不缓存运行态。
  */
 @Composable
@@ -44,22 +51,29 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
     val current = advanced.homeDockTabs.sanitized()
 
     // 基于 DataStore 里的最新值做变换：连续点两个「加入」时，后一次不会覆盖前一次。
-    fun update(transform: (HomeDockTabs) -> HomeDockTabs) {
+    // 越界规则一起传进去——可达判据要同时看底栏与入口，不能用组合时的旧快照。
+    fun update(transform: (HomeDockTabs, OverscrollPageSettings) -> HomeDockTabs) {
         scope.launch {
             TuneConfig.updateAdvanced { settings ->
-                val next = transform(settings.homeDockTabs.sanitized()).sanitized()
-                settings.copy(homeDockTabs = next)
+                val rules = settings.overscrollPage
+                val next = transform(settings.homeDockTabs.sanitized(), rules).sanitized()
+                // 兜底闸门：按钮置灰只是 UX，这里才是关——任何写入都不许让必达页失去入口。
+                if (unreachableRequiredTabs(next, rules).isNotEmpty()) {
+                    settings
+                } else {
+                    settings.copy(homeDockTabs = next)
+                }
             }
         }
     }
 
     val leftReorder = rememberDragReorderState(
         current = { current.left },
-        onCommit = { next -> update { it.copy(left = next) } },
+        onCommit = { next -> update { tabs, _ -> tabs.copy(left = next) } },
     )
     val rightReorder = rememberDragReorderState(
         current = { current.right },
-        onCommit = { next -> update { it.copy(right = next) } },
+        onCommit = { next -> update { tabs, _ -> tabs.copy(right = next) } },
     )
     LaunchedEffect(current.left) { leftReorder.syncWithCurrent() }
     LaunchedEffect(current.right) { rightReorder.syncWithCurrent() }
@@ -71,12 +85,34 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
     val unassigned = HomeTab.entries.filterNot { it in assigned }
     val total = current.left.size + current.right.size
     val canRemove = total > 1
+    val overscroll = advanced.overscrollPage
+    val unreachable = unreachableRequiredTabs(current, overscroll)
+    // joinToString 不是 inline，Composable 取字符串必须先在组合期算好。
+    val unreachableLabels = unreachable.map { stringResource(it.toMainTab().contentDescriptionRes) }
+
+    /** 移除后必达页仍可达才允许；否则按钮置灰并在副标题说明原因。 */
+    fun removable(tab: HomeTab): Boolean =
+        canRemove && current.withoutTab(tab, overscroll) != null
 
     LunoPage(
         title = stringResource(R.string.dock_arrangement_title),
         onBack = onBack,
     ) {
         list {
+            if (unreachable.isNotEmpty()) {
+                // 存量非法编排（手改 / 旧备份）：不自动修复，只把问题摆出来等用户自己修。
+                section {
+                    row(
+                        title = stringResource(R.string.dock_unreachable_warning),
+                        subtitle = stringResource(
+                            R.string.dock_unreachable_hint,
+                            unreachableLabels.joinToString(" · "),
+                        ),
+                        enabled = false,
+                    )
+                }
+            }
+
             section(
                 title = stringResource(R.string.dock_group_left),
                 subtitle = stringResource(R.string.dock_max_three),
@@ -95,26 +131,25 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
                         customRow { shape ->
                             LunoSettingsRow(
                                 title = stringResource(tab.contentDescriptionRes),
-                                subtitle = if (homeTab == advanced.homeTab) {
-                                    stringResource(R.string.dock_default_badge)
-                                } else {
-                                    ""
-                                },
+                                subtitle = buildList {
+                                    if (homeTab == advanced.homeTab) {
+                                        add(stringResource(R.string.dock_default_badge))
+                                    }
+                                    if (canRemove && !removable(homeTab)) {
+                                        add(stringResource(R.string.dock_remove_blocked))
+                                    }
+                                }.joinToString(" · "),
                                 icon = tab.icon,
                                 modifier = Modifier.dragReorderPlacement(leftReorder, index),
                                 trailing = {
                                     Row {
                                         PressIconButton(
                                             onClick = {
-                                                update { tabs ->
-                                                    if (tabs.left.size + tabs.right.size <= 1) {
-                                                        tabs
-                                                    } else {
-                                                        tabs.copy(left = tabs.left - homeTab)
-                                                    }
+                                                update { tabs, rules ->
+                                                    tabs.withoutTab(homeTab, rules) ?: tabs
                                                 }
                                             },
-                                            enabled = canRemove,
+                                            enabled = removable(homeTab),
                                         ) {
                                             Icon(
                                                 imageVector = LunoIcons.Close.vector,
@@ -155,26 +190,25 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
                         customRow { shape ->
                             LunoSettingsRow(
                                 title = stringResource(tab.contentDescriptionRes),
-                                subtitle = if (homeTab == advanced.homeTab) {
-                                    stringResource(R.string.dock_default_badge)
-                                } else {
-                                    ""
-                                },
+                                subtitle = buildList {
+                                    if (homeTab == advanced.homeTab) {
+                                        add(stringResource(R.string.dock_default_badge))
+                                    }
+                                    if (canRemove && !removable(homeTab)) {
+                                        add(stringResource(R.string.dock_remove_blocked))
+                                    }
+                                }.joinToString(" · "),
                                 icon = tab.icon,
                                 modifier = Modifier.dragReorderPlacement(rightReorder, index),
                                 trailing = {
                                     Row {
                                         PressIconButton(
                                             onClick = {
-                                                update { tabs ->
-                                                    if (tabs.left.size + tabs.right.size <= 1) {
-                                                        tabs
-                                                    } else {
-                                                        tabs.copy(right = tabs.right - homeTab)
-                                                    }
+                                                update { tabs, rules ->
+                                                    tabs.withoutTab(homeTab, rules) ?: tabs
                                                 }
                                             },
-                                            enabled = canRemove,
+                                            enabled = removable(homeTab),
                                         ) {
                                             Icon(
                                                 imageVector = LunoIcons.Close.vector,
@@ -222,7 +256,7 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
                                 Row {
                                     PressTextButton(
                                         onClick = {
-                                            update { tabs ->
+                                            update { tabs, _ ->
                                                 if (tabs.left.size >= 3) {
                                                     tabs
                                                 } else {
@@ -236,7 +270,7 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
                                     }
                                     PressTextButton(
                                         onClick = {
-                                            update { tabs ->
+                                            update { tabs, _ ->
                                                 if (tabs.right.size >= 3) {
                                                     tabs
                                                 } else {
@@ -258,7 +292,7 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
             section {
                 row(
                     title = stringResource(R.string.dock_reset_default),
-                    onClick = { update { HomeDockTabs() } },
+                    onClick = { update { _, _ -> HomeDockTabs() } },
                 )
             }
         }

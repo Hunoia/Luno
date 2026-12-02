@@ -6,10 +6,13 @@ import hunoia.luno.config.model.OverscrollPageSettings
 import hunoia.luno.ui.component.page.OverscrollEdge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 越界滑动的落点判定：按页取规则、反向回原页、同向新开、目标为空 / 同页不动作、只记一层。 */
+/**
+ * 越界滑动的落点判定：按页取规则、顶部越界回原页、其余按配置新开、目标为空 / 同页不动作。
+ *
+ * 关键约定：**回原页的手势统一是「顶部继续下滑」**，与当初从顶部还是底部滑进来无关。
+ */
 class OverscrollNavTest {
 
     /** 主页配了上下目标；习惯页什么都没配。 */
@@ -59,12 +62,11 @@ class OverscrollNavTest {
         )
         assertEquals(MainTab.Records, decision?.target)
         assertEquals(OverscrollEdge.Top, decision!!.edge)
-        assertEquals(OverscrollNav(origin = MainTab.Home, edge = OverscrollEdge.Top), decision.nextNav)
+        assertEquals(OverscrollNav(origin = MainTab.Home), decision.nextNav)
     }
 
     @Test
     fun `按当前页取规则 不是全局一对`() {
-        // 习惯页没配，即使主页配了也不该被用到。
         val decision = decideOverscroll(
             current = MainTab.Habits,
             edge = OverscrollEdge.Bottom,
@@ -75,20 +77,45 @@ class OverscrollNavTest {
     }
 
     @Test
-    fun `反向越界回原页并清空来路`() {
+    fun `顶部越界回原页`() {
         val decision = decideOverscroll(
             current = MainTab.Records,
-            edge = OverscrollEdge.Bottom,
+            edge = OverscrollEdge.Top,
             settings = settings,
-            nav = OverscrollNav(origin = MainTab.Home, edge = OverscrollEdge.Top),
+            nav = OverscrollNav(origin = MainTab.Home),
         )
         assertEquals(MainTab.Home, decision?.target)
-        assertNull(decision!!.nextNav)
+        assertEquals(OverscrollEdge.Top, decision!!.edge)
+        assertNull(decision.nextNav)
     }
 
     @Test
-    fun `反向越界优先于配置的目标`() {
-        // Records 页底部配了设置页，但在 Records 上反向滑应该回 Home，而不是再开设置页。
+    fun `从底部滑进来的页也从顶部滑回`() {
+        // 在主页从底部滑进设置；在设置页也是「顶部继续下滑」回主页，不需要滑到底部。
+        val withSettings = OverscrollPageSettings(
+            rules = listOf(OverscrollPageRule(page = HomeTab.Home, bottom = HomeTab.Settings)),
+        )
+        val opened = decideOverscroll(
+            current = MainTab.Home,
+            edge = OverscrollEdge.Bottom,
+            settings = withSettings,
+            nav = null,
+        )
+        assertEquals(MainTab.Settings, opened?.target)
+
+        val back = decideOverscroll(
+            current = MainTab.Settings,
+            edge = OverscrollEdge.Top,
+            settings = withSettings,
+            nav = opened!!.nextNav,
+        )
+        assertEquals(MainTab.Home, back?.target)
+        assertNull(back!!.nextNav)
+    }
+
+    @Test
+    fun `回原页优先于本页配置`() {
+        // Records 页底部配了设置页，但有来路时顶部越界仍然回 Home。
         val withRecords = OverscrollPageSettings(
             rules = listOf(
                 OverscrollPageRule(
@@ -100,41 +127,40 @@ class OverscrollNavTest {
         )
         val decision = decideOverscroll(
             current = MainTab.Records,
-            edge = OverscrollEdge.Bottom,
+            edge = OverscrollEdge.Top,
             settings = withRecords,
-            nav = OverscrollNav(origin = MainTab.Home, edge = OverscrollEdge.Top),
+            nav = OverscrollNav(origin = MainTab.Home),
         )
         assertEquals(MainTab.Home, decision?.target)
     }
 
     @Test
-    fun `同向再次越界仍是新开 不叠栈`() {
-        // 已经在 Records（从 Home 越界来的），再往同方向越界：仍按该页配置新开，
-        // 来路换成「从 Records 出发」，不保留更早的 Home。
+    fun `有来路时底部越界仍按配置新开`() {
+        // 回原页只占顶部方向；底部方向继续按当前页配置走（可以连着滑开下一页）。
         val withRecords = OverscrollPageSettings(
             rules = listOf(
-                OverscrollPageRule(page = HomeTab.Records, top = HomeTab.Habits),
+                OverscrollPageRule(page = HomeTab.Records, bottom = HomeTab.Settings),
             ),
         )
         val decision = decideOverscroll(
             current = MainTab.Records,
-            edge = OverscrollEdge.Top,
+            edge = OverscrollEdge.Bottom,
             settings = withRecords,
-            nav = OverscrollNav(origin = MainTab.Home, edge = OverscrollEdge.Top),
+            nav = OverscrollNav(origin = MainTab.Home),
         )
-        assertEquals(MainTab.Habits, decision?.target)
-        assertEquals(OverscrollNav(origin = MainTab.Records, edge = OverscrollEdge.Top), decision!!.nextNav)
+        assertEquals(MainTab.Settings, decision?.target)
+        assertEquals(OverscrollNav(origin = MainTab.Records), decision!!.nextNav)
     }
 
     @Test
-    fun `来路与当前页重合时反向不动作`() {
-        // 状态过期（已回到来路页但没清 nav）时不该再弹一次。
+    fun `来路与当前页重合时不动作`() {
+        // 状态过期（已回到来路页但没清来路）时不该再弹一次。
         assertNull(
             decideOverscroll(
                 current = MainTab.Home,
-                edge = OverscrollEdge.Bottom,
+                edge = OverscrollEdge.Top,
                 settings = settings,
-                nav = OverscrollNav(origin = MainTab.Home, edge = OverscrollEdge.Top),
+                nav = OverscrollNav(origin = MainTab.Home),
             ),
         )
     }
@@ -153,6 +179,5 @@ class OverscrollNavTest {
                 )
             }
         }
-        assertTrue(true)
     }
 }

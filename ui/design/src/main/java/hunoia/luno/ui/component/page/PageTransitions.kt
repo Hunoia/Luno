@@ -63,7 +63,7 @@ fun tabSwitchExit(direction: Float): ExitTransition = slideOutHorizontally(tween
  * 一级 tab 的切换轴向。
  *
  * 越界滑开 / 回原页走**纵向**：观感与「继续往那个方向滑」连续。其余切换（底栏、
- * 全部页面、返回键回默认主页）仍是横向翻页。
+ * 返回键回默认主页）仍是横向翻页。
  */
 sealed interface TabSwitchAxis {
     data object Horizontal : TabSwitchAxis

@@ -161,8 +161,11 @@ private fun HomeFeatureCard(
             FeaturePreview(preview = preview)
         }
         Row(
-            modifier = Modifier.padding(horizontal = CardInnerSpacing, vertical = CardInnerSpacing),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = CardInnerSpacing, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = icon.vector,
@@ -175,9 +178,7 @@ private fun HomeFeatureCard(
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = CardInnerSpacing),
+                modifier = Modifier.padding(start = CardInnerSpacing),
             )
         }
     }

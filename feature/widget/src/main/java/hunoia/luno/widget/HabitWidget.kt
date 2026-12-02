@@ -87,9 +87,9 @@ internal val WidgetOuterTop = 14.dp
  * 交互：标题点击打开该习惯编辑页；点阵区今天可打卡时 → 普通确认弹窗（[WidgetConfirmDialogActivity]），
  * 已打卡 / 跳过时 → 直接打开详情页。
  *
- * 配色：主色 = `habit.colorSpec` 实时解析（自定义 ARGB / 主题角色，镜像 ui/design
- * `ColorSpec.toColor`），文字/背景走 `GlanceTheme.colors`（Material You 动态主题），
- * 点阵状态色复刻内置 `HabitDayVisual`（fill / border / mark），见 [HabitDayVisual]。
+ * 配色：主色 = `habit.colorSpec` 实时解析（自定义 ARGB 直接取；主题角色按应用色板生成的
+ * day/night scheme 解析，与页面内 `ColorSpec.toColor` 一致），文字/背景仍走 `GlanceTheme.colors`
+ * （系统 Material You 动态主题），点阵状态色复刻内置 `HabitDayVisual`（fill / border / mark）。
  * 数据源 [HabitCenter.habitConfig]（MultiProcess DataStore），经 domain 门面订阅；
  * 写回走 [HabitCenter.incrementHabit]（应用内状态变更，不走 Dispatcher，architecture §7.5）。
  */
@@ -154,10 +154,15 @@ class HabitWidget : GlanceAppWidget() {
     }
 }
 
-/** 习惯色 → Glance ColorProvider：镜像 ui/design `ColorSpec.toColor`，主题角色映射 [ColorProviders]。 */
-internal fun habitColor(habit: Habit, colors: ColorProviders): ColorProvider = when (habit.colorSpec.source) {
+/** 习惯色 → Glance ColorProvider：主题角色优先按应用色板 scheme 解析，System 模式回退 [ColorProviders]。 */
+internal fun habitColor(
+    habit: Habit,
+    colors: ColorProviders,
+    schemes: WidgetThemeSchemes? = null,
+): ColorProvider = when (habit.colorSpec.source) {
     ColorSource.Custom -> ColorProvider(Color(habit.colorSpec.customColor))
-    ColorSource.Theme -> themeColor(habit.colorSpec.themeKey, colors)
+    ColorSource.Theme -> schemes?.roleColor(habit.colorSpec.themeKey)
+        ?: themeColor(habit.colorSpec.themeKey, colors)
 }
 
 /** 主题角色 → Glance 色；Glance 1.2 无 surfaceContainer* / outlineVariant，回退 surfaceVariant / outline。 */
@@ -285,7 +290,7 @@ private fun HabitBody(
     val dateTextHeight = singleLineTextHeight(context, grid.dateSizeSp)
     val dotSize = grid.dotSize(dateTextHeight)
     // 点阵配色：角色 → 实际色；状态 → 角色的映射由内置 HabitDayVisual 唯一提供。
-    val habitColor = habitColor(habit, colors)
+    val habitColor = habitColor(habit, colors, rememberWidgetThemeSchemes())
     val neutral = colors.onSurface
     val error = colors.error
     val dateColor = neutral.alpha(context, 0.50f)

@@ -206,6 +206,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
         onSelect: (Int) -> Unit,
         subtitle: String? = null,
         enabled: Boolean = true,
+        optionEnabled: (Int) -> Boolean = { true },
         key: Any? = null,
     ) = add(key) { shape ->
         LunoDropdownRow(
@@ -215,6 +216,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
             onSelect = onSelect,
             subtitle = subtitle,
             enabled = enabled,
+            optionEnabled = optionEnabled,
             shape = shape,
         )
     }

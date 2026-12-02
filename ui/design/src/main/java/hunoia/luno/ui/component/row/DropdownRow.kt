@@ -35,6 +35,8 @@ fun LunoDropdownRow(
     subtitle: String? = null,
     /** 置灰且不展开菜单（条件未满足时用副标题说明原因）。 */
     enabled: Boolean = true,
+    /** 逐项置灰：返回 false 的选项留在菜单里但选不了，用于「这个取值会把别处弄坏」。 */
+    optionEnabled: (Int) -> Boolean = { true },
 ) {
     val menuState = rememberLunoMenuState()
     val current = options.getOrElse(selectedIndex) { "" }
@@ -69,6 +71,7 @@ fun LunoDropdownRow(
                 LunoDropdownMenuItem(
                     text = option,
                     selected = index == selectedIndex,
+                    enabled = optionEnabled(index),
                     onClick = { onSelect(index) },
                 )
             }

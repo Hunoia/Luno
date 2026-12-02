@@ -23,12 +23,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.HomeFeature
+import hunoia.luno.config.model.HomeTab
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.facade.LocalFacades
+import hunoia.luno.ui.home.contentDescriptionRes
+import hunoia.luno.ui.home.toMainTab
 import hunoia.luno.ui.icon.LunoIcons
 import kotlin.math.roundToInt
 
@@ -61,6 +64,14 @@ fun ActionSettingsTab(
     onNavToNotificationSettings: () -> Unit = {},
     onNavToStatusBarIconSettings: () -> Unit = {},
     onNavToAppearanceSettings: () -> Unit = {},
+    /**
+     * 不在底栏、也没有越界路径的一级页：只剩这里一个入口，所以放在「功能」组顶部。
+     *
+     * 列表跟着编排走：给这页配好越界入口或放回底栏，这行自动消失。
+     */
+    pagesWithoutEntry: List<HomeTab> = emptyList(),
+    /** 打开某个一级页（外壳切 tab）；设置页自己不出现在列表里。 */
+    onOpenPage: (HomeTab) -> Unit = {},
 ) {
     val facades = LocalFacades.current
     val context = LocalContext.current
@@ -128,6 +139,19 @@ fun ActionSettingsTab(
                 key = "features",
                 title = stringResource(R.string.action_settings_feature_group),
             ) {
+                // 打不开的一级页（不在底栏、没有越界路径）：这里就是它唯一的入口，放在组顶部。
+                // 设置页自己不出现在列表里——它住在自己里面，救不了自己。
+                pagesWithoutEntry
+                    .filterNot { it == HomeTab.Settings }
+                    .forEach { tab ->
+                        val main = tab.toMainTab()
+                        row(
+                            icon = main.icon,
+                            title = stringResource(main.contentDescriptionRes),
+                            subtitle = stringResource(R.string.page_entry_only_hint),
+                            onClick = { onOpenPage(tab) },
+                        )
+                    }
                 // 从主页「配置组」搬来：常用工具入口，放在「功能」组顶部。
                 // 已在主页特色功能区展示时隐藏，避免两个入口。
                 if (HomeFeature.Clipboard !in activeHomeFeatures) {

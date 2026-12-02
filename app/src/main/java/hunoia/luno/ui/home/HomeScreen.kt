@@ -43,6 +43,7 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.pagesWithoutEntry
 import hunoia.luno.config.model.sanitized
 import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.system.PermissionStateUseCase
@@ -124,7 +125,7 @@ val OverscrollScope: Set<MainTab> = MainTab.entries.toSet()
 /**
  * 系统返回键在主页外壳里的落点：
  * - 弹层开着 → null，先关弹层（ui-guidelines §3.2 第 5 条：返回键先关弹层再退页面）；
- * - 越界滑开的页 → 原页（`overscrollOrigin` 非空时优先，与反向滑动同一条落点）；
+ * - 越界滑开的页 → 原页（`overscrollOrigin` 非空时优先，与「顶部继续下滑」同一条落点）；
  * - 非配置主页 tab → 配置主页；
  * - 已停在配置主页 → null，不拦截，交给系统退出应用。
  */
@@ -193,6 +194,11 @@ fun HomeScreen(
     // 主页只决定启动与返回落点；两球停靠栏的编排放进 homeDockTabs。
     val configuredHomeTab = advancedSettings.homeTab.toMainTab()
     val plan = advancedSettings.homeDockTabs.toPlan()
+    // 不在底栏、也没有越界路径的一级页：只剩「设置 → 功能」组一个入口（那里列出来）。
+    val entrylessPages = pagesWithoutEntry(
+        advancedSettings.homeDockTabs,
+        advancedSettings.overscrollPage,
+    )
     // 部件 / 快捷方式冷启动：`MainActivity` 在 setContent 前已写好目标 tab，初始状态直接用它，
     // 首帧就落在目标页，不再先画配置主页、等 LaunchedEffect 消费后才切。热启动仍走下面的 pending。
     val startTab = PendingHomeTab.requested.value ?: configuredHomeTab
@@ -235,10 +241,9 @@ fun HomeScreen(
         ),
     ) { mutableStateOf<GesturePanelSection?>(GesturePanelSection.TouchButton) }
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
-    var allPagesOpen by rememberSaveable { mutableStateOf(false) }
     var showRuntimeSheet by rememberSaveable { mutableStateOf(false) }
     // 上一次的已分配集合：配置页打开时 HomeScreen 可能被销毁，必须 saveable 才能识别
-    // 「当前页被移出底栏」；用户从「全部页面」主动打开的未分配页不在旧集合里，不会被弹走。
+    // 「当前页被移出底栏」；越界滑到未分配页时它不在旧集合里，不会被弹回默认主页。
     var previousAssigned by rememberSaveable(
         stateSaver = Saver(
             save = { tabs -> tabs.joinToString(",") { it.name } },
@@ -254,27 +259,17 @@ fun HomeScreen(
     ) { mutableStateOf(plan.all.toSet()) }
     val context = LocalContext.current
 
-    // 边缘继续滑打开页面：越界打开时记下来路，反向滑动 / 返回键都回这一页。
+    // 边缘继续滑打开页面：越界打开时记下来路，顶部继续下滑 / 返回键都回这一页。
     // 只记一层（见 OverscrollNav）：越界打开是「顺手瞥一眼」，不做导航栈。
-    var overscrollNav by rememberSaveable(
+    var overscrollOrigin by rememberSaveable(
         stateSaver = Saver(
-            save = { nav -> nav?.let { "${it.origin.name},${it.edge.name}" } ?: "" },
-            restore = { text ->
-                val parts = text.split(',')
-                if (parts.size != 2) {
-                    null
-                } else {
-                    runCatching {
-                        OverscrollNav(
-                            origin = MainTab.valueOf(parts[0]),
-                            edge = OverscrollEdge.valueOf(parts[1]),
-                        )
-                    }.getOrNull()
-                }
+            save = { it?.name ?: "" },
+            restore = { name ->
+                name.takeIf { it.isNotEmpty() }?.let { runCatching { MainTab.valueOf(it) }.getOrNull() }
             },
         ),
-    ) { mutableStateOf<OverscrollNav?>(null) }
-    // 本次切页的轴向：越界滑开 / 回原页是纵向，其余（底栏、全部页面、返回键回默认页）是横向。
+    ) { mutableStateOf<MainTab?>(null) }
+    // 本次切页的轴向：越界滑开 / 回原页是纵向，其余（底栏、返回键回默认页）是横向。
     // 与 mainTab 在同一次事件里一起改，保证转场读到的轴向和落点是一致的。
     var tabAxis by remember { mutableStateOf<TabSwitchAxis>(TabSwitchAxis.Horizontal) }
 
@@ -288,10 +283,10 @@ fun HomeScreen(
         }
     }
 
-    // 选页统一入口：底栏 / 全部页面 / 返回键 / 外部请求都走这里，横向翻页并清空越界来路。
+    // 选页统一入口：底栏 / 返回键 / 外部请求都走这里，横向翻页并清空越界来路。
     fun selectTab(tab: MainTab) {
         tabAxis = TabSwitchAxis.Horizontal
-        overscrollNav = null
+        overscrollOrigin = null
         moveToTab(tab)
     }
 
@@ -301,13 +296,13 @@ fun HomeScreen(
             current = mainTab,
             edge = edge,
             settings = advancedSettings.overscrollPage,
-            nav = overscrollNav,
+            nav = overscrollOrigin?.let(::OverscrollNav),
         ) ?: return
-        // 打开：新页从越界那一侧进来。回原页：统一从顶部进来（不看当初从哪一侧进）。
+        // 打开：新页从越界那一侧进来。回原页：统一从顶部进来（与手势同向）。
         tabAxis = TabSwitchAxis.Vertical(
             fromTop = if (decision.nextNav == null) true else decision.edge == OverscrollEdge.Top,
         )
-        overscrollNav = decision.nextNav
+        overscrollOrigin = decision.nextNav?.origin
         moveToTab(decision.target)
     }
 
@@ -339,7 +334,7 @@ fun HomeScreen(
                     current = mainTab,
                     edge = edge,
                     settings = advancedSettings.overscrollPage,
-                    nav = overscrollNav,
+                    nav = overscrollOrigin?.let(::OverscrollNav),
                 )?.let { decision ->
                     OverscrollHint(
                         icon = decision.target.icon,
@@ -389,22 +384,21 @@ fun HomeScreen(
         }
 
         // 系统返回键：越界滑开的页先回原页；否则非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
-        val overscrollOrigin = overscrollNav?.origin
+        val originForBack = overscrollOrigin
         val homeBackTarget = homeBackTargetTab(
             current = mainTab,
             overlayOpen = colorPickerTarget != null ||
                 uiState.renameDialogTarget != null ||
-                allPagesOpen ||
                 showRuntimeSheet,
             homeTab = configuredHomeTab,
-            overscrollOrigin = overscrollOrigin,
+            overscrollOrigin = originForBack,
         )
         BackHandler(enabled = homeBackTarget != null) {
             val target = homeBackTarget ?: return@BackHandler
-            if (target == overscrollOrigin) {
-                // 回原页走与反向滑动完全相同的落点与轴向：统一从顶部进来。
+            if (target == originForBack) {
+                // 回原页的落点与轴向跟「顶部继续下滑」完全一致：统一从顶部进来。
                 tabAxis = TabSwitchAxis.Vertical(fromTop = true)
-                overscrollNav = null
+                overscrollOrigin = null
                 moveToTab(target)
             } else {
                 selectTab(target)
@@ -484,17 +478,6 @@ fun HomeScreen(
                         },
                     )
                 }
-                if (allPagesOpen) {
-                    AllPagesSheet(
-                        plan = plan,
-                        current = mainTab,
-                        onDismissRequest = { allPagesOpen = false },
-                        onSelect = { tab ->
-                            allPagesOpen = false
-                            selectTab(tab)
-                        },
-                    )
-                }
                 if (showRuntimeSheet) {
                     HomeRuntimeStatusSheet(
                         runtimeStatus = uiState.runtimeStatus,
@@ -524,60 +507,55 @@ fun HomeScreen(
                     if (mainTab != MainTab.ActionLibrary) libraryTypeMenu.dismiss()
                     if (mainTab != MainTab.Records) recordAddMenu.dismiss()
                 }
-                // 收起球显示该组当前 / 上次页；空组没有球，槽位改画「全部页面」球。
-                val leftBallTab = collapsedBallTab(mainTab, plan.left, lastNavTab)
-                val rightBallTab = collapsedBallTab(mainTab, plan.right, lastRecordTab)
-                val allPagesBallLabel = stringResource(R.string.home_dock_all_pages_ball)
-                val openAllPagesLabel = stringResource(R.string.home_dock_all_pages_open)
-                val ballLongClickLabel = stringResource(R.string.home_dock_ball_long_click)
-                val leftSlot = HomeDockSlot(
-                    tabs = plan.left.map { tab ->
-                        HomeDockTab(
-                            id = tab.name,
-                            icon = tab.icon,
-                            label = stringResource(tab.contentDescriptionRes),
-                        )
-                    },
-                    selectedIndex = plan.left.indexOf(mainTab).takeIf { it >= 0 } ?: 0,
-                    ballIcon = leftBallTab?.icon ?: LunoIcons.Apps,
-                    ballLabel = leftBallTab?.let {
-                        stringResource(R.string.home_dock_nav_ball, stringResource(it.contentDescriptionRes))
-                    } ?: allPagesBallLabel,
-                    ballClickLabel = leftBallTab?.let {
-                        stringResource(R.string.home_dock_ball_open, stringResource(it.contentDescriptionRes))
-                    } ?: openAllPagesLabel,
-                    ballLongClickLabel = ballLongClickLabel,
-                    ballActive = plan.left.size == 1 && leftBallTab == mainTab,
-                    onBallClick = {
-                        if (leftBallTab != null) selectTab(leftBallTab) else allPagesOpen = true
-                    },
-                    onBallLongClick = { allPagesOpen = true },
-                    onTabSelected = { index -> selectTab(plan.left[index]) },
-                )
-                val rightSlot = HomeDockSlot(
-                    tabs = plan.right.map { tab ->
-                        HomeDockTab(
-                            id = tab.name,
-                            icon = tab.icon,
-                            label = stringResource(tab.contentDescriptionRes),
-                        )
-                    },
-                    selectedIndex = plan.right.indexOf(mainTab).takeIf { it >= 0 } ?: 0,
-                    ballIcon = rightBallTab?.icon ?: LunoIcons.Apps,
-                    ballLabel = rightBallTab?.let {
-                        stringResource(R.string.home_dock_record_ball, stringResource(it.contentDescriptionRes))
-                    } ?: allPagesBallLabel,
-                    ballClickLabel = rightBallTab?.let {
-                        stringResource(R.string.home_dock_ball_open, stringResource(it.contentDescriptionRes))
-                    } ?: openAllPagesLabel,
-                    ballLongClickLabel = ballLongClickLabel,
-                    ballActive = plan.right.size == 1 && rightBallTab == mainTab,
-                    onBallClick = {
-                        if (rightBallTab != null) selectTab(rightBallTab) else allPagesOpen = true
-                    },
-                    onBallLongClick = { allPagesOpen = true },
-                    onTabSelected = { index -> selectTab(plan.right[index]) },
-                )
+                // 收起球显示该组当前 / 上次页；空组没有球，连槽位一起不传。
+                val leftSlot = collapsedBallTab(mainTab, plan.left, lastNavTab)?.let { ballTab ->
+                    HomeDockSlot(
+                        tabs = plan.left.map { tab ->
+                            HomeDockTab(
+                                id = tab.name,
+                                icon = tab.icon,
+                                label = stringResource(tab.contentDescriptionRes),
+                            )
+                        },
+                        selectedIndex = plan.left.indexOf(mainTab).takeIf { it >= 0 } ?: 0,
+                        ballIcon = ballTab.icon,
+                        ballLabel = stringResource(
+                            R.string.home_dock_nav_ball,
+                            stringResource(ballTab.contentDescriptionRes),
+                        ),
+                        ballClickLabel = stringResource(
+                            R.string.home_dock_ball_open,
+                            stringResource(ballTab.contentDescriptionRes),
+                        ),
+                        ballActive = plan.left.size == 1 && ballTab == mainTab,
+                        onBallClick = { selectTab(ballTab) },
+                        onTabSelected = { index -> selectTab(plan.left[index]) },
+                    )
+                }
+                val rightSlot = collapsedBallTab(mainTab, plan.right, lastRecordTab)?.let { ballTab ->
+                    HomeDockSlot(
+                        tabs = plan.right.map { tab ->
+                            HomeDockTab(
+                                id = tab.name,
+                                icon = tab.icon,
+                                label = stringResource(tab.contentDescriptionRes),
+                            )
+                        },
+                        selectedIndex = plan.right.indexOf(mainTab).takeIf { it >= 0 } ?: 0,
+                        ballIcon = ballTab.icon,
+                        ballLabel = stringResource(
+                            R.string.home_dock_record_ball,
+                            stringResource(ballTab.contentDescriptionRes),
+                        ),
+                        ballClickLabel = stringResource(
+                            R.string.home_dock_ball_open,
+                            stringResource(ballTab.contentDescriptionRes),
+                        ),
+                        ballActive = plan.right.size == 1 && ballTab == mainTab,
+                        onBallClick = { selectTab(ballTab) },
+                        onTabSelected = { index -> selectTab(plan.right[index]) },
+                    )
+                }
 
                 // 功能球跟随当前页：动作库弹类型菜单、记录页新建、图标用各自的「添加」；
                 // 主页 / 设置没有可添加内容，整颗球隐藏。
@@ -841,6 +819,9 @@ fun HomeScreen(
                         onNavToClipboard = onNavToClipboard,
                         onNavToAppControl = onNavToAppControl,
                         activeHomeFeatures = advancedSettings.homeFeatureBar.sanitized().items.toSet(),
+                        pagesWithoutEntry = entrylessPages,
+                        // 切外壳 tab：横向翻页，并清掉越界来路（与底栏入口同一条落点）。
+                        onOpenPage = { selectTab(it.toMainTab()) },
                         onNavToActionPanels = onNavToActionPanels,
                         onNavToSearchEngines = onNavToSearchEngines,
                         onNavToFloatBallSettings = onNavToFloatBallSettings,

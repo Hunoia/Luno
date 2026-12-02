@@ -8,9 +8,6 @@
     <string name="home_dock_nav_ball">Left group: %1$s</string>
     <string name="home_dock_record_ball">Middle group: %1$s</string>
     <string name="home_dock_ball_open">Open %1$s</string>
-    <string name="home_dock_ball_long_click">View all pages</string>
-    <string name="home_dock_all_pages_ball">All pages</string>
-    <string name="home_dock_all_pages_open">Open all pages</string>
     <string name="accessibility_description">Simulates back, home and other key presses for custom side-gesture control. Collects no data.</string>
     <string name="add_gesture_button">Add gesture button</string>
     <string name="backup_settings_entry">Backup &amp; Restore</string>
@@ -102,6 +99,7 @@
     <!-- Action selection row trailing settings dialog -->
     <!-- Row settings dialog title -->
     <string name="action_settings_feature_group">Features</string>
+    <string name="page_entry_only_hint">Only reachable from here</string>
     <string name="action_settings_action_group">Actions</string>
 
     <string name="action_settings_system_group">System</string>
@@ -120,20 +118,23 @@
     <string name="overscroll_page_none">None</string>
     <string name="dock_group_left">Left group</string>
     <string name="dock_group_right">Middle group</string>
-    <string name="dock_group_empty">Empty (shows an All pages ball)</string>
+    <string name="dock_group_empty">Empty (slot is hidden)</string>
     <string name="dock_unassigned">Unassigned</string>
-    <string name="dock_unassigned_hint">Tap Left/Middle to add a page; max 3</string>
+    <string name="dock_unassigned_hint">Tap Left/Middle to add; pages off the dock open only via an overscroll entry</string>
     <string name="dock_add_to_left">+ Left</string>
     <string name="dock_add_to_right">+ Middle</string>
     <string name="dock_remove">Remove from dock</string>
     <string name="dock_reorder">Drag to reorder</string>
-    <string name="dock_all_pages">All pages</string>
-    <string name="dock_all_pages_hint">Tap to switch; unassigned pages open as the current page</string>
     <string name="dock_reset_default">Restore default groups</string>
     <string name="dock_at_least_one">Keep at least one page in the dock</string>
     <string name="dock_default_badge">Default home</string>
-    <string name="dock_unassigned_home_hint">Default home · not in the dock; open it from All pages</string>
+    <string name="dock_unassigned_home_hint">Default home · not on the dock; reachable only via an overscroll entry</string>
     <string name="dock_max_three">Max 3 per group</string>
+    <string name="dock_remove_blocked">Add an overscroll entry before removing</string>
+    <string name="dock_unreachable_warning">Home / Settings can\'t be opened</string>
+    <string name="dock_unreachable_hint">Put %1$s back on the dock, or give it an overscroll entry; the Settings > Features group also links to it</string>
+    <string name="overscroll_page_locked">Other options are greyed out: picking them makes Home / Settings unreachable</string>
+    <string name="overscroll_page_unreachable">These pages can\'t be opened: add an overscroll entry or put them back on the dock; the Settings > Features group also links to them</string>
     <string name="appearance_group_shape">Corners</string>
     <string name="appearance_group_glass">Glass</string>
     <string name="appearance_group_spacing">Spacing</string>
