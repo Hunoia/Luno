@@ -43,6 +43,7 @@ import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.home.HomeStatusGallery
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LoadingIndicatorSize
 
@@ -73,6 +74,7 @@ private fun DesignGalleryScreen() {
     var showMore by remember { mutableStateOf(false) }
     LunoPage(title = "组件画廊") {
         LunoPageList {
+            block { HomeStatusGallery() }
             section(title = "行") {
                 row(
                     title = "设置行",

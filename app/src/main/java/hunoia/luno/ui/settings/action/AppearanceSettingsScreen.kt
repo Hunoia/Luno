@@ -114,6 +114,8 @@ fun AppearanceSettingsScreen(
     onNavToAppIconPack: () -> Unit = {},
     onNavToLauncherIcon: () -> Unit = {},
     onNavToHomeDock: () -> Unit = {},
+    onNavToHomeFeature: () -> Unit = {},
+    onNavToOverscrollPage: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -156,6 +158,16 @@ fun AppearanceSettingsScreen(
                     title = stringResource(R.string.dock_arrangement_title),
                     subtitle = stringResource(R.string.dock_arrangement_entry_hint),
                     onClick = onNavToHomeDock,
+                )
+                row(
+                    title = stringResource(R.string.home_feature_bar_title),
+                    subtitle = stringResource(R.string.home_feature_bar_entry_hint),
+                    onClick = onNavToHomeFeature,
+                )
+                row(
+                    title = stringResource(R.string.overscroll_page_title),
+                    subtitle = stringResource(R.string.overscroll_page_entry_hint),
+                    onClick = onNavToOverscrollPage,
                 )
             }
             section(title = stringResource(R.string.appearance_group_list)) {

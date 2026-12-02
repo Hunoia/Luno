@@ -7,6 +7,18 @@
     <string name="home_status_accessibility_desc">开启无障碍后可使用侧边手势。</string>
     <string name="home_status_gesture_desc">启用手势后恢复侧边触发。</string>
     <string name="home_status_keep_alive_desc">降低被系统回收的概率</string>
+    <string name="home_status_action_enable_accessibility">去开启无障碍</string>
+    <string name="home_status_action_enable_gesture">启用手势</string>
+    <string name="home_status_action_enable_keepalive">开启保活</string>
+    <string name="home_status_action_view">查看</string>
+    <string name="home_status_sheet_title">运行状态</string>
+    <string name="home_status_sheet_accessibility">无障碍服务</string>
+    <string name="home_status_sheet_accessibility_on">已开启</string>
+    <string name="home_status_sheet_accessibility_off">未开启</string>
+    <string name="home_status_sheet_gesture">手势总闸</string>
+    <string name="home_status_sheet_gesture_desc">关闭后侧边手势停止响应</string>
+    <string name="home_status_sheet_keepalive">保持运行</string>
+    <string name="home_status_sheet_keepalive_follow">开启手势总闸后自动生效</string>
     <plurals name="home_permission_pending">
         <item quantity="other">%1$d 项未授权</item>
     </plurals>

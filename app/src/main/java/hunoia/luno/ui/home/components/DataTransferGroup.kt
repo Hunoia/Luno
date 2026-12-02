@@ -8,29 +8,6 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons
 
 @Composable
-fun HomeSettingsGroup(
-    onClipboardClick: () -> Unit,
-    onAppControlClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    group(
-        title = stringResource(R.string.home_section_settings),
-        modifier = modifier,
-    ) {
-        row(
-            title = stringResource(R.string.clipboard_settings_entry),
-            icon = LunoIcons.ContentPaste,
-            onClick = onClipboardClick,
-        )
-        row(
-            title = stringResource(R.string.app_control_settings_entry),
-            icon = LunoIcons.AcUnit,
-            onClick = onAppControlClick,
-        )
-    }
-}
-
-@Composable
 fun DataTransferGroup(
     onBackupSettingsClick: () -> Unit,
     onActionSelectClick: () -> Unit,

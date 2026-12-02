@@ -123,6 +123,8 @@ import hunoia.luno.ui.navigation.HabitDetail
 import hunoia.luno.ui.navigation.HabitEdit
 import hunoia.luno.ui.navigation.Home
 import hunoia.luno.ui.navigation.HomeDockSettings
+import hunoia.luno.ui.navigation.OverscrollPageSettings
+import hunoia.luno.ui.navigation.HomeFeatureSettings
 import hunoia.luno.ui.navigation.LauncherIconSettings
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
@@ -167,6 +169,8 @@ import hunoia.luno.ui.settings.action.AppIconPackSettingsScreen
 import hunoia.luno.ui.settings.action.AppearanceSettingsScreen
 import hunoia.luno.ui.settings.action.DropZoneAdjustScreen
 import hunoia.luno.ui.settings.action.HomeDockSettingsScreen
+import hunoia.luno.ui.settings.action.OverscrollPageSettingsScreen
+import hunoia.luno.ui.settings.action.HomeFeatureSettingsScreen
 import hunoia.luno.ui.settings.action.LauncherIconSettingsScreen
 import hunoia.luno.ui.settings.action.LogSettingsScreen
 import hunoia.luno.ui.settings.action.MiniWindowAdjustScreen
@@ -572,10 +576,18 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToAppIconPack = { navController.navigate(AppIconPackSettings) },
                             onNavToLauncherIcon = { navController.navigate(LauncherIconSettings) },
                             onNavToHomeDock = { navController.navigate(HomeDockSettings) },
+                            onNavToHomeFeature = { navController.navigate(HomeFeatureSettings) },
+                            onNavToOverscrollPage = { navController.navigate(OverscrollPageSettings) },
                         )
                     }
                     myComposable<HomeDockSettings> {
                         HomeDockSettingsScreen(onBack = { navController.popBackStack() })
+                    }
+                    myComposable<HomeFeatureSettings> {
+                        HomeFeatureSettingsScreen(onBack = { navController.popBackStack() })
+                    }
+                    myComposable<OverscrollPageSettings> {
+                        OverscrollPageSettingsScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<AppIconPackSettings> {
                         AppIconPackSettingsScreen(onBack = { navController.popBackStack() })

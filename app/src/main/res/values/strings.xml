@@ -112,6 +112,12 @@
     <string name="appearance_home_tab_hint">启动 App 与返回键落到的页面</string>
     <string name="dock_arrangement_title">底栏编排</string>
     <string name="dock_arrangement_entry_hint">左组 / 中组各 0–3 个页面，可拖拽排序</string>
+    <string name="overscroll_page_title">边缘继续滑</string>
+    <string name="overscroll_page_entry_hint">每个一级页各配一对上下目标</string>
+    <string name="overscroll_page_top">滑到顶部继续滑</string>
+    <string name="overscroll_page_bottom">滑到底部继续滑</string>
+    <string name="overscroll_page_hint">滑到边缘后再滑一段，松手打开</string>
+    <string name="overscroll_page_none">无</string>
     <string name="dock_group_left">左组</string>
     <string name="dock_group_right">中组</string>
     <string name="dock_group_empty">空（槽位显示「全部页面」球）</string>
@@ -425,9 +431,32 @@
     <string name="search_app_hint">搜索应用</string>
     <string name="search_collapse">收起搜索</string>
     <string name="add_sub_gesture">添加子手势</string>
-    <string name="home_section_settings">配置</string>
+    <string name="home_section_feature">特色功能</string>
     <string name="home_section_gesture">手势</string>
     <string name="home_section_data">数据管理</string>
+
+    <!-- 主页特色功能区 -->
+    <string name="home_feature_palette">调色板</string>
+    <string name="home_feature_palette_hint">内置与自定义色卡</string>
+    <string name="home_feature_alert">提示动效</string>
+    <string name="home_feature_alert_hint">通知到达时的动效与预设</string>
+    <string name="home_feature_appearance">主题外观</string>
+    <string name="home_feature_appearance_hint">主题色、背景与圆角</string>
+    <string name="home_feature_search">搜索引擎</string>
+    <string name="home_feature_search_hint">快捷搜索的来源与引擎</string>
+    <string name="home_feature_dispatch">分发规则</string>
+    <string name="home_feature_dispatch_hint">链接识别的分发规则</string>
+    <string name="home_feature_clipboard_hint">剪贴板记录与管理</string>
+    <string name="home_feature_appfreeze_hint">冻结后台应用</string>
+    <string name="home_feature_bar_title">主页特色功能</string>
+    <string name="home_feature_bar_entry_hint">主页展示哪些特色卡片，可拖拽排序</string>
+    <string name="home_feature_enabled">已展示</string>
+    <string name="home_feature_empty">还没有卡片，整区隐藏</string>
+    <string name="home_feature_candidates">可添加</string>
+    <string name="home_feature_add">加入</string>
+    <string name="home_feature_remove">移除</string>
+    <string name="home_feature_reorder">拖动排序</string>
+    <string name="home_feature_reset">恢复默认</string>
     <string name="action_deep_link_not_found">动作不存在或已删除</string>
 
     <!-- 参数模板 -->

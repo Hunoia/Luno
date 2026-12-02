@@ -41,7 +41,9 @@ import hunoia.luno.actions.library.libraryCategoryOf
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.sanitized
 import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.domain.tune.TuneConfig
@@ -61,6 +63,11 @@ import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoTabPager
+import hunoia.luno.ui.component.row.LunoSectionTitle
+import hunoia.luno.ui.component.page.OverscrollEdge
+import hunoia.luno.ui.component.page.OverscrollHint
+import hunoia.luno.ui.component.page.OverscrollOpenSpec
+import hunoia.luno.ui.component.page.TabSwitchAxis
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
 import hunoia.luno.ui.component.sheet.toColorSpec
@@ -72,6 +79,7 @@ import hunoia.luno.ui.navigation.ACTION_LIBRARY_ENTRY_ID
 import hunoia.luno.ui.navigation.PendingHomeTab
 import hunoia.luno.ui.settings.action.ActionSettingsTab
 import hunoia.luno.ui.theme.BottomBarPadding
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.DockBallSize
 import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.DockOverlayGap
@@ -106,8 +114,17 @@ val MainTab.titleRes: Int
     }
 
 /**
+ * 「边缘继续滑打开页面」接管的一级页：六个一级页都参与。
+ *
+ * 全部参与是刻意的：越界打开的目标可以是任意一级页（设置 / 动作库也在配置范围内），
+ * 进入后必须还能反向滑回原页，否则「回原页」这条路只在部分目标上成立。
+ */
+val OverscrollScope: Set<MainTab> = MainTab.entries.toSet()
+
+/**
  * 系统返回键在主页外壳里的落点：
  * - 弹层开着 → null，先关弹层（ui-guidelines §3.2 第 5 条：返回键先关弹层再退页面）；
+ * - 越界滑开的页 → 原页（`overscrollOrigin` 非空时优先，与反向滑动同一条落点）；
  * - 非配置主页 tab → 配置主页；
  * - 已停在配置主页 → null，不拦截，交给系统退出应用。
  */
@@ -115,8 +132,10 @@ fun homeBackTargetTab(
     current: MainTab,
     overlayOpen: Boolean,
     homeTab: MainTab,
+    overscrollOrigin: MainTab? = null,
 ): MainTab? = when {
     overlayOpen -> null
+    overscrollOrigin != null && overscrollOrigin != current -> overscrollOrigin
     current != homeTab -> homeTab
     else -> null
 }
@@ -217,6 +236,7 @@ fun HomeScreen(
     ) { mutableStateOf<GesturePanelSection?>(GesturePanelSection.TouchButton) }
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
     var allPagesOpen by rememberSaveable { mutableStateOf(false) }
+    var showRuntimeSheet by rememberSaveable { mutableStateOf(false) }
     // 上一次的已分配集合：配置页打开时 HomeScreen 可能被销毁，必须 saveable 才能识别
     // 「当前页被移出底栏」；用户从「全部页面」主动打开的未分配页不在旧集合里，不会被弹走。
     var previousAssigned by rememberSaveable(
@@ -234,14 +254,61 @@ fun HomeScreen(
     ) { mutableStateOf(plan.all.toSet()) }
     val context = LocalContext.current
 
-    // 选页统一入口：只更新所属组的上次页记忆；未分配页两球都不记忆。
-    fun selectTab(tab: MainTab) {
+    // 边缘继续滑打开页面：越界打开时记下来路，反向滑动 / 返回键都回这一页。
+    // 只记一层（见 OverscrollNav）：越界打开是「顺手瞥一眼」，不做导航栈。
+    var overscrollNav by rememberSaveable(
+        stateSaver = Saver(
+            save = { nav -> nav?.let { "${it.origin.name},${it.edge.name}" } ?: "" },
+            restore = { text ->
+                val parts = text.split(',')
+                if (parts.size != 2) {
+                    null
+                } else {
+                    runCatching {
+                        OverscrollNav(
+                            origin = MainTab.valueOf(parts[0]),
+                            edge = OverscrollEdge.valueOf(parts[1]),
+                        )
+                    }.getOrNull()
+                }
+            },
+        ),
+    ) { mutableStateOf<OverscrollNav?>(null) }
+    // 本次切页的轴向：越界滑开 / 回原页是纵向，其余（底栏、全部页面、返回键回默认页）是横向。
+    // 与 mainTab 在同一次事件里一起改，保证转场读到的轴向和落点是一致的。
+    var tabAxis by remember { mutableStateOf<TabSwitchAxis>(TabSwitchAxis.Horizontal) }
+
+    // 只切页、不碰轴向：越界结算先定轴向，再走这里落地。
+    fun moveToTab(tab: MainTab) {
         mainTab = tab
         when (plan.sideOf(tab)) {
             HomeDockSide.NAV -> lastNavTab = tab
             HomeDockSide.SECONDARY -> lastRecordTab = tab
             null -> Unit
         }
+    }
+
+    // 选页统一入口：底栏 / 全部页面 / 返回键 / 外部请求都走这里，横向翻页并清空越界来路。
+    fun selectTab(tab: MainTab) {
+        tabAxis = TabSwitchAxis.Horizontal
+        overscrollNav = null
+        moveToTab(tab)
+    }
+
+    // 越界结算：按 [decideOverscroll] 的结果切页并换轴向；回原页时来路已由 decision 清空。
+    fun applyOverscroll(edge: OverscrollEdge) {
+        val decision = decideOverscroll(
+            current = mainTab,
+            edge = edge,
+            settings = advancedSettings.overscrollPage,
+            nav = overscrollNav,
+        ) ?: return
+        // 打开：新页从越界那一侧进来。回原页：统一从顶部进来（不看当初从哪一侧进）。
+        tabAxis = TabSwitchAxis.Vertical(
+            fromTop = if (decision.nextNav == null) true else decision.edge == OverscrollEdge.Top,
+        )
+        overscrollNav = decision.nextNav
+        moveToTab(decision.target)
     }
 
     // 配置变更把当前页移出底栏：回默认主页（若仍分配）或第一个已分配页。
@@ -258,6 +325,30 @@ fun HomeScreen(
         val tab = pendingHomeTab ?: return@LaunchedEffect
         PendingHomeTab.consume()
         selectTab(tab)
+    }
+
+    // 越界指示的目标页：两个方向各算一次，没配 / 就是当前页时返回 null（该方向不接管）。
+    // 标题在组合期先解析成字符串（hintOf 在滚动手势里调用，不能读 Composable 资源）。
+    val tabLabels = MainTab.entries.associateWith { stringResource(it.contentDescriptionRes) }
+    val overscrollSpec = if (mainTab !in OverscrollScope) {
+        null
+    } else {
+        OverscrollOpenSpec(
+            hintOf = { edge ->
+                decideOverscroll(
+                    current = mainTab,
+                    edge = edge,
+                    settings = advancedSettings.overscrollPage,
+                    nav = overscrollNav,
+                )?.let { decision ->
+                    OverscrollHint(
+                        icon = decision.target.icon,
+                        label = tabLabels.getValue(decision.target),
+                    )
+                }
+            },
+            onOpen = { edge -> applyOverscroll(edge) },
+        )
     }
 
     DisposableEffect(Unit) {
@@ -297,20 +388,34 @@ fun HomeScreen(
             }
         }
 
-        // 系统返回键：非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
+        // 系统返回键：越界滑开的页先回原页；否则非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
+        val overscrollOrigin = overscrollNav?.origin
         val homeBackTarget = homeBackTargetTab(
-            mainTab,
-            colorPickerTarget != null || uiState.renameDialogTarget != null || allPagesOpen,
-            configuredHomeTab,
+            current = mainTab,
+            overlayOpen = colorPickerTarget != null ||
+                uiState.renameDialogTarget != null ||
+                allPagesOpen ||
+                showRuntimeSheet,
+            homeTab = configuredHomeTab,
+            overscrollOrigin = overscrollOrigin,
         )
         BackHandler(enabled = homeBackTarget != null) {
-            homeBackTarget?.let(::selectTab)
+            val target = homeBackTarget ?: return@BackHandler
+            if (target == overscrollOrigin) {
+                // 回原页走与反向滑动完全相同的落点与轴向：统一从顶部进来。
+                tabAxis = TabSwitchAxis.Vertical(fromTop = true)
+                overscrollNav = null
+                moveToTab(target)
+            } else {
+                selectTab(target)
+            }
         }
 
         LunoPage(
             title = stringResource(mainTab.titleRes),
             // 首帧兜底：停靠栏实测到之前的近似高度（胶囊 + 内边距 + 底栏留白）。
             bottomBarInitialHeight = DockCapsuleHeight + TileInnerPadding * 2 + BottomBarPadding,
+            overscrollOpen = overscrollSpec,
             actions = {
                 // 记录页的「设置」入口：执行面（今天的打卡 / 待办）与设置分开，管理项进二级页
                 // （ui-guidelines §3.1 模板选择：普通设置页用 LunoPage，不塞进行内）。
@@ -388,6 +493,19 @@ fun HomeScreen(
                             allPagesOpen = false
                             selectTab(tab)
                         },
+                    )
+                }
+                if (showRuntimeSheet) {
+                    HomeRuntimeStatusSheet(
+                        runtimeStatus = uiState.runtimeStatus,
+                        isGestureSwitchEnabled = uiState.isGestureSwitchEnabled,
+                        onGestureSwitchChange = { enabled ->
+                            vm.onGestureSwitchChange(enabled) { context.gotoAccessibilitySettings() }
+                        },
+                        isKeepAliveEnabled = uiState.isKeepAliveEnabled,
+                        onKeepAliveChange = { enabled -> vm.setKeepAlive(enabled) },
+                        onOpenAccessibility = { context.gotoAccessibilitySettings() },
+                        onDismissRequest = { showRuntimeSheet = false },
                     )
                 }
             },
@@ -547,16 +665,28 @@ fun HomeScreen(
                 }
             },
         ) {
-            LunoTabPager(tabs = MainTab.entries, selected = mainTab) { tab ->
+            LunoTabPager(
+                tabs = MainTab.entries,
+                selected = mainTab,
+                axis = tabAxis,
+            ) { tab ->
                 when (tab) {
                     MainTab.Home -> list(state = homeListState) {
                         item(key = "runtime_status") {
                             HomeRuntimeStatusCard(
                                 runtimeStatus = uiState.runtimeStatus,
-                                isGestureSwitchEnabled = uiState.isGestureSwitchEnabled,
-                                onGestureSwitchEnabledChange = { enabled ->
-                                    vm.onGestureSwitchChange(enabled) { context.gotoAccessibilitySettings() }
+                                onPrimaryAction = {
+                                    when (uiState.runtimeStatus.primaryIssue) {
+                                        HomePrimaryIssue.AccessibilityDisabled,
+                                        HomePrimaryIssue.GestureDisabled,
+                                        -> vm.onGestureSwitchChange(true) { context.gotoAccessibilitySettings() }
+
+                                        HomePrimaryIssue.KeepAliveDisabled -> vm.setKeepAlive(true)
+
+                                        HomePrimaryIssue.None -> showRuntimeSheet = true
+                                    }
                                 },
+                                onOpenDetail = { showRuntimeSheet = true },
                             )
                         }
 
@@ -581,11 +711,32 @@ fun HomeScreen(
                             }
                         }
 
-                        item(key = "settings_group") {
-                            HomeSettingsGroup(
-                                onClipboardClick = onNavToClipboard,
-                                onAppControlClick = onNavToAppControl,
-                            )
+                        item(key = "feature_bar") {
+                            // 特色功能区：数量 / 顺序由 homeFeatureBar 决定（可调，非固定两张）；
+                            // 空列表 = 整区隐藏（含标题）。卡片纯跳转，管理在设置「主页特色功能区」。
+                            val featureBar = advancedSettings.homeFeatureBar.sanitized()
+                            if (featureBar.items.isNotEmpty()) {
+                                Column {
+                                    LunoSectionTitle(
+                                        title = stringResource(R.string.home_section_feature),
+                                        topSpacing = CardInnerSpacing,
+                                    )
+                                    HomeFeatureCardRow(
+                                        features = featureBar.items,
+                                        onOpen = { feature ->
+                                            when (feature) {
+                                                HomeFeature.Palette -> onNavToAlertPaletteManager()
+                                                HomeFeature.AlertEffect -> onNavToAlertPresetLibrary()
+                                                HomeFeature.Appearance -> onNavToAppearanceSettings()
+                                                HomeFeature.SearchEngine -> onNavToSearchEngines()
+                                                HomeFeature.DispatchRules -> onNavToRecognition()
+                                                HomeFeature.Clipboard -> onNavToClipboard()
+                                                HomeFeature.AppFreeze -> onNavToAppControl()
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
 
                         item(key = "gesture_panel") {
@@ -687,6 +838,9 @@ fun HomeScreen(
                     )
 
                     MainTab.Settings -> ActionSettingsTab(
+                        onNavToClipboard = onNavToClipboard,
+                        onNavToAppControl = onNavToAppControl,
+                        activeHomeFeatures = advancedSettings.homeFeatureBar.sanitized().items.toSet(),
                         onNavToActionPanels = onNavToActionPanels,
                         onNavToSearchEngines = onNavToSearchEngines,
                         onNavToFloatBallSettings = onNavToFloatBallSettings,

@@ -64,6 +64,8 @@ fun LunoPage(
     bottomBar: (@Composable BoxScope.(HazeState) -> Unit)? = null,
     bottomBarInitialHeight: Dp = 0.dp,
     floatingContent: (@Composable BoxScope.(HazeState) -> Unit)? = null,
+    /** 越界指示：内容到顶 / 底后继续滑时浮出的胶囊；null = 本页不接管（ui-guidelines §3.2）。 */
+    overscrollOpen: OverscrollOpenSpec? = null,
     dialogs: @Composable () -> Unit = {},
     sheets: @Composable () -> Unit = {},
     content: @Composable LunoPageScope.() -> Unit,
@@ -82,12 +84,18 @@ fun LunoPage(
     }
     var measuredBottomBarHeight by remember { mutableStateOf(bottomBarInitialHeight) }
     val effectiveBottomBarHeight = if (bottomBar == null) 0.dp else measuredBottomBarHeight
+    // 越界指示的共享状态：滚动容器写、下面的指示层读；本页不接管时不创建。
+    val overscrollIndicator = remember(overscrollOpen) {
+        if (overscrollOpen == null) null else OverscrollIndicatorState()
+    }
     val env = remember(
         topBarHeight.value,
         effectiveBottomBarHeight,
         hazeState,
         scrollBehavior,
         bottomBar != null,
+        overscrollOpen,
+        overscrollIndicator,
     ) {
         LunoPageEnv(
             topPadding = topBarHeight.value,
@@ -96,6 +104,8 @@ fun LunoPage(
             nestedScrollConnection = scrollBehavior.nestedScrollConnection,
             topBarBehavior = scrollBehavior,
             hasBottomBar = bottomBar != null,
+            overscrollOpen = overscrollOpen,
+            overscrollIndicator = overscrollIndicator,
         )
     }
 
@@ -117,6 +127,25 @@ fun LunoPage(
                 ) {
                     val scope = remember { LunoPageScope() }
                     scope.content()
+                }
+                // 越界指示浮在内容之上、顶栏之下：它只在拖动到边时出现，不参与页面布局。
+                if (overscrollIndicator != null) {
+                    OverscrollHintLayer(
+                        state = overscrollIndicator,
+                        hazeState = hazeState,
+                        edge = OverscrollEdge.Top,
+                        modifier = Modifier
+                            .align(androidx.compose.ui.Alignment.TopCenter)
+                            .padding(top = topBarHeight.value),
+                    )
+                    OverscrollHintLayer(
+                        state = overscrollIndicator,
+                        hazeState = hazeState,
+                        edge = OverscrollEdge.Bottom,
+                        modifier = Modifier
+                            .align(androidx.compose.ui.Alignment.BottomCenter)
+                            .padding(bottom = effectiveBottomBarHeight),
+                    )
                 }
                 val bar = bottomBar
                 if (bar != null) {

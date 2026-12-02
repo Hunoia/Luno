@@ -319,6 +319,21 @@ val RowIconBadgeIconSize = 20.dp
 /** 主页运行状态卡的图标徽章圆底直径（内嵌 [RowIconSize] 图标）。 */
 val StatusBadgeSize = 40.dp
 
+/** 状态卡徽章大号直径（A 方案大胆英雄用；内嵌图标随尺寸缩放）。 */
+val StatusBadgeLargeSize = 56.dp
+
+/** 状态卡徽章中号直径（权限状态卡用）。 */
+val StatusBadgeMediumSize = 44.dp
+
+/** 主页「特色功能」横向卡片宽度（约并排两张，超出即横滑）。 */
+val FeatureCardWidth = 152.dp
+
+/** 特色功能卡片顶部预览带高度（色带 / 渐变 / 图标底）。 */
+val FeatureCardPreviewHeight = 72.dp
+
+/** 特色功能横向列表缘头箭头胶囊边长。 */
+val FeatureScrollHintSize = 32.dp
+
 /** 行首图标与标题、行尾多个部件之间的间距（行内，不是页面间距）。 */
 val RowLeadingGap = 12.dp
 val RowTrailingGap = 6.dp
@@ -423,6 +438,29 @@ const val PressFeedbackDebounceMillis = 80L
 
 // 面板内上拖手势阈值（网格顶部展开键盘、页面底部返回应用页共用）
 val DragThresholdPx = 32f
+
+/**
+ * 边缘继续滑打开页面的越界阈值：内容到顶 / 底后还要再拖这么远才触发。
+ *
+ * 与 [DragThresholdPx] 分开定：那个是「开始响应拖动」的下限，这个是「确认不是手滑」的距离，
+ * 太小会把每次到边的正常回弹都变成跳页。
+ */
+val OverscrollOpenThreshold = 96.dp
+
+/**
+ * 内容不满一屏时的越界阈值倍数。
+ *
+ * 短页面上每次拖动都是越界，没有「正常滚动」做对照，分不清「想滚但没东西滚」和
+ * 「想跳页」——所以要求拖得更远才武装。指示层照常浮出，用户看得见松手会发生什么。
+ */
+const val OverscrollShortPageFactor = 2f
+
+/**
+ * 越界指示开始浮现的距离：到边后拖这么远才出胶囊，再继续拖到 [OverscrollOpenThreshold] 才武装。
+ *
+ * 起算点不能是 0：贴边回弹是常态，一碰就浮一个胶囊会非常吵。
+ */
+val OverscrollHintThreshold = 24.dp
 
 // 非档位类动效 / 编排延迟（不参与应用档位，见 Motion.kt）
 

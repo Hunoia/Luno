@@ -202,6 +202,16 @@ data object AppearanceSettings
 @Serializable
 data object HomeDockSettings
 
+/** 主页「特色功能」区编排：选择 / 排序要展示的功能卡片。 */
+@Keep
+@Serializable
+data object HomeFeatureSettings
+
+/** 边缘继续滑打开页面：每个一级页各配一对上下目标。 */
+@Keep
+@Serializable
+data object OverscrollPageSettings
+
 /** 应用图标包：全局选一个已安装图标包 + 单 App 覆盖。 */
 @Keep
 @Serializable

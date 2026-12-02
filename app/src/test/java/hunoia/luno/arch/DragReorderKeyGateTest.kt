@@ -122,7 +122,9 @@ class DragReorderKeyGateTest {
             } else {
                 when (ch) {
                     '"', '\'' -> quote = ch
+
                     openChar -> depth += 1
+
                     closeChar -> {
                         depth -= 1
                         if (depth == 0) return index

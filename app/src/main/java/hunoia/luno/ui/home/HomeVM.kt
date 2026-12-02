@@ -417,6 +417,14 @@ class HomeVM(
         updateUiState { it.copy(shizukuStatus = ShizukuManager.currentStatus()).withRuntimeStatus() }
     }
 
+    /** 首页「运行状态」明细：单独开关保活（手势总闸关闭时明细里不可点，这里仍兜底）。 */
+    fun setKeepAlive(enabled: Boolean) {
+        viewModelScope.launch {
+            runCatching { facades.system.setKeepAliveEnabled(AppContext.get(), enabled) { _ -> } }
+            updatePermissionState()
+        }
+    }
+
     private fun observeShizukuStatus() {
         viewModelScope.launch {
             ShizukuManager.statusFlow.collectLatest { status ->

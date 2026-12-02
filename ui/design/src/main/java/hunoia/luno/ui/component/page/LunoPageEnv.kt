@@ -30,6 +30,10 @@ data class LunoPageEnv(
     val topBarBehavior: LunoTopBarScrollBehavior? = null,
     /** 有悬浮底栏时，内容底部留白由框架负责（底栏实测高 + 内容呼吸区）。 */
     val hasBottomBar: Boolean = false,
+    /** 边缘继续滑打开页面的声明；null = 本页不接管。由滚动容器助手挂到列表上。 */
+    val overscrollOpen: OverscrollOpenSpec? = null,
+    /** 越界指示的共享状态：容器写、指示层读；null = 本页不画指示。 */
+    val overscrollIndicator: OverscrollIndicatorState? = null,
 )
 
 /**

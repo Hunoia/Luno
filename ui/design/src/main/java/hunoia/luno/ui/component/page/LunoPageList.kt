@@ -62,6 +62,13 @@ inline fun LunoPageList(
                 Modifier
             },
         )
+        .then(
+            if (env?.overscrollOpen != null && env.overscrollIndicator != null) {
+                rememberOverscrollOpen(state, env.overscrollOpen, env.overscrollIndicator)
+            } else {
+                Modifier
+            },
+        )
     LazyColumn(
         modifier = listModifier,
         state = state,
@@ -192,6 +199,13 @@ fun LunoPageColumn(
             .then(
                 if (env?.nestedScrollConnection != null) {
                     Modifier.nestedScroll(env.nestedScrollConnection)
+                } else {
+                    Modifier
+                },
+            )
+            .then(
+                if (env?.overscrollOpen != null && env.overscrollIndicator != null) {
+                    rememberOverscrollOpen(scrollState, env.overscrollOpen, env.overscrollIndicator)
                 } else {
                     Modifier
                 },

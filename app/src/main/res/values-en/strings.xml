@@ -112,6 +112,12 @@
     <string name="appearance_home_tab_hint">Page opened on launch and by the Back key</string>
     <string name="dock_arrangement_title">Dock layout</string>
     <string name="dock_arrangement_entry_hint">0–3 pages per group; drag to reorder</string>
+    <string name="overscroll_page_title">Edge overscroll</string>
+    <string name="overscroll_page_entry_hint">A top and bottom target for each page</string>
+    <string name="overscroll_page_top">Keep scrolling past the top</string>
+    <string name="overscroll_page_bottom">Keep scrolling past the bottom</string>
+    <string name="overscroll_page_hint">Scroll past the edge and release</string>
+    <string name="overscroll_page_none">None</string>
     <string name="dock_group_left">Left group</string>
     <string name="dock_group_right">Middle group</string>
     <string name="dock_group_empty">Empty (shows an All pages ball)</string>
@@ -416,9 +422,32 @@
     <string name="search_app_hint">Search apps</string>
     <string name="search_collapse">Collapse search</string>
     <string name="add_sub_gesture">Add sub-gesture</string>
-    <string name="home_section_settings">Settings</string>
+    <string name="home_section_feature">Features</string>
     <string name="home_section_gesture">Gestures</string>
     <string name="home_section_data">Data management</string>
+
+    <!-- Home feature cards -->
+    <string name="home_feature_palette">Palette</string>
+    <string name="home_feature_palette_hint">Built-in and custom palettes</string>
+    <string name="home_feature_alert">Effects</string>
+    <string name="home_feature_alert_hint">Effects and presets when notifications arrive</string>
+    <string name="home_feature_appearance">Theme &amp; appearance</string>
+    <string name="home_feature_appearance_hint">Colors, background, and corners</string>
+    <string name="home_feature_search">Search engines</string>
+    <string name="home_feature_search_hint">Sources and engines for quick search</string>
+    <string name="home_feature_dispatch">Dispatch rules</string>
+    <string name="home_feature_dispatch_hint">Dispatch rules for recognized links</string>
+    <string name="home_feature_clipboard_hint">Clipboard history and management</string>
+    <string name="home_feature_appfreeze_hint">Freeze background apps</string>
+    <string name="home_feature_bar_title">Home feature cards</string>
+    <string name="home_feature_bar_entry_hint">Choose which feature cards Home shows; drag to reorder</string>
+    <string name="home_feature_enabled">Shown</string>
+    <string name="home_feature_empty">No cards yet — section hidden</string>
+    <string name="home_feature_candidates">Available</string>
+    <string name="home_feature_add">Add</string>
+    <string name="home_feature_remove">Remove</string>
+    <string name="home_feature_reorder">Drag to reorder</string>
+    <string name="home_feature_reset">Restore defaults</string>
     <string name="action_deep_link_not_found">Action does not exist or has been deleted</string>
 
     <!-- Parameter templates -->

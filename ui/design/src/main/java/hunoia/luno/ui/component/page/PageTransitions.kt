@@ -5,7 +5,9 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import hunoia.luno.ui.theme.MotionTabSwitch
 import hunoia.luno.ui.theme.pageSlideSpec
 
@@ -56,3 +58,36 @@ fun tabSwitchEnter(direction: Float): EnterTransition = slideInHorizontally(twee
 fun tabSwitchExit(direction: Float): ExitTransition = slideOutHorizontally(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
     (-full * direction).toInt()
 }
+
+/**
+ * 一级 tab 的切换轴向。
+ *
+ * 越界滑开 / 回原页走**纵向**：观感与「继续往那个方向滑」连续。其余切换（底栏、
+ * 全部页面、返回键回默认主页）仍是横向翻页。
+ */
+sealed interface TabSwitchAxis {
+    data object Horizontal : TabSwitchAxis
+
+    /**
+     * 纵向翻页。[fromTop] 同时决定新页从哪进、旧页往哪出 —— 两者必须同向，
+     * 让位比例不同就会看见两页内容叠在一起。
+     */
+    data class Vertical(val fromTop: Boolean) : TabSwitchAxis
+}
+
+/**
+ * 纵向翻页的进场：**与 [tabSwitchEnter] 同一份时长、曲线、整页位移**，只换轴。
+ *
+ * 不复用 `pageSlideSpec()`：那是二级页 push 的弹簧，纵向套上去会像「页面被弹出去」；
+ * 也不做二级页那套 15% 让位 —— 让位比例不同就是两页同时可见、内容叠在一起。
+ */
+fun tabSwitchEnterVertical(fromTop: Boolean): EnterTransition =
+    slideInVertically(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
+        if (fromTop) -full else full
+    }
+
+/** 纵向翻页的出场：整页滑出，方向与进场同侧（[tabSwitchEnterVertical] 的镜像）。 */
+fun tabSwitchExitVertical(fromTop: Boolean): ExitTransition =
+    slideOutVertically(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
+        if (fromTop) full else -full
+    }

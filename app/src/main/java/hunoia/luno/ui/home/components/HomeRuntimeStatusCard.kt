@@ -2,7 +2,6 @@ package hunoia.luno.ui.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,32 +9,27 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import hunoia.luno.R
+import hunoia.luno.ui.component.ExpressiveShapePreset
+import hunoia.luno.ui.component.ExpressiveStatusBadge
+import hunoia.luno.ui.component.ExpressiveStatusCard
+import hunoia.luno.ui.component.row.LunoNavChevron
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.StatusBadgeSize
+import hunoia.luno.ui.theme.StatusBadgeLargeSize
 
 private fun statusIcon(level: HomeRuntimeStatusLevel): LunoIcon = when (level) {
     HomeRuntimeStatusLevel.Running -> LunoIcons.Check
@@ -49,6 +43,19 @@ private fun statusTitleRes(level: HomeRuntimeStatusLevel): Int = when (level) {
     HomeRuntimeStatusLevel.Unavailable -> R.string.home_status_unavailable
 }
 
+private fun statusPreset(level: HomeRuntimeStatusLevel): ExpressiveShapePreset = when (level) {
+    HomeRuntimeStatusLevel.Running -> ExpressiveShapePreset.Calm
+    HomeRuntimeStatusLevel.NeedsAttention -> ExpressiveShapePreset.Attention
+    HomeRuntimeStatusLevel.Unavailable -> ExpressiveShapePreset.Critical
+}
+
+@Composable
+private fun statusAccent(level: HomeRuntimeStatusLevel): Color = when (level) {
+    HomeRuntimeStatusLevel.Running -> MaterialTheme.colorScheme.primary
+    HomeRuntimeStatusLevel.NeedsAttention -> MaterialTheme.colorScheme.tertiary
+    HomeRuntimeStatusLevel.Unavailable -> MaterialTheme.colorScheme.error
+}
+
 private val HomePrimaryIssue.descRes: Int?
     get() = when (this) {
         HomePrimaryIssue.AccessibilityDisabled -> R.string.home_status_accessibility_desc
@@ -57,41 +64,48 @@ private val HomePrimaryIssue.descRes: Int?
         HomePrimaryIssue.None -> null
     }
 
+/** 整卡点击的主行动文案：同时用作行尾提示、无障碍 `onClickLabel` 与语义描述。 */
+private val HomePrimaryIssue.actionRes: Int
+    get() = when (this) {
+        HomePrimaryIssue.AccessibilityDisabled -> R.string.home_status_action_enable_accessibility
+        HomePrimaryIssue.GestureDisabled -> R.string.home_status_action_enable_gesture
+        HomePrimaryIssue.KeepAliveDisabled -> R.string.home_status_action_enable_keepalive
+        HomePrimaryIssue.None -> R.string.home_status_action_view
+    }
+
+/**
+ * 主页运行状态卡（A 大胆英雄内容 + 中性卡片容器）。
+ *
+ * 卡内不再有 `Switch`：状态由「无障碍 / 手势总闸 / 保活」共同决定，开关塞卡里会和状态语义打架。
+ * 整卡是一个按钮——
+ *  - 有故障：点击 = 一键修复（`onPrimaryAction`）；
+ *  - 运行正常：点击 = 打开「运行状态」明细（`onOpenDetail`）；
+ *  - 任何状态长按都能进明细（明细里才有手势总闸的 on/off）。
+ *
+ * 状态色只由左侧方形 M3E 徽章承载；卡片本体是中性 squircle，不做整卡变形 / 描边。
+ */
 @Composable
 fun HomeRuntimeStatusCard(
     runtimeStatus: HomeRuntimeStatus,
-    isGestureSwitchEnabled: Boolean,
-    onGestureSwitchEnabledChange: (Boolean) -> Unit,
+    onPrimaryAction: () -> Unit,
+    onOpenDetail: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colorScheme = MaterialTheme.colorScheme
-    // 颜色渐变：切状态不再硬切闪屏；时长跟浮层家族（非开关显隐）。
-    val overlayMotion = hunoia.luno.ui.theme.overlaySpec()
-    val containerColor by animateColorAsState(
-        targetValue = when (runtimeStatus.level) {
-            HomeRuntimeStatusLevel.Running -> colorScheme.primaryContainer
-            HomeRuntimeStatusLevel.NeedsAttention -> colorScheme.secondaryContainer
-            HomeRuntimeStatusLevel.Unavailable -> colorScheme.errorContainer
-        },
-        animationSpec = tween(overlayMotion.durationMillis),
-        label = "statusContainer",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = when (runtimeStatus.level) {
-            HomeRuntimeStatusLevel.Running -> colorScheme.onPrimaryContainer
-            HomeRuntimeStatusLevel.NeedsAttention -> colorScheme.onSecondaryContainer
-            HomeRuntimeStatusLevel.Unavailable -> colorScheme.onErrorContainer
-        },
-        animationSpec = tween(overlayMotion.durationMillis),
-        label = "statusContent",
-    )
+    val level = runtimeStatus.level
+    val accent = statusAccent(level)
+    val title = stringResource(statusTitleRes(level))
+    val desc = stringResource(runtimeStatus.primaryIssue.descRes ?: R.string.home_status_running_desc)
+    val actionLabel = stringResource(runtimeStatus.primaryIssue.actionRes)
+    val detailLabel = stringResource(R.string.home_status_sheet_title)
+    val running = runtimeStatus.primaryIssue == HomePrimaryIssue.None
 
-    // 状态卡是纯色托底（无投影、无 tonal 抬升）：用 Surface 表达，不再走 Material Card。
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = LargeShape,
-        color = containerColor,
-        contentColor = contentColor,
+    ExpressiveStatusCard(
+        modifier = modifier,
+        onClick = if (running) onOpenDetail else onPrimaryAction,
+        onLongClick = onOpenDetail,
+        onClickLabel = actionLabel,
+        onLongClickLabel = detailLabel,
+        contentDescription = "$title，$desc，$actionLabel",
     ) {
         Row(
             modifier = Modifier
@@ -99,40 +113,39 @@ fun HomeRuntimeStatusCard(
                 .padding(PageGutter),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 状态图标徽章：40dp 圆底 + 24dp 图标，底色用 contentColor 淡化；随状态淡入淡出+缩放。
+            // 方形 M3E 状态徽章：形状随状态 morph，状态色只在这里。
             AnimatedContent(
-                targetState = runtimeStatus.level,
+                targetState = level,
                 transitionSpec = {
-                    (fadeIn(tween(hunoia.luno.ui.theme.MotionPageEnter)) + scaleIn(initialScale = 0.7f, animationSpec = tween(hunoia.luno.ui.theme.MotionPageEnter))) togetherWith
-                        fadeOut(tween(hunoia.luno.ui.theme.MotionPageExit))
+                    (
+                        fadeIn(tween(hunoia.luno.ui.theme.MotionPageEnter)) +
+                            scaleIn(initialScale = 0.7f, animationSpec = tween(hunoia.luno.ui.theme.MotionPageEnter))
+                        ) togetherWith fadeOut(tween(hunoia.luno.ui.theme.MotionPageExit))
                 },
-                label = "statusIcon",
-            ) { level ->
-                Box(
-                    modifier = Modifier
-                        .size(StatusBadgeSize)
-                        .background(color = contentColor.copy(alpha = 0.12f), shape = CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = statusIcon(level).vector,
-                        contentDescription = null,
-                        modifier = Modifier.size(RowIconSize),
-                    )
-                }
+                label = "statusBadge",
+            ) { statusLevel ->
+                ExpressiveStatusBadge(
+                    preset = statusPreset(statusLevel),
+                    accent = statusAccent(statusLevel),
+                    icon = statusIcon(statusLevel),
+                    size = StatusBadgeLargeSize,
+                )
             }
-            // 标题/描述随状态做「向上滚动 + 淡入淡出」：
-            // - contentKey 只取 level/primaryIssue，同文案的状态对象变化不再触发一次淡入淡出；
-            // - clip=false 避免过渡中文字被裁切；单向位移比交叉淡入更稳，不会视觉闪烁。
+            // 标题/描述随状态「向上滚动 + 淡入淡出」，contentKey 只取 level/primaryIssue。
             AnimatedContent(
                 targetState = runtimeStatus,
                 contentKey = { status -> status.level to status.primaryIssue },
                 transitionSpec = {
                     (
-                        (fadeIn(tween(hunoia.luno.ui.theme.MotionStatusIn)) + slideInVertically(tween(hunoia.luno.ui.theme.MotionStatusIn)) { height -> height / 3 }) togetherWith
-                            (fadeOut(tween(hunoia.luno.ui.theme.MotionStatusOut)) + slideOutVertically(tween(hunoia.luno.ui.theme.MotionStatusOut)) { height -> -height / 3 })
-                        )
-                        .using(SizeTransform(clip = false))
+                        (
+                            fadeIn(tween(hunoia.luno.ui.theme.MotionStatusIn)) +
+                                slideInVertically(tween(hunoia.luno.ui.theme.MotionStatusIn)) { height -> height / 3 }
+                            ) togetherWith
+                            (
+                                fadeOut(tween(hunoia.luno.ui.theme.MotionStatusOut)) +
+                                    slideOutVertically(tween(hunoia.luno.ui.theme.MotionStatusOut)) { height -> -height / 3 }
+                                )
+                        ).using(SizeTransform(clip = false))
                 },
                 label = "statusText",
                 modifier = Modifier
@@ -142,23 +155,34 @@ fun HomeRuntimeStatusCard(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(statusTitleRes(status.level)),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.headlineSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = stringResource(status.primaryIssue.descRes ?: R.string.home_status_running_desc),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            Switch(
-                modifier = Modifier.padding(start = PageGutter),
-                checked = isGestureSwitchEnabled,
-                onCheckedChange = onGestureSwitchEnabledChange,
-            )
+            // 行尾：运行正常显示进入明细的箭头；有故障显示主行动文案（整卡点击即执行）。
+            if (running) {
+                LunoNavChevron(
+                    tint = accent,
+                    modifier = Modifier.padding(start = PageGutter),
+                )
+            } else {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accent,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = PageGutter),
+                )
+            }
         }
     }
 }

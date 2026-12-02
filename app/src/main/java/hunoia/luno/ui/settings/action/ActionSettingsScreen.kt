@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.PrivilegedPermission
@@ -35,6 +36,9 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActionSettingsTab(
+    onNavToClipboard: () -> Unit = {},
+    onNavToAppControl: () -> Unit = {},
+    activeHomeFeatures: Set<HomeFeature> = emptySet(),
     onNavToActionPanels: () -> Unit = {},
     onNavToSearchEngines: () -> Unit = {},
     onNavToFloatBallSettings: () -> Unit = {},
@@ -124,12 +128,31 @@ fun ActionSettingsTab(
                 key = "features",
                 title = stringResource(R.string.action_settings_feature_group),
             ) {
-                row(
-                    icon = LunoIcons.Palette,
-                    title = stringResource(R.string.action_settings_appearance_group),
-                    subtitle = stringResource(R.string.appearance_settings_entry_hint),
-                    onClick = onNavToAppearanceSettings,
-                )
+                // 从主页「配置组」搬来：常用工具入口，放在「功能」组顶部。
+                // 已在主页特色功能区展示时隐藏，避免两个入口。
+                if (HomeFeature.Clipboard !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.ContentPaste,
+                        title = stringResource(R.string.clipboard_settings_entry),
+                        onClick = onNavToClipboard,
+                    )
+                }
+                if (HomeFeature.AppFreeze !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.AcUnit,
+                        title = stringResource(R.string.app_control_settings_entry),
+                        onClick = onNavToAppControl,
+                    )
+                }
+                // 已在主页特色功能区展示的入口，设置里不再重复；从功能区移除后自动回来。
+                if (HomeFeature.Appearance !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.Palette,
+                        title = stringResource(R.string.action_settings_appearance_group),
+                        subtitle = stringResource(R.string.appearance_settings_entry_hint),
+                        onClick = onNavToAppearanceSettings,
+                    )
+                }
                 row(
                     icon = LunoIcons.Adjust,
                     title = stringResource(hunoia.luno.floatball.R.string.float_ball),
@@ -140,18 +163,22 @@ fun ActionSettingsTab(
                     title = stringResource(hunoia.luno.floatball.R.string.float_ball_notification_group),
                     onClick = onNavToNotificationCapsuleSettings,
                 )
-                row(
-                    icon = LunoIcons.PlayArrow,
-                    title = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_library_title),
-                    subtitle = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_library_entry_hint),
-                    onClick = onNavToAlertPresetLibrary,
-                )
-                row(
-                    icon = LunoIcons.Palette,
-                    title = stringResource(hunoia.luno.floatball.R.string.float_ball_capsule_alert_palette_manage),
-                    subtitle = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_palette_entry_hint),
-                    onClick = onNavToAlertPaletteManager,
-                )
+                if (HomeFeature.AlertEffect !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.PlayArrow,
+                        title = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_library_title),
+                        subtitle = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_library_entry_hint),
+                        onClick = onNavToAlertPresetLibrary,
+                    )
+                }
+                if (HomeFeature.Palette !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.Palette,
+                        title = stringResource(hunoia.luno.floatball.R.string.float_ball_capsule_alert_palette_manage),
+                        subtitle = stringResource(hunoia.luno.floatball.R.string.float_ball_preset_palette_entry_hint),
+                        onClick = onNavToAlertPaletteManager,
+                    )
+                }
                 row(
                     icon = LunoIcons.RadioButtonChecked,
                     title = stringResource(R.string.action_panel_list_group),
@@ -163,16 +190,20 @@ fun ActionSettingsTab(
                     ),
                     onClick = onNavToActionPanels,
                 )
-                row(
-                    icon = LunoIcons.Search,
-                    title = stringResource(hunoia.luno.quickaccess.R.string.search_engine_settings),
-                    onClick = onNavToSearchEngines,
-                )
-                row(
-                    icon = LunoIcons.Link,
-                    title = stringResource(hunoia.luno.link.R.string.recognition_title),
-                    onClick = onNavToRecognition,
-                )
+                if (HomeFeature.SearchEngine !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.Search,
+                        title = stringResource(hunoia.luno.quickaccess.R.string.search_engine_settings),
+                        onClick = onNavToSearchEngines,
+                    )
+                }
+                if (HomeFeature.DispatchRules !in activeHomeFeatures) {
+                    row(
+                        icon = LunoIcons.Link,
+                        title = stringResource(hunoia.luno.link.R.string.recognition_title),
+                        onClick = onNavToRecognition,
+                    )
+                }
             }
             section(
                 key = "effects",

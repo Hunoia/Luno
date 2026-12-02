@@ -132,6 +132,46 @@ class HomeDockStateTest {
     }
 
     @Test
+    fun `越界滑开的页返回先回原页`() {
+        // 从 Home 越界滑到 Records：返回回 Home，而不是回配置主页。
+        assertEquals(
+            MainTab.Home,
+            homeBackTargetTab(
+                MainTab.Records,
+                overlayOpen = false,
+                homeTab = MainTab.Settings,
+                overscrollOrigin = MainTab.Home,
+            ),
+        )
+    }
+
+    @Test
+    fun `弹层比越界来路优先`() {
+        assertNull(
+            homeBackTargetTab(
+                MainTab.Records,
+                overlayOpen = true,
+                homeTab = MainTab.Home,
+                overscrollOrigin = MainTab.Home,
+            ),
+        )
+    }
+
+    @Test
+    fun `越界来路与当前页相同时按普通规则`() {
+        // 过期状态：来路就是当前页时不该再弹一次，落到常规返回逻辑。
+        assertEquals(
+            MainTab.Home,
+            homeBackTargetTab(
+                MainTab.Records,
+                overlayOpen = false,
+                homeTab = MainTab.Home,
+                overscrollOrigin = MainTab.Records,
+            ),
+        )
+    }
+
+    @Test
     fun `主页枚举与一级 tab 一一对应`() {
         for (tab in MainTab.entries) {
             assertEquals(tab, tab.toHomeTab().toMainTab())
