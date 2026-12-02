@@ -2,6 +2,7 @@ package hunoia.luno.core.data.ledger
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase.JournalMode
 import androidx.room.withTransaction
 import hunoia.luno.config.model.LedgerConfig
 import hunoia.luno.config.model.LedgerDefaults
@@ -10,10 +11,11 @@ import hunoia.luno.config.model.LedgerEntry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.time.YearMonth
 
 /**
- * 记账仓库：Room 的唯一访问口。上层（LedgerCenter / 备份）不直接碰 DAO。
+ * 记账仓库：Room 的唯一访问口。上层（LedgerCenter / 备份 / AIDL 写服务）不直接碰 DAO。
  *
  * 域投影 [config] 把两张表合成 `LedgerConfig`（与备份 DTO 同形），消费方无感存储细节；
  * 种子在首次访问时惰性写入（仅当定义表为空），之后完全交给用户管理。
@@ -29,7 +31,18 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
                 definitions = defs.map { it.toModel() },
                 entries = entries.map { it.toModel() },
             )
-        }
+        }.onStart { ensureSeeded() }
+
+    /**
+     * 种子惰性写入：定义表为空时写入一次 [LedgerDefaults.seed]。
+     *
+     * 以前注释这么写但没有任何调用点，新装用户看到的分类 / 账户是空的；
+     * 幂等（`definitionCount` 判定 + upsert），并发首访问不会重复插入。
+     */
+    suspend fun ensureSeeded() {
+        if (dao.definitionCount() > 0) return
+        dao.insertDefinitions(LedgerDefaults.seed().definitions.map { it.toEntity() })
+    }
 
     /** 指定月份的条目窗口（流水页用，不拉全量）。 */
     fun entriesOfMonth(month: YearMonth): Flow<List<LedgerEntry>> {
@@ -38,13 +51,17 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
             .map { list -> list.map { it.toModel() } }
     }
 
-    suspend fun configOnce(): LedgerConfig = LedgerConfig(
-        definitions = dao.allDefinitionsOnce().map { it.toModel() },
-        entries = dao.allEntriesOnce().map { it.toModel() },
-    )
+    suspend fun configOnce(): LedgerConfig {
+        ensureSeeded()
+        return LedgerConfig(
+            definitions = dao.allDefinitionsOnce().map { it.toModel() },
+            entries = dao.allEntriesOnce().map { it.toModel() },
+        )
+    }
 
     // ---------- 条目写入 ----------
 
+    /** 新增 / 覆盖条目；id 相同时幂等（识别写入依赖这一点）。 */
     suspend fun addEntry(entry: LedgerEntry) = dao.upsertEntry(entry.toEntity())
 
     suspend fun updateEntry(entry: LedgerEntry) = dao.upsertEntry(entry.toEntity())
@@ -82,11 +99,14 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
                     context.applicationContext,
                     LedgerDatabase::class.java,
                     LedgerDatabase.NAME,
-                ).build()
+                )
+                    // 开发期重建：schema 变化直接清库，不做历史迁移（计划 §1.3）。
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    // 跨进程写入口（AIDL）只在主进程落库；WAL 仍显式打开，给备份/读并发留余量。
+                    .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                    .build()
                 LedgerRepository(db).also { instance = it }
             }
         }
     }
 }
-
-/** `androidx.room.withTransaction`（挂起扩展，2.8 起在 room-runtime）；只在本文件用。 */

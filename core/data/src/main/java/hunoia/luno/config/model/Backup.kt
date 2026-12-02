@@ -40,8 +40,8 @@ object BackupVersions {
      */
     const val TREND = 2
 
-    /** 1：记账域（Room 存储：分类/支付方式定义 + 条目）。首版。 */
-    const val LEDGER = 1
+    /** 2：记账域改为账户体系（账户 + 期初余额 + 转账 + 识别来源键）。开发期重建。 */
+    const val LEDGER = 2
 }
 
 /** 备份域：整机备份含全部，单域导出一次一域。 */
@@ -97,7 +97,7 @@ data class Backup(
     val appControlSettings: AppControlSettings? = null,
     /** 趋势记录：指标定义 + 数值时间序列。 */
     val trendConfig: TrendConfig? = null,
-    /** 记账：分类/支付方式定义 + 条目（Room 存储，§11.5）。 */
+    /** 记账：分类/账户定义 + 条目（Room 存储，§11.5）。 */
     val ledgerConfig: LedgerConfig? = null,
 )
 

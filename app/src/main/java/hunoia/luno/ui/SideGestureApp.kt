@@ -240,6 +240,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             PendingHomeTab.request(MainTab.Todos)
             navController.popBackStack(Home, inclusive = false)
         }
+        // 自动记账失败 → 通知「手动记一笔」：草稿走 records 的进程内收件箱，跳记账页消费。
+        val pendingLedgerDraft by hunoia.luno.records.ledger.LedgerDraftInbox.entry
+            .collectAsStateWithLifecycle()
+        LaunchedEffect(pendingLedgerDraft) {
+            if (pendingLedgerDraft == null) return@LaunchedEffect
+            navController.navigate(hunoia.luno.ui.navigation.Ledger) { launchSingleTop = true }
+        }
         // 故障通知点击 → 运行日志页；日志页自己消费该请求并展开故障记录。
         // 已经在日志页时不要重复导航：launchSingleTop 仍会重建页面，会把刚展开的
         // 故障 sheet 连同局部状态一起丢掉。
@@ -940,6 +947,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         hunoia.luno.records.ledger.LedgerScreen(
                             onBack = { navController.popBackStack() },
                             onOpenCategories = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
+                            onOpenAssets = { guardedNavigate(hunoia.luno.ui.navigation.LedgerAssets) },
+                        )
+                    }
+                    myComposable<hunoia.luno.ui.navigation.LedgerAssets> {
+                        hunoia.luno.records.ledger.LedgerAssetsScreen(
+                            onBack = { navController.popBackStack() },
+                            onManageAccounts = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
                         )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerCategories> {

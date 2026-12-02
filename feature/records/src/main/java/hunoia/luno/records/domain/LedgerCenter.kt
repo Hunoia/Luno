@@ -16,8 +16,8 @@ import java.time.YearMonth
  *
  * 记账是应用内数据变更（配置写入），走 domain 门面写回；
  * 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
- * 存储是 Room（architecture §11.5）：主进程独占，跨进程消费（面板快记）属于二期，
- * 届时经门面加 IPC，本门面签名不变。
+ * 存储是 Room（architecture §11.5）：主进程独占；跨进程写入（`:service` 的识别器）
+ * 经 `LedgerWritePort` → 主进程 `LedgerWriteService`，本门面签名不变。
  */
 object LedgerCenter {
 
@@ -41,7 +41,7 @@ object LedgerCenter {
 
     suspend fun deleteEntry(entryId: String) = ConfigProvider.ledgerRepository.deleteEntry(entryId)
 
-    // ---------- 定义（分类 / 支付方式） ----------
+    // ---------- 定义（分类 / 账户） ----------
 
     suspend fun upsertDefinition(definition: LedgerDefinition) = ConfigProvider.ledgerRepository.upsertDefinition(definition)
 

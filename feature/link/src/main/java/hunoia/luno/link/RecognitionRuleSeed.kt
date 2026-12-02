@@ -7,7 +7,7 @@ import hunoia.luno.config.model.RecognitionRule
 import hunoia.luno.config.model.RecognitionSettings
 
 /**
- * 首装规则 seed：把 [RecognitionDefaults.seedRules]（全部文本规则 + 通知变体）与
+ * 首装规则 seed：把 [RecognitionDefaults.seedRules]（全部文本规则 + 通知变体 + 记账内置规则）与
  * [LinkPresets.seedable]（按已装应用生成的链接规则）一次性合并进规则表，落库后就是
  * 普通用户规则，可删可改。
  *

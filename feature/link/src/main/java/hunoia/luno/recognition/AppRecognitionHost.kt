@@ -2,12 +2,16 @@ package hunoia.luno.recognition
 
 import android.content.Context
 import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.LedgerWritePorts
+import hunoia.luno.config.model.LedgerWriteResult
+import hunoia.luno.config.model.RecognitionLedgerSpec
 import hunoia.luno.config.model.RecognitionNotifySpec
 import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.link.Links
 import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognitionHost
 import hunoia.luno.runtime.recognition.RecognizedItem
+import hunoia.luno.runtime.recognition.toLedgerEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +48,44 @@ class AppRecognitionHost(private val context: Context) : RecognitionHost {
         spec: RecognitionNotifySpec,
         idempotencyKey: String?,
     ): Boolean = RecognitionNotifier.post(context, item, spec, idempotencyKey)
+
+    /** 记账：解析条目 → 经 [LedgerWritePorts] 写主进程 Room；失败发重试通知。 */
+    override suspend fun recordLedger(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean {
+        val entry = item.toLedgerEntry(spec, idempotencyKey)
+        if (entry == null) {
+            LedgerNotifier.postFailure(context, null, context.getString(hunoia.luno.link.R.string.ledger_notify_amount_invalid))
+            return false
+        }
+        return when (val result = LedgerWritePorts.current.record(entry, idempotencyKey)) {
+            is LedgerWriteResult.Success -> {
+                if (spec.notifyOnWrite) LedgerNotifier.postRecorded(context, entry, spec)
+                true
+            }
+
+            is LedgerWriteResult.Failure -> {
+                LedgerNotifier.postFailure(context, entry, ledgerFailureText(context, result.reason))
+                false
+            }
+        }
+    }
+
+    /** 记账「通知确认」：只发确认通知，用户点确认后由主进程接收器写入。 */
+    override suspend fun notifyLedgerConfirm(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean {
+        val entry = item.toLedgerEntry(spec, idempotencyKey)
+        if (entry == null) {
+            LedgerNotifier.postFailure(context, null, context.getString(hunoia.luno.link.R.string.ledger_notify_amount_invalid))
+            return false
+        }
+        return LedgerNotifier.postConfirm(context, entry, spec)
+    }
 
     /** 进程级作用域：延迟清空剪贴板这类小事不该阻塞任何调用方。 */
     override fun scope(): CoroutineScope = processScope

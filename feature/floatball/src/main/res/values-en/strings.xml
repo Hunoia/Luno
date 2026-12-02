@@ -16,6 +16,8 @@
     <string name="result_open">Open</string>
     <string name="result_open_target">Open %1$s</string>
     <string name="result_share">Share</string>
+    <string name="result_record">Record</string>
+    <string name="result_recorded">Recorded</string>
     <string name="result_ignore">Ignore</string>
     <string name="result_close">Close</string>
     <string name="result_link_count">%1$d links</string>

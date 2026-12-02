@@ -6,6 +6,10 @@ plugins {
 
 android {
     namespace = "hunoia.luno.core.data"
+
+    buildFeatures {
+        aidl = true
+    }
 }
 
 dependencies {

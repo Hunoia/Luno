@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- 记账写入口：运行在主进程（不写 android:process），只被 :service 绑定，不常驻。 -->
+        <service
+            android:name="hunoia.luno.core.data.ledger.LedgerWriteService"
+            android:exported="false" />
+    </application>
+
+</manifest>

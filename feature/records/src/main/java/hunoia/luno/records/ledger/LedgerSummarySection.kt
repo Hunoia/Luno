@@ -23,6 +23,7 @@ import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -44,37 +45,40 @@ fun LedgerSummarySection(
     val summary = YearMonth.now().let { config.monthSummary(it) }
     group(title = stringResource(R.string.ledger_this_month)) {
         item { shape ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pressClickable(onClick = onOpen)
-                    .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+            LunoGroupItem(shape = shape) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .pressClickable(onClick = onOpen)
+                        .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "${stringResource(R.string.ledger_expense)} ${formatMinorAmount(summary.totalExpenseMinor)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "${stringResource(R.string.ledger_balance)} ${formatMinorAmount(summary.balanceMinor)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                PressIconButton(onClick = onQuickAdd) {
-                    Icon(
-                        imageVector = LunoIcons.Add.vector,
-                        contentDescription = stringResource(R.string.ledger_add_entry),
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "${stringResource(R.string.ledger_expense)} ${formatMinorAmount(summary.totalExpenseMinor)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${stringResource(R.string.ledger_balance)} ${formatMinorAmount(summary.balanceMinor)} · " +
+                                "${stringResource(R.string.ledger_net_worth)} ${formatMinorAmount(config.netWorthMinor())}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    PressIconButton(onClick = onQuickAdd) {
+                        Icon(
+                            imageVector = LunoIcons.Add.vector,
+                            contentDescription = stringResource(R.string.ledger_add_entry),
+                        )
+                    }
                 }
             }
         }

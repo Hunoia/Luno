@@ -10,6 +10,14 @@
             android:name="hunoia.luno.recognition.RecognitionNotifyReceiver"
             android:exported="false" />
 
+        <!-- 记账通知的「确认 / 撤销」：跑在主进程，经 LedgerWritePort 写入/删除。 -->
+        <receiver
+            android:name="hunoia.luno.recognition.LedgerConfirmReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="hunoia.luno.recognition.LedgerUndoReceiver"
+            android:exported="false" />
+
         <!-- 多链接选择页：一次认出多条链接时由胶囊或分发入口拉起。
              与分发逻辑同属 link，不依赖 app 清单（见 feature:widget 先例）。 -->
         <activity

@@ -64,9 +64,20 @@ data class RecognitionRule(
      * 规则最终呈现档：通知输出不受 [display] 影响——命中即发通知（本身就是「命中的事」），
      * 编辑页对 [RecognitionOutput.Notify] 隐藏呈现档开关，这里统一成单点口径，
      * 消费者只读 [effectiveDisplay]，不再各判 `display == Direct` 又各漏一种输出。
+     *
+     * 记账输出同理：落地方式（直接 / 胶囊 / 通知确认）是规则自己的轴，编辑页隐藏全局
+     * 呈现档；通知确认在分流层单独处理，其余按 [RecognitionLedgerSpec.delivery] 投影。
      */
     val effectiveDisplay: RecognitionDisplay
-        get() = if (output is RecognitionOutput.Notify) RecognitionDisplay.Direct else display
+        get() = when (val out = output) {
+            is RecognitionOutput.Notify -> RecognitionDisplay.Direct
+            is RecognitionOutput.Ledger -> when (out.spec.delivery) {
+                LedgerDelivery.Direct -> RecognitionDisplay.Direct
+                LedgerDelivery.Capsule, LedgerDelivery.NotifyConfirm -> RecognitionDisplay.Capsule
+            }
+
+            else -> display
+        }
 
     /** 能被识别器使用的最小条件：匹配串非空，且输出可执行。 */
     val isValid: Boolean
@@ -247,7 +258,62 @@ sealed interface RecognitionOutput {
         override val isValid: Boolean get() = true
     }
 
+    /**
+     * 记账输出：把捕获值写成一条记账记录。
+     *
+     * 金额默认取正则第 1 个捕获组（[RecognitionLedgerSpec.amountFromCapture]）；
+     * 分类 / 账户是账本定义的稳定 id。写入经 `LedgerWritePort`，跨进程时由
+     * 主进程 AIDL 写入口落库。
+     */
+    @Serializable
+    @Keep
+    data class Ledger(val spec: RecognitionLedgerSpec = RecognitionLedgerSpec()) : RecognitionOutput {
+        override val isValid: Boolean get() = spec.isValid
+    }
+
     val isValid: Boolean
+}
+
+/** 记账输出的落地方式：直接写 / 胶囊确认 / 通知确认。 */
+@Serializable
+@Keep
+enum class LedgerDelivery {
+    /** 命中即写；可选写入后通知（带撤销）。 */
+    Direct,
+
+    /** 进结果胶囊，主动作「记一笔」，点一下才写。 */
+    Capsule,
+
+    /** 发通知，通知带「确认记账 / 忽略」，点确认才写。 */
+    NotifyConfirm,
+}
+
+/**
+ * 记账输出规格。
+ *
+ * [noteTemplate] 支持 `{text}`（原始输入文本）、`{value}`（捕获值）、`{rule}`（规则名）。
+ * [notifyOnWrite] 只对 [LedgerDelivery.Direct] 有意义：写成功后发一条确认通知。
+ */
+@Serializable
+@Keep
+data class RecognitionLedgerSpec(
+    val direction: LedgerDirection = LedgerDirection.EXPENSE,
+    /** 分类定义 id；必须存在且未归档。 */
+    val categoryId: String = "",
+    /** 账户定义 id；必须存在且未归档。 */
+    val accountId: String = "",
+    /** true = 捕获组 1 是金额；false = 用 [fixedAmountMinor]。 */
+    val amountFromCapture: Boolean = true,
+    val fixedAmountMinor: Long = 0,
+    val noteTemplate: String = "{text}",
+    val delivery: LedgerDelivery = LedgerDelivery.Capsule,
+    val notifyOnWrite: Boolean = false,
+    val notifySpec: RecognitionNotifySpec = RecognitionNotifySpec(),
+) {
+    val isValid: Boolean
+        get() = categoryId.isNotBlank() &&
+            accountId.isNotBlank() &&
+            (amountFromCapture || fixedAmountMinor > 0)
 }
 
 /**
@@ -426,7 +492,11 @@ fun RecognitionSettings.removeRule(ruleId: String): RecognitionSettings = copy(r
 
 /** 规则里显式引用的通知预设 id；启动预热与预设使用数共用这一份。 */
 fun RecognitionSettings.referencedNotifyPresetIds(): Set<String> = rules.mapNotNull { rule ->
-    (rule.output as? RecognitionOutput.Notify)?.spec?.presetId
+    when (val output = rule.output) {
+        is RecognitionOutput.Notify -> output.spec.presetId
+        is RecognitionOutput.Ledger -> output.spec.notifySpec.presetId
+        else -> null
+    }
 }.toSet()
 
 /**
@@ -581,8 +651,69 @@ object RecognitionDefaults {
     )
 
     /**
-     * 首装 seed 的静态规则：全部文本规则 + 通知变体（链接规则按已装应用生成，
-     * 见 feature:link 的 `LinkPresets`，不在这份纯 Kotlin 表里）。
+     * 记账内置规则：微信 / 支付宝 / 银行卡消费 + 通用金额。
+     *
+     * 绑定 [LedgerDefaults] 的种子分类 / 账户 id（改名不换 id），落地方式是**胶囊确认**：
+     * 先弹一条「记一笔」，用户点一下才写，不会命中即扣钱。老用户从「导入常用规则」补进来，
+     * 新装随 [seedRules] 直接出现在规则列表里（可改可删）。
+     *
+     * 通用金额 `¥` 默认关闭：它会和上面三条同时命中同一段文本，需要用户明确打开。
      */
-    val seedRules: List<RecognitionRule> = AllTextRules + islandPresets
+    val ledgerPresets: List<RecognitionRule> = listOf(
+        ledgerRule(
+            id = "preset-ledger-wechat",
+            name = "微信支付",
+            pattern = """(?i)(?:微信支付|微信收款|微信转账)[^0-9]{0,16}([0-9]+(?:\.[0-9]{1,2})?)""",
+            accountId = LedgerDefaults.AccountWechatId,
+        ),
+        ledgerRule(
+            id = "preset-ledger-alipay",
+            name = "支付宝",
+            pattern = """(?i)(?:支付宝|余额宝|花呗)[^0-9]{0,16}([0-9]+(?:\.[0-9]{1,2})?)""",
+            accountId = LedgerDefaults.AccountAlipayId,
+        ),
+        ledgerRule(
+            id = "preset-ledger-bank",
+            name = "银行卡消费",
+            pattern = """(?i)(?:消费|支出|扣款|交易金额|付款金额)[^0-9]{0,12}([0-9]+(?:\.[0-9]{1,2})?)""",
+            accountId = LedgerDefaults.AccountBankId,
+            categoryId = LedgerDefaults.ExpenseDailyId,
+        ),
+        ledgerRule(
+            id = "preset-ledger-amount",
+            name = "通用金额",
+            pattern = """(?:¥|￥)\s*([0-9]+(?:\.[0-9]{1,2})?)""",
+            accountId = LedgerDefaults.AccountCashId,
+            enabled = false,
+        ),
+    )
+
+    private fun ledgerRule(
+        id: String,
+        name: String,
+        pattern: String,
+        accountId: String,
+        categoryId: String = LedgerDefaults.ExpenseFoodId,
+        enabled: Boolean = true,
+    ) = RecognitionRule(
+        id = id,
+        name = name,
+        enabled = enabled,
+        sources = setOf(RecognitionSource.Notification, RecognitionSource.Clipboard),
+        match = RecognitionMatch.Text(pattern),
+        output = RecognitionOutput.Ledger(
+            RecognitionLedgerSpec(
+                direction = LedgerDirection.EXPENSE,
+                categoryId = categoryId,
+                accountId = accountId,
+                delivery = LedgerDelivery.Capsule,
+            ),
+        ),
+    )
+
+    /**
+     * 首装 seed 的静态规则：全部文本规则 + 通知变体 + 记账内置规则（链接规则按已装应用
+     * 生成，见 feature:link 的 `LinkPresets`，不在这份纯 Kotlin 表里）。
+     */
+    val seedRules: List<RecognitionRule> = AllTextRules + islandPresets + ledgerPresets
 }

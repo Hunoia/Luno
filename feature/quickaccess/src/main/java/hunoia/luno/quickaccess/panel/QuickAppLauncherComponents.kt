@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +51,7 @@ import hunoia.luno.ui.theme.PillHeight
 import hunoia.luno.ui.theme.PillPaddingVertical
 import hunoia.luno.ui.theme.PillWidth
 import hunoia.luno.ui.theme.panelTileContainer
+import hunoia.luno.ui.theme.subtleSurfaceColor
 
 /**
  * 键盘按键。用类型区分功能键而不是比较中文字符串——`label` 只用于显示，逻辑分支全走类型，
@@ -174,15 +176,20 @@ internal fun AppItem(
             val decodePx = with(density) { AppIconDecodeSize.roundToPx() }
             QuickLaunchFacade.appIconRequest(context, app.packageName, decodePx, app.userId)
         }
-        // 图标压在面板底色上，不再叠一层占位底色（面板底是唯一的一层底色）。
+        // 图标压在面板底色上，不叠常驻底色；但 Coil 冷加载 / 内存缓存被逐出时
+        // AsyncImage 会短暂处于 Empty 或 Error，无占位就是透明空洞（与 LunoRow 同款兜底）。
         // Box 留着是因为图标异步到位时尺寸不能变——用 matchParentSize 而不是 if/else，
         // 这样图标晚到也不会让布局跳一帧。
+        val placeholderColor = subtleSurfaceColor()
+        val iconPlaceholder = remember(placeholderColor) { ColorPainter(placeholderColor) }
         Box(modifier = iconMod) {
             AsyncImage(
                 model = request,
                 contentDescription = app.label,
                 modifier = Modifier.matchParentSize(),
                 contentScale = ContentScale.Fit,
+                placeholder = iconPlaceholder,
+                error = iconPlaceholder,
             )
         }
     }

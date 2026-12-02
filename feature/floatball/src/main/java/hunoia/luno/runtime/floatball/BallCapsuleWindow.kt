@@ -3347,6 +3347,8 @@ internal class BallCapsuleWindow(
             stringResource(R.string.result_open_target, it)
         } ?: stringResource(R.string.result_open)
 
+        ResultPrimaryAction.RECORD -> stringResource(R.string.result_record)
+
         // 动作输出：按规则名当按钮标题（用户配的动作自己起过名字）。
         ResultPrimaryAction.RUN_ACTION ->
             item.title
@@ -3358,6 +3360,7 @@ internal class BallCapsuleWindow(
         ResultAction.OPEN -> stringResource(R.string.result_open)
         ResultAction.COPY -> stringResource(R.string.result_copy)
         ResultAction.SHARE -> stringResource(R.string.result_share)
+        ResultAction.RECORD -> stringResource(R.string.result_record)
         ResultAction.IGNORE -> stringResource(R.string.result_ignore)
         ResultAction.CLOSE -> stringResource(R.string.result_close)
     }
@@ -3366,6 +3369,7 @@ internal class BallCapsuleWindow(
         ResultAction.OPEN -> LunoIcons.OpenInNew
         ResultAction.COPY -> LunoIcons.ContentCopy
         ResultAction.SHARE -> LunoIcons.Share
+        ResultAction.RECORD -> LunoIcons.Payments
         ResultAction.IGNORE -> LunoIcons.Block
         ResultAction.CLOSE -> LunoIcons.Close
     }
@@ -3383,7 +3387,11 @@ internal class BallCapsuleWindow(
         when (primary) {
             ResultAction.OPEN -> if (item.urls.isNotEmpty()) actions += ResultAction.OPEN
             ResultAction.SHARE -> actions += ResultAction.SHARE
+            ResultAction.RECORD -> actions += ResultAction.RECORD
             else -> Unit
+        }
+        if (RecognitionAction.Record in derived && ResultAction.RECORD !in actions) {
+            actions += ResultAction.RECORD
         }
         if (RecognitionAction.Copy in derived && ResultAction.COPY !in actions) {
             actions += ResultAction.COPY
@@ -3649,6 +3657,7 @@ internal enum class ResultAction {
     OPEN,
     COPY,
     SHARE,
+    RECORD,
     IGNORE,
     CLOSE,
 }
@@ -3663,4 +3672,6 @@ internal fun ResultItem.primaryAction(): ResultAction = when (action) {
 
     // 动作输出复用 OPEN 的点击通路：具体跑哪个动作由执行口按 ruleId 取规则决定。
     ResultPrimaryAction.RUN_ACTION -> ResultAction.OPEN
+
+    ResultPrimaryAction.RECORD -> ResultAction.RECORD
 }

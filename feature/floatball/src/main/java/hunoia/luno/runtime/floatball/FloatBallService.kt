@@ -92,6 +92,7 @@ import hunoia.luno.runtime.floatball.result.asCopyOutcome
 import hunoia.luno.runtime.floatball.result.asShareOutcome
 import hunoia.luno.runtime.floatball.result.deliverResults
 import hunoia.luno.runtime.floatball.result.isCopyOutcome
+import hunoia.luno.runtime.floatball.result.isRecordOutcome
 import hunoia.luno.runtime.floatball.routing.PulseRoute
 import hunoia.luno.runtime.floatball.routing.PulseRouter
 import hunoia.luno.runtime.notification.NotificationPulseHub
@@ -1870,6 +1871,18 @@ class FloatBallService :
         val first = delivered.executed.firstOrNull() ?: return
         // Notify 输出已发通知：通知本身就是反馈，不再另弹「已执行」（去双重反馈）。
         if (first.output is RecognitionOutput.Notify) return
+        // 记账直写：写入后通知是用户显式开关（`notifyOnWrite`），默认没有额外反馈；
+        // 这里只补一条轻提示，避免「命中即写」在后台静默发生、用户不知道。
+        if (first.output is RecognitionOutput.Ledger) {
+            val spec = (first.output as RecognitionOutput.Ledger).spec
+            if (spec.notifyOnWrite) return
+            val rule = recognition.rules.firstOrNull { it.id == first.ruleId }
+            if (!(rule?.directPromptEnabled ?: recognition.directToastEnabled)) return
+            scope.launch(Dispatchers.Main) {
+                showToast(getString(R.string.result_recorded))
+            }
+            return
+        }
         val rule = recognition.rules.firstOrNull { it.id == first.ruleId }
         if (!(rule?.directPromptEnabled ?: recognition.directToastEnabled)) return
         val fallback = getString(
@@ -1991,8 +2004,8 @@ class FloatBallService :
 
             ResultAction.SHARE -> runResult(item) { it.asShareOutcome() }
 
-            // OPEN：直接跑规则声明的输出（动作输出也走这里）。
-            ResultAction.OPEN -> runResult(item) { it }
+            // OPEN / RECORD：直接跑规则声明的输出（动作 / 记账输出也走这里）。
+            ResultAction.OPEN, ResultAction.RECORD -> runResult(item) { it }
         }
     }
 
@@ -2017,6 +2030,8 @@ class FloatBallService :
                 if (recognized.isCopyOutcome()) {
                     resultSlot.onCopied(item)
                     showToast(hunoia.luno.design.R.string.copied)
+                } else if (recognized.isRecordOutcome()) {
+                    showToast(hunoia.luno.floatball.R.string.result_recorded)
                 }
             } else {
                 Log.w(TAG, "result action failed rule=${item.ruleId}")

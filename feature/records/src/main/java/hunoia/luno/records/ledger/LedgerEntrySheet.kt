@@ -3,14 +3,16 @@ package hunoia.luno.records.ledger
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,30 +21,38 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.LedgerDefinition
 import hunoia.luno.config.model.LedgerDirection
 import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerMaxNoteLength
+import hunoia.luno.config.model.LedgerEntryError
+import hunoia.luno.config.model.LedgerEntryKind
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuState
+import hunoia.luno.ui.component.menu.lunoMenuTrigger
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetDetent
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
@@ -54,67 +64,60 @@ import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.YearMonth
 
 /**
- * 记一笔 / 编辑记录：底部弹层。
+ * 记一笔 / 编辑记录：底部弹层（大档）。
  *
- * 金额优先三步完：进门即数字键盘（金额输入自动聚焦）→ 点分类 → 右上 ✓ 保存；
- * 方向用分段控件切（收 / 支），切向清空已选分类（两列分类互不复用）。
+ * 结构：顶部收/支/转账 → 中间可滚动分类（转账为账户选择）→ 底部固定金额 + 备注 + chip + 自绘键盘。
+ * 金额不弹系统 IME；备注仍走文本弹窗（文本输入无法自绘）。
  */
 @Composable
 fun LedgerEntrySheet(
-    month: YearMonth,
     editing: LedgerEntry?,
     onDismissRequest: () -> Unit,
+    initialDraft: LedgerEntryDraft? = null,
 ) {
     val scope = rememberCoroutineScope()
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
         initialValue = LedgerCenter.latestLedgerConfig(),
     )
-    var direction by rememberSaveable {
-        mutableStateOf(editing?.direction ?: LedgerDirection.EXPENSE)
-    }
-    var amountText by rememberSaveable {
-        mutableStateOf(editing?.let { formatAmountInput(it.amountMinor) } ?: "")
-    }
-    var categoryId by rememberSaveable { mutableStateOf(editing?.categoryId.orEmpty()) }
-    var paymentId by rememberSaveable { mutableStateOf(editing?.paymentMethodId.orEmpty()) }
-    var note by rememberSaveable { mutableStateOf(editing?.note.orEmpty()) }
-    var dateEpochDay by rememberSaveable {
-        mutableStateOf(editing?.occurredEpochDay ?: LocalDate.now().toEpochDay())
+    val accounts = config.activeAccounts()
+    var draft by rememberSaveable(editing?.id, stateSaver = LedgerEntryDraftSaver) {
+        mutableStateOf(
+            editing?.let(LedgerEntryDraft::fromEntry)
+                ?: initialDraft
+                ?: LedgerEntryDraft(
+                    accountId = accounts.firstOrNull()?.id.orEmpty(),
+                    transferAccountId = accounts.getOrNull(1)?.id.orEmpty(),
+                ),
+        )
     }
     var showNoteEditor by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
 
-    val categories = config.activeCategories(direction)
-    val payments = config.activePayments()
+    // 账户是异步流：首帧可能还没到，此时默认账户为空。到货后补一次默认值，
+    // 不覆盖用户已经选过的（只填空）。
+    LaunchedEffect(accounts) {
+        if (accounts.isEmpty()) return@LaunchedEffect
+        if (draft.accountId.isBlank()) draft = draft.copy(accountId = accounts.first().id)
+        if (draft.transferAccountId.isBlank()) {
+            draft = draft.copy(transferAccountId = (accounts.getOrNull(1) ?: accounts.first()).id)
+        }
+    }
+
+    val categories = config.activeCategories(draft.direction)
 
     fun submit() {
-        val amountMinor = parseAmountInput(amountText)
-        if (amountMinor == null || amountMinor <= 0L) {
-            errorRes = R.string.ledger_amount_invalid
-            return
-        }
-        if (categoryId.isBlank()) {
-            errorRes = R.string.ledger_category_required
+        val error = draft.validate(config)
+        if (error != null) {
+            errorRes = error.messageRes()
             return
         }
         scope.launch {
-            val base = editing ?: LedgerEntry(
-                direction = direction,
-                amountMinor = 0L,
-                categoryId = categoryId,
-                occurredEpochDay = dateEpochDay,
-            )
-            val entry = base.copy(
-                direction = direction,
-                amountMinor = amountMinor,
-                categoryId = categoryId,
-                paymentMethodId = paymentId.takeIf { it.isNotBlank() },
-                occurredEpochDay = dateEpochDay,
-                note = note.trim(),
+            val entry = draft.buildEntry(
+                id = editing?.id ?: java.util.UUID.randomUUID().toString(),
+                createdAtMillis = editing?.createdAtMillis ?: System.currentTimeMillis(),
             )
             if (editing == null) LedgerCenter.addEntry(entry) else LedgerCenter.updateEntry(entry)
             onDismissRequest()
@@ -126,81 +129,116 @@ fun LedgerEntrySheet(
         title = stringResource(
             if (editing == null) R.string.ledger_add_entry else R.string.ledger_edit_entry,
         ),
-        actions = {
-            Icon(
-                imageVector = LunoIcons.Check.vector,
-                contentDescription = stringResource(R.string.ledger_save),
-                modifier = Modifier
-                    .clip(CapsuleShape)
-                    .pressClickable { submit() }
-                    .padding(6.dp),
-            )
-        },
+        initialDetent = SheetDetent.Large,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(top = SheetContentTopPadding, bottom = ListSpacing),
-            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                .fillMaxSize()
+                .padding(top = SheetContentTopPadding),
         ) {
-            // 方向分段（二选一）：设置值一律走下拉，但这里是录入口的互斥开关，
-            // 与趋势筛选 chip 同属「过滤器/切换器」，用官方 SegmentedButton。
             DirectionSegment(
-                direction = direction,
-                onSelect = {
-                    if (it != direction) {
-                        direction = it
-                        categoryId = ""
+                kind = draft.kind,
+                direction = draft.direction,
+                onSelectKind = { kind ->
+                    draft = when (kind) {
+                        LedgerEntryKind.TRANSFER -> draft.switchKind(kind).copy(
+                            accountId = draft.accountId.ifBlank { accounts.firstOrNull()?.id.orEmpty() },
+                            transferAccountId = draft.transferAccountId.ifBlank { accounts.getOrNull(1)?.id.orEmpty() },
+                        )
+
+                        LedgerEntryKind.NORMAL -> draft.switchKind(kind)
                     }
-                },
-            )
-
-            hunoia.luno.ui.component.row.LunoCardInput(
-                value = amountText,
-                onValueChange = {
-                    amountText = it.take(12)
                     errorRes = null
                 },
-                label = stringResource(R.string.ledger_amount),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            )
-
-            CategoryGrid(
-                categories = categories,
-                selectedId = categoryId,
-                onSelect = {
-                    categoryId = it
+                onSelectDirection = {
+                    draft = draft.switchDirection(it)
                     errorRes = null
                 },
             )
 
-            PaymentRow(
-                payments = payments,
-                selectedId = paymentId,
-                onSelect = { paymentId = it },
-            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = ListSpacing, bottom = ListSpacing),
+                    verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                ) {
+                    when (draft.kind) {
+                        LedgerEntryKind.TRANSFER -> TransferAccountSection(
+                            accounts = accounts,
+                            fromId = draft.accountId,
+                            toId = draft.transferAccountId,
+                            onFrom = { draft = draft.copy(accountId = it); errorRes = null },
+                            onTo = { draft = draft.copy(transferAccountId = it); errorRes = null },
+                        )
 
-            group {
-                row(
-                    title = stringResource(R.string.ledger_date),
-                    subtitle = formatDate(LocalDate.ofEpochDay(dateEpochDay)),
-                    onClick = { showDatePicker = true },
-                )
-                row(
-                    title = stringResource(R.string.ledger_note),
-                    subtitle = note.ifBlank { "—" },
-                    onClick = { showNoteEditor = true },
-                )
+                        LedgerEntryKind.NORMAL -> CategoryGrid(
+                            categories = categories,
+                            selectedId = draft.categoryId,
+                            onSelect = {
+                                draft = draft.copy(categoryId = it)
+                                errorRes = null
+                            },
+                        )
+                    }
+                }
             }
 
-            errorRes?.let { res ->
-                Text(
-                    text = stringResource(res),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 4.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = ListSpacing, bottom = ListSpacing),
+                verticalArrangement = Arrangement.spacedBy(ListSpacing),
+            ) {
+                AmountAndNoteRow(
+                    amountText = draft.amountText,
+                    note = draft.note,
+                    kind = draft.kind,
+                    direction = draft.direction,
+                    onNoteClick = { showNoteEditor = true },
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    LedgerChip(
+                        label = formatShortDate(LocalDate.ofEpochDay(draft.occurredEpochDay)),
+                        icon = LunoIcons.DateRange,
+                        onClick = { showDatePicker = true },
+                    )
+                    if (draft.kind == LedgerEntryKind.NORMAL) {
+                        AccountChip(
+                            label = stringResource(R.string.ledger_account),
+                            selected = accounts.firstOrNull { it.id == draft.accountId },
+                            accounts = accounts,
+                            onSelect = { draft = draft.copy(accountId = it); errorRes = null },
+                        )
+                    }
+                }
+
+                errorRes?.let { res ->
+                    Text(
+                        text = stringResource(res),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+
+                LedgerAmountPad(
+                    onKey = {
+                        draft = draft.press(it)
+                        errorRes = null
+                    },
+                    onDone = { submit() },
                 )
             }
         }
@@ -208,11 +246,11 @@ fun LedgerEntrySheet(
 
     if (showDatePicker) {
         LedgerDatePickerDialog(
-            initialEpochDay = dateEpochDay,
+            initialEpochDay = draft.occurredEpochDay,
             maxEpochDay = LocalDate.now().toEpochDay(),
             onDismiss = { showDatePicker = false },
             onConfirm = {
-                dateEpochDay = it
+                draft = draft.copy(occurredEpochDay = it)
                 showDatePicker = false
             },
         )
@@ -222,33 +260,125 @@ fun LedgerEntrySheet(
         TextInputDialog(
             title = stringResource(R.string.ledger_note),
             label = stringResource(R.string.ledger_note),
-            initialValue = note,
+            initialValue = draft.note,
             onDismissRequest = { showNoteEditor = false },
             onConfirm = {
-                note = it.trim().take(LedgerMaxNoteLength)
+                draft = draft.copy(note = it.trim().take(hunoia.luno.config.model.LedgerMaxNoteLength))
                 showNoteEditor = false
             },
         )
     }
 }
 
-/** 收 / 支分段（M3 SegmentedButton，两档）。 */
+/** 收 / 支 / 转账三段。 */
 @Composable
 private fun DirectionSegment(
+    kind: LedgerEntryKind,
     direction: LedgerDirection,
-    onSelect: (LedgerDirection) -> Unit,
+    onSelectKind: (LedgerEntryKind) -> Unit,
+    onSelectDirection: (LedgerDirection) -> Unit,
 ) {
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         SegmentedButton(
-            selected = direction == LedgerDirection.EXPENSE,
-            onClick = { onSelect(LedgerDirection.EXPENSE) },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            selected = kind == LedgerEntryKind.NORMAL && direction == LedgerDirection.EXPENSE,
+            onClick = {
+                if (kind != LedgerEntryKind.NORMAL) onSelectKind(LedgerEntryKind.NORMAL)
+                onSelectDirection(LedgerDirection.EXPENSE)
+            },
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
         ) { Text(stringResource(R.string.ledger_expense)) }
         SegmentedButton(
-            selected = direction == LedgerDirection.INCOME,
-            onClick = { onSelect(LedgerDirection.INCOME) },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            selected = kind == LedgerEntryKind.NORMAL && direction == LedgerDirection.INCOME,
+            onClick = {
+                if (kind != LedgerEntryKind.NORMAL) onSelectKind(LedgerEntryKind.NORMAL)
+                onSelectDirection(LedgerDirection.INCOME)
+            },
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
         ) { Text(stringResource(R.string.ledger_income)) }
+        SegmentedButton(
+            selected = kind == LedgerEntryKind.TRANSFER,
+            onClick = { onSelectKind(LedgerEntryKind.TRANSFER) },
+            shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
+        ) { Text(stringResource(R.string.ledger_transfer)) }
+    }
+}
+
+/** 转账：转出 / 转入账户两行。 */
+@Composable
+private fun TransferAccountSection(
+    accounts: List<LedgerDefinition>,
+    fromId: String,
+    toId: String,
+    onFrom: (String) -> Unit,
+    onTo: (String) -> Unit,
+) {
+    val from = accounts.firstOrNull { it.id == fromId }
+    val to = accounts.firstOrNull { it.id == toId }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AccountRow(
+            title = stringResource(R.string.ledger_transfer_from),
+            account = from,
+            accounts = accounts,
+            onSelect = onFrom,
+        )
+        AccountRow(
+            title = stringResource(R.string.ledger_transfer_to),
+            account = to,
+            accounts = accounts,
+            onSelect = onTo,
+        )
+    }
+    Text(
+        text = stringResource(R.string.ledger_transfer_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
+}
+
+@Composable
+private fun AccountRow(
+    title: String,
+    account: LedgerDefinition?,
+    accounts: List<LedgerDefinition>,
+    onSelect: (String) -> Unit,
+) {
+    val menuState = rememberLunoMenuState()
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(SmallShape)
+                .background(cardSurfaceColor())
+                .lunoMenuTrigger(menuState)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                imageVector = rememberIconVector(account?.let { ledgerIcon(it) } ?: LunoIcons.AccountBalanceWallet),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = account?.name ?: stringResource(R.string.ledger_account_required),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LunoDropdownMenu(state = menuState) {
+            accounts.forEach { item ->
+                LunoDropdownMenuItem(
+                    text = item.name,
+                    onClick = { onSelect(item.id) },
+                )
+            }
+        }
     }
 }
 
@@ -299,82 +429,169 @@ private fun CategoryGrid(
     }
 }
 
-/** 支付方式横滚行：首格恒为「不填」。 */
+/** 金额大号显示 + 备注入口。 */
 @Composable
-private fun PaymentRow(
-    payments: List<LedgerDefinition>,
-    selectedId: String,
-    onSelect: (String) -> Unit,
+private fun AmountAndNoteRow(
+    amountText: String,
+    note: String,
+    kind: LedgerEntryKind,
+    direction: LedgerDirection,
+    onNoteClick: () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val amountColor = when {
+        kind == LedgerEntryKind.TRANSFER -> scheme.onSurface
+        direction == LedgerDirection.INCOME -> scheme.primary
+        else -> scheme.onSurface
+    }
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        LedgerChip(
-            label = stringResource(R.string.ledger_payment_none),
-            selected = selectedId.isBlank(),
-            onClick = { onSelect("") },
+        Text(
+            text = "¥",
+            style = MaterialTheme.typography.titleLarge,
+            color = amountColor,
         )
-        payments.forEach { payment ->
-            LedgerChip(
-                label = payment.name,
-                icon = rememberIconVector(ledgerIcon(payment)),
-                selected = payment.id == selectedId,
-                onClick = { onSelect(payment.id) },
+        Text(
+            text = amountText.ifBlank { "0.00" },
+            style = MaterialTheme.typography.headlineMedium,
+            color = amountColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.Start,
+        )
+        Row(
+            modifier = Modifier
+                .clip(CapsuleShape)
+                .background(cardSurfaceColor())
+                .pressClickable(onClick = onNoteClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = rememberIconVector(LunoIcons.Edit),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = scheme.onSurfaceVariant,
+            )
+            Text(
+                text = note.ifBlank { stringResource(R.string.ledger_note_hint) },
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
+/** 账户 chip：点开下拉选账户。 */
+@Composable
+private fun AccountChip(
+    label: String,
+    selected: LedgerDefinition?,
+    accounts: List<LedgerDefinition>,
+    onSelect: (String) -> Unit,
+) {
+    val menuState = rememberLunoMenuState()
+    Box {
+        LedgerChip(
+            label = selected?.name ?: label,
+            icon = LunoIcons.AccountBalanceWallet,
+            menuState = menuState,
+        )
+        LunoDropdownMenu(state = menuState) {
+            accounts.forEach { account ->
+                LunoDropdownMenuItem(
+                    text = account.name,
+                    onClick = { onSelect(account.id) },
+                )
+            }
+        }
+    }
+}
+
+/** 可点 chip：带 `menuState` 时按下即开下拉（锚点落在 chip 上），否则是普通点击。 */
 @Composable
 private fun LedgerChip(
     label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    icon: ImageVector? = null,
+    onClick: (() -> Unit)? = null,
+    icon: LunoIcon? = null,
+    menuState: LunoMenuState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val clickModifier = when {
+        menuState != null -> Modifier.lunoMenuTrigger(menuState)
+        onClick != null -> Modifier.pressClickable(onClick = onClick)
+        else -> Modifier
+    }
     Row(
         modifier = Modifier
             .clip(CapsuleShape)
-            .background(if (selected) scheme.primaryContainer else cardSurfaceColor())
-            .pressClickable(onClick = onClick)
+            .background(cardSurfaceColor())
+            .then(clickModifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         icon?.let {
             Icon(
-                imageVector = it,
+                imageVector = rememberIconVector(it),
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+                tint = scheme.onSurfaceVariant,
             )
         }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+            color = scheme.onSurface,
         )
     }
 }
 
-/** 记账图标解析：iconKey 查 `IconPalette`；空或查不到回退默认（支付方式 / 分类）。 */
+/** 记账图标解析：iconKey 查 `IconPalette`；空或查不到回退默认（账户 / 分类）。 */
 fun ledgerIcon(definition: LedgerDefinition): LunoIcon = hunoia.luno.actions.icon.IconPalette.byKey(definition.iconKey)
-    ?: if (definition.isPayment) LunoIcons.Payments else LunoIcons.Category
+    ?: if (definition.isAccount) LunoIcons.AccountBalanceWallet else LunoIcons.Category
 
-/** 「1234.56」→ 123456 分；非法或负数输入返回 null。 */
-fun parseAmountInput(text: String): Long? = text.trim().takeIf { it.isNotEmpty() }
-    ?.toBigDecimalOrNull()
-    ?.takeIf { it.signum() >= 0 }
-    ?.movePointRight(2)
-    ?.setScale(0, java.math.RoundingMode.HALF_UP)
-    ?.longValueExact()
+private fun LedgerEntryError.messageRes(): Int = when (this) {
+    LedgerEntryError.AMOUNT_INVALID -> R.string.ledger_amount_invalid
+    LedgerEntryError.CATEGORY_MISSING,
+    LedgerEntryError.CATEGORY_DIRECTION_MISMATCH,
+    -> R.string.ledger_category_required
 
-/** 分 → 输入框文本（编辑回填）。 */
-fun formatAmountInput(amountMinor: Long): String = "${amountMinor / 100}.${(amountMinor % 100).toString().padStart(2, '0')}"
+    LedgerEntryError.ACCOUNT_MISSING -> R.string.ledger_account_required
+    LedgerEntryError.TRANSFER_ACCOUNT_MISSING -> R.string.ledger_transfer_account_required
+    LedgerEntryError.TRANSFER_SAME_ACCOUNT -> R.string.ledger_transfer_same_account
+}
 
-/** epochDay → 「11月30日」。 */
-fun formatDate(date: LocalDate): String = "${date.monthValue}月${date.dayOfMonth}日"
+private val LedgerEntryDraftSaver: Saver<LedgerEntryDraft, Any> = listSaver(
+    save = {
+        listOf(
+            it.kind.name,
+            it.direction.name,
+            it.amountText,
+            it.categoryId,
+            it.accountId,
+            it.transferAccountId,
+            it.note,
+            it.occurredEpochDay,
+        )
+    },
+    restore = {
+        LedgerEntryDraft(
+            kind = LedgerEntryKind.valueOf(it[0] as String),
+            direction = LedgerDirection.valueOf(it[1] as String),
+            amountText = it[2] as String,
+            categoryId = it[3] as String,
+            accountId = it[4] as String,
+            transferAccountId = it[5] as String,
+            note = it[6] as String,
+            occurredEpochDay = it[7] as Long,
+        )
+    },
+)

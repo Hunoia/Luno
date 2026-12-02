@@ -179,6 +179,17 @@ class BackupDomainRegistryTest {
                 BackupDomain.LEDGER,
             ),
         )
+        // v1（支付方式旧模型）不能读入 v2 账户体系：明确拒绝，而不是导入后静默丢字段。
+        assertNotNull(
+            BackupDomainRegistry.validate(
+                Backup(
+                    backupFormatVersion = BackupVersions.FORMAT,
+                    ledgerSchemaVersion = BackupVersions.LEDGER - 1,
+                    ledgerConfig = config,
+                ),
+                BackupDomain.LEDGER,
+            ),
+        )
         // 空域（无记账段）：旧备份缺 LEDGER 段是合法形态。
         assertTrue(BackupDomainRegistry.isEmpty(Backup()))
     }

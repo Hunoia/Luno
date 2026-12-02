@@ -146,7 +146,12 @@ data object TrendCompare
 @Serializable
 data object Ledger
 
-/** 记账分类管理：支出 / 收入 / 支付方式三组，删除走归档。 */
+/** 资产页：净资产 + 账户余额。 */
+@Keep
+@Serializable
+data object LedgerAssets
+
+/** 记账分类管理：分类（支出 / 收入）与账户三组，删除走归档。 */
 @Keep
 @Serializable
 data object LedgerCategories

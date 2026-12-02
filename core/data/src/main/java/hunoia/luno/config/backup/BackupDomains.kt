@@ -297,6 +297,16 @@ internal object BuiltinBackupDomains {
                 )
             },
             isEmpty = { it.ledgerConfig == null },
+            // 记账域 v2 换成账户体系（支付方式并入账户、条目加账户/转账字段），
+            // 旧 v1 备份的 `PAYMENT` 枚举与 `paymentMethodId` 无法读入新模型；
+            // 明确拒绝而不是「导入后静默丢一半」。
+            extraValidate = { backup ->
+                if (backup.schemaVersionOf(BackupDomain.LEDGER) < BackupVersions.LEDGER) {
+                    "ledger backup is from an older schema; export it again with the current version"
+                } else {
+                    null
+                }
+            },
             // 记账条目是用户数据，上限比照趋势域（5–20 条/天，多年 ≈ 数 MB JSON）。
             maxExportBytes = 32L * 1024 * 1024,
         )
@@ -308,6 +318,7 @@ internal object BuiltinBackupDomains {
         snapshot: (Backup) -> Backup,
         isEmpty: (Backup) -> Boolean,
         maxExportBytes: Long = DefaultMaxExportBytes,
+        extraValidate: ((Backup) -> String?)? = null,
     ) {
         BackupDomainRegistry.register(
             object : BackupDomainSpec {
@@ -322,7 +333,7 @@ internal object BuiltinBackupDomains {
 
                     isEmpty(backup) -> "domain $domain contains no settings"
 
-                    else -> null
+                    else -> extraValidate?.invoke(backup)
                 }
             },
         )

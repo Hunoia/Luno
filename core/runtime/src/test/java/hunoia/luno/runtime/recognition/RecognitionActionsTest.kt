@@ -68,6 +68,14 @@ class RecognitionActionsTest {
     }
 
     @Test
+    fun `ledger output derives record plus copy`() {
+        assertEquals(
+            listOf(RecognitionAction.Record, RecognitionAction.Copy),
+            actionsOf(RecognitionOutput.Ledger(), emptyList()),
+        )
+    }
+
+    @Test
     fun `recognized item exposes the same action set`() {
         val item = RecognizedItem(
             ruleId = "r",

@@ -2,8 +2,10 @@ package hunoia.luno.runtime.recognition
 
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.config.model.LedgerDelivery
 import hunoia.luno.config.model.LinkMissMode
 import hunoia.luno.config.model.RecognitionBuiltin
+import hunoia.luno.config.model.RecognitionLedgerSpec
 import hunoia.luno.config.model.RecognitionMatch
 import hunoia.luno.config.model.RecognitionNotifySpec
 import hunoia.luno.config.model.RecognitionOutput
@@ -54,6 +56,23 @@ interface RecognitionHost {
         idempotencyKey: String?,
     ): Boolean
 
+    /**
+     * 记账输出：写入一条记录。实现侧经 `LedgerWritePort` 落库（跨进程走主进程 AIDL），
+     * 失败由调用方发重试提示，不在这里吞掉。
+     */
+    suspend fun recordLedger(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean
+
+    /** 记账「通知确认」：发一条带确认按钮的通知，用户点确认后才写。 */
+    suspend fun notifyLedgerConfirm(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean
+
     /** 延迟任务的作用域（进程级）；不提供则「复制后清除」不生效。 */
     fun scope(): kotlinx.coroutines.CoroutineScope
 }
@@ -79,6 +98,7 @@ class RecognitionExecutor(private val host: RecognitionHost) {
         is RecognitionOutput.Builtin -> executeBuiltin(item, output.kind, settings, label, idempotencyKey)
         is RecognitionOutput.Action -> executeAction(item, output, idempotencyKey)
         is RecognitionOutput.Notify -> notify(item, output.spec, idempotencyKey)
+        is RecognitionOutput.Ledger -> executeLedger(item, output.spec, idempotencyKey)
     }
 
     private suspend fun executeBuiltin(
@@ -136,6 +156,20 @@ class RecognitionExecutor(private val host: RecognitionHost) {
         spec: RecognitionNotifySpec,
         idempotencyKey: String?,
     ): Boolean = host.notifyRecognition(item, spec, idempotencyKey)
+
+    /**
+     * 记账输出：
+     * - [LedgerDelivery.NotifyConfirm]：只发确认通知，用户点确认后由主进程接收器写入；
+     * - 其余：直接经宿主写入。
+     */
+    private suspend fun executeLedger(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean = when (spec.delivery) {
+        LedgerDelivery.NotifyConfirm -> host.notifyLedgerConfirm(item, spec, idempotencyKey)
+        LedgerDelivery.Direct, LedgerDelivery.Capsule -> host.recordLedger(item, spec, idempotencyKey)
+    }
 
     private fun share(item: RecognizedItem): Boolean {
         val value = if (item.urls.size > 1) item.urls.joinToString("\n") else item.value
@@ -267,6 +301,18 @@ object UnknownRecognitionHost : RecognitionHost {
     override suspend fun notifyRecognition(
         item: RecognizedItem,
         spec: RecognitionNotifySpec,
+        idempotencyKey: String?,
+    ): Boolean = false
+
+    override suspend fun recordLedger(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean = false
+
+    override suspend fun notifyLedgerConfirm(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
         idempotencyKey: String?,
     ): Boolean = false
 

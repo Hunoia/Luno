@@ -15,4 +15,5 @@ interface Facades {
     val recognitionSettings: RecognitionSettingsFacade
     val clipboard: ClipboardFacade
     val clipFloat: ClipFloatFacade
+    val ledger: LedgerFacade
 }

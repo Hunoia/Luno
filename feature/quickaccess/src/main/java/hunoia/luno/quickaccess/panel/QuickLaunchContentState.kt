@@ -16,6 +16,7 @@ import hunoia.luno.quickaccess.query.AppListRepository
 import hunoia.luno.quickaccess.query.AppSearch.sortApps
 import hunoia.luno.quickaccess.query.QuickAppLauncherAppList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.collectLatest
@@ -38,12 +39,16 @@ class QuickLaunchContentState(
     private val onLaunched: () -> Unit,
 ) {
     private companion object {
-        /** 预热数量：够铺满一屏候选行 + 一行网格即可，再多只是白占缓存。 */
+        /** 候选行首屏的预热数量：只够铺满候选行，网格可见范围另由 [prewarmIcons] 驱动。 */
         const val PREWARM_COUNT = 16
 
         /** 预热并发上限。解码是 IO + CPU 混合，4 条足够把单核压满，再高只会互相抢。 */
         const val PREWARM_CONCURRENCY = 4
     }
+
+    /** 进程级共享限流：候选行与网格的预热批次共用，避免每次滚动各开 4 条相乘。 */
+    private val prewarmGate = Semaphore(PREWARM_CONCURRENCY)
+    private var prewarmJob: Job? = null
 
     var appListState by mutableStateOf(QuickAppLauncherAppList(emptyList(), emptySet()))
         private set
@@ -116,31 +121,47 @@ class QuickLaunchContentState(
     }
 
     /**
-     * 只预热当前查询命中列表的前 [PREWARM_COUNT] 个（由调用方传 `filteredApps`，已排序）：
-     * 固定取 `appListState.apps` 前 N 个与用户眼前的列表几乎无关，等于白预热。
+     * 候选行首屏预热：只取查询命中的前 [PREWARM_COUNT] 个（由调用方传 `filteredApps`，已排序）。
+     * 网格的可见范围不走这里，见 [prewarmIcons]。
+     */
+    fun prewarmCandidates(apps: List<AppInfo>, iconSizePx: Int) {
+        prewarmIcons(apps.take(PREWARM_COUNT), iconSizePx)
+    }
+
+    /**
+     * 预热调用方给定的列表（网格传「可见项 + 一屏 buffer」，不要传整表）。
+     *
      * 挂在 `AppContext.applicationScope` 而非面板 scope：面板收起即销毁，预热会被中途取消。
-     * 并发用 [Semaphore] 限流而不用 `ImageLoader.Builder.fetcherDispatcher` —— 后者是全局的，
-     * 会连带限掉用户滚动时正在加载的可见图标。
+     * 新批次会取消上一批未完成的预热；已在 Coil 内存缓存里的项只是命中检查，成本可忽略。
+     * 并发用共享 [prewarmGate] 限流而不用 `ImageLoader.Builder.fetcherDispatcher` ——
+     * 后者是全局的，会连带限掉用户滚动时正在加载的可见图标。
      */
     fun prewarmIcons(apps: List<AppInfo>, iconSizePx: Int) {
         if (iconSizePx <= 0) return
-        val targets = apps.take(PREWARM_COUNT)
+        val targets = apps.distinctBy { it.packageName to it.userId }
         if (targets.isEmpty()) return
         val loader = context.imageLoader
-        AppContext.applicationScope!!.launch {
-            val gate = Semaphore(PREWARM_CONCURRENCY)
-            targets.map { app ->
-                async {
-                    gate.withPermit {
-                        runCatching {
-                            loader.execute(
-                                QuickLaunchFacade.appIconRequest(context, app.packageName, iconSizePx, app.userId),
-                            )
+        prewarmJob?.cancel()
+        prewarmJob =
+            AppContext.applicationScope!!.launch {
+                targets
+                    .map { app ->
+                        async {
+                            prewarmGate.withPermit {
+                                runCatching {
+                                    loader.execute(
+                                        QuickLaunchFacade.appIconRequest(
+                                            context,
+                                            app.packageName,
+                                            iconSizePx,
+                                            app.userId,
+                                        ),
+                                    )
+                                }
+                            }
                         }
-                    }
-                }
-            }.awaitAll()
-        }
+                    }.awaitAll()
+            }
     }
 
     fun launchApp(app: AppInfo, isDisabled: Boolean, miniWindow: Boolean) {

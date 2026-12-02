@@ -63,6 +63,7 @@ internal enum class ResultPrimaryAction {
     OPEN,
     SHARE,
     RUN_ACTION,
+    RECORD,
 }
 
 /**

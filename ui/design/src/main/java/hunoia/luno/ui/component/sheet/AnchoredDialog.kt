@@ -44,6 +44,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.component.input.FreezePageImeWhileActive
 import hunoia.luno.ui.component.input.ShowImeOnOpen
+import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.ExtraLargeShape
@@ -116,17 +117,21 @@ fun AnchoredDialog(
             // 只设一次 ADJUST_NOTHING，键盘由 ShowImeOnOpen 显式拉起。
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         }
-        AnchoredDialogSurface(
-            state = state,
-            onDismiss = onDismiss,
-            cardModifier = cardModifier,
-            contentPadding = contentPadding,
-            // 自动弹键盘的弹层等 IME 首次可见再起播：窗口先获得焦点、键盘后到，
-            // 不 gate 就会「先出弹窗、键盘才弹出」，并且首帧 inset=0 会让卡片先画在屏幕底部。
-            // 内容始终参与组合（见 AnchoredDialogSurface），IME 才能被输入框拉起。
-            startOnIme = imeAutoShow,
-            content = content,
-        )
+        // Dialog 是独立窗口根：下拉菜单要挂 `LunoMenuHost` 才能提升到本窗口最上层。
+        // 漏挂时 `LunoDropdownMenu` 会在组合阶段直接抛错（ui-guidelines §4.4.1）。
+        LunoMenuHost {
+            AnchoredDialogSurface(
+                state = state,
+                onDismiss = onDismiss,
+                cardModifier = cardModifier,
+                contentPadding = contentPadding,
+                // 自动弹键盘的弹层等 IME 首次可见再起播：窗口先获得焦点、键盘后到，
+                // 不 gate 就会「先出弹窗、键盘才弹出」，并且首帧 inset=0 会让卡片先画在屏幕底部。
+                // 内容始终参与组合（见 AnchoredDialogSurface），IME 才能被输入框拉起。
+                startOnIme = imeAutoShow,
+                content = content,
+            )
+        }
     }
 }
 
@@ -158,14 +163,17 @@ fun AnchoredDialogContent(
     ClearFocusOnImeHidden()
     // 输入弹层（startOnIme = true）：同 [AnchoredDialog] 的 imeAutoShow，窗口聚焦后显式拉起。
     ShowImeOnOpen(enabled = startOnIme)
-    AnchoredDialogSurface(
-        state = state,
-        onDismiss = onDismiss,
-        cardModifier = cardModifier,
-        contentPadding = contentPadding,
-        startOnIme = startOnIme,
-        content = content,
-    )
+    // 透明 Activity 也是独立窗口根：与 [AnchoredDialog] 同口径挂菜单宿主。
+    LunoMenuHost {
+        AnchoredDialogSurface(
+            state = state,
+            onDismiss = onDismiss,
+            cardModifier = cardModifier,
+            contentPadding = contentPadding,
+            startOnIme = startOnIme,
+            content = content,
+        )
+    }
 }
 
 /** [AnchoredDialog] / [AnchoredDialogContent] 的进场、退场与关闭状态。 */

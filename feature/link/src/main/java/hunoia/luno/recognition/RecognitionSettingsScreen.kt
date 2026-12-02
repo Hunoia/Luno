@@ -629,6 +629,8 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
         is RecognitionOutput.Action -> stringResource(R.string.recognition_output_action)
 
         is RecognitionOutput.Notify -> stringResource(R.string.recognition_output_notify)
+
+        is RecognitionOutput.Ledger -> stringResource(R.string.recognition_output_ledger)
     }
     val summary = stringResource(R.string.recognition_rule_summary, sources, match, output)
     val link = rule.match as? RecognitionMatch.Link

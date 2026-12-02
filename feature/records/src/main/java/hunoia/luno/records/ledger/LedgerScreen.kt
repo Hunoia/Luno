@@ -32,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
@@ -54,6 +55,7 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.CapsuleShape
@@ -78,6 +80,7 @@ private const val UndoBarMillis = 4_000L
 fun LedgerScreen(
     onBack: () -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenAssets: () -> Unit = {},
     modifier: Modifier = Modifier,
     undoBarBottomInset: androidx.compose.ui.unit.Dp = 12.dp,
 ) {
@@ -91,9 +94,20 @@ fun LedgerScreen(
             restore = { YearMonth.parse(it) },
         ),
     ) { mutableStateOf(YearMonth.from(LocalDate.now())) }
+    // 「自动记账失败 → 手动记一笔」：页面自己消费收件箱，失败重试不依赖组装根传参。
+    val inboxEntry by LedgerDraftInbox.entry.collectAsStateWithLifecycle()
     var showEntrySheet by remember { mutableStateOf(false) }
+    var pendingDraft by remember { mutableStateOf<LedgerEntryDraft?>(null) }
     var editingEntry by remember { mutableStateOf<LedgerEntry?>(null) }
     var undo by remember { mutableStateOf<Pair<String, LedgerEntry>?>(null) }
+
+    LaunchedEffect(inboxEntry) {
+        val entry = inboxEntry ?: return@LaunchedEffect
+        LedgerDraftInbox.consume()
+        editingEntry = null
+        pendingDraft = LedgerEntryDraft.fromEntry(entry)
+        showEntrySheet = true
+    }
 
     // 撤销计时归页面：同一键的新动作会重置 LaunchedEffect 重新计时。
     LaunchedEffect(undo) {
@@ -124,9 +138,15 @@ fun LedgerScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         LunoPage(
-            title = "${month.year}年${month.monthValue}月",
+            title = monthTitle(month),
             onBack = onBack,
             actions = {
+                PressIconButton(onClick = onOpenAssets) {
+                    Icon(
+                        imageVector = LunoIcons.AccountBalanceWallet.vector,
+                        contentDescription = stringResource(R.string.ledger_assets_title),
+                    )
+                }
                 PressIconButton(onClick = onOpenCategories) {
                     Icon(
                         imageVector = LunoIcons.Category.vector,
@@ -139,6 +159,7 @@ fun LedgerScreen(
                     LunoActionBarItem(
                         onClick = {
                             editingEntry = null
+                            pendingDraft = null
                             showEntrySheet = true
                         },
                         icon = LunoIcons.Add,
@@ -151,6 +172,7 @@ fun LedgerScreen(
                 section {
                     item(key = "ledger_summary") { shape ->
                         LedgerSummaryCard(
+                            shape = shape,
                             month = month,
                             expenseMinor = summary.totalExpenseMinor,
                             incomeMinor = summary.totalIncomeMinor,
@@ -163,7 +185,7 @@ fun LedgerScreen(
                     section(stringResource(R.string.ledger_expense)) {
                         shares.take(6).forEach { share ->
                             item(key = "share-${share.definition.id}") { shape ->
-                                LedgerShareRow(share = share)
+                                LedgerShareRow(shape = shape, share = share)
                             }
                         }
                     }
@@ -178,10 +200,12 @@ fun LedgerScreen(
                             dayEntries.forEach { entry ->
                                 item(key = "entry-${entry.id}") { shape ->
                                     LedgerEntryRow(
+                                        shape = shape,
                                         entry = entry,
                                         config = config,
                                         onClick = {
                                             editingEntry = entry
+                                            pendingDraft = null
                                             showEntrySheet = true
                                         },
                                         onLongClick = { deleteWithUndo(entry) },
@@ -221,11 +245,12 @@ fun LedgerScreen(
 
     if (showEntrySheet) {
         LedgerEntrySheet(
-            month = month,
             editing = editingEntry,
+            initialDraft = pendingDraft,
             onDismissRequest = {
                 showEntrySheet = false
                 editingEntry = null
+                pendingDraft = null
             },
         )
     }
@@ -236,56 +261,59 @@ fun LedgerScreen(
 /** 月汇总卡：月份左右切换 + 支出 / 收入 / 结余三个数字。 */
 @Composable
 private fun LedgerSummaryCard(
+    shape: Shape,
     month: YearMonth,
     expenseMinor: Long,
     incomeMinor: Long,
     balanceMinor: Long,
     onMonthChange: (YearMonth) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-        verticalArrangement = Arrangement.spacedBy(ListSpacing),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PressIconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
-                Icon(
-                    imageVector = LunoIcons.ChevronRight.vector,
-                    contentDescription = stringResource(R.string.ledger_month_prev),
-                    modifier = Modifier.rotate(180f),
+    LunoGroupItem(shape = shape) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(ListSpacing),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PressIconButton(onClick = { onMonthChange(month.minusMonths(1)) }) {
+                    Icon(
+                        imageVector = LunoIcons.ChevronRight.vector,
+                        contentDescription = stringResource(R.string.ledger_month_prev),
+                        modifier = Modifier.rotate(180f),
+                    )
+                }
+                Text(
+                    text = monthTitle(month),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                PressIconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
+                    Icon(
+                        imageVector = LunoIcons.ChevronRight.vector,
+                        contentDescription = stringResource(R.string.ledger_month_next),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(ListSpacing)) {
+                LedgerAmount(
+                    label = stringResource(R.string.ledger_expense),
+                    minor = expenseMinor,
+                    modifier = Modifier.weight(1f),
+                )
+                LedgerAmount(
+                    label = stringResource(R.string.ledger_income),
+                    minor = incomeMinor,
+                    modifier = Modifier.weight(1f),
+                )
+                LedgerAmount(
+                    label = stringResource(R.string.ledger_balance),
+                    minor = balanceMinor,
+                    modifier = Modifier.weight(1f),
+                    emphasized = true,
                 )
             }
-            Text(
-                text = "${month.year}年${month.monthValue}月",
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f),
-            )
-            PressIconButton(onClick = { onMonthChange(month.plusMonths(1)) }) {
-                Icon(
-                    imageVector = LunoIcons.ChevronRight.vector,
-                    contentDescription = stringResource(R.string.ledger_month_next),
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(ListSpacing)) {
-            LedgerAmount(
-                label = stringResource(R.string.ledger_expense),
-                minor = expenseMinor,
-                modifier = Modifier.weight(1f),
-            )
-            LedgerAmount(
-                label = stringResource(R.string.ledger_income),
-                minor = incomeMinor,
-                modifier = Modifier.weight(1f),
-            )
-            LedgerAmount(
-                label = stringResource(R.string.ledger_balance),
-                minor = balanceMinor,
-                modifier = Modifier.weight(1f),
-                emphasized = true,
-            )
         }
     }
 }
@@ -312,57 +340,60 @@ private fun LedgerAmount(
 
 /** 分类占比行：图标 + 名称 + 金额 + 占比条（形状语义：占比条不是交互组件，无点击）。 */
 @Composable
-private fun LedgerShareRow(share: LedgerCategoryShare) {
+private fun LedgerShareRow(shape: Shape, share: LedgerCategoryShare) {
     val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = rememberIconVector(ledgerIcon(share.definition)),
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = share.definition.name,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = formatMinorAmount(share.amountMinor),
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurface,
-            )
-        }
-        Box(
+    LunoGroupItem(shape = shape) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(CapsuleShape)
-                .background(trackSurfaceColor()),
+                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = rememberIconVector(ledgerIcon(share.definition)),
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = share.definition.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = formatMinorAmount(share.amountMinor),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurface,
+                )
+            }
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(share.fraction.coerceIn(0.02f, 1f))
+                    .fillMaxWidth()
                     .height(4.dp)
                     .clip(CapsuleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-            )
+                    .background(trackSurfaceColor()),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(share.fraction.coerceIn(0.02f, 1f))
+                        .height(4.dp)
+                        .clip(CapsuleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                )
+            }
         }
     }
 }
 
-/** 一条流水：分类图标 + 「分类 · 备注 · 支付」+ 带方向符号的金额。点按编辑，长按删除。 */
+/** 一条流水：分类/转账图标 + 摘要 + 金额。点按编辑，长按删除。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LedgerEntryRow(
+    shape: Shape,
     entry: LedgerEntry,
     config: LedgerConfig,
     onClick: () -> Unit,
@@ -370,65 +401,94 @@ private fun LedgerEntryRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val category = config.categoryById(entry.categoryId)
-    val payment = config.paymentById(entry.paymentMethodId)
-    val line = buildString {
-        append(category?.name ?: stringResource(R.string.ledger_category))
-        entry.note.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
-        payment?.name?.let { append(" · ").append(it) }
+    val account = config.accountById(entry.accountId)
+    val transferTo = config.accountById(entry.transferAccountId)
+    val line = if (entry.isTransfer) {
+        buildString {
+            append(stringResource(R.string.ledger_transfer))
+            append(" · ")
+            append(account?.name ?: stringResource(R.string.ledger_account))
+            append(" → ")
+            append(transferTo?.name ?: stringResource(R.string.ledger_account))
+            entry.note.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
+        }
+    } else {
+        buildString {
+            append(category?.name ?: stringResource(R.string.ledger_category))
+            entry.note.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
+            account?.name?.let { append(" · ").append(it) }
+        }
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = rememberIconVector(category?.let { ledgerIcon(it) } ?: LunoIcons.Category),
-            contentDescription = null,
-            tint = scheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = line,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = (if (entry.direction == LedgerDirection.EXPENSE) "−" else "+") +
-                formatMinorAmount(entry.amountMinor),
-            style = MaterialTheme.typography.titleSmall,
-            color = if (entry.direction == LedgerDirection.EXPENSE) scheme.onSurface else scheme.primary,
-        )
+    LunoGroupItem(shape = shape) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = rememberIconVector(
+                    if (entry.isTransfer) LunoIcons.SwapHoriz else category?.let { ledgerIcon(it) } ?: LunoIcons.Category,
+                ),
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (entry.isTransfer) {
+                    formatMinorAmount(entry.amountMinor)
+                } else {
+                    (if (entry.direction == LedgerDirection.EXPENSE) "−" else "+") +
+                        formatMinorAmount(entry.amountMinor)
+                },
+                style = MaterialTheme.typography.titleSmall,
+                color = when {
+                    entry.isTransfer -> scheme.onSurfaceVariant
+                    entry.direction == LedgerDirection.EXPENSE -> scheme.onSurface
+                    else -> scheme.primary
+                },
+            )
+        }
     }
 }
 
-/** 分 → 「1,234.56」亿元内不加千分位（个人记账量级），保留两位小数。 */
+/**
+ * 分 → 「1234.56」：个人记账量级不加千分位，保留两位小数。
+ *
+ * 固定 `Locale.ROOT`：默认 locale 在阿拉伯语等区域会把 %d 渲染成非 ASCII 数字。
+ */
 fun formatMinorAmount(minor: Long): String {
     val negative = minor < 0
     val abs = if (negative) -minor else minor
-    val text = "%d.%02d".format(abs / 100, abs % 100)
+    val text = String.format(java.util.Locale.ROOT, "%d.%02d", abs / 100, abs % 100)
     return if (negative) "-$text" else text
 }
 
-/** 日期分组头（@Composable：「今天」需要 stringResource）。 */
+/** 月份标题：「2026年12月」/「Dec 2026」，走资源避免中英混排。 */
+@Composable
+fun monthTitle(month: YearMonth): String =
+    stringResource(R.string.ledger_month_title, month.year, month.monthValue)
+
+/** 日期分组头（@Composable：「今天」需要 stringResource，星期取系统 locale）。 */
 @Composable
 fun formatDayHeader(date: LocalDate): String {
-    val todayLabel = stringResource(R.string.ledger_today)
-    return if (date == LocalDate.now()) {
-        todayLabel
-    } else {
-        val weekday = when (date.dayOfWeek) {
-            java.time.DayOfWeek.MONDAY -> "周一"
-            java.time.DayOfWeek.TUESDAY -> "周二"
-            java.time.DayOfWeek.WEDNESDAY -> "周三"
-            java.time.DayOfWeek.THURSDAY -> "周四"
-            java.time.DayOfWeek.FRIDAY -> "周五"
-            java.time.DayOfWeek.SATURDAY -> "周六"
-            java.time.DayOfWeek.SUNDAY -> "周日"
-        }
-        "${date.monthValue}月${date.dayOfMonth}日 $weekday"
-    }
+    if (date == LocalDate.now()) return stringResource(R.string.ledger_today)
+    val weekday = date.dayOfWeek.getDisplayName(
+        java.time.format.TextStyle.SHORT,
+        java.util.Locale.getDefault(),
+    )
+    return stringResource(R.string.ledger_day_header, date.monthValue, date.dayOfMonth, weekday)
 }
+
+/** 日期短标签（录入页 chip）：「11月30日」/「Nov 30」。 */
+@Composable
+fun formatShortDate(date: LocalDate): String =
+    stringResource(R.string.ledger_date_short, date.monthValue, date.dayOfMonth)

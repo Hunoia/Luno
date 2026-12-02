@@ -9,26 +9,31 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import hunoia.luno.config.model.LedgerAccountType
 import hunoia.luno.config.model.LedgerDefinition
 import hunoia.luno.config.model.LedgerDefinitionKind
 import hunoia.luno.config.model.LedgerDirection
 import hunoia.luno.config.model.LedgerEntry
+import hunoia.luno.config.model.LedgerEntryKind
 import kotlinx.coroutines.flow.Flow
 
 /** 记账条目表。金额以「分」存（Long），日期 epochDay，见 [LedgerEntry]。 */
 @Entity(tableName = "ledger_entries")
 data class LedgerEntryEntity(
     @PrimaryKey val id: String,
+    val kind: LedgerEntryKind,
     val direction: LedgerDirection,
     val amountMinor: Long,
     val categoryId: String,
-    val paymentMethodId: String?,
+    val accountId: String,
+    val transferAccountId: String?,
     val occurredEpochDay: Long,
     val createdAtMillis: Long,
     val note: String,
+    val sourceKey: String?,
 )
 
-/** 分类 / 支付方式定义表（同形态共表，kind 区分）。删除走归档，不物理删。 */
+/** 分类 / 账户定义表（同形态共表，kind 区分）。删除走归档，不物理删。 */
 @Entity(tableName = "ledger_definitions")
 data class LedgerDefinitionEntity(
     @PrimaryKey val id: String,
@@ -38,28 +43,36 @@ data class LedgerDefinitionEntity(
     val sortOrder: Int,
     val archived: Boolean,
     val direction: LedgerDirection?,
+    val accountType: LedgerAccountType?,
+    val openingBalanceMinor: Long,
 )
 
 fun LedgerEntry.toEntity() = LedgerEntryEntity(
     id = id,
+    kind = kind,
     direction = direction,
     amountMinor = amountMinor,
     categoryId = categoryId,
-    paymentMethodId = paymentMethodId,
+    accountId = accountId,
+    transferAccountId = transferAccountId,
     occurredEpochDay = occurredEpochDay,
     createdAtMillis = createdAtMillis,
     note = note,
+    sourceKey = sourceKey,
 )
 
 fun LedgerEntryEntity.toModel() = LedgerEntry(
     id = id,
+    kind = kind,
     direction = direction,
     amountMinor = amountMinor,
     categoryId = categoryId,
-    paymentMethodId = paymentMethodId,
+    accountId = accountId,
+    transferAccountId = transferAccountId,
     occurredEpochDay = occurredEpochDay,
     createdAtMillis = createdAtMillis,
     note = note,
+    sourceKey = sourceKey,
 )
 
 fun LedgerDefinition.toEntity() = LedgerDefinitionEntity(
@@ -70,6 +83,8 @@ fun LedgerDefinition.toEntity() = LedgerDefinitionEntity(
     sortOrder = sortOrder,
     archived = archived,
     direction = direction,
+    accountType = accountType,
+    openingBalanceMinor = openingBalanceMinor,
 )
 
 fun LedgerDefinitionEntity.toModel() = LedgerDefinition(
@@ -80,6 +95,8 @@ fun LedgerDefinitionEntity.toModel() = LedgerDefinition(
     sortOrder = sortOrder,
     archived = archived,
     direction = direction,
+    accountType = accountType,
+    openingBalanceMinor = openingBalanceMinor,
 )
 
 @Dao
@@ -139,10 +156,10 @@ interface LedgerDao {
     suspend fun definitionCount(): Int
 }
 
-/** 记账库（schema v1）。主进程独占；面板快记等跨进程消费属于二期（届时经门面加 IPC）。 */
+/** 记账库（schema v2：账户 + 转账 + 识别来源键）。主进程独占；跨进程写入经 AIDL 写入口。 */
 @Database(
     entities = [LedgerEntryEntity::class, LedgerDefinitionEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {

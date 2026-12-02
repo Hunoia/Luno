@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
         handleIncidentIntent(intent)
         handleDynamicShortcutIntent(intent)
         handleLauncherShortcutIntent(intent)
+        handleLedgerDraftIntent(intent)
 
         // 桌面图标 alias 自愈：配置是事实源，清数据 / 系统重置后按配置重新对齐。
         // 必须等配置流首值（DataStore 真实值）：`latest*()` 在冷启动首帧可能还是默认值，
@@ -114,6 +115,21 @@ class MainActivity : ComponentActivity() {
         handleIncidentIntent(intent)
         handleDynamicShortcutIntent(intent)
         handleLauncherShortcutIntent(intent)
+        handleLedgerDraftIntent(intent)
+    }
+
+    /**
+     * 自动记账失败 → 通知「手动记一笔」：把 LedgerEntry JSON 交给 records 的
+     * [hunoia.luno.records.ledger.LedgerDraftInbox]，记账页消费后预填录入弹层。
+     */
+    private fun handleLedgerDraftIntent(intent: Intent?) {
+        val json = intent?.getStringExtra(
+            hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_DRAFT_JSON,
+        ) ?: return
+        intent.removeExtra(hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_DRAFT_JSON)
+        runCatching {
+            hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.LedgerEntry>(json)
+        }.getOrNull()?.let(hunoia.luno.records.ledger.LedgerDraftInbox::request)
     }
 
     /** 长按桌面图标的「设置」快捷方式：一次性切到设置 tab。 */

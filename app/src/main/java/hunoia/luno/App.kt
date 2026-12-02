@@ -50,8 +50,11 @@ class App :
         }.memoryCache {
             MemoryCache
                 .Builder()
-                // 暂无图标位图常驻缓存，先留 10%，待 meminfo 实测调整。
-                .maxSizePercent(context, 0.10)
+                // 应用图标位图是这个缓存的主要占用（300 个应用约 44MB），
+                // 10% 在 256MB 堆上只够约 170 张，滚到后半段就被 LRU 挤掉，
+                // 回滚要重新走 PackageManager 出图（表现为图标短暂空白）。
+                // 先按 Coil 默认（25%）的八折留 20%，真机 meminfo 后再调。
+                .maxSizePercent(context, 0.20)
                 .build()
         }.build()
 
@@ -86,6 +89,17 @@ class App :
             LOG_TAG,
             "app: onCreate process=${Application.getProcessName()} pid=${android.os.Process.myPid()}",
         )
+        if (BuildConfig.DEBUG) {
+            // 图标空白排查入口：确认 Coil 内存缓存的实际上限与当前占用（MB）。
+            val cache = SingletonImageLoader.get(this).memoryCache
+            val max = cache?.maxSize ?: 0L
+            val size = cache?.size ?: 0L
+            LunoLog.i(
+                LOG_TAG,
+                "coil: memoryCache size=${size / 1024 / 1024}MB max=${max / 1024 / 1024}MB " +
+                    "heap=${Runtime.getRuntime().maxMemory() / 1024 / 1024}MB",
+            )
+        }
         val appScope = AppContext.applicationScope ?: error("ApplicationScope not initialized")
         // 剪贴板历史上次进程崩溃可能留下无条目引用的图片副本：启动时清一次。
         appScope.launch(Dispatchers.IO) {
@@ -305,6 +319,10 @@ class App :
             .bind(applicationContext)
         // 链接的应用内导航（选择页 / 选应用页）需要 context。
         hunoia.luno.link.AppLinkPorts.context = applicationContext
+        // 记账写入口：主进程直写，:service 经 AIDL bind 主进程 LedgerWriteService。
+        hunoia.luno.config.model.LedgerWritePorts.install(
+            hunoia.luno.core.data.ledger.LedgerWriteClient(applicationContext),
+        )
         // 识别器宿主：胶囊与识屏共用同一个实现，两进程各装一次。
         hunoia.luno.runtime.recognition.RecognitionHosts.install(
             hunoia.luno.recognition.AppRecognitionHost(applicationContext),

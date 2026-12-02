@@ -12,6 +12,7 @@ import hunoia.luno.facade.BackupFacade
 import hunoia.luno.facade.ClipFloatFacade
 import hunoia.luno.facade.ClipboardFacade
 import hunoia.luno.facade.Facades
+import hunoia.luno.facade.LedgerFacade
 import hunoia.luno.facade.LogFacade
 import hunoia.luno.facade.OcrModelFacade
 import hunoia.luno.facade.RecognitionSettingsFacade
@@ -55,6 +56,15 @@ object AppGraph : Facades {
     /** 剪贴板悬浮窗显式入口：页面只提交条目 id，窗口归常驻服务。 */
     override val clipFloat: ClipFloatFacade
         get() = ClipFloatUseCase
+
+    /** 记账定义只读投影：识别规则编辑页选分类/账户用。 */
+    override val ledger: LedgerFacade
+        get() = LedgerFacadeImpl
+
+    private object LedgerFacadeImpl : LedgerFacade {
+        override val config = hunoia.luno.records.domain.LedgerCenter.config
+        override fun latest() = hunoia.luno.records.domain.LedgerCenter.latestLedgerConfig()
+    }
 
     fun overrideSystem(facade: SystemFacade?) {
         systemOverride = facade

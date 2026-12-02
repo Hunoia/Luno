@@ -139,6 +139,8 @@ internal object ResultFactory {
         // 动作 / 通知输出：主动作就是「跑这条规则」，执行细节交给 RecognitionExecutor。
         is RecognitionOutput.Action, is RecognitionOutput.Notify ->
             ResultPrimaryAction.RUN_ACTION
+
+        is RecognitionOutput.Ledger -> ResultPrimaryAction.RECORD
     }
 
     internal fun notificationText(pulse: NotificationPulse): String {
@@ -171,3 +173,6 @@ internal fun RecognizedItem.asShareOutcome(): RecognizedItem = copy(output = Rec
 
 /** 复制类输出（`Copy` / `CopyAndClear`）都应按「已复制」反馈。 */
 internal fun RecognizedItem.isCopyOutcome(): Boolean = builtin == RecognitionBuiltin.Copy || builtin == RecognitionBuiltin.CopyAndClear
+
+/** 记账输出：胶囊点「记一笔」成功后给一条落地提示。 */
+internal fun RecognizedItem.isRecordOutcome(): Boolean = output is RecognitionOutput.Ledger

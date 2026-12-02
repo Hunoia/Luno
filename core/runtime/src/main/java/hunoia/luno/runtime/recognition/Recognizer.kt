@@ -1,5 +1,6 @@
 package hunoia.luno.runtime.recognition
 
+import hunoia.luno.config.model.LedgerDelivery
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionDisplay
 import hunoia.luno.config.model.RecognitionMatch
@@ -33,9 +34,21 @@ data class RecognizedItem(
     val urls: List<String>,
     val output: RecognitionOutput,
     val display: RecognitionDisplay = RecognitionDisplay.Capsule,
+    /** 命中时的原始输入文本；记账备注模板 `{text}` 用。只在进程内流转，不落盘。 */
+    val sourceText: String = "",
 ) {
-    /** 这条结果会不会自己落地（true = 不进胶囊，命中即执行）。 */
-    val isDirect: Boolean get() = display == RecognitionDisplay.Direct
+    /**
+     * 这条结果会不会自己落地（true = 不进胶囊，命中即执行）。
+     *
+     * 与规则侧的 `RecognitionRule.effectiveDisplay` 同一口径：通知恒落地；记账按
+     * 落地方式投影（只有直接写入是直执行，通知确认单独走 Confirm 分流）。
+     */
+    val isDirect: Boolean
+        get() = when (val out = output) {
+            is RecognitionOutput.Notify -> true
+            is RecognitionOutput.Ledger -> out.spec.delivery == LedgerDelivery.Direct
+            else -> display == RecognitionDisplay.Direct
+        }
 
     /** 内置输出种类；动作输出时为 null。 */
     val builtin: RecognitionBuiltin?
@@ -88,6 +101,11 @@ fun actionsOf(output: RecognitionOutput, urls: List<String>): List<RecognitionAc
             out += RecognitionAction.Notify
             out += RecognitionAction.Copy
         }
+
+        is RecognitionOutput.Ledger -> {
+            out += RecognitionAction.Record
+            out += RecognitionAction.Copy
+        }
     }
     return out.toList()
 }
@@ -113,6 +131,9 @@ enum class RecognitionAction {
 
     /** 发通知（标准 / 实时 / 超级岛，方式跟随通用通知设置）。 */
     Notify,
+
+    /** 写入记账（输出为 [RecognitionOutput.Ledger] 时出现）。 */
+    Record,
 }
 
 /**
@@ -150,7 +171,7 @@ class CompiledRecognizer internal constructor(
                     }?.trim().orEmpty()
                     if (value.isEmpty()) continue
                     consumedUrls += LinkUrls.extractUrls(value)
-                    out += itemOf(rule, value, LinkUrls.extractUrls(value))
+                    out += itemOf(rule, value, LinkUrls.extractUrls(value), scan)
                 }
 
                 is RecognitionMatch.Link -> {
@@ -165,7 +186,7 @@ class CompiledRecognizer internal constructor(
                     // value 是「要打开/展示的地址」（可能被模板改写），urls 始终是原始链接：
                     // 分发与选择页需要真实地址，展示才用改写后的。
                     val value = LinkUrls.applyTemplate(urls.first(), match.template)
-                    out += itemOf(rule, value, urls)
+                    out += itemOf(rule, value, urls, scan)
                 }
             }
         }
@@ -176,6 +197,7 @@ class CompiledRecognizer internal constructor(
         rule: RecognitionRule,
         value: String,
         urls: List<String>,
+        sourceText: String,
     ): RecognizedItem = RecognizedItem(
         ruleId = rule.id,
         ruleName = rule.name.trim(),
@@ -183,6 +205,8 @@ class CompiledRecognizer internal constructor(
         urls = urls,
         output = rule.output,
         display = rule.effectiveDisplay,
+        // 只有记账输出需要原始文本（备注模板）；其余结果不保留整段剪贴板 / 通知正文。
+        sourceText = if (rule.output is RecognitionOutput.Ledger) sourceText else "",
     )
 
     internal data class CompiledRule(

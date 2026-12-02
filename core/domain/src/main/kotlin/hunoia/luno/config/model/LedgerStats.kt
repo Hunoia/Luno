@@ -46,6 +46,7 @@ fun LedgerConfig.monthSummary(yearMonth: YearMonth): LedgerMonthSummary {
     var income = 0L
     for (entry in entries) {
         if (!range.contains(entry.occurredEpochDay)) continue
+        if (entry.kind == LedgerEntryKind.TRANSFER) continue
         when (entry.direction) {
             LedgerDirection.EXPENSE -> expense += entry.amountMinor
             LedgerDirection.INCOME -> income += entry.amountMinor
@@ -68,6 +69,7 @@ fun LedgerConfig.categoryShares(
     val byCategory = LinkedHashMap<String, Long>()
     var total = 0L
     for (entry in entries) {
+        if (entry.kind == LedgerEntryKind.TRANSFER) continue
         if (entry.direction != direction) continue
         if (!range.contains(entry.occurredEpochDay)) continue
         byCategory[entry.categoryId] = (byCategory[entry.categoryId] ?: 0L) + entry.amountMinor

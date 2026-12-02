@@ -31,12 +31,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.config.model.LedgerDelivery
+import hunoia.luno.config.model.LedgerDirection
 import hunoia.luno.config.model.LinkMatchType
 import hunoia.luno.config.model.LinkMissMode
 import hunoia.luno.config.model.NotificationKind
 import hunoia.luno.config.model.NotificationMode
 import hunoia.luno.config.model.RecognitionBuiltin
 import hunoia.luno.config.model.RecognitionDisplay
+import hunoia.luno.config.model.RecognitionLedgerSpec
 import hunoia.luno.config.model.RecognitionMatch
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionRule
@@ -51,6 +54,7 @@ import hunoia.luno.link.Links
 import hunoia.luno.link.R
 import hunoia.luno.runtime.recognition.RecognitionInput
 import hunoia.luno.runtime.recognition.Recognizer
+import hunoia.luno.runtime.recognition.parseLedgerAmountMinor
 import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -105,6 +109,9 @@ fun RecognitionRuleEditScreen(
     val facade = LocalFacades.current.recognitionSettings
     val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
     val notificationDisplay = advanced.notificationDisplay
+    val ledgerConfig by LocalFacades.current.ledger.config.collectAsStateWithLifecycle(
+        initialValue = LocalFacades.current.ledger.latest(),
+    )
     val recognitionPlaceholders = RecognitionNotificationPlaceholders.placeholders
     val addMode = ruleId.isBlank()
     var snapshot by remember(ruleId) { mutableStateOf<RecognitionRule?>(null) }
@@ -509,7 +516,8 @@ fun RecognitionRuleEditScreen(
             block {
                 group(title = stringResource(R.string.recognition_rule_output_group)) {
                     // 通知是「命中的事」发生在后台，没有「先显示再点」这一档：隐藏显示档那一行。
-                    val showDisplay = output !is RecognitionOutput.Notify
+                    // 记账输出有自己的「落地方式」（直接/胶囊/通知确认），同样不显示全局 display。
+                    val showDisplay = output !is RecognitionOutput.Notify && output !is RecognitionOutput.Ledger
                     val outputOptions = listOf(
                         R.string.recognition_output_copy,
                         R.string.recognition_output_copy_and_clear,
@@ -517,6 +525,7 @@ fun RecognitionRuleEditScreen(
                         R.string.recognition_output_share,
                         R.string.recognition_output_action,
                         R.string.recognition_output_notify,
+                        R.string.recognition_output_ledger,
                     )
                     dropdownRow(
                         title = stringResource(R.string.recognition_rule_output_kind),
@@ -532,22 +541,45 @@ fun RecognitionRuleEditScreen(
                             is RecognitionOutput.Action -> 4
 
                             is RecognitionOutput.Notify -> 5
+
+                            is RecognitionOutput.Ledger -> 6
                         },
                         onSelect = { index ->
-                            output = when (index) {
-                                0 -> RecognitionOutput.Builtin(RecognitionBuiltin.Copy)
+                            if (index == 6) {
+                                // 切到记账：正则匹配是金额来源；默认只开通知/剪贴板，
+                                // 情景识别误记风险高，必须用户显式勾选。
+                                if (match !is RecognitionMatch.Text) {
+                                    match = RecognitionMatch.Text()
+                                }
+                                if (output !is RecognitionOutput.Ledger) {
+                                    sources = setOf(RecognitionSource.Notification, RecognitionSource.Clipboard)
+                                }
+                                val spec = (output as? RecognitionOutput.Ledger)?.spec
+                                    ?: RecognitionLedgerSpec(
+                                        categoryId = ledgerConfig
+                                            .activeCategories(LedgerDirection.EXPENSE)
+                                            .firstOrNull()?.id.orEmpty(),
+                                        accountId = ledgerConfig.activeAccounts().firstOrNull()?.id.orEmpty(),
+                                    )
+                                output = RecognitionOutput.Ledger(spec)
+                            } else {
+                                output = when (index) {
+                                    0 -> RecognitionOutput.Builtin(RecognitionBuiltin.Copy)
 
-                                1 -> RecognitionOutput.Builtin(RecognitionBuiltin.CopyAndClear)
+                                    1 -> RecognitionOutput.Builtin(RecognitionBuiltin.CopyAndClear)
 
-                                2 -> RecognitionOutput.Builtin(RecognitionBuiltin.OpenLink)
+                                    2 -> RecognitionOutput.Builtin(RecognitionBuiltin.OpenLink)
 
-                                3 -> RecognitionOutput.Builtin(RecognitionBuiltin.Share)
+                                    3 -> RecognitionOutput.Builtin(RecognitionBuiltin.Share)
 
-                                4 -> (output as? RecognitionOutput.Action)
-                                    ?: RecognitionOutput.Action(StoredAction(typeId = ""))
+                                    4 -> (output as? RecognitionOutput.Action)
+                                        ?: RecognitionOutput.Action(StoredAction(typeId = ""))
 
-                                else -> (output as? RecognitionOutput.Notify)
-                                    ?: RecognitionOutput.Notify()
+                                    5 -> (output as? RecognitionOutput.Notify)
+                                        ?: RecognitionOutput.Notify()
+
+                                    else -> output
+                                }
                             }
                         },
                     )
@@ -680,6 +712,141 @@ fun RecognitionRuleEditScreen(
                             }
                         }
 
+                        is RecognitionOutput.Ledger -> {
+                            val spec = o.spec
+                            fun update(newSpec: RecognitionLedgerSpec) {
+                                output = RecognitionOutput.Ledger(newSpec)
+                            }
+                            val categories = ledgerConfig.activeCategories(spec.direction)
+                            val accounts = ledgerConfig.activeAccounts()
+                            val categoryMissing = spec.categoryId.isBlank() ||
+                                categories.none { it.id == spec.categoryId }
+                            val accountMissing = spec.accountId.isBlank() ||
+                                accounts.none { it.id == spec.accountId }
+
+                            dropdownRow(
+                                title = stringResource(R.string.ledger_rule_direction),
+                                options = listOf(
+                                    stringResource(R.string.ledger_expense),
+                                    stringResource(R.string.ledger_income),
+                                ),
+                                selectedIndex = if (spec.direction == LedgerDirection.INCOME) 1 else 0,
+                                onSelect = { index ->
+                                    update(
+                                        spec.copy(
+                                            direction = if (index == 1) LedgerDirection.INCOME else LedgerDirection.EXPENSE,
+                                            categoryId = "",
+                                        ),
+                                    )
+                                },
+                            )
+                            dropdownRow(
+                                title = stringResource(R.string.ledger_rule_category),
+                                subtitle = if (categoryMissing) {
+                                    stringResource(R.string.ledger_rule_definition_missing)
+                                } else {
+                                    null
+                                },
+                                options = categories.map { it.name }
+                                    .ifEmpty { listOf(stringResource(R.string.ledger_rule_no_category)) },
+                                selectedIndex = categories.indexOfFirst { it.id == spec.categoryId }.coerceAtLeast(0),
+                                onSelect = { index ->
+                                    categories.getOrNull(index)?.let { update(spec.copy(categoryId = it.id)) }
+                                },
+                            )
+                            dropdownRow(
+                                title = stringResource(R.string.ledger_rule_account),
+                                subtitle = if (accountMissing) {
+                                    stringResource(R.string.ledger_rule_definition_missing)
+                                } else {
+                                    null
+                                },
+                                options = accounts.map { it.name }
+                                    .ifEmpty { listOf(stringResource(R.string.ledger_rule_no_account)) },
+                                selectedIndex = accounts.indexOfFirst { it.id == spec.accountId }.coerceAtLeast(0),
+                                onSelect = { index ->
+                                    accounts.getOrNull(index)?.let { update(spec.copy(accountId = it.id)) }
+                                },
+                            )
+                            dropdownRow(
+                                title = stringResource(R.string.ledger_rule_delivery),
+                                options = listOf(
+                                    stringResource(R.string.ledger_rule_delivery_direct),
+                                    stringResource(R.string.ledger_rule_delivery_capsule),
+                                    stringResource(R.string.ledger_rule_delivery_confirm),
+                                ),
+                                selectedIndex = when (spec.delivery) {
+                                    LedgerDelivery.Direct -> 0
+                                    LedgerDelivery.Capsule -> 1
+                                    LedgerDelivery.NotifyConfirm -> 2
+                                },
+                                onSelect = { index ->
+                                    update(
+                                        spec.copy(
+                                            delivery = when (index) {
+                                                0 -> LedgerDelivery.Direct
+                                                1 -> LedgerDelivery.Capsule
+                                                else -> LedgerDelivery.NotifyConfirm
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
+                            if (spec.delivery == LedgerDelivery.Direct) {
+                                dropdownRow(
+                                    title = stringResource(R.string.ledger_rule_notify_on_write),
+                                    options = listOf(
+                                        stringResource(R.string.ledger_rule_off),
+                                        stringResource(R.string.ledger_rule_on),
+                                    ),
+                                    selectedIndex = if (spec.notifyOnWrite) 1 else 0,
+                                    onSelect = { index -> update(spec.copy(notifyOnWrite = index == 1)) },
+                                )
+                            }
+                            inputRow(
+                                label = stringResource(R.string.ledger_rule_note_template),
+                                value = spec.noteTemplate,
+                                onValueChange = { update(spec.copy(noteTemplate = it)) },
+                                placeholder = "{text} / {value} / {rule}",
+                            )
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(R.string.ledger_rule_amount_hint),
+                                    shape = shape,
+                                )
+                            }
+                            item { shape ->
+                                LunoCardInput(
+                                    value = testText,
+                                    onValueChange = { testText = it },
+                                    label = stringResource(R.string.ledger_rule_test),
+                                    placeholder = stringResource(R.string.ledger_rule_test_placeholder),
+                                    singleLine = false,
+                                    minLines = 2,
+                                    shape = shape,
+                                )
+                            }
+                            val preview = runCatching {
+                                val pattern = (match as? RecognitionMatch.Text)?.pattern.orEmpty()
+                                if (pattern.isBlank() || testText.isBlank()) return@runCatching null
+                                val hit = Regex(pattern).find(testText) ?: return@runCatching null
+                                val value = hit.groups[1]?.value ?: hit.value
+                                parseLedgerAmountMinor(value)
+                            }.getOrNull()
+                            if (testText.isNotBlank()) {
+                                item { shape ->
+                                    RecognitionHintRow(
+                                        text = if (preview != null) {
+                                            stringResource(R.string.ledger_rule_test_ok, preview / 100, preview % 100)
+                                        } else {
+                                            stringResource(R.string.ledger_rule_test_failed)
+                                        },
+                                        shape = shape,
+                                    )
+                                }
+                            }
+                        }
+
                         is RecognitionOutput.Action -> {
                             val actionLabel = if (o.action.typeId.isBlank()) {
                                 stringResource(R.string.recognition_rule_action_none)
@@ -726,7 +893,7 @@ fun RecognitionRuleEditScreen(
                     }
                 }
             }
-            if (output !is RecognitionOutput.Notify && display == RecognitionDisplay.Direct) {
+            if (output !is RecognitionOutput.Notify && output !is RecognitionOutput.Ledger && display == RecognitionDisplay.Direct) {
                 section(
                     title = stringResource(R.string.recognition_rule_direct_prompt),
                     subtitle = stringResource(R.string.recognition_rule_direct_prompt_hint),

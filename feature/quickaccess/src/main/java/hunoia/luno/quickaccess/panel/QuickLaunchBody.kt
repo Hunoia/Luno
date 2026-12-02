@@ -43,6 +43,8 @@ import hunoia.luno.ui.theme.MotionContentOut
 import hunoia.luno.ui.theme.PanelPaddingHorizontal
 import hunoia.luno.ui.theme.PanelPaddingVertical
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 
 /**
  * 面板展开后所需的内容高度：键盘三行 + 键盘行间距 + 候选项 + 间距 + 卡片上下内边距。
@@ -120,10 +122,34 @@ fun QuickLaunchBody(
     val candidateHeight = (contentHeight - keyboardHeight - KeyboardGap).coerceAtLeast(1.dp)
     // 图标解码尺寸固定：不随面板拖拽 / 缩放逐帧变化，避免 Coil 每帧重建请求而闪烁。
     val iconDecodePx = with(density) { AppIconDecodeSize.roundToPx() }
-    // 预热当前查询命中列表的前几个。放在 LaunchedEffect 而不是 token 的写点上，
+    // 预热候选行首屏的前几个。放在 LaunchedEffect 而不是 token 的写点上，
     // 是为了快速连打时自动取消上一次预热，只留最终查询的那一批。
     LaunchedEffect(state.tokens, state.appListState) {
-        state.prewarmIcons(state.filteredApps, iconDecodePx)
+        state.prewarmCandidates(state.filteredApps, iconDecodePx)
+    }
+    // 键盘收起后网格才组合；只预热候选行的 16 个不够铺满网格，可见范围之外
+    // （以及快速滚动后的下一屏）会冷启动，表现为图标短暂空白。
+    // 跟随可见项预热「上下各一屏 buffer」，滚动时只换一屏的量，成本可控。
+    val gridColumns = geo.gridColumns
+    LaunchedEffect(gridState, effectiveKeyboardExpanded, gridColumns, state.tokens, state.appListState) {
+        if (effectiveKeyboardExpanded) return@LaunchedEffect
+        snapshotFlow {
+            val visible = gridState.layoutInfo.visibleItemsInfo
+            if (visible.isEmpty()) {
+                null
+            } else {
+                visible.first().index - gridColumns to visible.last().index + gridColumns
+            }
+        }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .collectLatest { (from, to) ->
+                val apps = state.filteredApps
+                val start = from.coerceAtLeast(0)
+                if (start >= apps.size) return@collectLatest
+                val end = (to + 1).coerceAtMost(apps.size)
+                if (start < end) state.prewarmIcons(apps.subList(start, end), iconDecodePx)
+            }
     }
     Column(
         modifier

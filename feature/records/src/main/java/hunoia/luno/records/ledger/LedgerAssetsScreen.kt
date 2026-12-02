@@ -1,0 +1,183 @@
+package hunoia.luno.records.ledger
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.config.model.LedgerAccountType
+import hunoia.luno.config.model.LedgerDefinition
+import hunoia.luno.records.R
+import hunoia.luno.records.domain.LedgerCenter
+import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.icon.rememberIconVector
+import hunoia.luno.ui.theme.CardInnerSpacing
+
+/**
+ * 资产页：净资产 + 按类型分组的账户余额；账户编辑在「分类与账户」页，避免两套表单。
+ */
+@Composable
+fun LedgerAssetsScreen(
+    onBack: () -> Unit,
+    onManageAccounts: () -> Unit,
+) {
+    val config by LedgerCenter.config.collectAsStateWithLifecycle(
+        initialValue = LedgerCenter.latestLedgerConfig(),
+    )
+    val balances = remember(config) { config.accountBalances() }
+    val accounts = config.accounts()
+    val active = accounts.filterNot { it.archived }
+    val archived = accounts.filter { it.archived }
+
+    LunoPage(
+        title = stringResource(R.string.ledger_assets_title),
+        onBack = onBack,
+        actions = {
+            PressIconButton(onClick = onManageAccounts) {
+                Icon(
+                    imageVector = LunoIcons.Category.vector,
+                    contentDescription = stringResource(R.string.ledger_manage_accounts),
+                )
+            }
+        },
+    ) {
+        list {
+            section {
+                item(key = "ledger_net_worth") { shape ->
+                    NetWorthCard(shape = shape, netWorthMinor = config.netWorthMinor())
+                }
+            }
+            LedgerAccountType.entries.forEach { type ->
+                val group = active.filter { (it.accountType ?: LedgerAccountType.OTHER) == type }
+                if (group.isEmpty()) return@forEach
+                section(title = accountTypeLabel(type)) {
+                    group.forEach { account ->
+                        item(key = "asset-${account.id}") { shape ->
+                            AccountBalanceRow(
+                                shape = shape,
+                                account = account,
+                                balanceMinor = balances[account.id] ?: account.openingBalanceMinor,
+                            )
+                        }
+                    }
+                }
+            }
+            if (archived.isNotEmpty()) {
+                section(title = stringResource(R.string.ledger_archived_section)) {
+                    archived.forEach { account ->
+                        item(key = "asset-arch-${account.id}") { shape ->
+                            AccountBalanceRow(
+                                shape = shape,
+                                account = account,
+                                balanceMinor = balances[account.id] ?: account.openingBalanceMinor,
+                                archived = true,
+                            )
+                        }
+                    }
+                }
+            }
+            if (accounts.isEmpty()) {
+                item(key = "ledger_assets_empty") {
+                    hunoia.luno.ui.component.feedback.EmptyState(
+                        message = stringResource(R.string.ledger_assets_empty),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetWorthCard(
+    shape: Shape,
+    netWorthMinor: Long,
+) {
+    val scheme = MaterialTheme.colorScheme
+    LunoGroupItem(shape = shape) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.ledger_net_worth),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            Text(
+                text = formatMinorAmount(netWorthMinor),
+                style = MaterialTheme.typography.headlineMedium,
+                color = if (netWorthMinor < 0) scheme.error else scheme.onSurface,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountBalanceRow(
+    shape: Shape,
+    account: LedgerDefinition,
+    balanceMinor: Long,
+    archived: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val type = account.accountType ?: LedgerAccountType.OTHER
+    val due = type == LedgerAccountType.CREDIT && balanceMinor < 0
+    LunoGroupItem(shape = shape) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = rememberIconVector(ledgerIcon(account)),
+                contentDescription = null,
+                tint = if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = account.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (archived) scheme.onSurfaceVariant else scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = accountTypeLabel(type),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = if (due) {
+                    stringResource(R.string.ledger_credit_due, formatMinorAmount(-balanceMinor))
+                } else {
+                    formatMinorAmount(balanceMinor)
+                },
+                style = MaterialTheme.typography.titleSmall,
+                color = if (due) scheme.error else scheme.onSurface,
+            )
+        }
+    }
+}

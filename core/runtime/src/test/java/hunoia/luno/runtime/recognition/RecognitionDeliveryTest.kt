@@ -137,4 +137,69 @@ class RecognitionDeliveryTest {
 
         assertEquals(1, again.direct.size)
     }
+
+    @Test
+    fun `ledger delivery spec overrides the global display axis`() {
+        val capsuleLedger = item(
+            ruleId = "rule-ledger-capsule",
+            display = RecognitionDisplay.Direct,
+            output = RecognitionOutput.Ledger(
+                hunoia.luno.config.model.RecognitionLedgerSpec(
+                    categoryId = "food",
+                    accountId = "cash",
+                    delivery = hunoia.luno.config.model.LedgerDelivery.Capsule,
+                ),
+            ),
+        )
+        val confirmLedger = item(
+            ruleId = "rule-ledger-confirm",
+            display = RecognitionDisplay.Direct,
+            output = RecognitionOutput.Ledger(
+                hunoia.luno.config.model.RecognitionLedgerSpec(
+                    categoryId = "food",
+                    accountId = "cash",
+                    delivery = hunoia.luno.config.model.LedgerDelivery.NotifyConfirm,
+                ),
+            ),
+        )
+        val directLedger = item(
+            ruleId = "rule-ledger-direct",
+            display = RecognitionDisplay.Direct,
+            output = RecognitionOutput.Ledger(
+                hunoia.luno.config.model.RecognitionLedgerSpec(
+                    categoryId = "food",
+                    accountId = "cash",
+                    delivery = hunoia.luno.config.model.LedgerDelivery.Direct,
+                ),
+            ),
+        )
+
+        val routed = delivery().route(listOf(capsuleLedger, confirmLedger, directLedger), "notif", 1_000)
+
+        assertEquals(listOf(capsuleLedger), routed.capsule)
+        assertEquals(listOf(confirmLedger), routed.confirm)
+        assertEquals(listOf(directLedger), routed.direct)
+    }
+
+    @Test
+    fun `ledger direct delivery is deduplicated`() {
+        val delivery = delivery()
+        val ledger = item(
+            ruleId = "rule-ledger",
+            value = "12.50",
+            output = RecognitionOutput.Ledger(
+                hunoia.luno.config.model.RecognitionLedgerSpec(
+                    categoryId = "food",
+                    accountId = "cash",
+                    delivery = hunoia.luno.config.model.LedgerDelivery.Direct,
+                ),
+            ),
+        )
+
+        val first = delivery.route(listOf(ledger), "clip", 1_000)
+        val second = delivery.route(listOf(ledger), "clip", 1_001)
+
+        assertEquals(1, first.direct.size)
+        assertEquals(1, second.suppressed.size)
+    }
 }

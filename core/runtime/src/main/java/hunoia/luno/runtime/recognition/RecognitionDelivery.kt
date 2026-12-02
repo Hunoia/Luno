@@ -1,5 +1,8 @@
 package hunoia.luno.runtime.recognition
 
+import hunoia.luno.config.model.LedgerDelivery
+import hunoia.luno.config.model.RecognitionOutput
+
 /**
  * 一条识别结果的去向。
  *
@@ -16,6 +19,9 @@ sealed interface RecognitionRoute {
 
     /** 进结果胶囊，等用户点。 */
     data class Capsule(val item: RecognizedItem) : RecognitionRoute
+
+    /** 记账的「通知确认」：发通知，用户点确认后才写。 */
+    data class Confirm(val item: RecognizedItem) : RecognitionRoute
 }
 
 /** 一次分流的完整产出：去哪、以及被去重挡掉的都是什么。 */
@@ -30,6 +36,9 @@ class RoutedResults(routes: List<RecognitionRoute>) {
         .map { it.item }
 
     val suppressed: List<RecognizedItem> = routes.filterIsInstance<RecognitionRoute.Suppressed>()
+        .map { it.item }
+
+    val confirm: List<RecognizedItem> = routes.filterIsInstance<RecognitionRoute.Confirm>()
         .map { it.item }
 
     /** 这次输入是否命中了规则（含被去重挡掉的）：通知据此决定要不要落到通知胶囊。 */
@@ -67,6 +76,13 @@ class RecognitionDelivery(
         if (items.isEmpty()) return RoutedResults(emptyList())
         val out = ArrayList<RecognitionRoute>(items.size)
         for (item in items) {
+            // 记账的「通知确认」不走胶囊 / 直执行：只发确认通知，用户点确认后才写。
+            // 其余落地方式由 `effectiveDisplay` 投影（Direct → 直执行，Capsule → 胶囊）。
+            val ledger = (item.output as? RecognitionOutput.Ledger)?.spec
+            if (ledger?.delivery == LedgerDelivery.NotifyConfirm) {
+                out += RecognitionRoute.Confirm(item)
+                continue
+            }
             if (!item.isDirect) {
                 out += RecognitionRoute.Capsule(item)
                 continue
