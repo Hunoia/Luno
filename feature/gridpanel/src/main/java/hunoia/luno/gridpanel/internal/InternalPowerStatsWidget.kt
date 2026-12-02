@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import androidx.compose.foundation.ScrollState
@@ -78,7 +79,8 @@ import hunoia.luno.bridge.system.foldUsageEvents
 import hunoia.luno.config.model.BatteryHistory
 import hunoia.luno.config.model.BatteryPowerStatus
 import hunoia.luno.config.model.BatterySample
-import hunoia.luno.config.model.estimateRemainingHours
+import hunoia.luno.config.model.ChargeSession
+import hunoia.luno.config.model.estimateScreenOnRemainingHours
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gridpanel.R
@@ -118,6 +120,10 @@ import hunoia.luno.bridge.ui.showActionToastLong as showToastLong
  *    前台服务活跃**的应用。Android 不提供分桶 mAh，所以不写「该时段耗电」。
  *  - 时间范围只有 24 小时 / 自上次充电（应用观测到的放电会话）；会话缺失时回退 24h 并标注。
  *
+ * 预计可用口径：
+ *  - 只给「持续亮屏到关机」时长：用会话内**亮屏且放电**的样本算 %/h 速率，样本不足显示「—」，
+ *    不拿整段平均冒充亮屏。亮 / 灭屏边界样本由 `:service` 的 `BatteryHistoryRecorder` 采集。
+ *
  * 刷新节奏：dump 5 分钟；瞬时功率 5s（仅摘要可见时）；使用事件 15 分钟缓存；电量曲线由
  * `:service` 的电池广播写入，部件只读。**绝不秒级 dump**——一次 dump 要几百毫秒到几秒，
  * 秒级刷新会白烧电，也违背这个部件本身的意义。
@@ -125,6 +131,9 @@ import hunoia.luno.bridge.ui.showActionToastLong as showToastLong
 
 /** dump 刷新间隔：5 分钟。耗电统计是累计量，不需要更密。 */
 private const val RefreshIntervalMs = 300_000L
+
+/** 估算路径在会话未知时回退的统计窗口：24 小时。 */
+private const val PowerEstimateFallbackMs = 24L * 60 * 60 * 1000
 
 /** 瞬时功率刷新间隔：5s。 */
 private const val PowerRefreshMs = 5_000L
@@ -175,6 +184,7 @@ internal fun PowerStatsCell(
     val usageReader = remember { UsageStatsPowerReader(context.applicationContext) }
     val timelineReader = remember { UsageTimelineReader(context.applicationContext) }
     val powerReader = remember { BatteryPowerReader(context.applicationContext) }
+    val powerManager = remember { context.applicationContext.getSystemService(PowerManager::class.java) }
     val packageCache = remember { PowerPackageCache(context.applicationContext) }
 
     val history by BatteryHistoryCenter.batteryHistory.collectAsState(initial = BatteryHistory())
@@ -199,6 +209,8 @@ internal fun PowerStatsCell(
     var batteryPower by remember { mutableStateOf<BatteryPower?>(null) }
     var expandedKey by remember { mutableStateOf<String?>(null) }
     var usageEvents by remember { mutableStateOf(emptyList<UsageEventPoint>()) }
+    // usage 事件加载时刻：折叠区间只在这里刷新，避免每分钟对同一批事件重排重折。
+    var usageLoadedAt by remember { mutableLongStateOf(0L) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val orderState = remember { PowerOrderState() }
 
@@ -242,9 +254,9 @@ internal fun PowerStatsCell(
         if (granted != usageAccess) usageAccess = granted
     }
 
-    // dump 循环：5 分钟一次；授权变化 / 返回前台会重启，但不清空旧快照。
+    // dump 循环：5 分钟一次；授权变化 / 返回前台 / 会话变化会重启，但不清空旧快照。
     var lastPrivileged by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(privileged, lifecycleOwner, resumeTick) {
+    LaunchedEffect(privileged, lifecycleOwner, resumeTick, session?.startedAtMillis) {
         if (lastPrivileged != privileged) {
             loaded = false
             lastPrivileged = privileged
@@ -252,7 +264,7 @@ internal fun PowerStatsCell(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
                 val snapshot = withContext(Dispatchers.IO) {
-                    loadPowerSnapshot(dumpReader, usageReader, packageCache)
+                    loadPowerSnapshot(dumpReader, usageReader, packageCache, session)
                 }
                 source = snapshot.source
                 usageAccess = snapshot.usageAccess
@@ -296,9 +308,11 @@ internal fun PowerStatsCell(
                 val now = System.currentTimeMillis()
                 val effective = if (range == PowerRange.SESSION && session == null) PowerRange.H24 else range
                 val start = effective.startMillis(now, session).coerceAtMost(now - 60_000L)
-                usageEvents = withContext(Dispatchers.IO) {
+                val events = withContext(Dispatchers.IO) {
                     runCatching { timelineReader.readEvents(start, now) }.getOrDefault(emptyList())
                 }
+                usageEvents = events
+                usageLoadedAt = now
                 delay(UsageRefreshMs)
             }
         }
@@ -347,6 +361,7 @@ internal fun PowerStatsCell(
                                         levelPct = reading.levelPct,
                                         status = reading.status,
                                         powerMw = reading.powerMw,
+                                        screenOn = runCatching { powerManager?.isInteractive }.getOrNull(),
                                     ),
                                 )
                             }
@@ -409,11 +424,12 @@ internal fun PowerStatsCell(
                     .toList()
             }
         }
-        val intervals = remember(usageEvents, rangeStart, nowMillis) {
-            if (usageEvents.isEmpty() || rangeStart >= nowMillis) {
+        // 折叠只在 usage 事件刷新时做一次（见 usageLoadedAt），每分钟只重建桶，不重折事件。
+        val intervals = remember(usageEvents, usageLoadedAt) {
+            if (usageEvents.isEmpty() || usageLoadedAt <= 0L) {
                 emptyList()
             } else {
-                foldUsageEvents(usageEvents, rangeStart, nowMillis)
+                foldUsageEvents(usageEvents, 0L, usageLoadedAt)
             }
         }
         val bucketWindows = remember(rangeStart, nowMillis, metrics.chartColumns) {
@@ -456,8 +472,9 @@ internal fun PowerStatsCell(
         val liveLevel = batteryPower?.levelPct?.takeIf { it >= 0 } ?: history.latest?.levelPct ?: -1
         val liveStatus = batteryPower?.status ?: history.latest?.status ?: BatteryPowerStatus.UNKNOWN
         val estimateSession = session.takeIf { sessionKnown }
-        val remainingHours = remember(estimateSession, liveLevel, liveStatus, nowMillis) {
-            estimateRemainingHours(
+        val remainingHours = remember(history.samples, estimateSession, liveLevel, liveStatus, nowMillis) {
+            estimateScreenOnRemainingHours(
+                samples = history.samples,
                 session = estimateSession,
                 currentLevelPct = liveLevel,
                 nowMillis = nowMillis,
@@ -465,8 +482,14 @@ internal fun PowerStatsCell(
             )
         }
         val remainingText = formatRemainingHours(remainingHours)
-        val estimateLabel = remainingText?.let {
-            stringResource(R.string.grid_panel_power_remaining, it)
+        // 亮屏预估只在「放电 + 会话已知」时有意义；样本还不够时显式给「—」，不静默消失。
+        val screenEstimateShown = estimateSession != null &&
+            liveStatus == BatteryPowerStatus.DISCHARGING &&
+            liveLevel in 0..100
+        val estimateLabel = if (screenEstimateShown) {
+            stringResource(R.string.grid_panel_power_remaining, remainingText ?: "—")
+        } else {
+            null
         }
         val sessionDurationText = if (sessionKnown) {
             formatRemainingHours((nowMillis - session.startedAtMillis) / 3_600_000f)
@@ -517,11 +540,11 @@ internal fun PowerStatsCell(
         // 摘要按「不可拆的整体」排，放不下由 FlowRow 换行；不在这里预判行数。
         val totalLabel = totalText?.let { stringResource(R.string.grid_panel_power_total, it) }
         val summaryItems = buildList {
-            add(powerText to 0.75f)
-            totalLabel?.let { add(it to 0.55f) }
-            if (metrics.showCapacity) capacityText?.let { add(it to 0.45f) }
-            sessionLabel?.let { add(it to 0.45f) }
-            estimateLabel?.let { add(it to 0.6f) }
+            add(powerText to 0.9f)
+            totalLabel?.let { add(it to 0.72f) }
+            if (metrics.showCapacity) capacityText?.let { add(it to 0.62f) }
+            sessionLabel?.let { add(it to 0.62f) }
+            estimateLabel?.let { add(it to 0.72f) }
         }
 
         val maxComponent = components.maxOfOrNull { it.powerMah } ?: 0f
@@ -783,6 +806,7 @@ private suspend fun loadPowerSnapshot(
     dumpReader: BatteryStatsReader,
     usageReader: UsageStatsPowerReader,
     cache: PowerPackageCache,
+    session: ChargeSession?,
 ): PowerSnapshot {
     val dump = dumpReader.readPowerSection()
     if (dump != null) {
@@ -811,7 +835,10 @@ private suspend fun loadPowerSnapshot(
     // 降级：usage stats 前台时长估算。只用于相对占比，不产生 mAh。
     val usageAccess = usageReader.hasUsageAccess()
     if (usageAccess) {
-        val foreground = usageReader.readForegroundSinceCharge()
+        // 会话已知 → 用会话起点，与「自上次充电」文案一致；会话未知 → 回退 24h。
+        val sinceMillis = session?.startedAtMillis
+            ?: (System.currentTimeMillis() - PowerEstimateFallbackMs)
+        val foreground = usageReader.readForegroundSince(sinceMillis)
         if (foreground.isNotEmpty()) {
             val estimated = foreground.map { usageReader.estimateMah(it.foregroundMs) }
             val total = estimated.sum()
@@ -1058,7 +1085,7 @@ private fun PowerHeader(
                     Text(
                         text = note,
                         style = MaterialTheme.typography.labelSmall,
-                        color = onCard.copy(alpha = 0.45f),
+                        color = onCard.copy(alpha = 0.6f),
                         maxLines = 1,
                     )
                 }
@@ -1066,7 +1093,7 @@ private fun PowerHeader(
                     Text(
                         text = estimateText,
                         style = MaterialTheme.typography.labelSmall,
-                        color = onCard.copy(alpha = 0.6f),
+                        color = onCard.copy(alpha = 0.75f),
                         maxLines = 1,
                     )
                 }

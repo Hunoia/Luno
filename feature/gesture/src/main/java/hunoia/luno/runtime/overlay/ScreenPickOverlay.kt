@@ -396,7 +396,8 @@ class ScreenPickOverlay(
         // 先挂窗再截屏：截屏在 captured 置位前才发，此时本层渲染为空（全透明），
         // 截图里不会有本层像素；反过来面板还没退场时截图会把面板拍进去。
         if (!wm.safeAddView(composeView, lp)) {
-            Log.e(LOG_TAG, "screen pick: addView failed type=touch_trusted")
+            // 权限撤销 / 服务重绑竞态，不是代码缺陷：WARN 落盘但不进故障记录。
+            Log.w(LOG_TAG, "screen pick: addView failed type=touch_trusted")
             showToast(R.string.screen_pick_failed)
             return false
         }

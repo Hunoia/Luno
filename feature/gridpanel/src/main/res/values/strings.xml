@@ -76,7 +76,7 @@
     <string name="grid_panel_power_range_toggle">切换时间范围</string>
     <string name="grid_panel_power_range_24h">24 小时</string>
     <string name="grid_panel_power_range_session">自上次充电</string>
-    <string name="grid_panel_power_remaining">预计 %1$s</string>
+    <string name="grid_panel_power_remaining">亮屏 %1$s</string>
     <string name="grid_panel_power_session">自上次充电 %1$s</string>
     <string name="grid_panel_power_session_unknown">会话未知</string>
     <string name="grid_panel_power_chart_desc">电量曲线，%1$s；图标为高耗电应用的活跃时段</string>

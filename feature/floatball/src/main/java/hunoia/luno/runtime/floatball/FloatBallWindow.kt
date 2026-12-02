@@ -382,7 +382,8 @@ class FloatBallWindow(
         root.requestApplyInsets()
         val lp = createLayoutParams()
         if (!wm.safeAddView(root, lp)) {
-            Log.e(TAG, "ball addView failed (overlay permission or window rejected)")
+            // 权限撤销 / 服务重绑竞态，不是代码缺陷：WARN 落盘但不进故障记录。
+            Log.w(TAG, "ball addView failed (overlay permission or window rejected)")
             return false
         }
         view = root

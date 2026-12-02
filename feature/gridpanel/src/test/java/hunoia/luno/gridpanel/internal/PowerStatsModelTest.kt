@@ -3,7 +3,6 @@ package hunoia.luno.gridpanel.internal
 import hunoia.luno.config.model.ChargeSession
 import hunoia.luno.config.model.PowerStatsWidgetParams
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,8 +24,6 @@ class PowerStatsModelTest {
         val snapshot = checkNotNull(parseBatteryStatsPower(fixture))
         assertEquals(4680f, snapshot.capacityMah, 0.5f)
         assertEquals(433f, snapshot.computedDrainMah, 0.5f)
-        assertNotNull(snapshot.actualDrainMah)
-        assertEquals(433f, snapshot.actualDrainMah!!, 0.5f)
     }
 
     @Test
@@ -110,17 +107,6 @@ class PowerStatsModelTest {
         assertEquals(2, snapshot.entries.size)
         assertEquals(10000 + 100, snapshot.entries[0].uid)
         assertEquals(40f, snapshot.entries[0].powerMah, 0.01f)
-    }
-
-    @Test
-    fun `actual drain range takes midpoint`() {
-        val text = listOf(
-            "  Estimated power use (mAh):",
-            "    Capacity: 4000, Computed drain: 100, actual drain: 90-110",
-            "  UID 1000: 100 bg: 100",
-        ).joinToString("\n")
-        val snapshot = checkNotNull(parseBatteryStatsPower(text))
-        assertEquals(100f, snapshot.actualDrainMah!!, 0.01f)
     }
 
     @Test

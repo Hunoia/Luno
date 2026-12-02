@@ -302,6 +302,9 @@ object ConfigProvider {
 
     /** 追加一条采样：同值去抖、7 天窗口与条数上限都在 [BatteryHistory.appended] 里收口。 */
     suspend fun appendBatterySample(sample: BatterySample) {
+        // 面板打开时会与服务广播重复采样；先比对，同值直接跳过，避免无谓落盘。
+        val current = stores._batteryHistory.data.first()
+        if (current.appended(sample) == current) return
         stores._batteryHistory.updateData { it.appended(sample) }
     }
 

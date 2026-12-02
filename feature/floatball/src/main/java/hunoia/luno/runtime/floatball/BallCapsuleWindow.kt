@@ -1180,7 +1180,8 @@ internal class BallCapsuleWindow(
         if (newWidth != capsuleWidthPx) capsuleWidthPx = newWidth
 
         if (!ensureWindowRoot()) {
-            Log.e(TAG, "capsule window unavailable")
+            // 根窗挂不上同样是权限 / 竞态，不是缺陷：WARN 落盘但不进故障记录。
+            Log.w(TAG, "capsule window unavailable")
             return false
         }
         val existing = view ?: return false
@@ -1288,7 +1289,8 @@ internal class BallCapsuleWindow(
             startMorphIfPending(v)
         }
         if (!wm.safeAddView(created, currentLayoutParams())) {
-            Log.e(TAG, "capsule addView failed (overlay permission or window rejected)")
+            // 权限撤销 / 服务重绑竞态，不是代码缺陷：WARN 落盘但不进故障记录。
+            Log.w(TAG, "capsule addView failed (overlay permission or window rejected)")
             return false
         }
         view = created

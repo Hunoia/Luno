@@ -113,6 +113,7 @@ fun AppearanceSettingsScreen(
     onInspectPalette: (String) -> Unit = {},
     onNavToAppIconPack: () -> Unit = {},
     onNavToLauncherIcon: () -> Unit = {},
+    onNavToHomeDock: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -150,6 +151,11 @@ fun AppearanceSettingsScreen(
                             TuneConfig.updateAdvanced { it.copy(homeTab = HomeTab.entries[index]) }
                         }
                     },
+                )
+                row(
+                    title = stringResource(R.string.dock_arrangement_title),
+                    subtitle = stringResource(R.string.dock_arrangement_entry_hint),
+                    onClick = onNavToHomeDock,
                 )
             }
             section(title = stringResource(R.string.appearance_group_list)) {

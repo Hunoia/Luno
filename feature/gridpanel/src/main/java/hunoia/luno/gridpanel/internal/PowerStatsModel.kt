@@ -50,8 +50,6 @@ internal data class PowerStatsSnapshot(
     val capacityMah: Float,
     /** 本次放电的估算总量（mAh），各 uid 分项之和应接近它。 */
     val computedDrainMah: Float,
-    /** 系统给的实测放电量（mAh）；格式异常或缺失为 null。 */
-    val actualDrainMah: Float?,
     /** 整机耗电构成；老 ROM 没有该段时为空。 */
     val components: List<PowerComponent> = emptyList(),
     val entries: List<PowerUidEntry>,
@@ -63,7 +61,6 @@ private val SectionHeader = Regex("""^\s*Estimated power use \(mAh\)""")
 /** 容量行：`    Capacity: 4680, Computed drain: 433, actual drain: 433`。 */
 private val CapacityLine = Regex("""Capacity:\s*([0-9.]+)""")
 private val ComputedLine = Regex("""Computed drain:\s*([0-9.]+)""")
-private val ActualLine = Regex("""actual drain:\s*([0-9.]+)(?:\s*-\s*([0-9.]+))?""")
 
 /** `Global` 段的一项：`    cpu: 365 apps: 364 duration: 1h 7m 48s 220ms`。 */
 private val GlobalComponentLine =
@@ -129,7 +126,6 @@ internal fun parseBatteryStatsPower(text: String): PowerStatsSnapshot? {
 
     var capacity = 0f
     var computed = 0f
-    var actual: Float? = null
     val components = ArrayList<PowerComponent>()
     val entries = ArrayList<PowerUidEntry>()
     var pendingUidIndex = -1
@@ -144,14 +140,6 @@ internal fun parseBatteryStatsPower(text: String): PowerStatsSnapshot? {
         }
         if (computed == 0f) {
             ComputedLine.find(line)?.groupValues?.get(1)?.toFloatOrNull()?.let { computed = it }
-        }
-        if (actual == null) {
-            actual = ActualLine.find(line)?.let { match ->
-                val low = match.groupValues[1].toFloatOrNull() ?: return@let null
-                val high = match.groupValues[2].toFloatOrNull()
-                // 区间取中点：系统给的是「实测落在 [low, high]」，取中点比取上界更中性。
-                if (high != null) (low + high) / 2f else low
-            }
         }
 
         // 整机组件汇总：只认 4 空格缩进的 `name: value apps: value` 行。
@@ -225,7 +213,6 @@ internal fun parseBatteryStatsPower(text: String): PowerStatsSnapshot? {
     return PowerStatsSnapshot(
         capacityMah = capacity,
         computedDrainMah = total,
-        actualDrainMah = actual,
         components = components,
         entries = entries,
     )

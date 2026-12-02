@@ -76,7 +76,7 @@
     <string name="grid_panel_power_range_toggle">Switch time range</string>
     <string name="grid_panel_power_range_24h">24h</string>
     <string name="grid_panel_power_range_session">Since charge</string>
-    <string name="grid_panel_power_remaining">%1$s left</string>
+    <string name="grid_panel_power_remaining">Screen on %1$s</string>
     <string name="grid_panel_power_session">Since charge %1$s</string>
     <string name="grid_panel_power_session_unknown">Session unknown</string>
     <string name="grid_panel_power_chart_desc">Battery chart, %1$s; icons mark when high-drain apps were active</string>

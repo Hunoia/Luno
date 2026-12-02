@@ -52,6 +52,7 @@ import hunoia.luno.records.todo.TodoListContent
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
 import hunoia.luno.ui.component.HomeDockSide
+import hunoia.luno.ui.component.HomeDockSlot
 import hunoia.luno.ui.component.HomeDockTab
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -77,17 +78,13 @@ import hunoia.luno.ui.theme.DockOverlayGap
 import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
 
-enum class MainTab(
-    val icon: LunoIcon,
-    /** 属于哪颗导航球：左主导航 / 中记录导航。 */
-    val group: HomeDockSide,
-) {
-    Home(LunoIcons.Home, HomeDockSide.NAV),
-    Habits(LunoIcons.CheckCircle, HomeDockSide.SECONDARY),
-    Todos(LunoIcons.Checklist, HomeDockSide.SECONDARY),
-    Records(LunoIcons.Today, HomeDockSide.SECONDARY),
-    ActionLibrary(LunoIcons.LibraryBooks, HomeDockSide.NAV),
-    Settings(LunoIcons.Settings, HomeDockSide.NAV),
+enum class MainTab(val icon: LunoIcon) {
+    Home(LunoIcons.Home),
+    Habits(LunoIcons.CheckCircle),
+    Todos(LunoIcons.Checklist),
+    Records(LunoIcons.Today),
+    ActionLibrary(LunoIcons.LibraryBooks),
+    Settings(LunoIcons.Settings),
 }
 
 /** tab 的无障碍文案；标题栏标题另有映射（Home 用 home_title 即应用名）。 */
@@ -107,25 +104,6 @@ val MainTab.titleRes: Int
         MainTab.Home -> R.string.home_title
         else -> contentDescriptionRes
     }
-
-/**
- * 导航球收起时显示哪一页，也就是点它之后会切到哪一页：
- * - 当前页就在该球组内 → 当前页（点球只展开胶囊）；
- * - 当前页在组外 → 回到该组上次停留的页面；
- * - 该组还没有有效记忆 → 左组回主页、中组回习惯。
- *
- * 两球都只按各自组记忆；主页设置不影响这里（主页只决定启动与返回落点）。
- */
-fun collapsedBallTab(
-    current: MainTab,
-    group: HomeDockSide,
-    lastTabInGroup: MainTab,
-): MainTab = when {
-    current.group == group -> current
-    lastTabInGroup.group == group -> lastTabInGroup
-    group == HomeDockSide.NAV -> MainTab.Home
-    else -> MainTab.Habits
-}
 
 /**
  * 系统返回键在主页外壳里的落点：
@@ -193,8 +171,12 @@ fun HomeScreen(
     val advancedSettings by TuneConfig.advanced.collectAsStateWithLifecycle(
         initialValue = TuneConfig.latestAdvanced(),
     )
-    // 主页只决定启动与返回落点；两球停靠栏仍按各自组的记忆工作。
+    // 主页只决定启动与返回落点；两球停靠栏的编排放进 homeDockTabs。
     val configuredHomeTab = advancedSettings.homeTab.toMainTab()
+    val plan = advancedSettings.homeDockTabs.toPlan()
+    // 部件 / 快捷方式冷启动：`MainActivity` 在 setContent 前已写好目标 tab，初始状态直接用它，
+    // 首帧就落在目标页，不再先画配置主页、等 LaunchedEffect 消费后才切。热启动仍走下面的 pending。
+    val startTab = PendingHomeTab.requested.value ?: configuredHomeTab
     val homeListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     val habitListState = rememberLazyListState()
@@ -203,15 +185,8 @@ fun HomeScreen(
     val navigationWindowInsets = WindowInsets.navigationBars.only(
         WindowInsetsSides.Bottom,
     )
-    var mainTab by rememberSaveable { mutableStateOf(configuredHomeTab) }
-    // 三球停靠栏：会话内记住展开的一侧（转屏保持）；首次进入展开配置主页所在组。
-    var dockSide by rememberSaveable(
-        stateSaver = Saver(
-            save = { it.name },
-            restore = { HomeDockSide.valueOf(it) },
-        ),
-    ) { mutableStateOf(configuredHomeTab.group) }
-    // 左球 / 中球收起时分别显示各自组上次停留的页面；离开该组后仍然记住。
+    var mainTab by rememberSaveable { mutableStateOf(startTab) }
+    // 左球 / 中球收起时分别显示各自组上次停留的页面；组内已没有该页时由 collapsedBallTab 回退。
     var lastNavTab by rememberSaveable(
         stateSaver = Saver(
             save = { it.name },
@@ -219,7 +194,7 @@ fun HomeScreen(
         ),
     ) {
         mutableStateOf(
-            configuredHomeTab.takeIf { it.group == HomeDockSide.NAV } ?: MainTab.Home,
+            startTab.takeIf { it in plan.left } ?: plan.left.firstOrNull() ?: MainTab.Home,
         )
     }
     var lastRecordTab by rememberSaveable(
@@ -229,7 +204,7 @@ fun HomeScreen(
         ),
     ) {
         mutableStateOf(
-            configuredHomeTab.takeIf { it.group == HomeDockSide.SECONDARY } ?: MainTab.Habits,
+            startTab.takeIf { it in plan.right } ?: plan.right.firstOrNull() ?: MainTab.Habits,
         )
     }
     // 功能球在待办页触发新建：递增一次，嵌入的待办内容消费后归零。
@@ -241,16 +216,40 @@ fun HomeScreen(
         ),
     ) { mutableStateOf<GesturePanelSection?>(GesturePanelSection.TouchButton) }
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
+    var allPagesOpen by rememberSaveable { mutableStateOf(false) }
+    // 上一次的已分配集合：配置页打开时 HomeScreen 可能被销毁，必须 saveable 才能识别
+    // 「当前页被移出底栏」；用户从「全部页面」主动打开的未分配页不在旧集合里，不会被弹走。
+    var previousAssigned by rememberSaveable(
+        stateSaver = Saver(
+            save = { tabs -> tabs.joinToString(",") { it.name } },
+            restore = { text ->
+                text.split(',')
+                    .mapNotNull { name ->
+                        name.takeIf { it.isNotEmpty() }
+                            ?.let { runCatching { MainTab.valueOf(it) }.getOrNull() }
+                    }
+                    .toSet()
+            },
+        ),
+    ) { mutableStateOf(plan.all.toSet()) }
     val context = LocalContext.current
 
-    // 选页统一入口：tab 决定哪颗球展开，并更新该球所在组的上次页记忆。
+    // 选页统一入口：只更新所属组的上次页记忆；未分配页两球都不记忆。
     fun selectTab(tab: MainTab) {
         mainTab = tab
-        dockSide = tab.group
-        when (tab.group) {
+        when (plan.sideOf(tab)) {
             HomeDockSide.NAV -> lastNavTab = tab
             HomeDockSide.SECONDARY -> lastRecordTab = tab
+            null -> Unit
         }
+    }
+
+    // 配置变更把当前页移出底栏：回默认主页（若仍分配）或第一个已分配页。
+    LaunchedEffect(plan) {
+        if (shouldJumpAfterArrangementChange(previousAssigned, plan, mainTab)) {
+            selectTab(fallbackTab(plan, configuredHomeTab))
+        }
+        previousAssigned = plan.all.toSet()
     }
 
     // 桌面部件 / 动作面板 / 提醒通知要求「打开主页并停在某个 tab」。
@@ -301,7 +300,7 @@ fun HomeScreen(
         // 系统返回键：非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
         val homeBackTarget = homeBackTargetTab(
             mainTab,
-            colorPickerTarget != null || uiState.renameDialogTarget != null,
+            colorPickerTarget != null || uiState.renameDialogTarget != null || allPagesOpen,
             configuredHomeTab,
         )
         BackHandler(enabled = homeBackTarget != null) {
@@ -380,6 +379,17 @@ fun HomeScreen(
                         },
                     )
                 }
+                if (allPagesOpen) {
+                    AllPagesSheet(
+                        plan = plan,
+                        current = mainTab,
+                        onDismissRequest = { allPagesOpen = false },
+                        onSelect = { tab ->
+                            allPagesOpen = false
+                            selectTab(tab)
+                        },
+                    )
+                }
             },
             dialogs = {
                 RenameDialog(
@@ -396,13 +406,60 @@ fun HomeScreen(
                     if (mainTab != MainTab.ActionLibrary) libraryTypeMenu.dismiss()
                     if (mainTab != MainTab.Records) recordAddMenu.dismiss()
                 }
-                val navTabs = MainTab.entries.filter { it.group == HomeDockSide.NAV }
-                val recordTabs = MainTab.entries.filter { it.group == HomeDockSide.SECONDARY }
-                // 收起球显示该组上次页，点它就是切到那一页。
-                val navBallTab = collapsedBallTab(mainTab, HomeDockSide.NAV, lastNavTab)
-                val recordBallTab = collapsedBallTab(mainTab, HomeDockSide.SECONDARY, lastRecordTab)
-                val recordSelectedIndex = recordTabs.indexOf(mainTab).takeIf { it >= 0 }
-                    ?: recordTabs.indexOf(lastRecordTab).coerceAtLeast(0)
+                // 收起球显示该组当前 / 上次页；空组没有球，槽位改画「全部页面」球。
+                val leftBallTab = collapsedBallTab(mainTab, plan.left, lastNavTab)
+                val rightBallTab = collapsedBallTab(mainTab, plan.right, lastRecordTab)
+                val allPagesBallLabel = stringResource(R.string.home_dock_all_pages_ball)
+                val openAllPagesLabel = stringResource(R.string.home_dock_all_pages_open)
+                val ballLongClickLabel = stringResource(R.string.home_dock_ball_long_click)
+                val leftSlot = HomeDockSlot(
+                    tabs = plan.left.map { tab ->
+                        HomeDockTab(
+                            id = tab.name,
+                            icon = tab.icon,
+                            label = stringResource(tab.contentDescriptionRes),
+                        )
+                    },
+                    selectedIndex = plan.left.indexOf(mainTab).takeIf { it >= 0 } ?: 0,
+                    ballIcon = leftBallTab?.icon ?: LunoIcons.Apps,
+                    ballLabel = leftBallTab?.let {
+                        stringResource(R.string.home_dock_nav_ball, stringResource(it.contentDescriptionRes))
+                    } ?: allPagesBallLabel,
+                    ballClickLabel = leftBallTab?.let {
+                        stringResource(R.string.home_dock_ball_open, stringResource(it.contentDescriptionRes))
+                    } ?: openAllPagesLabel,
+                    ballLongClickLabel = ballLongClickLabel,
+                    ballActive = plan.left.size == 1 && leftBallTab == mainTab,
+                    onBallClick = {
+                        if (leftBallTab != null) selectTab(leftBallTab) else allPagesOpen = true
+                    },
+                    onBallLongClick = { allPagesOpen = true },
+                    onTabSelected = { index -> selectTab(plan.left[index]) },
+                )
+                val rightSlot = HomeDockSlot(
+                    tabs = plan.right.map { tab ->
+                        HomeDockTab(
+                            id = tab.name,
+                            icon = tab.icon,
+                            label = stringResource(tab.contentDescriptionRes),
+                        )
+                    },
+                    selectedIndex = plan.right.indexOf(mainTab).takeIf { it >= 0 } ?: 0,
+                    ballIcon = rightBallTab?.icon ?: LunoIcons.Apps,
+                    ballLabel = rightBallTab?.let {
+                        stringResource(R.string.home_dock_record_ball, stringResource(it.contentDescriptionRes))
+                    } ?: allPagesBallLabel,
+                    ballClickLabel = rightBallTab?.let {
+                        stringResource(R.string.home_dock_ball_open, stringResource(it.contentDescriptionRes))
+                    } ?: openAllPagesLabel,
+                    ballLongClickLabel = ballLongClickLabel,
+                    ballActive = plan.right.size == 1 && rightBallTab == mainTab,
+                    onBallClick = {
+                        if (rightBallTab != null) selectTab(rightBallTab) else allPagesOpen = true
+                    },
+                    onBallLongClick = { allPagesOpen = true },
+                    onTabSelected = { index -> selectTab(plan.right[index]) },
+                )
 
                 // 功能球跟随当前页：动作库弹类型菜单、记录页新建、图标用各自的「添加」；
                 // 主页 / 设置没有可添加内容，整颗球隐藏。
@@ -446,43 +503,13 @@ fun HomeScreen(
                         .windowInsetsPadding(navigationWindowInsets),
                 ) {
                     HomeDock(
-                        navTabs = navTabs.map { tab ->
-                            HomeDockTab(
-                                id = tab.name,
-                                icon = tab.icon,
-                                label = stringResource(tab.contentDescriptionRes),
-                            )
-                        },
-                        navSelectedIndex = navTabs.indexOf(mainTab).coerceAtLeast(0),
-                        onNavSelected = { index -> selectTab(navTabs[index]) },
-                        navBallIcon = navBallTab.icon,
-                        navBallLabel = stringResource(
-                            R.string.home_dock_nav_ball,
-                            stringResource(navBallTab.contentDescriptionRes),
-                        ),
-                        navBallClickLabel = stringResource(R.string.home_dock_nav_ball_expand),
-                        onNavBallClick = { selectTab(navBallTab) },
-                        secondaryTabs = recordTabs.map { tab ->
-                            HomeDockTab(
-                                id = tab.name,
-                                icon = tab.icon,
-                                label = stringResource(tab.contentDescriptionRes),
-                            )
-                        },
-                        secondarySelectedIndex = recordSelectedIndex,
-                        onSecondarySelected = { index -> selectTab(recordTabs[index]) },
-                        secondaryBallIcon = recordBallTab.icon,
-                        secondaryBallLabel = stringResource(
-                            R.string.home_dock_record_ball,
-                            stringResource(recordBallTab.contentDescriptionRes),
-                        ),
-                        secondaryBallClickLabel = stringResource(R.string.home_dock_record_ball_expand),
-                        onSecondaryBallClick = { selectTab(recordBallTab) },
+                        left = leftSlot,
+                        right = rightSlot,
+                        expandedSide = expandedSide(mainTab, plan),
                         functionBallIcon = functionBall?.icon ?: LunoIcons.Add,
                         functionBallLabel = functionBall?.label.orEmpty(),
                         onFunctionBallClick = functionBall?.onClick ?: {},
                         showFunctionBall = functionBall != null,
-                        expandedSide = dockSide,
                         hazeState = hazeState,
                         functionMenuState = when (mainTab) {
                             MainTab.ActionLibrary -> libraryTypeMenu

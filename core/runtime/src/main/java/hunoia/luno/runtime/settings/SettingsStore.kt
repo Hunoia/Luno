@@ -63,7 +63,9 @@ class SettingsStore(
             }.collectLatest { newState ->
                 val old = _state.value
                 if (old.initialSettings.gestureEnabled != newState.initialSettings.gestureEnabled) {
-                    LunoLog.w(
+                    // 正常用户操作（主页「触钮」总开关），不是异常：INFO 级。
+                    // 用 WARN 会让每次开关都进 release 的落盘日志，把真正的告警淹掉。
+                    LunoLog.i(
                         "SettingsStore",
                         "gestureEnabled ${old.initialSettings.gestureEnabled}→${newState.initialSettings.gestureEnabled}",
                     )

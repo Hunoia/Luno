@@ -44,6 +44,17 @@ class BatteryHistoryTest {
     }
 
     @Test
+    fun `screen state change bypasses the debounce window`() {
+        val history =
+            BatteryHistory().appended(BatterySample(1_000L, 80, BatteryPowerStatus.DISCHARGING, screenOn = true))
+        // 同电量同状态、且间隔远小于去抖窗口，但屏幕态变了 → 必须留下亮/灭屏标记。
+        val next =
+            history.appended(BatterySample(1_050L, 80, BatteryPowerStatus.DISCHARGING, screenOn = false))
+        assertEquals(2, next.samples.size)
+        assertEquals(false, next.latest?.screenOn)
+    }
+
+    @Test
     fun `clock rollback still inserts in order`() {
         val history =
             BatteryHistory()
@@ -135,55 +146,88 @@ class BatteryHistoryTest {
     }
 
     @Test
-    fun `remaining hours uses percentage drop since the session`() {
+    fun `screen-on remaining hours uses screen-on discharge rate`() {
         val start = 1_000_000L
         val session = ChargeSession(start, 100)
-        // 10 小时掉 20% → 每小时 2%，剩 80% 约 40 小时。
+        val hour = 3_600_000L
+        // 亮屏 10 小时：100 → 80（掉 20%），亮屏速率 2%/h；剩 80% → 约 40 小时。
+        val samples = (0..10).map { h ->
+            BatterySample(
+                atMillis = start + h * hour,
+                levelPct = 100 - h * 2,
+                status = BatteryPowerStatus.DISCHARGING,
+                screenOn = true,
+            )
+        }
         assertEquals(
             40f,
-            estimateRemainingHours(
+            estimateScreenOnRemainingHours(
+                samples = samples,
                 session = session,
                 currentLevelPct = 80,
-                nowMillis = start + 10 * 3_600_000L,
-            )!!,
-            0.01f,
-        )
-        // 部分充电：80% → 70%，5 小时。
-        assertEquals(
-            35f,
-            estimateRemainingHours(
-                session = ChargeSession(start, 80),
-                currentLevelPct = 70,
-                nowMillis = start + 5 * 3_600_000L,
+                nowMillis = start + 10 * hour,
             )!!,
             0.01f,
         )
     }
 
     @Test
-    fun `remaining hours refuses short no-drop and charging windows`() {
+    fun `screen-off intervals do not contribute to screen-on rate`() {
         val start = 1_000_000L
         val session = ChargeSession(start, 100)
-        assertEquals(
-            null,
-            estimateRemainingHours(session, 100, start + 10 * 60_000L),
+        val hour = 3_600_000L
+        // [0,5h) 亮屏掉 10%（2%/h），之后息屏。亮屏速率只看这段，剩 90% → 45 小时。
+        val samples = listOf(
+            BatterySample(start, 100, BatteryPowerStatus.DISCHARGING, screenOn = true),
+            BatterySample(start + 5 * hour, 90, BatteryPowerStatus.DISCHARGING, screenOn = false),
+            BatterySample(start + 10 * hour, 75, BatteryPowerStatus.DISCHARGING, screenOn = false),
         )
         assertEquals(
-            null,
-            estimateRemainingHours(session, 100, start + 10 * 3_600_000L),
+            45f,
+            estimateScreenOnRemainingHours(
+                samples = samples,
+                session = session,
+                currentLevelPct = 90,
+                nowMillis = start + 10 * hour,
+            )!!,
+            0.01f,
         )
+    }
+
+    @Test
+    fun `screen-on estimate refuses insufficient no-drop and charging windows`() {
+        val start = 1_000_000L
+        val session = ChargeSession(start, 100)
+        val hour = 3_600_000L
+        // 亮屏样本不足 30 分钟 → null。
+        val short = listOf(
+            BatterySample(start, 100, BatteryPowerStatus.DISCHARGING, screenOn = true),
+            BatterySample(start + 10 * 60_000L, 99, BatteryPowerStatus.DISCHARGING, screenOn = true),
+        )
+        assertEquals(null, estimateScreenOnRemainingHours(short, session, 99, start + 10 * 60_000L))
+        // 全息屏 → null。
+        val screenOff = listOf(
+            BatterySample(start, 100, BatteryPowerStatus.DISCHARGING, screenOn = false),
+            BatterySample(start + 10 * hour, 80, BatteryPowerStatus.DISCHARGING, screenOn = false),
+        )
+        assertEquals(null, estimateScreenOnRemainingHours(screenOff, session, 80, start + 10 * hour))
+        // 旧样本 screenOn=null 不参与 → null。
+        val legacy = listOf(
+            BatterySample(start, 100, BatteryPowerStatus.DISCHARGING),
+            BatterySample(start + 10 * hour, 80, BatteryPowerStatus.DISCHARGING),
+        )
+        assertEquals(null, estimateScreenOnRemainingHours(legacy, session, 80, start + 10 * hour))
+        // 充电中不推。
+        val onScreen = (0..10).map { h ->
+            BatterySample(start + h * hour, 100 - h * 2, BatteryPowerStatus.DISCHARGING, screenOn = true)
+        }
         assertEquals(
             null,
-            estimateRemainingHours(session, 80, start + 10 * 3_600_000L, BatteryPowerStatus.CHARGING),
+            estimateScreenOnRemainingHours(onScreen, session, 80, start + 10 * hour, BatteryPowerStatus.CHARGING),
         )
-        assertEquals(
-            null,
-            estimateRemainingHours(null, 80, start + 10 * 3_600_000L),
-        )
-        assertEquals(
-            null,
-            estimateRemainingHours(session, 140, start + 10 * 3_600_000L),
-        )
+        // 无会话 / 电量越界。
+        assertEquals(null, estimateScreenOnRemainingHours(onScreen, null, 80, start + 10 * hour))
+        assertEquals(null, estimateScreenOnRemainingHours(onScreen, session, 140, start + 10 * hour))
     }
 
     @Test

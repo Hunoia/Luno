@@ -17,7 +17,12 @@ fun WindowManager.safeAddView(view: View?, params: WindowManager.LayoutParams): 
         .onFailure { error ->
             // 带上 type：`TYPE_ACCESSIBILITY_OVERLAY` 的 token 会随无障碍服务解绑立刻作废，
             // 借它的调用方（`AlertStageWindow`）必须回落重挂，日志里能一眼分辨。
-            Log.e(
+            //
+            // **WARN 而不是 ERROR**：这里是挂窗失败的唯一收口，绝大多数是权限被撤 / 服务重绑 /
+            // 重装后 token 作废这类**预期竞态**，不是代码缺陷。ERROR 会经 `LunoLog` 无条件进
+            // `IncidentLog` 并弹「Luno 运行故障」通知——每次 `install -r` 必弹一次，正是这个原因。
+            // WARN 在 release 仍落盘（日志级别下限是 WARN），排查信息不丢。
+            Log.w(
                 LOG_TAG,
                 "overlay addView failed: type=${params.type} " +
                     "${error::class.simpleName} ${error.message}",
@@ -26,11 +31,23 @@ fun WindowManager.safeAddView(view: View?, params: WindowManager.LayoutParams): 
         .isSuccess
 }
 
-/** updateViewLayout 在窗口已被系统移除（服务销毁竞态、权限被撤销）时会抛异常；这是预期竞态，记日志而非静默吞掉。 */
+/**
+ * updateViewLayout 在窗口已被系统移除（服务销毁竞态、权限被撤销）时会抛异常。
+ *
+ * **分级**：这是**触钮显隐 / 软隐藏 / 服务重绑**的常规路径，绝大多数失败都是预期竞态
+ * （视图已摘、或窗口 token 随无障碍解绑作废），不是代码缺陷——这类记 DEBUG；只有视图
+ * 还挂着、异常也不是 token 类问题时才是真异常，记 WARN。否则每次触钮显示 / 隐藏都会往
+ * release 日志里刷一条 WARN，把真正的告警淹掉。
+ */
 fun WindowManager.safeUpdateViewLayout(view: View, params: WindowManager.LayoutParams) {
     runCatching { updateViewLayout(view, params) }
         .onFailure { error ->
-            Log.w(LOG_TAG, "overlay updateViewLayout failed: ${error::class.simpleName} ${error.message}")
+            val message = "overlay updateViewLayout failed: ${error::class.simpleName} ${error.message}"
+            if (view.isAttachedToWindow && error !is WindowManager.BadTokenException) {
+                Log.w(LOG_TAG, message)
+            } else {
+                Log.d(LOG_TAG, "$message (detached / stale token, expected race)")
+            }
         }
 }
 

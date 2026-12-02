@@ -123,7 +123,9 @@ abstract class OverlayPanelHost(
             ),
         )
         if (!wm.safeAddView(created, layoutParamsFor())) {
-            Log.e(logTag, "$logPrefix addView failed (overlay permission or window rejected)")
+            // 挂窗失败是预期竞态（权限被撤 / 服务重绑 / 重装后 token 作废），不是代码缺陷：
+            // 记 WARN，别让它进故障记录与通知。见 `OverlayWindows.safeAddView` 的说明。
+            Log.w(logTag, "$logPrefix addView failed (overlay permission or window rejected)")
             onAddViewFailed()
             owner.destroy()
             return false

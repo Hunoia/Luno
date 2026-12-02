@@ -7,7 +7,8 @@ import org.junit.Test
 
 /**
  * 三球停靠栏几何（ui-guidelines §4.2）：
- * 一行三槽 = 一个展开胶囊 + 两颗 60dp 球 + 两个 6dp 间隙；
+ * 一行三槽 = 一个展开胶囊 + 两颗 60dp 球 + 两个 6dp 间隙；0 / 1 tab 的槽位也是 60dp 球，
+ * 所以只有 2–3 tab 的组参与 tab 等分。
  * tab 宽按 `(dockWidth - 140) / 3` 压缩，351.6dp 屏约 59.9dp，404dp 起用满 76dp，宽屏整组限宽 600dp。
  */
 class HomeDockLayoutTest {
@@ -121,6 +122,23 @@ class HomeDockLayoutTest {
                 ).value,
             0.02f,
         )
+    }
+
+    @Test
+    fun `320dp 两 tab 胶囊仍与三球同宽`() {
+        // 2 tab：288 − 132 − 8 = 148 → 74；胶囊 156；整行 156 + 66 + 66 = 288。
+        val dockWidth = dockWidthFor(320f)
+        val tabWidth = HomeDockLayout.tabWidth(
+            dockWidth = dockWidth,
+            tabCount = 2,
+            maxTabWidth = maxTabWidth,
+            innerPadding = innerPadding,
+        )
+        val capsuleWidth = HomeDockLayout.capsuleWidth(tabWidth, 2, innerPadding)
+
+        assertEquals(74f, tabWidth.value, 0.02f)
+        assertEquals(156f, capsuleWidth.value, 0.02f)
+        assertEquals(dockWidth.value, HomeDockLayout.rowWidth(capsuleWidth).value, 0.02f)
     }
 
     @Test

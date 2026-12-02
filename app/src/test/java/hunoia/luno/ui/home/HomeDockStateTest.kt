@@ -1,76 +1,108 @@
 package hunoia.luno.ui.home
 
+import hunoia.luno.config.model.HomeDockTabs
 import hunoia.luno.config.model.HomeTab
 import hunoia.luno.ui.component.HomeDockSide
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * 主页外壳的选页规则（ui-guidelines §4.2）：
- * 两球都按各自组的「上次页」收起与落点；主页设置只决定启动与返回键落点。
+ * 底栏编排来自 [HomeDockTabs]，球显示/展开/回退都由当前页与 plan 推导。
  */
 class HomeDockStateTest {
+    private val defaultPlan = HomeDockTabs().toPlan()
+
     @Test
-    fun `六个页面分成两组`() {
-        assertEquals(HomeDockSide.NAV, MainTab.Home.group)
-        assertEquals(HomeDockSide.NAV, MainTab.ActionLibrary.group)
-        assertEquals(HomeDockSide.NAV, MainTab.Settings.group)
-        assertEquals(HomeDockSide.SECONDARY, MainTab.Habits.group)
-        assertEquals(HomeDockSide.SECONDARY, MainTab.Todos.group)
-        assertEquals(HomeDockSide.SECONDARY, MainTab.Records.group)
+    fun `默认编排沿用原分组`() {
+        assertEquals(
+            listOf(MainTab.Home, MainTab.ActionLibrary, MainTab.Settings),
+            defaultPlan.left,
+        )
+        assertEquals(
+            listOf(MainTab.Habits, MainTab.Todos, MainTab.Records),
+            defaultPlan.right,
+        )
+        assertTrue(defaultPlan.unassigned.isEmpty())
     }
 
     @Test
-    fun `组内点球只展开，不改页`() {
-        assertEquals(
-            MainTab.ActionLibrary,
-            collapsedBallTab(MainTab.ActionLibrary, HomeDockSide.NAV, MainTab.Home),
+    fun `未分配页没有所属组`() {
+        val plan = HomeDockPlan(
+            left = listOf(MainTab.Home),
+            right = listOf(MainTab.Habits),
         )
-        assertEquals(
-            MainTab.Todos,
-            collapsedBallTab(MainTab.Todos, HomeDockSide.SECONDARY, MainTab.Habits),
-        )
+        assertEquals(HomeDockSide.NAV, plan.sideOf(MainTab.Home))
+        assertEquals(HomeDockSide.SECONDARY, plan.sideOf(MainTab.Habits))
+        assertNull(plan.sideOf(MainTab.Settings))
+        assertTrue(MainTab.Settings in plan.unassigned)
     }
 
     @Test
-    fun `组外点左球回上次导航页`() {
-        assertEquals(
-            MainTab.Settings,
-            collapsedBallTab(MainTab.Habits, HomeDockSide.NAV, MainTab.Settings),
-        )
-        assertEquals(
-            MainTab.ActionLibrary,
-            collapsedBallTab(MainTab.Todos, HomeDockSide.NAV, MainTab.ActionLibrary),
-        )
-    }
-
-    @Test
-    fun `组外点中球回上次记录页`() {
-        assertEquals(
-            MainTab.Records,
-            collapsedBallTab(MainTab.Home, HomeDockSide.SECONDARY, MainTab.Records),
-        )
-        assertEquals(
-            MainTab.Todos,
-            collapsedBallTab(MainTab.Settings, HomeDockSide.SECONDARY, MainTab.Todos),
-        )
-        assertEquals(
-            MainTab.Habits,
-            collapsedBallTab(MainTab.ActionLibrary, HomeDockSide.SECONDARY, MainTab.Habits),
-        )
-    }
-
-    @Test
-    fun `上次页不在本组时回默认页`() {
+    fun `收起球按当前页上次页第一页回退`() {
         assertEquals(
             MainTab.Home,
-            collapsedBallTab(MainTab.Habits, HomeDockSide.NAV, MainTab.Records),
+            collapsedBallTab(MainTab.Home, defaultPlan.left, MainTab.Settings),
         )
         assertEquals(
-            MainTab.Habits,
-            collapsedBallTab(MainTab.Home, HomeDockSide.SECONDARY, MainTab.Settings),
+            MainTab.Settings,
+            collapsedBallTab(MainTab.Habits, defaultPlan.left, MainTab.Settings),
         )
+        assertEquals(
+            MainTab.Home,
+            collapsedBallTab(MainTab.Habits, defaultPlan.left, MainTab.Habits),
+        )
+        assertNull(collapsedBallTab(MainTab.Home, emptyList(), MainTab.Home))
+    }
+
+    @Test
+    fun `2 到 3 tab 组当前页在组内才展开`() {
+        assertEquals(HomeDockSide.NAV, expandedSide(MainTab.Home, defaultPlan))
+        assertEquals(HomeDockSide.SECONDARY, expandedSide(MainTab.Habits, defaultPlan))
+        assertNull(expandedSide(MainTab.Settings, HomeDockPlan(listOf(MainTab.Home), emptyList())))
+    }
+
+    @Test
+    fun `单 tab 组永远不展开`() {
+        val plan = HomeDockPlan(
+            left = listOf(MainTab.Home),
+            right = listOf(MainTab.Habits, MainTab.Todos),
+        )
+        assertNull(expandedSide(MainTab.Home, plan))
+        assertEquals(HomeDockSide.SECONDARY, expandedSide(MainTab.Todos, plan))
+    }
+
+    @Test
+    fun `未分配页不展开`() {
+        val plan = HomeDockPlan(
+            left = listOf(MainTab.Home, MainTab.ActionLibrary),
+            right = listOf(MainTab.Habits, MainTab.Todos),
+        )
+        assertNull(expandedSide(MainTab.Settings, plan))
+        assertNull(expandedSide(MainTab.Records, plan))
+    }
+
+    @Test
+    fun `配置变更移出当前页后回默认主页或第一页`() {
+        val plan = HomeDockPlan(
+            left = listOf(MainTab.Habits),
+            right = listOf(MainTab.Todos),
+        )
+        assertEquals(MainTab.Todos, fallbackTab(plan, MainTab.Todos))
+        assertEquals(MainTab.Habits, fallbackTab(plan, MainTab.Settings))
+    }
+
+    @Test
+    fun `只有配置变更移出才自动跳`() {
+        val previous = setOf(MainTab.Home, MainTab.Habits)
+        val next = HomeDockPlan(listOf(MainTab.Habits), emptyList())
+        assertTrue(shouldJumpAfterArrangementChange(previous, next, MainTab.Home))
+        assertFalse(shouldJumpAfterArrangementChange(previous, next, MainTab.Habits))
+        // 主动从「全部页面」打开的未分配页：旧集合里本来就没有它。
+        assertFalse(shouldJumpAfterArrangementChange(previous, next, MainTab.Settings))
     }
 
     @Test

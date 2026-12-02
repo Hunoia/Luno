@@ -30,6 +30,8 @@ data class BatterySample(
     val status: BatteryPowerStatus = BatteryPowerStatus.UNKNOWN,
     /** 瞬时功率（mW）；读不到为 null，不要用 0 假装有值。 */
     val powerMw: Float? = null,
+    /** 采样瞬间屏幕是否亮着；null = 旧版本样本 / 读不到，不能当作「息屏」参与亮屏速率。 */
+    val screenOn: Boolean? = null,
 ) {
     fun normalized(): BatterySample = copy(
         levelPct = levelPct.coerceIn(0, 100),
@@ -123,8 +125,8 @@ const val BatterySampleMinIntervalMs: Long = 5L * 60 * 1000
  * 追加一条采样（纯函数）。
  *
  * 口径：
- *  - 同电量 + 同状态且距上一条不足 [minIntervalMs] → 不记，避免广播抖动把曲线画成锯齿；
- *  - 电量或状态变化 → 立即记，不受最小间隔限制；
+ *  - 同电量 + 同状态 + 同屏幕态且距上一条不足 [minIntervalMs] → 不记，避免广播抖动把曲线画成锯齿；
+ *  - 电量 / 状态 / 屏幕态任一变化 → 立即记，不受最小间隔限制（亮灭屏标记必须留下，否则亮屏速率算不出）；
  *  - 时钟回拨（`now < last.atMillis`）仍按时间升序插入，不丢数据；
  *  - 写后按 [retentionMs] 与 [maxSamples] 双重裁剪；
  *  - [session] 只在状态迁移时更新：充电中保留上一段，充电后第一次放电重新开一条。
@@ -141,6 +143,7 @@ fun BatteryHistory.appended(
     if (last != null &&
         last.levelPct == next.levelPct &&
         last.status == next.status &&
+        last.screenOn == next.screenOn &&
         next.atMillis >= last.atMillis &&
         next.atMillis - last.atMillis < minIntervalMs
     ) {
@@ -207,32 +210,55 @@ private fun sessionAfter(
 }
 
 /**
- * 本次放电的剩余可用时间（小时）。
+ * 持续亮屏到关机的剩余可用时间（小时）。
  *
- * 口径：按**电量百分比下降速度**推算，不依赖电池容量，因此 Shizuku / usage stats
- * 两条路径都能用。`remaining = currentLevel / ((startLevel - currentLevel) / elapsedHours)`。
+ * 口径：只统计**本次放电会话内、屏幕亮着且放电**的样本区间，用这些区间的电量
+ * 百分比降幅 ÷ 亮屏时长得到 `%/h` 的亮屏放电速率，`remaining = currentLevel / rate`。
+ * 不依赖电池容量，因此在没有 Shizuku 时同样可用。
  *
  * 以下情况返回 null，由 UI 显示「—」，不允许猜：
  *  - 没有放电会话（服务没观测到拔电）、当前不在放电、电量非 0..100；
- *  - 距会话开始不足 [minElapsedMs]（样本太短，噪声会被放大）；
- *  - 电量没降（含充电校准导致的回升）；
+ *  - 亮屏样本累计不足 [minScreenOnMs]（样本太短，噪声会被放大）；
+ *  - 亮屏期间电量没降（含充电校准导致的回升）；
  *  - 推算结果超过 [maxHours]（通常意味着会话起点不可信）。
  */
-fun estimateRemainingHours(
+fun estimateScreenOnRemainingHours(
+    samples: List<BatterySample>,
     session: ChargeSession?,
     currentLevelPct: Int,
     nowMillis: Long,
     status: BatteryPowerStatus = BatteryPowerStatus.DISCHARGING,
-    minElapsedMs: Long = 30L * 60 * 1000,
+    minScreenOnMs: Long = 30L * 60 * 1000,
     maxHours: Float = 7f * 24f,
 ): Float? {
     if (session == null || status != BatteryPowerStatus.DISCHARGING) return null
     if (currentLevelPct !in 0..100) return null
-    val elapsedMs = nowMillis - session.startedAtMillis
-    if (elapsedMs < minElapsedMs) return null
-    val droppedPct = session.startLevelPct - currentLevelPct
-    if (droppedPct <= 0) return null
-    val elapsedHours = elapsedMs / 3_600_000f
-    val hours = currentLevelPct * elapsedHours / droppedPct
+    if (nowMillis <= session.startedAtMillis) return null
+
+    val window = samples.filter { it.atMillis in session.startedAtMillis..nowMillis }
+    if (window.size < 2) return null
+
+    var screenOnMs = 0L
+    var droppedPct = 0L
+    for (index in 0 until window.size - 1) {
+        val current = window[index]
+        val next = window[index + 1]
+        // 区间 [current, next) 的屏幕态取起点样本；旧样本 screenOn=null 一律跳过。
+        if (current.screenOn != true) continue
+        // 只在放电段统计；充电段电量回升会污染速率。
+        if (current.status != BatteryPowerStatus.DISCHARGING) continue
+        val intervalMs = next.atMillis - current.atMillis
+        if (intervalMs <= 0L) continue
+        val drop = current.levelPct - next.levelPct
+        if (drop <= 0) continue
+        screenOnMs += intervalMs
+        droppedPct += drop.toLong()
+    }
+
+    if (screenOnMs < minScreenOnMs || droppedPct <= 0L) return null
+    val screenOnHours = screenOnMs / 3_600_000f
+    val ratePctPerHour = droppedPct / screenOnHours
+    if (!ratePctPerHour.isFinite() || ratePctPerHour <= 0f) return null
+    val hours = currentLevelPct / ratePctPerHour
     return hours.takeIf { it.isFinite() && it > 0f && it <= maxHours }
 }

@@ -31,51 +31,74 @@ object BatteryHistoryRecorder {
 
     private var refCount = 0
     private var receiver: BroadcastReceiver? = null
+    private var screenReceiver: BroadcastReceiver? = null
     private var scope: CoroutineScope? = null
 
     @Synchronized
     fun start(context: Context) {
         refCount++
-        if (refCount > 1 || receiver != null) return
+        if (refCount > 1 || receiver != null || screenReceiver != null) return
 
         val app = context.applicationContext
         val reader = BatteryPowerReader(app)
         val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         scope = writeScope
 
-        val next =
-            object : BroadcastReceiver() {
-                override fun onReceive(
-                    ctx: Context?,
-                    intent: Intent?,
-                ) {
-                    val sample = runCatching { reader.readSample() }.getOrNull() ?: return
-                    // goAsync 让广播在写盘期间保持存活；10s 上限对一次 DataStore 写入足够。
-                    val pending = goAsync()
-                    val workScope = scope
-                    if (workScope == null || !workScope.isActive) {
+        // 电池广播不随屏幕开关触发，但亮屏速率需要「亮 / 灭屏」的边界样本；两类广播共用同一
+        // 采集与落盘逻辑。goAsync 让广播在写盘期间保持存活；10s 上限对一次 DataStore 写入足够。
+        fun newReceiver(): BroadcastReceiver = object : BroadcastReceiver() {
+            override fun onReceive(
+                ctx: Context?,
+                intent: Intent?,
+            ) {
+                val sample = runCatching { reader.readSample() }.getOrNull() ?: return
+                val pending = goAsync()
+                val workScope = scope
+                if (workScope == null || !workScope.isActive) {
+                    runCatching { pending.finish() }
+                    return
+                }
+                workScope.launch {
+                    try {
+                        // 历史是辅助数据：写盘失败不能影响采集器 / 服务本身。
+                        runCatching { ConfigProvider.appendBatterySample(sample) }
+                    } finally {
                         runCatching { pending.finish() }
-                        return
-                    }
-                    workScope.launch {
-                        try {
-                            // 历史是辅助数据：写盘失败不能影响采集器 / 服务本身。
-                            runCatching { ConfigProvider.appendBatterySample(sample) }
-                        } finally {
-                            runCatching { pending.finish() }
-                        }
                     }
                 }
             }
-        runCatching {
-            app.registerReceiver(
-                next,
-                IntentFilter(Intent.ACTION_BATTERY_CHANGED),
-                Context.RECEIVER_NOT_EXPORTED,
-            )
-            receiver = next
-        }.onFailure {
-            LunoLog.w(LOG_TAG, "register battery receiver failed: ${it.message}")
+        }
+
+        val batteryReceiver = newReceiver()
+        val screenStateReceiver = newReceiver()
+        val batteryRegistered =
+            runCatching {
+                app.registerReceiver(
+                    batteryReceiver,
+                    IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                    Context.RECEIVER_NOT_EXPORTED,
+                )
+            }.onFailure {
+                LunoLog.w(LOG_TAG, "register battery receiver failed: ${it.message}")
+            }.isSuccess
+        val screenRegistered =
+            runCatching {
+                app.registerReceiver(
+                    screenStateReceiver,
+                    IntentFilter().apply {
+                        addAction(Intent.ACTION_SCREEN_ON)
+                        addAction(Intent.ACTION_SCREEN_OFF)
+                    },
+                    Context.RECEIVER_NOT_EXPORTED,
+                )
+            }.onFailure {
+                LunoLog.w(LOG_TAG, "register screen receiver failed: ${it.message}")
+            }.isSuccess
+
+        if (batteryRegistered) receiver = batteryReceiver
+        if (screenRegistered) screenReceiver = screenStateReceiver
+
+        if (!batteryRegistered && !screenRegistered) {
             writeScope.cancel()
             scope = null
         }
@@ -89,6 +112,10 @@ object BatteryHistoryRecorder {
             runCatching { context.applicationContext.unregisterReceiver(registered) }
         }
         receiver = null
+        screenReceiver?.let { registered ->
+            runCatching { context.applicationContext.unregisterReceiver(registered) }
+        }
+        screenReceiver = null
         scope?.cancel()
         scope = null
     }

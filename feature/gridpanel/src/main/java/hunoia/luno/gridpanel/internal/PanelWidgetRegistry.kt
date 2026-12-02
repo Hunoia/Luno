@@ -296,7 +296,7 @@ object PanelWidgetRegistry {
                 icon = LunoIcons.BatteryChargingFull,
                 defaultSpanX = 4,
                 defaultSpanY = 4,
-                minSpanX = 2,
+                minSpanX = 4,
                 minSpanY = 2,
                 supportsSinglePanel = true,
             ) { scope ->

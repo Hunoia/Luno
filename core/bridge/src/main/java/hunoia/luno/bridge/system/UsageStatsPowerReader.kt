@@ -34,41 +34,41 @@ class UsageStatsPowerReader(
     fun hasUsageAccess(): Boolean = UsageAccess.isGranted(appContext)
 
     /**
-     * 上次充满以来的各包前台时长，按时长降序。
+     * [sinceMillis] 以来各包前台时长，按时长降序。
+     *
+     * 用 [UsageStatsManager.queryAndAggregateUsageStats] 按任意起止聚合，窗口 = 调用方给的
+     * 放电会话起点（拿不到会话时调用方回退 24h），不再固定查「近 7 天」——
+     * 否则无 Shizuku 时列表口径会与「自上次充电」文案对不上。
      *
      * 无权限 / 系统无数据时返回空列表（调用方据此显示授权提示，而不是空表）。
      */
-    fun readForegroundSinceCharge(): List<UsageForegroundEntry> {
+    fun readForegroundSince(sinceMillis: Long): List<UsageForegroundEntry> {
         if (!hasUsageAccess()) return emptyList()
         val manager = usageManager ?: return emptyList()
         val now = System.currentTimeMillis()
+        val fallbackStart = now - WINDOW_MS
+        val start = sinceMillis.takeIf { it in 1L until now } ?: fallbackStart
 
-        // 取最近 7 天做上界：`--charged` 的窗口在系统里没有直接对应 API，
-        // 用「自上次充满」最接近的近似是查最近一段并过滤，这里取 7 天兜底，
-        // 时长本身由系统累计，不会因窗口宽而虚高。
         // MissingPermission 是库模块误报：权限在 :app 的 manifest 声明（appop），
         // 上面 hasUsageAccess() 已把门，runCatching 兜住授权被中途撤掉的竞态。
         @SuppressLint("MissingPermission")
         val stats =
             runCatching {
-                manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - WINDOW_MS, now)
+                manager.queryAndAggregateUsageStats(start, now)
             }.onFailure {
-                LunoLog.w(LOG_TAG, "queryUsageStats failed: ${it.message}")
+                LunoLog.w(LOG_TAG, "queryAndAggregateUsageStats failed: ${it.message}")
             }.getOrNull()
                 .orEmpty()
 
-        // 同一包名可能有多条分桶记录，按时长累加。
-        val byPackage = LinkedHashMap<String, Long>()
-        stats.forEach { stat ->
-            val pkg = stat.packageName ?: return@forEach
-            if (pkg.isBlank()) return@forEach
-            val total = stat.totalTimeInForeground
-            if (total <= 0L) return@forEach
-            byPackage[pkg] = (byPackage[pkg] ?: 0L) + total
-        }
-        return byPackage
-            .map { UsageForegroundEntry(packageName = it.key, foregroundMs = it.value) }
+        return stats.values
+            .asSequence()
+            .mapNotNull { stat ->
+                val pkg = stat.packageName
+                val total = stat.totalTimeInForeground
+                if (pkg.isNullOrBlank() || total <= 0L) null else UsageForegroundEntry(pkg, total)
+            }
             .sortedByDescending { it.foregroundMs }
+            .toList()
     }
 
     /** 前台时长 → 估算 mAh。系数是经验值，见类注释。 */

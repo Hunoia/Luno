@@ -4,11 +4,13 @@
     <string name="home_title">@string/app_name</string>
     <string name="home_tab">Home</string>
     <string name="settings">Settings</string>
-    <!-- Home dock (navigation / record / function balls) accessibility strings; tab items reuse their titles -->
-    <string name="home_dock_nav_ball">Navigation, current: %1$s</string>
-    <string name="home_dock_nav_ball_expand">Expand navigation bar</string>
-    <string name="home_dock_record_ball">Records, current: %1$s</string>
-    <string name="home_dock_record_ball_expand">Expand record navigation</string>
+    <!-- Home dock (left / middle groups and function ball) accessibility strings; tab items reuse their titles -->
+    <string name="home_dock_nav_ball">Left group: %1$s</string>
+    <string name="home_dock_record_ball">Middle group: %1$s</string>
+    <string name="home_dock_ball_open">Open %1$s</string>
+    <string name="home_dock_ball_long_click">View all pages</string>
+    <string name="home_dock_all_pages_ball">All pages</string>
+    <string name="home_dock_all_pages_open">Open all pages</string>
     <string name="accessibility_description">Simulates back, home and other key presses for custom side-gesture control. Collects no data.</string>
     <string name="add_gesture_button">Add gesture button</string>
     <string name="backup_settings_entry">Backup &amp; Restore</string>
@@ -108,6 +110,24 @@
     <string name="appearance_group_home">Home</string>
     <string name="appearance_home_tab">Default home</string>
     <string name="appearance_home_tab_hint">Page opened on launch and by the Back key</string>
+    <string name="dock_arrangement_title">Dock layout</string>
+    <string name="dock_arrangement_entry_hint">0–3 pages per group; drag to reorder</string>
+    <string name="dock_group_left">Left group</string>
+    <string name="dock_group_right">Middle group</string>
+    <string name="dock_group_empty">Empty (shows an All pages ball)</string>
+    <string name="dock_unassigned">Unassigned</string>
+    <string name="dock_unassigned_hint">Tap Left/Middle to add a page; max 3</string>
+    <string name="dock_add_to_left">+ Left</string>
+    <string name="dock_add_to_right">+ Middle</string>
+    <string name="dock_remove">Remove from dock</string>
+    <string name="dock_reorder">Drag to reorder</string>
+    <string name="dock_all_pages">All pages</string>
+    <string name="dock_all_pages_hint">Tap to switch; unassigned pages open as the current page</string>
+    <string name="dock_reset_default">Restore default groups</string>
+    <string name="dock_at_least_one">Keep at least one page in the dock</string>
+    <string name="dock_default_badge">Default home</string>
+    <string name="dock_unassigned_home_hint">Default home · not in the dock; open it from All pages</string>
+    <string name="dock_max_three">Max 3 per group</string>
     <string name="appearance_group_shape">Corners</string>
     <string name="appearance_group_glass">Glass</string>
     <string name="appearance_group_spacing">Spacing</string>

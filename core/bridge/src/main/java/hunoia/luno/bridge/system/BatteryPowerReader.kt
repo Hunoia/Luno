@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
+import android.os.PowerManager
 import hunoia.luno.config.model.BatteryPowerStatus
 import hunoia.luno.config.model.BatterySample
 import kotlin.math.abs
@@ -23,6 +24,7 @@ class BatteryPowerReader(context: Context) {
 
     private val appContext = context.applicationContext
     private val batteryManager = appContext.getSystemService(BatteryManager::class.java)
+    private val powerManager = appContext.getSystemService(PowerManager::class.java)
 
     /** 一次瞬时读数。无电池广播时返回 null。 */
     fun read(): BatteryPower? {
@@ -57,6 +59,8 @@ class BatteryPowerReader(context: Context) {
             levelPct = power.levelPct,
             status = power.status,
             powerMw = power.powerMw,
+            // 屏幕态与电量同帧取，供亮屏速率使用；读不到就留 null（未知），不用 false 假装息屏。
+            screenOn = runCatching { powerManager?.isInteractive }.getOrNull(),
         )
     }
 

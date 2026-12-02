@@ -197,6 +197,11 @@ data object DynamicShortcutSettings
 @Serializable
 data object AppearanceSettings
 
+/** 主页底栏编排：左组 / 中组各 0–3 个一级页，组内拖拽排序。 */
+@Keep
+@Serializable
+data object HomeDockSettings
+
 /** 应用图标包：全局选一个已安装图标包 + 单 App 覆盖。 */
 @Keep
 @Serializable

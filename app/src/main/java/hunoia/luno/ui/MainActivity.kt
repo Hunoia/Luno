@@ -130,6 +130,8 @@ class MainActivity : ComponentActivity() {
     private fun handleHabitDetailIntent(intent: Intent?) {
         val habitId = intent?.getStringExtra(HabitExtras.EXTRA_DETAIL_HABIT_ID) ?: return
         intent.removeExtra(HabitExtras.EXTRA_DETAIL_HABIT_ID)
+        // 同步写目标 tab：HomeScreen 冷启动的初始值在首帧前读它，避免先画主页再切 / 推页面。
+        PendingHomeTab.request(MainTab.Habits)
         PendingHabitDetail.request(habitId)
     }
 
@@ -143,6 +145,8 @@ class MainActivity : ComponentActivity() {
         val todoId = intent.getStringExtra(TodoExtras.EXTRA_TODO_ID)
         intent.removeExtra(TodoExtras.EXTRA_OPEN_TODO_LIST)
         intent.removeExtra(TodoExtras.EXTRA_TODO_ID)
+        // 同步写目标 tab：HomeScreen 冷启动的初始值在首帧前读它，避免先画主页再切。
+        PendingHomeTab.request(MainTab.Todos)
         TodoListRequests.request(todoId)
     }
 
@@ -158,6 +162,8 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(TrendExtras.EXTRA_OPEN_TREND)
         intent.removeExtra(TrendExtras.EXTRA_TREND_METRIC_ID)
         intent.removeExtra(TrendExtras.EXTRA_TREND_OPEN_RECORD)
+        // 同步写目标 tab：冷启动首帧就落在记录页；详情页在它之上推入，返回也回到记录页。
+        PendingHomeTab.request(MainTab.Records)
         PendingTrendRecord.request(metricId, openRecord)
     }
 

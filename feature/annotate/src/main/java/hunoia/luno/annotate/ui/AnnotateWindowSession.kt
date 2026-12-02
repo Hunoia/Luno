@@ -110,7 +110,8 @@ internal class AnnotateWindowSession(
             }
         }
         return runCatching { wm.addView(view, lp) }
-            .onFailure { Log.e(LOG_TAG, "annotate: canvas addView failed ${it.message}") }
+            // 挂窗失败是权限 / 无障碍 token 竞态，不是代码缺陷：WARN 落盘但不进故障记录。
+            .onFailure { Log.w(LOG_TAG, "annotate: canvas addView failed ${it.message}") }
             .isSuccess
     }
 
@@ -164,7 +165,7 @@ internal class AnnotateWindowSession(
             }
         }
         return runCatching { wm.addView(view, lp) }
-            .onFailure { Log.e(LOG_TAG, "annotate: toolbar addView failed ${it.message}") }
+            .onFailure { Log.w(LOG_TAG, "annotate: toolbar addView failed ${it.message}") }
             .isSuccess
     }
 
@@ -205,7 +206,7 @@ internal class AnnotateWindowSession(
         panelLp = lp
         panelView = view
         return runCatching { wm.addView(view, lp) }
-            .onFailure { Log.e(LOG_TAG, "annotate: panel addView failed ${it.message}") }
+            .onFailure { Log.w(LOG_TAG, "annotate: panel addView failed ${it.message}") }
             .isSuccess
     }
 

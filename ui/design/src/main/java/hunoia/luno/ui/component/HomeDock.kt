@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,15 +58,37 @@ class HomeDockTab(
 )
 
 /**
+ * 一颗球 / 一个胶囊的完整描述。
+ *
+ * - [tabs] 为空：槽位画「全部页面」球，点按 / 长按都打开页面列表；
+ * - [tabs] 只有 1 个：槽位画该页图标，点按直接切页，不展开；
+ * - [tabs] 有 2–3 个：收起时是球，当前页在本组时展开成胶囊。
+ */
+@Immutable
+class HomeDockSlot(
+    val tabs: List<HomeDockTab>,
+    val selectedIndex: Int,
+    val ballIcon: LunoIcon,
+    val ballLabel: String,
+    val ballClickLabel: String,
+    val ballLongClickLabel: String,
+    /** 单 tab 组：当前页就是这一页时高亮球图标。 */
+    val ballActive: Boolean,
+    val onBallClick: () -> Unit,
+    val onBallLongClick: () -> Unit,
+    val onTabSelected: (Int) -> Unit,
+)
+
+/**
  * 三球停靠栏的几何：宽屏限宽、窄屏压缩 tab。
  *
- * 一行三槽：展开的胶囊 + 主导航球 + 记录导航球，槽与槽之间各一个间隙；右端的功能球槽
- * 显隐由页面决定。tab 宽按 `[reservedWidth]` 扣掉固定占位与胶囊内边距后均分：
- * `(dockWidth - reservedWidth - 2×内边距) / tabCount`。
+ * 每个槽位恒为「一颗 60dp 球」或「一个展开胶囊」：0 tab 用「全部页面」球占位，1 tab 用
+ * 直切球，2–3 tab 收起时也是球。因此同一时刻只有一颗胶囊、另一侧恒有一颗球，tab 宽按
+ * `[reservedWidth]` 扣掉「另一侧球 + 功能球」后均分，和旧三球布局的算术一致。
  *
- * 算术委托给 [FloatingBarLayout]，与类型 chip 底栏共用同一份；这里只固定「收起槽 = 球 + 间隙」
- * 这条三球专属规则。`BottomBarTabWidth` / `TileInnerPadding` 由调用方传入，避免这里触发
- * `Dimension.kt` 的类初始化（见 DockDimension.kt 的说明）。
+ * 算术委托给 [FloatingBarLayout]，与类型 chip 底栏共用同一份；`BottomBarTabWidth` /
+ * `TileInnerPadding` 由调用方传入，避免这里触发 `Dimension.kt` 的类初始化（见
+ * DockDimension.kt 的说明）。
  */
 object HomeDockLayout {
     /** 一个收起槽的固定宽度：60dp 球 + 6dp 间隙。 */
@@ -76,7 +97,7 @@ object HomeDockLayout {
     fun dockWidth(availableWidth: Dp): Dp = FloatingBarLayout.barWidth(availableWidth)
 
     /**
-     * [reservedWidth] 是同一行里不属于 tab 的占位：左侧导航球（恒在）加上右端功能球槽
+     * [reservedWidth] 是同一行里不属于 tab 的占位：另一侧的收起球（恒在）加上右端功能球槽
      * （隐藏时为 0）。由调用方按当前动画宽度算好传入，见 HomeDock 的 `functionBallReservedWidth`。
      */
     fun tabWidth(
@@ -95,46 +116,35 @@ object HomeDockLayout {
 
     fun capsuleWidth(tabWidth: Dp, tabCount: Int, innerPadding: Dp): Dp = FloatingBarLayout.capsuleWidth(tabWidth, tabCount, innerPadding)
 
-    /** 整组实际宽度：胶囊 + 左侧导航球 + 右端收起球（功能球槽隐藏时为 0）。 */
+    /** 整组实际宽度：胶囊 + 另一侧收起球（或「全部页面」球）+ 右端功能球槽（隐藏时为 0）。 */
     fun rowWidth(capsuleWidth: Dp, trailingSlotWidth: Dp = CollapsedSlot): Dp = capsuleWidth + CollapsedSlot + trailingSlotWidth
 }
 
 /**
- * 功能球槽位为胶囊预留的宽度：一颗球加左侧间隙恒占，槽位再加它与 secondary 之间的间隙
+ * 功能球槽位为胶囊预留的宽度：另一侧一颗球加间隙恒占，槽位再加它与 secondary 之间的间隙
  * （随球宽比例收放，宽度归零时间隙也归零）与球自身的动画宽度。全部连续，无 6dp 快照。
  */
 private fun functionBallReservedWidth(ballWidth: Dp): Dp = (DockBallSize + DockGap) + DockGap * (ballWidth / DockBallSize) + ballWidth
 
 /**
- * 主页三球停靠栏：左主导航球 / 中记录导航球 / 右功能球。
+ * 主页三球停靠栏：左导航槽 / 中导航槽 / 右功能球。
  *
- * 两颗导航球互斥展开：点收起的那颗会切到它显示的 tab 并展开（回调由调用方负责切页）；
- * 点已展开的球无反应。功能球永远是小球，直接在收起态执行。
+ * 两侧都至少有一颗球：0 tab 的槽位画「全部页面」球，1 tab 的槽位画直切球；2–3 tab 的
+ * 槽位在当前页属于它时展开成胶囊（[expandedSide] 由调用方从当前页推导，单 tab 组永不展开）。
+ * 功能球永远是小球，直接在收起态执行。
  *
  * 收起态与展开态同高（60dp）：球径 = 胶囊外高，横向形变，内容交叉淡入。
  * 玻璃（阴影 / 裁形 / 毛玻璃 / 描边 / 内边距）挂在形变节点本身，动画期间阴影不被硬裁。
  */
 @Composable
 fun HomeDock(
-    navTabs: List<HomeDockTab>,
-    navSelectedIndex: Int,
-    onNavSelected: (Int) -> Unit,
-    navBallIcon: LunoIcon,
-    navBallLabel: String,
-    navBallClickLabel: String,
-    onNavBallClick: () -> Unit,
-    secondaryTabs: List<HomeDockTab>,
-    secondarySelectedIndex: Int,
-    onSecondarySelected: (Int) -> Unit,
-    secondaryBallIcon: LunoIcon,
-    secondaryBallLabel: String,
-    secondaryBallClickLabel: String,
-    onSecondaryBallClick: () -> Unit,
+    left: HomeDockSlot,
+    right: HomeDockSlot,
+    expandedSide: HomeDockSide?,
     functionBallIcon: LunoIcon,
     functionBallLabel: String,
     onFunctionBallClick: () -> Unit,
     showFunctionBall: Boolean,
-    expandedSide: HomeDockSide,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
     /** 非空时功能球按下即开菜单（[onFunctionBallClick] 不再触发）。 */
@@ -162,20 +172,30 @@ fun HomeDock(
         val functionBallAlpha = (functionBallWidth / DockBallSize * 2f).coerceIn(0f, 1f)
         // 槽位还有剩余宽度时保留（正在收走），宽度归零才算真的隐藏：隐藏态布局与原来完全一致。
         val functionBallVisible = showFunctionBall || functionBallWidth > 0.dp
-        val navTabWidth = HomeDockLayout.tabWidth(
-            dockWidth = dockWidth,
-            tabCount = navTabs.size,
-            maxTabWidth = BottomBarTabWidth,
-            innerPadding = TileInnerPadding,
-            reservedWidth = functionBallReservedWidth(functionBallWidth),
-        )
-        val secondaryTabWidth = HomeDockLayout.tabWidth(
-            dockWidth = dockWidth,
-            tabCount = secondaryTabs.size,
-            maxTabWidth = BottomBarTabWidth,
-            innerPadding = TileInnerPadding,
-            reservedWidth = functionBallReservedWidth(functionBallWidth),
-        )
+        val reservedWidth = functionBallReservedWidth(functionBallWidth)
+        // 只有 2–3 tab 的槽位会展开；0/1 tab 是固定 60dp 球，不参与 tab 等分。
+        val leftTabWidth = if (left.tabs.size >= 2) {
+            HomeDockLayout.tabWidth(
+                dockWidth = dockWidth,
+                tabCount = left.tabs.size,
+                maxTabWidth = BottomBarTabWidth,
+                innerPadding = TileInnerPadding,
+                reservedWidth = reservedWidth,
+            )
+        } else {
+            0.dp
+        }
+        val rightTabWidth = if (right.tabs.size >= 2) {
+            HomeDockLayout.tabWidth(
+                dockWidth = dockWidth,
+                tabCount = right.tabs.size,
+                maxTabWidth = BottomBarTabWidth,
+                innerPadding = TileInnerPadding,
+                reservedWidth = reservedWidth,
+            )
+        } else {
+            0.dp
+        }
 
         Box(
             modifier = Modifier
@@ -191,18 +211,10 @@ fun HomeDock(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 DockSlot(
+                    slot = left,
                     expanded = expandedSide == HomeDockSide.NAV,
-                    tabWidth = navTabWidth,
-                    tabCount = navTabs.size,
-                    tabs = navTabs,
-                    selectedIndex = navSelectedIndex,
-                    onSelected = onNavSelected,
+                    tabWidth = leftTabWidth,
                     expandedAlignment = Alignment.CenterStart,
-                    ballIcon = navBallIcon,
-                    ballTint = colors.contentColor,
-                    ballLabel = navBallLabel,
-                    ballOnClickLabel = navBallClickLabel,
-                    onBallClick = onNavBallClick,
                     hazeState = hazeState,
                     colors = colors,
                 )
@@ -210,18 +222,10 @@ fun HomeDock(
                 Spacer(Modifier.width(DockGap))
 
                 DockSlot(
+                    slot = right,
                     expanded = expandedSide == HomeDockSide.SECONDARY,
-                    tabWidth = secondaryTabWidth,
-                    tabCount = secondaryTabs.size,
-                    tabs = secondaryTabs,
-                    selectedIndex = secondarySelectedIndex,
-                    onSelected = onSecondarySelected,
+                    tabWidth = rightTabWidth,
                     expandedAlignment = Alignment.Center,
-                    ballIcon = secondaryBallIcon,
-                    ballTint = colors.contentColor,
-                    ballLabel = secondaryBallLabel,
-                    ballOnClickLabel = secondaryBallClickLabel,
-                    onBallClick = onSecondaryBallClick,
                     hazeState = hazeState,
                     colors = colors,
                 )
@@ -257,38 +261,36 @@ fun HomeDock(
 }
 
 /**
- * 一颗可展开的导航球：收起时是 60dp 球，展开时按 tab 数算宽。
+ * 一颗球或一个展开胶囊。
  *
- * 点按区在玻璃内边距之外：收起态整颗球都能命中。展开态由 tab 行自己接收点击。
+ * 展开条件由调用方决定（[expanded]）；[HomeDockSlot.tabs] 不足 2 个时永远只画球：
+ * 0 个是「全部页面」球，1 个是直切球（当前页时高亮）。
  */
 @Composable
 private fun DockSlot(
+    slot: HomeDockSlot,
     expanded: Boolean,
     tabWidth: Dp,
-    tabCount: Int,
-    tabs: List<HomeDockTab>,
-    selectedIndex: Int,
-    onSelected: (Int) -> Unit,
     expandedAlignment: Alignment,
-    ballIcon: LunoIcon,
-    ballTint: Color,
-    ballLabel: String,
-    ballOnClickLabel: String,
-    onBallClick: () -> Unit,
     hazeState: HazeState,
     colors: FloatingBottomBarColors,
 ) {
+    val canExpand = slot.tabs.size >= 2
     // tab 宽由调用方（HomeDock）按功能球动画宽度逐帧算好传入，这里不再叠一层 tween 追逐，
     // 否则胶囊宽度会落后整行位移一两个帧、收尾再「追上来」。
-    val expandedWidth = HomeDockLayout.capsuleWidth(
-        tabWidth = tabWidth,
-        tabCount = tabCount,
-        innerPadding = TileInnerPadding,
-    )
+    val expandedWidth = if (canExpand) {
+        HomeDockLayout.capsuleWidth(
+            tabWidth = tabWidth,
+            tabCount = slot.tabs.size,
+            innerPadding = TileInnerPadding,
+        )
+    } else {
+        DockBallSize
+    }
     // 球 ↔ 胶囊的形变走单一 progress：展开态宽度 = 胶囊宽（实时跟父级 tab 宽），
     // 收起态 = 球径，过渡按同一 180ms 曲线线性插值。
     val expandProgress by animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
+        targetValue = if (canExpand && expanded) 1f else 0f,
         animationSpec = tween(MotionSubtle),
         label = "dockExpandProgress",
     )
@@ -299,15 +301,17 @@ private fun DockSlot(
         fadeIn(tween(MotionSwapOut, delayMillis = MotionSubtle - MotionSwapOut))
     }
     val contentOut = remember { fadeOut(tween(MotionSwapOut)) }
-    val clickModifier = if (expanded) {
+    val clickModifier = if (canExpand && expanded) {
         Modifier
     } else {
         Modifier
-            .semantics { contentDescription = ballLabel }
-            .pressClickable(
+            .semantics { contentDescription = slot.ballLabel }
+            .pressCombinedClickable(
                 role = Role.Button,
-                onClickLabel = ballOnClickLabel,
-                onClick = onBallClick,
+                onClickLabel = slot.ballClickLabel,
+                onLongClickLabel = slot.ballLongClickLabel,
+                onLongClick = slot.onBallLongClick,
+                onClick = slot.onBallClick,
             )
     }
 
@@ -319,44 +323,54 @@ private fun DockSlot(
             .glassCapsule(hazeState),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedVisibility(
-            visible = !expanded,
-            enter = contentIn,
-            exit = contentOut,
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
+        if (!canExpand) {
+            // 0 / 1 tab：恒为球。单 tab 组当前页时图标染主色，作为选中提示。
+            Icon(
+                imageVector = slot.ballIcon.vector,
+                contentDescription = null,
+                tint = if (slot.ballActive) colors.activeContentColor else colors.contentColor,
+                modifier = Modifier.size(BottomBarIconSize),
+            )
+        } else {
+            AnimatedVisibility(
+                visible = !expanded,
+                enter = contentIn,
+                exit = contentOut,
             ) {
-                Icon(
-                    imageVector = ballIcon.vector,
-                    contentDescription = null,
-                    tint = ballTint,
-                    modifier = Modifier.size(BottomBarIconSize),
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            modifier = Modifier.align(expandedAlignment),
-            enter = contentIn,
-            exit = contentOut,
-        ) {
-            FloatingTabRow(
-                items = tabs,
-                selectedIndex = { selectedIndex },
-                onSelected = onSelected,
-                tabWidth = tabWidth,
-                tabHeight = DockTabHeight,
-                colors = colors,
-                iconContent = { item, _ ->
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
-                        imageVector = item.icon.vector,
-                        contentDescription = item.label,
+                        imageVector = slot.ballIcon.vector,
+                        contentDescription = null,
+                        tint = colors.contentColor,
                         modifier = Modifier.size(BottomBarIconSize),
                     )
-                },
-            )
+                }
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                modifier = Modifier.align(expandedAlignment),
+                enter = contentIn,
+                exit = contentOut,
+            ) {
+                FloatingTabRow(
+                    items = slot.tabs,
+                    selectedIndex = { slot.selectedIndex },
+                    onSelected = slot.onTabSelected,
+                    tabWidth = tabWidth,
+                    tabHeight = DockTabHeight,
+                    colors = colors,
+                    iconContent = { item, _ ->
+                        Icon(
+                            imageVector = item.icon.vector,
+                            contentDescription = item.label,
+                            modifier = Modifier.size(BottomBarIconSize),
+                        )
+                    },
+                )
+            }
         }
     }
 }
