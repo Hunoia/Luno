@@ -23,7 +23,7 @@ class HomeDockStateTest {
             defaultPlan.left,
         )
         assertEquals(
-            listOf(MainTab.Habits, MainTab.Todos, MainTab.Records),
+            listOf(MainTab.Ledger, MainTab.Todos, MainTab.Records),
             defaultPlan.right,
         )
         assertTrue(defaultPlan.unassigned.isEmpty())
@@ -33,10 +33,10 @@ class HomeDockStateTest {
     fun `未分配页没有所属组`() {
         val plan = HomeDockPlan(
             left = listOf(MainTab.Home),
-            right = listOf(MainTab.Habits),
+            right = listOf(MainTab.Ledger),
         )
         assertEquals(HomeDockSide.NAV, plan.sideOf(MainTab.Home))
-        assertEquals(HomeDockSide.SECONDARY, plan.sideOf(MainTab.Habits))
+        assertEquals(HomeDockSide.SECONDARY, plan.sideOf(MainTab.Ledger))
         assertNull(plan.sideOf(MainTab.Settings))
         assertTrue(MainTab.Settings in plan.unassigned)
     }
@@ -49,11 +49,11 @@ class HomeDockStateTest {
         )
         assertEquals(
             MainTab.Settings,
-            collapsedBallTab(MainTab.Habits, defaultPlan.left, MainTab.Settings),
+            collapsedBallTab(MainTab.Ledger, defaultPlan.left, MainTab.Settings),
         )
         assertEquals(
             MainTab.Home,
-            collapsedBallTab(MainTab.Habits, defaultPlan.left, MainTab.Habits),
+            collapsedBallTab(MainTab.Ledger, defaultPlan.left, MainTab.Ledger),
         )
         assertNull(collapsedBallTab(MainTab.Home, emptyList(), MainTab.Home))
     }
@@ -61,7 +61,7 @@ class HomeDockStateTest {
     @Test
     fun `2 到 3 tab 组当前页在组内才展开`() {
         assertEquals(HomeDockSide.NAV, expandedSide(MainTab.Home, defaultPlan))
-        assertEquals(HomeDockSide.SECONDARY, expandedSide(MainTab.Habits, defaultPlan))
+        assertEquals(HomeDockSide.SECONDARY, expandedSide(MainTab.Ledger, defaultPlan))
         assertNull(expandedSide(MainTab.Settings, HomeDockPlan(listOf(MainTab.Home), emptyList())))
     }
 
@@ -69,7 +69,7 @@ class HomeDockStateTest {
     fun `单 tab 组永远不展开`() {
         val plan = HomeDockPlan(
             left = listOf(MainTab.Home),
-            right = listOf(MainTab.Habits, MainTab.Todos),
+            right = listOf(MainTab.Ledger, MainTab.Todos),
         )
         assertNull(expandedSide(MainTab.Home, plan))
         assertEquals(HomeDockSide.SECONDARY, expandedSide(MainTab.Todos, plan))
@@ -79,7 +79,7 @@ class HomeDockStateTest {
     fun `未分配页不展开`() {
         val plan = HomeDockPlan(
             left = listOf(MainTab.Home, MainTab.ActionLibrary),
-            right = listOf(MainTab.Habits, MainTab.Todos),
+            right = listOf(MainTab.Ledger, MainTab.Todos),
         )
         assertNull(expandedSide(MainTab.Settings, plan))
         assertNull(expandedSide(MainTab.Records, plan))
@@ -88,19 +88,19 @@ class HomeDockStateTest {
     @Test
     fun `配置变更移出当前页后回默认主页或第一页`() {
         val plan = HomeDockPlan(
-            left = listOf(MainTab.Habits),
+            left = listOf(MainTab.Ledger),
             right = listOf(MainTab.Todos),
         )
         assertEquals(MainTab.Todos, fallbackTab(plan, MainTab.Todos))
-        assertEquals(MainTab.Habits, fallbackTab(plan, MainTab.Settings))
+        assertEquals(MainTab.Ledger, fallbackTab(plan, MainTab.Settings))
     }
 
     @Test
     fun `只有配置变更移出才自动跳`() {
-        val previous = setOf(MainTab.Home, MainTab.Habits)
-        val next = HomeDockPlan(listOf(MainTab.Habits), emptyList())
+        val previous = setOf(MainTab.Home, MainTab.Ledger)
+        val next = HomeDockPlan(listOf(MainTab.Ledger), emptyList())
         assertTrue(shouldJumpAfterArrangementChange(previous, next, MainTab.Home))
-        assertFalse(shouldJumpAfterArrangementChange(previous, next, MainTab.Habits))
+        assertFalse(shouldJumpAfterArrangementChange(previous, next, MainTab.Ledger))
         // 主动从「全部页面」打开的未分配页：旧集合里本来就没有它。
         assertFalse(shouldJumpAfterArrangementChange(previous, next, MainTab.Settings))
     }
@@ -127,7 +127,7 @@ class HomeDockStateTest {
 
     @Test
     fun `弹层打开时返回先关弹层`() {
-        assertNull(homeBackTargetTab(MainTab.Habits, overlayOpen = true, homeTab = MainTab.Home))
+        assertNull(homeBackTargetTab(MainTab.Ledger, overlayOpen = true, homeTab = MainTab.Home))
         assertNull(homeBackTargetTab(MainTab.Settings, overlayOpen = true, homeTab = MainTab.Records))
     }
 

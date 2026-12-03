@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 @Keep
 enum class HomeTab {
     Home,
-    Habits,
+    Ledger,
     Todos,
     Records,
     ActionLibrary,
@@ -25,7 +25,7 @@ data class AdvancedSettings(
     val homeTab: HomeTab = HomeTab.Home,
     /** 主页底栏两组的页面编排：每组 0–3 个，默认沿用原固定分组。 */
     val homeDockTabs: HomeDockTabs = HomeDockTabs(),
-    /** 主页「特色功能」区卡片编排：数量 / 顺序可调，默认调色板 + 到达提示动效。 */
+    /** 主页「功能」区卡片编排：数量 / 顺序可调，默认调色板 + 到达提示动效。 */
     val homeFeatureBar: HomeFeatureBar = HomeFeatureBar(),
     /** 边缘继续滑打开页面：顶部 / 底部各可指定一个一级页，默认都不接管。 */
     val overscrollPage: OverscrollPageSettings = OverscrollPageSettings(),

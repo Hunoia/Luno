@@ -153,7 +153,7 @@ fun ActionSettingsTab(
                         )
                     }
                 // 从主页「配置组」搬来：常用工具入口，放在「功能」组顶部。
-                // 已在主页特色功能区展示时隐藏，避免两个入口。
+                // 已在主页功能区展示时隐藏，避免两个入口。
                 if (HomeFeature.Clipboard !in activeHomeFeatures) {
                     row(
                         icon = LunoIcons.ContentPaste,
@@ -168,7 +168,7 @@ fun ActionSettingsTab(
                         onClick = onNavToAppControl,
                     )
                 }
-                // 已在主页特色功能区展示的入口，设置里不再重复；从功能区移除后自动回来。
+                // 已在主页功能区展示的入口，设置里不再重复；从功能区移除后自动回来。
                 if (HomeFeature.Appearance !in activeHomeFeatures) {
                     row(
                         icon = LunoIcons.Palette,

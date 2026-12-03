@@ -287,6 +287,7 @@
     <string name="ledger_add_entry">Add entry</string>
     <string name="ledger_edit_entry">Edit entry</string>
     <string name="ledger_this_month">This month</string>
+    <string name="ledger_title">Ledger</string>
     <string name="ledger_month_prev">Previous month</string>
     <string name="ledger_month_next">Next month</string>
     <string name="ledger_entries_empty">No entries this month</string>

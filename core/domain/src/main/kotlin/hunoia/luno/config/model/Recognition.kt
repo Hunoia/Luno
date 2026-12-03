@@ -71,6 +71,7 @@ data class RecognitionRule(
     val effectiveDisplay: RecognitionDisplay
         get() = when (val out = output) {
             is RecognitionOutput.Notify -> RecognitionDisplay.Direct
+
             is RecognitionOutput.Ledger -> when (out.spec.delivery) {
                 LedgerDelivery.Direct -> RecognitionDisplay.Direct
                 LedgerDelivery.Capsule, LedgerDelivery.NotifyConfirm -> RecognitionDisplay.Capsule

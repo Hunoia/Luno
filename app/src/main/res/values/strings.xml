@@ -432,11 +432,11 @@
     <string name="search_app_hint">搜索应用</string>
     <string name="search_collapse">收起搜索</string>
     <string name="add_sub_gesture">添加子手势</string>
-    <string name="home_section_feature">特色功能</string>
+    <string name="home_section_feature">功能</string>
     <string name="home_section_gesture">手势</string>
     <string name="home_section_data">数据管理</string>
 
-    <!-- 主页特色功能区 -->
+    <!-- 主页功能区 -->
     <string name="home_feature_palette">调色板</string>
     <string name="home_feature_palette_hint">内置与自定义色卡</string>
     <string name="home_feature_alert">提示动效</string>
@@ -449,8 +449,8 @@
     <string name="home_feature_dispatch_hint">链接识别的分发规则</string>
     <string name="home_feature_clipboard_hint">剪贴板记录与管理</string>
     <string name="home_feature_appfreeze_hint">冻结后台应用</string>
-    <string name="home_feature_bar_title">主页特色功能</string>
-    <string name="home_feature_bar_entry_hint">主页展示哪些特色卡片，可拖拽排序</string>
+    <string name="home_feature_bar_title">主页功能</string>
+    <string name="home_feature_bar_entry_hint">主页展示哪些功能卡片，可拖拽排序</string>
     <string name="home_feature_enabled">已展示</string>
     <string name="home_feature_empty">还没有卡片，整区隐藏</string>
     <string name="home_feature_candidates">可添加</string>

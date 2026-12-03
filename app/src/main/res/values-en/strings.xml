@@ -440,7 +440,7 @@
     <string name="home_feature_dispatch_hint">Dispatch rules for recognized links</string>
     <string name="home_feature_clipboard_hint">Clipboard history and management</string>
     <string name="home_feature_appfreeze_hint">Freeze background apps</string>
-    <string name="home_feature_bar_title">Home feature cards</string>
+    <string name="home_feature_bar_title">Home features</string>
     <string name="home_feature_bar_entry_hint">Choose which feature cards Home shows; drag to reorder</string>
     <string name="home_feature_enabled">Shown</string>
     <string name="home_feature_empty">No cards yet — section hidden</string>

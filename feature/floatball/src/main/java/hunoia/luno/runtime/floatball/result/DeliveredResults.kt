@@ -1,12 +1,12 @@
 package hunoia.luno.runtime.floatball.result
 
-import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
 import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.core.LOG_TAG
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.recognition.RecognitionDelivery
 import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognizedItem
+import hunoia.luno.core.LunoLog as Log
 
 /**
  * 一次投递的结果：进胶囊的、直执行成功的、被去重挡掉的、只发了确认通知的。

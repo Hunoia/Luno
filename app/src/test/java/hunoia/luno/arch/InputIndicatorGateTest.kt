@@ -16,6 +16,8 @@ import org.junit.Test
  * - 「弹层打开时拉起键盘」只有 `ShowImeOnOpen` 一份实现：不得用窗口的
  *   `SOFT_INPUT_STATE_ALWAYS_VISIBLE`（跳过 IME 入场动画），也不得在别处直接
  *   `WindowInsetsControllerCompat(...).show(ime)`。
+ * - 「输入弹窗打开期间冻结页面 IME 让位」只有 `Modifier.pageImePadding()` 一份实现：
+ *   自持滚动的 `raw { }` 页面不得自己写 `imePadding()`（漏读 `ModalImeFreeze` 会让背后列表闪动）。
  */
 class InputIndicatorGateTest {
 
@@ -98,6 +100,18 @@ class InputIndicatorGateTest {
                         null
                     }
                 }
+            }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `raw pages use the freeze-aware ime padding`() {
+        val problems = productionFiles
+            .filter { "raw {" in it.codeText() }
+            .filter { Regex("""\.imePadding\(\)""").containsMatchIn(it.codeText()) }
+            .map {
+                "${it.repoPath()} 自持滚动页面手写 imePadding()，改用 Modifier.pageImePadding()" +
+                    "（输入弹窗打开时要冻结背后页面）"
             }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }

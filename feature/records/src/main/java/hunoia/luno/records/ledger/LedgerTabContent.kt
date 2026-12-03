@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,12 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.LedgerCategoryShare
@@ -50,16 +53,15 @@ import hunoia.luno.config.model.monthSummary
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.records.todo.TodoUndoBar
-import hunoia.luno.ui.component.LunoActionBar
-import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.EmptyState
-import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.trackSurfaceColor
@@ -71,18 +73,21 @@ import java.time.YearMonth
 private const val UndoBarMillis = 4_000L
 
 /**
- * 记账页：月切换 + 汇总头 + 分类占比 + 按天分组流水；主操作「记一笔」挂动作底栏胶囊。
+ * 记账一级 tab 的内容：月切换 + 汇总头 + 分类占比 + 按天分组流水。
  *
  * 数据走 [LedgerCenter] 门面；统计是 `:core:domain` 纯函数（monthSummary / categoryShares）。
  * 删除 = 行长按，底部撤销条按原值插回（待办页同款语义）。
+ * 顶栏标题 / 资产、分类入口 / 「记一笔」功能球都由主页外壳提供，这里只画内容与弹层。
  */
 @Composable
-fun LedgerScreen(
-    onBack: () -> Unit,
-    onOpenCategories: () -> Unit,
-    onOpenAssets: () -> Unit = {},
+fun LedgerTabContent(
     modifier: Modifier = Modifier,
-    undoBarBottomInset: androidx.compose.ui.unit.Dp = 12.dp,
+    /** 功能球 / 记录中心快记触发：+1 后这里消费一次并归零，避免重进 tab 又弹窗。 */
+    addRequest: Int = 0,
+    onAddRequestHandled: () -> Unit = {},
+    state: LazyListState = rememberLazyListState(),
+    bottomContentPadding: Dp = ContentBottom,
+    undoBarBottomInset: Dp = 12.dp,
 ) {
     val scope = rememberCoroutineScope()
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
@@ -100,6 +105,16 @@ fun LedgerScreen(
     var pendingDraft by remember { mutableStateOf<LedgerEntryDraft?>(null) }
     var editingEntry by remember { mutableStateOf<LedgerEntry?>(null) }
     var undo by remember { mutableStateOf<Pair<String, LedgerEntry>?>(null) }
+
+    // 功能球 / 记录中心快记：调用方把请求数 +1，这里消费一次后归零。
+    LaunchedEffect(addRequest) {
+        if (addRequest > 0) {
+            editingEntry = null
+            pendingDraft = null
+            showEntrySheet = true
+            onAddRequestHandled()
+        }
+    }
 
     LaunchedEffect(inboxEntry) {
         val entry = inboxEntry ?: return@LaunchedEffect
@@ -137,80 +152,52 @@ fun LedgerScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LunoPage(
-            title = monthTitle(month),
-            onBack = onBack,
-            actions = {
-                PressIconButton(onClick = onOpenAssets) {
-                    Icon(
-                        imageVector = LunoIcons.AccountBalanceWallet.vector,
-                        contentDescription = stringResource(R.string.ledger_assets_title),
-                    )
-                }
-                PressIconButton(onClick = onOpenCategories) {
-                    Icon(
-                        imageVector = LunoIcons.Category.vector,
-                        contentDescription = stringResource(R.string.ledger_categories_title),
-                    )
-                }
-            },
-            bottomBar = { hazeState ->
-                LunoActionBar(hazeState = hazeState) {
-                    LunoActionBarItem(
-                        onClick = {
-                            editingEntry = null
-                            pendingDraft = null
-                            showEntrySheet = true
-                        },
-                        icon = LunoIcons.Add,
-                        contentDescription = stringResource(R.string.ledger_add_entry),
-                    )
-                }
-            },
+        LunoPageList(
+            modifier = Modifier.fillMaxSize(),
+            state = state,
+            bottomContentPadding = bottomContentPadding,
         ) {
-            list {
-                section {
-                    item(key = "ledger_summary") { shape ->
-                        LedgerSummaryCard(
-                            shape = shape,
-                            month = month,
-                            expenseMinor = summary.totalExpenseMinor,
-                            incomeMinor = summary.totalIncomeMinor,
-                            balanceMinor = summary.balanceMinor,
-                            onMonthChange = { month = it },
-                        )
-                    }
+            section {
+                item(key = "ledger_summary") { shape ->
+                    LedgerSummaryCard(
+                        shape = shape,
+                        month = month,
+                        expenseMinor = summary.totalExpenseMinor,
+                        incomeMinor = summary.totalIncomeMinor,
+                        balanceMinor = summary.balanceMinor,
+                        onMonthChange = { month = it },
+                    )
                 }
-                if (shares.isNotEmpty()) {
-                    section(stringResource(R.string.ledger_expense)) {
-                        shares.take(6).forEach { share ->
-                            item(key = "share-${share.definition.id}") { shape ->
-                                LedgerShareRow(shape = shape, share = share)
-                            }
+            }
+            if (shares.isNotEmpty()) {
+                section(stringResource(R.string.ledger_expense)) {
+                    shares.take(6).forEach { share ->
+                        item(key = "share-${share.definition.id}") { shape ->
+                            LedgerShareRow(shape = shape, share = share)
                         }
                     }
                 }
-                if (entriesByDay.isEmpty()) {
-                    item(key = "ledger_empty") {
-                        EmptyState(message = stringResource(R.string.ledger_entries_empty))
-                    }
-                } else {
-                    entriesByDay.forEach { (day, dayEntries) ->
-                        section(title = formatDayHeader(LocalDate.ofEpochDay(day))) {
-                            dayEntries.forEach { entry ->
-                                item(key = "entry-${entry.id}") { shape ->
-                                    LedgerEntryRow(
-                                        shape = shape,
-                                        entry = entry,
-                                        config = config,
-                                        onClick = {
-                                            editingEntry = entry
-                                            pendingDraft = null
-                                            showEntrySheet = true
-                                        },
-                                        onLongClick = { deleteWithUndo(entry) },
-                                    )
-                                }
+            }
+            if (entriesByDay.isEmpty()) {
+                item(key = "ledger_empty") {
+                    EmptyState(message = stringResource(R.string.ledger_entries_empty))
+                }
+            } else {
+                entriesByDay.forEach { (day, dayEntries) ->
+                    section(title = formatDayHeader(LocalDate.ofEpochDay(day))) {
+                        dayEntries.forEach { entry ->
+                            item(key = "entry-${entry.id}") { shape ->
+                                LedgerEntryRow(
+                                    shape = shape,
+                                    entry = entry,
+                                    config = config,
+                                    onClick = {
+                                        editingEntry = entry
+                                        pendingDraft = null
+                                        showEntrySheet = true
+                                    },
+                                    onLongClick = { deleteWithUndo(entry) },
+                                )
                             }
                         }
                     }
@@ -474,8 +461,7 @@ fun formatMinorAmount(minor: Long): String {
 
 /** 月份标题：「2026年12月」/「Dec 2026」，走资源避免中英混排。 */
 @Composable
-fun monthTitle(month: YearMonth): String =
-    stringResource(R.string.ledger_month_title, month.year, month.monthValue)
+fun monthTitle(month: YearMonth): String = stringResource(R.string.ledger_month_title, month.year, month.monthValue)
 
 /** 日期分组头（@Composable：「今天」需要 stringResource，星期取系统 locale）。 */
 @Composable
@@ -490,5 +476,4 @@ fun formatDayHeader(date: LocalDate): String {
 
 /** 日期短标签（录入页 chip）：「11月30日」/「Nov 30」。 */
 @Composable
-fun formatShortDate(date: LocalDate): String =
-    stringResource(R.string.ledger_date_short, date.monthValue, date.dayOfMonth)
+fun formatShortDate(date: LocalDate): String = stringResource(R.string.ledger_date_short, date.monthValue, date.dayOfMonth)

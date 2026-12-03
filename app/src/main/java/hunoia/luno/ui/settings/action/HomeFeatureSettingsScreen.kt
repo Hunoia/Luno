@@ -30,7 +30,7 @@ import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.launch
 
 /**
- * 主页「特色功能」区编排：选择要展示的功能卡片、拖拽排序、移除、恢复默认。
+ * 主页「功能」区编排：选择要展示的功能卡片、拖拽排序、移除、恢复默认。
  *
  * 只改 [HomeFeatureBar]，主页下次组合直接按新配置渲染；这里不缓存运行态。
  * 允许清空（= 隐藏整区），移除没有「至少一个」的下限。

@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -198,3 +200,13 @@ internal fun FreezePageImeWhileActive() {
         onDispose { ModalImeFreeze.release() }
     }
 }
+
+/**
+ * 页面内容统一的 IME 让位（[ModalImeFreeze] 生效时把 `ime` 当 0）。
+ *
+ * `LunoPageList` / `LunoPageColumn` 与自持滚动的 `raw { }` 页面都调它；页面不再自己写
+ * `if (ModalImeFreeze.active) Modifier else Modifier.imePadding()`（漏一处就会出现
+ * 「输入弹窗背后列表闪一下」）。
+ */
+@Composable
+fun Modifier.pageImePadding(): Modifier = if (ModalImeFreeze.active) this else this.imePadding()

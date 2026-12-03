@@ -91,8 +91,7 @@ fun HomeDockSettingsScreen(onBack: () -> Unit) {
     val unreachableLabels = unreachable.map { stringResource(it.toMainTab().contentDescriptionRes) }
 
     /** 移除后必达页仍可达才允许；否则按钮置灰并在副标题说明原因。 */
-    fun removable(tab: HomeTab): Boolean =
-        canRemove && current.withoutTab(tab, overscroll) != null
+    fun removable(tab: HomeTab): Boolean = canRemove && current.withoutTab(tab, overscroll) != null
 
     LunoPage(
         title = stringResource(R.string.dock_arrangement_title),

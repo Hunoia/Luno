@@ -127,8 +127,7 @@ object HomeDockLayout {
 private fun functionBallReservedWidth(ballWidth: Dp): Dp = (DockBallSize + DockGap) + DockGap * (ballWidth / DockBallSize) + ballWidth
 
 /** 另一侧没有槽位时，那份「对侧球」的预留要退回去，否则胶囊会偏左。 */
-private fun reservedFor(hasOppositeSlot: Boolean, ballWidth: Dp): Dp =
-    functionBallReservedWidth(ballWidth) - if (hasOppositeSlot) 0.dp else HomeDockLayout.CollapsedSlot
+private fun reservedFor(hasOppositeSlot: Boolean, ballWidth: Dp): Dp = functionBallReservedWidth(ballWidth) - if (hasOppositeSlot) 0.dp else HomeDockLayout.CollapsedSlot
 
 /**
  * 主页三球停靠栏：左导航槽 / 中导航槽 / 右功能球。

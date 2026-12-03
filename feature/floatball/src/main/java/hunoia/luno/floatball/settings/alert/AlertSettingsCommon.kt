@@ -38,6 +38,7 @@ import hunoia.luno.config.model.AlertLayer
 import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.AlertLimit
+import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.AlertParticleShape
 import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.AlertRandomPresetId
@@ -68,9 +69,10 @@ import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.SheetContentTopPadding
-import hunoia.luno.ui.theme.trackSurfaceColor
+import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
@@ -484,7 +486,7 @@ fun AlertPaletteRow(
                         .fillMaxWidth()
                         .height(MinInteractiveSize)
                         .clip(hunoia.luno.ui.theme.CapsuleShape)
-                        .background(hunoia.luno.ui.theme.trackSurfaceColor()),
+                        .background(cardSurfaceColor()),
                 ) {
                     LunoSearchField(
                         query = query,
@@ -538,16 +540,6 @@ fun AlertPaletteRow(
                     PaletteCard(
                         palette = palette,
                         selected = palette.id == selectedId,
-                        subtitle = if (palette.rainbow) {
-                            categoryLabel(palette)
-                        } else {
-                            "${categoryLabel(palette)} · ${
-                                stringResource(
-                                    R.string.float_ball_capsule_alert_palette_color_count,
-                                    palette.colors.size,
-                                )
-                            }"
-                        },
                         trailing = onInspect?.let { inspect ->
                             {
                                 PressIconButton(
@@ -585,7 +577,7 @@ private fun FollowPaletteCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(LargeShape)
-            .background(if (selected) scheme.primaryContainer else trackSurfaceColor())
+            .background(if (selected) scheme.primaryContainer else cardSurfaceColor())
             .pressClickable(onClick = onClick, role = Role.RadioButton)
             .padding(CardInnerSpacing),
         verticalAlignment = Alignment.CenterVertically,
@@ -709,6 +701,18 @@ internal class AlertEditorState internal constructor(private val scope: Coroutin
         alert = capsule.alert
         library = capsule.alertLibrary
     }
+}
+
+/**
+ * 编辑入口的落地 id：自定义直接返回自身；内置先复制成自定义，再返回新 id。
+ *
+ * 复制走 [AlertEditorState.commitLibrary]，写完再返回，避免编辑页读到旧素材库。
+ */
+internal suspend fun AlertEditorState.paletteEditTargetId(palette: AlertPalette): String {
+    if (categoryOf(palette) == PaletteCategory.Custom) return palette.id
+    val copy = palette.copy(id = "custom_${UUID.randomUUID()}")
+    commitLibrary { it.copy(palettes = it.palettes + copy) }
+    return copy.id
 }
 
 @Composable

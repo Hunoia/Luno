@@ -114,11 +114,12 @@ fun argbToHsv(argb: Int): Triple<Float, Float, Float> {
 }
 
 /**
- * 内置调色板：16 套主题 + 彩虹（常量，不落盘；素材库 `AlertLibrary.palettes` 另存自定义）。
+ * 内置调色板：16 套终端主题 + 彩虹（常量，不落盘；素材库 `AlertLibrary.palettes` 另存自定义）。
  *
- * 色值取自各主题的招牌 5 色（可辨识度优先），顺序即取色顺序。
- * 名字用规范名（Catppuccin / Dracula / Nord / Tokyo Night / Gruvbox / Rosé Pine / Everforest /
- * Solarized / One Dark / Kanagawa / Monokai / Ayu / Material 都是专名，不做本地化）。
+ * 终端主题取各主题的招牌 5 色（可辨识度优先），硬分段；灵感库（中国传统 / 名画 / 自然 /
+ * 氛围）按风格取 3–6 色，并在渐变与硬分段之间逐套选择。名字用规范名（Catppuccin / Dracula /
+ * Nord / Tokyo Night / Gruvbox / Rosé Pine / Everforest / Solarized / One Dark / Kanagawa /
+ * Monokai / Ayu / Material 都是专名，不做本地化）。
  */
 object BuiltinAlertPalettes {
     val CatppuccinMocha =

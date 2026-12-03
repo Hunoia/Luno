@@ -58,8 +58,7 @@ fun OverscrollPageSettingsScreen(onBack: () -> Unit) {
     }
 
     /** 把候选目标套到某一方向上，用于试算「选它之后还合法吗」。 */
-    fun candidate(rule: OverscrollPageRule, page: HomeTab, top: Boolean, index: Int): OverscrollPageRule =
-        if (top) rule.copy(page = page, top = targets[index]) else rule.copy(page = page, bottom = targets[index])
+    fun candidate(rule: OverscrollPageRule, page: HomeTab, top: Boolean, index: Int): OverscrollPageRule = if (top) rule.copy(page = page, top = targets[index]) else rule.copy(page = page, bottom = targets[index])
 
     /**
      * 选这一项会不会让必达页失去入口。存量已非法时一律放行——此时任何修改都可能是

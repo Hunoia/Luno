@@ -32,6 +32,33 @@ class BuiltinPaletteCatalogTest {
     }
 
     @Test
+    fun `builtin palettes keep varied color counts and both sampling modes`() {
+        val solid = BuiltinAlertPalettes.all.filterNot { it.rainbow }
+        assertTrue(
+            "色数至少要出现 3 种不同值，避免退回全部 5 色",
+            solid.map { it.colors.size }.distinct().size >= 3,
+        )
+        assertTrue("至少要有一套硬分段色卡", solid.any { it.hardBands })
+        assertTrue("至少要有一套渐变色卡", solid.any { !it.hardBands })
+    }
+
+    @Test
+    fun `gradient and hard palettes stay in usable color ranges`() {
+        BuiltinAlertPalettes.all.filterNot { it.rainbow }.forEach { palette ->
+            val range = if (palette.hardBands) 3..6 else 3..8
+            assertTrue("${palette.id} 色数 ${palette.colors.size}", palette.colors.size in range)
+            assertEquals(
+                "${palette.id} 存在重复色",
+                palette.colors.size,
+                palette.colors.toSet().size,
+            )
+            palette.colors.forEach { color ->
+                assertEquals("${palette.id} 颜色必须不透明", 0xFF, (color ushr 24) and 0xFF)
+            }
+        }
+    }
+
+    @Test
     fun `extra palettes are categorized`() {
         builtinExtraPalettes().forEach { palette ->
             val category = categoryOf(palette)

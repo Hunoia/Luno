@@ -40,8 +40,7 @@ object LedgerWritePorts {
         get() = installed ?: UnavailableLedgerWritePort
 
     private object UnavailableLedgerWritePort : LedgerWritePort {
-        override suspend fun record(entry: LedgerEntry, idempotencyKey: String?): LedgerWriteResult =
-            LedgerWriteResult.Failure("ledger write port not installed")
+        override suspend fun record(entry: LedgerEntry, idempotencyKey: String?): LedgerWriteResult = LedgerWriteResult.Failure("ledger write port not installed")
 
         override suspend fun undo(entryId: String): Boolean = false
     }

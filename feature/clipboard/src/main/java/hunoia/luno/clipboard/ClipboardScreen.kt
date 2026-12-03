@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -97,6 +96,7 @@ import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.SelectionCountBadge
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.input.pageImePadding
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuButton
@@ -445,7 +445,9 @@ fun ClipboardScreen(
                 state = gridState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .imePadding()
+                    // 添加文本弹窗打开时冻结 IME 让位（ModalImeFreeze），背后瀑布流不跟着键盘动；
+                    // 搜索框自己的键盘不冻结。
+                    .pageImePadding()
                     .then(
                         if (hazeState != null) Modifier.appHazeSource(hazeState) else Modifier,
                     )

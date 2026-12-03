@@ -4,7 +4,7 @@ import hunoia.luno.core.domain.JsonSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 特色功能区编排：默认两项、去重、截断、全空回默认、旧备份缺键回落。 */
+/** 功能区编排：默认两项、去重、截断、全空回默认、旧备份缺键回落。 */
 class HomeFeatureBarTest {
     @Test
     fun `缺省为调色板与到达提示`() {

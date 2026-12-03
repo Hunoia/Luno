@@ -184,16 +184,14 @@ internal object LedgerNotifier {
         return launch.takeIf { it.resolveActivity(context.packageManager) != null }
     }
 
-    private fun notificationId(entry: LedgerEntry, suffix: String): Int =
-        ("ledger:${entry.id}:$suffix").hashCode() and 0x7FFFFFFF
+    private fun notificationId(entry: LedgerEntry, suffix: String): Int = ("ledger:${entry.id}:$suffix").hashCode() and 0x7FFFFFFF
 
     private fun summary(context: Context, entry: LedgerEntry): String {
         val note = entry.note.take(40).ifBlank { context.getString(R.string.ledger_notify_unnamed) }
         return "${amountText(entry.amountMinor)} · $note"
     }
 
-    private fun amountText(minor: Long): String =
-        String.format(java.util.Locale.ROOT, "%d.%02d", minor / 100, minor % 100)
+    private fun amountText(minor: Long): String = String.format(java.util.Locale.ROOT, "%d.%02d", minor / 100, minor % 100)
 }
 
 /**

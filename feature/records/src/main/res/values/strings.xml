@@ -287,6 +287,7 @@
     <string name="ledger_add_entry">记一笔</string>
     <string name="ledger_edit_entry">编辑记录</string>
     <string name="ledger_this_month">本月</string>
+    <string name="ledger_title">记账</string>
     <string name="ledger_month_prev">上一月</string>
     <string name="ledger_month_next">下一月</string>
     <string name="ledger_entries_empty">本月还没有记录</string>

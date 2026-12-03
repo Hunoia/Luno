@@ -14,6 +14,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.TextButton
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.trackSurfaceColor
 
 /**
  * M3 按钮族的统一包装：**保留 M3 视觉与语义，只把点击反馈换成按压缩放**。
@@ -127,6 +129,12 @@ fun PressFilledIconButton(
     )
 }
 
+/**
+ * 筛选 chip：**实底、无描边**（ui-guidelines §1 单一实现）。
+ *
+ * 默认底取轨道层 `trackSurfaceColor()`，选中用 `primary` / `onPrimary` 高亮；
+ * 页面不要再自己传边框或半透明底色。玻璃浮层等确有特殊背景时再显式覆盖。
+ */
 @Composable
 fun PressFilterChip(
     selected: Boolean,
@@ -137,12 +145,17 @@ fun PressFilterChip(
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     shape: Shape = CapsuleShape,
-    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
-    elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
-    border: BorderStroke? = FilterChipDefaults.filterChipBorder(
-        enabled = enabled,
-        selected = selected,
+    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(
+        containerColor = trackSurfaceColor(),
+        labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
     ),
+    elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+    border: BorderStroke? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     FilterChip(

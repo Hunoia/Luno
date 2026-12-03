@@ -115,18 +115,20 @@ private class CenterUndo(
 /**
  * 记录中心：替换原趋势 tab 的跨域执行面。
  *
- * 习惯/待办只展示「今天」的摘要与轻操作，完整列表仍在各自 tab；趋势是主内容。
- * 摘要用三个环替代整句统计，趋势卡用全宽 sparkline 替代文字串；所有写入走各自 domain 门面。
+ * 习惯/待办只展示「今天」的摘要与轻操作：习惯「查看全部」进二级列表页，待办切到待办 tab；
+ * 趋势是主内容。摘要用三个环替代整句统计，趋势卡用全宽 sparkline 替代文字串；所有写入
+ * 走各自 domain 门面。
  */
 @Composable
 fun RecordCenterScreen(
     onOpenHabit: (String) -> Unit,
     onOpenMetric: (String) -> Unit,
-    onOpenHabitsTab: () -> Unit,
+    onOpenHabitList: () -> Unit,
     onOpenTodosTab: () -> Unit,
     onNewHabit: () -> Unit,
     onNewMetric: () -> Unit,
     onOpenLedger: () -> Unit = {},
+    onQuickAddLedger: () -> Unit = onOpenLedger,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = ContentBottom,
@@ -161,6 +163,8 @@ fun RecordCenterScreen(
     val recordedTodayByMetric = remember(trendRows) { trendRows.associate { it.first.id to it.second } }
     val habitDone = habitGroups.done.size
     val habitTotal = habitDone + habitGroups.due.size
+    // 今天没有应打卡的习惯时也要留入口：判据用「有没有习惯」，不是「今天有没有事」。
+    val habitCount = remember(habitConfig) { habitConfig.habits.size }
     val todoDoneToday = remember(todoConfig.todos, today, zone) {
         todoConfig.todos.count { todo ->
             todo.done && todo.completedAt?.let { epochDayOf(it, zone) == today } == true
@@ -226,14 +230,14 @@ fun RecordCenterScreen(
                         )
                     }
                 }
-                // 记账聚合卡：本月支出/结余一行摘要 + 快记入口；完整流水在记账页。
+                // 记账聚合卡：本月支出/结余一行摘要 + 快记入口；完整流水在记账 tab。
                 item(key = "record_ledger") {
                     LedgerSummarySection(
                         onOpen = onOpenLedger,
-                        onQuickAdd = onOpenLedger,
+                        onQuickAdd = onQuickAddLedger,
                     )
                 }
-                if (habitGroups.due.isNotEmpty()) {
+                if (habitCount > 0) {
                     item(key = "record_habits") {
                         group(title = stringResource(R.string.habit_list_title)) {
                             habitGroups.due.take(CenterPreviewCount).forEach { row ->
@@ -253,23 +257,22 @@ fun RecordCenterScreen(
                                     )
                                 }
                             }
-                            if (habitGroups.due.size > CenterPreviewCount) {
-                                item(key = "habit-more") { shape ->
-                                    LunoGroupItem(shape = shape) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            PressTextButton(onClick = onOpenHabitsTab) {
-                                                Text(
-                                                    stringResource(
-                                                        R.string.record_center_view_all,
-                                                        habitGroups.due.size,
-                                                    ),
-                                                )
-                                            }
+                            // 习惯不再占一级 tab：整条入口恒在，回滑 / 全部完成时也能进完整列表。
+                            item(key = "habit-more") { shape ->
+                                LunoGroupItem(shape = shape) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        PressTextButton(onClick = onOpenHabitList) {
+                                            Text(
+                                                stringResource(
+                                                    R.string.record_center_view_all,
+                                                    habitCount,
+                                                ),
+                                            )
                                         }
                                     }
                                 }

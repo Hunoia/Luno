@@ -2,7 +2,6 @@ package hunoia.luno.runtime.gesturepanel
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import hunoia.luno.config.model.CometIndicator
 import hunoia.luno.config.model.FluidIndicator
 import hunoia.luno.config.model.IndicatorFamily
 import hunoia.luno.config.model.IndicatorPreset

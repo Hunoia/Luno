@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -173,8 +172,14 @@ fun LedgerEntrySheet(
                             accounts = accounts,
                             fromId = draft.accountId,
                             toId = draft.transferAccountId,
-                            onFrom = { draft = draft.copy(accountId = it); errorRes = null },
-                            onTo = { draft = draft.copy(transferAccountId = it); errorRes = null },
+                            onFrom = {
+                                draft = draft.copy(accountId = it)
+                                errorRes = null
+                            },
+                            onTo = {
+                                draft = draft.copy(transferAccountId = it)
+                                errorRes = null
+                            },
                         )
 
                         LedgerEntryKind.NORMAL -> CategoryGrid(
@@ -219,7 +224,10 @@ fun LedgerEntrySheet(
                             label = stringResource(R.string.ledger_account),
                             selected = accounts.firstOrNull { it.id == draft.accountId },
                             accounts = accounts,
-                            onSelect = { draft = draft.copy(accountId = it); errorRes = null },
+                            onSelect = {
+                                draft = draft.copy(accountId = it)
+                                errorRes = null
+                            },
                         )
                     }
                 }
@@ -560,12 +568,15 @@ fun ledgerIcon(definition: LedgerDefinition): LunoIcon = hunoia.luno.actions.ico
 
 private fun LedgerEntryError.messageRes(): Int = when (this) {
     LedgerEntryError.AMOUNT_INVALID -> R.string.ledger_amount_invalid
+
     LedgerEntryError.CATEGORY_MISSING,
     LedgerEntryError.CATEGORY_DIRECTION_MISMATCH,
     -> R.string.ledger_category_required
 
     LedgerEntryError.ACCOUNT_MISSING -> R.string.ledger_account_required
+
     LedgerEntryError.TRANSFER_ACCOUNT_MISSING -> R.string.ledger_transfer_account_required
+
     LedgerEntryError.TRANSFER_SAME_ACCOUNT -> R.string.ledger_transfer_same_account
 }
 

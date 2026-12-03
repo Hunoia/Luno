@@ -1,5 +1,6 @@
 package hunoia.luno.floatball.settings.alert
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -51,10 +52,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
 import hunoia.luno.config.model.AlertLimits
 import hunoia.luno.config.model.AlertPalette
+import hunoia.luno.config.model.PaletteCategory
+import hunoia.luno.config.model.categoryOf
 import hunoia.luno.config.model.rainbowRing
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.floatball.R
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
@@ -74,7 +76,7 @@ import hunoia.luno.ui.theme.PaletteHexLabelHeight
 import hunoia.luno.ui.theme.PalettePreviewHeight
 import hunoia.luno.ui.theme.PaletteStripHeight
 import hunoia.luno.ui.theme.SubMinInteractiveSize
-import hunoia.luno.ui.theme.trackSurfaceColor
+import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlin.math.roundToInt
 
 /** 5×2 网格的列数（两行最多 10 色）。 */
@@ -158,7 +160,7 @@ internal fun PaletteBands(
             modifier = modifier
                 .height(height)
                 .clip(shape)
-                .background(trackSurfaceColor()),
+                .background(cardSurfaceColor()),
         ) {}
         return
     }
@@ -229,37 +231,24 @@ internal fun PaletteStrip(
 }
 
 /**
- * 调色板大卡（单列全宽，photoo 同款）：上部大色带 + 下部名称 / 副信息 + 右侧操作。
- * [subtitle] 由调用方给（分类 · N 色 · 模式）；[trailing] 放收藏 / 分享。
+ * 调色板大卡（单列全宽，photoo 同款）：上部大色带 + 下部名称 / 分类 + 右侧操作。
+ * [trailing] 放编辑 / 更多菜单（选择 sheet 里放查看入口）。
  */
 @Composable
 internal fun PaletteCard(
     palette: AlertPalette,
     modifier: Modifier = Modifier,
     selected: Boolean = false,
-    subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val fallbackSubtitle = if (palette.rainbow) {
-        stringResource(R.string.float_ball_capsule_alert_palette_rainbow)
-    } else {
-        val count = stringResource(
-            R.string.float_ball_capsule_alert_palette_color_count,
-            palette.colors.size,
-        )
-        if (palette.hardBands) {
-            "$count · ${stringResource(R.string.float_ball_capsule_alert_palette_hard_bands)}"
-        } else {
-            count
-        }
-    }
+    val category = paletteCategoryLabel(palette)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(LargeShape)
-            .background(if (selected) scheme.primaryContainer else trackSurfaceColor())
+            .background(if (selected) scheme.primaryContainer else cardSurfaceColor())
             .then(
                 if (onClick != null) {
                     Modifier.pressClickable(onClick = onClick, role = Role.Button)
@@ -290,7 +279,7 @@ internal fun PaletteCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = subtitle ?: fallbackSubtitle,
+                    text = category,
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
@@ -302,26 +291,24 @@ internal fun PaletteCard(
     }
 }
 
-/** 收藏 / 取消收藏的卡片尾按钮。 */
-@Composable
-internal fun PaletteFavoriteButton(
-    favorite: Boolean,
-    onClick: () -> Unit,
-) {
-    PressIconButton(onClick = onClick) {
-        Icon(
-            imageVector = if (favorite) LunoIcons.Star.vector else LunoIcons.StarBorder.vector,
-            contentDescription = stringResource(
-                if (favorite) {
-                    R.string.float_ball_capsule_alert_palette_unfavorite
-                } else {
-                    R.string.float_ball_capsule_alert_palette_favorite
-                },
-            ),
-            tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+/** 分类显示名的资源 id：卡片副标题、筛选 chip、搜索匹配共用一份映射。 */
+@StringRes
+internal fun paletteCategoryLabelRes(category: PaletteCategory): Int = when (category) {
+    PaletteCategory.Terminal -> R.string.float_ball_capsule_alert_palette_category_terminal
+    PaletteCategory.ChineseTraditional -> R.string.float_ball_capsule_alert_palette_category_chinese
+    PaletteCategory.Museum -> R.string.float_ball_capsule_alert_palette_category_museum
+    PaletteCategory.Nature -> R.string.float_ball_capsule_alert_palette_category_nature
+    PaletteCategory.Mood -> R.string.float_ball_capsule_alert_palette_category_mood
+    PaletteCategory.Rainbow -> R.string.float_ball_capsule_alert_palette_category_rainbow
+    PaletteCategory.Custom -> R.string.float_ball_capsule_alert_palette_custom
 }
+
+@StringRes
+internal fun paletteCategoryLabelRes(palette: AlertPalette): Int = paletteCategoryLabelRes(categoryOf(palette))
+
+/** 卡片副标题：只写分类。 */
+@Composable
+internal fun paletteCategoryLabel(palette: AlertPalette): String = stringResource(paletteCategoryLabelRes(palette))
 
 /**
  * 编辑页单色块：点击取色；[locked] 时右下角显示锁角标。

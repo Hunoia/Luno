@@ -21,8 +21,7 @@ internal class WidgetThemeSchemes(
     val night: ColorScheme,
 ) {
     /** 主题角色 → Glance day/night ColorProvider（切换深浅色由宿主即时生效）。 */
-    fun roleColor(key: ThemeColorKey): ColorProvider =
-        androidx.glance.color.ColorProvider(key.resolveColor(day), key.resolveColor(night))
+    fun roleColor(key: ThemeColorKey): ColorProvider = androidx.glance.color.ColorProvider(key.resolveColor(day), key.resolveColor(night))
 }
 
 /**

@@ -33,8 +33,7 @@ data class OverscrollPageSettings(
 )
 
 /** 取某一级页的规则；没配过就是「两个方向都不接管」。 */
-fun OverscrollPageSettings.ruleFor(page: HomeTab): OverscrollPageRule =
-    rules.firstOrNull { it.page == page } ?: OverscrollPageRule(page = page)
+fun OverscrollPageSettings.ruleFor(page: HomeTab): OverscrollPageRule = rules.firstOrNull { it.page == page } ?: OverscrollPageRule(page = page)
 
 /**
  * 解析前兜底：按 [OverscrollPageRule.page] 去重（先出现者胜），自指规则（目标就是本页）

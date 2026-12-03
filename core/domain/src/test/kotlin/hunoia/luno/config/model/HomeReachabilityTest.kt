@@ -20,7 +20,7 @@ class HomeReachabilityTest {
 
     @Test
     fun `主页和设置都在底栏时天然满足`() {
-        val dock = dock(HomeTab.Home, HomeTab.Settings, HomeTab.Habits)
+        val dock = dock(HomeTab.Home, HomeTab.Settings, HomeTab.Ledger)
         assertTrue(unreachableRequiredTabs(dock, OverscrollPageSettings()).isEmpty())
     }
 
@@ -40,7 +40,7 @@ class HomeReachabilityTest {
     @Test
     fun `未在底栏的主页靠底栏页的顶部入口可达`() {
         // Settings 在底栏 → 它是干净节点，top 入口可用。
-        val dock = dock(HomeTab.Settings, HomeTab.Habits)
+        val dock = dock(HomeTab.Settings, HomeTab.Ledger)
         val rules = rules(OverscrollPageRule(page = HomeTab.Settings, top = HomeTab.Home))
         assertTrue(unreachableRequiredTabs(dock, rules).isEmpty())
     }
@@ -72,7 +72,7 @@ class HomeReachabilityTest {
     fun `不可达页的入口不算路径`() {
         // 习惯不在底栏也没有入口：它配什么都救不了主页。
         val dock = dock(HomeTab.Settings)
-        val rules = rules(OverscrollPageRule(page = HomeTab.Habits, top = HomeTab.Home))
+        val rules = rules(OverscrollPageRule(page = HomeTab.Ledger, top = HomeTab.Home))
         assertEquals(setOf(HomeTab.Home), unreachableRequiredTabs(dock, rules))
     }
 
@@ -134,8 +134,8 @@ class HomeReachabilityTest {
         val dock = dock(HomeTab.Home, HomeTab.Settings)
         val rules = rules(OverscrollPageRule(page = HomeTab.Home, bottom = HomeTab.Records))
         assertEquals(
-            HomeTab.Habits,
-            rules.withRule(rules.ruleFor(HomeTab.Home).copy(bottom = HomeTab.Habits), dock)
+            HomeTab.Ledger,
+            rules.withRule(rules.ruleFor(HomeTab.Home).copy(bottom = HomeTab.Ledger), dock)
                 ?.ruleFor(HomeTab.Home)?.bottom,
         )
     }
@@ -163,7 +163,7 @@ class HomeReachabilityTest {
     fun `移出底栏且无越界路径的页算无入口`() {
         val dock = dock(HomeTab.Home, HomeTab.Settings, HomeTab.Records)
         assertEquals(
-            listOf(HomeTab.Habits, HomeTab.Todos, HomeTab.ActionLibrary),
+            listOf(HomeTab.Ledger, HomeTab.Todos, HomeTab.ActionLibrary),
             pagesWithoutEntry(dock, OverscrollPageSettings()),
         )
     }
@@ -172,8 +172,8 @@ class HomeReachabilityTest {
     fun `有越界路径的页不算无入口`() {
         val dock = dock(HomeTab.Home, HomeTab.Settings, HomeTab.Records)
         val rules = rules(
-            OverscrollPageRule(page = HomeTab.Records, bottom = HomeTab.Habits),
-            OverscrollPageRule(page = HomeTab.Habits, bottom = HomeTab.Todos),
+            OverscrollPageRule(page = HomeTab.Records, bottom = HomeTab.Ledger),
+            OverscrollPageRule(page = HomeTab.Ledger, bottom = HomeTab.Todos),
         )
         assertEquals(
             listOf(HomeTab.ActionLibrary),
@@ -187,7 +187,7 @@ class HomeReachabilityTest {
         // （设置页的入口救不了设置页自己）。
         val dock = dock(HomeTab.Records)
         assertEquals(
-            listOf(HomeTab.Home, HomeTab.Habits, HomeTab.Todos, HomeTab.ActionLibrary, HomeTab.Settings),
+            listOf(HomeTab.Home, HomeTab.Ledger, HomeTab.Todos, HomeTab.ActionLibrary, HomeTab.Settings),
             pagesWithoutEntry(dock, OverscrollPageSettings()),
         )
     }

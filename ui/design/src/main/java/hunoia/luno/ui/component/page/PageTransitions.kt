@@ -81,13 +81,11 @@ sealed interface TabSwitchAxis {
  * 不复用 `pageSlideSpec()`：那是二级页 push 的弹簧，纵向套上去会像「页面被弹出去」；
  * 也不做二级页那套 15% 让位 —— 让位比例不同就是两页同时可见、内容叠在一起。
  */
-fun tabSwitchEnterVertical(fromTop: Boolean): EnterTransition =
-    slideInVertically(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
-        if (fromTop) -full else full
-    }
+fun tabSwitchEnterVertical(fromTop: Boolean): EnterTransition = slideInVertically(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
+    if (fromTop) -full else full
+}
 
 /** 纵向翻页的出场：整页滑出，方向与进场同侧（[tabSwitchEnterVertical] 的镜像）。 */
-fun tabSwitchExitVertical(fromTop: Boolean): ExitTransition =
-    slideOutVertically(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
-        if (fromTop) full else -full
-    }
+fun tabSwitchExitVertical(fromTop: Boolean): ExitTransition = slideOutVertically(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
+    if (fromTop) full else -full
+}

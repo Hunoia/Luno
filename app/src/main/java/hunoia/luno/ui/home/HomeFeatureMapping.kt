@@ -5,7 +5,7 @@ import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 
-/** 特色功能卡片的预览样式：各功能一种辨识度高的构图，不再统一用渐变。 */
+/** 功能卡片的预览样式：各功能一种辨识度高的构图，不再统一用渐变。 */
 enum class HomeFeaturePreviewKind {
     /** 取一套内置调色板的真实色带。 */
     PaletteBand,
@@ -29,7 +29,7 @@ enum class HomeFeaturePreviewKind {
     FreezeBadge,
 }
 
-/** 一个特色功能卡片的展示元数据（不含跳转：跳转由 [HomeScreen] 按 feature 分发到现有回调）。 */
+/** 一个功能卡片的展示元数据（不含跳转：跳转由 [HomeScreen] 按 feature 分发到现有回调）。 */
 data class HomeFeatureSpec(
     val titleRes: Int,
     val subtitleRes: Int,

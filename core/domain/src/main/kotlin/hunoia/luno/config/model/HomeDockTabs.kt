@@ -17,7 +17,7 @@ data class HomeDockTabs(
 ) {
     companion object {
         val DEFAULT_LEFT = listOf(HomeTab.Home, HomeTab.ActionLibrary, HomeTab.Settings)
-        val DEFAULT_RIGHT = listOf(HomeTab.Habits, HomeTab.Todos, HomeTab.Records)
+        val DEFAULT_RIGHT = listOf(HomeTab.Ledger, HomeTab.Todos, HomeTab.Records)
     }
 }
 

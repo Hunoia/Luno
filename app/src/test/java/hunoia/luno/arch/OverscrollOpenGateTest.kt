@@ -163,7 +163,9 @@ class OverscrollOpenGateTest {
             } else {
                 when (ch) {
                     '"', '\'' -> quote = ch
+
                     '{' -> depth += 1
+
                     '}' -> {
                         depth -= 1
                         if (depth == 0) return index

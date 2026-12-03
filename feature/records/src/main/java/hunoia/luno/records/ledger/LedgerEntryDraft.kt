@@ -49,19 +49,18 @@ data class LedgerEntryDraft(
 
     fun amountMinor(): Long? = parseAmountMinor(amountText)
 
-    fun buildEntry(id: String = java.util.UUID.randomUUID().toString(), createdAtMillis: Long = System.currentTimeMillis()): LedgerEntry =
-        LedgerEntry(
-            id = id,
-            kind = kind,
-            direction = direction,
-            amountMinor = amountMinor() ?: 0L,
-            categoryId = if (kind == LedgerEntryKind.TRANSFER) "" else categoryId,
-            accountId = accountId,
-            transferAccountId = transferAccountId.takeIf { kind == LedgerEntryKind.TRANSFER && it.isNotBlank() },
-            occurredEpochDay = occurredEpochDay,
-            createdAtMillis = createdAtMillis,
-            note = note.trim().take(LedgerMaxNoteLength),
-        )
+    fun buildEntry(id: String = java.util.UUID.randomUUID().toString(), createdAtMillis: Long = System.currentTimeMillis()): LedgerEntry = LedgerEntry(
+        id = id,
+        kind = kind,
+        direction = direction,
+        amountMinor = amountMinor() ?: 0L,
+        categoryId = if (kind == LedgerEntryKind.TRANSFER) "" else categoryId,
+        accountId = accountId,
+        transferAccountId = transferAccountId.takeIf { kind == LedgerEntryKind.TRANSFER && it.isNotBlank() },
+        occurredEpochDay = occurredEpochDay,
+        createdAtMillis = createdAtMillis,
+        note = note.trim().take(LedgerMaxNoteLength),
+    )
 
     fun validate(config: LedgerConfig): LedgerEntryError? {
         if (amountMinor() == null) return LedgerEntryError.AMOUNT_INVALID
@@ -106,8 +105,7 @@ fun parseAmountMinor(text: String): Long? {
 }
 
 /** 分 → 输入框文本（编辑回填）。 */
-fun formatAmountInput(amountMinor: Long): String =
-    "${amountMinor / 100}.${(amountMinor % 100).toString().padStart(2, '0')}"
+fun formatAmountInput(amountMinor: Long): String = "${amountMinor / 100}.${(amountMinor % 100).toString().padStart(2, '0')}"
 
 /** 有符号金额 → 输入框文本（期初余额可负）。 */
 fun formatSignedAmountInput(amountMinor: Long): String {
@@ -127,7 +125,9 @@ fun parseSignedAmountMinor(text: String): Long? {
 
 private fun pressAmount(text: String, key: LedgerAmountKey): String = when (key) {
     LedgerAmountKey.Backspace -> text.dropLast(1)
+
     LedgerAmountKey.Clear -> ""
+
     LedgerAmountKey.Dot -> when {
         '.' in text -> text
         text.isEmpty() -> "0."
@@ -135,6 +135,7 @@ private fun pressAmount(text: String, key: LedgerAmountKey): String = when (key)
     }
 
     LedgerAmountKey.DoubleZero -> appendDigit(appendDigit(text, '0'), '0')
+
     else -> appendDigit(text, digitOf(key))
 }
 

@@ -45,7 +45,6 @@ import hunoia.luno.floatball.settings.alert.AlertLayerAddScreen
 import hunoia.luno.floatball.settings.alert.AlertLayerEditorScreen
 import hunoia.luno.floatball.settings.alert.AlertPaletteEditScreen
 import hunoia.luno.floatball.settings.alert.AlertPaletteManagerScreen
-import hunoia.luno.floatball.settings.alert.AlertPalettePhotoScreen
 import hunoia.luno.floatball.settings.alert.AlertPaletteViewScreen
 import hunoia.luno.floatball.settings.alert.AlertPresetEditorScreen
 import hunoia.luno.floatball.settings.alert.AlertPresetLibraryScreen
@@ -108,7 +107,6 @@ import hunoia.luno.ui.navigation.FloatBallAlertLayerAdd
 import hunoia.luno.ui.navigation.FloatBallAlertLayerEditor
 import hunoia.luno.ui.navigation.FloatBallAlertPaletteEdit
 import hunoia.luno.ui.navigation.FloatBallAlertPaletteManager
-import hunoia.luno.ui.navigation.FloatBallAlertPalettePhoto
 import hunoia.luno.ui.navigation.FloatBallAlertPaletteView
 import hunoia.luno.ui.navigation.FloatBallAlertPresetEditor
 import hunoia.luno.ui.navigation.FloatBallAlertPresetLibrary
@@ -121,6 +119,7 @@ import hunoia.luno.ui.navigation.FloatBallResultCapsule
 import hunoia.luno.ui.navigation.GridPanelEdit
 import hunoia.luno.ui.navigation.HabitDetail
 import hunoia.luno.ui.navigation.HabitEdit
+import hunoia.luno.ui.navigation.HabitList
 import hunoia.luno.ui.navigation.Home
 import hunoia.luno.ui.navigation.HomeDockSettings
 import hunoia.luno.ui.navigation.HomeFeatureSettings
@@ -240,12 +239,14 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             PendingHomeTab.request(MainTab.Todos)
             navController.popBackStack(Home, inclusive = false)
         }
-        // 自动记账失败 → 通知「手动记一笔」：草稿走 records 的进程内收件箱，跳记账页消费。
+        // 自动记账失败 → 通知「手动记一笔」：草稿走 records 的进程内收件箱；
+        // 记账已是一级 tab，切回去由 tab 内容消费草稿并弹录入层。
         val pendingLedgerDraft by hunoia.luno.records.ledger.LedgerDraftInbox.entry
             .collectAsStateWithLifecycle()
         LaunchedEffect(pendingLedgerDraft) {
             if (pendingLedgerDraft == null) return@LaunchedEffect
-            navController.navigate(hunoia.luno.ui.navigation.Ledger) { launchSingleTop = true }
+            PendingHomeTab.request(MainTab.Ledger)
+            navController.popBackStack(Home, inclusive = false)
         }
         // 故障通知点击 → 运行日志页；日志页自己消费该请求并展开故障记录。
         // 已经在日志页时不要重复导航：launchSingleTop 仍会重建页面，会把刚展开的
@@ -365,6 +366,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToHabitDetail = { habitId ->
                                 guardedNavigate(HabitDetail(habitId))
                             },
+                            onNavToHabitList = {
+                                guardedNavigate(HabitList)
+                            },
                             onNavToTodoSettings = {
                                 guardedNavigate(TodoSettings)
                             },
@@ -380,8 +384,8 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToTrendCompare = {
                                 guardedNavigate(TrendCompare)
                             },
-                            onNavToLedger = {
-                                guardedNavigate(hunoia.luno.ui.navigation.Ledger)
+                            onNavToLedgerAssets = {
+                                guardedNavigate(hunoia.luno.ui.navigation.LedgerAssets)
                             },
                             onNavToLedgerCategories = {
                                 guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories)
@@ -722,13 +726,17 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         )
                     }
                     myComposable<FloatBallAlertPaletteManager> {
+                        val scope = rememberCoroutineScope()
                         AlertPaletteManagerScreen(
                             onBack = { navController.popBackStack() },
                             onViewPalette = { paletteId ->
                                 guardedNavigate(FloatBallAlertPaletteView(paletteId))
                             },
-                            onPhotoPalette = {
-                                guardedNavigate(FloatBallAlertPalettePhoto)
+                            onEditPalette = { paletteId ->
+                                guardedNavigate(FloatBallAlertPaletteEdit(paletteId))
+                            },
+                            onSetTheme = { paletteId ->
+                                scope.launch { applyPaletteTheme(paletteId) }
                             },
                         )
                     }
@@ -742,24 +750,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                                 guardedNavigate(FloatBallAlertPaletteEdit(paletteId))
                             },
                             onSetTheme = { paletteId ->
-                                scope.launch {
-                                    val current = hunoia.luno.domain.tune.TuneConfig
-                                        .latestAdvanced().ui.theme
-                                    hunoia.luno.domain.tune.TuneConfig.updateAdvanced { advanced ->
-                                        advanced.copy(
-                                            ui = advanced.ui.copy(
-                                                theme = current.copy(
-                                                    mode = hunoia.luno.config.model.ThemeMode.Palette,
-                                                    paletteId = paletteId,
-                                                    seedIndex = current.seedIndex.coerceIn(
-                                                        0,
-                                                        hunoia.luno.config.model.AlertLimits.MaxPaletteColors - 1,
-                                                    ),
-                                                ),
-                                            ),
-                                        )
-                                    }
-                                }
+                                scope.launch { applyPaletteTheme(paletteId) }
                             },
                         )
                     }
@@ -768,15 +759,6 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         AlertPaletteEditScreen(
                             paletteId = route.paletteId,
                             onBack = { navController.popBackStack() },
-                        )
-                    }
-                    myComposable<FloatBallAlertPalettePhoto> {
-                        AlertPalettePhotoScreen(
-                            onBack = { navController.popBackStack() },
-                            onSaved = { paletteId ->
-                                navController.popBackStack()
-                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
-                            },
                         )
                     }
                     myComposable<FloatBallAlertBlocklist> {
@@ -907,6 +889,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                         )
                     }
+                    myComposable<HabitList> {
+                        hunoia.luno.records.habit.HabitListScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenHabit = { habitId -> guardedNavigate(HabitDetail(habitId)) },
+                            onNewHabit = { guardedNavigate(HabitEdit("")) },
+                        )
+                    }
                     myComposable<HabitEdit> {
                         HabitEditScreen(
                             habitId = it.toRoute<HabitEdit>().habitId.takeIf { h -> h.isNotBlank() },
@@ -945,13 +934,6 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     }
                     myComposable<TrendCompare> {
                         TrendCompareScreen(onBack = { navController.popBackStack() })
-                    }
-                    myComposable<hunoia.luno.ui.navigation.Ledger> {
-                        hunoia.luno.records.ledger.LedgerScreen(
-                            onBack = { navController.popBackStack() },
-                            onOpenCategories = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
-                            onOpenAssets = { guardedNavigate(hunoia.luno.ui.navigation.LedgerAssets) },
-                        )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerAssets> {
                         hunoia.luno.records.ledger.LedgerAssetsScreen(
@@ -1088,5 +1070,24 @@ private inline fun <reified T : Any> NavGraphBuilder.myComposable(
         Surface(color = pageSurfaceColor()) {
             content(navBackStackEntry)
         }
+    }
+}
+
+/** 把主题切到某套调色板：库卡片与查看页菜单共用同一份写入。 */
+private suspend fun applyPaletteTheme(paletteId: String) {
+    val current = TuneConfig.latestAdvanced().ui.theme
+    TuneConfig.updateAdvanced { advanced ->
+        advanced.copy(
+            ui = advanced.ui.copy(
+                theme = current.copy(
+                    mode = hunoia.luno.config.model.ThemeMode.Palette,
+                    paletteId = paletteId,
+                    seedIndex = current.seedIndex.coerceIn(
+                        0,
+                        hunoia.luno.config.model.AlertLimits.MaxPaletteColors - 1,
+                    ),
+                ),
+            ),
+        )
     }
 }

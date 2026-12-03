@@ -30,7 +30,7 @@ class OverscrollNavTest {
     fun `该页没配目标不动作`() {
         assertNull(
             decideOverscroll(
-                current = MainTab.Habits,
+                current = MainTab.Ledger,
                 edge = OverscrollEdge.Top,
                 settings = settings,
                 nav = null,
@@ -68,7 +68,7 @@ class OverscrollNavTest {
     @Test
     fun `按当前页取规则 不是全局一对`() {
         val decision = decideOverscroll(
-            current = MainTab.Habits,
+            current = MainTab.Ledger,
             edge = OverscrollEdge.Bottom,
             settings = settings,
             nav = null,
@@ -120,7 +120,7 @@ class OverscrollNavTest {
             rules = listOf(
                 OverscrollPageRule(
                     page = HomeTab.Records,
-                    top = HomeTab.Habits,
+                    top = HomeTab.Ledger,
                     bottom = HomeTab.Settings,
                 ),
             ),

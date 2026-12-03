@@ -161,6 +161,7 @@ internal fun habitColor(
     schemes: WidgetThemeSchemes? = null,
 ): ColorProvider = when (habit.colorSpec.source) {
     ColorSource.Custom -> ColorProvider(Color(habit.colorSpec.customColor))
+
     ColorSource.Theme -> schemes?.roleColor(habit.colorSpec.themeKey)
         ?: themeColor(habit.colorSpec.themeKey, colors)
 }

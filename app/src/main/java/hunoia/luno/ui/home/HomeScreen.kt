@@ -50,7 +50,6 @@ import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.missingHomePermissions
 import hunoia.luno.records.RecordCenterScreen
-import hunoia.luno.records.habit.HabitListContent
 import hunoia.luno.records.todo.TodoListContent
 import hunoia.luno.ui.component.FloatingBottomBarDefaults
 import hunoia.luno.ui.component.HomeDock
@@ -64,11 +63,11 @@ import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoTabPager
-import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.page.OverscrollEdge
 import hunoia.luno.ui.component.page.OverscrollHint
 import hunoia.luno.ui.component.page.OverscrollOpenSpec
 import hunoia.luno.ui.component.page.TabSwitchAxis
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
 import hunoia.luno.ui.component.sheet.toColorSpec
@@ -89,18 +88,24 @@ import kotlinx.coroutines.launch
 
 enum class MainTab(val icon: LunoIcon) {
     Home(LunoIcons.Home),
-    Habits(LunoIcons.CheckCircle),
+    Ledger(LunoIcons.AccountBalanceWallet),
     Todos(LunoIcons.Checklist),
     Records(LunoIcons.Today),
     ActionLibrary(LunoIcons.LibraryBooks),
     Settings(LunoIcons.Settings),
+    ;
+
+    companion object {
+        /** 旧版本存过已被删掉的一级页名（如 Habits）：恢复时丢弃，由调用方回落默认页。 */
+        fun fromSavedName(name: String): MainTab? = runCatching { valueOf(name) }.getOrNull()
+    }
 }
 
 /** tab 的无障碍文案；标题栏标题另有映射（Home 用 home_title 即应用名）。 */
 val MainTab.contentDescriptionRes: Int
     get() = when (this) {
         MainTab.Home -> R.string.home_tab
-        MainTab.Habits -> hunoia.luno.records.R.string.habit_list_title
+        MainTab.Ledger -> hunoia.luno.records.R.string.ledger_title
         MainTab.Todos -> hunoia.luno.records.R.string.todo_list_title
         MainTab.Records -> hunoia.luno.records.R.string.record_center_title
         MainTab.ActionLibrary -> hunoia.luno.actions.R.string.action_library
@@ -175,12 +180,13 @@ fun HomeScreen(
     onNavToAppControl: () -> Unit = {},
     onNavToHabitEdit: (habitId: String?) -> Unit = {},
     onNavToHabitDetail: (habitId: String) -> Unit = {},
+    onNavToHabitList: () -> Unit = {},
     onNavToTodoSettings: () -> Unit = {},
     onNavToTrendEdit: (metricId: String?) -> Unit = {},
     onNavToTrendDetail: (metricId: String) -> Unit = {},
     onNavToTrendBatch: () -> Unit = {},
     onNavToTrendCompare: () -> Unit = {},
-    onNavToLedger: () -> Unit = {},
+    onNavToLedgerAssets: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
@@ -204,18 +210,23 @@ fun HomeScreen(
     val startTab = PendingHomeTab.requested.value ?: configuredHomeTab
     val homeListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
-    val habitListState = rememberLazyListState()
+    val ledgerListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
     val recordListState = rememberLazyListState()
     val navigationWindowInsets = WindowInsets.navigationBars.only(
         WindowInsetsSides.Bottom,
     )
-    var mainTab by rememberSaveable { mutableStateOf(startTab) }
+    var mainTab by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.name },
+            restore = { MainTab.fromSavedName(it) ?: startTab },
+        ),
+    ) { mutableStateOf(startTab) }
     // 左球 / 中球收起时分别显示各自组上次停留的页面；组内已没有该页时由 collapsedBallTab 回退。
     var lastNavTab by rememberSaveable(
         stateSaver = Saver(
             save = { it.name },
-            restore = { MainTab.valueOf(it) },
+            restore = { MainTab.fromSavedName(it) ?: plan.left.firstOrNull() ?: MainTab.Home },
         ),
     ) {
         mutableStateOf(
@@ -225,15 +236,17 @@ fun HomeScreen(
     var lastRecordTab by rememberSaveable(
         stateSaver = Saver(
             save = { it.name },
-            restore = { MainTab.valueOf(it) },
+            restore = { MainTab.fromSavedName(it) ?: plan.right.firstOrNull() ?: MainTab.Ledger },
         ),
     ) {
         mutableStateOf(
-            startTab.takeIf { it in plan.right } ?: plan.right.firstOrNull() ?: MainTab.Habits,
+            startTab.takeIf { it in plan.right } ?: plan.right.firstOrNull() ?: MainTab.Ledger,
         )
     }
     // 功能球在待办页触发新建：递增一次，嵌入的待办内容消费后归零。
     var todoAddRequest by rememberSaveable { mutableIntStateOf(0) }
+    // 记账页同款：功能球 / 记录中心快记把请求数 +1，记账内容消费后归零。
+    var ledgerAddRequest by rememberSaveable { mutableIntStateOf(0) }
     var expandedGestureSection by rememberSaveable(
         stateSaver = Saver(
             save = { it?.name ?: "" },
@@ -413,7 +426,8 @@ fun HomeScreen(
             actions = {
                 // 记录页的「设置」入口：执行面（今天的打卡 / 待办）与设置分开，管理项进二级页
                 // （ui-guidelines §3.1 模板选择：普通设置页用 LunoPage，不塞进行内）。
-                // 习惯 tab 不设顶栏入口：行点按进详情页，编辑在详情页顶栏；待办 tab 齿轮 = 待办设置。
+                // 记账页顶栏只放资产 / 分类两个二级入口，「记一笔」走底栏功能球；
+                // 待办 tab 齿轮 = 待办设置；记录页的对比 / 批量记录见下面的分支。
                 val openSettings: (() -> Unit)? = when (mainTab) {
                     MainTab.Todos -> onNavToTodoSettings
                     else -> null
@@ -442,6 +456,24 @@ fun HomeScreen(
                             imageVector = LunoIcons.Edit.vector,
                             contentDescription = stringResource(
                                 hunoia.luno.records.R.string.trend_batch_title,
+                            ),
+                        )
+                    }
+                }
+                if (mainTab == MainTab.Ledger) {
+                    PressIconButton(onClick = onNavToLedgerAssets) {
+                        Icon(
+                            imageVector = LunoIcons.AccountBalanceWallet.vector,
+                            contentDescription = stringResource(
+                                hunoia.luno.records.R.string.ledger_assets_title,
+                            ),
+                        )
+                    }
+                    PressIconButton(onClick = onNavToLedgerCategories) {
+                        Icon(
+                            imageVector = LunoIcons.Category.vector,
+                            contentDescription = stringResource(
+                                hunoia.luno.records.R.string.ledger_categories_title,
                             ),
                         )
                     }
@@ -557,7 +589,7 @@ fun HomeScreen(
                     )
                 }
 
-                // 功能球跟随当前页：动作库弹类型菜单、记录页新建、图标用各自的「添加」；
+                // 功能球跟随当前页：动作库弹类型菜单、记录页新建、记账 / 待办直接开录入；
                 // 主页 / 设置没有可添加内容，整颗球隐藏。
                 val functionBall = when (mainTab) {
                     MainTab.ActionLibrary -> DockFunctionBall(
@@ -566,10 +598,10 @@ fun HomeScreen(
                         onClick = {},
                     )
 
-                    MainTab.Habits -> DockFunctionBall(
-                        icon = LunoIcons.AddTask,
-                        label = stringResource(hunoia.luno.records.R.string.habit_add),
-                        onClick = { onNavToHabitEdit(null) },
+                    MainTab.Ledger -> DockFunctionBall(
+                        icon = LunoIcons.Add,
+                        label = stringResource(hunoia.luno.records.R.string.ledger_add_entry),
+                        onClick = { ledgerAddRequest++ },
                     )
 
                     MainTab.Todos -> DockFunctionBall(
@@ -690,8 +722,8 @@ fun HomeScreen(
                         }
 
                         item(key = "feature_bar") {
-                            // 特色功能区：数量 / 顺序由 homeFeatureBar 决定（可调，非固定两张）；
-                            // 空列表 = 整区隐藏（含标题）。卡片纯跳转，管理在设置「主页特色功能区」。
+                            // 功能区：数量 / 顺序由 homeFeatureBar 决定（可调，非固定两张）；
+                            // 空列表 = 整区隐藏（含标题）。卡片纯跳转，管理在设置「主页功能区」。
                             val featureBar = advancedSettings.homeFeatureBar.sanitized()
                             if (featureBar.items.isNotEmpty()) {
                                 Column {
@@ -772,11 +804,17 @@ fun HomeScreen(
                         }
                     }
 
-                    MainTab.Habits -> HabitListContent(
-                        onOpenHabit = onNavToHabitDetail,
-                        onNewHabit = { onNavToHabitEdit(null) },
-                        state = habitListState,
-                    )
+                    MainTab.Ledger -> {
+                        // 底栏叠在内容之上：撤销条要让开「导航栏 + 停靠栏」。
+                        val navBottom = navigationWindowInsets.asPaddingValues()
+                            .calculateBottomPadding()
+                        hunoia.luno.records.ledger.LedgerTabContent(
+                            addRequest = ledgerAddRequest,
+                            onAddRequestHandled = { ledgerAddRequest = 0 },
+                            state = ledgerListState,
+                            undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
+                        )
+                    }
 
                     MainTab.Todos -> {
                         // 内容画在 Scaffold body 里，底栏是叠在上面的兄弟节点：
@@ -800,11 +838,16 @@ fun HomeScreen(
                         RecordCenterScreen(
                             onOpenHabit = onNavToHabitDetail,
                             onOpenMetric = onNavToTrendDetail,
-                            onOpenHabitsTab = { selectTab(MainTab.Habits) },
+                            onOpenHabitList = onNavToHabitList,
                             onOpenTodosTab = { selectTab(MainTab.Todos) },
                             onNewHabit = { onNavToHabitEdit(null) },
                             onNewMetric = { onNavToTrendEdit(null) },
-                            onOpenLedger = onNavToLedger,
+                            onOpenLedger = { selectTab(MainTab.Ledger) },
+                            // 快记：切到记账 tab 并直接弹录入层。
+                            onQuickAddLedger = {
+                                selectTab(MainTab.Ledger)
+                                ledgerAddRequest++
+                            },
                             state = recordListState,
                             undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
                         )

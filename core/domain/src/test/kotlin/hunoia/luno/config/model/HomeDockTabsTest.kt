@@ -14,7 +14,7 @@ class HomeDockTabsTest {
             tabs.left,
         )
         assertEquals(
-            listOf(HomeTab.Habits, HomeTab.Todos, HomeTab.Records),
+            listOf(HomeTab.Ledger, HomeTab.Todos, HomeTab.Records),
             tabs.right,
         )
     }
@@ -22,10 +22,10 @@ class HomeDockTabsTest {
     @Test
     fun `跨组去重保留先出现的`() {
         val cleaned = HomeDockTabs(
-            left = listOf(HomeTab.Home, HomeTab.Habits),
-            right = listOf(HomeTab.Habits, HomeTab.Todos),
+            left = listOf(HomeTab.Home, HomeTab.Ledger),
+            right = listOf(HomeTab.Ledger, HomeTab.Todos),
         ).sanitized()
-        assertEquals(listOf(HomeTab.Home, HomeTab.Habits), cleaned.left)
+        assertEquals(listOf(HomeTab.Home, HomeTab.Ledger), cleaned.left)
         assertEquals(listOf(HomeTab.Todos), cleaned.right)
     }
 
@@ -34,7 +34,7 @@ class HomeDockTabsTest {
         val cleaned = HomeDockTabs(
             left = listOf(
                 HomeTab.Home,
-                HomeTab.Habits,
+                HomeTab.Ledger,
                 HomeTab.Todos,
                 HomeTab.Records,
             ),
@@ -56,7 +56,7 @@ class HomeDockTabsTest {
     fun `编排往返保留`() {
         val settings = AdvancedSettings(
             homeDockTabs = HomeDockTabs(
-                left = listOf(HomeTab.Habits),
+                left = listOf(HomeTab.Ledger),
                 right = listOf(HomeTab.Todos, HomeTab.Records),
             ),
         )

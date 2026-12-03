@@ -45,8 +45,11 @@ import hunoia.luno.config.model.toggleFavoritePalette
 import hunoia.luno.config.model.withGradientAngle
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
-import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.LunoTextSlider
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -62,12 +65,11 @@ import hunoia.luno.ui.theme.PalettePagerDotTouchSize
 import hunoia.luno.ui.theme.floatingSurfaceColor
 import hunoia.luno.ui.theme.gradientBackground
 import kotlinx.coroutines.launch
-import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
  * 调色板查看页（photoo 同款全屏 pager）：第 1 页整套色带，之后渐变页 + 每种颜色一页整屏铺色；
- * 文字按底色亮度自动黑 / 白。顶栏浮层只做返回与标题，动作在底部胶囊。
+ * 文字按底色亮度自动黑 / 白。顶栏浮层只做返回 / 标题，收藏、分享、编辑、设为主题、删除都在右上角菜单。
  *
  * 分享导出当前页：整套 → 等高分横带卡，渐变 → 同角度渐变卡，单色 → 整屏单色卡。
  * 彩虹只有一页渐变（角度同样可调）。
@@ -137,43 +139,73 @@ fun AlertPaletteViewScreen(
     }
 
     fun edit() {
-        if (categoryOf(palette) == PaletteCategory.Custom) {
-            onEdit(palette.id)
-            return
-        }
         scope.launch {
-            val copy = palette.copy(
-                id = "custom_${UUID.randomUUID()}",
-                name = palette.name,
-            )
-            persistLibraryNow { it.copy(palettes = it.palettes + copy) }
-            TuneConfig.syncActionSnapshot()
-            editor.refresh()
-            onEdit(copy.id)
+            onEdit(editor.paletteEditTargetId(palette))
         }
     }
 
+    val custom = categoryOf(palette) == PaletteCategory.Custom
+    val favorite = palette.id in editor.library.favoritePaletteIds
+    val menu = rememberLunoMenuState()
     LunoPage(
         title = palette.name,
         onBack = onBack,
-        postfixTitle = {
-            Text(
-                text = if (palette.rainbow) {
-                    stringResource(R.string.float_ball_capsule_alert_palette_category_rainbow)
-                } else {
-                    "${stringResource(R.string.float_ball_capsule_alert_palette_color_count, colors.size)} · ${
-                        stringResource(
-                            if (palette.hardBands) {
-                                R.string.float_ball_capsule_alert_palette_hard_bands
-                            } else {
-                                R.string.float_ball_capsule_alert_palette_gradient
-                            },
+        actions = {
+            LunoMenuButton(state = menu) {
+                Icon(
+                    imageVector = LunoIcons.MoreVert.vector,
+                    contentDescription = stringResource(R.string.float_ball_alert_more),
+                )
+            }
+            LunoDropdownMenu(state = menu) {
+                LunoDropdownMenuItem(
+                    text = stringResource(
+                        if (favorite) {
+                            R.string.float_ball_capsule_alert_palette_unfavorite
+                        } else {
+                            R.string.float_ball_capsule_alert_palette_favorite
+                        },
+                    ),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (favorite) LunoIcons.Star.vector else LunoIcons.StarBorder.vector,
+                            contentDescription = null,
                         )
-                    }"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                    },
+                    onClick = ::toggleFavorite,
+                )
+                LunoDropdownMenuItem(
+                    text = stringResource(R.string.float_ball_capsule_alert_palette_export_title),
+                    leadingIcon = { Icon(LunoIcons.Share.vector, contentDescription = null) },
+                    onClick = ::shareCurrent,
+                )
+                LunoDropdownMenuItem(
+                    text = stringResource(
+                        if (custom) {
+                            R.string.float_ball_capsule_alert_palette_edit
+                        } else {
+                            R.string.float_ball_capsule_alert_palette_duplicate
+                        },
+                    ),
+                    leadingIcon = { Icon(LunoIcons.Edit.vector, contentDescription = null) },
+                    onClick = ::edit,
+                )
+                if (!palette.rainbow) {
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.float_ball_capsule_alert_palette_set_theme),
+                        leadingIcon = { Icon(LunoIcons.Palette.vector, contentDescription = null) },
+                        onClick = { onSetTheme(palette.id) },
+                    )
+                }
+                if (custom) {
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.float_ball_capsule_alert_palette_delete),
+                        leadingIcon = { Icon(LunoIcons.Delete.vector, contentDescription = null) },
+                        isError = true,
+                        onClick = { showDeleteConfirm = true },
+                    )
+                }
+            }
         },
     ) {
         raw {
@@ -229,71 +261,6 @@ fun AlertPaletteViewScreen(
                             current = current,
                             onClick = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
                         )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(CapsuleShape)
-                            .background(floatingSurfaceColor())
-                            .padding(horizontal = CardInnerSpacing, vertical = FilterRowVerticalPadding),
-                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PressIconButton(onClick = ::toggleFavorite) {
-                            Icon(
-                                imageVector = if (palette.id in editor.library.favoritePaletteIds) {
-                                    LunoIcons.Star.vector
-                                } else {
-                                    LunoIcons.StarBorder.vector
-                                },
-                                contentDescription = stringResource(
-                                    if (palette.id in editor.library.favoritePaletteIds) {
-                                        R.string.float_ball_capsule_alert_palette_unfavorite
-                                    } else {
-                                        R.string.float_ball_capsule_alert_palette_favorite
-                                    },
-                                ),
-                            )
-                        }
-                        PressIconButton(onClick = ::shareCurrent) {
-                            Icon(
-                                imageVector = LunoIcons.Share.vector,
-                                contentDescription = stringResource(
-                                    R.string.float_ball_capsule_alert_palette_export_title,
-                                ),
-                            )
-                        }
-                        PressIconButton(onClick = ::edit) {
-                            Icon(
-                                imageVector = LunoIcons.Edit.vector,
-                                contentDescription = stringResource(
-                                    if (categoryOf(palette) == PaletteCategory.Custom) {
-                                        R.string.float_ball_capsule_alert_palette_edit
-                                    } else {
-                                        R.string.float_ball_capsule_alert_palette_duplicate
-                                    },
-                                ),
-                            )
-                        }
-                        if (!palette.rainbow) {
-                            PressIconButton(onClick = { onSetTheme(palette.id) }) {
-                                Icon(
-                                    imageVector = LunoIcons.Palette.vector,
-                                    contentDescription = stringResource(
-                                        R.string.float_ball_capsule_alert_palette_set_theme,
-                                    ),
-                                )
-                            }
-                        }
-                        if (categoryOf(palette) == PaletteCategory.Custom) {
-                            PressIconButton(onClick = { showDeleteConfirm = true }) {
-                                Icon(
-                                    imageVector = LunoIcons.Delete.vector,
-                                    contentDescription = stringResource(
-                                        R.string.float_ball_capsule_alert_palette_delete,
-                                    ),
-                                )
-                            }
-                        }
                     }
                 }
             }

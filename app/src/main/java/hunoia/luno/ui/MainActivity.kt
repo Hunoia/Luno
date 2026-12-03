@@ -147,7 +147,8 @@ class MainActivity : ComponentActivity() {
         val habitId = intent?.getStringExtra(HabitExtras.EXTRA_DETAIL_HABIT_ID) ?: return
         intent.removeExtra(HabitExtras.EXTRA_DETAIL_HABIT_ID)
         // 同步写目标 tab：HomeScreen 冷启动的初始值在首帧前读它，避免先画主页再切 / 推页面。
-        PendingHomeTab.request(MainTab.Habits)
+        // 习惯不再占一级 tab：底层落在记录页（习惯区块仍在那儿），详情页在它之上推入。
+        PendingHomeTab.request(MainTab.Records)
         PendingHabitDetail.request(habitId)
     }
 

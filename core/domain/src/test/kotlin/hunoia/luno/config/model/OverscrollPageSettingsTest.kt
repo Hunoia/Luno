@@ -24,8 +24,8 @@ class OverscrollPageSettingsTest {
         val settings = OverscrollPageSettings(
             rules = listOf(OverscrollPageRule(page = HomeTab.Home, top = HomeTab.Records)),
         )
-        val rule = settings.ruleFor(HomeTab.Habits)
-        assertEquals(HomeTab.Habits, rule.page)
+        val rule = settings.ruleFor(HomeTab.Ledger)
+        assertEquals(HomeTab.Ledger, rule.page)
         assertNull(rule.top)
         assertNull(rule.bottom)
     }
@@ -35,13 +35,13 @@ class OverscrollPageSettingsTest {
         val settings = OverscrollPageSettings(
             rules = listOf(
                 OverscrollPageRule(page = HomeTab.Home, top = HomeTab.Records, bottom = HomeTab.Settings),
-                OverscrollPageRule(page = HomeTab.Habits, top = HomeTab.Todos),
+                OverscrollPageRule(page = HomeTab.Ledger, top = HomeTab.Todos),
             ),
         )
         assertEquals(HomeTab.Records, settings.ruleFor(HomeTab.Home).top)
         assertEquals(HomeTab.Settings, settings.ruleFor(HomeTab.Home).bottom)
-        assertEquals(HomeTab.Todos, settings.ruleFor(HomeTab.Habits).top)
-        assertNull(settings.ruleFor(HomeTab.Habits).bottom)
+        assertEquals(HomeTab.Todos, settings.ruleFor(HomeTab.Ledger).top)
+        assertNull(settings.ruleFor(HomeTab.Ledger).bottom)
     }
 
     @Test
@@ -49,7 +49,7 @@ class OverscrollPageSettingsTest {
         val cleaned = OverscrollPageSettings(
             rules = listOf(
                 OverscrollPageRule(page = HomeTab.Home, top = HomeTab.Records),
-                OverscrollPageRule(page = HomeTab.Home, top = HomeTab.Habits),
+                OverscrollPageRule(page = HomeTab.Home, top = HomeTab.Ledger),
             ),
         ).sanitized()
         assertEquals(1, cleaned.rules.size)
@@ -61,7 +61,7 @@ class OverscrollPageSettingsTest {
         val cleaned = OverscrollPageSettings(
             rules = listOf(
                 OverscrollPageRule(page = HomeTab.Home, top = HomeTab.Home, bottom = HomeTab.Records),
-                OverscrollPageRule(page = HomeTab.Habits, top = HomeTab.Habits),
+                OverscrollPageRule(page = HomeTab.Ledger, top = HomeTab.Ledger),
             ),
         ).sanitized()
         assertEquals(1, cleaned.rules.size)

@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,6 +56,7 @@ import hunoia.luno.runtime.recognition.parseLedgerAmountMinor
 import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -376,7 +375,7 @@ fun RecognitionRuleEditScreen(
                             entries.chunked(3).forEach { row ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     row.forEach { source ->
-                                        FilterChip(
+                                        PressFilterChip(
                                             selected = source in sources,
                                             onClick = {
                                                 sources = if (source in sources) {
@@ -386,10 +385,6 @@ fun RecognitionRuleEditScreen(
                                                 }
                                             },
                                             label = { Text(stringResource(source.labelRes())) },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor =
-                                                MaterialTheme.colorScheme.secondaryContainer,
-                                            ),
                                         )
                                     }
                                 }

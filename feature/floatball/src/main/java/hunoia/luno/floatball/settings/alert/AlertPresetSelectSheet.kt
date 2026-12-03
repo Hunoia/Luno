@@ -36,7 +36,7 @@ import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.SheetContentTopPadding
-import hunoia.luno.ui.theme.raisedSurfaceColor
+import hunoia.luno.ui.theme.cardSurfaceColor
 
 /**
  * 预设选择 sheet：搜索 + 单行可滚动类别筛选 + 单选（选中即落盘并关闭）。
@@ -75,7 +75,7 @@ internal fun AlertPresetSelectSheet(
                 .padding(top = SheetContentTopPadding)
                 .height(MinInteractiveSize),
             shape = CapsuleShape,
-            color = raisedSurfaceColor(),
+            color = cardSurfaceColor(),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 LunoSearchField(

@@ -104,6 +104,11 @@ data class HabitEdit(
     val habitId: String = "",
 )
 
+/** 习惯列表整页：记录中心「查看全部」的落点（习惯不再占一级 tab）。 */
+@Keep
+@Serializable
+data object HabitList
+
 /** 习惯详情：近 30 天补卡 / 改历史 + 90 天热力图（与设置分开）。 */
 @Keep
 @Serializable
@@ -140,11 +145,6 @@ data object TrendBatchRecord
 @Keep
 @Serializable
 data object TrendCompare
-
-/** 记账页：月汇总 + 分类占比 + 按天分组流水；主操作「记一笔」。 */
-@Keep
-@Serializable
-data object Ledger
 
 /** 资产页：净资产 + 账户余额。 */
 @Keep
@@ -207,7 +207,7 @@ data object AppearanceSettings
 @Serializable
 data object HomeDockSettings
 
-/** 主页「特色功能」区编排：选择 / 排序要展示的功能卡片。 */
+/** 主页「功能」区编排：选择 / 排序要展示的功能卡片。 */
 @Keep
 @Serializable
 data object HomeFeatureSettings
@@ -328,11 +328,6 @@ data class FloatBallAlertPaletteEdit(
 data class FloatBallAlertPaletteView(
     val paletteId: String,
 )
-
-/** 到达提示·从照片创建调色板。 */
-@Keep
-@Serializable
-data object FloatBallAlertPalettePhoto
 
 /** 运行日志：开关、最近日志预览、清空与导出。 */
 @Keep

@@ -40,9 +40,6 @@ val PaletteEditorStripHeight = 44.dp
 /** 调色板色块下方 HEX 标签的最小行高；实际行高按 fontScale 放大，避免大字体裁切。 */
 val PaletteHexLabelHeight = 16.dp
 
-/** 从照片创建页的色块边长（与编辑网格的 48dp 区分：横向更紧凑）。 */
-val PalettePhotoSwatchSize = 44.dp
-
 /** 查看页底部 pager 色点的命中区下限（= SubMinInteractiveSize）与可视直径。 */
 val PalettePagerDotTouchSize = 36.dp
 val PalettePagerDotSelectedSize = 16.dp
@@ -325,13 +322,13 @@ val StatusBadgeLargeSize = 56.dp
 /** 状态卡徽章中号直径（权限状态卡用）。 */
 val StatusBadgeMediumSize = 44.dp
 
-/** 主页「特色功能」横向卡片宽度（约并排两张，超出即横滑）。 */
+/** 主页「功能」横向卡片宽度（约并排两张，超出即横滑）。 */
 val FeatureCardWidth = 152.dp
 
-/** 特色功能卡片顶部预览带高度（色带 / 渐变 / 图标底）。 */
+/** 功能卡片顶部预览带高度（色带 / 渐变 / 图标底）。 */
 val FeatureCardPreviewHeight = 72.dp
 
-/** 特色功能横向列表缘头箭头胶囊边长。 */
+/** 功能横向列表缘头箭头胶囊边长。 */
 val FeatureScrollHintSize = 32.dp
 
 /** 行首图标与标题、行尾多个部件之间的间距（行内，不是页面间距）。 */
