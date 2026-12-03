@@ -760,8 +760,8 @@ class LunoNotifier private constructor(context: Context) {
     }
 
     private fun settings(): NotificationDisplaySettings = runCatching {
-        ConfigProvider.latestAdvancedSettings().notificationDisplay.normalized()
-    }.getOrDefault(NotificationDisplaySettings().normalized())
+        ConfigProvider.latestAdvancedSettings().notificationDisplay
+    }.getOrDefault(NotificationDisplaySettings())
 
     private fun notificationsAllowed(app: Context): Boolean {
         if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) return false

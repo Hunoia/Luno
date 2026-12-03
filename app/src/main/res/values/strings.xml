@@ -104,7 +104,7 @@
 
     <string name="action_settings_system_group">系统</string>
     <string name="action_settings_appearance_group">外观</string>
-    <string name="appearance_settings_entry_hint">列表风格、动效、主页、圆角、玻璃与间距</string>
+    <string name="appearance_settings_entry_hint">主题、背景、形状、玻璃、动效、图标与主页</string>
     <string name="appearance_group_home">主页</string>
     <string name="appearance_home_tab">默认主页</string>
     <string name="appearance_home_tab_hint">启动 App 与返回键落到的页面</string>
@@ -137,7 +137,8 @@
     <string name="overscroll_page_unreachable">这些页当前无法打开：先补越界入口，或放回底栏；也能从设置页「功能」组直接进入</string>
     <string name="appearance_group_shape">圆角</string>
     <string name="appearance_group_glass">玻璃</string>
-    <string name="appearance_group_spacing">间距</string>
+    <string name="appearance_group_shape_layout">形状与布局</string>
+    <string name="appearance_group_effects">玻璃与动效</string>
     <string name="appearance_group_theme">主题色</string>
     <string name="appearance_theme_source">色彩来源</string>
     <string name="appearance_theme_system">跟随系统</string>
@@ -159,8 +160,7 @@
     <string name="appearance_theme_contrast_medium">中</string>
     <string name="appearance_theme_contrast_high">高</string>
     <string name="appearance_corner_list">列表与卡片</string>
-    <string name="appearance_corner_menu">菜单与按钮</string>
-    <string name="appearance_corner_toolbar">紧凑工具条</string>
+    <string name="appearance_corner_menu">菜单、按钮与工具条</string>
     <string name="appearance_corner_compact">小元件</string>
     <string name="appearance_corner_sheet">弹层与大卡</string>
     <string name="appearance_corner_capsule">胶囊</string>
@@ -169,9 +169,11 @@
     <string name="appearance_shape_mode_standard">标准圆弧</string>
     <string name="appearance_radius">圆角</string>
     <string name="appearance_radius_value">%1$d dp</string>
+    <string name="appearance_shape_summary">列表卡 %1$d · 弹层 %2$d dp</string>
     <string name="appearance_top_bar_glass">顶栏玻璃</string>
     <string name="appearance_top_bar_capsule_glass">顶栏胶囊玻璃</string>
     <string name="appearance_floating_glass">悬浮玻璃</string>
+    <string name="appearance_glass_summary">顶栏 %1$d · 悬浮 %2$d dp</string>
     <string name="appearance_glass_blur">模糊半径</string>
     <string name="appearance_glass_off">关闭</string>
     <string name="appearance_glass_alpha">不透明度</string>
@@ -181,7 +183,7 @@
     <string name="appearance_shadow_strong">强</string>
     <string name="appearance_page_gutter">页面边距</string>
     <string name="appearance_list_spacing">列表间距</string>
-    <string name="appearance_group_icon">图标风格</string>
+    <string name="appearance_group_icon">图标</string>
     <string name="appearance_group_background">页面背景</string>
     <string name="appearance_background_mode">背景类型</string>
     <string name="appearance_background_solid">纯色</string>
@@ -205,6 +207,14 @@
     <string name="appearance_background_blur">模糊</string>
     <string name="appearance_icon_pack">图标包</string>
     <string name="appearance_icon_pack_hint">全站单色图标随包切换</string>
+    <string name="icon_pack_material_filled">Material 填充</string>
+    <string name="icon_pack_material_outlined">Material 线性</string>
+    <string name="icon_pack_material_rounded">Material 圆角</string>
+    <string name="icon_pack_material_sharp">Material 直角</string>
+    <string name="icon_pack_lucide_thin">Lucide 细线</string>
+    <string name="icon_pack_lucide">Lucide 标准</string>
+    <string name="icon_pack_lucide_bold">Lucide 粗线</string>
+    <string name="icon_pack_tabler">Tabler 线性</string>
     <string name="appearance_app_icon_pack">应用图标包</string>
     <string name="appearance_app_icon_pack_hint">选已安装的图标包，替换 Luno 内的应用图标</string>
     <string name="appearance_launcher_icon">Luno 桌面图标</string>
@@ -215,6 +225,7 @@
     <string name="common_selected">已选</string>
     <string name="common_cancel">取消</string>
     <string name="common_delete">删除</string>
+    <string name="common_more">更多</string>
     <string name="app_icon_pack_source">图标来源</string>
     <string name="app_icon_pack_system">系统图标</string>
     <string name="app_icon_pack_system_hint">不替换，使用应用自带图标</string>
@@ -305,7 +316,11 @@
     <string name="launcher_label_luno">Luno</string>
     <string name="launcher_label_tools">工具</string>
     <string name="launcher_label_settings">设置</string>
-    <string name="appearance_reset">恢复默认外观</string>
+    <string name="appearance_reset_visual">重置视觉</string>
+    <string name="appearance_reset_visual_desc">会恢复主题、页面背景、容器色阶、圆角、玻璃、间距、列表风格、分割线与动效；背景图片会被删除。图标包与桌面图标保留，用另一项恢复。</string>
+    <string name="appearance_reset_home_icon">重置主页与图标</string>
+    <string name="appearance_reset_home_icon_desc">会恢复默认主页、底栏编排、主页功能、边缘继续滑，以及图标包、应用图标覆盖与桌面图标；主题、背景、形状与动效保持不变。</string>
+    <string name="appearance_reset_group">重置本组</string>
     <string name="appearance_group_layers">容器色阶</string>
     <string name="appearance_layer_page">页面</string>
     <string name="appearance_layer_card">卡片</string>
@@ -317,13 +332,10 @@
     <string name="appearance_layers_mode_light">当前编辑亮色配置</string>
     <string name="appearance_layers_mode_dark">当前编辑暗色配置</string>
     <string name="settings_debug_gallery">开发者画廊</string>
-    <string name="settings_debug_gallery_hint">加载动效、组件样例（仅 debug 包）</string>
-    <string name="appearance_group_list">列表</string>
     <string name="action_settings_list_style">列表风格</string>
     <string name="list_style_segmented">分段式</string>
     <string name="list_style_card_divided">大卡分割线</string>
     <string name="list_style_show_divider">显示分割线</string>
-    <string name="action_settings_motion_group">动效</string>
     <string name="motion_panel_speed">面板动画速度</string>
     <string name="motion_overlay_speed">浮层动画速度</string>
     <string name="motion_floating_speed">浮窗动画速度</string>
@@ -442,7 +454,7 @@
     <string name="home_feature_alert">提示动效</string>
     <string name="home_feature_alert_hint">通知到达时的动效与预设</string>
     <string name="home_feature_appearance">主题外观</string>
-    <string name="home_feature_appearance_hint">主题色、背景与圆角</string>
+    <string name="home_feature_appearance_hint">主题、背景、形状、玻璃与动效</string>
     <string name="home_feature_search">搜索引擎</string>
     <string name="home_feature_search_hint">快捷搜索的来源与引擎</string>
     <string name="home_feature_dispatch">分发规则</string>

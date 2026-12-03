@@ -7,7 +7,13 @@ import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.serialization.Serializable
 
-/** 备份格式版本与各域 Schema 版本（改某域模型只升对应域版本，不动备份格式）。 */
+/**
+ * 备份格式版本与各域 Schema 版本（改某域模型只升对应域版本，不动备份格式）。
+ *
+ * 1.7 起不再为旧版本写迁移：升某个域的版本时，把该域描述符的 `minSchemaVersion` 一起抬到
+ * 新值（[hunoia.luno.config.backup.BackupDomainSpec.minSchemaVersion]），让旧备份在导入前被
+ * 明确拒收，而不是读进来后静默丢字段。
+ */
 object BackupVersions {
     const val FORMAT = 3
     const val GESTURE = 1
@@ -35,8 +41,8 @@ object BackupVersions {
     /**
      * 2：趋势从「槽位 + 单公式」升级为「测量字段 + 派生字段」，记录值从列表改为字段映射。
      *
-     * 新版本能读 1（读时惰性归一化），但旧版本读 2 会静默丢字段值，因此必须 bump；
-     * 版本闸只拒绝「备份版本 > 当前版本」，旧备份仍可导入。
+     * v1 的读时惰性归一化已删除（1.7 起不写旧数据兼容），该域 `minSchemaVersion` 同为 2：
+     * v1 备份在导入前就被拒收，不会读成「有指标、没有字段值」的空壳。
      */
     const val TREND = 2
 

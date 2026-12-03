@@ -57,17 +57,6 @@
     </issue>
 
     <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/records/trend/TrendCenterScreen.kt"
-            line="122"
-            column="5"/>
-    </issue>
-
-    <issue
         id="PluralsCandidate"
         message="Formatting %d followed by words (&quot;days&quot;): This should probably be a plural rather than a string"
         errorLine1="    &lt;string name=&quot;todo_done_retention_value&quot;>%1$d days&lt;/string>"
@@ -186,17 +175,6 @@
             file="src/main/res/values-en/strings.xml"
             line="304"
             column="5"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="        mutableStateOf(editing?.occurredEpochDay ?: LocalDate.now().toEpochDay())"
-        errorLine2="        ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/records/ledger/LedgerEntrySheet.kt"
-            line="85"
-            column="9"/>
     </issue>
 
     <issue

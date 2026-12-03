@@ -175,8 +175,6 @@ class TrendConfigTest {
         assertNotNull(none.metricById("m1"))
     }
 
-    // ---------- v1 迁移 ----------
-
     // ---------- 指标默认值 ----------
 
     @Test

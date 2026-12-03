@@ -18,10 +18,8 @@ import kotlinx.serialization.Serializable
 data class UiAppearanceSettings(
     /** 列表与卡：行、组卡、分段组、输入框、空态、横幅（原 `LargeShape`）。 */
     val list: ShapeSetting = ShapeSetting(radiusDp = 16),
-    /** 菜单项与 sheet 按钮（48dp 族，原 `LargeShape`）。 */
+    /** 菜单项、sheet 按钮与标注页工具条（48dp 同族，共用一个设置）。 */
     val menu: ShapeSetting = ShapeSetting(radiusDp = 16),
-    /** 紧凑工具条（标注页，抬到 48dp 后与菜单同族）。 */
-    val toolbar: ShapeSetting = ShapeSetting(radiusDp = 16),
     /** 小元件：图标底、缩略图、图标格、badge（原 `SmallShape`，中档 = 小档 + 4）。 */
     val compact: ShapeSetting = ShapeSetting(radiusDp = 8),
     /** 弹层与大卡：sheet、dialog、anchored dialog、OCR 卡（原 `ExtraLargeShape`）。 */

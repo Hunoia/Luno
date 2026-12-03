@@ -17,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,16 +38,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.BuildConfig
 import hunoia.luno.R
 import hunoia.luno.config.model.AlertLibrary
+import hunoia.luno.config.model.HomeDockTabs
+import hunoia.luno.config.model.HomeFeatureBar
 import hunoia.luno.config.model.HomeTab
 import hunoia.luno.config.model.IconPackId
 import hunoia.luno.config.model.LayerColorSetting
 import hunoia.luno.config.model.ListStyle
 import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.MotionTuningSettings
-import hunoia.luno.config.model.ShadowStrength
-import hunoia.luno.config.model.ShapeMode
-import hunoia.luno.config.model.ShapeModeSetting
-import hunoia.luno.config.model.ShapeSetting
+import hunoia.luno.config.model.OverscrollPageSettings
 import hunoia.luno.config.model.ThemeContrast
 import hunoia.luno.config.model.ThemeMode
 import hunoia.luno.config.model.ThemePaletteSetting
@@ -61,13 +59,20 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.settings.alert.AlertPaletteRow
 import hunoia.luno.ui.component.MotionTuningPreview
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ColorSelection
+import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.LunoSheet
+import hunoia.luno.ui.component.sheet.SheetDetent
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.home.contentDescriptionRes
@@ -83,29 +88,27 @@ import hunoia.luno.ui.theme.PaletteDotSize
 import hunoia.luno.ui.theme.PaletteDotSpacing
 import hunoia.luno.ui.theme.PaletteDotTouchSize
 import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.ShapeRole
 import hunoia.luno.ui.theme.SliderInnerPadding
 import hunoia.luno.ui.theme.SliderRowMinHeight
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.defaultThemeKey
 import hunoia.luno.ui.theme.layerColor
-import hunoia.luno.ui.theme.radiusOptions
 import hunoia.luno.ui.theme.settingOf
 import hunoia.luno.ui.theme.toProfile
 import hunoia.luno.ui.theme.withLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import kotlinx.coroutines.withContext
 
 /**
- * 外观设置页：列表风格、动效档位、可调外观（圆角 / 玻璃 / 间距）。
+ * 外观设置页：主题、背景、颜色、形状、玻璃、动效、图标与主页个性化。
  *
- * 独立页面而非设置根页的一段：动效档位和预览都是可操作项，
- * 放在根页会把「功能入口」列表拉长，也会让预览在滚动中反复重播。
- * 每项都用下拉菜单（[LunoDropdownRow]）：档位标签较长，分段按钮会挤成省略号。
+ * 单页按**用户先看到的东西**排序：颜色 → 形状与布局 → 玻璃与动效 → 图标 → 主页。
+ * 圆角与玻璃这两组纯 dropdown / 滑杆收进 sheet；主题、背景、容器色阶会再打开
+ * 调色板 / 取色器 sheet，按 §3.2「一屏一个弹层」留在页面内联。
  *
- * 可调外观按**组件族**分组（§2.5）：每组只覆盖同一高度族的容器，半径档位由该族最矮
- * 容器高推出；切换形态后越界会被明确改到该形态的最大合法档（不做静默 clamp）。
+ * 恢复默认拆成「视觉」与「主页与图标」两项，避免一次误触清掉图标包 / 桌面图标等
+ * 重配成本高的内容；两项都走顶栏 overflow + 二次确认。
  */
 @Composable
 fun AppearanceSettingsScreen(
@@ -122,6 +125,9 @@ fun AppearanceSettingsScreen(
     val advanced by TuneConfig.advanced
         .collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
     val ui = advanced.ui
+    val menuState = rememberLunoMenuState()
+    var openSheet by remember { mutableStateOf<AppearanceSheet?>(null) }
+    var resetTarget by remember { mutableStateOf<AppearanceReset?>(null) }
 
     fun updateMotion(transform: (MotionTuningSettings) -> MotionTuningSettings) {
         scope.launch {
@@ -135,42 +141,210 @@ fun AppearanceSettingsScreen(
         }
     }
 
+    fun openGallery() {
+        // 画廊 Activity 只在 debug 变体（app/src/debug）里，release 主源集看不见这个类：
+        // 反射拿，拿不到就不跳（外层 BuildConfig.DEBUG 已挡）。
+        runCatching {
+            Class.forName("hunoia.luno.ui.theme.DesignGalleryActivity")
+        }.getOrNull()?.let { clazz ->
+            context.startActivity(
+                Intent(context, clazz).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    /** 视觉默认：保留图标包 / 应用图标覆盖 / 桌面图标，避免一次误触把重配成本最高的内容清掉。 */
+    fun resetVisual() {
+        scope.launch {
+            val oldImage = TuneConfig.latestAdvanced().ui.background.imagePath
+            TuneConfig.updateAdvanced { current ->
+                val defaults = UiAppearanceSettings()
+                current.copy(
+                    listStyle = ListStyle.Segmented,
+                    listDividerVisible = true,
+                    motion = MotionTuningSettings(),
+                    ui = defaults.copy(
+                        iconPack = current.ui.iconPack,
+                        appIconPack = current.ui.appIconPack,
+                        launcherIcon = current.ui.launcherIcon,
+                    ),
+                )
+            }
+            if (oldImage != null) {
+                withContext(Dispatchers.IO) { PageBackgroundFiles.delete(oldImage) }
+            }
+        }
+    }
+
+    /** 主页与图标默认：只动主页编排和图标三件套，不动颜色 / 形状 / 玻璃 / 间距 / 列表 / 动效。 */
+    fun resetHomeAndIcons() {
+        scope.launch {
+            val defaults = UiAppearanceSettings()
+            TuneConfig.updateAdvanced { current ->
+                current.copy(
+                    homeTab = HomeTab.Home,
+                    homeDockTabs = HomeDockTabs(),
+                    homeFeatureBar = HomeFeatureBar(),
+                    overscrollPage = OverscrollPageSettings(),
+                    ui = current.ui.copy(
+                        iconPack = defaults.iconPack,
+                        appIconPack = defaults.appIconPack,
+                        launcherIcon = defaults.launcherIcon,
+                    ),
+                )
+            }
+        }
+    }
+
     LunoPage(
         title = stringResource(R.string.action_settings_appearance_group),
         onBack = onBack,
-    ) {
-        column {
-            section(title = stringResource(R.string.appearance_group_home)) {
-                dropdownRow(
-                    title = stringResource(R.string.appearance_home_tab),
-                    subtitle = stringResource(R.string.appearance_home_tab_hint),
-                    options = HomeTab.entries.map {
-                        stringResource(it.toMainTab().contentDescriptionRes)
+        actions = {
+            LunoMenuIconButton(
+                state = menuState,
+                icon = LunoIcons.MoreVert,
+                contentDescription = stringResource(R.string.common_more),
+            )
+            LunoDropdownMenu(state = menuState) {
+                LunoDropdownMenuItem(
+                    text = stringResource(R.string.appearance_reset_visual),
+                    leadingIcon = { Icon(LunoIcons.Restore.vector, contentDescription = null) },
+                    isError = true,
+                    onClick = { resetTarget = AppearanceReset.Visual },
+                )
+                LunoDropdownMenuItem(
+                    text = stringResource(R.string.appearance_reset_home_icon),
+                    leadingIcon = { Icon(LunoIcons.Restore.vector, contentDescription = null) },
+                    isError = true,
+                    onClick = { resetTarget = AppearanceReset.HomeAndIcons },
+                )
+                if (BuildConfig.DEBUG) {
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.settings_debug_gallery),
+                        leadingIcon = { Icon(LunoIcons.Palette.vector, contentDescription = null) },
+                        onClick = ::openGallery,
+                    )
+                }
+            }
+        },
+        dialogs = {
+            val target = resetTarget
+            if (target != null) {
+                ConfirmDialog(
+                    title = stringResource(target.titleRes),
+                    text = stringResource(target.textRes),
+                    destructive = true,
+                    onDismissRequest = { resetTarget = null },
+                    onConfirm = {
+                        when (target) {
+                            AppearanceReset.Visual -> resetVisual()
+                            AppearanceReset.HomeAndIcons -> resetHomeAndIcons()
+                        }
+                        resetTarget = null
                     },
-                    selectedIndex = advanced.homeTab.ordinal,
+                )
+            }
+        },
+        sheets = {
+            when (openSheet) {
+                AppearanceSheet.Shape -> LunoSheet(
+                    onDismissRequest = { openSheet = null },
+                    title = stringResource(R.string.appearance_group_shape),
+                    initialDetent = SheetDetent.Large,
+                    actions = {
+                        LunoIconButton(
+                            icon = LunoIcons.Restore,
+                            contentDescription = stringResource(R.string.appearance_reset_group),
+                            onClick = { updateUi { it.resetShapeDefaults() } },
+                        )
+                    },
+                ) {
+                    ShapeSheetContent(ui = ui, onChange = { next -> updateUi { next } })
+                }
+
+                AppearanceSheet.Glass -> LunoSheet(
+                    onDismissRequest = { openSheet = null },
+                    title = stringResource(R.string.appearance_group_glass),
+                    actions = {
+                        LunoIconButton(
+                            icon = LunoIcons.Restore,
+                            contentDescription = stringResource(R.string.appearance_reset_group),
+                            onClick = { updateUi { it.resetGlassDefaults() } },
+                        )
+                    },
+                ) {
+                    GlassSheetContent(ui = ui, onChange = { next -> updateUi { next } })
+                }
+
+                null -> Unit
+            }
+        },
+    ) {
+        list {
+            block {
+                ThemeSection(
+                    ui = ui,
+                    onChange = { next -> updateUi { next } },
+                    onInspectPalette = onInspectPalette,
+                )
+            }
+            block {
+                PageBackgroundSection(
+                    ui = ui,
+                    onChange = { next -> updateUi { next } },
+                    onInspectPalette = onInspectPalette,
+                )
+            }
+            block {
+                LayerColorsSection(ui = ui, onChange = { next -> updateUi { next } })
+            }
+            section(title = stringResource(R.string.appearance_group_shape_layout)) {
+                row(
+                    title = stringResource(R.string.appearance_group_shape),
+                    subtitle = stringResource(
+                        R.string.appearance_shape_summary,
+                        ui.list.radiusDp,
+                        ui.sheet.radiusDp,
+                    ),
+                    icon = LunoIcons.CropSquare,
+                    onClick = { openSheet = AppearanceSheet.Shape },
+                )
+                dropdownRow(
+                    title = stringResource(R.string.appearance_page_gutter),
+                    options = UiAppearancePresets.PageGutter.map {
+                        stringResource(R.string.appearance_radius_value, it)
+                    },
+                    selectedIndex = UiAppearancePresets.PageGutter
+                        .indexOf(ui.spacing.pageGutterDp)
+                        .coerceAtLeast(0),
                     onSelect = { index ->
-                        scope.launch {
-                            TuneConfig.updateAdvanced { it.copy(homeTab = HomeTab.entries[index]) }
+                        updateUi {
+                            it.copy(
+                                spacing = it.spacing.copy(
+                                    pageGutterDp = UiAppearancePresets.PageGutter[index],
+                                ),
+                            )
                         }
                     },
                 )
-                row(
-                    title = stringResource(R.string.dock_arrangement_title),
-                    subtitle = stringResource(R.string.dock_arrangement_entry_hint),
-                    onClick = onNavToHomeDock,
+                dropdownRow(
+                    title = stringResource(R.string.appearance_list_spacing),
+                    options = UiAppearancePresets.ListSpacing.map {
+                        stringResource(R.string.appearance_radius_value, it)
+                    },
+                    selectedIndex = UiAppearancePresets.ListSpacing
+                        .indexOf(ui.spacing.listSpacingDp)
+                        .coerceAtLeast(0),
+                    onSelect = { index ->
+                        updateUi {
+                            it.copy(
+                                spacing = it.spacing.copy(
+                                    listSpacingDp = UiAppearancePresets.ListSpacing[index],
+                                ),
+                            )
+                        }
+                    },
                 )
-                row(
-                    title = stringResource(R.string.home_feature_bar_title),
-                    subtitle = stringResource(R.string.home_feature_bar_entry_hint),
-                    onClick = onNavToHomeFeature,
-                )
-                row(
-                    title = stringResource(R.string.overscroll_page_title),
-                    subtitle = stringResource(R.string.overscroll_page_entry_hint),
-                    onClick = onNavToOverscrollPage,
-                )
-            }
-            section(title = stringResource(R.string.appearance_group_list)) {
                 dropdownRow(
                     title = stringResource(R.string.action_settings_list_style),
                     options = listOf(
@@ -197,7 +371,17 @@ fun AppearanceSettingsScreen(
                     )
                 }
             }
-            section(title = stringResource(R.string.action_settings_motion_group)) {
+            section(title = stringResource(R.string.appearance_group_effects)) {
+                row(
+                    title = stringResource(R.string.appearance_group_glass),
+                    subtitle = stringResource(
+                        R.string.appearance_glass_summary,
+                        ui.topBarGlass.blurDp,
+                        ui.floatingGlass.blurDp,
+                    ),
+                    icon = LunoIcons.BlurOn,
+                    onClick = { openSheet = AppearanceSheet.Glass },
+                )
                 dropdownRow(
                     title = stringResource(R.string.motion_panel_speed),
                     options = motionSpeedOptions(),
@@ -226,25 +410,11 @@ fun AppearanceSettingsScreen(
             block {
                 MotionTuningPreview(profile = advanced.motion.toProfile())
             }
-            block {
-                ThemeSection(
-                    ui = ui,
-                    onChange = { next -> updateUi { next } },
-                    onInspectPalette = onInspectPalette,
-                )
-            }
-            block {
-                PageBackgroundSection(
-                    ui = ui,
-                    onChange = { next -> updateUi { next } },
-                    onInspectPalette = onInspectPalette,
-                )
-            }
             section(title = stringResource(R.string.appearance_group_icon)) {
                 dropdownRow(
                     title = stringResource(R.string.appearance_icon_pack),
                     subtitle = stringResource(R.string.appearance_icon_pack_hint),
-                    options = IconPackId.entries.map { it.name },
+                    options = iconPackLabels(),
                     selectedIndex = ui.iconPack.ordinal,
                     onSelect = { index ->
                         updateUi { it.copy(iconPack = IconPackId.entries[index]) }
@@ -253,59 +423,77 @@ fun AppearanceSettingsScreen(
                 row(
                     title = stringResource(R.string.appearance_app_icon_pack),
                     subtitle = stringResource(R.string.appearance_app_icon_pack_hint),
+                    icon = LunoIcons.Apps,
                     onClick = onNavToAppIconPack,
                 )
                 row(
                     title = stringResource(R.string.appearance_launcher_icon),
                     subtitle = stringResource(R.string.appearance_launcher_icon_hint),
+                    icon = LunoIcons.AppShortcut,
                     onClick = onNavToLauncherIcon,
                 )
             }
-            block {
-                LayerColorsSection(ui = ui, onChange = { next -> updateUi { next } })
-            }
-            block {
-                ShapeSection(ui = ui, onChange = { next -> updateUi { next } })
-            }
-            block {
-                GlassSection(ui = ui, onChange = { next -> updateUi { next } })
-            }
-            block {
-                SpacingSection(ui = ui, onChange = { next -> updateUi { next } })
-            }
-            block {
-                group {
-                    row(
-                        title = stringResource(R.string.appearance_reset),
-                        onClick = {
-                            val oldImage = ui.background.imagePath
-                            updateUi { UiAppearanceSettings() }
-                            if (oldImage != null) {
-                                scope.launch(Dispatchers.IO) { PageBackgroundFiles.delete(oldImage) }
-                            }
-                        },
-                    )
-                    if (BuildConfig.DEBUG) {
-                        row(
-                            title = stringResource(R.string.settings_debug_gallery),
-                            subtitle = stringResource(R.string.settings_debug_gallery_hint),
-                            onClick = {
-                                // 画廊 Activity 只在 debug 变体（app/src/debug）里，release 主源集
-                                // 看不见这个类：反射拿，拿不到就不跳（外层 BuildConfig.DEBUG 已挡）。
-                                runCatching {
-                                    Class.forName("hunoia.luno.ui.theme.DesignGalleryActivity")
-                                }.getOrNull()?.let { clazz ->
-                                    context.startActivity(
-                                        Intent(context, clazz).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                    )
-                                }
-                            },
-                        )
-                    }
-                }
+            section(title = stringResource(R.string.appearance_group_home)) {
+                dropdownRow(
+                    title = stringResource(R.string.appearance_home_tab),
+                    subtitle = stringResource(R.string.appearance_home_tab_hint),
+                    options = HomeTab.entries.map {
+                        stringResource(it.toMainTab().contentDescriptionRes)
+                    },
+                    selectedIndex = advanced.homeTab.ordinal,
+                    onSelect = { index ->
+                        scope.launch {
+                            TuneConfig.updateAdvanced { it.copy(homeTab = HomeTab.entries[index]) }
+                        }
+                    },
+                )
+                row(
+                    title = stringResource(R.string.dock_arrangement_title),
+                    subtitle = stringResource(R.string.dock_arrangement_entry_hint),
+                    icon = LunoIcons.Dashboard,
+                    onClick = onNavToHomeDock,
+                )
+                row(
+                    title = stringResource(R.string.home_feature_bar_title),
+                    subtitle = stringResource(R.string.home_feature_bar_entry_hint),
+                    icon = LunoIcons.GridView,
+                    onClick = onNavToHomeFeature,
+                )
+                row(
+                    title = stringResource(R.string.overscroll_page_title),
+                    subtitle = stringResource(R.string.overscroll_page_entry_hint),
+                    icon = LunoIcons.Swipe,
+                    onClick = onNavToOverscrollPage,
+                )
             }
         }
     }
+}
+
+/** 外观页当前打开的 sheet；两者互斥，同一时刻只组合一个。 */
+private enum class AppearanceSheet { Shape, Glass }
+
+/** 两个恢复默认入口：标题 / 确认文案随目标切换。 */
+private enum class AppearanceReset(val titleRes: Int, val textRes: Int) {
+    Visual(R.string.appearance_reset_visual, R.string.appearance_reset_visual_desc),
+    HomeAndIcons(R.string.appearance_reset_home_icon, R.string.appearance_reset_home_icon_desc),
+}
+
+/** 图标包下拉的显示名：枚举名进配置，界面只给可读标签。顺序与 [IconPackId.entries] 一致。 */
+@Composable
+private fun iconPackLabels(): List<String> = IconPackId.entries.map { id ->
+    stringResource(
+        when (id) {
+            IconPackId.Material -> R.string.icon_pack_material_filled
+            IconPackId.MaterialOutlined -> R.string.icon_pack_material_outlined
+            IconPackId.MaterialRounded -> R.string.icon_pack_material_rounded
+            IconPackId.MaterialSharp -> R.string.icon_pack_material_sharp
+            IconPackId.LucideThin -> R.string.icon_pack_lucide_thin
+            IconPackId.Lucide -> R.string.icon_pack_lucide
+            IconPackId.LucideBold -> R.string.icon_pack_lucide_bold
+            IconPackId.Tabler -> R.string.icon_pack_tabler
+        },
+    )
 }
 
 /**
@@ -498,255 +686,6 @@ internal fun SeedDot(
         )
     }
 }
-
-/** 圆角：6 个组件族 × （形态 + 半径）+ 胶囊形态。 */
-@Composable
-private fun ShapeSection(
-    ui: UiAppearanceSettings,
-    onChange: (UiAppearanceSettings) -> Unit,
-) {
-    val groups = listOf(
-        Triple(R.string.appearance_corner_list, ShapeRole.List, ui.list),
-        Triple(R.string.appearance_corner_menu, ShapeRole.Menu, ui.menu),
-        Triple(R.string.appearance_corner_toolbar, ShapeRole.Toolbar, ui.toolbar),
-        Triple(R.string.appearance_corner_compact, ShapeRole.Compact, ui.compact),
-        Triple(R.string.appearance_corner_sheet, ShapeRole.Sheet, ui.sheet),
-    )
-    group(title = stringResource(R.string.appearance_group_shape)) {
-        groups.forEach { (labelRes, role, setting) ->
-            ShapeGroupRows(
-                label = stringResource(labelRes),
-                role = role,
-                setting = setting,
-                onChange = { next -> onChange(ui.withRole(role, next)) },
-            )
-        }
-        dropdownRow(
-            title = stringResource(R.string.appearance_corner_capsule) + " · " +
-                stringResource(R.string.appearance_shape_mode),
-            options = shapeModeLabels(),
-            selectedIndex = ui.capsule.mode.ordinal,
-            onSelect = { index ->
-                onChange(
-                    ui.copy(capsule = ShapeModeSetting(ShapeMode.entries[index])),
-                )
-            },
-        )
-    }
-}
-
-@Composable
-private fun LunoGroupScope.ShapeGroupRows(
-    label: String,
-    role: ShapeRole,
-    setting: ShapeSetting,
-    onChange: (ShapeSetting) -> Unit,
-) {
-    val options = role.radiusOptions(setting.mode)
-    val effective = if (setting.radiusDp in options) setting.radiusDp else options.lastOrNull() ?: setting.radiusDp
-    dropdownRow(
-        title = "$label · ${stringResource(R.string.appearance_shape_mode)}",
-        options = shapeModeLabels(),
-        selectedIndex = setting.mode.ordinal,
-        onSelect = { i ->
-            val mode = ShapeMode.entries[i]
-            // 形态换了合法档位也换：越界就明确落到该形态的最大档（不是静默 clamp）。
-            val nextOptions = role.radiusOptions(mode)
-            val snapped = if (setting.radiusDp in nextOptions) setting.radiusDp else nextOptions.last()
-            onChange(setting.copy(mode = mode, radiusDp = snapped))
-        },
-    )
-    dropdownRow(
-        title = "$label · ${stringResource(R.string.appearance_radius)}",
-        options = options.map { stringResource(R.string.appearance_radius_value, it) },
-        selectedIndex = options.indexOf(effective).coerceAtLeast(0),
-        onSelect = { i -> onChange(setting.copy(radiusDp = options[i])) },
-    )
-}
-
-/** 玻璃：顶栏（模糊 / 不透明度）+ 悬浮（模糊 / 不透明度 / 阴影）。 */
-@Composable
-private fun GlassSection(
-    ui: UiAppearanceSettings,
-    onChange: (UiAppearanceSettings) -> Unit,
-) {
-    group(title = stringResource(R.string.appearance_group_glass)) {
-        // 模糊 0 档就是「关闭」：此时不透明度不再参与渲染（Backdrop 走实色分支），
-        // 滑杆置灰并显示「关闭」，避免用户以为 40% 透明度还有磨砂。
-        val blurOff = stringResource(R.string.appearance_glass_off)
-        val topBar = ui.topBarGlass
-        var blurDraft by remember(topBar.blurDp) { mutableFloatStateOf(topBar.blurDp.toFloat()) }
-        sliderRow(
-            value = blurDraft,
-            onValueChange = { blurDraft = it },
-            onValueChangeFinished = {
-                onChange(ui.copy(topBarGlass = topBar.copy(blurDp = blurDraft.roundToInt())))
-            },
-            text = stringResource(R.string.appearance_top_bar_glass) + " · " +
-                stringResource(R.string.appearance_glass_blur),
-            valueDisplay = { v -> if (v <= 0f) blurOff else "${v.roundToInt()} dp" },
-            valueRange = UiAppearancePresets.BlurDp.first.toFloat()..UiAppearancePresets.BlurDp.last.toFloat(),
-            steps = 0,
-        )
-        var alphaDraft by remember(topBar.alpha) { mutableFloatStateOf(topBar.alpha) }
-        sliderRow(
-            value = alphaDraft,
-            onValueChange = { alphaDraft = it },
-            onValueChangeFinished = {
-                onChange(ui.copy(topBarGlass = topBar.copy(alpha = alphaDraft)))
-            },
-            enabled = topBar.blurDp > 0,
-            text = stringResource(R.string.appearance_top_bar_glass) + " · " +
-                stringResource(R.string.appearance_glass_alpha),
-            valueDisplay = { "${(it * 100).roundToInt()}%" },
-            valueRange = 0.4f..0.9f,
-            steps = 0,
-        )
-
-        // 顶栏动作胶囊玻璃：收拢后返回键 / 动作组胶囊的模糊与不透明度（独立于整条顶栏磨砂）。
-        val capsule = ui.topBarCapsuleGlass
-        var capsuleBlur by remember(capsule.blurDp) {
-            mutableFloatStateOf(capsule.blurDp.toFloat())
-        }
-        sliderRow(
-            value = capsuleBlur,
-            onValueChange = { capsuleBlur = it },
-            onValueChangeFinished = {
-                onChange(ui.copy(topBarCapsuleGlass = capsule.copy(blurDp = capsuleBlur.roundToInt())))
-            },
-            text = stringResource(R.string.appearance_top_bar_capsule_glass) + " · " +
-                stringResource(R.string.appearance_glass_blur),
-            valueDisplay = { v -> if (v <= 0f) blurOff else "${v.roundToInt()} dp" },
-            valueRange = UiAppearancePresets.BlurDp.first.toFloat()..UiAppearancePresets.BlurDp.last.toFloat(),
-            steps = 0,
-        )
-        var capsuleAlpha by remember(capsule.alpha) { mutableFloatStateOf(capsule.alpha) }
-        sliderRow(
-            value = capsuleAlpha,
-            onValueChange = { capsuleAlpha = it },
-            onValueChangeFinished = {
-                onChange(ui.copy(topBarCapsuleGlass = capsule.copy(alpha = capsuleAlpha)))
-            },
-            enabled = capsule.blurDp > 0,
-            text = stringResource(R.string.appearance_top_bar_capsule_glass) + " · " +
-                stringResource(R.string.appearance_glass_alpha),
-            valueDisplay = { "${(it * 100).roundToInt()}%" },
-            valueRange = 0.4f..0.9f,
-            steps = 0,
-        )
-
-        val floating = ui.floatingGlass
-        var floatingBlur by remember(floating.blurDp) {
-            mutableFloatStateOf(floating.blurDp.toFloat())
-        }
-        sliderRow(
-            value = floatingBlur,
-            onValueChange = { floatingBlur = it },
-            onValueChangeFinished = {
-                onChange(ui.copy(floatingGlass = floating.copy(blurDp = floatingBlur.roundToInt())))
-            },
-            text = stringResource(R.string.appearance_floating_glass) + " · " +
-                stringResource(R.string.appearance_glass_blur),
-            valueDisplay = { v -> if (v <= 0f) blurOff else "${v.roundToInt()} dp" },
-            valueRange = UiAppearancePresets.BlurDp.first.toFloat()..UiAppearancePresets.BlurDp.last.toFloat(),
-            steps = 0,
-        )
-        var floatingAlpha by remember(floating.alpha) { mutableFloatStateOf(floating.alpha) }
-        sliderRow(
-            value = floatingAlpha,
-            onValueChange = { floatingAlpha = it },
-            onValueChangeFinished = {
-                onChange(ui.copy(floatingGlass = floating.copy(alpha = floatingAlpha)))
-            },
-            enabled = floating.blurDp > 0,
-            text = stringResource(R.string.appearance_floating_glass) + " · " +
-                stringResource(R.string.appearance_glass_alpha),
-            valueDisplay = { "${(it * 100).roundToInt()}%" },
-            valueRange = 0.4f..0.9f,
-            steps = 0,
-        )
-        dropdownRow(
-            title = stringResource(R.string.appearance_floating_glass) + " · " +
-                stringResource(R.string.appearance_glass_shadow),
-            options = shadowLabels(),
-            selectedIndex = floating.shadow.ordinal,
-            onSelect = { index ->
-                onChange(
-                    ui.copy(floatingGlass = floating.copy(shadow = ShadowStrength.entries[index])),
-                )
-            },
-        )
-    }
-}
-
-/** 间距：页面边距 + 列表间距。 */
-@Composable
-private fun SpacingSection(
-    ui: UiAppearanceSettings,
-    onChange: (UiAppearanceSettings) -> Unit,
-) {
-    val spacing = ui.spacing
-    group(title = stringResource(R.string.appearance_group_spacing)) {
-        dropdownRow(
-            title = stringResource(R.string.appearance_page_gutter),
-            options = UiAppearancePresets.PageGutter.map {
-                stringResource(R.string.appearance_radius_value, it)
-            },
-            selectedIndex = UiAppearancePresets.PageGutter
-                .indexOf(spacing.pageGutterDp)
-                .coerceAtLeast(0),
-            onSelect = { index ->
-                onChange(
-                    ui.copy(
-                        spacing = spacing.copy(
-                            pageGutterDp = UiAppearancePresets.PageGutter[index],
-                        ),
-                    ),
-                )
-            },
-        )
-        dropdownRow(
-            title = stringResource(R.string.appearance_list_spacing),
-            options = UiAppearancePresets.ListSpacing.map {
-                stringResource(R.string.appearance_radius_value, it)
-            },
-            selectedIndex = UiAppearancePresets.ListSpacing
-                .indexOf(spacing.listSpacingDp)
-                .coerceAtLeast(0),
-            onSelect = { index ->
-                onChange(
-                    ui.copy(
-                        spacing = spacing.copy(
-                            listSpacingDp = UiAppearancePresets.ListSpacing[index],
-                        ),
-                    ),
-                )
-            },
-        )
-    }
-}
-
-/** 角色 → 写回对应分组（CompactMedium / SheetTop 跟随各自母组）。 */
-private fun UiAppearanceSettings.withRole(role: ShapeRole, next: ShapeSetting): UiAppearanceSettings = when (role) {
-    ShapeRole.List -> copy(list = next)
-    ShapeRole.Menu, ShapeRole.Toolbar, ShapeRole.MenuInner -> copy(menu = next)
-    ShapeRole.Compact, ShapeRole.CompactMedium -> copy(compact = next)
-    ShapeRole.Sheet, ShapeRole.SheetTop -> copy(sheet = next)
-    ShapeRole.Capsule -> this
-}
-
-@Composable
-private fun shapeModeLabels(): List<String> = listOf(
-    stringResource(R.string.appearance_shape_mode_continuous),
-    stringResource(R.string.appearance_shape_mode_standard),
-)
-
-@Composable
-private fun shadowLabels(): List<String> = listOf(
-    stringResource(R.string.appearance_shadow_none),
-    stringResource(R.string.appearance_shadow_subtle),
-    stringResource(R.string.appearance_shadow_strong),
-)
 
 /** M3 风格标签：顺序必须与 `ThemeVariant.entries` 一致（下拉按 ordinal 取）。 */
 @Composable

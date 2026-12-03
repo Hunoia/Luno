@@ -873,22 +873,6 @@ data class NotificationDisplaySettings(
         .filter { kind -> (kindPresetIds[kind] ?: globalPresetId) == presetId }
         .toSet()
 
-    /** 补上动作提示预设（旧配置没有时读时兜底；写入方不必迁移）。 */
-    fun normalized(): NotificationDisplaySettings {
-        val hasPromptPreset = preset(PROMPT_PRESET_ID) != null
-        val promptAssigned = kindPresetIds[NotificationKind.PROMPT]
-        val promptValid = promptAssigned != null && preset(promptAssigned) != null
-        if (hasPromptPreset && promptValid) return this
-        return copy(
-            presets = if (hasPromptPreset) presets else presets + PROMPT_PRESET,
-            kindPresetIds = if (promptValid) {
-                kindPresetIds
-            } else {
-                kindPresetIds + (NotificationKind.PROMPT to PROMPT_PRESET_ID)
-            },
-        )
-    }
-
     /**
      * 是否有任何被引用的预设会用到超级岛 —— 决定启动时要不要做鉴权预热。
      *
@@ -976,7 +960,7 @@ data class NotificationDisplaySettings(
         /** 动作提示预设显示名。 */
         const val PROMPT_PRESET_NAME = "提示"
 
-        /** 动作提示的兜底预设（旧配置还没补预设时用）。 */
+        /** 动作提示的兜底预设（配置里没有该预设时读时用）。 */
         val PROMPT_PRESET: NotificationPreset = NotificationPreset(
             id = PROMPT_PRESET_ID,
             name = PROMPT_PRESET_NAME,

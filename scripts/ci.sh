@@ -2,7 +2,7 @@
 # 本地 CI：远程仓库只做备份，门禁在 push 前跑。
 #
 # 用法：
-#   scripts/ci.sh              # 全量：构建 + 单测 + 未用 import + 文档检查
+#   scripts/ci.sh              # 全量：构建 + 单测 + 格式 + lint + 未用 import + 文档检查
 #   SKIP_CI=1 git push         # 紧急跳过（不推荐）
 #
 # 由 pre-push hook 调用（scripts/docs-worktree.sh hooks 安装）。
@@ -16,6 +16,9 @@ step "Gradle 构建 + 单测（含 luno.arch 依赖门禁、Konsist 门禁）"
 # 本机内存紧：限制并发与 Kotlin daemon 堆，避免构建到一半被 OOM 杀掉。
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m \
     :app:assembleDebug testDebugUnitTest :core:domain:test
+
+step "格式化（Spotless / ktlint；不合规直接失败，修复跑 spotlessApply）"
+./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m spotlessCheck
 
 step "Android lint（UnusedResources / NewApi；baseline 抑制存量，门禁只拦新增）"
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m lintDebug

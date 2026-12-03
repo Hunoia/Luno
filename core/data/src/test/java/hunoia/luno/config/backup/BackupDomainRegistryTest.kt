@@ -195,6 +195,25 @@ class BackupDomainRegistryTest {
     }
 
     @Test
+    fun `domain with dropped migration rejects older schema`() {
+        Backup().isSupported()
+
+        // 趋势 v1 的读时归一化已删除：v1 备份必须明确拒收，而不是读成空壳。
+        val oldTrend = Backup(
+            backupFormatVersion = BackupVersions.FORMAT,
+            trendSchemaVersion = BackupVersions.TREND - 1,
+            trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "腰围"))),
+        )
+        assertNotNull(BackupDomainRegistry.validate(oldTrend, BackupDomain.TREND))
+        assertFalse(oldTrend.isSupported())
+
+        // 没带趋势段的旧备份是合法形态：版本字段停在默认值 1，不参与下限判断。
+        val noTrend = Backup(backupFormatVersion = BackupVersions.FORMAT)
+        assertTrue(BackupDomainRegistry.isEmpty(noTrend))
+        assertTrue(noTrend.isSupported())
+    }
+
+    @Test
     fun `duplicate domain registration fails fast`() {
         Backup().isSupported()
         try {

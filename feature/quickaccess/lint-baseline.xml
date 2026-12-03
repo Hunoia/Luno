@@ -13,39 +13,6 @@
     </issue>
 
     <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val screenH = LocalConfiguration.current.screenHeightDp"
-        errorLine2="                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/quickaccess/panel/QuickAppLauncherAdjustPanel.kt"
-            line="52"
-            column="19"/>
-    </issue>
-
-    <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenWidthDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx().roundToInt() }"
-        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/quickaccess/panel/QuickAppLauncherContent.kt"
-            line="110"
-            column="41"/>
-    </issue>
-
-    <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx().roundToInt() }"
-        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/quickaccess/panel/QuickAppLauncherContent.kt"
-            line="111"
-            column="42"/>
-    </issue>
-
-    <issue
         id="LocalContextGetResourceValueCall"
         message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
         errorLine1="                    context.getString("
@@ -142,17 +109,6 @@
             file="src/main/res/values-en/strings.xml"
             line="96"
             column="5"/>
-    </issue>
-
-    <issue
-        id="StaticFieldLeak"
-        message="Do not place Android context classes in static fields (static reference to `QuickAppLauncherOverlay` which has field `view` pointing to `View`); this is a memory leak"
-        errorLine1="/**"
-        errorLine2="^">
-        <location
-            file="src/main/java/hunoia/luno/quickaccess/QuickAppLauncherOverlay.kt"
-            line="26"
-            column="1"/>
     </issue>
 
     <issue

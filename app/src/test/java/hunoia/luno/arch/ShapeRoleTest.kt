@@ -1,5 +1,9 @@
 package hunoia.luno.arch
 
+import hunoia.luno.config.model.ShapeSetting
+import hunoia.luno.config.model.UiAppearanceSettings
+import hunoia.luno.ui.theme.ShapeRole
+import hunoia.luno.ui.theme.settingOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -163,11 +167,11 @@ class ShapeRoleTest {
         // 默认半径：`val list: ShapeSetting = ShapeSetting(radiusDp = 16),` 之类。
         val defaults =
             Regex(
-                """val\s+(list|menu|toolbar|compact|sheet)\s*:\s*ShapeSetting\s*=\s*ShapeSetting\(radiusDp\s*=\s*(\d+)\)""",
+                """val\s+(list|menu|compact|sheet)\s*:\s*ShapeSetting\s*=\s*ShapeSetting\(radiusDp\s*=\s*(\d+)\)""",
             ).findAll(settings).associate { it.groupValues[1] to it.groupValues[2].toFloat() }
 
         assertTrue("UiAppearance.kt 没解析到组件族预算：$budgets", budgets.size >= 6)
-        assertTrue("UiAppearanceSettings.kt 没解析到默认圆角：$defaults", defaults.size == 5)
+        assertTrue("UiAppearanceSettings.kt 没解析到默认圆角：$defaults", defaults.size == 4)
 
         val problems = mutableListOf<String>()
         // 连续曲率 0.48 / 标准圆弧 0。
@@ -177,7 +181,6 @@ class ShapeRoleTest {
                     when (field) {
                         "list" -> "List"
                         "menu" -> "Menu"
-                        "toolbar" -> "Toolbar"
                         "compact" -> "Compact"
                         "sheet" -> "Sheet"
                         else -> error("未知分组 $field")
@@ -199,6 +202,20 @@ class ShapeRoleTest {
             }
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    /**
+     * 紧凑工具条与菜单同族：外观设置只暴露一行「菜单、按钮与工具条」，写回 `menu`。
+     *
+     * 以前模型里另有一个从未被 [settingOf] 读取的 `toolbar` 字段，设置页却为它单独列了一行；
+     * 那一行显示自己的旧值、写回 `menu`，改完看起来没生效。这里固定「工具栏取菜单设置」，
+     * 防止再拆出第二个写入口。
+     */
+    @Test
+    fun `toolbar shape follows the menu setting`() {
+        val settings = UiAppearanceSettings(menu = ShapeSetting(radiusDp = 20))
+        assertEquals(20, settings.settingOf(ShapeRole.Toolbar).radiusDp)
+        assertEquals(settings.menu, settings.settingOf(ShapeRole.Toolbar))
     }
 
     /** 默认半径必须还是 `Dimension.kt` 的档位值（改档位时两处一起改，别让默认值悄悄漂移）。 */

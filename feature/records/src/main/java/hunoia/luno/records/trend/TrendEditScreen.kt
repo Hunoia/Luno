@@ -251,7 +251,7 @@ private fun TrendEditForm(
                 ConfirmDialog(
                     title = stringResource(R.string.trend_field_delete_confirm_title),
                     text = stringResource(R.string.trend_field_delete_confirm_text, field.name.ifBlank { fallback }),
-                    confirmLabel = stringResource(R.string.trend_field_delete),
+                    confirmLabel = stringResource(R.string.trend_delete),
                     destructive = true,
                     onDismissRequest = { fieldToDelete = null },
                     onConfirm = {

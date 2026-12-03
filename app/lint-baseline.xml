@@ -35,17 +35,6 @@
     </issue>
 
     <issue
-        id="NonObservableLocale"
-        message="Reading locale in a non-observable way in a composable function"
-        errorLine1="                    SimpleDateFormat(&quot;yyyy-MM-dd HH:mm&quot;, Locale.getDefault()).format(Date(it)),"
-        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/ui/settings/action/ScreenPickSettingsScreen.kt"
-            line="301"
-            column="58"/>
-    </issue>
-
-    <issue
         id="ProtectedPermissions"
         message="Permission is only granted to system apps"
         errorLine1="    &lt;uses-permission android:name=&quot;android.permission.WRITE_SECURE_SETTINGS&quot; />"
@@ -112,17 +101,6 @@
     </issue>
 
     <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.85f).dp"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/ui/settings/action/gridpanel/PanelAppearanceControls.kt"
-            line="122"
-            column="22"/>
-    </issue>
-
-    <issue
         id="LocalContextConfigurationRead"
         message="Reading Configuration using LocalContext.current.resources.configuration is not configuration-aware and may return stale values if the Configuration changes"
         errorLine1="    fun isLandscape(): Boolean = context.resources.configuration.orientation =="
@@ -142,105 +120,6 @@
             file="src/main/java/hunoia/luno/ui/settings/backup/AutoBackupSettingsScreen.kt"
             line="72"
             column="19"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;appearance_group_list&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;appearance_group_list&quot;>列表&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="109"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;action_settings_motion_group&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;action_settings_motion_group&quot;>动效&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="113"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_panel_speed&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_panel_speed&quot;>面板动画速度&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="114"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_overlay_speed&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_overlay_speed&quot;>浮层动画速度&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="115"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_floating_speed&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_floating_speed&quot;>浮窗动画速度&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="116"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_speed_faster&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_speed_faster&quot;>更快&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="117"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_speed_standard&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_speed_standard&quot;>标准&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="118"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_speed_slower&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_speed_slower&quot;>更慢&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="119"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_speed_slowest&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_speed_slowest&quot;>最慢&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="120"
-            column="13"/>
     </issue>
 
     <issue
@@ -476,17 +355,6 @@
 
     <issue
         id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &amp;&amp;"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/domain/log/IncidentNotifier.kt"
-            line="42"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
         message="Unnecessary; `SDK_INT` is never &lt; 33"
         errorLine1="    if (Build.VERSION.SDK_INT &lt; 31) return true"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -681,50 +549,6 @@
 
     <issue
         id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                Uri.parse(&quot;package:${context.packageName}&quot;),"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/domain/system/PrivilegedPermissions.kt"
-            line="73"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                Uri.parse(&quot;package:${context.packageName}&quot;),"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/domain/system/PrivilegedPermissions.kt"
-            line="86"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                Uri.parse(&quot;package:${context.packageName}&quot;),"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/domain/system/PrivilegedPermissions.kt"
-            line="91"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="            .setData(Uri.parse(&quot;package:${context.packageName}&quot;))"
-        errorLine2="                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/domain/system/PrivilegedPermissions.kt"
-            line="97"
-            column="22"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
         errorLine1="        app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)"
         errorLine2="        ^">
@@ -732,17 +556,6 @@
             file="src/main/java/hunoia/luno/service/ServiceAutoStart.kt"
             line="69"
             column="9"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 36.1 (current min is 33): `android.app.Notification.Builder#setRequestPromotedOngoing`"
-        errorLine1="        runCatching { builder.setRequestPromotedOngoing(true) }"
-        errorLine2="                              ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/domain/system/ConfigurableToastPresenter.kt"
-            line="127"
-            column="31"/>
     </issue>
 
 </issues>

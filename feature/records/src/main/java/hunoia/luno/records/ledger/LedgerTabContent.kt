@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -463,13 +464,14 @@ fun formatMinorAmount(minor: Long): String {
 @Composable
 fun monthTitle(month: YearMonth): String = stringResource(R.string.ledger_month_title, month.year, month.monthValue)
 
-/** 日期分组头（@Composable：「今天」需要 stringResource，星期取系统 locale）。 */
+/** 日期分组头（@Composable：「今天」需要 stringResource，星期取当前 locale）。 */
 @Composable
 fun formatDayHeader(date: LocalDate): String {
     if (date == LocalDate.now()) return stringResource(R.string.ledger_today)
+    // 走 LocalLocale（可观察）而不是 Locale.getDefault()：切系统语言时分组头跟着重排。
     val weekday = date.dayOfWeek.getDisplayName(
         java.time.format.TextStyle.SHORT,
-        java.util.Locale.getDefault(),
+        LocalLocale.current.platformLocale,
     )
     return stringResource(R.string.ledger_day_header, date.monthValue, date.dayOfMonth, weekday)
 }

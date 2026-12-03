@@ -121,11 +121,10 @@ class NotificationDisplaySettingsTest {
         ).deletePreset("gone")
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.globalPresetId)
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.REMINDER])
-        // PROMPT 的引用被删后写回默认（读时 presetFor 会再回退提示预设，见 normalized 测试）。
+        // PROMPT 的引用被删后写回默认（读时 presetFor 会再回退提示预设）。
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.PROMPT])
-        // 旧配置（没有提示预设）删掉 "gone" 后只剩默认；normalized() 才补提示预设。
+        // 删掉的预设不会在读时被补回来（1.7 起不做旧配置兼容）。
         assertEquals(1, settings.presets.size)
-        assertEquals(2, settings.normalized().presets.size)
     }
 
     @Test
@@ -172,13 +171,11 @@ class NotificationDisplaySettingsTest {
     }
 
     @Test
-    fun `旧配置没有提示预设时读取兜底补齐`() {
+    fun `旧配置没有提示预设时按提示预设兜底但不写回`() {
         val legacy = NotificationDisplaySettings(presets = listOf(NotificationPreset("default", "默认")))
-        val normalized = legacy.normalized()
-        assertEquals("prompt", normalized.kindPresetIds[NotificationKind.PROMPT])
-        assertEquals(NotificationMode.TOAST, normalized.styleFor(NotificationKind.PROMPT).mode)
-        // 已经齐了就不再重复补。
-        assertEquals(normalized, normalized.normalized())
+        // 读时回退到 PROMPT_PRESET；1.7 起不再把缺的预设补回配置。
+        assertEquals(NotificationMode.TOAST, legacy.styleFor(NotificationKind.PROMPT).mode)
+        assertEquals(1, legacy.presets.size)
     }
 
     @Test

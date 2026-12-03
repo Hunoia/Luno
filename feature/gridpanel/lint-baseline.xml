@@ -90,28 +90,6 @@
     </issue>
 
     <issue
-        id="ConfigurationScreenWidthHeight"
-        message="Using Configuration.screenHeightDp instead of LocalWindowInfo.current.containerSize"
-        errorLine1="    val maxCardHeight = (LocalConfiguration.current.screenHeightDp.dp - PageGutter * 2)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/todo/TodoEditDialog.kt"
-            line="136"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="LocalContextGetResourceValueCall"
-        message="Querying resource values using LocalContext.current is not configuration-aware and may return stale values if the Configuration changes"
-        errorLine1="                    context.getString("
-        errorLine2="                    ^">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/todo/TodoEditDialog.kt"
-            line="406"
-            column="21"/>
-    </issue>
-
-    <issue
         id="ModifierParameter"
         message="Modifier parameter should be the first optional parameter"
         errorLine1="    modifier: Modifier = Modifier,"
@@ -143,7 +121,6 @@
             line="25"
             column="18"/>
     </issue>
-
 
     <issue
         id="PluralsCandidate"
@@ -179,28 +156,6 @@
     </issue>
 
     <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;days&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;habit_interval_summary&quot;>Once every %1$d days&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-en/strings.xml"
-            line="133"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;times&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;habit_daily_target_summary&quot;>%1$d times per due day&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values-en/strings.xml"
-            line="135"
-            column="5"/>
-    </issue>
-
-    <issue
         id="StaticFieldLeak"
         message="Do not place Android context classes in static fields (static reference to `GridPanelOverlay` which has field `view` pointing to `View`); this is a memory leak"
         errorLine1="/**"
@@ -220,17 +175,6 @@
             file="src/main/java/hunoia/luno/gridpanel/GridPanelContent.kt"
             line="590"
             column="54"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="    var today by remember { mutableStateOf(LocalDate.now().toEpochDay()) }"
-        errorLine2="                            ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/internal/HabitToday.kt"
-            line="20"
-            column="29"/>
     </issue>
 
     <issue
@@ -330,28 +274,6 @@
             file="src/main/java/hunoia/luno/gridpanel/widget/PanelAppWidgetView.kt"
             line="300"
             column="18"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 36.1 (current min is 33): `android.app.Notification.Builder#setRequestPromotedOngoing`"
-        errorLine1="        builder.setRequestPromotedOngoing(true)"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/reminder/habit/HabitReminderNotifier.kt"
-            line="621"
-            column="17"/>
-    </issue>
-
-    <issue
-        id="NewApi"
-        message="Call requires API level 36.1 (current min is 33): `android.app.Notification.Builder#setRequestPromotedOngoing`"
-        errorLine1="        builder.setRequestPromotedOngoing(true)"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/reminder/todo/TodoReminderNotifier.kt"
-            line="304"
-            column="17"/>
     </issue>
 
 </issues>
