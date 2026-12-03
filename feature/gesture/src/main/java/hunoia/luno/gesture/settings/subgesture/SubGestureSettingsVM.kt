@@ -187,6 +187,7 @@ class SubGestureSettingsVM(savedStateHandle: SavedStateHandle) : BaseComposeVM<S
     fun onSubTimeoutMsChange(value: Float) = updateSubGestureLive { copy(timeoutMs = value.toLong()) }
     fun onSubShowAngleGuideChange(value: Boolean) = updateSubGesture { copy(showAngleGuide = value) }
     fun onSubHoldFireOnReleaseChange(value: Boolean) = updateSubGesture { copy(holdFireOnRelease = value) }
+    fun onSubHoldCancelOnRetreatChange(value: Boolean) = updateSubGesture { copy(holdCancelOnRetreat = value) }
 
     private fun loadData() {
         viewModelScope.launch {

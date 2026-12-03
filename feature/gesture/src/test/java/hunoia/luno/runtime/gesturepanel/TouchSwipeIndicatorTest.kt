@@ -233,22 +233,47 @@ class TouchSwipeIndicatorTest {
     }
 
     @Test
-    fun `wave profile never dips below the edge or overshoots the cap`() {
-        for (step in 0..40) {
-            val tangent = 500f + step * 20f
+    fun `wave amplitude is budgeted by the current peek`() {
+        assertEquals(
+            18f,
+            waveAmplitude(radius = 240f, amplitudePercent = 0.5f, peek = 40f),
+            0.001f,
+        )
+        // 半径基准小于凸起预算时，仍按半径走。
+        assertEquals(
+            10f,
+            waveAmplitude(radius = 20f, amplitudePercent = 0.5f, peek = 40f),
+            0.001f,
+        )
+        assertEquals(0f, waveAmplitude(240f, amplitudePercent = 0f, peek = 40f), 0.001f)
+        assertTrue(
+            "drift must eat part of the amplitude budget",
+            waveAmplitude(240f, 0.5f, 40f, drift = 1f) < 18f,
+        )
+    }
+
+    @Test
+    fun `wave profile never dips below the edge and stays within its budget`() {
+        val peek = 40f
+        val amplitude = waveAmplitude(radius = 240f, amplitudePercent = 0.5f, peek = peek)
+        var max = 0f
+        for (step in 0..80) {
+            val tangent = 500f + step * 10f
             val depth = waveDepth(
                 tangent = tangent,
                 fingerTangent = 900f,
                 spanStart = 500f,
                 spanEnd = 1300f,
-                peek = 40f,
-                amplitude = 60f,
+                peek = peek,
+                amplitude = amplitude,
                 wavelength = 70f,
                 phase = step * 0.37f,
             )
-            assertTrue(depth >= 0f)
-            assertTrue(depth <= 40f * 1.15f + 0.001f)
+            assertTrue("depth must stay on-screen: $depth", depth >= 0f)
+            assertTrue("depth must stay within budget: $depth", depth <= peek + amplitude + 0.001f)
+            max = maxOf(max, depth)
         }
+        assertTrue("crest should exceed the old hard cap, max=$max", max > peek * 1.15f)
     }
 
     @Test

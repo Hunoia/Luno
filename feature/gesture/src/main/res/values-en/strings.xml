@@ -162,6 +162,8 @@
     <string name="trigger_double_tap_delay">Double-tap wait time</string>
     <string name="trigger_hold_fire_on_release">Swipe-hold fires on release</string>
     <string name="trigger_hold_fire_on_release_hint">Off: fires when the hold time is reached. On: fires on release; releasing far falls back to a swipe</string>
+    <string name="trigger_hold_cancel_on_retreat">Cancel on return</string>
+    <string name="trigger_hold_cancel_on_retreat_hint">After a hold is armed, sliding back and releasing cancels instead of firing a swipe</string>
     <string name="trigger_hold_release_group">Hold trigger timing</string>
     <string name="trigger_long_press_delay">Long-press trigger delay</string>
     <string name="trigger_long_slide_distance">Long-swipe trigger distance</string>

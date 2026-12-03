@@ -30,6 +30,7 @@ class GestureStrategyRegistryTest {
         angle: GestureButtonAngle = GestureButtonAngle(),
         mirrored: Boolean = false,
         holdFireOnRelease: Boolean = false,
+        holdCancelOnRetreat: Boolean = true,
     ) = GestureConfig(
         buttonId = "b1",
         angle = angle,
@@ -40,6 +41,7 @@ class GestureStrategyRegistryTest {
         hasLongPressActions = longPress,
         hasActionInDirection = { _, _ -> true },
         holdFireOnRelease = holdFireOnRelease,
+        holdCancelOnRetreat = holdCancelOnRetreat,
     )
 
     private fun trigger(decision: GestureDecision): GestureDecision.Trigger = when (decision) {
@@ -195,6 +197,50 @@ class GestureStrategyRegistryTest {
         }
         assertNull(recognizer.armedHoldType)
         assertEquals(GestureDecision.Noop, recognizer.onUp(300L, cfg))
+    }
+
+    @Test
+    fun `release mode cancels instead of sliding when the finger retreats`() {
+        // 短滑停留就绪 → 退回边缘 → 又蹭进短滑带（不足停留时长）→ 抬手：应取消，不落短滑。
+        val cfg = config(holdFireOnRelease = true)
+        val recognizer = GestureRecognizer().apply {
+            onDown(0L, Offset.Zero, cfg)
+            onMove(10L, Offset(150f, 0f), cfg)
+            onMove(240L, Offset.Zero, cfg) // 到点就绪
+            onMove(250L, Offset(-120f, 0f), cfg) // 退回 30，离开条件带
+            onMove(260L, Offset(70f, 0f), cfg) // 回到 100，仍在短滑带
+        }
+        assertEquals(GestureDecision.Noop, recognizer.onUp(270L, cfg))
+    }
+
+    @Test
+    fun `release mode cancels when a long hold retreats into the short band`() {
+        // 长滑停留就绪 → 退回短滑带 → 抬手：应取消，不落短滑。
+        val cfg = config(holdFireOnRelease = true)
+        val recognizer = GestureRecognizer().apply {
+            onDown(0L, Offset.Zero, cfg)
+            onMove(10L, Offset(250f, 0f), cfg)
+            onMove(240L, Offset.Zero, cfg) // 到点就绪
+            onMove(250L, Offset(-150f, 0f), cfg) // 退回 100，落进短滑带
+        }
+        assertEquals(GestureDecision.Noop, recognizer.onUp(260L, cfg))
+    }
+
+    @Test
+    fun `retreat cancel can be turned off`() {
+        // 关掉「回滑取消」：同一序列仍按普通滑动结算（保留旧行为）。
+        val cfg = config(holdFireOnRelease = true, holdCancelOnRetreat = false)
+        val recognizer = GestureRecognizer().apply {
+            onDown(0L, Offset.Zero, cfg)
+            onMove(10L, Offset(150f, 0f), cfg)
+            onMove(240L, Offset.Zero, cfg)
+            onMove(250L, Offset(-120f, 0f), cfg)
+            onMove(260L, Offset(70f, 0f), cfg)
+        }
+        assertEquals(
+            GestureTriggerType.Slide,
+            trigger(recognizer.onUp(270L, cfg)).triggerType,
+        )
     }
 
     @Test

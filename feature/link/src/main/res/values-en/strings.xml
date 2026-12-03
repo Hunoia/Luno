@@ -252,4 +252,5 @@
     <string name="recognition_display_capsule">Show capsule</string>
     <string name="recognition_display_direct">Run directly</string>
     <string name="recognition_rule_direct_tag"> · runs directly</string>
+    <string name="recognition_rule_disabled_tag">"Off · "</string>
 </resources>

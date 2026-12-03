@@ -69,6 +69,13 @@ data class SwipeIndicator(
         val nextId = if (presetId == id) remaining.firstOrNull()?.id else presetId
         return copy(presets = remaining, presetId = nextId)
     }
+
+    /** 调色板被删除：只摘引用，保留颜色快照，下次绘制回退到快照色。 */
+    fun withoutPalette(id: String): SwipeIndicator = copy(
+        presets = presets.map { preset ->
+            if (preset.paletteId == id) preset.copy(paletteId = null) else preset
+        },
+    )
 }
 
 /** 一个可保存 / 可随机的滑动指示预设：外观与手感全部在预设里。 */
@@ -77,6 +84,8 @@ data class SwipeIndicator(
 data class IndicatorPreset(
     val id: String,
     val name: String,
+    /** 预设级调色板；非空且能解析时覆盖颜色快照。 */
+    val paletteId: String? = null,
     val family: IndicatorFamily = IndicatorFamily.Fluid,
     val fluid: FluidIndicator? = FluidIndicator(),
     val wave: WaveIndicator? = null,
@@ -167,6 +176,19 @@ data class FluidIndicator(
     val pulsePercent: Float = 0f,
     /** 脉冲速度（0–3）。 */
     val pulseSpeed: Float = 1f,
+    /** 弹簧刚度：Jelly 回弹速度（80–400）。 */
+    val springStiffness: Float = 260f,
+    /** 弹簧阻尼：越小过冲越大（4–30）。 */
+    val springDamping: Float = 13f,
+    /** 肩部挤压幅度倍率（0–2）。 */
+    val stretchPercent: Float = 1f,
+    /**
+     * 弹簧回弹强度（0–1）。
+     *
+     * 0 = 纯线性凸起，不跑弹簧；1 = 完整过冲 + 挤压。默认 1 保留旧预设观感，
+     * 快速配方里只有 Jelly 保持 1，其余 Fluid 配方设 0。
+     */
+    val bouncePercent: Float = 1f,
 )
 
 /**
@@ -195,6 +217,10 @@ data class WaveIndicator(
     val verticalDrift: Float = 0f,
     /** 第二颜色混合比例（0–1）。 */
     val secondaryMix: Float = 0f,
+    /** 波峰锐度：0 = 圆润正弦，1 = 尖峰。 */
+    val crestPercent: Float = 0f,
+    /** 左右不对称：-1..1，正 = 切向正侧更宽。 */
+    val slantPercent: Float = 0f,
 )
 
 /** 光晕族：Glow / Neon / Blade（`taperPercent > 0` 走真刀形：刃尖 + 渐细刃尾）。 */
@@ -217,6 +243,12 @@ data class GlowIndicator(
     val taperPercent: Float = 0f,
     /** 第二颜色混合比例（0–1）。 */
     val secondaryMix: Float = 0f,
+    /** 呼吸幅度（0–0.5）。 */
+    val pulsePercent: Float = 0f,
+    /** 呼吸速度（0–3）。 */
+    val pulseSpeed: Float = 1f,
+    /** 光束强度（0–1）：0 = 普通光晕 / 宽带，1 = 细亮光束。 */
+    val beamPercent: Float = 0f,
 )
 
 /** 涟漪族。 */
@@ -237,6 +269,8 @@ data class RippleIndicator(
     val originAtDown: Boolean = true,
     /** 环淡出强度（0–1）。 */
     val ringFade: Float = 0.6f,
+    /** 环随扩散变细（0–1）。 */
+    val ringTaperPercent: Float = 0f,
 )
 
 /** 彗星族：尾巴跟随手指沿边的运动方向（带迟滞），头前尾后。 */
@@ -259,6 +293,10 @@ data class CometIndicator(
     val sparkleSizePercent: Float = 0.3f,
     /** 流动速度（0–3）。 */
     val flowSpeed: Float = 1f,
+    /** 头部呼吸幅度（0–0.5）。 */
+    val headPulsePercent: Float = 0f,
+    /** 尾根厚度相对凸起的比例（0.2–1.2）。 */
+    val tailHeightPercent: Float = 1f,
 )
 
 @Serializable

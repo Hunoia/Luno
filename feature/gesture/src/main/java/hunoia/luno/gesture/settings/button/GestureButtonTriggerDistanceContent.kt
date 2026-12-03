@@ -62,6 +62,8 @@ fun GestureButtonTriggerDistanceContent(
         onLongSlideHoldTriggerDelayMsChange = vm::onLongSlideHoldTriggerDelayMsChange,
         holdFireOnRelease = button.holdFireOnRelease,
         onHoldFireOnReleaseChange = vm::onHoldFireOnReleaseChange,
+        holdCancelOnRetreat = button.holdCancelOnRetreat,
+        onHoldCancelOnRetreatChange = vm::onHoldCancelOnRetreatChange,
         scrollState = scrollState,
         topPadding = SheetContentTopPadding,
         onValueChangeFinished = vm::saveSettings,
@@ -87,6 +89,9 @@ fun GestureSlideTriggerDistanceContent(
     /** 非 null 时在停留时长组下方渲染「停留触发时机」开关；触钮与子手势页都传。 */
     holdFireOnRelease: Boolean? = null,
     onHoldFireOnReleaseChange: ((Boolean) -> Unit)? = null,
+    /** 非 null 且 [holdFireOnRelease] 打开时，追加「回滑取消」开关；触钮与子手势页都传。 */
+    holdCancelOnRetreat: Boolean? = null,
+    onHoldCancelOnRetreatChange: ((Boolean) -> Unit)? = null,
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     topPadding: Dp = NoSpacing,
     onValueChangeFinished: (() -> Unit)? = null,
@@ -177,6 +182,17 @@ fun GestureSlideTriggerDistanceContent(
                         checked = holdFireOnRelease,
                         onCheckedChange = onHoldFireOnReleaseChange,
                     )
+                    if (holdFireOnRelease &&
+                        holdCancelOnRetreat != null &&
+                        onHoldCancelOnRetreatChange != null
+                    ) {
+                        switchRow(
+                            title = stringResource(R.string.trigger_hold_cancel_on_retreat),
+                            subtitle = stringResource(R.string.trigger_hold_cancel_on_retreat_hint),
+                            checked = holdCancelOnRetreat,
+                            onCheckedChange = onHoldCancelOnRetreatChange,
+                        )
+                    }
                 }
             }
         }

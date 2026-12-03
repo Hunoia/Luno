@@ -545,7 +545,8 @@ fun RecognitionSettingsScreen(
                         subtitle = recognitionRuleSummary(rule, target?.label),
                         modifier = Modifier.dragReorderPlacement(reorder, globalIndex),
                         shape = shape,
-                        enabled = rule.enabled,
+                        // 关闭的规则仍要能点进编辑页（重新启用）；不可用 enabled 表达关闭态。
+                        muted = !rule.enabled,
                         onClick = { onEditRule(rule.id) },
                         trailing = {
                             DragReorderHandle(
@@ -641,7 +642,10 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
     } else {
         ""
     }
+    // 关闭态靠行置灰 + 这条标签表达：置灰读屏听不出，副标题会被一并播报。
+    val offTag = if (rule.enabled) "" else stringResource(R.string.recognition_rule_disabled_tag)
     return buildString {
+        append(offTag)
         append(summary)
         append(directTag)
         if (link?.resolveShortLink == true) {

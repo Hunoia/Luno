@@ -102,6 +102,11 @@ internal fun LunoRowBase(
     selectedContainerColor: Color? = null,
     /** 可展开行等需要播报「已展开 / 已收起」时传入；null = 不额外播报。 */
     stateDescription: String? = null,
+    /**
+     * 视觉弱化但仍可交互（对象本身已关闭的行）：只改透明度，不摘点击。
+     * 与 [enabled] 正交——[enabled] = false 才是真的不可点。
+     */
+    muted: Boolean = false,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -172,7 +177,7 @@ internal fun LunoRowBase(
             // 行高下界走行自己的 token（56，与 FlClash listRowMinHeight 同档）：M3 1.5 的
             // ListItem 自己也按 56 兜底，这里显式写出来，M3 改动时不至于静默变矮。
             .heightIn(min = ListRowMinHeight)
-            .alpha(if (enabled) 1f else DisabledAlpha)
+            .alpha(if (enabled && !muted) 1f else DisabledAlpha)
             // 行不加 ripple（§5.3），点击反馈靠按压缩放；菜单触发器按下即开，不加缩放
             // （否则按住滑选期间整行一直缩着）。
             .then(if (menuState == null) Modifier.pressScale(interactionSource) else Modifier)
@@ -282,12 +287,18 @@ fun LunoSettingsRow(
     enabled: Boolean = true,
     /** 可展开行等需要播报「已展开 / 已收起」时传入。 */
     stateDescription: String? = null,
+    /**
+     * 视觉弱化但仍可交互：用于「对象已关闭、行仍是可点入口」的行（如已停用的规则）。
+     * 与 [enabled] 正交——[enabled] = false 才是真的不可点；箭头照常显示。
+     */
+    muted: Boolean = false,
 ) {
     LunoRowBase(
         title = title,
         modifier = modifier,
         shape = shape,
         enabled = enabled,
+        muted = muted,
         subtitle = subtitle,
         subtitleColor = subtitleColor,
         icon = icon,

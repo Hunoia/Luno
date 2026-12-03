@@ -99,6 +99,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
         trailing: (@Composable () -> Unit)? = null,
         enabled: Boolean = true,
         stateDescription: String? = null,
+        muted: Boolean = false,
         key: Any? = null,
     ) = add(key) { shape ->
         LunoSettingsRow(
@@ -117,6 +118,7 @@ class LunoGroupScope @PublishedApi internal constructor() {
             shape = shape,
             enabled = enabled,
             stateDescription = stateDescription,
+            muted = muted,
         )
     }
 

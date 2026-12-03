@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.ui.component.PointerCursor
 import kotlinx.coroutines.delay
 
@@ -19,6 +20,7 @@ fun SideGestureContainer(
     pipeline: GestureSessionPipeline,
     modifier: Modifier = Modifier,
     swipeIndicator: hunoia.luno.config.model.SwipeIndicator = hunoia.luno.config.model.SwipeIndicator(),
+    alertLibrary: AlertLibrary = AlertLibrary(),
     onSwipeIndicatorVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val actionPanelState = pipeline.actionPanelState
@@ -45,6 +47,7 @@ fun SideGestureContainer(
     TouchSwipeIndicator(
         pipeline = pipeline,
         indicator = swipeIndicator,
+        alertLibrary = alertLibrary,
         onVisibilityChanged = onSwipeIndicatorVisibilityChanged,
     )
 

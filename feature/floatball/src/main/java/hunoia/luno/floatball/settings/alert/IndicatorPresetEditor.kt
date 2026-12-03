@@ -12,6 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.defaults.GestureSettingsDefaults
+import hunoia.luno.config.model.AlertLibrary
+import hunoia.luno.config.model.ColorSource
+import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.CometIndicator
 import hunoia.luno.config.model.FluidIndicator
 import hunoia.luno.config.model.GlowIndicator
@@ -19,6 +22,8 @@ import hunoia.luno.config.model.IndicatorFamily
 import hunoia.luno.config.model.IndicatorPreset
 import hunoia.luno.config.model.RippleIndicator
 import hunoia.luno.config.model.WaveIndicator
+import hunoia.luno.config.model.paletteById
+import hunoia.luno.config.model.rainbowRing
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
@@ -39,33 +44,119 @@ internal enum class IndicatorRecipe(val family: IndicatorFamily, val labelRes: I
     Pill(IndicatorFamily.Fluid, R.string.swipe_indicator_style_pill),
     Droplet(IndicatorFamily.Fluid, R.string.swipe_indicator_style_droplet),
     Jelly(IndicatorFamily.Fluid, R.string.swipe_indicator_style_jelly),
+    Ribbon(IndicatorFamily.Fluid, R.string.swipe_indicator_style_ribbon),
+    Quiver(IndicatorFamily.Fluid, R.string.swipe_indicator_style_quiver),
     Wave(IndicatorFamily.Wave, R.string.swipe_indicator_style_wave),
     Aurora(IndicatorFamily.Wave, R.string.swipe_indicator_style_aurora),
+    Billow(IndicatorFamily.Wave, R.string.swipe_indicator_style_billow),
     Glow(IndicatorFamily.Glow, R.string.swipe_indicator_style_glow),
     Neon(IndicatorFamily.Glow, R.string.swipe_indicator_style_neon),
     Blade(IndicatorFamily.Glow, R.string.swipe_indicator_style_blade),
+    Halo(IndicatorFamily.Glow, R.string.swipe_indicator_style_halo),
+    Laser(IndicatorFamily.Glow, R.string.swipe_indicator_style_laser),
+    Breath(IndicatorFamily.Glow, R.string.swipe_indicator_style_breath),
     Ripple(IndicatorFamily.Ripple, R.string.swipe_indicator_style_ripple),
+    Pulse(IndicatorFamily.Ripple, R.string.swipe_indicator_style_pulse),
+    Concentric(IndicatorFamily.Ripple, R.string.swipe_indicator_style_concentric),
     Comet(IndicatorFamily.Comet, R.string.swipe_indicator_style_comet),
+    Meteor(IndicatorFamily.Comet, R.string.swipe_indicator_style_meteor),
+    Spark(IndicatorFamily.Comet, R.string.swipe_indicator_style_spark),
     ;
 
     fun apply(preset: IndicatorPreset): IndicatorPreset {
         val base = preset.withFamily(family)
         return base.copy(
             fluid = when (this) {
-                Pill -> FluidIndicator(tipPercent = 0f, cornerPercent = 0.55f, pulsePercent = 0f)
-                Droplet -> FluidIndicator(tipPercent = 1f, shoulderPercent = 0.62f, pulsePercent = 0f)
-                Jelly -> FluidIndicator(tipPercent = 0.4f, cornerPercent = 0.8f, pulsePercent = 0.08f)
+                Pill -> FluidIndicator(
+                    tipPercent = 0f,
+                    cornerPercent = 0.55f,
+                    pulsePercent = 0f,
+                    bouncePercent = 0f,
+                )
+
+                Droplet -> FluidIndicator(
+                    tipPercent = 1f,
+                    shoulderPercent = 0.55f,
+                    cornerPercent = 0f,
+                    pulsePercent = 0f,
+                    bouncePercent = 0f,
+                )
+
+                Jelly -> FluidIndicator(
+                    tipPercent = 0.2f,
+                    cornerPercent = 0.8f,
+                    pulsePercent = 0.06f,
+                    pulseSpeed = 0.9f,
+                    bouncePercent = 1f,
+                )
+
+                Ribbon -> FluidIndicator(
+                    tipPercent = 0f,
+                    shoulderPercent = 0.28f,
+                    cornerPercent = 0.35f,
+                    spanPercent = 1.9f,
+                    bulgePercent = 0.65f,
+                    pulsePercent = 0f,
+                    bouncePercent = 0f,
+                )
+
+                Quiver -> FluidIndicator(
+                    tipPercent = 0.2f,
+                    shoulderPercent = 0.65f,
+                    cornerPercent = 0.6f,
+                    spanPercent = 0.9f,
+                    bulgePercent = 1f,
+                    pulsePercent = 0.28f,
+                    pulseSpeed = 2.6f,
+                    bouncePercent = 0f,
+                )
+
                 else -> base.fluid
             },
             wave = when (this) {
                 Wave -> WaveIndicator(layers = 1, secondaryMix = 0f)
-                Aurora -> WaveIndicator(layers = 3, secondaryMix = 0.8f, phaseSpread = 0.33f)
+
+                Aurora -> WaveIndicator(
+                    layers = 3,
+                    secondaryMix = 0.8f,
+                    phaseSpread = 0.33f,
+                    wavelengthPercent = 1.6f,
+                    flowSpeed = 0.4f,
+                    verticalDrift = 1f,
+                    amplitudePercent = 0.28f,
+                )
+
+                Billow -> WaveIndicator(
+                    amplitudePercent = 0.34f,
+                    wavelengthPercent = 1.1f,
+                    layers = 2,
+                    phaseSpread = 0.42f,
+                    alphaFalloff = 0.5f,
+                    flowSpeed = 0.55f,
+                    verticalDrift = 0.12f,
+                    secondaryMix = 0.15f,
+                    crestPercent = 0.35f,
+                )
+
                 else -> base.wave
             },
             glow = when (this) {
-                Glow -> GlowIndicator(coreWidthPercent = 0f, strokeLayers = 0, taperPercent = 0f)
+                Glow -> GlowIndicator(
+                    coreWidthPercent = 0.18f,
+                    haloRadiusPercent = 1.1f,
+                    haloSoftness = 0.5f,
+                    strokeLayers = 0,
+                    taperPercent = 0f,
+                    glowAlpha = 0.9f,
+                )
 
-                Neon -> GlowIndicator(coreWidthPercent = 0.35f, strokeLayers = 2, secondaryMix = 0.5f)
+                Neon -> GlowIndicator(
+                    coreWidthPercent = 0.35f,
+                    strokeLayers = 2,
+                    secondaryMix = 0.5f,
+                    haloRadiusPercent = 0.8f,
+                    haloSoftness = 0.35f,
+                )
 
                 Blade -> GlowIndicator(
                     coreWidthPercent = 0.6f,
@@ -74,10 +165,85 @@ internal enum class IndicatorRecipe(val family: IndicatorFamily, val labelRes: I
                     secondaryMix = 0.25f,
                 )
 
+                Halo -> GlowIndicator(
+                    haloRadiusPercent = 2.4f,
+                    haloSoftness = 0.95f,
+                    coreWidthPercent = 0f,
+                    glowAlpha = 0.7f,
+                )
+
+                Laser -> GlowIndicator(
+                    haloRadiusPercent = 0.5f,
+                    haloSoftness = 0.1f,
+                    coreWidthPercent = 0f,
+                    glowAlpha = 0.35f,
+                    beamPercent = 1f,
+                )
+
+                Breath -> GlowIndicator(
+                    haloRadiusPercent = 1.5f,
+                    haloSoftness = 0.6f,
+                    coreWidthPercent = 0.28f,
+                    glowAlpha = 0.85f,
+                    pulsePercent = 0.35f,
+                    pulseSpeed = 1.2f,
+                )
+
                 else -> base.glow
             },
-            ripple = if (this == Ripple) RippleIndicator() else base.ripple,
-            comet = if (this == Comet) CometIndicator() else base.comet,
+            ripple = when (this) {
+                Ripple -> RippleIndicator()
+
+                Pulse -> RippleIndicator(
+                    ringCount = 1,
+                    ringSpeed = 2.6f,
+                    ringWidthPercent = 0.14f,
+                    ringSpacing = 0.6f,
+                    bodyAlpha = 0.06f,
+                    originAtDown = false,
+                    ringFade = 0.8f,
+                    ringTaperPercent = 0.6f,
+                )
+
+                Concentric -> RippleIndicator(
+                    ringCount = 5,
+                    ringSpeed = 0.45f,
+                    ringWidthPercent = 0.03f,
+                    ringSpacing = 0.5f,
+                    bodyAlpha = 0.08f,
+                    ringFade = 0.5f,
+                    ringTaperPercent = 0.25f,
+                )
+
+                else -> base.ripple
+            },
+            comet = when (this) {
+                Comet -> CometIndicator()
+
+                Meteor -> CometIndicator(
+                    tailPercent = 3.4f,
+                    tailHeightPercent = 0.35f,
+                    headSizePercent = 0.55f,
+                    headSoftness = 0.15f,
+                    tailFade = 1f,
+                    sparkleCount = 0,
+                    flowSpeed = 0.8f,
+                )
+
+                Spark -> CometIndicator(
+                    tailPercent = 0.8f,
+                    tailHeightPercent = 0.7f,
+                    headSizePercent = 0.3f,
+                    headSoftness = 0.7f,
+                    tailFade = 0.7f,
+                    sparkleCount = 18,
+                    sparkleLife = 0.7f,
+                    sparkleSizePercent = 0.2f,
+                    flowSpeed = 1.2f,
+                )
+
+                else -> base.comet
+            },
         )
     }
 }
@@ -136,6 +302,20 @@ internal fun IndicatorStyleGroup(
                 float(0f, 3f, params.pulseSpeed, R.string.swipe_indicator_pulse_speed) {
                     onUpdate(preset.copy(fluid = params.copy(pulseSpeed = it)))
                 }
+                float(0f, 1f, params.bouncePercent, R.string.swipe_indicator_bounce) {
+                    onUpdate(preset.copy(fluid = params.copy(bouncePercent = it)))
+                }
+                if (params.bouncePercent > 0.01f) {
+                    float(80f, 400f, params.springStiffness, R.string.swipe_indicator_spring_stiffness) {
+                        onUpdate(preset.copy(fluid = params.copy(springStiffness = it)))
+                    }
+                    float(4f, 30f, params.springDamping, R.string.swipe_indicator_spring_damping) {
+                        onUpdate(preset.copy(fluid = params.copy(springDamping = it)))
+                    }
+                    float(0f, 2f, params.stretchPercent, R.string.swipe_indicator_stretch) {
+                        onUpdate(preset.copy(fluid = params.copy(stretchPercent = it)))
+                    }
+                }
             }
 
             IndicatorFamily.Wave -> preset.wave?.let { params ->
@@ -163,6 +343,12 @@ internal fun IndicatorStyleGroup(
                 float(0f, 1f, params.secondaryMix, R.string.swipe_indicator_secondary_mix) {
                     onUpdate(preset.copy(wave = params.copy(secondaryMix = it)))
                 }
+                float(0f, 1f, params.crestPercent, R.string.swipe_indicator_crest) {
+                    onUpdate(preset.copy(wave = params.copy(crestPercent = it)))
+                }
+                float(-1f, 1f, params.slantPercent, R.string.swipe_indicator_slant) {
+                    onUpdate(preset.copy(wave = params.copy(slantPercent = it)))
+                }
             }
 
             IndicatorFamily.Glow -> preset.glow?.let { params ->
@@ -189,6 +375,15 @@ internal fun IndicatorStyleGroup(
                 }
                 float(0f, 1f, params.secondaryMix, R.string.swipe_indicator_secondary_mix) {
                     onUpdate(preset.copy(glow = params.copy(secondaryMix = it)))
+                }
+                float(0f, 0.5f, params.pulsePercent, R.string.swipe_indicator_glow_pulse) {
+                    onUpdate(preset.copy(glow = params.copy(pulsePercent = it)))
+                }
+                float(0f, 3f, params.pulseSpeed, R.string.swipe_indicator_glow_pulse_speed) {
+                    onUpdate(preset.copy(glow = params.copy(pulseSpeed = it)))
+                }
+                float(0f, 1f, params.beamPercent, R.string.swipe_indicator_beam) {
+                    onUpdate(preset.copy(glow = params.copy(beamPercent = it)))
                 }
             }
 
@@ -218,6 +413,9 @@ internal fun IndicatorStyleGroup(
                 float(0f, 1f, params.ringFade, R.string.swipe_indicator_ring_fade) {
                     onUpdate(preset.copy(ripple = params.copy(ringFade = it)))
                 }
+                float(0f, 1f, params.ringTaperPercent, R.string.swipe_indicator_ring_taper) {
+                    onUpdate(preset.copy(ripple = params.copy(ringTaperPercent = it)))
+                }
             }
 
             IndicatorFamily.Comet -> preset.comet?.let { params ->
@@ -245,6 +443,12 @@ internal fun IndicatorStyleGroup(
                 float(0f, 3f, params.flowSpeed, R.string.swipe_indicator_flow_speed) {
                     onUpdate(preset.copy(comet = params.copy(flowSpeed = it)))
                 }
+                float(0f, 0.5f, params.headPulsePercent, R.string.swipe_indicator_head_pulse) {
+                    onUpdate(preset.copy(comet = params.copy(headPulsePercent = it)))
+                }
+                float(0.2f, 1.2f, params.tailHeightPercent, R.string.swipe_indicator_tail_height) {
+                    onUpdate(preset.copy(comet = params.copy(tailHeightPercent = it)))
+                }
             }
         }
     }
@@ -253,11 +457,33 @@ internal fun IndicatorStyleGroup(
 @Composable
 internal fun IndicatorAppearanceGroup(
     preset: IndicatorPreset,
+    library: AlertLibrary,
     onUpdate: (IndicatorPreset) -> Unit,
     onPickColor: () -> Unit,
     onPickSecondaryColor: () -> Unit,
     onPickStrokeColor: () -> Unit,
+    onInspectPalette: (String) -> Unit,
 ) {
+    fun applyPalette(id: String?) {
+        val colors = id
+            ?.let { library.paletteById(it) }
+            ?.let { palette -> if (palette.rainbow) palette.rainbowRing() else palette.colors }
+            ?.filter { it != 0 }
+            .orEmpty()
+        onUpdate(
+            preset.copy(
+                paletteId = id,
+                followButtonColor = if (id != null) false else preset.followButtonColor,
+                color = colors.firstOrNull()?.let {
+                    ColorSpec(source = ColorSource.Custom, customColor = it)
+                } ?: preset.color,
+                secondaryColor = colors.lastOrNull()?.let {
+                    ColorSpec(source = ColorSource.Custom, customColor = it)
+                } ?: preset.secondaryColor,
+            ),
+        )
+    }
+
     group(title = stringResource(R.string.swipe_indicator_appearance_group)) {
         item { shape ->
             LayerIntSlider(
@@ -279,15 +505,39 @@ internal fun IndicatorAppearanceGroup(
                 onCommit = { onUpdate(preset.copy(opacityPercent = it)) },
             )
         }
+        item { shape ->
+            AlertPaletteRow(
+                title = stringResource(R.string.swipe_indicator_palette),
+                library = library,
+                selectedId = preset.paletteId,
+                followLabel = stringResource(R.string.swipe_indicator_palette_follow),
+                shape = shape,
+                onSelect = ::applyPalette,
+                onInspect = onInspectPalette,
+            )
+        }
         switchRow(
             title = stringResource(R.string.button_alert_indicator_follow_button),
             checked = preset.followButtonColor,
-            onCheckedChange = { onUpdate(preset.copy(followButtonColor = it)) },
+            onCheckedChange = { checked ->
+                onUpdate(
+                    preset.copy(
+                        followButtonColor = checked,
+                        paletteId = if (checked) null else preset.paletteId,
+                    ),
+                )
+            },
         )
         if (!preset.followButtonColor) {
             colorRow(
                 title = stringResource(R.string.button_alert_indicator_color),
-                subtitle = stringResource(R.string.button_alert_indicator_color_hint),
+                subtitle = stringResource(
+                    if (preset.paletteId != null) {
+                        R.string.swipe_indicator_color_fallback_hint
+                    } else {
+                        R.string.button_alert_indicator_color_hint
+                    },
+                ),
                 onClick = onPickColor,
             ) {
                 preset.color.toMarkColor()

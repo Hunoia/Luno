@@ -413,6 +413,8 @@ private fun SubGestureTriggerDistanceContent(
         onLongSlideHoldTriggerDelayMsChange = vm::onSubLongSlideHoldTriggerDelayMsChange,
         holdFireOnRelease = gesture.holdFireOnRelease,
         onHoldFireOnReleaseChange = vm::onSubHoldFireOnReleaseChange,
+        holdCancelOnRetreat = gesture.holdCancelOnRetreat,
+        onHoldCancelOnRetreatChange = vm::onSubHoldCancelOnRetreatChange,
         topPadding = SheetContentTopPadding,
         onValueChangeFinished = vm::persistSubGesture,
     )

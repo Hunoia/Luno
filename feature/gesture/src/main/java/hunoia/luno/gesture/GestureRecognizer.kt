@@ -2,6 +2,7 @@ package hunoia.luno.gesture
 
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.isPlainSlideType
 
 /**
  * 手势识别器：只推进会话状态并遍历 [GestureStrategyRegistry]。
@@ -29,13 +30,17 @@ class GestureRecognizer {
         session.slideHoldFirstReachedMs = null
         session.longSlideHoldFirstReachedMs = null
         session.armedHoldType = null
+        session.holdArmed = false
+        session.maxDistance = 0f
         GestureStrategyRegistry.onDown(timeMs, position, config, session)
         return GestureDecision.Noop
     }
 
     fun onMove(timeMs: Long, delta: Offset, config: GestureConfig): GestureDecision {
         session.finger = Offset(session.finger.x + delta.x, session.finger.y + delta.y)
-        if (session.distance() > config.thresholds.touchSlop) {
+        val distance = session.distance()
+        if (distance > session.maxDistance) session.maxDistance = distance
+        if (distance > config.thresholds.touchSlop) {
             session.isLongPressCanceled = true
             session.pendingButtonId = null
         }
@@ -49,8 +54,17 @@ class GestureRecognizer {
             return GestureDecision.Noop
         }
         val result = GestureStrategyRegistry.onUp(timeMs, config, session)
+        // 停留已就绪后往回滑松手 = 取消：不把「反悔」结算成一次普通滑动。
+        // 继续往外滑时松手距离就是本次最远距离，仍按普通滑动结算。
+        val retreated = config.holdCancelOnRetreat &&
+            session.holdArmed &&
+            session.maxDistance - session.distance() > config.thresholds.touchSlop
         session.reset()
-        return result
+        return if (retreated && result is GestureDecision.Trigger && result.triggerType.isPlainSlideType) {
+            GestureDecision.Noop
+        } else {
+            result
+        }
     }
 
     fun checkTime(timeMs: Long, config: GestureConfig): GestureDecision = GestureStrategyRegistry.onTick(timeMs, config, session)

@@ -338,6 +338,7 @@ class GestureState(
                 types.any { t -> actionByType(button, t, direction).hasMeaningfulAction() }
             },
             holdFireOnRelease = button.holdFireOnRelease,
+            holdCancelOnRetreat = button.holdCancelOnRetreat,
         )
     }
 

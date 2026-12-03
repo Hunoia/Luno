@@ -172,6 +172,8 @@
     <string name="trigger_double_tap_delay">双击等待时间</string>
     <string name="trigger_hold_fire_on_release">滑动停留抬手触发</string>
     <string name="trigger_hold_fire_on_release_hint">关闭＝到点即触发；开启＝松手才触发，滑远松手按滑动处理</string>
+    <string name="trigger_hold_cancel_on_retreat">回滑取消</string>
+    <string name="trigger_hold_cancel_on_retreat_hint">停留就绪后往回滑，松手即取消，不再落成普通滑动</string>
     <string name="trigger_hold_release_group">停留触发时机</string>
     <string name="trigger_long_press_delay">长按触发延迟</string>
     <string name="trigger_long_slide_distance">长滑触发距离</string>

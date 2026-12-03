@@ -20,6 +20,11 @@ data class GestureConfig(
      * 抬手模式下 dwell 到点只把会话标为就绪（供振动反馈），点火推迟到 [GestureStrategy.onUp]。
      */
     val holdFireOnRelease: Boolean = false,
+    /**
+     * 抬手模式下，停留已就绪后往回滑松手 = 取消，不落成普通滑动；
+     * 只有继续往外滑松手才按普通滑动结算。
+     */
+    val holdCancelOnRetreat: Boolean = true,
 )
 
 /** 一次手势会话的共享状态；策略只读写这里，不持有跨会话状态。 */
@@ -41,6 +46,13 @@ class GestureSession {
      * 抬手时刻重算。同一时刻最多一种。
      */
     var armedHoldType: GestureTriggerType? = null
+
+    /** 本次会话停留曾就绪（离开条件带也不清）：抬手模式下据此判断「已承诺停留」。 */
+    var holdArmed = false
+
+    /** 本次会话到达过的最远距离（px）：松手距离明显小于它 = 往回滑。 */
+    var maxDistance = 0f
+
     var pendingButtonId: String? = null
 
     fun distance(): Float = hypot(
@@ -69,6 +81,8 @@ class GestureSession {
         slideHoldFirstReachedMs = null
         longSlideHoldFirstReachedMs = null
         armedHoldType = null
+        holdArmed = false
+        maxDistance = 0f
     }
 }
 
@@ -170,6 +184,7 @@ private object LongSlideHoldStrategy : GestureStrategy {
         if (config.holdFireOnRelease) {
             // 抬手模式：到点只标就绪（供振动），点火推迟到 onUp。
             session.armedHoldType = GestureTriggerType.LongSlideHold
+            session.holdArmed = true
             return GestureDecision.Noop
         }
         session.directTriggered = true
@@ -225,6 +240,7 @@ private object SlideHoldStrategy : GestureStrategy {
         }
         if (config.holdFireOnRelease) {
             session.armedHoldType = GestureTriggerType.SlideHold
+            session.holdArmed = true
             return GestureDecision.Noop
         }
         session.directTriggered = true

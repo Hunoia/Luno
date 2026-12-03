@@ -114,6 +114,9 @@ class ActionAlertSettingsTest {
         assertEquals(120, preset.copy(maxDragDp = 999).effectiveMaxDragDp)
         assertEquals(20, preset.copy(opacityPercent = 0).effectiveOpacityPercent)
         assertEquals(100, preset.copy(opacityPercent = 999).effectiveOpacityPercent)
+        assertEquals(1f, FluidIndicator().bouncePercent, 0.001f)
+        assertEquals(0f, GlowIndicator().beamPercent, 0.001f)
+        assertEquals(1f, CometIndicator().tailHeightPercent, 0.001f)
 
         val indicator = SwipeIndicator(
             enabled = true,
@@ -122,6 +125,18 @@ class ActionAlertSettingsTest {
         )
         assertTrue(indicator.playable)
         assertEquals("p", indicator.selectedPreset()?.id)
+    }
+
+    @Test
+    fun `swipe indicator palette ref defaults empty and clears by id`() {
+        val preset = blankIndicatorPreset(IndicatorFamily.Wave, "W", "w")
+            .copy(paletteId = "custom_x")
+        assertNull(blankIndicatorPreset(IndicatorFamily.Wave, "W", "w").paletteId)
+
+        val indicator = SwipeIndicator(enabled = true, presets = listOf(preset))
+        assertEquals("custom_x", indicator.presets.single().paletteId)
+        assertNull(indicator.withoutPalette("custom_x").presets.single().paletteId)
+        assertEquals("custom_x", indicator.withoutPalette("other").presets.single().paletteId)
     }
 
     @Test

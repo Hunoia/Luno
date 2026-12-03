@@ -161,6 +161,7 @@ fun AlertPaletteEditScreen(
         leaving = true
         scope.launch {
             persistLibraryNow { it.removePalette(paletteId) }
+            clearIndicatorPaletteRefs(paletteId)
             TuneConfig.syncActionSnapshot()
             onBack()
         }

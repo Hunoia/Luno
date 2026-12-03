@@ -100,6 +100,12 @@ class SubGestureState(
     /** 本次手势已在停留就绪时振过：抬手结算不补振（否则到点一次、抬手又一次）。 */
     private var holdArmedBuzzed = false
 
+    /** 本次会话停留曾就绪（离开条件带也不清）：抬手模式下据此判断「已承诺停留」。 */
+    private var holdArmedOnce = false
+
+    /** 本次会话到达过的最远距离（px）：松手距离明显小于它 = 往回滑。 */
+    private var maxDistance = 0f
+
     val isActive: Boolean get() = activeSubGesture != null
 
     /**
@@ -131,6 +137,8 @@ class SubGestureState(
         armedHoldType = null
         lastArmedHoldType = null
         holdArmedBuzzed = false
+        holdArmedOnce = false
+        maxDistance = 0f
         subGestureDepth += 1
         scheduleTimeout()
         if (holdFire) target.tryVibrateHoldFire() else target.tryVibrateOverlay()
@@ -151,6 +159,8 @@ class SubGestureState(
         armedHoldType = null
         lastArmedHoldType = null
         holdArmedBuzzed = false
+        holdArmedOnce = false
+        maxDistance = 0f
         restartTimeout()
         if (origin.hasFiniteCoordinates()) onCenterChanged(origin)
         return true
@@ -162,6 +172,7 @@ class SubGestureState(
         subGestureAccum = if (origin.hasFiniteCoordinates() && finger.hasFiniteCoordinates()) finger - origin else subGestureAccum + dragAmount
         val sg = activeSubGesture ?: return null
         val distance = kotlin.math.hypot(subGestureAccum.x, subGestureAccum.y)
+        if (distance > maxDistance) maxDistance = distance
         val canReachLongSlide = distance >= sg.effectiveLongSlideTriggerDistance
         val canReachSlide = distance >= sg.triggerDistance
         if (canReachLongSlide) {
@@ -178,6 +189,7 @@ class SubGestureState(
                     // 抬手模式：到点只标就绪（供振动），点火推迟到 onDragEnd 按抬手时刻重算。
                     if (sg.holdFireOnRelease) {
                         armedHoldType = GestureTriggerType.LongSlideHold
+                        holdArmedOnce = true
                     } else {
                         directTriggered = true
                         return resolve(sg, direction, actualType)
@@ -201,6 +213,7 @@ class SubGestureState(
                 if (action.hasMeaningfulAction()) {
                     if (sg.holdFireOnRelease) {
                         armedHoldType = GestureTriggerType.SlideHold
+                        holdArmedOnce = true
                     } else {
                         directTriggered = true
                         return resolve(sg, direction, actualType)
@@ -238,7 +251,13 @@ class SubGestureState(
             val settled = settleHoldOnRelease(sg, distance, direction)
             if (settled != null) return settled
         }
+        // 停留已就绪后往回滑松手 = 取消：不把「反悔」结算成一次普通滑动。
+        // 继续往外滑时松手距离就是本次最远距离，仍按普通滑动结算。
+        val retreated = sg.holdCancelOnRetreat &&
+            holdArmedOnce &&
+            maxDistance - distance > sg.triggerDistance * 0.1f
         val nominalType = when {
+            retreated -> null
             distance >= sg.effectiveLongSlideTriggerDistance -> GestureTriggerType.LongSlide
             distance >= sg.triggerDistance -> GestureTriggerType.Slide
             else -> null
@@ -297,6 +316,8 @@ class SubGestureState(
         armedHoldType = null
         lastArmedHoldType = null
         holdArmedBuzzed = false
+        holdArmedOnce = false
+        maxDistance = 0f
         subGestureDepth = 0
         timeoutJob?.cancel()
         timeoutJob = null
@@ -342,6 +363,8 @@ class SubGestureState(
         longSlideHoldFirstTriggerMs = null
         armedHoldType = null
         lastArmedHoldType = null
+        holdArmedOnce = false
+        maxDistance = 0f
         // 抬手模式已在停留就绪时振过：同一次手势不补振（否则到点一次、抬手又一次）。
         // 手指静止收不到 MOVE 时 holdArmedBuzzed 为 false，抬手结算仍会振（补偿），与触钮一致。
         if (!(subGesture.holdFireOnRelease && holdArmedBuzzed)) {

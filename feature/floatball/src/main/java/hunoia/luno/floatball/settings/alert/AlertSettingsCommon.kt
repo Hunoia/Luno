@@ -722,6 +722,13 @@ internal fun rememberAlertEditor(): AlertEditorState {
     return editor
 }
 
+/** 删除调色板时顺手摘掉滑动指示预设里的引用；颜色快照保留，下次绘制回退。 */
+internal suspend fun clearIndicatorPaletteRefs(paletteId: String) {
+    TuneConfig.updateGesture { current ->
+        current.copy(swipeIndicator = current.swipeIndicator.withoutPalette(paletteId))
+    }
+}
+
 /**
  * 二级页的旋钮滑杆：拖动只改本地预览，松手一次性落盘（滑杆交互口径）。
  */

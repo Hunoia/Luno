@@ -64,6 +64,9 @@ object GestureButtonDefaults {
 
     /** false = 停留到点即触发（现状）；true = 到点只就绪，抬手才触发。 */
     const val HoldFireOnRelease = false
+
+    /** 抬手模式下，停留就绪后往回滑松手＝取消，不落成普通滑动。默认开启。 */
+    const val HoldCancelOnRetreat = true
     const val SlideVibrate = false
     const val LongSlideVibrate = false
     const val TapVibrate = false
@@ -109,6 +112,12 @@ data class GestureButton(
      * 抬手才触发。抬手时按同一条件带重校验，滑远松手按普通滑动结算。
      */
     val holdFireOnRelease: Boolean = GestureButtonDefaults.HoldFireOnRelease,
+    /**
+     * 抬手模式下，停留已就绪后**往回滑**松手 = 取消整个手势，不再落成普通滑动；
+     * 只有继续往外滑松手才按普通滑动结算。关闭则保留旧的「任何松手都按普通滑动兜底」。
+     * 仅在 [holdFireOnRelease] 开启时有意义。
+     */
+    val holdCancelOnRetreat: Boolean = GestureButtonDefaults.HoldCancelOnRetreat,
 ) {
 
     /**

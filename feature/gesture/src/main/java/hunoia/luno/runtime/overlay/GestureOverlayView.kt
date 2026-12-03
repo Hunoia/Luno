@@ -53,6 +53,7 @@ fun GestureOverlayView(
                     pipeline = pipeline,
                     modifier = Modifier.matchParentSize(),
                     swipeIndicator = state.gestureSettings.swipeIndicator,
+                    alertLibrary = state.actionSettings.floatBall.notificationCapsule.alertLibrary,
                     onSwipeIndicatorVisibilityChanged = onSwipeIndicatorVisibilityChanged,
                 )
             }

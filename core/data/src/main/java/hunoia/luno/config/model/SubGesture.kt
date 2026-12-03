@@ -53,6 +53,11 @@ data class SubGesture(
      * [GestureButton.holdFireOnRelease] 同语义，默认 false 不改变存量行为。
      */
     val holdFireOnRelease: Boolean = false,
+    /**
+     * 抬手模式下，停留已就绪后往回滑松手 = 取消，不落成普通滑动。与
+     * [GestureButton.holdCancelOnRetreat] 同语义。
+     */
+    val holdCancelOnRetreat: Boolean = true,
 ) {
     val effectiveLongSlideTriggerDistance: Int
         get() = longSlideTriggerDistance.coerceAtLeast(triggerDistance)

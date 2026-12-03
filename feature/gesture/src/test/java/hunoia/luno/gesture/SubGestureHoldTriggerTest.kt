@@ -44,6 +44,7 @@ class SubGestureHoldTriggerTest {
         slideHoldActions: DirectionActions = DirectionActions(),
         longSlideHoldActions: DirectionActions = DirectionActions(),
         holdFireOnRelease: Boolean = false,
+        holdCancelOnRetreat: Boolean = true,
     ) = SubGesture(
         id = "sg",
         triggerDistance = 100,
@@ -55,6 +56,7 @@ class SubGestureHoldTriggerTest {
         slideHoldActions = slideHoldActions,
         longSlideHoldActions = longSlideHoldActions,
         holdFireOnRelease = holdFireOnRelease,
+        holdCancelOnRetreat = holdCancelOnRetreat,
     )
 
     @Test
@@ -170,6 +172,44 @@ class SubGestureHoldTriggerTest {
         assertNull(state.onDrag(Offset(-150f, 0f)))
         // 抬手：不在带内，停留与滑动都不成立。
         assertNull(state.onDragEnd())
+    }
+
+    @Test
+    fun `抬手模式就绪后回滑松手不落普通滑动`() {
+        val state = state(
+            subGesture(
+                slideActions = actions(),
+                slideHoldActions = actions(),
+                holdFireOnRelease = true,
+            ),
+        )
+
+        assertNull(state.onDrag(Offset(150f, 0f)))
+        now += 120
+        assertNull(state.onDrag(Offset.Zero)) // 到点就绪
+        assertNull(state.onDrag(Offset(-120f, 0f))) // 退回 30，离开条件带
+        assertNull(state.onDrag(Offset(70f, 0f))) // 又到 100，仍在短滑带
+        // 回滑=取消：不把「反悔」结算成一次短滑。
+        assertNull(state.onDragEnd())
+    }
+
+    @Test
+    fun `关闭回滑取消后同一序列仍落普通滑动`() {
+        val state = state(
+            subGesture(
+                slideActions = actions(),
+                slideHoldActions = actions(),
+                holdFireOnRelease = true,
+                holdCancelOnRetreat = false,
+            ),
+        )
+
+        assertNull(state.onDrag(Offset(150f, 0f)))
+        now += 120
+        assertNull(state.onDrag(Offset.Zero))
+        assertNull(state.onDrag(Offset(-120f, 0f)))
+        assertNull(state.onDrag(Offset(70f, 0f)))
+        assertEquals(GestureTriggerType.Slide, state.onDragEnd()?.triggerType)
     }
 
     private companion object {

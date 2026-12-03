@@ -254,4 +254,5 @@
     <string name="recognition_display_capsule">显示胶囊</string>
     <string name="recognition_display_direct">直接执行</string>
     <string name="recognition_rule_direct_tag"> · 直接执行</string>
+    <string name="recognition_rule_disabled_tag">"已关闭 · "</string>
 </resources>

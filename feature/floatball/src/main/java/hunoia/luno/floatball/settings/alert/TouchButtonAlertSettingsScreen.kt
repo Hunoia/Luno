@@ -66,6 +66,7 @@ import java.util.UUID
 fun TouchButtonAlertSettingsScreen(
     onBack: () -> Unit,
     focusButtonId: String? = null,
+    onInspectPalette: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -429,10 +430,12 @@ fun TouchButtonAlertSettingsScreen(
                     item(key = "indicator-appearance") {
                         IndicatorAppearanceGroup(
                             preset = indicatorPreset,
+                            library = library,
                             onUpdate = { updated -> updateIndicatorPreset { updated } },
                             onPickColor = { showColorPicker = true },
                             onPickSecondaryColor = { showSecondaryColorPicker = true },
                             onPickStrokeColor = { showStrokeColorPicker = true },
+                            onInspectPalette = onInspectPalette,
                         )
                     }
                     item(key = "indicator-handfeel") {

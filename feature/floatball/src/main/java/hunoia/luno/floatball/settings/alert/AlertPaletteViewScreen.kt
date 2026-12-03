@@ -314,6 +314,7 @@ fun AlertPaletteViewScreen(
                 showDeleteConfirm = false
                 scope.launch {
                     persistLibraryNow { it.removePalette(palette.id) }
+                    clearIndicatorPaletteRefs(palette.id)
                     TuneConfig.syncActionSnapshot()
                     onBack()
                 }

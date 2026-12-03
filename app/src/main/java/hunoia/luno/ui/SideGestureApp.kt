@@ -123,14 +123,12 @@ import hunoia.luno.ui.navigation.HabitDetail
 import hunoia.luno.ui.navigation.HabitEdit
 import hunoia.luno.ui.navigation.Home
 import hunoia.luno.ui.navigation.HomeDockSettings
-import hunoia.luno.ui.navigation.OverscrollPageSettings
 import hunoia.luno.ui.navigation.HomeFeatureSettings
 import hunoia.luno.ui.navigation.LauncherIconSettings
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
 import hunoia.luno.ui.navigation.LocalNavController
-import hunoia.luno.ui.navigation.rememberGuardedNavigate
 import hunoia.luno.ui.navigation.LocalPanelRefIcon
 import hunoia.luno.ui.navigation.LocalSubGestures
 import hunoia.luno.ui.navigation.LogSettings
@@ -139,6 +137,7 @@ import hunoia.luno.ui.navigation.MiniWindowSettings
 import hunoia.luno.ui.navigation.NotificationBlocklist
 import hunoia.luno.ui.navigation.NotificationPresetEditor
 import hunoia.luno.ui.navigation.NotificationSettings
+import hunoia.luno.ui.navigation.OverscrollPageSettings
 import hunoia.luno.ui.navigation.PendingAppPicker
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
@@ -165,17 +164,18 @@ import hunoia.luno.ui.navigation.TrendBatchRecord
 import hunoia.luno.ui.navigation.TrendCompare
 import hunoia.luno.ui.navigation.TrendDetail
 import hunoia.luno.ui.navigation.TrendEdit
+import hunoia.luno.ui.navigation.rememberGuardedNavigate
 import hunoia.luno.ui.settings.accessibility.AccessibilityManagerScreen
 import hunoia.luno.ui.settings.action.AppIconPackSettingsScreen
 import hunoia.luno.ui.settings.action.AppearanceSettingsScreen
 import hunoia.luno.ui.settings.action.DropZoneAdjustScreen
 import hunoia.luno.ui.settings.action.HomeDockSettingsScreen
-import hunoia.luno.ui.settings.action.OverscrollPageSettingsScreen
 import hunoia.luno.ui.settings.action.HomeFeatureSettingsScreen
 import hunoia.luno.ui.settings.action.LauncherIconSettingsScreen
 import hunoia.luno.ui.settings.action.LogSettingsScreen
 import hunoia.luno.ui.settings.action.MiniWindowAdjustScreen
 import hunoia.luno.ui.settings.action.MiniWindowSettingsScreen
+import hunoia.luno.ui.settings.action.OverscrollPageSettingsScreen
 import hunoia.luno.ui.settings.action.PointerAdjustScreen
 import hunoia.luno.ui.settings.action.PointerSettingsScreen
 import hunoia.luno.ui.settings.action.RecentAppsBlocklistScreen
@@ -654,6 +654,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         TouchButtonAlertSettingsScreen(
                             onBack = { navController.popBackStack() },
                             focusButtonId = route.buttonId,
+                            onInspectPalette = { paletteId ->
+                                guardedNavigate(FloatBallAlertPaletteView(paletteId))
+                            },
                         )
                     }
                     myComposable<FloatBallAlert> {
