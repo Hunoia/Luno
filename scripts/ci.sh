@@ -5,10 +5,27 @@
 #   scripts/ci.sh              # 全量：构建 + 单测 + 格式 + lint + 未用 import + 文档检查
 #   SKIP_CI=1 git push         # 紧急跳过（不推荐）
 #
-# 由 pre-push hook 调用（scripts/docs-worktree.sh hooks 安装）。
+# 由 pre-push hook 调用（scripts/docs-worktree.sh hooks 安装）。钩子从普通 shell 起，
+# 没有 JDK / Android SDK，所以脚本自己重入 `nix develop`（见下）——在哪个 shell 里 push 都一样。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+# 构建环境由 flake 提供（JDK 17 + Android SDK）。不在 flake 里就自己重入一次，
+# 而不是让调用方记住「push 前先 nix develop」。
+if [ -z "${JAVA_HOME:-}" ] || ! command -v java >/dev/null 2>&1; then
+    if [ "${LUNO_CI_IN_FLAKE:-0}" = "1" ]; then
+        echo "error: nix develop 里仍没有 JAVA_HOME / java，检查 flake 的 devShell" >&2
+        exit 1
+    fi
+    if ! command -v nix >/dev/null 2>&1; then
+        echo "error: 没有 JAVA_HOME / java，也没装 nix；请先进入 nix develop" >&2
+        exit 1
+    fi
+    echo "== 进入 nix develop（提供 JDK 17 + Android SDK）=="
+    export LUNO_CI_IN_FLAKE=1
+    exec nix develop -c bash "$0" "$@"
+fi
 
 step() { printf '\n== %s ==\n' "$1"; }
 
