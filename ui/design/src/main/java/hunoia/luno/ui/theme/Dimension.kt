@@ -274,7 +274,7 @@ val ExtraLargeShape: Shape = DelegatingShape(ShapeRole.Sheet)
 // 一律走 `UiAppearance.sheetShape(bottomProgress)`（§4.4），这里不再导出静态 `SheetTopShape`。
 
 // 胶囊：零直边百分比 50/(1+s)，随高度自适应，不写 dp（§2.1.2 第 2 条）。
-// 底栏、指示 pill、chip、玻璃胶囊、固定高度单行输入都用它，不再按尺寸开 dp token。
+// 底栏、指示 pill、chip、模糊胶囊、固定高度单行输入都用它，不再按尺寸开 dp token。
 val CapsuleShape: Shape = DelegatingShape(ShapeRole.Capsule)
 
 // Bottom bar
@@ -370,7 +370,7 @@ val LetterIndexHorizontalPadding = 4.dp
 val LetterIndexBubbleSize = 40.dp
 val LetterIndexBubbleGap = 4.dp
 
-/** 应用选择页底部：字母滑杆与悬浮玻璃胶囊之间的水平间隙。 */
+/** 应用选择页底部：字母滑杆与悬浮模糊胶囊之间的水平间隙。 */
 val LetterBarCapsuleGap = 12.dp
 
 // 动作选择页底部字母拨盘（LetterDial）：收起一行 / 按压展开成圆盘，

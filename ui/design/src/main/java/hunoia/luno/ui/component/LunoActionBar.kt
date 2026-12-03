@@ -38,10 +38,10 @@ import hunoia.luno.ui.theme.BottomBarIconSize
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.TileInnerPadding
-import hunoia.luno.ui.theme.glassCapsuleBackground
+import hunoia.luno.ui.theme.blurCapsuleBackground
 
 /**
- * 页面底部**动作底栏**：一颗靠右收窄的玻璃胶囊装页面的主操作与次要操作
+ * 页面底部**动作底栏**：一颗靠右收窄的模糊胶囊装页面的主操作与次要操作
  * （保存 / 新建 / 试播 / 测试 / 编辑）。
  *
  * 替代右下角 FAB：FAB 是悬浮的一个点，胶囊是「一条可放多动作的底栏」，且高度由
@@ -84,8 +84,8 @@ fun LunoActionBar(
             .padding(start = PageGutter, end = PageGutter, bottom = BottomBarPadding),
         horizontalAlignment = Alignment.End,
     ) {
-        // 玻璃作装饰背景层、内容层叠在上面：胶囊内动作的中文名 / 长按气泡可以溢出，
-        // 不会被玻璃层的裁切切掉（同冻结管理页的字母条）。
+        // 模糊作装饰背景层、内容层叠在上面：胶囊内动作的中文名 / 长按气泡可以溢出，
+        // 不会被模糊层的裁切切掉（同冻结管理页的字母条）。
         //
         // swallowTouches 只挂在这颗**内容宽**的胶囊上，不挂通栏容器：常态胶囊靠右收窄，
         // 通栏吃事件会把胶囊左侧的空白 gutter 也挡住，下层列表在那片区域点不到。
@@ -96,7 +96,7 @@ fun LunoActionBar(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .glassCapsuleBackground(hazeState),
+                    .blurCapsuleBackground(hazeState),
             )
             Row(
                 modifier = Modifier
@@ -112,7 +112,7 @@ fun LunoActionBar(
 
 /**
  * 底栏胶囊内的一个动作：52×52 槽位里居中一颗 30dp 图标钮，不带容器背景
- * （图标直接落在玻璃胶囊上），默认 `onSurfaceVariant`。
+ * （图标直接落在模糊胶囊上），默认 `onSurfaceVariant`。
  */
 @Composable
 fun LunoActionBarItem(

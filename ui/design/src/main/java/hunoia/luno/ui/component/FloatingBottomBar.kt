@@ -1,6 +1,6 @@
 // icon-only tab row: click + drag-to-switch, sliding pill indicator.
 // Tab 格宽固定（BottomBarTabWidth 或窄屏压缩值）不 weight —— pill 宽度/位移纯算术，
-// 不受展开动画宽度干扰。玻璃容器由调用方提供（主页三球停靠栏的形变胶囊）。
+// 不受展开动画宽度干扰。模糊容器由调用方提供（主页三球停靠栏的形变胶囊）。
 package hunoia.luno.ui.component
 
 import androidx.compose.animation.core.Animatable
@@ -79,9 +79,9 @@ object FloatingBottomBarDefaults {
 }
 
 /**
- * 底栏 tab 行：只画 tab、指示 pill 与拖拽切换，不画玻璃容器。
+ * 底栏 tab 行：只画 tab、指示 pill 与拖拽切换，不画模糊容器。
  *
- * 调用方（[HomeDock] 的导航胶囊、类型 chip 底栏）负责玻璃、阴影、形变与裁剪；这里按传入的
+ * 调用方（[HomeDock] 的导航胶囊、类型 chip 底栏）负责模糊、阴影、形变与裁剪；这里按传入的
  * [tabWidth] 用 [requiredWidth] 测量，父容器窄于 tab 行时只做裁剪，不挤压 tab。停靠栏的 tab
  * 宽会随功能球显隐变化，因此 [tabWidth] 允许是动画值。
  *

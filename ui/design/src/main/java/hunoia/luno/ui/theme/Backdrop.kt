@@ -37,14 +37,14 @@ import hunoia.luno.ui.theme.CapsuleShape
 val HazeBlurRadius: Dp get() = UiAppearance.floatingBlur
 
 /**
- * 顶栏专用模糊半径 / 底色透明度：比悬浮胶囊更实，滚动内容几乎看不清，贴近 FlClash 磨砂
- * 顶栏（ui-guidelines §4.7 顶栏条目）。胶囊族仍用 [HazeBlurRadius] / [GlassCapsuleHazeAlpha]。
- * 三个值都可被用户覆盖（§2.5 玻璃组）。
+ * 顶栏专用模糊半径 / 底色透明度：比悬浮胶囊更实，滚动内容几乎看不清，贴近 FlClash 模糊
+ * 顶栏（ui-guidelines §4.7 顶栏条目）。胶囊族仍用 [HazeBlurRadius] / [CapsuleHazeAlpha]。
+ * 三个值都可被用户覆盖（§2.5 模糊组）。
  */
 val TopBarBlurRadius: Dp get() = UiAppearance.topBarBlur
 val TopBarHazeAlpha: Float get() = UiAppearance.topBarAlpha
 
-/** 顶栏动作胶囊专用模糊半径 / 底色透明度：独立于整条顶栏磨砂（§4.7 顶栏条目）。 */
+/** 顶栏动作胶囊专用模糊半径 / 底色透明度：独立于整条顶栏模糊（§4.7 顶栏条目）。 */
 val TopBarCapsuleBlurRadius: Dp get() = UiAppearance.topBarCapsuleBlur
 val TopBarCapsuleHazeAlpha: Float get() = UiAppearance.topBarCapsuleAlpha
 
@@ -74,7 +74,7 @@ fun Modifier.appHazeEffect(
 ): Modifier {
     if (state == null) return this
     if (blurRadius <= 0.dp) {
-        // 实色条不需要羽化：硬边正是「关掉磨砂」后 M3 顶栏该有的样子。
+        // 实色条不需要羽化：硬边正是「关掉模糊」后 M3 顶栏该有的样子。
         return this.background(solidBackground ?: background)
     }
     // Haze 2.x：effect 由「输入 + 模糊样式」组成，Backdrop 表示采当前窗口的 source 快照。
@@ -89,7 +89,7 @@ fun Modifier.appHazeEffect(
         HazeBlurStyle {
             blurRadius(radius)
             backgroundColor(tint)
-            // 关掉 haze 2.1 默认的噪点（noiseFactor）：项目玻璃只做 blur + 半透明底 + 羽化，
+            // 关掉 haze 2.1 默认的噪点（noiseFactor）：项目模糊只做 blur + 半透明底 + 羽化，
             // 不留颗粒；否则顶栏未收起（blur=0、底 alpha=0）时仍有一层颗粒。
             noiseFactor(0f)
             progressive(blend)
@@ -98,10 +98,10 @@ fun Modifier.appHazeEffect(
     )
 }
 
-/** 玻璃胶囊底色透明度：悬浮胶囊共用（与主页悬浮底栏同一套，自身不再叠底色，双层会发白）。 */
-val GlassCapsuleHazeAlpha: Float get() = UiAppearance.floatingAlpha
+/** 模糊胶囊底色透明度：悬浮胶囊共用（与主页悬浮底栏同一套，自身不再叠底色，双层会发白）。 */
+val CapsuleHazeAlpha: Float get() = UiAppearance.floatingAlpha
 
-/** 玻璃阴影强度 → 阴影参数（§2.5 悬浮玻璃组的「阴影」档）。 */
+/** 模糊阴影强度 → 阴影参数（§2.5 悬浮模糊组的「阴影」档）。 */
 private fun ShadowStrength.shadowRadius(): Dp = when (this) {
     ShadowStrength.None -> 0.dp
     ShadowStrength.Subtle -> TileInnerPadding * 1.5f
@@ -115,13 +115,13 @@ private fun ShadowStrength.shadowAlpha(dark: Boolean): Float = when (this) {
 }
 
 /**
- * 悬浮玻璃胶囊**装饰背景层**（连续曲率）：阴影 + 裁形 + 毛玻璃 + 发丝描边，**不含内容与内边距**。
+ * 悬浮模糊胶囊**装饰背景层**（连续曲率）：阴影 + 裁形 + 毛模糊 + 发丝描边，**不含内容与内边距**。
  * 供内容需要溢出不裁切的场景（如底栏内嵌索引条，其按压气泡朝上溢出胶囊）：
- * 背景层负责裁切与玻璃视觉，内容层叠加其上且不被裁。
- * [glassCapsule] 委托本函数 + 内边距；调用 [glassCapsule] 即内容可裁的常规场景。
+ * 背景层负责裁切与模糊视觉，内容层叠加其上且不被裁。
+ * [blurCapsule] 委托本函数 + 内边距；调用 [blurCapsule] 即内容可裁的常规场景。
  */
 @Composable
-fun Modifier.glassCapsuleBackground(hazeState: HazeState?): Modifier {
+fun Modifier.blurCapsuleBackground(hazeState: HazeState?): Modifier {
     val capsuleShape = CapsuleShape
     val shadow = UiAppearance.floatingShadow
     val dark = isSystemInDarkTheme()
@@ -139,20 +139,20 @@ fun Modifier.glassCapsuleBackground(hazeState: HazeState?): Modifier {
         // 与列表行同一层灰，看起来是列表的一部分而不是另一张浮卡；不描边（边缘靠阴影与底色差表达）。
         .appHazeEffect(
             hazeState,
-            floatingSurfaceColor().copy(alpha = GlassCapsuleHazeAlpha),
+            floatingSurfaceColor().copy(alpha = CapsuleHazeAlpha),
             solidBackground = floatingSurfaceColor(),
         )
 }
 
 /**
- * 悬浮玻璃胶囊容器（连续曲率）：阴影 + 裁形 + 毛玻璃 + 发丝描边 + 内边距一条龙。
+ * 悬浮模糊胶囊容器（连续曲率）：阴影 + 裁形 + 毛模糊 + 发丝描边 + 内边距一条龙。
  * hazeEffect 必须画在 hazeSource 的**兄弟**节点上（调用方保证层级，见 ui-guidelines §5）。
  * 动作选择页底栏与页面级悬浮搜索胶囊共用，两处观感由同一份代码渲染。
- * 内容需要溢出不裁切时（底栏内嵌索引条）改用 [glassCapsuleBackground] 作背景层、
+ * 内容需要溢出不裁切时（底栏内嵌索引条）改用 [blurCapsuleBackground] 作背景层、
  * 内容层单独叠加；否则调用本函数即可。
  */
 @Composable
-fun Modifier.glassCapsule(hazeState: HazeState?): Modifier = glassCapsuleBackground(hazeState).padding(TileInnerPadding)
+fun Modifier.blurCapsule(hazeState: HazeState?): Modifier = blurCapsuleBackground(hazeState).padding(TileInnerPadding)
 
 /** 底部羽化蒙版：糊＋底一起从顶部全显渐隐到底部透明。 */
 @Composable
@@ -223,21 +223,21 @@ fun raisedSurfaceColor(): Color = layerColor(ContainerLayer.Raised, UiAppearance
 
 /**
  * 浮层：底栏胶囊 / 搜索胶囊 / 面板底栏。几何与 [raisedSurfaceColor] 同层，
- * 区别只在玻璃 alpha（[GlassCapsuleHazeAlpha]）与阴影；0 档模糊时用不透明版本。
+ * 区别只在模糊 alpha（[CapsuleHazeAlpha]）与阴影；0 档模糊时用不透明版本。
  */
 @Composable
 @ReadOnlyComposable
 fun floatingSurfaceColor(): Color = raisedSurfaceColor()
 
 /**
- * 窗口级玻璃（快速搜索窗、浮卡）的底色：与 [floatingSurfaceColor] 同层。
- * 模糊开着时按玻璃 alpha 半透明（透出窗口背后），0 档关闭时直接不透明 ——
+ * 窗口级模糊（快速搜索窗、浮卡）的底色：与 [floatingSurfaceColor] 同层。
+ * 模糊开着时按模糊 alpha 半透明（透出窗口背后），0 档关闭时直接不透明 ——
  * 半透明 + 不模糊会让窗口变成一层灰雾。
  */
 @Composable
 @ReadOnlyComposable
-fun overlayGlassColor(): Color = if (HazeBlurRadius > 0.dp) {
-    floatingSurfaceColor().copy(alpha = GlassCapsuleHazeAlpha)
+fun overlayBlurColor(): Color = if (HazeBlurRadius > 0.dp) {
+    floatingSurfaceColor().copy(alpha = CapsuleHazeAlpha)
 } else {
     floatingSurfaceColor()
 }

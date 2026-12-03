@@ -25,7 +25,7 @@ import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.SearchIconCache
-import hunoia.luno.ui.theme.overlayGlassColor
+import hunoia.luno.ui.theme.overlayBlurColor
 import androidx.compose.ui.graphics.Color as ComposeColor
 /**
  * 列表上下羽化：顶部 28dp / 底部 24dp，溢出截断 melts 进背景。底部罩的是钉住的首行——
@@ -94,9 +94,9 @@ private class FadeNode(
     }
 }
 
-/** 搜索行底色：走窗口级玻璃 token（模糊 0 档时自动变不透明）。 */
+/** 搜索行底色：走窗口级模糊 token（模糊 0 档时自动变不透明）。 */
 @Composable
-internal fun searchRowContainer(): ComposeColor = overlayGlassColor()
+internal fun searchRowContainer(): ComposeColor = overlayBlurColor()
 
 @Composable
 private fun searchRowSelectedContainer(): ComposeColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)

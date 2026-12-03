@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
  * 3. 小元素（32dp chip / 图标底）有没有变方或变肿；
  * 4. 弧上有没有 1px 毛刺（越界时会出现）。
  *
- * 注意：预览里没有 haze、阴影和动态取色，玻璃面观感只能上真机看。
+ * 注意：预览里没有 haze、阴影和动态取色，模糊面观感只能上真机看。
  * 真机入口：`adb shell am start -n hunoia.luno.debug/hunoia.luno.ui.theme.ShapeGalleryActivity`。
  */
 

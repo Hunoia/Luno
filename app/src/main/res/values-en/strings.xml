@@ -104,7 +104,7 @@
 
     <string name="action_settings_system_group">System</string>
     <string name="action_settings_appearance_group">Appearance</string>
-    <string name="appearance_settings_entry_hint">Theme, background, shape, glass, motion, icons and home</string>
+    <string name="appearance_settings_entry_hint">Theme, background, shape, blur, motion, icons and home</string>
     <string name="appearance_group_home">Home</string>
     <string name="appearance_home_tab">Default home</string>
     <string name="appearance_home_tab_hint">Page opened on launch and by the Back key</string>
@@ -136,9 +136,9 @@
     <string name="overscroll_page_locked">Other options are greyed out: picking them makes Home / Settings unreachable</string>
     <string name="overscroll_page_unreachable">These pages can\'t be opened: add an overscroll entry or put them back on the dock; the Settings > Features group also links to them</string>
     <string name="appearance_group_shape">Corners</string>
-    <string name="appearance_group_glass">Glass</string>
+    <string name="appearance_group_blur">Blur</string>
     <string name="appearance_group_shape_layout">Shape &amp; layout</string>
-    <string name="appearance_group_effects">Glass &amp; motion</string>
+    <string name="appearance_group_effects">Blur &amp; motion</string>
     <string name="appearance_group_theme">Theme color</string>
     <string name="appearance_theme_source">Color source</string>
     <string name="appearance_theme_system">Follow system</string>
@@ -170,14 +170,14 @@
     <string name="appearance_radius">Radius</string>
     <string name="appearance_radius_value">%1$d dp</string>
     <string name="appearance_shape_summary">Lists %1$d · Sheets %2$d dp</string>
-    <string name="appearance_top_bar_glass">Top bar glass</string>
-    <string name="appearance_top_bar_capsule_glass">Top bar capsule glass</string>
-    <string name="appearance_floating_glass">Floating glass</string>
-    <string name="appearance_glass_summary">Top bar %1$d · Floating %2$d dp</string>
-    <string name="appearance_glass_blur">Blur radius</string>
-    <string name="appearance_glass_off">Off</string>
-    <string name="appearance_glass_alpha">Opacity</string>
-    <string name="appearance_glass_shadow">Shadow</string>
+    <string name="appearance_top_bar_blur">Top bar blur</string>
+    <string name="appearance_top_bar_capsule_blur">Top bar capsule blur</string>
+    <string name="appearance_floating_blur">Floating blur</string>
+    <string name="appearance_blur_summary">Top bar %1$d · Floating %2$d dp</string>
+    <string name="appearance_blur_radius">Blur radius</string>
+    <string name="appearance_blur_off">Off</string>
+    <string name="appearance_blur_alpha">Opacity</string>
+    <string name="appearance_blur_shadow">Shadow</string>
     <string name="appearance_shadow_none">None</string>
     <string name="appearance_shadow_subtle">Subtle</string>
     <string name="appearance_shadow_strong">Strong</string>
@@ -317,7 +317,7 @@
     <string name="launcher_label_tools">Tools</string>
     <string name="launcher_label_settings">Settings</string>
     <string name="appearance_reset_visual">Reset visuals</string>
-    <string name="appearance_reset_visual_desc">Restores the theme, page background, container colors, corners, glass, spacing, list style, dividers and motion. The background image is deleted. Icon packs and launcher icons are kept; use the other reset for those.</string>
+    <string name="appearance_reset_visual_desc">Restores the theme, page background, container colors, corners, blur, spacing, list style, dividers and motion. The background image is deleted. Icon packs and launcher icons are kept; use the other reset for those.</string>
     <string name="appearance_reset_home_icon">Reset home &amp; icons</string>
     <string name="appearance_reset_home_icon_desc">Restores the default home tab, dock layout, home features, edge overscroll, icon pack, app icon overrides and launcher icon. Theme, background, shape and motion stay unchanged.</string>
     <string name="appearance_reset_group">Reset this group</string>
@@ -454,7 +454,7 @@
     <string name="home_feature_alert">Effects</string>
     <string name="home_feature_alert_hint">Effects and presets when notifications arrive</string>
     <string name="home_feature_appearance">Theme &amp; appearance</string>
-    <string name="home_feature_appearance_hint">Theme, background, shape, glass and motion</string>
+    <string name="home_feature_appearance_hint">Theme, background, shape, blur and motion</string>
     <string name="home_feature_search">Search engines</string>
     <string name="home_feature_search_hint">Sources and engines for quick search</string>
     <string name="home_feature_dispatch">Dispatch rules</string>

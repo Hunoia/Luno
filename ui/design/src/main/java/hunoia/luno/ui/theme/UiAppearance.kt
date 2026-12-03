@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.GlassSetting
+import hunoia.luno.config.model.BlurSetting
 import hunoia.luno.config.model.ShadowStrength
 import hunoia.luno.config.model.ShapeMode
 import hunoia.luno.config.model.ShapeSetting
@@ -87,7 +87,7 @@ fun ShapeRole.radiusOptions(mode: ShapeMode): List<Int> {
  *
  * 读点分两类：
  * - **形状**：在 `createOutline`（layout 阶段）读 [settings]，订阅随布局走，改设置自动重排；
- * - **尺寸 / 玻璃**：`Dimension.kt` 的 token 改成 `get()`，组合期读 snapshot state，自动重组。
+ * - **尺寸 / 模糊**：`Dimension.kt` 的 token 改成 `get()`，组合期读 snapshot state，自动重组。
  */
 object UiAppearance {
 
@@ -228,24 +228,24 @@ object UiAppearance {
         ),
     )
 
-    // ---- 尺寸 / 玻璃（token 的 get() 读这里） ----
+    // ---- 尺寸 / 模糊（token 的 get() 读这里） ----
 
     val pageGutter: Dp get() = settings.spacing.pageGutterDp.dp
     val listSpacing: Dp get() = settings.spacing.listSpacingDp.dp
 
-    val topBarBlur: Dp get() = settings.topBarGlass.blurDp.dp
-    val topBarAlpha: Float get() = settings.topBarGlass.alpha
+    val topBarBlur: Dp get() = settings.topBarBlur.blurDp.dp
+    val topBarAlpha: Float get() = settings.topBarBlur.alpha
 
-    val topBarCapsuleBlur: Dp get() = settings.topBarCapsuleGlass.blurDp.dp
-    val topBarCapsuleAlpha: Float get() = settings.topBarCapsuleGlass.alpha
+    val topBarCapsuleBlur: Dp get() = settings.topBarCapsuleBlur.blurDp.dp
+    val topBarCapsuleAlpha: Float get() = settings.topBarCapsuleBlur.alpha
 
-    val floatingBlur: Dp get() = settings.floatingGlass.blurDp.dp
-    val floatingAlpha: Float get() = settings.floatingGlass.alpha
-    val floatingShadow: ShadowStrength get() = settings.floatingGlass.shadow
+    val floatingBlur: Dp get() = settings.floatingBlur.blurDp.dp
+    val floatingAlpha: Float get() = settings.floatingBlur.alpha
+    val floatingShadow: ShadowStrength get() = settings.floatingBlur.shadow
 
-    val topBarGlass: GlassSetting get() = settings.topBarGlass
-    val topBarCapsuleGlass: GlassSetting get() = settings.topBarCapsuleGlass
-    val floatingGlass: GlassSetting get() = settings.floatingGlass
+    val topBarBlurSetting: BlurSetting get() = settings.topBarBlur
+    val topBarCapsuleBlurSetting: BlurSetting get() = settings.topBarCapsuleBlur
+    val floatingBlurSetting: BlurSetting get() = settings.floatingBlur
 
     /**
      * 列表卡片层不透明度（0 = 全透明，1 = 不透明）。

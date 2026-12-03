@@ -510,7 +510,7 @@ internal fun ActionPage(
                                 end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
                                 top = contentPadding.calculateTopPadding(),
                                 // 底栏悬浮在列表之上：尾部留出「底栏实测高 + 页底留白」，否则最后几行永远
-                                // 滚不到玻璃上方；底栏高度含导航栏/IME inset，键盘弹起时这里自动跟着让位。
+                                // 滚不到模糊上方；底栏高度含导航栏/IME inset，键盘弹起时这里自动跟着让位。
                                 bottom = bottomInset + ContentBottom,
                             ),
                             // 组与组之间用 ListSpacing；组内分段圆角仍由 LunoGroup 的 contentSpacing 管。

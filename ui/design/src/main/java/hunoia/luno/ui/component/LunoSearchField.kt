@@ -41,15 +41,15 @@ import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.theme.blurCapsule
 import hunoia.luno.ui.theme.lunoCursorBrush
 
 /**
- * 玻璃胶囊内联搜索框（动作选择页底栏与页面常驻搜索框共用）：不用 M3 OutlinedTextField ——
+ * 模糊胶囊内联搜索框（动作选择页底栏与页面常驻搜索框共用）：不用 M3 OutlinedTextField ——
  * 它自带 56dp 最小高度与上下内边距，在 fontScale 1.4 的设备上会被胶囊的 56dp 内高裁掉
  * 文字底部。这里用 BasicTextField 自己控制排版，行高随字体自然居中，任何 fontScale 都不会被裁。
  *
- * 高度由容器给（调用方用 glassCapsule 包裹并限定高度）；[focusRequester] 可选：
+ * 高度由容器给（调用方用 blurCapsule 包裹并限定高度）；[focusRequester] 可选：
  * 动作选择页展开时自动聚焦用，常驻搜索框不传（进页不弹键盘）。
  * 清空语义遵循 ui-guidelines §8：框内 × 只清空 query。
  *
@@ -149,14 +149,14 @@ fun LunoSearchField(
 private val SearchCapsuleGap = 8.dp
 
 /**
- * 底栏搜索的**浮动双胶囊**（ui-guidelines §4.3 搜索型底栏）：两颗**独立玻璃胶囊**并排，
- * 不再套在外层底栏胶囊里（避免一层套一层，参考主页底栏玻璃胶囊族与 FlClash 页脚
+ * 底栏搜索的**浮动双胶囊**（ui-guidelines §4.3 搜索型底栏）：两颗**独立模糊胶囊**并排，
+ * 不再套在外层底栏胶囊里（避免一层套一层，参考主页底栏模糊胶囊族与 FlClash 页脚
  * docked 搜索）——
  *
  * - 搜索胶囊（`weight(1f)`，通栏主件）：放大镜 + 输入 + 有字时框内清空 ×；
  * - 取消胶囊（见方）：× 收起搜索（清 query + 收键盘 + 关搜索态，由调用方 [onCancel] 定义）。
  *
- * 两颗都用 [glassCapsule]（阴影 + 模糊 + 描边 + 内边距），列表从其下穿过。
+ * 两颗都用 [blurCapsule]（阴影 + 模糊 + 描边 + 内边距），列表从其下穿过。
  * 进场：FlClash 同款弹簧（mass 1 / stiffness 390 / dampingRatio 0.75）——搜索胶囊从左侧
  * 滑入淡入，取消胶囊从 0 放大淡入；退场随所在栏的模式切换一起走，不另排。
  * 高度 / 宽度由调用方决定（与底栏同族几何），展开后自动聚焦。
@@ -185,7 +185,7 @@ fun LunoCapsuleSearch(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SearchCapsuleGap),
     ) {
-        // 搜索玻璃胶囊：通栏主件。
+        // 搜索模糊胶囊：通栏主件。
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -194,7 +194,7 @@ fun LunoCapsuleSearch(
                     alpha = enter.value
                     translationX = (1f - enter.value) * 24.dp.toPx()
                 }
-                .glassCapsule(hazeState),
+                .blurCapsule(hazeState),
         ) {
             LunoSearchField(
                 query = query,
@@ -206,7 +206,7 @@ fun LunoCapsuleSearch(
                     .onGloballyPositioned { placed = true },
             )
         }
-        // 取消玻璃胶囊：见方，弹簧放大淡入。
+        // 取消模糊胶囊：见方，弹簧放大淡入。
         Box(
             modifier = Modifier
                 .fillMaxHeight()
@@ -216,7 +216,7 @@ fun LunoCapsuleSearch(
                     scaleY = enter.value
                     alpha = enter.value
                 }
-                .glassCapsule(hazeState)
+                .blurCapsule(hazeState)
                 .pressClickable(role = Role.Button, onClick = onCancel),
             contentAlignment = Alignment.Center,
         ) {

@@ -101,10 +101,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 外观设置页：主题、背景、颜色、形状、玻璃、动效、图标与主页个性化。
+ * 外观设置页：主题、背景、颜色、形状、模糊、动效、图标与主页个性化。
  *
- * 单页按**用户先看到的东西**排序：颜色 → 形状与布局 → 玻璃与动效 → 图标 → 主页。
- * 圆角与玻璃这两组纯 dropdown / 滑杆收进 sheet；主题、背景、容器色阶会再打开
+ * 单页按**用户先看到的东西**排序：颜色 → 形状与布局 → 模糊与动效 → 图标 → 主页。
+ * 圆角与模糊这两组纯 dropdown / 滑杆收进 sheet；主题、背景、容器色阶会再打开
  * 调色板 / 取色器 sheet，按 §3.2「一屏一个弹层」留在页面内联。
  *
  * 恢复默认拆成「视觉」与「主页与图标」两项，避免一次误触清掉图标包 / 桌面图标等
@@ -176,7 +176,7 @@ fun AppearanceSettingsScreen(
         }
     }
 
-    /** 主页与图标默认：只动主页编排和图标三件套，不动颜色 / 形状 / 玻璃 / 间距 / 列表 / 动效。 */
+    /** 主页与图标默认：只动主页编排和图标三件套，不动颜色 / 形状 / 模糊 / 间距 / 列表 / 动效。 */
     fun resetHomeAndIcons() {
         scope.launch {
             val defaults = UiAppearanceSettings()
@@ -262,18 +262,18 @@ fun AppearanceSettingsScreen(
                     ShapeSheetContent(ui = ui, onChange = { next -> updateUi { next } })
                 }
 
-                AppearanceSheet.Glass -> LunoSheet(
+                AppearanceSheet.Blur -> LunoSheet(
                     onDismissRequest = { openSheet = null },
-                    title = stringResource(R.string.appearance_group_glass),
+                    title = stringResource(R.string.appearance_group_blur),
                     actions = {
                         LunoIconButton(
                             icon = LunoIcons.Restore,
                             contentDescription = stringResource(R.string.appearance_reset_group),
-                            onClick = { updateUi { it.resetGlassDefaults() } },
+                            onClick = { updateUi { it.resetBlurDefaults() } },
                         )
                     },
                 ) {
-                    GlassSheetContent(ui = ui, onChange = { next -> updateUi { next } })
+                    BlurSheetContent(ui = ui, onChange = { next -> updateUi { next } })
                 }
 
                 null -> Unit
@@ -373,14 +373,14 @@ fun AppearanceSettingsScreen(
             }
             section(title = stringResource(R.string.appearance_group_effects)) {
                 row(
-                    title = stringResource(R.string.appearance_group_glass),
+                    title = stringResource(R.string.appearance_group_blur),
                     subtitle = stringResource(
-                        R.string.appearance_glass_summary,
-                        ui.topBarGlass.blurDp,
-                        ui.floatingGlass.blurDp,
+                        R.string.appearance_blur_summary,
+                        ui.topBarBlur.blurDp,
+                        ui.floatingBlur.blurDp,
                     ),
                     icon = LunoIcons.BlurOn,
-                    onClick = { openSheet = AppearanceSheet.Glass },
+                    onClick = { openSheet = AppearanceSheet.Blur },
                 )
                 dropdownRow(
                     title = stringResource(R.string.motion_panel_speed),
@@ -471,7 +471,7 @@ fun AppearanceSettingsScreen(
 }
 
 /** 外观页当前打开的 sheet；两者互斥，同一时刻只组合一个。 */
-private enum class AppearanceSheet { Shape, Glass }
+private enum class AppearanceSheet { Shape, Blur }
 
 /** 两个恢复默认入口：标题 / 确认文案随目标切换。 */
 private enum class AppearanceReset(val titleRes: Int, val textRes: Int) {

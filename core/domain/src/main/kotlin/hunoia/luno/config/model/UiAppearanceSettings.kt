@@ -24,15 +24,15 @@ data class UiAppearanceSettings(
     val compact: ShapeSetting = ShapeSetting(radiusDp = 8),
     /** 弹层与大卡：sheet、dialog、anchored dialog、OCR 卡（原 `ExtraLargeShape`）。 */
     val sheet: ShapeSetting = ShapeSetting(radiusDp = 32),
-    /** 胶囊：悬浮底栏、指示 pill、chip、按钮胶囊、玻璃胶囊（原 `CapsuleShape`）。 */
+    /** 胶囊：悬浮底栏、指示 pill、chip、按钮胶囊、模糊胶囊（原 `CapsuleShape`）。 */
     val capsule: ShapeModeSetting = ShapeModeSetting(),
-    /** 顶栏玻璃：模糊与收起后的底色不透明度。 */
-    val topBarGlass: GlassSetting = GlassSetting(blurDp = 40, alpha = 0.70f),
-    /** 顶栏动作胶囊玻璃：收起后返回键 / 动作组胶囊的模糊与不透明度（参考底栏悬浮玻璃，独立于整条顶栏磨砂）。 */
-    val topBarCapsuleGlass: GlassSetting = GlassSetting(blurDp = 25, alpha = 0.65f),
-    /** 悬浮玻璃：底栏 / 搜索 / 玻璃胶囊的模糊、不透明度与阴影。 */
-    val floatingGlass: GlassSetting =
-        GlassSetting(
+    /** 顶栏模糊：模糊与收起后的底色不透明度。 */
+    val topBarBlur: BlurSetting = BlurSetting(blurDp = 40, alpha = 0.70f),
+    /** 顶栏动作胶囊模糊：收起后返回键 / 动作组胶囊的模糊与不透明度（参考底栏悬浮模糊，独立于整条顶栏模糊）。 */
+    val topBarCapsuleBlur: BlurSetting = BlurSetting(blurDp = 25, alpha = 0.65f),
+    /** 悬浮模糊：底栏 / 搜索 / 模糊胶囊的模糊、不透明度与阴影。 */
+    val floatingBlur: BlurSetting =
+        BlurSetting(
             blurDp = 25,
             alpha = 0.65f,
             shadow = ShadowStrength.Subtle,
@@ -363,16 +363,16 @@ data class ShapeModeSetting(
     val mode: ShapeMode = ShapeMode.Continuous,
 )
 
-/** 玻璃面：模糊半径、底色不透明度、阴影强度。 */
+/** 模糊面：模糊半径、底色不透明度、阴影强度。 */
 @Serializable
 @Keep
-data class GlassSetting(
+data class BlurSetting(
     val blurDp: Int,
     val alpha: Float,
     val shadow: ShadowStrength = ShadowStrength.None,
 )
 
-/** 玻璃阴影三档。 */
+/** 模糊阴影三档。 */
 @Serializable
 @Keep
 enum class ShadowStrength {

@@ -68,7 +68,7 @@ import hunoia.luno.ui.theme.DockTabHeight
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.TileInnerPadding
-import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.theme.blurCapsule
 
 /** 底栏一颗类型 chip：图标 + 无障碍文案，key 为 null 表示「全部」。 */
 internal data class ActionTypeChip(
@@ -86,7 +86,7 @@ internal data class ActionTypeChip(
  * 胶囊按内容宽居中 —— 不再通栏铺满。
  *
  * 悬浮在列表之上（`hazeState` 采列表内容做模糊），高度通过 [onHeightChange] 回传给
- * 列表做 contentPadding —— 列表尾行才能滚到这块玻璃上方，键盘弹起时也一样。
+ * 列表做 contentPadding —— 列表尾行才能滚到这块模糊上方，键盘弹起时也一样。
  * 注意本组件必须画在 hazeSource **之外**（与列表是兄弟节点），否则会采到自己。
  */
 @Composable
@@ -130,7 +130,7 @@ internal fun ActionSelectBottomBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // 注意：swallowTouches 不挂在这层通栏容器上——常态玻璃胶囊按内容宽居中，
+            // 注意：swallowTouches 不挂在这层通栏容器上——常态模糊胶囊按内容宽居中，
             // 通栏吃事件会把胶囊左右两侧的空白 gutter 也挡住，下层列表在那片区域点不到。
             // 消费下沉到「只包实际胶囊 / 搜索框」的那层（见下方常态层与搜索层）。
             .windowInsetsPadding(bottomInsets)
@@ -149,7 +149,7 @@ internal fun ActionSelectBottomBar(
             val dockWidth = FloatingBarLayout.barWidth(maxWidth)
             val chipCount = typeChips.size.coerceAtLeast(1)
             // 搜索槽固定为内容高见方，先从 chip 可用宽里扣掉；胶囊宽按 chip 数算，
-            // 搜索展开 / 收起都沿用同一个宽度，避免玻璃宽度跳一帧。
+            // 搜索展开 / 收起都沿用同一个宽度，避免模糊宽度跳一帧。
             val searchSlot = DockTabHeight
             val rawChipWidth = (dockWidth - searchSlot - TileInnerPadding * 2) / chipCount
             // 极窄屏连 48dp 下限都放不下时按可用宽压缩，宁可窄一点也不让胶囊溢出。
@@ -183,14 +183,14 @@ internal fun ActionSelectBottomBar(
                 contentAlignment = Alignment.Center,
             ) {
                 if (!searchExpanded) {
-                    // 常态层：玻璃胶囊（搜索态不组合，避免搜索框下露出常态层）。
+                    // 常态层：模糊胶囊（搜索态不组合，避免搜索框下露出常态层）。
                     // swallowTouches 只拦这颗内容宽的胶囊矩形：胶囊内防误点下层，
                     // 胶囊外的空白 gutter 透到列表（与主页停靠栏同一契约）。
                     Column(
                         modifier = Modifier
                             .width(capsuleWidth)
                             .swallowTouches()
-                            .glassCapsule(hazeState)
+                            .blurCapsule(hazeState)
                             .graphicsLayer { alpha = 1f - searchAlpha },
                     ) {
                         Row(

@@ -104,7 +104,7 @@
 
     <string name="action_settings_system_group">系统</string>
     <string name="action_settings_appearance_group">外观</string>
-    <string name="appearance_settings_entry_hint">主题、背景、形状、玻璃、动效、图标与主页</string>
+    <string name="appearance_settings_entry_hint">主题、背景、形状、模糊、动效、图标与主页</string>
     <string name="appearance_group_home">主页</string>
     <string name="appearance_home_tab">默认主页</string>
     <string name="appearance_home_tab_hint">启动 App 与返回键落到的页面</string>
@@ -136,9 +136,9 @@
     <string name="overscroll_page_locked">其余选项已置灰：选了会让主页 / 设置打不开</string>
     <string name="overscroll_page_unreachable">这些页当前无法打开：先补越界入口，或放回底栏；也能从设置页「功能」组直接进入</string>
     <string name="appearance_group_shape">圆角</string>
-    <string name="appearance_group_glass">玻璃</string>
+    <string name="appearance_group_blur">模糊</string>
     <string name="appearance_group_shape_layout">形状与布局</string>
-    <string name="appearance_group_effects">玻璃与动效</string>
+    <string name="appearance_group_effects">模糊与动效</string>
     <string name="appearance_group_theme">主题色</string>
     <string name="appearance_theme_source">色彩来源</string>
     <string name="appearance_theme_system">跟随系统</string>
@@ -170,14 +170,14 @@
     <string name="appearance_radius">圆角</string>
     <string name="appearance_radius_value">%1$d dp</string>
     <string name="appearance_shape_summary">列表卡 %1$d · 弹层 %2$d dp</string>
-    <string name="appearance_top_bar_glass">顶栏玻璃</string>
-    <string name="appearance_top_bar_capsule_glass">顶栏胶囊玻璃</string>
-    <string name="appearance_floating_glass">悬浮玻璃</string>
-    <string name="appearance_glass_summary">顶栏 %1$d · 悬浮 %2$d dp</string>
-    <string name="appearance_glass_blur">模糊半径</string>
-    <string name="appearance_glass_off">关闭</string>
-    <string name="appearance_glass_alpha">不透明度</string>
-    <string name="appearance_glass_shadow">阴影</string>
+    <string name="appearance_top_bar_blur">顶栏模糊</string>
+    <string name="appearance_top_bar_capsule_blur">顶栏胶囊模糊</string>
+    <string name="appearance_floating_blur">悬浮模糊</string>
+    <string name="appearance_blur_summary">顶栏 %1$d · 悬浮 %2$d dp</string>
+    <string name="appearance_blur_radius">模糊半径</string>
+    <string name="appearance_blur_off">关闭</string>
+    <string name="appearance_blur_alpha">不透明度</string>
+    <string name="appearance_blur_shadow">阴影</string>
     <string name="appearance_shadow_none">无</string>
     <string name="appearance_shadow_subtle">小</string>
     <string name="appearance_shadow_strong">强</string>
@@ -317,7 +317,7 @@
     <string name="launcher_label_tools">工具</string>
     <string name="launcher_label_settings">设置</string>
     <string name="appearance_reset_visual">重置视觉</string>
-    <string name="appearance_reset_visual_desc">会恢复主题、页面背景、容器色阶、圆角、玻璃、间距、列表风格、分割线与动效；背景图片会被删除。图标包与桌面图标保留，用另一项恢复。</string>
+    <string name="appearance_reset_visual_desc">会恢复主题、页面背景、容器色阶、圆角、模糊、间距、列表风格、分割线与动效；背景图片会被删除。图标包与桌面图标保留，用另一项恢复。</string>
     <string name="appearance_reset_home_icon">重置主页与图标</string>
     <string name="appearance_reset_home_icon_desc">会恢复默认主页、底栏编排、主页功能、边缘继续滑，以及图标包、应用图标覆盖与桌面图标；主题、背景、形状与动效保持不变。</string>
     <string name="appearance_reset_group">重置本组</string>
@@ -454,7 +454,7 @@
     <string name="home_feature_alert">提示动效</string>
     <string name="home_feature_alert_hint">通知到达时的动效与预设</string>
     <string name="home_feature_appearance">主题外观</string>
-    <string name="home_feature_appearance_hint">主题、背景、形状、玻璃与动效</string>
+    <string name="home_feature_appearance_hint">主题、背景、形状、模糊与动效</string>
     <string name="home_feature_search">搜索引擎</string>
     <string name="home_feature_search_hint">快捷搜索的来源与引擎</string>
     <string name="home_feature_dispatch">分发规则</string>

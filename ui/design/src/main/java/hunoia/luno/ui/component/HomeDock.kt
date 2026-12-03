@@ -44,7 +44,7 @@ import hunoia.luno.ui.theme.DockTabHeight
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.MotionSwapOut
 import hunoia.luno.ui.theme.TileInnerPadding
-import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.theme.blurCapsule
 
 /** 主页底栏当前展开的导航球。功能球永不展开，所以没有第三态。 */
 enum class HomeDockSide { NAV, SECONDARY }
@@ -137,7 +137,7 @@ private fun reservedFor(hasOppositeSlot: Boolean, ballWidth: Dp): Dp = functionB
  * 功能球永远是小球，直接在收起态执行。
  *
  * 收起态与展开态同高（60dp）：球径 = 胶囊外高，横向形变，内容交叉淡入。
- * 玻璃（阴影 / 裁形 / 毛玻璃 / 描边 / 内边距）挂在形变节点本身，动画期间阴影不被硬裁。
+ * 模糊（阴影 / 裁形 / 毛模糊 / 描边 / 内边距）挂在形变节点本身，动画期间阴影不被硬裁。
  */
 @Composable
 fun HomeDock(
@@ -322,7 +322,7 @@ private fun DockSlot(
             .width(width)
             .height(DockCapsuleHeight)
             .then(clickModifier)
-            .glassCapsule(hazeState),
+            .blurCapsule(hazeState),
         contentAlignment = Alignment.Center,
     ) {
         if (!canExpand) {
@@ -406,7 +406,7 @@ private fun FunctionBall(
             .size(DockBallSize)
             .semantics { contentDescription = label }
             .then(interaction)
-            .glassCapsule(hazeState),
+            .blurCapsule(hazeState),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

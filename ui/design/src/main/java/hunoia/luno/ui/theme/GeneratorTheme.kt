@@ -24,7 +24,7 @@ fun AppTheme(
     // 动效档位随配置流更新：在这里读 state，主题内任意面板重新打开时都会拿到新 spec。
     // 设置页预览在子树里再 provide，覆盖的是预览副本，不写全局。
     val motionProfile = MotionTuning.profile
-    // 外观（圆角 / 玻璃 / 间距）随配置流更新：读一次 settings，M3 形状与整棵子树跟着重组。
+    // 外观（圆角 / 模糊 / 间距）随配置流更新：读一次 settings，M3 形状与整棵子树跟着重组。
     val appearance = UiAppearance.settings
     // 形状重建只在设置真的变了时发生（避免每帧校验/分配）。
     val shapes = remember(appearance) { UiAppearance.materialShapes() }

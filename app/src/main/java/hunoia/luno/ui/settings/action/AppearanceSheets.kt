@@ -31,7 +31,7 @@ import hunoia.luno.ui.theme.radiusOptions
 import kotlin.math.roundToInt
 
 /**
- * 外观页两张高级设置 sheet：圆角与玻璃。
+ * 外观页两张高级设置 sheet：圆角与模糊。
  *
  * 它们都是纯 dropdown / 滑杆，点开不会再叠第二层弹层；主题、背景、容器色阶各自会
  * 打开调色板 / 取色器 sheet，按 §3.2「一屏一个弹层」留在页面内联。
@@ -134,14 +134,14 @@ private fun LunoGroupScope.ShapeGroupRows(
     )
 }
 
-/** 玻璃 sheet：顶栏 / 顶栏按钮 / 悬浮元素；模糊与不透明度共用同一套滑杆行。 */
+/** 模糊 sheet：顶栏 / 顶栏按钮 / 悬浮元素；模糊与不透明度共用同一套滑杆行。 */
 @Composable
-internal fun GlassSheetContent(
+internal fun BlurSheetContent(
     ui: UiAppearanceSettings,
     onChange: (UiAppearanceSettings) -> Unit,
 ) {
     val scrollState = rememberScrollState()
-    // 同圆角 sheet：三组玻璃共用一份草稿，避免连续调整时后一次用旧 ui 覆盖前一次。
+    // 同圆角 sheet：三组模糊共用一份草稿，避免连续调整时后一次用旧 ui 覆盖前一次。
     var draft by remember(ui) { mutableStateOf(ui) }
     fun update(next: UiAppearanceSettings) {
         draft = next
@@ -154,55 +154,55 @@ internal fun GlassSheetContent(
             .padding(top = SheetContentTopPadding, bottom = ContentBottom),
         verticalArrangement = Arrangement.spacedBy(ListSpacing),
     ) {
-        val topBar = draft.topBarGlass
-        group(title = stringResource(R.string.appearance_top_bar_glass)) {
-            GlassBlurRow(
+        val topBar = draft.topBarBlur
+        group(title = stringResource(R.string.appearance_top_bar_blur)) {
+            BlurRadiusRow(
                 value = topBar.blurDp,
-                onCommit = { update(draft.copy(topBarGlass = draft.topBarGlass.copy(blurDp = it))) },
+                onCommit = { update(draft.copy(topBarBlur = draft.topBarBlur.copy(blurDp = it))) },
             )
-            GlassAlphaRow(
+            BlurOpacityRow(
                 blurDp = topBar.blurDp,
                 alpha = topBar.alpha,
-                onCommit = { update(draft.copy(topBarGlass = draft.topBarGlass.copy(alpha = it))) },
+                onCommit = { update(draft.copy(topBarBlur = draft.topBarBlur.copy(alpha = it))) },
             )
         }
 
-        val capsule = draft.topBarCapsuleGlass
-        group(title = stringResource(R.string.appearance_top_bar_capsule_glass)) {
-            GlassBlurRow(
+        val capsule = draft.topBarCapsuleBlur
+        group(title = stringResource(R.string.appearance_top_bar_capsule_blur)) {
+            BlurRadiusRow(
                 value = capsule.blurDp,
                 onCommit = {
-                    update(draft.copy(topBarCapsuleGlass = draft.topBarCapsuleGlass.copy(blurDp = it)))
+                    update(draft.copy(topBarCapsuleBlur = draft.topBarCapsuleBlur.copy(blurDp = it)))
                 },
             )
-            GlassAlphaRow(
+            BlurOpacityRow(
                 blurDp = capsule.blurDp,
                 alpha = capsule.alpha,
                 onCommit = {
-                    update(draft.copy(topBarCapsuleGlass = draft.topBarCapsuleGlass.copy(alpha = it)))
+                    update(draft.copy(topBarCapsuleBlur = draft.topBarCapsuleBlur.copy(alpha = it)))
                 },
             )
         }
 
-        val floating = draft.floatingGlass
-        group(title = stringResource(R.string.appearance_floating_glass)) {
-            GlassBlurRow(
+        val floating = draft.floatingBlur
+        group(title = stringResource(R.string.appearance_floating_blur)) {
+            BlurRadiusRow(
                 value = floating.blurDp,
-                onCommit = { update(draft.copy(floatingGlass = draft.floatingGlass.copy(blurDp = it))) },
+                onCommit = { update(draft.copy(floatingBlur = draft.floatingBlur.copy(blurDp = it))) },
             )
-            GlassAlphaRow(
+            BlurOpacityRow(
                 blurDp = floating.blurDp,
                 alpha = floating.alpha,
-                onCommit = { update(draft.copy(floatingGlass = draft.floatingGlass.copy(alpha = it))) },
+                onCommit = { update(draft.copy(floatingBlur = draft.floatingBlur.copy(alpha = it))) },
             )
             dropdownRow(
-                title = stringResource(R.string.appearance_glass_shadow),
+                title = stringResource(R.string.appearance_blur_shadow),
                 options = shadowLabels(),
                 selectedIndex = floating.shadow.ordinal,
                 onSelect = { index ->
                     update(
                         draft.copy(
-                            floatingGlass = draft.floatingGlass.copy(
+                            floatingBlur = draft.floatingBlur.copy(
                                 shadow = ShadowStrength.entries[index],
                             ),
                         ),
@@ -214,17 +214,17 @@ internal fun GlassSheetContent(
 }
 
 @Composable
-private fun LunoGroupScope.GlassBlurRow(
+private fun LunoGroupScope.BlurRadiusRow(
     value: Int,
     onCommit: (Int) -> Unit,
 ) {
     var draft by remember(value) { mutableFloatStateOf(value.toFloat()) }
-    val blurOff = stringResource(R.string.appearance_glass_off)
+    val blurOff = stringResource(R.string.appearance_blur_off)
     sliderRow(
         value = draft,
         onValueChange = { draft = it },
         onValueChangeFinished = { onCommit(draft.roundToInt()) },
-        text = stringResource(R.string.appearance_glass_blur),
+        text = stringResource(R.string.appearance_blur_radius),
         valueDisplay = { v -> if (v <= 0f) blurOff else "${v.roundToInt()} dp" },
         valueRange = UiAppearancePresets.BlurDp.first.toFloat()..UiAppearancePresets.BlurDp.last.toFloat(),
         steps = 0,
@@ -232,7 +232,7 @@ private fun LunoGroupScope.GlassBlurRow(
 }
 
 @Composable
-private fun LunoGroupScope.GlassAlphaRow(
+private fun LunoGroupScope.BlurOpacityRow(
     blurDp: Int,
     alpha: Float,
     onCommit: (Float) -> Unit,
@@ -243,7 +243,7 @@ private fun LunoGroupScope.GlassAlphaRow(
         onValueChange = { draft = it },
         onValueChangeFinished = { onCommit(draft) },
         enabled = blurDp > 0,
-        text = stringResource(R.string.appearance_glass_alpha),
+        text = stringResource(R.string.appearance_blur_alpha),
         valueDisplay = { "${(it * 100).roundToInt()}%" },
         valueRange = 0.4f..0.9f,
         steps = 0,
@@ -274,13 +274,13 @@ internal fun UiAppearanceSettings.resetShapeDefaults(): UiAppearanceSettings {
     )
 }
 
-/** 玻璃组重置：只回三组玻璃，不动其他外观。 */
-internal fun UiAppearanceSettings.resetGlassDefaults(): UiAppearanceSettings {
+/** 模糊组重置：只回三组模糊，不动其他外观。 */
+internal fun UiAppearanceSettings.resetBlurDefaults(): UiAppearanceSettings {
     val defaults = UiAppearanceSettings()
     return copy(
-        topBarGlass = defaults.topBarGlass,
-        topBarCapsuleGlass = defaults.topBarCapsuleGlass,
-        floatingGlass = defaults.floatingGlass,
+        topBarBlur = defaults.topBarBlur,
+        topBarCapsuleBlur = defaults.topBarCapsuleBlur,
+        floatingBlur = defaults.floatingBlur,
     )
 }
 

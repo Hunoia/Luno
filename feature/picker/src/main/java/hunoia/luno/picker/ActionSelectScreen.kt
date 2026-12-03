@@ -403,7 +403,7 @@ fun ActionSelectContent(
                     Box(modifier = Modifier.fillMaxSize()) {
                         ActionPage(
                             // 顶栏跟手收拢：nestedScroll 挂在列表祖先上（同 LunoPageList），
-                            // 内容从顶栏底下穿过、磨砂层才有东西可糊。
+                            // 内容从顶栏底下穿过、模糊层才有东西可糊。
                             modifier = Modifier
                                 .fillMaxSize()
                                 .then(

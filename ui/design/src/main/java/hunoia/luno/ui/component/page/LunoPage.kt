@@ -111,7 +111,7 @@ fun LunoPage(
 
     LunoMenuHost(modifier = modifier) {
         // 顶栏不占 Scaffold 的 topBar 槽：占槽会把内容视口裁在顶栏下沿，滚动内容到不了
-        // 顶栏底下，磨砂层底下没有内容可糊。改成 overlay 悬浮后内容从顶栏底下穿过。
+        // 顶栏底下，模糊层底下没有内容可糊。改成 overlay 悬浮后内容从顶栏底下穿过。
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = pageSurfaceColor(),

@@ -81,7 +81,7 @@ fun HomeStatusGallery(modifier: Modifier = Modifier) {
         Variant("A · 大胆英雄（大 M3E 徽章 · 无容器）") { HeroA(status) }
         Variant("B · 静谧英雄（徽章 + 轻淡底 + 细分割线）") { CalmHeroB(status) }
         Variant("C · 极简状态行（点 + 短字 + 行动）") { MinimalC(status) }
-        Variant("E · 玻璃胶囊（画廊内无背景模糊）") { GlassCapsuleVariant(status) }
+        Variant("E · 模糊胶囊（画廊内无背景模糊）") { BlurCapsuleVariant(status) }
         Variant("D · 内联状态（点 + 标题 · 描述）") { InlineD(status) }
 
         Spacer(Modifier.height(24.dp))
@@ -217,9 +217,9 @@ private fun MinimalC(status: HomeRuntimeStatus) {
     }
 }
 
-/** E：玻璃胶囊（画廊里用不透明浮层色近似，真实场景为毛玻璃）。 */
+/** E：模糊胶囊（画廊里用不透明浮层色近似，真实场景为毛模糊）。 */
 @Composable
-private fun GlassCapsuleVariant(status: HomeRuntimeStatus) {
+private fun BlurCapsuleVariant(status: HomeRuntimeStatus) {
     val accent = accentFor(status.level)
     Box(
         Modifier

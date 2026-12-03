@@ -82,7 +82,7 @@ import hunoia.luno.ui.theme.DockTabHeight
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSwapIn
 import hunoia.luno.ui.theme.MotionSwapOut
-import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.theme.blurCapsule
 
 /**
  * 应用冻结管理页：冻结 / 解冻、一键名单、批量操作与失败回执。
@@ -90,7 +90,7 @@ import hunoia.luno.ui.theme.glassCapsule
  * 默认只列「一键名单」内的应用；搜索时扩到全机（系统包跟随全局「显示系统应用」开关）。
  * 系统 suspend 只读展示；自己与当前桌面禁止冻结（由 PackageControl 兜底）。
  *
- * 底栏玻璃胶囊工具条（参考剪贴板页 [hunoia.luno.clipboard.ClipboardScreen]）：
+ * 底栏模糊胶囊工具条（参考剪贴板页 [hunoia.luno.clipboard.ClipboardScreen]）：
  * 常态 [添加(一键名单)][搜索]、搜索 [输入框][收起×]、选择 [已选 N][全选][冻结][解冻]；
  * 胶囊随内容自适应、靠右，搜索时展开成全宽。搜索 / 选择互斥（VM 负责）。
  * 行单击不做事；长按行冻结 / 解冻（SUSPENDED / 保护应用不触发）。行尾 ⋮ 菜单提供
@@ -355,11 +355,11 @@ fun AppControlScreen(
 private enum class ToolbarMode { Normal, Search, Selection }
 
 /**
- * 底部玻璃胶囊工具条（ui-guidelines §4.2 / §4.3，与剪贴板页底栏同源）：常态 [添加][搜索]、
+ * 底部模糊胶囊工具条（ui-guidelines §4.2 / §4.3，与剪贴板页底栏同源）：常态 [添加][搜索]、
  * 搜索 [输入框][收起×]、选择 [已选 N][全选][冻结][解冻]；胶囊随内容自适应、靠右，搜索展开全宽。
  *
  * 几何复刻 [hunoia.luno.clipboard.ClipboardScreen] 的 [hunoia.luno.clipboard.ClipboardToolbar]：
- * `glassCapsule` 容器、IME∪导航 inset、`BackHandler` 收搜索、展开后取焦点、`swallowTouches` 防穿透。
+ * `blurCapsule` 容器、IME∪导航 inset、`BackHandler` 收搜索、展开后取焦点、`swallowTouches` 防穿透。
  */
 @Composable
 private fun AppControlToolbar(
@@ -435,13 +435,13 @@ private fun AppControlToolbar(
             contentAlignment = Alignment.BottomEnd,
         ) {
             if (!isSearch) {
-                // 常态 / 选择层：玻璃胶囊容器，随内容自适应、靠右；胶囊宽不随形态变化。
+                // 常态 / 选择层：模糊胶囊容器，随内容自适应、靠右；胶囊宽不随形态变化。
                 // swallowTouches 只拦这颗内容宽的胶囊（防胶囊内误点下层），
                 // 胶囊外空白 gutter 透到列表（与主页停靠栏同一契约）。
                 Column(
                     modifier = Modifier
                         .swallowTouches()
-                        .glassCapsule(hazeState)
+                        .blurCapsule(hazeState)
                         .graphicsLayer { alpha = 1f - searchAlpha },
                 ) {
                     Row(

@@ -55,7 +55,7 @@ import hunoia.luno.ui.theme.raisedSurfaceColor
  * 当前界面悬浮卡片：行1「应用名 · Activity 短名」，行2 完整组件名小字。
  *
  * 交互与 [ClipFloatCard] 同款：点卡片底部浮出动作条（复制 / 关闭），再点收起；
- * 停靠态点一下恢复。不做玻璃、不画缩放点、不加阴影，理由同剪贴板卡（§4.6）。
+ * 停靠态点一下恢复。不做模糊、不画缩放点、不加阴影，理由同剪贴板卡（§4.6）。
  * 内容实时读 [ForegroundActivityHub]，前台切换即刷新；所有手势交给
  * [ClipFloatGesture] 仲裁（无提起投递 liftable=false，动作条展开时底部让位给按钮）。
  * 复制取点击时刻的最新值（collectAsState 委托在回调里现读）。

@@ -133,7 +133,7 @@ fun PressFilledIconButton(
  * 筛选 chip：**实底、无描边**（ui-guidelines §1 单一实现）。
  *
  * 默认底取轨道层 `trackSurfaceColor()`，选中用 `primary` / `onPrimary` 高亮；
- * 页面不要再自己传边框或半透明底色。玻璃浮层等确有特殊背景时再显式覆盖。
+ * 页面不要再自己传边框或半透明底色。模糊浮层等确有特殊背景时再显式覆盖。
  */
 @Composable
 fun PressFilterChip(

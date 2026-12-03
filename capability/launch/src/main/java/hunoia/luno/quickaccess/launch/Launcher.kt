@@ -18,6 +18,7 @@ import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.bridge.system.buildViewIntent
 import hunoia.luno.bridge.system.hasViewActivity
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
+import hunoia.luno.bridge.system.queryIntentActivitiesCompat
 import hunoia.luno.bridge.system.shellQuote
 import hunoia.luno.bridge.ui.systemBarsSafeArea
 import hunoia.luno.bridge.ui.windowManager
@@ -742,6 +743,11 @@ object Launcher {
                 }
                 ?: return null
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Log.i(
+            LOG_TAG,
+            "launch intent pkg=$packageName cls=${intent.component?.className} " +
+                "action=${intent.action} cats=${intent.categories}",
+        )
         return intent
     }
 
@@ -754,12 +760,48 @@ object Launcher {
         pm: android.content.pm.PackageManager,
         packageName: String,
     ): Intent? {
+        // 先按系统「应用入口」类别找：短信 / 邮件 / 日历这类系统包只有 CATEGORY_APP_*，
+        // 没有 MAIN/LAUNCHER，直接取「首个导出 Activity」常常落到写信 / 详情页。
+        val appCategories =
+            listOf(
+                Intent.CATEGORY_APP_MESSAGING,
+                Intent.CATEGORY_APP_EMAIL,
+                Intent.CATEGORY_APP_CALENDAR,
+                Intent.CATEGORY_APP_CONTACTS,
+                Intent.CATEGORY_APP_MAPS,
+                Intent.CATEGORY_APP_MUSIC,
+                Intent.CATEGORY_APP_GALLERY,
+                Intent.CATEGORY_APP_BROWSER,
+                Intent.CATEGORY_APP_FILES,
+            )
+        for (category in appCategories) {
+            val query = Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(packageName)
+            val name =
+                pm.queryIntentActivitiesCompat(query, android.content.pm.PackageManager.MATCH_ALL)
+                    .firstOrNull()
+                    ?.activityInfo
+                    ?.name
+            if (!name.isNullOrEmpty()) {
+                return Intent(Intent.ACTION_MAIN)
+                    .addCategory(category)
+                    .setComponent(ComponentName(packageName, name))
+            }
+        }
+        // 再退无类别的 MAIN 入口。
+        val mainQuery = Intent(Intent.ACTION_MAIN).setPackage(packageName)
+        pm.queryIntentActivitiesCompat(mainQuery, android.content.pm.PackageManager.MATCH_ALL)
+            .firstOrNull()
+            ?.activityInfo
+            ?.name
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return Intent(Intent.ACTION_MAIN).setComponent(ComponentName(packageName, it)) }
+        // 最后才是「首个导出 Activity」（旧兜底，顺序由 manifest 决定）。
         val info: android.content.pm.PackageInfo? =
             runCatching {
                 pm.getPackageInfo(packageName, android.content.pm.PackageManager.GET_ACTIVITIES)
             }.getOrNull()
         val activity = info?.activities?.firstOrNull { it.exported } ?: return null
-        return Intent().setComponent(ComponentName(packageName, activity.name))
+        return Intent(Intent.ACTION_MAIN).setComponent(ComponentName(packageName, activity.name))
     }
 
     /**
@@ -790,6 +832,13 @@ object Launcher {
         }
         if (className.isNotBlank()) {
             val explicit = base().apply { setClassName(packageName, className) }
+            if (action.isEmpty() && uri.isEmpty()) {
+                // 「打开应用」要等价于桌面点图标：必须带 MAIN + LAUNCHER。只给裸 component 时，
+                // 部分 ROM 的入口 Activity（如 MIUI 短信 MmsTabActivity）会走「新建 / 编辑」分支
+                // ——真机上表现为打开短信进的是写信页而不是会话列表。
+                explicit.action = Intent.ACTION_MAIN
+                explicit.addCategory(Intent.CATEGORY_LAUNCHER)
+            }
             if (pm.resolveActivity(explicit, 0) != null) return explicit
         }
         return null

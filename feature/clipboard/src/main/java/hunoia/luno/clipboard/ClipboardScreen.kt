@@ -136,8 +136,8 @@ import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.appHazeSource
+import hunoia.luno.ui.theme.blurCapsule
 import hunoia.luno.ui.theme.cardSurfaceColor
-import hunoia.luno.ui.theme.glassCapsule
 import kotlinx.coroutines.launch
 
 /**
@@ -148,7 +148,7 @@ import kotlinx.coroutines.launch
  *
  * 内容为双列瀑布流：文本卡按行数自适应高度、图片卡按宽高比，固定项置顶、不插分组标题；
  * 文本与图片合流，右上角菜单可切「显示模式：全部 / 仅文本 / 仅图片」（持久化到 [ClipboardSettings.viewMode]）。
- * 底栏常态是添加 / 搜索两个靠右的玻璃动作（ui-guidelines §4.2 动作底栏）；搜索点开展开为通栏双胶囊（§4.3）；选中态底栏保持 已选 N / 全选 / 固定 / 退出，删除在顶栏。记录设置（记录开关 /
+ * 底栏常态是添加 / 搜索两个靠右的模糊动作（ui-guidelines §4.2 动作底栏）；搜索点开展开为通栏双胶囊（§4.3）；选中态底栏保持 已选 N / 全选 / 固定 / 退出，删除在顶栏。记录设置（记录开关 /
  * 上限）收进右上角菜单打开的 sheet，数据菜单（导出 / 导入 / 清空全部）同处。
  */
 @Composable
@@ -587,9 +587,9 @@ private fun ClipboardTopMenu(
 /**
  * 底部工具条（ui-guidelines §4.2 / §4.3）。
  *
- * - 常态：靠右玻璃动作胶囊，添加（左）+ 搜索（右）两个动作；
- * - 搜索态：通栏双玻璃胶囊（`LunoCapsuleSearch`），与常态叠层 alpha 互换；
- * - 选中态：居中玻璃胶囊（已选 N / 全选 / 固定 / 退出），几何保持原样。
+ * - 常态：靠右模糊动作胶囊，添加（左）+ 搜索（右）两个动作；
+ * - 搜索态：通栏双模糊胶囊（`LunoCapsuleSearch`），与常态叠层 alpha 互换；
+ * - 选中态：居中模糊胶囊（已选 N / 全选 / 固定 / 退出），几何保持原样。
  *
  * IME 与安全区处理同原实现：键盘 / 导航取并集、先收键盘再清 query、返回键先收搜索框、
  * 输入框节点保留到键盘滑完再移除、`swallowTouches` 防穿透。
@@ -696,7 +696,7 @@ private fun ClipboardToolbar(
 }
 
 /**
- * 选中态底栏（保持原样）：居中玻璃胶囊，已选数量 + 全选 / 固定 + 尾槽退出。
+ * 选中态底栏（保持原样）：居中模糊胶囊，已选数量 + 全选 / 固定 + 尾槽退出。
  * 几何仍按三段 chip 的总宽算，切换选中态时胶囊宽不变。
  */
 @Composable
@@ -749,7 +749,7 @@ private fun SelectionBar(
                     // swallowTouches 只拦这颗内容宽的胶囊矩形：胶囊内防误点下层，
                     // 胶囊外空白 gutter 透到列表（与主页停靠栏同一契约）。
                     .swallowTouches()
-                    .glassCapsule(hazeState),
+                    .blurCapsule(hazeState),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ToolbarSelectionContent(

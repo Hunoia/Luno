@@ -46,7 +46,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
 import hunoia.luno.ui.theme.ListRowMinHeight
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.overlayGlassColor
+import hunoia.luno.ui.theme.overlayBlurColor
 
 /**
  * 引擎条：有查询词时给快捷换引擎入口；存在可图片分享的引擎时空态也显示
@@ -83,13 +83,13 @@ internal fun QuickSearchEngineBar(
                     selected = index == 0,
                     enabled = searchQuery.isNotBlank() || imageEngine,
                     onClick = { onEngineAction(enginePrimaryAction(engine, searchQuery), searchQuery) },
-                    // 引擎徽标与半透明底色：与下方搜索框/结果行的玻璃质感同一套。
+                    // 引擎徽标与半透明底色：与下方搜索框/结果行的模糊质感同一套。
                     leadingIcon = {
                         SearchIconView(icon = engineRowIcon(engine), size = BadgeIconSize)
                     },
                     label = { Text(engine.name) },
                     colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                        containerColor = overlayGlassColor(),
+                        containerColor = overlayBlurColor(),
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                     ),
                     border = null,
@@ -104,7 +104,7 @@ internal fun QuickSearchEngineBar(
  * 确认目标与键盘动作由根组合给（confirmFirst 读实时 query，不能在 remember 里捕获组合期快照）。
  * [asciiEnter] 开（默认）= 英文键盘且回车直达；关 = 中文输入法可用，确认走 Check。
  *
- * 归口 [LunoSearchField]（ui-guidelines §1 第 1 条「单一实现」）：玻璃圆形外壳由本组件包，
+ * 归口 [LunoSearchField]（ui-guidelines §1 第 1 条「单一实现」）：模糊圆形外壳由本组件包，
  * 字数上限走 [LunoSearchField] 的 `maxLength`，确认 / 语音走 trailing 槽。清空 × 由 [LunoSearchField] 内置。
  */
 @Composable
@@ -138,14 +138,14 @@ internal fun QuickSearchField(
     // 键盘动作保持稳定实例：每次重组新建会让 BasicTextField 的该参数恒变，破坏它的跳过。
     val currentOnSearch by rememberUpdatedState(onSearch)
     val keyboardAction = remember { KeyboardActionHandler { currentOnSearch() } }
-    // 玻璃圆形外壳：QuickSearch 无 HazeState（独立 Activity），用纯色玻璃 + CircleShape。
+    // 模糊圆形外壳：QuickSearch 无 HazeState（独立 Activity），用纯色模糊 + CircleShape。
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = PageGutter)
             .padding(bottom = CardInnerSpacing)
             .clip(CircleShape)
-            .background(overlayGlassColor())
+            .background(overlayBlurColor())
             .height(ListRowMinHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {

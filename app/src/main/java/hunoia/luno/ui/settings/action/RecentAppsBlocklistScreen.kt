@@ -89,7 +89,7 @@ import hunoia.luno.ui.theme.RowIconSize
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.ToolbarIconGap
 import hunoia.luno.ui.theme.appHazeSource
-import hunoia.luno.ui.theme.glassCapsuleBackground
+import hunoia.luno.ui.theme.blurCapsuleBackground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -303,7 +303,7 @@ fun RecentAppsBlocklistScreen(
                         // （横向滑杆 metrics 由 IndexBar 内部按自身可用宽度自算。）
                         val showIndex = sections.isNotEmpty() && !searchExpanded
                         val iconPx = with(LocalDensity.current) { RowIconSize.toPx() }.toInt()
-                        // 列表全屏（不压缩）：内容底部让位给悬浮底栏 + 键盘。列表滚到玻璃胶囊后面
+                        // 列表全屏（不压缩）：内容底部让位给悬浮底栏 + 键盘。列表滚到模糊胶囊后面
                         // 被模糊（AppControlScreen 同款），不再露出 Scaffold 背景层盖住列表。
                         // 让位取搜索态/常态的较大值、固定不变（不做二次动画，§3.2-9）；收起搜索
                         // 时列表底部不跳，键盘 inset 逐帧跟手即可。
@@ -318,7 +318,7 @@ fun RecentAppsBlocklistScreen(
                                 .appHazeSource(hazeState)
                                 // 顶栏跟手收拢：列表从顶栏底下穿过（与 LunoPageList 同款）。
                                 // 不能在 Column 上留 top padding —— 那样列表被裁在顶栏下沿，
-                                // 磨砂层底下没有内容，看起来就不是 Luno 顶栏。
+                                // 模糊层底下没有内容，看起来就不是 Luno 顶栏。
                                 .then(
                                     env.nestedScrollConnection
                                         ?.let { Modifier.nestedScroll(it) }
@@ -411,7 +411,7 @@ fun RecentAppsBlocklistScreen(
                                 }
                             }
                         }
-                        // 底部：一个玻璃胶囊（字母条 + 保存/搜索同胶囊内）。玻璃作装饰背景层
+                        // 底部：一个模糊胶囊（字母条 + 保存/搜索同胶囊内）。模糊作装饰背景层
                         // （裁切），内容层叠加其上不被裁——索引条按压气泡朝上溢过胶囊。
                         // IME∪导航 inset 与 bottom padding 由外层 Column 统一承担。
                         // 字母在列时胶囊全宽（字母左 + 按钮右）；loading/空/search 时无字母，
@@ -449,19 +449,19 @@ fun RecentAppsBlocklistScreen(
                                 contentAlignment = Alignment.TopEnd,
                             ) {
                                 if (!searchExpanded) {
-                                    // 常态层（玻璃胶囊，字母条 + 保存/搜索）。
+                                    // 常态层（模糊胶囊，字母条 + 保存/搜索）。
                                     Box(modifier = Modifier.graphicsLayer { alpha = 1f - searchAlpha }) {
                                         Box(
                                             modifier = Modifier
                                                 .then(if (showIndex) Modifier.fillMaxWidth() else Modifier),
                                         ) {
-                                            // 装饰背景层：裁切 + 玻璃视觉；内容层不被它裁（气泡需溢出不裁切）。
+                                            // 装饰背景层：裁切 + 模糊视觉；内容层不被它裁（气泡需溢出不裁切）。
                                             Box(
                                                 modifier = Modifier
                                                     .matchParentSize()
-                                                    .glassCapsuleBackground(hazeState),
+                                                    .blurCapsuleBackground(hazeState),
                                             )
-                                            // 内容层：内边距口径同 glassCapsule（TileInnerPadding），内里高 56。
+                                            // 内容层：内边距口径同 blurCapsule（TileInnerPadding），内里高 56。
                                             Row(
                                                 modifier = Modifier
                                                     .then(if (showIndex) Modifier.fillMaxWidth() else Modifier)
@@ -568,7 +568,7 @@ private const val ICON_LOAD_CONCURRENCY = 4
 
 /**
  * 底部悬浮区让位：取搜索态（浮动胶囊 `DockCapsuleHeight + 2×BottomBarPadding`）与
- * 常态（玻璃胶囊 `BottomBarHeight + 2×TileInnerPadding + BottomBarPadding`）的较大值，
+ * 常态（模糊胶囊 `BottomBarHeight + 2×TileInnerPadding + BottomBarPadding`）的较大值，
  * **固定不随搜索态切换跳变**——让位不做二次动画（IME inset 已逐帧，§3.2-9）。
  */
 private val ToolbarReservedBottom =

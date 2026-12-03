@@ -26,7 +26,7 @@ import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.glassCapsule
+import hunoia.luno.ui.theme.blurCapsule
 import hunoia.luno.ui.theme.raisedSurfaceColor
 
 /**
@@ -77,7 +77,7 @@ internal fun OverscrollHintLayer(
             }
             .alpha(progress)
             .clip(CapsuleShape)
-            .then(if (hazeState != null) Modifier.glassCapsule(hazeState) else Modifier)
+            .then(if (hazeState != null) Modifier.blurCapsule(hazeState) else Modifier)
             // 有 haze 时胶囊自带底色；没有就自己铺一层，避免指示在纯色背景上完全透明。
             .then(if (hazeState == null) Modifier.background(container) else Modifier)
             .padding(horizontal = PageGutter, vertical = OverscrollHintVerticalPadding),

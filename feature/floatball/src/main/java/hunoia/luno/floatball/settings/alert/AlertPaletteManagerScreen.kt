@@ -476,7 +476,7 @@ fun AlertPaletteManagerScreen(
 }
 
 /**
- * 底栏：常态是「加号菜单 + 搜索」，搜索态换成通栏双玻璃胶囊。
+ * 底栏：常态是「加号菜单 + 搜索」，搜索态换成通栏双模糊胶囊。
  *
  * 搜索层叠在常态层上、视觉 alpha 立即驱动；节点保留到键盘滑完（`searchExpanded || imeVisible`），
  * 输入框不在下滑途中销毁，键盘有完整收起的动画（ui-guidelines §4.3）。

@@ -65,8 +65,8 @@ import kotlinx.coroutines.launch
  * 回报给调用方，作为内容层自己的 top padding。
  *
  * 内容层必须铺满整屏、**不**被顶栏占位裁掉视口：否则滚动内容会在顶栏下沿直接消失，
- * 磨砂顶栏底下也没有内容可糊，看起来像「顶栏被内容夹没」。这样内容从顶栏底下穿过，
- * 磨砂层才有东西可糊；顶栏收拢时高度实时回传，内容顶部让位跟着收，不空出一段
+ * 模糊顶栏底下也没有内容可糊，看起来像「顶栏被内容夹没」。这样内容从顶栏底下穿过，
+ * 模糊层才有东西可糊；顶栏收拢时高度实时回传，内容顶部让位跟着收，不空出一段
  * （ui-guidelines §4.4 顶栏条目）。
  */
 @Composable
@@ -91,7 +91,7 @@ internal fun FloatingTopBar(
  * 不用 M3 单行 `TopAppBar` 的滚动行为——单行没有收拢区间，`exitUntilCollapsedScrollBehavior`
  * 在它上面退化成「整根顶栏随内容上滑滚出」，这就是「顶栏全部隐藏」的根因。这里由
  * [rememberLunoTopBarScrollBehavior] 挂 `nestedScrollConnection`，内容上滑把 fraction 推大
- * （跟手）；下滑只在内容到顶后推小，顶栏高度与磨砂背景 alpha 都读它。
+ * （跟手）；下滑只在内容到顶后推小，顶栏高度与模糊背景 alpha 都读它。
  */
 class LunoTopBarScrollBehavior(
     internal val state: LunoTopBarState,
@@ -203,16 +203,16 @@ fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
 }
 
 /**
- * 顶栏提供的玻璃上下文：收拢进度 + haze，供 [TopBarActionGroup] 读。
+ * 顶栏提供的模糊上下文：收拢进度 + haze，供 [TopBarActionGroup] 读。
  * 页面在顶栏动作槽里自建的动作组（如删除胶囊）也自动跟随，无需逐页传参。
  */
 @Immutable
-internal class TopBarGlassState(
+internal class TopBarBlurState(
     val hazeState: HazeState?,
     val collapsedFraction: Float,
 )
 
-internal val LocalTopBarGlass = compositionLocalOf<TopBarGlassState?> { null }
+internal val LocalTopBarBlur = compositionLocalOf<TopBarBlurState?> { null }
 
 /**
  * 顶栏动作单胶囊组（FlClash 顶栏动作组同款）：多个 icon-only 动作共享一个
@@ -220,8 +220,8 @@ internal val LocalTopBarGlass = compositionLocalOf<TopBarGlassState?> { null }
  * 动作组照常停在右上。返回键也用本组（单按钮胶囊，与动作组同款底）。
  *
  * 胶囊底随收拢淡入（FlClash `SurfaceLevel`）：展开（未收起）= 无底（全透明，图标直接
- * 坐在页面上，不再铺一层页色），收起 = 抬升层玻璃（独立可调模糊 / 不透明度，
- * §2.5「顶栏胶囊玻璃」），随收拢线性淡入。玻璃参数读 [LocalTopBarGlass]（由 [TopBar]
+ * 坐在页面上，不再铺一层页色），收起 = 抬升层模糊（独立可调模糊 / 不透明度，
+ * §2.5「顶栏胶囊模糊」），随收拢线性淡入。模糊参数读 [LocalTopBarBlur]（由 [TopBar]
  * 提供），不在顶栏上下文时退回实色底（如 sheet 内的动作组）。
  *
  * 何时不用：动作里含文字按钮（如「保存」）时，文字按钮留在组外（页面传
@@ -234,15 +234,15 @@ fun TopBarActionGroup(
     color: Color = raisedSurfaceColor(),
     content: @Composable RowScope.() -> Unit,
 ) {
-    val glass = LocalTopBarGlass.current
-    val background = if (glass != null && glass.hazeState != null) {
-        val fraction = glass.collapsedFraction
-        // 展开（fraction=0）时胶囊底全透明、不铺页色；仅收拢后淡入玻璃。
+    val blurState = LocalTopBarBlur.current
+    val background = if (blurState != null && blurState.hazeState != null) {
+        val fraction = blurState.collapsedFraction
+        // 展开（fraction=0）时胶囊底全透明、不铺页色；仅收拢后淡入模糊。
         // 收起态目标不透明度：关掉模糊（0 档）时必须不透明，半透明没糊反而更花。
         val collapsedAlpha = if (TopBarCapsuleBlurRadius <= 0.dp) 1f else TopBarCapsuleHazeAlpha
         val alpha = collapsedAlpha * fraction
         Modifier.appHazeEffect(
-            state = glass.hazeState,
+            state = blurState.hazeState,
             background = color.copy(alpha = alpha),
             blurRadius = TopBarCapsuleBlurRadius * fraction,
             solidBackground = color.copy(alpha = alpha),
@@ -261,8 +261,8 @@ fun TopBarActionGroup(
 
 /**
  * 单行收拢顶栏：112dp ↔ 64dp，标题/返回/动作组**常驻不隐藏**，只缩高度（FlClash 顶栏同款）。
- * 磨砂背景 alpha = 0.7 × 收拢进度——**内容没上滑（fraction=0）时顶栏透明**，上滑后才
- * 淡入磨砂（问题 3）。返回键与动作组收起后包进玻璃单胶囊底（展开态无底，见
+ * 模糊背景 alpha = 0.7 × 收拢进度——**内容没上滑（fraction=0）时顶栏透明**，上滑后才
+ * 淡入模糊（问题 3）。返回键与动作组收起后包进模糊单胶囊底（展开态无底，见
  * [TopBarActionGroup]）。
  *
  * 收拢动画全部由 [scrollBehavior] 驱动（跟手）；不用 M3 单行 `TopAppBar`（它会在滚动时把
@@ -293,7 +293,7 @@ fun TopBar(
     val expandedHeight = TopAppBarDefaults.MediumAppBarExpandedHeight
     val collapsedHeight = TopAppBarDefaults.MediumAppBarCollapsedHeight
     val barHeight = statusBarInset + expandedHeight + (collapsedHeight - expandedHeight) * fraction
-    // 磨砂背景随收拢淡入：顶部（fraction=0）完全透明且**不模糊**（blur=0），上滑后才起磨砂。
+    // 模糊背景随收拢淡入：顶部（fraction=0）完全透明且**不模糊**（blur=0），上滑后才起模糊。
     val surfaceColor = hazeSurfaceColor(alpha = TopBarHazeAlpha * fraction)
     val blurRadius = TopBarBlurRadius * fraction
     // 1b：标题收拢时 titleLarge → titleMedium（只缩字号，不隐藏、不换行）。
@@ -307,9 +307,9 @@ fun TopBar(
         )
     }
     // 图标胶囊底色：未收起 = 页面底色（顶栏透明时它坐在页面上），收起 = 抬升层色
-    // （= 顶栏磨砂底，胶囊融进去），随收拢插值。
+    // （= 顶栏模糊底，胶囊融进去），随收拢插值。
     val groupColor = lerp(pageSurfaceColor(), raisedSurfaceColor(), fraction)
-    // 标题随收拢淡出：收起后只留返回 / 动作胶囊。磨砂 0 档或弱模糊时，缩到 64dp 的标题
+    // 标题随收拢淡出：收起后只留返回 / 动作胶囊。模糊 0 档或弱模糊时，缩到 64dp 的标题
     // 会和从顶栏底下穿过的列表文字叠在一起（实测很脏）；收起态本来也不靠标题认页。
     val titleAlpha = (1f - fraction).coerceIn(0f, 1f)
     Box(
@@ -326,7 +326,7 @@ fun TopBar(
             ),
     ) {
         CompositionLocalProvider(
-            LocalTopBarGlass provides TopBarGlassState(hazeState, fraction),
+            LocalTopBarBlur provides TopBarBlurState(hazeState, fraction),
         ) {
             Row(
                 modifier = Modifier
