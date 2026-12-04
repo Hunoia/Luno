@@ -1,7 +1,7 @@
 package hunoia.luno.gridpanel.internal
 
-import hunoia.luno.config.model.ChargeSession
 import hunoia.luno.config.model.PowerStatsWidgetParams
+import hunoia.luno.config.model.system.ChargeSession
 import hunoia.luno.core.domain.JsonSerializer
 import java.util.Locale
 import kotlin.math.roundToInt

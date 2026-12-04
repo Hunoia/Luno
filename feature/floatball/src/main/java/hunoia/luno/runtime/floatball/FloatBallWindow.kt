@@ -48,10 +48,10 @@ import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.runtime.overlay.safeAddView
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.icon.LunoIcon

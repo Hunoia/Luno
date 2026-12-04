@@ -18,9 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.model.TrendMetric
-import hunoia.luno.config.model.epochDayOf
-import hunoia.luno.config.model.trendEntry
+import hunoia.luno.config.model.records.TrendMetric
+import hunoia.luno.config.model.records.epochDayOf
+import hunoia.luno.config.model.records.trendEntry
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.TrendCenter

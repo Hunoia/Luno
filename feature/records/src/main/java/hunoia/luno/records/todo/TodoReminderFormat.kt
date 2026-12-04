@@ -1,12 +1,12 @@
 package hunoia.luno.records.todo
 
 import android.content.Context
-import hunoia.luno.config.model.TodoMaxSnoozeMinutes
-import hunoia.luno.config.model.TodoMinSnoozeMinutes
-import hunoia.luno.config.model.TodoReminder
-import hunoia.luno.config.model.TodoReminderLabel
-import hunoia.luno.config.model.TodoReminderLabelKind
-import hunoia.luno.config.model.label
+import hunoia.luno.config.model.records.TodoMaxSnoozeMinutes
+import hunoia.luno.config.model.records.TodoMinSnoozeMinutes
+import hunoia.luno.config.model.records.TodoReminder
+import hunoia.luno.config.model.records.TodoReminderLabel
+import hunoia.luno.config.model.records.TodoReminderLabelKind
+import hunoia.luno.config.model.records.label
 import hunoia.luno.records.R
 import java.time.Instant
 import java.time.LocalDate

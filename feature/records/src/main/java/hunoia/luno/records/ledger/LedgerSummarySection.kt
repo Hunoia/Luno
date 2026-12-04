@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.monthSummary
+import hunoia.luno.config.model.records.monthSummary
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.PressIconButton

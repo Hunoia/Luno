@@ -23,9 +23,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.AppDrawerWidgetParams
-import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.GridPanelDefaults
 import hunoia.luno.config.model.QuickAppLauncherSettings
+import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.JsonSerializer

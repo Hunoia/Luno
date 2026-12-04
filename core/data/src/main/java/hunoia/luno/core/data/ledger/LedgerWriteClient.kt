@@ -6,9 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerWritePort
-import hunoia.luno.config.model.LedgerWriteResult
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerWritePort
+import hunoia.luno.config.model.records.LedgerWriteResult
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.data.ILedgerWriteCallback
 import hunoia.luno.data.ILedgerWriteService

@@ -15,15 +15,15 @@ import androidx.core.app.NotificationManagerCompat
 import hunoia.luno.bridge.ui.loadNotificationIcon
 import hunoia.luno.bridge.ui.loadNotificationIconBitmap
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.NotificationActionPalette
-import hunoia.luno.config.model.NotificationActionPlace
-import hunoia.luno.config.model.NotificationChannelImportance
-import hunoia.luno.config.model.NotificationDisplaySettings
-import hunoia.luno.config.model.NotificationIslandStyle
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.NotificationStyle
-import hunoia.luno.config.model.resolveActions
+import hunoia.luno.config.model.notification.NotificationActionPalette
+import hunoia.luno.config.model.notification.NotificationActionPlace
+import hunoia.luno.config.model.notification.NotificationChannelImportance
+import hunoia.luno.config.model.notification.NotificationDisplaySettings
+import hunoia.luno.config.model.notification.NotificationIslandStyle
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationStyle
+import hunoia.luno.config.model.notification.resolveActions
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandHint
@@ -169,9 +169,9 @@ class LunoNotifier private constructor(context: Context) {
             // 类型合并后，按旧 ordinal 算出的摘要 id（4004..4006）已不在新序列里：
             // 启动时清一次，否则通知栏会留一条永远不会更新的摘要。
             val live = NotificationKind.entries
-                .mapTo(mutableSetOf()) { hunoia.luno.config.model.NotificationIds.summary(it) }
+                .mapTo(mutableSetOf()) { hunoia.luno.config.model.notification.NotificationIds.summary(it) }
             for (offset in 0..16) {
-                val id = hunoia.luno.config.model.NotificationIds.SUMMARY_BASE + offset
+                val id = hunoia.luno.config.model.notification.NotificationIds.SUMMARY_BASE + offset
                 if (id !in live) runCatching { notificationManager()?.cancel(id) }
             }
         }
@@ -649,7 +649,7 @@ class LunoNotifier private constructor(context: Context) {
         settings: NotificationDisplaySettings,
     ) {
         val manager = notificationManager() ?: return
-        val summaryId = hunoia.luno.config.model.NotificationIds.summary(kind)
+        val summaryId = hunoia.luno.config.model.notification.NotificationIds.summary(kind)
         val from = style.aggregation.from
         if (style.usesToast || from <= 0) {
             runCatching { manager.cancel(summaryId) }

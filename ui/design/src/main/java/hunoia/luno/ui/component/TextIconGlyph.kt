@@ -18,12 +18,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import hunoia.luno.core.domain.TextIcon
 import kotlin.math.min
-
-/**
- * 兼容桥：文字/表情图标数据已下沉 `hunoia.luno.core.domain`，渲染仍在 UI 层。
- */
-typealias TextIcon = hunoia.luno.core.domain.TextIcon
 
 /** 渲染 [TextIcon]：与 App 图标（Coil 模型）区分开的文字/表情图标。 */
 @Composable

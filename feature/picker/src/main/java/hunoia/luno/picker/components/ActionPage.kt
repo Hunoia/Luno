@@ -65,6 +65,7 @@ import hunoia.luno.config.model.SubGesture
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.gridpanel.internal.InternalWidgetDefs
 import hunoia.luno.gridpanel.widget.WidgetProviderGroup
 import hunoia.luno.gridpanel.widget.WidgetSpan
@@ -82,7 +83,6 @@ import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.LetterDial
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageEnv

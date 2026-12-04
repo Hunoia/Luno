@@ -6,9 +6,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import dev.chrisbanes.haze.HazeState
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarMenu
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem

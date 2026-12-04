@@ -3,14 +3,14 @@ package hunoia.luno.ui.settings.notification
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
-import hunoia.luno.config.model.NotificationActionButtonStyle
-import hunoia.luno.config.model.NotificationActionPlace
-import hunoia.luno.config.model.NotificationActionSlot
-import hunoia.luno.config.model.NotificationActionSource
-import hunoia.luno.config.model.NotificationActionStyle
-import hunoia.luno.config.model.NotificationStyle
-import hunoia.luno.config.model.PresetAction
-import hunoia.luno.config.model.PresetActionKind
+import hunoia.luno.config.model.notification.NotificationActionButtonStyle
+import hunoia.luno.config.model.notification.NotificationActionPlace
+import hunoia.luno.config.model.notification.NotificationActionSlot
+import hunoia.luno.config.model.notification.NotificationActionSource
+import hunoia.luno.config.model.notification.NotificationActionStyle
+import hunoia.luno.config.model.notification.NotificationStyle
+import hunoia.luno.config.model.notification.PresetAction
+import hunoia.luno.config.model.notification.PresetActionKind
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.icon.LunoIcons
 

@@ -15,9 +15,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import hunoia.luno.config.model.TrendFormulaResult
-import hunoia.luno.config.model.TrendMetric
-import hunoia.luno.config.model.evaluateTrendFormula
+import hunoia.luno.config.model.records.TrendFormulaResult
+import hunoia.luno.config.model.records.TrendMetric
+import hunoia.luno.config.model.records.evaluateTrendFormula
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.theme.ListSpacing

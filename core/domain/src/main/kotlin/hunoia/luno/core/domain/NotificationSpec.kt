@@ -1,7 +1,7 @@
 package hunoia.luno.core.domain
 
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationStyle
 
 /**
  * 一条通知的**内容与行为**（调用方给），呈现机制归 `:capability:notify` 的统一门面。

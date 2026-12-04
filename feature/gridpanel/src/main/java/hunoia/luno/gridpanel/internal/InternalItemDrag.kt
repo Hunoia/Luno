@@ -21,10 +21,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
-import hunoia.luno.action.controller.ImageInserter
-import hunoia.luno.action.controller.TextInserter
 import hunoia.luno.bridge.ui.hapticLongPress
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.domain.ImageInsertResult
+import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.gridpanel.R
 import hunoia.luno.runtime.surface.GestureCommand
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +60,7 @@ internal fun dropTextToInput(
     scope.launch(Dispatchers.Default) {
         delay(PanelCloseSettleMs)
         when (insertText(text, x, y)) {
-            TextInserter.Result.InsertedViaClipboard ->
+            TextInsertResult.InsertedViaClipboard ->
                 showToast(R.string.grid_panel_clipboard_pasted_via_clipboard)
 
             // 找不到输入框 / 写入失败：静默收口，不弹提示。
@@ -92,9 +92,9 @@ internal fun dropImageToInput(
     scope.launch(Dispatchers.Default) {
         delay(PanelCloseSettleMs)
         when (pasteImage(imagePath, mime, x, y)) {
-            ImageInserter.Result.Pasted,
-            ImageInserter.Result.NoTarget,
-            ImageInserter.Result.Failed,
+            ImageInsertResult.Pasted,
+            ImageInsertResult.NoTarget,
+            ImageInsertResult.Failed,
             -> Unit
         }
     }

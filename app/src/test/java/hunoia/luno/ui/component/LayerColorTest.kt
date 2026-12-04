@@ -7,12 +7,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.LayerColorSetting
-import hunoia.luno.config.model.LayerColorsSetting
 import hunoia.luno.config.model.ThemeColorKey
-import hunoia.luno.config.model.UiAppearanceSettings
-import hunoia.luno.config.model.layerColorsFor
-import hunoia.luno.config.model.withLayerColors
+import hunoia.luno.config.model.appearance.LayerColorSetting
+import hunoia.luno.config.model.appearance.LayerColorsSetting
+import hunoia.luno.config.model.appearance.UiAppearanceSettings
+import hunoia.luno.config.model.appearance.layerColorsFor
+import hunoia.luno.config.model.appearance.withLayerColors
 import hunoia.luno.ui.theme.ContainerLayer
 import hunoia.luno.ui.theme.defaultLayerColor
 import hunoia.luno.ui.theme.defaultThemeKey
@@ -135,7 +135,7 @@ class LayerColorTest {
 
     @Test
     fun `按层取值与写回`() {
-        val colors = hunoia.luno.config.model.LayerColorsSetting()
+        val colors = hunoia.luno.config.model.appearance.LayerColorsSetting()
         val setting = LayerColorSetting(toneOffset = 4)
         val updated = colors.withLayer(ContainerLayer.Track, setting)
         assertEquals(setting, updated.settingOf(ContainerLayer.Track))

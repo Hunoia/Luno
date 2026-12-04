@@ -1,10 +1,10 @@
 package hunoia.luno.runtime.gesturepanel
 
 import androidx.compose.ui.graphics.Color
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.paletteById
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.paletteById
+import hunoia.luno.config.model.alert.rainbowRing
 
 /**
  * 预设级调色板 → 绘制色（ARGB）。

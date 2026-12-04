@@ -3,7 +3,7 @@ package hunoia.luno.core.data.ledger
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import hunoia.luno.config.model.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.data.ILedgerWriteCallback
 import hunoia.luno.data.ILedgerWriteService
@@ -30,16 +30,16 @@ class LedgerWriteService : Service() {
             scope.launch {
                 val entry = runCatching { JsonSerializer.decodeFromString<LedgerEntry>(entryJson) }.getOrNull()
                 val result = if (entry == null) {
-                    hunoia.luno.config.model.LedgerWriteResult.Failure("ledger entry decode failed")
+                    hunoia.luno.config.model.records.LedgerWriteResult.Failure("ledger entry decode failed")
                 } else {
                     writeLedgerEntry(repository, entry)
                 }
                 if (callback == null) return@launch
                 when (result) {
-                    is hunoia.luno.config.model.LedgerWriteResult.Success ->
+                    is hunoia.luno.config.model.records.LedgerWriteResult.Success ->
                         callback.onResult(true, result.entryId, null)
 
-                    is hunoia.luno.config.model.LedgerWriteResult.Failure ->
+                    is hunoia.luno.config.model.records.LedgerWriteResult.Failure ->
                         callback.onResult(false, null, result.reason)
                 }
             }

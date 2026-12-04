@@ -1,7 +1,7 @@
 package hunoia.luno.capability.notify
 
-import hunoia.luno.config.model.NotificationChannelImportance
-import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.notification.NotificationChannelImportance
+import hunoia.luno.config.model.notification.NotificationKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

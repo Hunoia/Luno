@@ -3,11 +3,11 @@ package hunoia.luno.records.reminder.todo
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.capability.notify.LunoNotifier
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.TodoConfig
-import hunoia.luno.config.model.TodoItem
-import hunoia.luno.config.model.TodoMaxSnoozeMinutes
-import hunoia.luno.config.model.TodoReminder
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoMaxSnoozeMinutes
+import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandShareSpec

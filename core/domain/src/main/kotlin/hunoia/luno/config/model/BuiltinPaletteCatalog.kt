@@ -1,5 +1,8 @@
 package hunoia.luno.config.model
 
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.BuiltinAlertPalettes
+
 /**
  * 内置调色板分类：只服务浏览 / 搜索与主题选择器，不写进 [AlertPalette]。
  * 自定义调色板统一归 [Custom]。

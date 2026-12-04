@@ -1,12 +1,12 @@
 package hunoia.luno.records.ledger
 
-import hunoia.luno.config.model.LedgerConfig
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerEntryError
-import hunoia.luno.config.model.LedgerEntryKind
-import hunoia.luno.config.model.LedgerMaxNoteLength
-import hunoia.luno.config.model.validateEntry
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntryError
+import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.config.model.records.LedgerMaxNoteLength
+import hunoia.luno.config.model.records.validateEntry
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate

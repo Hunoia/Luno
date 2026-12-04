@@ -2,7 +2,7 @@ package hunoia.luno.records.habit
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.HabitHistoryRetentionDays
+import hunoia.luno.config.model.records.HabitHistoryRetentionDays
 import java.time.LocalDate
 import kotlin.math.roundToInt
 

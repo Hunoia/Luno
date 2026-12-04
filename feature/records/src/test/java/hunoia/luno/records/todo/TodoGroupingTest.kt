@@ -1,7 +1,7 @@
 package hunoia.luno.records.todo
 
-import hunoia.luno.config.model.TodoItem
-import hunoia.luno.config.model.TodoReminder
+import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoReminder
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant

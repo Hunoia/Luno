@@ -14,9 +14,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.MotionSpeed
 import hunoia.luno.config.model.MotionTuningSettings
+import hunoia.luno.config.model.alert.AlertLayerCategory
 import kotlin.math.roundToInt
 
 /**

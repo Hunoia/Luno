@@ -187,7 +187,7 @@ class GestureCoordinator(
      * 只读快照、不编译不缓存：幽灵卡每次识别成形时取一次，规则表很小，编译成本低于
      * 跨模块共享可变缓存的复杂度。
      */
-    fun currentRecognitionSettings(): hunoia.luno.config.model.RecognitionSettings = runtimeSettingsStore.snapshot().actionSettings.recognition
+    fun currentRecognitionSettings(): hunoia.luno.config.model.recognition.RecognitionSettings = runtimeSettingsStore.snapshot().actionSettings.recognition
 
     /** DOWN 后 100ms 抓一次 a11y 快照，避免应用自己的长按菜单污染取词结果。 */
     private val screenTextPreCapture by lazy {
@@ -246,7 +246,7 @@ class GestureCoordinator(
         val hasRules =
             recognition.rules.any { rule ->
                 rule.enabled && rule.isValid &&
-                    hunoia.luno.config.model.RecognitionSource.Scene in rule.sources
+                    hunoia.luno.config.model.recognition.RecognitionSource.Scene in rule.sources
             }
         // 「读不读这个来源」是规则侧的开关；结果胶囊没有自己的开关（它只是结果的呈现面）。
         return hunoia.luno.runtime.scene.SceneScanContext(
@@ -260,7 +260,7 @@ class GestureCoordinator(
             hasRules = hasRules,
             // 黑/白名单只拦自动扫描。
             sceneBlocklist = recognition.scenePackages.toSet(),
-            sceneAllowlist = recognition.sceneListMode == hunoia.luno.config.model.SceneListMode.Allowlist,
+            sceneAllowlist = recognition.sceneListMode == hunoia.luno.config.model.recognition.SceneListMode.Allowlist,
         )
     }
 

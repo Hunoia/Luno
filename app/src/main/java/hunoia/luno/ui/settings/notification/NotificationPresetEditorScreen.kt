@@ -23,17 +23,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.actions.library.IconPickerSheet
-import hunoia.luno.config.model.IslandProgressMode
-import hunoia.luno.config.model.IslandProgressStyle
-import hunoia.luno.config.model.IslandPropertyMode
-import hunoia.luno.config.model.IslandSmallArea
-import hunoia.luno.config.model.NotificationAggregationStyle
-import hunoia.luno.config.model.NotificationDisplaySettings
-import hunoia.luno.config.model.NotificationIslandStyle
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.NotificationStyle
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.notification.IslandProgressMode
+import hunoia.luno.config.model.notification.IslandProgressStyle
+import hunoia.luno.config.model.notification.IslandPropertyMode
+import hunoia.luno.config.model.notification.IslandSmallArea
+import hunoia.luno.config.model.notification.NotificationAggregationStyle
+import hunoia.luno.config.model.notification.NotificationDisplaySettings
+import hunoia.luno.config.model.notification.NotificationIslandStyle
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationStyle
+import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.records.reminder.habit.HabitReminderNotifier
@@ -1097,14 +1097,14 @@ fun NotificationPresetEditorScreen(
                         },
                     )
                 }
-                item {
+                block {
                     IslandCardPreview(
                         style = style,
                         selected = previewField,
                         onSelect = { previewField = it },
                     )
                 }
-                item {
+                block {
                     IslandCollapsedPreview(
                         style = style,
                         selected = previewCollapsed,

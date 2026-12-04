@@ -1,6 +1,6 @@
 package hunoia.luno.facade
 
-import hunoia.luno.config.model.LedgerConfig
+import hunoia.luno.config.model.records.LedgerConfig
 import kotlinx.coroutines.flow.Flow
 
 /**

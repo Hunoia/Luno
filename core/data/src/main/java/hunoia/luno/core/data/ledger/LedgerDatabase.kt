@@ -9,12 +9,12 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
-import hunoia.luno.config.model.LedgerAccountType
-import hunoia.luno.config.model.LedgerDefinition
-import hunoia.luno.config.model.LedgerDefinitionKind
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerEntryKind
+import hunoia.luno.config.model.records.LedgerAccountType
+import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerDefinitionKind
+import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntryKind
 import kotlinx.coroutines.flow.Flow
 
 /** 记账条目表。金额以「分」存（Long），日期 epochDay，见 [LedgerEntry]。 */

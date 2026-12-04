@@ -76,11 +76,11 @@ import hunoia.luno.bridge.system.UsageForegroundEntry
 import hunoia.luno.bridge.system.UsageStatsPowerReader
 import hunoia.luno.bridge.system.UsageTimelineReader
 import hunoia.luno.bridge.system.foldUsageEvents
-import hunoia.luno.config.model.BatteryHistory
-import hunoia.luno.config.model.BatteryPowerStatus
-import hunoia.luno.config.model.BatterySample
-import hunoia.luno.config.model.ChargeSession
-import hunoia.luno.config.model.estimateScreenOnRemainingHours
+import hunoia.luno.config.model.system.BatteryHistory
+import hunoia.luno.config.model.system.BatteryPowerStatus
+import hunoia.luno.config.model.system.BatterySample
+import hunoia.luno.config.model.system.ChargeSession
+import hunoia.luno.config.model.system.estimateScreenOnRemainingHours
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gridpanel.R

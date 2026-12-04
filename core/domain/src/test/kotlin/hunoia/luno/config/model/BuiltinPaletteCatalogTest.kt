@@ -1,5 +1,8 @@
 package hunoia.luno.config.model
 
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.BuiltinAlertPalettes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

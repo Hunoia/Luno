@@ -24,7 +24,7 @@ import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.actions.R
 import hunoia.luno.actions.resolvedIcon
 import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.ui.component.TextIcon
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList

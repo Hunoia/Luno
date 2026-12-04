@@ -1,12 +1,12 @@
 package hunoia.luno.records.habit
 
-import hunoia.luno.config.model.Habit
-import hunoia.luno.config.model.HabitConfig
-import hunoia.luno.config.model.HabitDayState
-import hunoia.luno.config.model.HabitDot
-import hunoia.luno.config.model.currentStreak
-import hunoia.luno.config.model.habitDayState
-import hunoia.luno.config.model.lastNDaysDots
+import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.HabitDayState
+import hunoia.luno.config.model.records.HabitDot
+import hunoia.luno.config.model.records.currentStreak
+import hunoia.luno.config.model.records.habitDayState
+import hunoia.luno.config.model.records.lastNDaysDots
 
 /** 点阵至少保留的格数（含今天，旧 → 新）；窄屏保底。 */
 internal const val HabitTodayDotCount = 7

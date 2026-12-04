@@ -758,7 +758,7 @@ import androidx.compose.material.icons.sharp.Wifi
 import androidx.compose.material.icons.sharp.WifiTethering
 import androidx.compose.material.icons.sharp.Window
 import androidx.compose.ui.graphics.vector.ImageVector
-import hunoia.luno.config.model.IconPackId
+import hunoia.luno.config.model.appearance.IconPackId
 /**
  * Material 图标包：四种形态（填充 / 线性 / 圆角 / 直角）直接取 `material-icons-extended`，
  * 是所有包的回退基线，必须覆盖 [LunoIcons.all] 全集（门禁 `IconPackBoundaryTest`）。

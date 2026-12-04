@@ -4,7 +4,7 @@ import androidx.collection.LruCache
 import com.github.houbb.pinyin.constant.enums.PinyinStyleEnum
 import com.github.houbb.pinyin.util.PinyinHelper
 import hunoia.luno.bridge.launcher.LauncherInfo
-import hunoia.luno.config.model.AppUsageStats
+import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.AppInfo
 import kotlin.math.ln
 import kotlin.math.pow

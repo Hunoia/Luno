@@ -21,10 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import hunoia.luno.config.model.TrendField
-import hunoia.luno.config.model.TrendFormulaIssue
-import hunoia.luno.config.model.TrendGoalDirection
-import hunoia.luno.config.model.checkTrendFormula
+import hunoia.luno.config.model.records.TrendField
+import hunoia.luno.config.model.records.TrendFormulaIssue
+import hunoia.luno.config.model.records.TrendGoalDirection
+import hunoia.luno.config.model.records.checkTrendFormula
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressTextButton

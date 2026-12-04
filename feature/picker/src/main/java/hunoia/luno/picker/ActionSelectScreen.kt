@@ -45,8 +45,8 @@ import com.aaron.compose.component.UiBaseEvent
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GridPanelGeometry
-import hunoia.luno.config.model.HabitWidgetParams
-import hunoia.luno.config.model.TrendWidgetParams
+import hunoia.luno.config.model.records.HabitWidgetParams
+import hunoia.luno.config.model.records.TrendWidgetParams
 import hunoia.luno.core.Paths
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows

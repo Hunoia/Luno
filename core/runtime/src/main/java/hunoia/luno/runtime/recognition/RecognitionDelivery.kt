@@ -1,7 +1,7 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.config.model.LedgerDelivery
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.RecognitionOutput
 
 /**
  * 一条识别结果的去向。

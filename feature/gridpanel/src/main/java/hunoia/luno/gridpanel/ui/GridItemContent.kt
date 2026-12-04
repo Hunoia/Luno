@@ -26,10 +26,10 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.widget.WidgetLoadState
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator

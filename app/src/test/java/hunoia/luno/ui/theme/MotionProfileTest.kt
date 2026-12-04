@@ -1,7 +1,7 @@
 package hunoia.luno.ui.theme
 
-import hunoia.luno.config.model.AlertLayerCategory
 import hunoia.luno.config.model.MotionSpeed
+import hunoia.luno.config.model.alert.AlertLayerCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -2,8 +2,8 @@ package hunoia.luno.domain.system
 
 import android.content.Context
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.CoverPreset
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.CoverPreset
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
 import hunoia.luno.runtime.floatball.FloatBallService
@@ -79,7 +79,7 @@ object FloatBallUseCase {
         val hasDirectRule =
             readsAnySource &&
                 recognition.rules.any {
-                    it.enabled && it.isValid && it.effectiveDisplay == hunoia.luno.config.model.RecognitionDisplay.Direct
+                    it.enabled && it.isValid && it.effectiveDisplay == hunoia.luno.config.model.recognition.RecognitionDisplay.Direct
                 }
         if (ball.enabled || ball.notificationCapsule.enabled || hasDirectRule) {
             FloatBallService.start(appContext)

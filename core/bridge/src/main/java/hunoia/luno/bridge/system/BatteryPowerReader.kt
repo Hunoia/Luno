@@ -5,8 +5,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.PowerManager
-import hunoia.luno.config.model.BatteryPowerStatus
-import hunoia.luno.config.model.BatterySample
+import hunoia.luno.config.model.system.BatteryPowerStatus
+import hunoia.luno.config.model.system.BatterySample
 import kotlin.math.abs
 
 /**

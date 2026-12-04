@@ -10,8 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertRandomPresetId
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertRandomPresetId
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem

@@ -46,7 +46,7 @@ import hunoia.luno.config.model.GridPanelGeometry
 import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.config.model.GridPanelItemLayout
 import hunoia.luno.config.model.GridPanelOrientation
-import hunoia.luno.config.model.PanelAppearance
+import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.config.model.coerced
 import hunoia.luno.config.model.withOrientation
 import hunoia.luno.core.domain.StoredAction

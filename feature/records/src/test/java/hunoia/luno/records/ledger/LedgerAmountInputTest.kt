@@ -98,14 +98,14 @@ class LedgerAmountInputTest {
     @Test
     fun `draft builds entry with transfer fields`() {
         val draft = LedgerEntryDraft(
-            kind = hunoia.luno.config.model.LedgerEntryKind.TRANSFER,
+            kind = hunoia.luno.config.model.records.LedgerEntryKind.TRANSFER,
             amountText = "100",
             categoryId = "ignored",
             accountId = "cash",
             transferAccountId = "bank",
         )
         val entry = draft.buildEntry(id = "e1", createdAtMillis = 1L)
-        assertEquals(hunoia.luno.config.model.LedgerEntryKind.TRANSFER, entry.kind)
+        assertEquals(hunoia.luno.config.model.records.LedgerEntryKind.TRANSFER, entry.kind)
         assertEquals(10_000L, entry.amountMinor)
         assertEquals("", entry.categoryId)
         assertEquals("bank", entry.transferAccountId)
@@ -114,9 +114,9 @@ class LedgerAmountInputTest {
     @Test
     fun `switch direction clears category`() {
         val draft = LedgerEntryDraft(categoryId = "food")
-        val switched = draft.switchDirection(hunoia.luno.config.model.LedgerDirection.INCOME)
+        val switched = draft.switchDirection(hunoia.luno.config.model.records.LedgerDirection.INCOME)
         assertEquals("", switched.categoryId)
-        assertEquals(hunoia.luno.config.model.LedgerDirection.INCOME, switched.direction)
+        assertEquals(hunoia.luno.config.model.records.LedgerDirection.INCOME, switched.direction)
     }
 
     @Test

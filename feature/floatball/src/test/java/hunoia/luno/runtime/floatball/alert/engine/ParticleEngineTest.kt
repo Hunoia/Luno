@@ -1,11 +1,11 @@
 package hunoia.luno.runtime.floatball.alert.engine
 
-import hunoia.luno.config.model.ParticleArea
-import hunoia.luno.config.model.ParticleDirection
-import hunoia.luno.config.model.ParticleEmitter
-import hunoia.luno.config.model.ParticleFreeMotion
-import hunoia.luno.config.model.ParticleMotion
-import hunoia.luno.config.model.ParticlePath
+import hunoia.luno.config.model.alert.ParticleArea
+import hunoia.luno.config.model.alert.ParticleDirection
+import hunoia.luno.config.model.alert.ParticleEmitter
+import hunoia.luno.config.model.alert.ParticleFreeMotion
+import hunoia.luno.config.model.alert.ParticleMotion
+import hunoia.luno.config.model.alert.ParticlePath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

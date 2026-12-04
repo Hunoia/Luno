@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.pressClickable

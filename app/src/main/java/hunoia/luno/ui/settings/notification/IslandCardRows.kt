@@ -3,14 +3,14 @@ package hunoia.luno.ui.settings.notification
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
-import hunoia.luno.config.model.IslandCard
-import hunoia.luno.config.model.IslandCardIcon
-import hunoia.luno.config.model.IslandTextSource
+import hunoia.luno.config.model.notification.IslandCard
+import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.ui.component.row.LunoGroupScope
 
 /**
  * 展开态大卡五行（图标位置 / 展开主行 / 展开副行 / 分割线 / 底部提示），写入
- * [hunoia.luno.config.model.NotificationIslandStyle.card]。
+ * [hunoia.luno.config.model.notification.NotificationIslandStyle.card]。
  *
  * 只管展开态：收起态浮岛由 [islandLayoutRows] 的 `IslandLayout` 渲染，两套字段互不覆盖。
  * 只暴露实测生效的槽位（2026-12 真机）：卡片正文来自 `iconTextInfo` / `baseInfo`。

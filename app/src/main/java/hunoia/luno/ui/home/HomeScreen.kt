@@ -682,7 +682,7 @@ fun HomeScreen(
             ) { tab ->
                 when (tab) {
                     MainTab.Home -> list(state = homeListState) {
-                        item(key = "runtime_status") {
+                        block(key = "runtime_status") {
                             HomeRuntimeStatusCard(
                                 runtimeStatus = uiState.runtimeStatus,
                                 onPrimaryAction = {
@@ -700,7 +700,7 @@ fun HomeScreen(
                             )
                         }
 
-                        item(key = "permission_status") {
+                        block(key = "permission_status") {
                             // 权限状态卡：一行摘要 + 一键授权；无缺失时不组合（不占空间）。
                             val missing = uiState.privilegedPermissionStatus.missingHomePermissions()
                             if (missing.isNotEmpty()) {
@@ -721,7 +721,7 @@ fun HomeScreen(
                             }
                         }
 
-                        item(key = "feature_bar") {
+                        block(key = "feature_bar") {
                             // 功能区：数量 / 顺序由 homeFeatureBar 决定（可调，非固定两张）；
                             // 空列表 = 整区隐藏（含标题）。卡片纯跳转，管理在设置「主页功能区」。
                             val featureBar = advancedSettings.homeFeatureBar.sanitized()
@@ -749,7 +749,7 @@ fun HomeScreen(
                             }
                         }
 
-                        item(key = "gesture_panel") {
+                        block(key = "gesture_panel") {
                             GesturePanel(
                                 gestureButtons = uiState.gestureButtons,
                                 subGestures = uiState.subGestures,
@@ -795,7 +795,7 @@ fun HomeScreen(
                             )
                         }
 
-                        item(key = "data_transfer") {
+                        block(key = "data_transfer") {
                             DataTransferGroup(
                                 onBackupSettingsClick = onNavToAutoBackup,
                                 onActionSelectClick = onNavToActionSelect,

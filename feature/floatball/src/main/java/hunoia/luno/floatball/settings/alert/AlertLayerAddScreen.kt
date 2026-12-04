@@ -7,10 +7,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.AlertFamily
-import hunoia.luno.config.model.AlertHost
-import hunoia.luno.config.model.AlertLayer
-import hunoia.luno.config.model.host
+import hunoia.luno.config.model.alert.AlertFamily
+import hunoia.luno.config.model.alert.AlertHost
+import hunoia.luno.config.model.alert.AlertLayer
+import hunoia.luno.config.model.alert.host
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group

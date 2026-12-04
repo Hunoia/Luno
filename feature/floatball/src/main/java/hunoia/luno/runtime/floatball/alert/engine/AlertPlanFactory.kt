@@ -1,13 +1,13 @@
 package hunoia.luno.runtime.floatball.alert.engine
 
-import hunoia.luno.config.model.AlertColorRef
-import hunoia.luno.config.model.AlertLayerCategory
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertPlaybackPolicy
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.NotificationAlertSettings
-import hunoia.luno.config.model.paletteById
+import hunoia.luno.config.model.alert.AlertColorRef
+import hunoia.luno.config.model.alert.AlertLayerCategory
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertPlaybackPolicy
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertRandomPresetId
+import hunoia.luno.config.model.alert.paletteById
 import hunoia.luno.core.effect.AlertConcurrency
 import hunoia.luno.core.effect.AlertContent
 import hunoia.luno.core.effect.AlertEffectRequest
@@ -140,7 +140,7 @@ internal object AlertPlanFactory {
     fun paletteResolver(library: AlertLibrary): (AlertColorRef) -> AlertPaletteSpec? = { ref ->
         when {
             ref.colors.isNotEmpty() -> AlertPaletteSpec(
-                colors = ref.colors.take(hunoia.luno.config.model.AlertLimits.MaxPaletteColors),
+                colors = ref.colors.take(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors),
             )
 
             ref.paletteId != null -> library.paletteById(ref.paletteId)?.toSpec()

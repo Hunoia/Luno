@@ -1,8 +1,8 @@
 package hunoia.luno.runtime.floatball.alert
 
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.rainbowRing
 import kotlin.math.roundToInt
 
 /**

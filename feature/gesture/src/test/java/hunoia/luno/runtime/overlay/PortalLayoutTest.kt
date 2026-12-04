@@ -1,8 +1,8 @@
 package hunoia.luno.runtime.overlay
 
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.ui.overlay.EdgeBarLayout
 import org.junit.Assert.assertEquals

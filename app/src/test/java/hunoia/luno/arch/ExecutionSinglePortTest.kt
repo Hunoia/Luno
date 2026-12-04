@@ -115,4 +115,33 @@ class ExecutionSinglePortTest {
             offenders.isEmpty(),
         )
     }
+
+    /**
+     * 意图流三段（architecture §1.5 第 2 条）：Execute 不选择。
+     *
+     * 动作库只实现 `ActionExecutor`，不得反向依赖手势判定 / 搜索召回 / 识别器的策略实现。
+     * Trigger / Resolve 不执行已由「执行内核只被允许模块引用」覆盖；这里补 Execute 不选路。
+     */
+    @Test
+    fun `动作库不依赖触发或选路策略`() {
+        val strategyPackages =
+            listOf(
+                "hunoia.luno.gesture.",
+                "hunoia.luno.runtime.recognition.",
+                "hunoia.luno.quickaccess.query.",
+                "hunoia.luno.runtime.button.",
+            )
+        val offenders =
+            productionFiles
+                .filter { it.moduleName == "feature/actions" }
+                .filter { file ->
+                    file.importsName { name -> strategyPackages.any { name.startsWith(it) } }
+                }.map { it.repoPath() }
+
+        assertTrue(
+            "动作库反向依赖触发 / 选路实现（architecture §1.5 第 2 条：Execute 不选择）：\n" +
+                offenders.joinToString("\n"),
+            offenders.isEmpty(),
+        )
+    }
 }

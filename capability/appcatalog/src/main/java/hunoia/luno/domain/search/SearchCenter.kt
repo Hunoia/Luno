@@ -1,11 +1,11 @@
 package hunoia.luno.domain.search
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.QuickAppSnapshot
 import hunoia.luno.config.model.QuickLauncherGeometry
 import hunoia.luno.config.model.QuickSearchSettings
+import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.quickaccess.query.SystemAppsVisibility
 import kotlinx.coroutines.flow.Flow

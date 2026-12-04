@@ -57,10 +57,10 @@ import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.core.domain.launchMiniWindow
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.gesture.vibrateForActionPanel
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.component.actionText

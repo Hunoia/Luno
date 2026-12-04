@@ -3,11 +3,11 @@ package hunoia.luno.ui.settings.notification
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
-import hunoia.luno.config.model.IslandCardIcon
-import hunoia.luno.config.model.IslandTextSource
-import hunoia.luno.config.model.NotificationDisplaySettings
-import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.IslandTextSource
+import hunoia.luno.config.model.notification.NotificationDisplaySettings
+import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationStyle
 
 /**
  * 预设列表行的摘要工具（设置页用）。

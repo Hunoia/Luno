@@ -8,10 +8,10 @@ import android.os.Handler
 import android.os.Looper
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertPlaybackPolicy
-import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertPlaybackPolicy
+import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.CoverPlanFactory
@@ -65,7 +65,7 @@ internal object MomentLocalHost {
         val preset = config.resolvePreset() ?: return onFinished()
         val profile = MotionTuning.profile
         val tier = profile.speedOf(
-            hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily(),
+            hunoia.luno.config.model.alert.AlertLayerCategory.Screen.toMotionFamily(),
         ).factor
         val plan = CoverPlanFactory.build(
             preset = preset,

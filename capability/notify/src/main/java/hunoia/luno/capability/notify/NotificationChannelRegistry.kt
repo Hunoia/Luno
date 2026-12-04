@@ -1,8 +1,8 @@
 package hunoia.luno.capability.notify
 
 import android.content.Context
-import hunoia.luno.config.model.NotificationChannelImportance
-import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.notification.NotificationChannelImportance
+import hunoia.luno.config.model.notification.NotificationKind
 
 /**
  * 通知通道的**单一注册表**：类型 → 通道 id / 名称 / 描述 / 默认行为 / 角标。

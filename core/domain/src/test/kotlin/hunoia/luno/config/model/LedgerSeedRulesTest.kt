@@ -1,5 +1,13 @@
 package hunoia.luno.config.model
 
+import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.config.model.recognition.RecognitionMatch
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSource
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.LedgerDefaults
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue

@@ -1,6 +1,6 @@
 package hunoia.luno.records.ledger
 
-import hunoia.luno.config.model.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntry
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

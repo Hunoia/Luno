@@ -2,6 +2,10 @@ package hunoia.luno.config.model
 
 import androidx.annotation.Keep
 import hunoia.luno.config.defaults.AdvancedSettingsDefaults.KeepAliveEnabled
+import hunoia.luno.config.model.appearance.UiAppearanceSettings
+import hunoia.luno.config.model.notification.NotificationDisplaySettings
+import hunoia.luno.config.model.notification.PersistentNotificationHidingSettings
+import hunoia.luno.config.model.records.LedgerBudgetSettings
 import kotlinx.serialization.Serializable
 
 /** 主页 tab：启动落点与系统返回键落点；六个一级 tab 都可选。 */

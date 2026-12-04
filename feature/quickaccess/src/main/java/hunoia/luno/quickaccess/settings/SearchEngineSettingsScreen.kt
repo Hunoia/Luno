@@ -37,6 +37,7 @@ import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.badgeText
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.domain.search.SearchCenter
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
@@ -44,7 +45,6 @@ import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.dragReorderPlacement
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu

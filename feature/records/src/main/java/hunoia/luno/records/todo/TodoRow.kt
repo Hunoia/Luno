@@ -42,8 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TodoItem
-import hunoia.luno.config.model.TodoReminder
+import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
 import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.pressClickable

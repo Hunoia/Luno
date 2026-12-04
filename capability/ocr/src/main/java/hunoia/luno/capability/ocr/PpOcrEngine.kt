@@ -9,7 +9,7 @@ import androidx.core.graphics.scale
 import hunoia.luno.capability.ocr.pp.PpOcrDetector
 import hunoia.luno.capability.ocr.pp.PpOcrRecognizer
 import hunoia.luno.capability.ocr.pp.RecModelChoice
-import hunoia.luno.config.model.OcrScript
+import hunoia.luno.config.model.recognition.OcrScript
 import hunoia.luno.core.LOG_TAG
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

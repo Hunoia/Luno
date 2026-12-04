@@ -1,6 +1,6 @@
 package hunoia.luno.runtime.floatball.alert
 
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.rainbowRing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,7 +69,7 @@ class AlertPaletteSpecTest {
 
     @Test
     fun `hard bands is the default and rides through to spec`() {
-        val spec = hunoia.luno.config.model.AlertPalette(
+        val spec = hunoia.luno.config.model.alert.AlertPalette(
             id = "t",
             name = "t",
             colors = listOf(red, green),
@@ -88,26 +88,26 @@ class AlertPaletteSpecTest {
 
     @Test
     fun `rainbow spec carries the parameterized ring`() {
-        val source = hunoia.luno.config.model.BuiltinAlertPalettes.Rainbow.copy(
+        val source = hunoia.luno.config.model.alert.BuiltinAlertPalettes.Rainbow.copy(
             rainbowHueOffset = 90,
             rainbowReverse = true,
         )
         val spec = source.toSpec()
         assertTrue(spec.isRainbow)
-        assertEquals(hunoia.luno.config.model.AlertLimits.MaxPaletteColors, spec.colors.size)
+        assertEquals(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors, spec.colors.size)
         // 环由参数生成，与预览共用同一份色表。
         assertEquals(source.rainbowRing(), spec.colors)
     }
 
     @Test
     fun `non rainbow spec truncates to palette max`() {
-        val colors = List(hunoia.luno.config.model.AlertLimits.MaxPaletteColors + 2) { red }
-        val spec = hunoia.luno.config.model.AlertPalette(
+        val colors = List(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors + 2) { red }
+        val spec = hunoia.luno.config.model.alert.AlertPalette(
             id = "t",
             name = "t",
             colors = colors,
         ).toSpec()
-        assertEquals(hunoia.luno.config.model.AlertLimits.MaxPaletteColors, spec.colors.size)
+        assertEquals(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors, spec.colors.size)
         assertTrue(!spec.isRainbow)
     }
 }

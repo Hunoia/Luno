@@ -54,7 +54,7 @@ data object PersistentNotificationSettings
 @Serializable
 data object NotificationSettings
 
-/** 编辑一条通知预设：`id` = [hunoia.luno.config.model.NotificationPreset.id]。 */
+/** 编辑一条通知预设：`id` = [hunoia.luno.config.model.notification.NotificationPreset.id]。 */
 @Keep
 @Serializable
 data class NotificationPresetEditor(val id: String = "")

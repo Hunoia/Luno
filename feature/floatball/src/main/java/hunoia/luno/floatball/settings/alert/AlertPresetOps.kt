@@ -1,24 +1,24 @@
 package hunoia.luno.floatball.settings.alert
 
-import hunoia.luno.config.model.AlertColorRef
-import hunoia.luno.config.model.AlertFamily
-import hunoia.luno.config.model.AlertLayer
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertLimit
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.AlertPresetKind
-import hunoia.luno.config.model.AlertTiming
-import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.EdgeParams
-import hunoia.luno.config.model.ParticleEmitter
-import hunoia.luno.config.model.ParticleLook
-import hunoia.luno.config.model.ParticleMotion
-import hunoia.luno.config.model.ParticleParams
-import hunoia.luno.config.model.RevealParams
-import hunoia.luno.config.model.RingParams
-import hunoia.luno.config.model.WashParams
-import hunoia.luno.config.model.allPalettes
+import hunoia.luno.config.model.alert.AlertColorRef
+import hunoia.luno.config.model.alert.AlertFamily
+import hunoia.luno.config.model.alert.AlertLayer
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertLimit
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertPresetKind
+import hunoia.luno.config.model.alert.AlertTiming
+import hunoia.luno.config.model.alert.CapsuleParams
+import hunoia.luno.config.model.alert.EdgeParams
+import hunoia.luno.config.model.alert.ParticleEmitter
+import hunoia.luno.config.model.alert.ParticleLook
+import hunoia.luno.config.model.alert.ParticleMotion
+import hunoia.luno.config.model.alert.ParticleParams
+import hunoia.luno.config.model.alert.RevealParams
+import hunoia.luno.config.model.alert.RingParams
+import hunoia.luno.config.model.alert.WashParams
+import hunoia.luno.config.model.alert.allPalettes
 import java.util.UUID
 
 /**
@@ -94,8 +94,8 @@ internal fun blankLayer(family: AlertFamily, id: String = newLayerId()): AlertLa
     }
 }
 
-/** 素材库里的全部调色板候选（含内置，按 [AlertLibrary.allPalettes][hunoia.luno.config.model.allPalettes] 口径取）。 */
-internal fun AlertLibrary.paletteChoices(): List<hunoia.luno.config.model.AlertPalette> = allPalettes()
+/** 素材库里的全部调色板候选（含内置，按 [AlertLibrary.allPalettes][hunoia.luno.config.model.alert.allPalettes] 口径取）。 */
+internal fun AlertLibrary.paletteChoices(): List<hunoia.luno.config.model.alert.AlertPalette> = allPalettes()
 
 /** 该预设还能不能再加一层；不能时返回原因（UI 显示禁用状态）。 */
 internal fun AlertPreset.addBlockedReason(family: AlertFamily): AlertLimit? = addBlockedBy(family)
@@ -113,8 +113,8 @@ internal fun uniquePresetName(base: String, existing: Collection<String>): Strin
 internal const val MaxEnabledLayers = AlertLimits.MaxEnabledLayers
 // ---------------------------------------------------------------- 层参数替换助手
 
-internal fun AlertLayer.withLook(look: hunoia.luno.config.model.ParticleLook): AlertLayer = copy(particle = particle?.copy(look = look))
+internal fun AlertLayer.withLook(look: hunoia.luno.config.model.alert.ParticleLook): AlertLayer = copy(particle = particle?.copy(look = look))
 
-internal fun AlertLayer.withMotion(motion: hunoia.luno.config.model.ParticleMotion): AlertLayer = copy(particle = particle?.copy(motion = motion))
+internal fun AlertLayer.withMotion(motion: hunoia.luno.config.model.alert.ParticleMotion): AlertLayer = copy(particle = particle?.copy(motion = motion))
 
-internal fun AlertLayer.withReveal(reveal: hunoia.luno.config.model.RevealParams): AlertLayer = copy(reveal = reveal)
+internal fun AlertLayer.withReveal(reveal: hunoia.luno.config.model.alert.RevealParams): AlertLayer = copy(reveal = reveal)

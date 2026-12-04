@@ -1,6 +1,6 @@
 package hunoia.luno.capability.ocr
 
-import hunoia.luno.config.model.OcrScript
+import hunoia.luno.config.model.recognition.OcrScript
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

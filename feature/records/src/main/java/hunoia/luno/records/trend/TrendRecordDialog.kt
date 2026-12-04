@@ -16,9 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.TrendBackfillThresholdMillis
-import hunoia.luno.config.model.TrendMaxNoteLength
-import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.records.TrendBackfillThresholdMillis
+import hunoia.luno.config.model.records.TrendMaxNoteLength
+import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.FocusWhenWindowReady

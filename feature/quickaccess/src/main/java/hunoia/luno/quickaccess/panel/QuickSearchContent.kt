@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.MIN_HISTORY_CHARS
 import hunoia.luno.config.model.QuickSearchSettings
@@ -42,6 +41,7 @@ import hunoia.luno.config.model.SRC_CLIP
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.searchPool
+import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.quickaccess.BuildConfig

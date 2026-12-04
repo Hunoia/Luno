@@ -30,11 +30,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.model.PageBackgroundDefaultGradientAngle
-import hunoia.luno.config.model.PageBackgroundMode
-import hunoia.luno.config.model.PageBackgroundSettings
-import hunoia.luno.config.model.UiAppearanceSettings
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.appearance.PageBackgroundDefaultGradientAngle
+import hunoia.luno.config.model.appearance.PageBackgroundMode
+import hunoia.luno.config.model.appearance.PageBackgroundSettings
+import hunoia.luno.config.model.appearance.UiAppearanceSettings
 import hunoia.luno.floatball.settings.alert.AlertPaletteRow
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.group

@@ -35,7 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.bridge.system.AppIconPacks
-import hunoia.luno.config.model.AppIconPackSettings
+import hunoia.luno.config.model.appearance.AppIconPackSettings
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.quickaccess.query.AlphabeticalSection
@@ -183,12 +183,12 @@ fun AppIconPackSettingsScreen(onBack: () -> Unit) {
 }
 
 /** 系统图标覆盖的哨兵：packPackage 为 null。 */
-private fun systemIconOverride() = hunoia.luno.config.model.AppIconOverride()
+private fun systemIconOverride() = hunoia.luno.config.model.appearance.AppIconOverride()
 
 private fun appIconOverride(
     packPackage: String,
     drawableName: String,
-) = hunoia.luno.config.model.AppIconOverride(packPackage = packPackage, drawableName = drawableName)
+) = hunoia.luno.config.model.appearance.AppIconOverride(packPackage = packPackage, drawableName = drawableName)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

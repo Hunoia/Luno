@@ -28,10 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TrendConfig
-import hunoia.luno.config.model.TrendWidgetParams
-import hunoia.luno.config.model.samplesFor
-import hunoia.luno.config.model.trendFieldStats
+import hunoia.luno.config.model.records.TrendConfig
+import hunoia.luno.config.model.records.TrendWidgetParams
+import hunoia.luno.config.model.records.samplesFor
+import hunoia.luno.config.model.records.trendFieldStats
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R

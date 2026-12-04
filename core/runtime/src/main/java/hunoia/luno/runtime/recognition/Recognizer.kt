@@ -1,13 +1,13 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.config.model.LedgerDelivery
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionDisplay
-import hunoia.luno.config.model.RecognitionMatch
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionRule
-import hunoia.luno.config.model.RecognitionSettings
-import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionDisplay
+import hunoia.luno.config.model.recognition.RecognitionMatch
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.domain.StoredAction
 
 /** 识别输入：来源 + 一段文本。生产者在各自的既有时机产出一条，不引入新的监听。 */

@@ -320,7 +320,7 @@ class App :
         // 链接的应用内导航（选择页 / 选应用页）需要 context。
         hunoia.luno.link.AppLinkPorts.context = applicationContext
         // 记账写入口：主进程直写，:service 经 AIDL bind 主进程 LedgerWriteService。
-        hunoia.luno.config.model.LedgerWritePorts.install(
+        hunoia.luno.config.model.records.LedgerWritePorts.install(
             hunoia.luno.core.data.ledger.LedgerWriteClient(applicationContext),
         )
         // 识别器宿主：胶囊与识屏共用同一个实现，两进程各装一次。

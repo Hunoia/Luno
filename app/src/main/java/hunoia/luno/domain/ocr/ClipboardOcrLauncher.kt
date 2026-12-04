@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import hunoia.luno.capability.ocr.OcrText
-import hunoia.luno.config.model.OcrScript
+import hunoia.luno.config.model.recognition.OcrScript
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.ui.ocr.OcrResultActivity

@@ -1,8 +1,8 @@
 package hunoia.luno.capability.notify
 
-import hunoia.luno.config.model.IslandLayout
-import hunoia.luno.config.model.IslandLayoutSlot
-import hunoia.luno.config.model.IslandTextSource
+import hunoia.luno.config.model.notification.IslandLayout
+import hunoia.luno.config.model.notification.IslandLayoutSlot
+import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.core.domain.IslandNotificationSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

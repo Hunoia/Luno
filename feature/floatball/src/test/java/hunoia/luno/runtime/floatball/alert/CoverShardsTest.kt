@@ -1,8 +1,8 @@
 package hunoia.luno.runtime.floatball.alert
 
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.config.model.ShardFill
-import hunoia.luno.config.model.ShardsCover
+import hunoia.luno.config.model.alert.ShardFill
+import hunoia.luno.config.model.alert.ShardsCover
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -1,8 +1,8 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionDisplay
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionDisplay
+import hunoia.luno.config.model.recognition.RecognitionOutput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -144,10 +144,10 @@ class RecognitionDeliveryTest {
             ruleId = "rule-ledger-capsule",
             display = RecognitionDisplay.Direct,
             output = RecognitionOutput.Ledger(
-                hunoia.luno.config.model.RecognitionLedgerSpec(
+                hunoia.luno.config.model.recognition.RecognitionLedgerSpec(
                     categoryId = "food",
                     accountId = "cash",
-                    delivery = hunoia.luno.config.model.LedgerDelivery.Capsule,
+                    delivery = hunoia.luno.config.model.recognition.LedgerDelivery.Capsule,
                 ),
             ),
         )
@@ -155,10 +155,10 @@ class RecognitionDeliveryTest {
             ruleId = "rule-ledger-confirm",
             display = RecognitionDisplay.Direct,
             output = RecognitionOutput.Ledger(
-                hunoia.luno.config.model.RecognitionLedgerSpec(
+                hunoia.luno.config.model.recognition.RecognitionLedgerSpec(
                     categoryId = "food",
                     accountId = "cash",
-                    delivery = hunoia.luno.config.model.LedgerDelivery.NotifyConfirm,
+                    delivery = hunoia.luno.config.model.recognition.LedgerDelivery.NotifyConfirm,
                 ),
             ),
         )
@@ -166,10 +166,10 @@ class RecognitionDeliveryTest {
             ruleId = "rule-ledger-direct",
             display = RecognitionDisplay.Direct,
             output = RecognitionOutput.Ledger(
-                hunoia.luno.config.model.RecognitionLedgerSpec(
+                hunoia.luno.config.model.recognition.RecognitionLedgerSpec(
                     categoryId = "food",
                     accountId = "cash",
-                    delivery = hunoia.luno.config.model.LedgerDelivery.Direct,
+                    delivery = hunoia.luno.config.model.recognition.LedgerDelivery.Direct,
                 ),
             ),
         )
@@ -188,10 +188,10 @@ class RecognitionDeliveryTest {
             ruleId = "rule-ledger",
             value = "12.50",
             output = RecognitionOutput.Ledger(
-                hunoia.luno.config.model.RecognitionLedgerSpec(
+                hunoia.luno.config.model.recognition.RecognitionLedgerSpec(
                     categoryId = "food",
                     accountId = "cash",
-                    delivery = hunoia.luno.config.model.LedgerDelivery.Direct,
+                    delivery = hunoia.luno.config.model.recognition.LedgerDelivery.Direct,
                 ),
             ),
         )

@@ -18,12 +18,12 @@ import com.materialkolor.scheme.SchemeNeutral
 import com.materialkolor.scheme.SchemeRainbow
 import com.materialkolor.scheme.SchemeTonalSpot
 import com.materialkolor.scheme.SchemeVibrant
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.BuiltinAlertPalettes
-import hunoia.luno.config.model.ThemeContrast
-import hunoia.luno.config.model.ThemePaletteSetting
-import hunoia.luno.config.model.ThemeVariant
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.BuiltinAlertPalettes
+import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.appearance.ThemeContrast
+import hunoia.luno.config.model.appearance.ThemePaletteSetting
+import hunoia.luno.config.model.appearance.ThemeVariant
 
 /**
  * 色板 → M3 `ColorScheme`：单 seed 走 HCT / tonal palette，再铺满全部语义角色。
@@ -232,7 +232,7 @@ object LunoPaletteScheme {
         settings: ThemePaletteSetting,
         customPalettes: List<AlertPalette> = UiAppearance.customPalettes,
     ): AlertPalette? {
-        if (settings.mode != hunoia.luno.config.model.ThemeMode.Palette) return null
+        if (settings.mode != hunoia.luno.config.model.appearance.ThemeMode.Palette) return null
         return paletteById(settings.paletteId, customPalettes)
     }
 }

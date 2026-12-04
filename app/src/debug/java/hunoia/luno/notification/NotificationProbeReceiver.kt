@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import hunoia.luno.capability.notify.DefaultNotificationPresenter
 import hunoia.luno.capability.notify.LunoNotifier
-import hunoia.luno.config.model.NotificationChannelImportance
-import hunoia.luno.config.model.NotificationMode
+import hunoia.luno.config.model.notification.NotificationChannelImportance
+import hunoia.luno.config.model.notification.NotificationMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob

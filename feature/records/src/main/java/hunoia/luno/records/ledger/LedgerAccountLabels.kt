@@ -2,7 +2,7 @@ package hunoia.luno.records.ledger
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.LedgerAccountType
+import hunoia.luno.config.model.records.LedgerAccountType
 import hunoia.luno.records.R
 
 /**

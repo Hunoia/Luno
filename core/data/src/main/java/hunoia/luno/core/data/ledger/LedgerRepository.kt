@@ -4,10 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase.JournalMode
 import androidx.room.withTransaction
-import hunoia.luno.config.model.LedgerConfig
-import hunoia.luno.config.model.LedgerDefaults
-import hunoia.luno.config.model.LedgerDefinition
-import hunoia.luno.config.model.LedgerEntry
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.LedgerDefaults
+import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerEntry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -46,7 +46,7 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
 
     /** 指定月份的条目窗口（流水页用，不拉全量）。 */
     fun entriesOfMonth(month: YearMonth): Flow<List<LedgerEntry>> {
-        val range = hunoia.luno.config.model.ledgerMonthRange(month)
+        val range = hunoia.luno.config.model.records.ledgerMonthRange(month)
         return dao.entriesInRange(range.startEpochDay, range.endEpochDay)
             .map { list -> list.map { it.toModel() } }
     }

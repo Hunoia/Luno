@@ -12,9 +12,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
-import hunoia.luno.config.model.PanelAppearance
 import hunoia.luno.config.model.SinglePanel
 import hunoia.luno.config.model.SinglePanelIds
+import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.SinglePanelCatalog
 import hunoia.luno.gridpanel.domain.GridPanelCenter

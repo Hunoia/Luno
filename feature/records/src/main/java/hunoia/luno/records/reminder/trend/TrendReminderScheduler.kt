@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
 import hunoia.luno.bridge.system.AlarmScheduler
-import hunoia.luno.config.model.TrendConfig
-import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.records.TrendConfig
+import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.TrendCenter

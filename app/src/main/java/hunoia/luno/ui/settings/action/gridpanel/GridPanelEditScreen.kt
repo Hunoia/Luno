@@ -17,7 +17,7 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
 import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.PanelAppearance
+import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.ui.PanelDockGlyph

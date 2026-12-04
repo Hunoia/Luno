@@ -1,6 +1,15 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import hunoia.luno.config.model.alert.ActionAlertSettings
+import hunoia.luno.config.model.alert.AlertFamily
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertRandomPresetId
+import hunoia.luno.config.model.alert.MomentAlertSettings
+import hunoia.luno.config.model.alert.TouchButtonAlertSettings
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.core.domain.StoredAction
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

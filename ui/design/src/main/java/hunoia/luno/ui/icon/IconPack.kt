@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
-import hunoia.luno.config.model.IconPackId
+import hunoia.luno.config.model.appearance.IconPackId
 import hunoia.luno.ui.theme.UiAppearance
 
 /**

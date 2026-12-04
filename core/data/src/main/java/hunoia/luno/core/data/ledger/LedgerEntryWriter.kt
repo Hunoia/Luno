@@ -1,8 +1,8 @@
 package hunoia.luno.core.data.ledger
 
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerWriteResult
-import hunoia.luno.config.model.validateRecognitionEntry
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerWriteResult
+import hunoia.luno.config.model.records.validateRecognitionEntry
 
 /**
  * 单写者校验 + 落库：主进程直写与 AIDL 写服务共用同一份口径。

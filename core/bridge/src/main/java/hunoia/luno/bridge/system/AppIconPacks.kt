@@ -8,7 +8,7 @@ import android.graphics.drawable.Drawable
 import android.util.LruCache
 import android.util.Xml
 import androidx.core.content.res.ResourcesCompat
-import hunoia.luno.config.model.AppIconPackSettings
+import hunoia.luno.config.model.appearance.AppIconPackSettings
 import org.xmlpull.v1.XmlPullParser
 import java.util.concurrent.ConcurrentHashMap
 

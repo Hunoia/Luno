@@ -11,7 +11,7 @@ import hunoia.luno.R
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.link.LinkSelectionActivity

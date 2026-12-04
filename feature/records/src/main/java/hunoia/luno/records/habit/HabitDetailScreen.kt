@@ -35,8 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.HabitConfig
-import hunoia.luno.config.model.habitDayState
+import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.habitDayState
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.HabitCenter

@@ -1,11 +1,11 @@
 package hunoia.luno.records.ledger
 
-import hunoia.luno.config.model.LedgerConfig
-import hunoia.luno.config.model.LedgerDefinition
-import hunoia.luno.config.model.LedgerDefinitionKind
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerEntryKind
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerDefinitionKind
+import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntryKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue

@@ -1,29 +1,29 @@
 package hunoia.luno.runtime.floatball.alert
 
-import hunoia.luno.config.model.AlertPlaybackPolicy
-import hunoia.luno.config.model.AlertRenderBackend
-import hunoia.luno.config.model.CapsuleFlip
-import hunoia.luno.config.model.CapsulePulse
-import hunoia.luno.config.model.CapsuleShape
-import hunoia.luno.config.model.CapsuleSweep
-import hunoia.luno.config.model.EdgeBreathing
-import hunoia.luno.config.model.EdgeLightning
-import hunoia.luno.config.model.EdgeShape
-import hunoia.luno.config.model.EdgeSweep
-import hunoia.luno.config.model.EdgeWave
 import hunoia.luno.config.model.NotificationAlertSettings
-import hunoia.luno.config.model.ParticleParams
-import hunoia.luno.config.model.RevealDirection
-import hunoia.luno.config.model.RingHalo
-import hunoia.luno.config.model.RingNested
-import hunoia.luno.config.model.RingStyle
-import hunoia.luno.config.model.WashRadial
-import hunoia.luno.config.model.WashRing
-import hunoia.luno.config.model.WashShape
+import hunoia.luno.config.model.alert.AlertPlaybackPolicy
+import hunoia.luno.config.model.alert.AlertRenderBackend
+import hunoia.luno.config.model.alert.CapsuleFlip
+import hunoia.luno.config.model.alert.CapsulePulse
+import hunoia.luno.config.model.alert.CapsuleShape
+import hunoia.luno.config.model.alert.CapsuleSweep
+import hunoia.luno.config.model.alert.EdgeBreathing
+import hunoia.luno.config.model.alert.EdgeLightning
+import hunoia.luno.config.model.alert.EdgeShape
+import hunoia.luno.config.model.alert.EdgeSweep
+import hunoia.luno.config.model.alert.EdgeWave
+import hunoia.luno.config.model.alert.ParticleParams
+import hunoia.luno.config.model.alert.RevealDirection
+import hunoia.luno.config.model.alert.RingHalo
+import hunoia.luno.config.model.alert.RingNested
+import hunoia.luno.config.model.alert.RingStyle
+import hunoia.luno.config.model.alert.WashRadial
+import hunoia.luno.config.model.alert.WashRing
+import hunoia.luno.config.model.alert.WashShape
 
 /**
  * 渲染层的绘制器（**不落盘**）：Edge / Ring / Capsule / Wash / Particles / Reveal
- * 与配置里的 [hunoia.luno.config.model.AlertFamily] 一一对应；[Cover] 是锁屏专用，
+ * 与配置里的 [hunoia.luno.config.model.alert.AlertFamily] 一一对应；[Cover] 是锁屏专用，
  * 由 `CoverPlanFactory` 直接构造，不属于通用预设库。
  */
 enum class AlertRenderStyle(val category: AlertRenderCategory) {
@@ -105,14 +105,14 @@ data class WashSpec(
 
 /** 全屏覆盖（锁屏专用）：族 + 强度 / 曲线 + 该族自己的几何参数。 */
 data class CoverSpec(
-    val family: hunoia.luno.config.model.CoverFamily,
+    val family: hunoia.luno.config.model.alert.CoverFamily,
     val amplitude: Float,
     val curve: Float,
-    val radial: hunoia.luno.config.model.RadialCover? = null,
-    val wipe: hunoia.luno.config.model.WipeCover? = null,
-    val bands: hunoia.luno.config.model.BandsCover? = null,
-    val tiles: hunoia.luno.config.model.TilesCover? = null,
-    val shards: hunoia.luno.config.model.ShardsCover? = null,
+    val radial: hunoia.luno.config.model.alert.RadialCover? = null,
+    val wipe: hunoia.luno.config.model.alert.WipeCover? = null,
+    val bands: hunoia.luno.config.model.alert.BandsCover? = null,
+    val tiles: hunoia.luno.config.model.alert.TilesCover? = null,
+    val shards: hunoia.luno.config.model.alert.ShardsCover? = null,
 ) : AlertEffectSpec
 
 /**
@@ -125,7 +125,7 @@ data class ParticlesSpec(
 
 /** 揭示：文字 / 图标、错峰、缩放与揭示顺序（方向）；内容来自播放请求。 */
 data class RevealSpec(
-    val pattern: hunoia.luno.config.model.RevealPattern,
+    val pattern: hunoia.luno.config.model.alert.RevealPattern,
     val title: String,
     val body: String,
     val iconPackage: String?,

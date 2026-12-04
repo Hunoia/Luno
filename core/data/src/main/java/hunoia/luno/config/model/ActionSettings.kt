@@ -4,6 +4,8 @@ import androidx.annotation.Keep
 import hunoia.luno.config.defaults.ActionSettingsDefaults.RecentsPickerIconSizeDp
 import hunoia.luno.config.defaults.ActionSettingsDefaults.RecentsPickerSensitivityPercent
 import hunoia.luno.config.defaults.ActionSettingsDefaults.VolumeScrubStepThresholdDp
+import hunoia.luno.config.model.appearance.PanelAppearance
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import kotlinx.serialization.Serializable
 
 @Serializable

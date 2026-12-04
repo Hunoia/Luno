@@ -41,8 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.hapticTick
-import hunoia.luno.config.model.HabitDayState
-import hunoia.luno.config.model.HabitDot
+import hunoia.luno.config.model.records.HabitDayState
+import hunoia.luno.config.model.records.HabitDot
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.HabitCenter

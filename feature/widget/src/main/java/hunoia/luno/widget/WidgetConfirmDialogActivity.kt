@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
-import hunoia.luno.config.model.canCheck
+import hunoia.luno.config.model.records.canCheck
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.sheet.ConfirmDialogContent

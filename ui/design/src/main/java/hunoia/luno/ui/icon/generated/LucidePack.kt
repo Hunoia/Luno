@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.IconPackId
+import hunoia.luno.config.model.appearance.IconPackId
 
 /**
  * Lucide 图标包。path 数据来自上游 SVG（版本 / 许可见 icon-packs/README.md）。

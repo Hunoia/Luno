@@ -1,5 +1,6 @@
 package hunoia.luno.config.model
 
+import hunoia.luno.config.model.appearance.PanelAppearance
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

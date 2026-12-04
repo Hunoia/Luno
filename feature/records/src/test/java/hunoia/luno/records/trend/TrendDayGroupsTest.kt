@@ -1,6 +1,6 @@
 package hunoia.luno.records.trend
 
-import hunoia.luno.config.model.TrendEntry
+import hunoia.luno.config.model.records.TrendEntry
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate

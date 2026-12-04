@@ -1,6 +1,7 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import hunoia.luno.config.model.recognition.OcrScript
 import kotlinx.serialization.Serializable
 
 /**

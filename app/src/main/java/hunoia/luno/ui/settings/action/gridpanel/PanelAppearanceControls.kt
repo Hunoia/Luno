@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.R
 import hunoia.luno.config.model.GridPanelDefaults
-import hunoia.luno.config.model.PanelAppearance
+import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group

@@ -22,9 +22,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import hunoia.luno.R
-import hunoia.luno.config.model.IslandCardIcon
-import hunoia.luno.config.model.NotificationActionPlace
-import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.NotificationActionPlace
+import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ConnectionRadius
 import hunoia.luno.ui.theme.ContainerRadius

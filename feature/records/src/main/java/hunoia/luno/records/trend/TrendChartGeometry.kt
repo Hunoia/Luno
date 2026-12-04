@@ -1,6 +1,6 @@
 package hunoia.luno.records.trend
 
-import hunoia.luno.config.model.TrendSample
+import hunoia.luno.config.model.records.TrendSample
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

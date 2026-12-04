@@ -1,11 +1,11 @@
 package hunoia.luno.runtime.floatball.alert.engine
 
-import hunoia.luno.config.model.ParticleArea
-import hunoia.luno.config.model.ParticleDirection
-import hunoia.luno.config.model.ParticleEmitter
-import hunoia.luno.config.model.ParticleMotion
-import hunoia.luno.config.model.ParticleMotionMode
-import hunoia.luno.config.model.ParticlePath
+import hunoia.luno.config.model.alert.ParticleArea
+import hunoia.luno.config.model.alert.ParticleDirection
+import hunoia.luno.config.model.alert.ParticleEmitter
+import hunoia.luno.config.model.alert.ParticleMotion
+import hunoia.luno.config.model.alert.ParticleMotionMode
+import hunoia.luno.config.model.alert.ParticlePath
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp

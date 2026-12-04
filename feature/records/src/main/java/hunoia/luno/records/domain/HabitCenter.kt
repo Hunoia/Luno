@@ -1,8 +1,8 @@
 package hunoia.luno.records.domain
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.Habit
-import hunoia.luno.config.model.HabitConfig
+import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.HabitConfig
 import kotlinx.coroutines.flow.Flow
 
 /**

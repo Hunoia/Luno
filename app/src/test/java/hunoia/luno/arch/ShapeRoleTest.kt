@@ -1,7 +1,7 @@
 package hunoia.luno.arch
 
-import hunoia.luno.config.model.ShapeSetting
-import hunoia.luno.config.model.UiAppearanceSettings
+import hunoia.luno.config.model.appearance.ShapeSetting
+import hunoia.luno.config.model.appearance.UiAppearanceSettings
 import hunoia.luno.ui.theme.ShapeRole
 import hunoia.luno.ui.theme.settingOf
 import org.junit.Assert.assertEquals
@@ -156,7 +156,7 @@ class ShapeRoleTest {
         val uiAppearance = productionFiles.first { it.repoPath() == themeRoot + "UiAppearance.kt" }.text
         val settings =
             productionFiles
-                .first { it.repoPath().endsWith("config/model/UiAppearanceSettings.kt") }
+                .first { it.repoPath().endsWith("config/model/appearance/UiAppearanceSettings.kt") }
                 .text
 
         // 组件族预算：enum ShapeRole 的 `List(56),` 之类。

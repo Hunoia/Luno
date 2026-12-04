@@ -1,0 +1,132 @@
+package hunoia.luno.config.model.records
+
+import androidx.annotation.Keep
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
+/** 已完成代办保留天数默认值：完成超 `now − retention` 天写时惰性裁剪，避免无限增长。 */
+const val TodoDefaultDoneRetentionDays = 7
+
+/** 已完成保留天数可选范围（天）。 */
+const val TodoDoneRetentionMinDays = 1
+const val TodoDoneRetentionMaxDays = 30
+
+private const val DayMillis = 86_400_000L
+
+/**
+ * 保留天数收敛到允许范围：[withDoneRetentionDays] 写入与 [TodoConfig.pruneDone] /
+ * [TodoConfig.countPrunable] 读取共用这一份，避免「存进去的档位」与「按档裁剪」两套口径。
+ */
+fun normalizeDoneRetentionDays(days: Int): Int = days.coerceIn(TodoDoneRetentionMinDays, TodoDoneRetentionMaxDays)
+
+/**
+ * 一个代办。一次性任务：只有文字 + 完成标记（无 streak / interval / 历史点阵）。
+ *
+ * 字段：
+ * - [text]：代办文字（唯一用户可见内容）。
+ * - [done]：是否已完成。
+ * - [createdAt]：创建时刻（epoch millis），仅展示用。
+ * - [completedAt]：完成时刻（epoch millis），供「完成 N 天后自动清理」；未完成为 null。
+ * - [reminder]：一次性提醒（墙钟）；null = 没设提醒。完成待办不清除它：
+ *   撤销完成时未来提醒要能恢复，过期提醒则只在界面上显示「已过期」。
+ */
+@Serializable
+@Keep
+data class TodoItem(
+    val id: String = UUID.randomUUID().toString(),
+    val text: String = "",
+    val done: Boolean = false,
+    val createdAt: Long = 0L,
+    val completedAt: Long? = null,
+    val reminder: TodoReminder? = null,
+)
+
+/**
+ * 代办配置域：代办列表（一次性任务）。
+ *
+ * 数据流：网格面板部件与管理页都经 `:core:data` 的 `ConfigProvider` 门面读写，
+ * 不直接进 `ActionRequest`（应用内状态变更，非可执行 Action）。
+ */
+@Serializable
+@Keep
+data class TodoConfig(
+    val todos: List<TodoItem> = emptyList(),
+    /**
+     * 通知「推迟」后多久再提醒一次（分钟）：待办域全局设置，范围
+     * [TodoMinSnoozeMinutes]..[TodoMaxSnoozeMinutes]。只影响推迟重弹，不改原提醒时间。
+     */
+    val reminderSnoozeMinutes: Int = TodoDefaultSnoozeMinutes,
+    /**
+     * 已完成代办保留天数：完成超 `now − retention` 天写时惰性裁剪，范围
+     * [TodoDoneRetentionMinDays]..[TodoDoneRetentionMaxDays]。设置页可调，降低后立即裁剪。
+     */
+    val doneRetentionDays: Int = TodoDefaultDoneRetentionDays,
+) {
+
+    val pendingCount: Int get() = todos.count { !it.done }
+
+    val doneCount: Int get() = todos.count { it.done }
+
+    fun withReminderSnoozeMinutes(minutes: Int): TodoConfig = copy(reminderSnoozeMinutes = minutes.coerceIn(TodoMinSnoozeMinutes, TodoMaxSnoozeMinutes))
+
+    fun withDoneRetentionDays(days: Int): TodoConfig = copy(doneRetentionDays = normalizeDoneRetentionDays(days))
+
+    /** 清空全部已完成代办（保留未完成）。 */
+    fun clearDone(): TodoConfig = copy(todos = todos.filterNot { it.done })
+
+    fun todoById(id: String): TodoItem? = todos.firstOrNull { it.id == id }
+
+    /**
+     * 加入一条代办：默认追加到末尾（新建）；传 [index] 时插回该位置。
+     * 撤销删除靠它回到原位，而不是落到列表最后；下标越界（例如等待期间被保留期裁剪）
+     * 收敛到首/尾，不抛异常。
+     */
+    fun addTodo(todo: TodoItem, index: Int = todos.size): TodoConfig {
+        val at = index.coerceIn(0, todos.size)
+        if (at == todos.size) return copy(todos = todos + todo)
+        return copy(todos = todos.toMutableList().apply { add(at, todo) })
+    }
+
+    fun updateTodo(todo: TodoItem): TodoConfig = copy(todos = todos.map { if (it.id == todo.id) todo else it })
+
+    fun deleteTodo(todoId: String): TodoConfig = copy(todos = todos.filterNot { it.id == todoId })
+
+    /**
+     * 切换完成态：done=true 记录完成时刻（供自动清理），取消完成清空 completedAt。
+     * 幂等：状态无变化原样返回（避免无意义写盘）。
+     */
+    fun toggleTodo(
+        todoId: String,
+        done: Boolean,
+        completedAt: Long = System.currentTimeMillis(),
+    ): TodoConfig {
+        val index = todos.indexOfFirst { it.id == todoId }
+        if (index < 0) return this
+        val current = todos[index]
+        if (current.done == done) return this
+        val next = todos.toMutableList()
+        next[index] = current.copy(done = done, completedAt = if (done) completedAt else null)
+        return copy(todos = next)
+    }
+
+    /**
+     * 按 [retentionDays] 会被裁掉的已完成条数（设置页「将删除 N 项」的预览）。
+     * 与 [pruneDone] 共用同一判定，预览数字与真正落盘结果不会分叉。
+     */
+    fun countPrunable(nowMillis: Long, retentionDays: Int): Int = todos.count { isPrunable(it, nowMillis, retentionDays) }
+
+    /**
+     * 惰性裁剪：移除完成超 `now − retentionDays` 天的代办。无变化原样返回（避免无意义写盘）。
+     * 写时调用，存储有界；保留天数见 [doneRetentionDays]，调用方传当前配置值。
+     */
+    fun pruneDone(nowMillis: Long, retentionDays: Int): TodoConfig {
+        val next = todos.filterNot { isPrunable(it, nowMillis, retentionDays) }
+        return if (next == todos) this else copy(todos = next)
+    }
+
+    /** 该条是否已超过保留期（[countPrunable] 与 [pruneDone] 的唯一判定）。 */
+    private fun isPrunable(todo: TodoItem, nowMillis: Long, retentionDays: Int): Boolean {
+        val cutoff = nowMillis - normalizeDoneRetentionDays(retentionDays) * DayMillis
+        return todo.done && todo.completedAt?.let { it < cutoff } == true
+    }
+}

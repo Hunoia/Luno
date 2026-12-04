@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.TodoItem
+import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.PressTextButton

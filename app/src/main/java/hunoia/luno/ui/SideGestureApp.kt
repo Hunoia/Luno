@@ -1080,11 +1080,11 @@ private suspend fun applyPaletteTheme(paletteId: String) {
         advanced.copy(
             ui = advanced.ui.copy(
                 theme = current.copy(
-                    mode = hunoia.luno.config.model.ThemeMode.Palette,
+                    mode = hunoia.luno.config.model.appearance.ThemeMode.Palette,
                     paletteId = paletteId,
                     seedIndex = current.seedIndex.coerceIn(
                         0,
-                        hunoia.luno.config.model.AlertLimits.MaxPaletteColors - 1,
+                        hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors - 1,
                     ),
                 ),
             ),

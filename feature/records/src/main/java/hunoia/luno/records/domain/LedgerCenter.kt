@@ -1,13 +1,13 @@
 package hunoia.luno.records.domain
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.LedgerBudgetSettings
-import hunoia.luno.config.model.LedgerConfig
-import hunoia.luno.config.model.LedgerDefaults
-import hunoia.luno.config.model.LedgerDefinition
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerMonthSummary
-import hunoia.luno.config.model.monthSummary
+import hunoia.luno.config.model.records.LedgerBudgetSettings
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.LedgerDefaults
+import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerMonthSummary
+import hunoia.luno.config.model.records.monthSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.YearMonth

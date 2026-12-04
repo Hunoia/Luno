@@ -3,8 +3,8 @@ package hunoia.luno.records.reminder.trend
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import hunoia.luno.config.model.epochDayOf
-import hunoia.luno.config.model.hasEntryOn
+import hunoia.luno.config.model.records.epochDayOf
+import hunoia.luno.config.model.records.hasEntryOn
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.TrendCenter

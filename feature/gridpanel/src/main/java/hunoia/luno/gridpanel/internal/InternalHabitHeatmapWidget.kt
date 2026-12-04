@@ -34,9 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hunoia.luno.config.model.HabitConfig
-import hunoia.luno.config.model.canCheck
-import hunoia.luno.config.model.currentStreak
+import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.canCheck
+import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner

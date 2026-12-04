@@ -24,20 +24,20 @@ import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.ActivityFloatSettings
-import hunoia.luno.config.model.AlertPlaybackPolicy
-import hunoia.luno.config.model.AlertPreset
 import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.CoverPreset
 import hunoia.luno.config.model.FloatBallSettings
-import hunoia.luno.config.model.NotificationIds
-import hunoia.luno.config.model.RecognitionDisplay
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.VisibilityTargets
 import hunoia.luno.config.model.WebCardSettings
+import hunoia.luno.config.model.alert.AlertPlaybackPolicy
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.CoverPreset
+import hunoia.luno.config.model.notification.NotificationIds
+import hunoia.luno.config.model.recognition.RecognitionDisplay
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.config.model.withAnchorY
 import hunoia.luno.config.model.withPosition
 import hunoia.luno.core.Events
@@ -49,9 +49,11 @@ import hunoia.luno.core.TouchButtonSideEvent
 import hunoia.luno.core.domain.AppLaunchAction
 import hunoia.luno.core.domain.ForegroundActivity
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
+import hunoia.luno.core.domain.ImageInsertResult
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.NotificationPulse
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.core.effect.AlertContent
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
@@ -1074,7 +1076,7 @@ class FloatBallService :
             return
         }
         val profile = MotionTuning.profile
-        val tier = profile.speedOf(hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily()).factor
+        val tier = profile.speedOf(hunoia.luno.config.model.alert.AlertLayerCategory.Screen.toMotionFamily()).factor
         val plan = CoverPlanFactory.build(
             preset = preset,
             tier = tier,
@@ -1439,7 +1441,7 @@ class FloatBallService :
             return
         }
         val profile = MotionTuning.profile
-        val tier = profile.speedOf(hunoia.luno.config.model.AlertLayerCategory.Screen.toMotionFamily()).factor
+        val tier = profile.speedOf(hunoia.luno.config.model.alert.AlertLayerCategory.Screen.toMotionFamily()).factor
         val plan = CoverPlanFactory.build(
             preset = preset,
             tier = tier,
@@ -2576,8 +2578,8 @@ class FloatBallService :
 
     private suspend fun insertAtPoint(content: ClipFloatContent, x: Int, y: Int): Boolean = when (content.kind) {
         ClipKind.TEXT -> GestureCommand.insertText?.invoke(content.text, x, y)?.let {
-            it == hunoia.luno.action.controller.TextInserter.Result.Inserted ||
-                it == hunoia.luno.action.controller.TextInserter.Result.InsertedViaClipboard
+            it == TextInsertResult.Inserted ||
+                it == TextInsertResult.InsertedViaClipboard
         } ?: false
 
         ClipKind.IMAGE -> GestureCommand.pasteImageAt?.invoke(
@@ -2585,7 +2587,7 @@ class FloatBallService :
             content.mime,
             x,
             y,
-        ) == hunoia.luno.action.controller.ImageInserter.Result.Pasted
+        ) == ImageInsertResult.Pasted
     }
 
     private val clipFloatHost = object : ClipFloatWindow.Host {

@@ -1,6 +1,6 @@
 package hunoia.luno.capability.notify
 
-import hunoia.luno.config.model.NotificationMode
+import hunoia.luno.config.model.notification.NotificationMode
 import hunoia.luno.core.domain.NotificationPostResult
 
 /**

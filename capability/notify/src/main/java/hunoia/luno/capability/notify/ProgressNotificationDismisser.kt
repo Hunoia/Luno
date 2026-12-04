@@ -6,8 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 

@@ -6,11 +6,11 @@ import android.content.Intent
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.AlarmScheduler
-import hunoia.luno.config.model.TodoConfig
-import hunoia.luno.config.model.TodoItem
-import hunoia.luno.config.model.TodoMaxSnoozeMinutes
-import hunoia.luno.config.model.TodoMinSnoozeMinutes
-import hunoia.luno.config.model.TodoReminder
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoMaxSnoozeMinutes
+import hunoia.luno.config.model.records.TodoMinSnoozeMinutes
+import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.TodoCenter

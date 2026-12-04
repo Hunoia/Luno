@@ -3,11 +3,11 @@ package hunoia.luno.config.backup
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.BackupDomain
 import hunoia.luno.config.model.BackupVersions
-import hunoia.luno.config.model.HabitConfig
 import hunoia.luno.config.model.InitialSettings
-import hunoia.luno.config.model.TrendConfig
-import hunoia.luno.config.model.TrendMetric
 import hunoia.luno.config.model.isSupported
+import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.TrendConfig
+import hunoia.luno.config.model.records.TrendMetric
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -149,7 +149,7 @@ class BackupDomainRegistryTest {
     fun `ledger domain snapshot projects only ledger section`() {
         Backup().isSupported()
 
-        val config = hunoia.luno.config.model.LedgerDefaults.seed()
+        val config = hunoia.luno.config.model.records.LedgerDefaults.seed()
         val full = Backup(
             backupFormatVersion = BackupVersions.FORMAT,
             ledgerSchemaVersion = BackupVersions.LEDGER,

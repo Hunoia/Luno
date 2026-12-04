@@ -1,9 +1,9 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.config.model.LedgerDelivery
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.RecognitionLedgerSpec
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.records.LedgerDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

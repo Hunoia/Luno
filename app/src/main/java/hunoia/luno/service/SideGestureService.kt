@@ -16,7 +16,9 @@ import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.MiniWindowSettings
 import hunoia.luno.config.model.miniWindowSettings
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.ImageInsertResult
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.gridpanel.LastMediaApp
 import hunoia.luno.quickaccess.QuickLaunchFacade
@@ -56,8 +58,8 @@ class SideGestureService :
             ) {
                 val text = intent.getStringExtra("text")?.takeIf { it.isNotEmpty() } ?: return
                 val result = TextInserter.insertFocused(this@SideGestureService, text)
-                if (result != TextInserter.Result.Inserted &&
-                    result != TextInserter.Result.InsertedViaClipboard
+                if (result != TextInsertResult.Inserted &&
+                    result != TextInsertResult.InsertedViaClipboard
                 ) {
                     ClipboardCenter.writeTextImmediate(text, "speech_recognition")
                 }
@@ -145,7 +147,7 @@ class SideGestureService :
                 if (::gestureCoordinator.isInitialized) {
                     gestureCoordinator.currentRecognitionSettings()
                 } else {
-                    hunoia.luno.config.model
+                    hunoia.luno.config.model.recognition
                         .RecognitionSettings()
                 }
             },
@@ -343,7 +345,7 @@ class SideGestureService :
         text: String,
         x: Int,
         y: Int,
-    ): TextInserter.Result = TextInserter.insertAt(this, text, x, y)
+    ): TextInsertResult = TextInserter.insertAt(this, text, x, y)
 
     /**
      * 图片拖拽落点粘贴：先把本地副本写回剪贴板（拿到共享 URI），再粘进落点输入框。
@@ -354,11 +356,11 @@ class SideGestureService :
         mime: String?,
         x: Int,
         y: Int,
-    ): ImageInserter.Result {
+    ): ImageInsertResult {
         if (!hunoia.luno.clipboard.ClipboardCenter
                 .copyImageFileToClipboard(imagePath, mime)
         ) {
-            return ImageInserter.Result.Failed
+            return ImageInsertResult.Failed
         }
         return ImageInserter.pasteAt(this, x, y)
     }

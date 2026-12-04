@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.config.model.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.gesture.R
 import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.runtime.recognition.RecognizedItem

@@ -1,7 +1,7 @@
 package hunoia.luno.capability.notify
 
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.core.domain.NotificationTemplate
 
 /**

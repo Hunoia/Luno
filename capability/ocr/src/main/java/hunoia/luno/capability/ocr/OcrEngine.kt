@@ -1,7 +1,7 @@
 package hunoia.luno.capability.ocr
 
 import android.graphics.Bitmap
-import hunoia.luno.config.model.OcrScript
+import hunoia.luno.config.model.recognition.OcrScript
 
 /**
  * 屏幕文字识别能力（实现见 [PpOcrEngine]）。

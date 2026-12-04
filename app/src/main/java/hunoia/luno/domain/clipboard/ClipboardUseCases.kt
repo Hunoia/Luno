@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.domain.ocr.ClipboardOcrLauncher
 import hunoia.luno.facade.ClipboardFacade

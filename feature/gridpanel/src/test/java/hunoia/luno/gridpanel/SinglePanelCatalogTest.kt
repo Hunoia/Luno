@@ -1,10 +1,10 @@
 package hunoia.luno.gridpanel
 
 import hunoia.luno.config.model.ActionSettings
-import hunoia.luno.config.model.PanelAppearance
 import hunoia.luno.config.model.SinglePanel
 import hunoia.luno.config.model.SinglePanelIds
 import hunoia.luno.config.model.SinglePanelSettings
+import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

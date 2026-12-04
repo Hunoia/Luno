@@ -1,9 +1,9 @@
 package hunoia.luno.floatball.settings.alert
 
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertLibraryExport
-import hunoia.luno.config.model.AlertLibraryExportVersion
-import hunoia.luno.config.model.containsPalette
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertLibraryExport
+import hunoia.luno.config.model.alert.AlertLibraryExportVersion
+import hunoia.luno.config.model.alert.containsPalette
 import java.util.UUID
 
 internal const val AlertLibraryImportMaxPresets = 200

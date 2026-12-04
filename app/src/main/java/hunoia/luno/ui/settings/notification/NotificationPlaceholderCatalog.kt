@@ -1,6 +1,6 @@
 package hunoia.luno.ui.settings.notification
 
-import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.recognition.RecognitionNotificationPlaceholders
 import hunoia.luno.records.reminder.habit.HabitReminderNotifier

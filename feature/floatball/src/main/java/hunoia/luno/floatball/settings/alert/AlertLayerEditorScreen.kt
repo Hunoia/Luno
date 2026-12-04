@@ -16,32 +16,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.AlertFamily
-import hunoia.luno.config.model.AlertLayer
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertParticleShape
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.AlertRenderBackend
-import hunoia.luno.config.model.BandPath
-import hunoia.luno.config.model.CapsuleParams
-import hunoia.luno.config.model.CapsuleShape
-import hunoia.luno.config.model.EdgeParams
-import hunoia.luno.config.model.EdgeShape
-import hunoia.luno.config.model.ParticleArea
-import hunoia.luno.config.model.ParticleCluster
-import hunoia.luno.config.model.ParticleDirection
-import hunoia.luno.config.model.ParticleEmission
-import hunoia.luno.config.model.ParticleHaloStyle
-import hunoia.luno.config.model.ParticleLook
-import hunoia.luno.config.model.ParticleMotionMode
-import hunoia.luno.config.model.ParticleParams
-import hunoia.luno.config.model.ParticlePath
-import hunoia.luno.config.model.RevealDirection
-import hunoia.luno.config.model.RevealPattern
-import hunoia.luno.config.model.RingParams
-import hunoia.luno.config.model.RingStyle
-import hunoia.luno.config.model.WashParams
-import hunoia.luno.config.model.WashShape
+import hunoia.luno.config.model.alert.AlertFamily
+import hunoia.luno.config.model.alert.AlertLayer
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertParticleShape
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertRenderBackend
+import hunoia.luno.config.model.alert.BandPath
+import hunoia.luno.config.model.alert.CapsuleParams
+import hunoia.luno.config.model.alert.CapsuleShape
+import hunoia.luno.config.model.alert.EdgeParams
+import hunoia.luno.config.model.alert.EdgeShape
+import hunoia.luno.config.model.alert.ParticleArea
+import hunoia.luno.config.model.alert.ParticleCluster
+import hunoia.luno.config.model.alert.ParticleDirection
+import hunoia.luno.config.model.alert.ParticleEmission
+import hunoia.luno.config.model.alert.ParticleHaloStyle
+import hunoia.luno.config.model.alert.ParticleLook
+import hunoia.luno.config.model.alert.ParticleMotionMode
+import hunoia.luno.config.model.alert.ParticleParams
+import hunoia.luno.config.model.alert.ParticlePath
+import hunoia.luno.config.model.alert.RevealDirection
+import hunoia.luno.config.model.alert.RevealPattern
+import hunoia.luno.config.model.alert.RingParams
+import hunoia.luno.config.model.alert.RingStyle
+import hunoia.luno.config.model.alert.WashParams
+import hunoia.luno.config.model.alert.WashShape
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -395,32 +395,32 @@ private fun LayerParams(
     onUpdate: (AlertLayer) -> Unit,
 ) {
     when (layer.family) {
-        hunoia.luno.config.model.AlertFamily.Edge -> EdgeParamsBlock(
+        hunoia.luno.config.model.alert.AlertFamily.Edge -> EdgeParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Ring -> RingParamsBlock(
+        hunoia.luno.config.model.alert.AlertFamily.Ring -> RingParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Capsule -> CapsuleParamsBlock(
+        hunoia.luno.config.model.alert.AlertFamily.Capsule -> CapsuleParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Wash -> WashParamsBlock(
+        hunoia.luno.config.model.alert.AlertFamily.Wash -> WashParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Particles -> ParticleParamsBlock(
+        hunoia.luno.config.model.alert.AlertFamily.Particles -> ParticleParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
 
-        hunoia.luno.config.model.AlertFamily.Reveal -> RevealParamsBlock(
+        hunoia.luno.config.model.alert.AlertFamily.Reveal -> RevealParamsBlock(
             layer = layer,
             onUpdate = onUpdate,
         )
@@ -448,7 +448,7 @@ private fun LayerAdvancedParams(
             )
         }
         when (layer.family) {
-            hunoia.luno.config.model.AlertFamily.Particles -> {
+            hunoia.luno.config.model.alert.AlertFamily.Particles -> {
                 val params = layer.particle ?: return@group
                 item { shape ->
                     LunoSwitchRow(
@@ -519,13 +519,13 @@ private fun LayerAdvancedParams(
                 }
             }
 
-            hunoia.luno.config.model.AlertFamily.Edge,
-            hunoia.luno.config.model.AlertFamily.Ring,
-            hunoia.luno.config.model.AlertFamily.Capsule,
-            hunoia.luno.config.model.AlertFamily.Wash,
+            hunoia.luno.config.model.alert.AlertFamily.Edge,
+            hunoia.luno.config.model.alert.AlertFamily.Ring,
+            hunoia.luno.config.model.alert.AlertFamily.Capsule,
+            hunoia.luno.config.model.alert.AlertFamily.Wash,
             -> Unit
 
-            hunoia.luno.config.model.AlertFamily.Reveal -> {
+            hunoia.luno.config.model.alert.AlertFamily.Reveal -> {
                 val params = layer.reveal ?: return@group
                 item { shape ->
                     LayerDropdownRow(
@@ -2045,7 +2045,7 @@ private fun RevealParamsBlock(
     onUpdate: (AlertLayer) -> Unit,
 ) {
     val params = layer.reveal ?: return
-    fun set(transform: (hunoia.luno.config.model.RevealParams) -> hunoia.luno.config.model.RevealParams) = onUpdate(layer.copy(reveal = transform(params)))
+    fun set(transform: (hunoia.luno.config.model.alert.RevealParams) -> hunoia.luno.config.model.alert.RevealParams) = onUpdate(layer.copy(reveal = transform(params)))
     group(
         title = stringResource(R.string.float_ball_layer_group_appearance),
         subtitle = stringResource(R.string.float_ball_layer_reveal_hint),

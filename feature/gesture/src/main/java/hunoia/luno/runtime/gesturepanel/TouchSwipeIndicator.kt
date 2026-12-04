@@ -25,11 +25,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.FluidIndicator
 import hunoia.luno.config.model.IndicatorFamily
 import hunoia.luno.config.model.IndicatorPreset
 import hunoia.luno.config.model.SwipeIndicator
+import hunoia.luno.config.model.alert.AlertLibrary
 import hunoia.luno.gesture.bounds
 import hunoia.luno.ui.theme.toMarkColor
 import kotlin.math.abs

@@ -42,8 +42,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hunoia.luno.config.model.TodoConfig
-import hunoia.luno.config.model.TodoItem
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner

@@ -43,9 +43,9 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import hunoia.luno.config.model.Habit
-import hunoia.luno.config.model.canCheck
-import hunoia.luno.config.model.currentStreak
+import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.canCheck
+import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.records.HabitExtras
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.habit.HabitHeatmapGeometry

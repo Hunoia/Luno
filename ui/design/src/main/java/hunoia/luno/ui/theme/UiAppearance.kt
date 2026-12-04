@@ -11,13 +11,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.BlurSetting
-import hunoia.luno.config.model.ShadowStrength
-import hunoia.luno.config.model.ShapeMode
-import hunoia.luno.config.model.ShapeSetting
-import hunoia.luno.config.model.UiAppearancePresets
-import hunoia.luno.config.model.UiAppearanceSettings
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.appearance.BlurSetting
+import hunoia.luno.config.model.appearance.ShadowStrength
+import hunoia.luno.config.model.appearance.ShapeMode
+import hunoia.luno.config.model.appearance.ShapeSetting
+import hunoia.luno.config.model.appearance.UiAppearancePresets
+import hunoia.luno.config.model.appearance.UiAppearanceSettings
 import sv.lib.squircleshape.CornerSmoothing
 import sv.lib.squircleshape.SquircleShape
 import kotlin.math.floor
@@ -252,8 +252,8 @@ object UiAppearance {
      * 由页面背景的 `listOpacity` 控制，只作用于卡片层容器，不改文字 / 顶栏 / 弹层。
      */
     val listCardAlpha: Float get() = settings.background.listOpacity.coerceIn(
-        hunoia.luno.config.model.PageBackgroundMinListOpacity,
-        hunoia.luno.config.model.PageBackgroundMaxListOpacity,
+        hunoia.luno.config.model.appearance.PageBackgroundMinListOpacity,
+        hunoia.luno.config.model.appearance.PageBackgroundMaxListOpacity,
     ) / 100f
 }
 

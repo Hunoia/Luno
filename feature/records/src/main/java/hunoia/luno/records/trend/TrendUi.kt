@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.TrendField
-import hunoia.luno.config.model.TrendGoalDirection
-import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.records.TrendField
+import hunoia.luno.config.model.records.TrendGoalDirection
+import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.records.R
 import java.time.Instant
 import java.time.LocalDate

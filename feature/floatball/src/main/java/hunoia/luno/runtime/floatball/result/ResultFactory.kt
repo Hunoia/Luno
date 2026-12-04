@@ -1,8 +1,8 @@
 package hunoia.luno.runtime.floatball.result
 
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.domain.NotificationPulse
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction

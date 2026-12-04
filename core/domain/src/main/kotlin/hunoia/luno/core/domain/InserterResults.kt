@@ -3,8 +3,8 @@ package hunoia.luno.core.domain
 /**
  * 文本注入结果（[hunoia.luno.runtime.surface.GestureCommand] 端口签名用）。
  *
- * 上提自 `:feature:actions` 的 `TextInserter.Result`：运行时端口不能反向依赖 feature，
- * 纯结果枚举归契约层。`TextInserter` 以 `typealias Result = TextInsertResult` 保留原写法。
+ * 上提自 `:feature:actions` 的 `TextInsertResult`：运行时端口不能反向依赖 feature，
+ * 纯结果枚举归契约层，调用方直接使用 `TextInsertResult`。
  */
 enum class TextInsertResult {
     /** 已直接写进输入框（没碰剪贴板）。 */
@@ -23,8 +23,7 @@ enum class TextInsertResult {
 /**
  * 图片粘贴结果（[hunoia.luno.runtime.surface.GestureCommand] 端口签名用）。
  *
- * 上提自 `:feature:actions` 的 `ImageInserter.Result`；`ImageInserter` 以
- * `typealias Result = ImageInsertResult` 保留原写法。
+ * 上提自 `:feature:actions` 的 `ImageInsertResult`；调用方直接使用该类型。
  */
 enum class ImageInsertResult {
     Pasted,

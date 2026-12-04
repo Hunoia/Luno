@@ -42,7 +42,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import hunoia.luno.config.model.TodoItem
+import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.todo.ReminderTone

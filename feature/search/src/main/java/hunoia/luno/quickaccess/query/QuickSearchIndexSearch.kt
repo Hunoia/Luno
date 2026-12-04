@@ -1,6 +1,5 @@
 package hunoia.luno.quickaccess.query
 
-import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
@@ -14,6 +13,7 @@ import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.allEngines
+import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.search.R
 import hunoia.luno.ui.component.row.group

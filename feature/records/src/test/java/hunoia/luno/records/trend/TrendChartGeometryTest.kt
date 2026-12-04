@@ -1,6 +1,6 @@
 package hunoia.luno.records.trend
 
-import hunoia.luno.config.model.TrendSample
+import hunoia.luno.config.model.records.TrendSample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

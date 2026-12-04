@@ -4,11 +4,11 @@ import android.content.Context
 import hunoia.luno.bridge.system.NotificationAccess
 import hunoia.luno.bridge.system.PersistentNotificationShell
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.HiddenNotificationTarget
-import hunoia.luno.config.model.PersistentNotificationHidingSettings
-import hunoia.luno.config.model.sameNotificationAs
-import hunoia.luno.config.model.toTarget
-import hunoia.luno.config.model.withTargetHidden
+import hunoia.luno.config.model.notification.HiddenNotificationTarget
+import hunoia.luno.config.model.notification.PersistentNotificationHidingSettings
+import hunoia.luno.config.model.notification.sameNotificationAs
+import hunoia.luno.config.model.notification.toTarget
+import hunoia.luno.config.model.notification.withTargetHidden
 import hunoia.luno.core.domain.PersistentNotificationEntry
 import hunoia.luno.shizuku.ShizukuManager
 import kotlinx.coroutines.Dispatchers

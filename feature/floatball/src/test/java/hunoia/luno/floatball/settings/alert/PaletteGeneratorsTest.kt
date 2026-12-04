@@ -1,7 +1,7 @@
 package hunoia.luno.floatball.settings.alert
 
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.argbToHsv
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.argbToHsv
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

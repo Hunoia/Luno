@@ -107,10 +107,6 @@ class LunoPageListScope @PublishedApi internal constructor() {
         blocks += { item(key = key) { content() } }
     }
 
-    /** 兼容旧页面的单 item 写法；新页面优先用 [section] / [block]。 */
-    @Composable
-    inline fun item(key: Any? = null, crossinline content: @Composable () -> Unit) = block(key, content)
-
     /** 逃生口：直接写 `LazyListScope`（sticky header / 特殊列表）。 */
     @Composable
     inline fun lazy(noinline content: LazyListScope.() -> Unit) {
@@ -228,10 +224,6 @@ class LunoPageColumnScope internal constructor() {
     fun block(content: @Composable () -> Unit) {
         content()
     }
-
-    /** 兼容旧页面的单块写法；新页面优先用 [section]。 */
-    @Composable
-    fun item(content: @Composable () -> Unit) = block(content)
 
     /** 一张组卡，当场渲染。 */
     @Composable

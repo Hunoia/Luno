@@ -35,8 +35,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import hunoia.luno.config.model.BuiltinAlertPalettes
 import hunoia.luno.config.model.HomeFeature
+import hunoia.luno.config.model.alert.BuiltinAlertPalettes
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons

@@ -1,12 +1,12 @@
 package hunoia.luno.core.domain
 
-import hunoia.luno.config.model.IslandCard
-import hunoia.luno.config.model.IslandLayout
-import hunoia.luno.config.model.IslandLogoAnim
-import hunoia.luno.config.model.IslandProgressStyle
-import hunoia.luno.config.model.IslandPropertyMode
-import hunoia.luno.config.model.IslandSmallArea
-import hunoia.luno.config.model.NotificationIslandStyle
+import hunoia.luno.config.model.notification.IslandCard
+import hunoia.luno.config.model.notification.IslandLayout
+import hunoia.luno.config.model.notification.IslandLogoAnim
+import hunoia.luno.config.model.notification.IslandProgressStyle
+import hunoia.luno.config.model.notification.IslandPropertyMode
+import hunoia.luno.config.model.notification.IslandSmallArea
+import hunoia.luno.config.model.notification.NotificationIslandStyle
 
 /**
  * 通知呈现能力契约（通用通知设置，见 capability/notify/README.md）。

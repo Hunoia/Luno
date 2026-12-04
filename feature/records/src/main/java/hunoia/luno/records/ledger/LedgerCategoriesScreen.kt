@@ -36,11 +36,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.actions.library.IconPaletteStrip
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.model.LedgerAccountType
-import hunoia.luno.config.model.LedgerDefinition
-import hunoia.luno.config.model.LedgerDefinitionKind
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.upsertDefinition
+import hunoia.luno.config.model.records.LedgerAccountType
+import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerDefinitionKind
+import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.config.model.records.upsertDefinition
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.PressIconButton

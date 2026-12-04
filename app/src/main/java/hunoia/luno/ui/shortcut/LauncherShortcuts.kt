@@ -11,9 +11,9 @@ import androidx.core.net.toUri
 import hunoia.luno.R
 import hunoia.luno.action.model.ActionDeepLink
 import hunoia.luno.actions.resolvedIcon
-import hunoia.luno.config.model.LauncherIconSettings
-import hunoia.luno.config.model.LauncherShortcutPreset
-import hunoia.luno.config.model.LauncherShortcutSlot
+import hunoia.luno.config.model.appearance.LauncherIconSettings
+import hunoia.luno.config.model.appearance.LauncherShortcutPreset
+import hunoia.luno.config.model.appearance.LauncherShortcutSlot
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.domain.tune.TuneConfig

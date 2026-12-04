@@ -1,9 +1,9 @@
 package hunoia.luno.bridge.system
 
-import hunoia.luno.config.model.LauncherEntry
-import hunoia.luno.config.model.LauncherIconSettings
-import hunoia.luno.config.model.LauncherIconVariant
-import hunoia.luno.config.model.LauncherLabel
+import hunoia.luno.config.model.appearance.LauncherEntry
+import hunoia.luno.config.model.appearance.LauncherIconSettings
+import hunoia.luno.config.model.appearance.LauncherIconVariant
+import hunoia.luno.config.model.appearance.LauncherLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

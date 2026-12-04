@@ -22,11 +22,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
-import hunoia.luno.config.model.NotificationDisplaySettings
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationMode
-import hunoia.luno.config.model.NotificationPreset
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.notification.NotificationDisplaySettings
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationPreset
+import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem

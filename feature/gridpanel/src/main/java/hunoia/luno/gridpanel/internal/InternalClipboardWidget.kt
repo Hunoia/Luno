@@ -58,8 +58,8 @@ import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardHistory
 import hunoia.luno.config.model.ClipboardViewMode
-import hunoia.luno.config.model.RecognitionSource
 import hunoia.luno.config.model.orderedFor
+import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.gridpanel.DragTarget
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.LocalGridPanelDragGhost

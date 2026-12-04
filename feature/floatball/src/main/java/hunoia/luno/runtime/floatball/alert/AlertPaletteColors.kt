@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import kotlin.math.abs
 
 /**
- * 解析好的调色板（Compose 侧）：1–[hunoia.luno.config.model.AlertLimits.MaxPaletteColors] 色或彩虹。
+ * 解析好的调色板（Compose 侧）：1–[hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors] 色或彩虹。
  *
  * 取色口径（需求确认）：边缘按周长、粒子按序号、胶囊 / 球环按角度；单色恒纯色。
  * 周长 / 角度采样默认走 [sampleArgb] 的**硬分段**（每段一个纯色）；调用方关闭
@@ -40,7 +40,7 @@ internal fun AlertPaletteSpec.toColors(fallback: Color): AlertPaletteColors {
     if (rainbow) {
         // 彩虹与设置页预览共用同一份色表（AlertPalette.rainbowRing，已在 toSpec 填好）；
         // 空表兜底为默认色相环，保证 AlertPaletteColors 非空约束。
-        val ring = colors.ifEmpty { hunoia.luno.config.model.BuiltinAlertPalettes.rainbowColors }
+        val ring = colors.ifEmpty { hunoia.luno.config.model.alert.BuiltinAlertPalettes.rainbowColors }
         return AlertPaletteColors(
             colors = ring.map { Color(it) },
             rainbow = true,

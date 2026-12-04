@@ -1,8 +1,8 @@
 package hunoia.luno.records.domain
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.TodoConfig
-import hunoia.luno.config.model.TodoItem
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoItem
 import kotlinx.coroutines.flow.Flow
 
 /**

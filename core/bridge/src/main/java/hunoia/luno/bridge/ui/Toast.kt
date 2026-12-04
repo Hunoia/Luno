@@ -167,7 +167,7 @@ fun showToastLong(
 }
 
 /**
- * 动作执行等**非页面操作**提示的唯一出口：类型是 [hunoia.luno.config.model.NotificationKind.PROMPT]，
+ * 动作执行等**非页面操作**提示的唯一出口：类型是 [hunoia.luno.config.model.notification.NotificationKind.PROMPT]，
  * 呈现方式由其引用的预设决定（默认 Toast 模式，也可标准 / 实时 / 超级岛），
  * 由 [ConfigurableToastPresenter] 实现。
  *

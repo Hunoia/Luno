@@ -3,9 +3,9 @@ package hunoia.luno.bridge.system
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import hunoia.luno.config.model.LauncherIconSettings
-import hunoia.luno.config.model.LauncherIconVariant
-import hunoia.luno.config.model.LauncherLabel
+import hunoia.luno.config.model.appearance.LauncherIconSettings
+import hunoia.luno.config.model.appearance.LauncherIconVariant
+import hunoia.luno.config.model.appearance.LauncherLabel
 
 /**
  * Luno 自己的桌面图标切换：manifest 里每个「变体 × 名称」组合是一个 `activity-alias`，

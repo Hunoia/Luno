@@ -121,7 +121,7 @@ internal object ServiceAutoStart {
                     readsAnySource &&
                         recognition.rules.any {
                             it.enabled && it.isValid &&
-                                it.effectiveDisplay == hunoia.luno.config.model.RecognitionDisplay.Direct
+                                it.effectiveDisplay == hunoia.luno.config.model.recognition.RecognitionDisplay.Direct
                         }
                 }
         }

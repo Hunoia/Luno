@@ -1,7 +1,7 @@
 package hunoia.luno.gridpanel.internal
 
-import hunoia.luno.config.model.ChargeSession
 import hunoia.luno.config.model.PowerStatsWidgetParams
+import hunoia.luno.config.model.system.ChargeSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

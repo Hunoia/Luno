@@ -1,6 +1,6 @@
 package hunoia.luno.records.habit
 
-import hunoia.luno.config.model.HabitDayState
+import hunoia.luno.config.model.records.HabitDayState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

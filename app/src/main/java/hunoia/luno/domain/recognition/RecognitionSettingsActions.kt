@@ -1,8 +1,8 @@
 package hunoia.luno.domain.recognition
 
 import hunoia.luno.config.model.ActionSettings
-import hunoia.luno.config.model.RecognitionSettings
 import hunoia.luno.config.model.ScreenPickSettings
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.RecognitionSettingsFacade

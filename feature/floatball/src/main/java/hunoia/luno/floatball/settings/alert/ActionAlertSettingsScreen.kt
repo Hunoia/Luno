@@ -28,10 +28,10 @@ import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.actions.library.LibraryCategory
 import hunoia.luno.actions.library.displayNameRes
 import hunoia.luno.actions.library.libraryCategoryOf
-import hunoia.luno.config.model.ActionAlertSettings
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.AlertRandomPresetId
+import hunoia.luno.config.model.alert.ActionAlertSettings
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertRandomPresetId
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.domain.floatball.FloatBallSettingsCenter
 import hunoia.luno.domain.tune.TuneConfig

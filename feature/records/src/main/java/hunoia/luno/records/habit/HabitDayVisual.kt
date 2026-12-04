@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.HabitDayState
+import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.records.R
 
 /** 点阵配色角色：实际色由部件 / 页面提供，视觉语义只在这里定义。 */

@@ -1,6 +1,6 @@
 package hunoia.luno.runtime.floatball.result
 
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.recognition.RecognitionDelivery

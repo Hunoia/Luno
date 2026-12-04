@@ -1,8 +1,8 @@
 package hunoia.luno.capability.notify
 
-import hunoia.luno.config.model.NotificationAggregationStyle
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.NotificationStyle
+import hunoia.luno.config.model.notification.NotificationAggregationStyle
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.notification.NotificationStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

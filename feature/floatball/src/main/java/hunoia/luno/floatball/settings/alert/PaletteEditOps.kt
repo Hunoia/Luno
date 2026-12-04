@@ -1,6 +1,6 @@
 package hunoia.luno.floatball.settings.alert
 
-import hunoia.luno.config.model.AlertLimits
+import hunoia.luno.config.model.alert.AlertLimits
 
 /** 移动一个颜色，并把锁定下标一起搬过去（纯函数，可单测）。 */
 internal fun movePaletteColor(

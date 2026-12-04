@@ -151,6 +151,6 @@ fun TodoSettingsScreen(
 /** 待确认的降档：天数 + 会被裁掉的条数（点选那一刻冻结）。 */
 private data class PruneConfirm(val days: Int, val count: Int)
 
-/** 保留天数档位（与计划定稿一致）；区间由 domain 的 [hunoia.luno.config.model.TodoDoneRetentionMinDays]
- * ..[hunoia.luno.config.model.TodoDoneRetentionMaxDays] 兜底。 */
+/** 保留天数档位（与计划定稿一致）；区间由 domain 的 [hunoia.luno.config.model.records.TodoDoneRetentionMinDays]
+ * ..[hunoia.luno.config.model.records.TodoDoneRetentionMaxDays] 兜底。 */
 private val RetentionOptions = listOf(1, 3, 7, 14, 30)

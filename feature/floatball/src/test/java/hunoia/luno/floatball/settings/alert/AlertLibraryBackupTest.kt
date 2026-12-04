@@ -1,13 +1,13 @@
 package hunoia.luno.floatball.settings.alert
 
-import hunoia.luno.config.model.AlertColorRef
-import hunoia.luno.config.model.AlertFamily
-import hunoia.luno.config.model.AlertLayer
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertLibraryExport
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.EdgeParams
+import hunoia.luno.config.model.alert.AlertColorRef
+import hunoia.luno.config.model.alert.AlertFamily
+import hunoia.luno.config.model.alert.AlertLayer
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertLibraryExport
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.EdgeParams
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull

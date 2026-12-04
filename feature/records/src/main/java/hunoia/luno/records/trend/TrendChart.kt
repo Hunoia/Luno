@@ -39,7 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TrendSample
+import hunoia.luno.config.model.records.TrendSample
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.theme.CardInnerSpacing

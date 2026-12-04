@@ -23,7 +23,7 @@ import hunoia.luno.R
 import hunoia.luno.bridge.system.AccessibilitySettings
 import hunoia.luno.bridge.system.PersistentNotificationShell
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.NotificationIds
+import hunoia.luno.config.model.notification.NotificationIds
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope

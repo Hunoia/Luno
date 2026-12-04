@@ -1,8 +1,8 @@
 package hunoia.luno.floatball.settings.alert
 
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.argbToHsv
-import hunoia.luno.config.model.hsvToArgb
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.argbToHsv
+import hunoia.luno.config.model.alert.hsvToArgb
 
 /** 和谐色生成算法（设置页「生成」区）。 */
 enum class PaletteGenerateAlgo {

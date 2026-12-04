@@ -1,7 +1,7 @@
 package hunoia.luno.bridge.system
 
-import hunoia.luno.config.model.HiddenNotificationTarget
-import hunoia.luno.config.model.KeepAliveNotificationIds
+import hunoia.luno.config.model.notification.HiddenNotificationTarget
+import hunoia.luno.config.model.notification.KeepAliveNotificationIds
 import hunoia.luno.core.domain.PersistentNotificationEntry
 import hunoia.luno.shizuku.ShizukuManager
 

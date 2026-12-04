@@ -6,11 +6,11 @@ import android.content.Intent
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import hunoia.luno.bridge.system.AlarmScheduler
-import hunoia.luno.config.model.Habit
-import hunoia.luno.config.model.HabitConfig
-import hunoia.luno.config.model.HabitDayState
-import hunoia.luno.config.model.HabitMaxSnoozeMinutes
-import hunoia.luno.config.model.habitDayState
+import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.HabitDayState
+import hunoia.luno.config.model.records.HabitMaxSnoozeMinutes
+import hunoia.luno.config.model.records.habitDayState
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.HabitCenter

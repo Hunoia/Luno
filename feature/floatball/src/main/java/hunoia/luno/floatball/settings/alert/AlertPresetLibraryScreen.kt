@@ -19,9 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.AlertLayerCategory
-import hunoia.luno.config.model.AlertLibraryExport
-import hunoia.luno.config.model.AlertPreset
+import hunoia.luno.config.model.alert.AlertLayerCategory
+import hunoia.luno.config.model.alert.AlertLibraryExport
+import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
@@ -60,8 +60,8 @@ fun AlertPresetLibraryScreen(
     var categoryFilter by remember { mutableStateOf<AlertLayerCategory?>(null) }
     val mine = library.userPresets()
         .filter { categoryFilter == null || categoryFilter in it.categories() }
-    val singles = mine.filter { it.resolvedKind == hunoia.luno.config.model.AlertPresetKind.Single }
-    val combos = mine.filter { it.resolvedKind == hunoia.luno.config.model.AlertPresetKind.Combo }
+    val singles = mine.filter { it.resolvedKind == hunoia.luno.config.model.alert.AlertPresetKind.Single }
+    val combos = mine.filter { it.resolvedKind == hunoia.luno.config.model.alert.AlertPresetKind.Combo }
 
     fun createPreset() {
         if (busy) return
@@ -256,7 +256,7 @@ private fun PresetSwatch(colors: List<androidx.compose.ui.graphics.Color>) {
 
 /** 预设卡片色点：预设级调色板 → 层颜色 → 主题主色。 */
 @Composable
-private fun hunoia.luno.config.model.AlertLibrary.swatchFor(
+private fun hunoia.luno.config.model.alert.AlertLibrary.swatchFor(
     preset: AlertPreset,
 ): List<androidx.compose.ui.graphics.Color> = preset.swatchColors(this, MaterialTheme.colorScheme.primary)
 

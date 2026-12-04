@@ -1,6 +1,6 @@
 package hunoia.luno.runtime.floatball.inbox
 
-import hunoia.luno.config.model.RecognitionDefaults
+import hunoia.luno.config.model.recognition.RecognitionDefaults
 import java.security.MessageDigest
 
 /**

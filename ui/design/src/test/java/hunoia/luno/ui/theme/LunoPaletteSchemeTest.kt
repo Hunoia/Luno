@@ -2,11 +2,11 @@ package hunoia.luno.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.ThemeContrast
-import hunoia.luno.config.model.ThemeMode
-import hunoia.luno.config.model.ThemePaletteSetting
-import hunoia.luno.config.model.ThemeVariant
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.appearance.ThemeContrast
+import hunoia.luno.config.model.appearance.ThemeMode
+import hunoia.luno.config.model.appearance.ThemePaletteSetting
+import hunoia.luno.config.model.appearance.ThemeVariant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull

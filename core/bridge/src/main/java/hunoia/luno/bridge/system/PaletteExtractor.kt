@@ -13,7 +13,7 @@ import hunoia.luno.config.model.ExtractedSwatch
 import hunoia.luno.config.model.rankExtractedSwatches
 
 /**
- * 图片 / 壁纸 → 主色候选（最多 [hunoia.luno.config.model.AlertLimits.MaxPaletteColors] 色）。
+ * 图片 / 壁纸 → 主色候选（最多 [hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors] 色）。
  *
  * 平台解码与 AndroidX Palette 量化在这里；排序 / 去重 / 滤极端在 `:core:domain` 的
  * `rankExtractedSwatches`（纯 JVM 可测）。色卡照片页与单色取色器共用这一份，避免两套提取。

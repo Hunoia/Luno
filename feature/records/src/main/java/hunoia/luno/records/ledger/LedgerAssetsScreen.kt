@@ -20,8 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.LedgerAccountType
-import hunoia.luno.config.model.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerAccountType
+import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.PressIconButton
@@ -95,7 +95,7 @@ fun LedgerAssetsScreen(
                 }
             }
             if (accounts.isEmpty()) {
-                item(key = "ledger_assets_empty") {
+                block(key = "ledger_assets_empty") {
                     hunoia.luno.ui.component.feedback.EmptyState(
                         message = stringResource(R.string.ledger_assets_empty),
                     )

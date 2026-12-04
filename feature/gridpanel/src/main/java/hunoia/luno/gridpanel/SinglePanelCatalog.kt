@@ -4,8 +4,8 @@ import android.content.Context
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.GridPanelOrientation
-import hunoia.luno.config.model.PanelAppearance
 import hunoia.luno.config.model.SinglePanel
+import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.config.model.singlePanelWidgetId
 import hunoia.luno.gridpanel.internal.PanelWidget
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry

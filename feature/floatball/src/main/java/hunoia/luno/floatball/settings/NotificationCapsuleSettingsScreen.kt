@@ -551,6 +551,6 @@ fun NotificationCapsuleSettingsScreen(
 
 /** 到达提示全局强度 / 速度滑杆（范围由 [AlertLimits] 统一给出）。 */
 private val AlertIntensityRange =
-    hunoia.luno.config.model.AlertLimits.IntensityMin..hunoia.luno.config.model.AlertLimits.IntensityMax
+    hunoia.luno.config.model.alert.AlertLimits.IntensityMin..hunoia.luno.config.model.alert.AlertLimits.IntensityMax
 private val AlertSpeedRange =
-    hunoia.luno.config.model.AlertLimits.SpeedMin..hunoia.luno.config.model.AlertLimits.SpeedMax
+    hunoia.luno.config.model.alert.AlertLimits.SpeedMin..hunoia.luno.config.model.alert.AlertLimits.SpeedMax

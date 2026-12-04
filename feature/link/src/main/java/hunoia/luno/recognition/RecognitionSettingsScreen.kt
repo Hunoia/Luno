@@ -26,15 +26,15 @@ import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ActionSettings
-import hunoia.luno.config.model.LinkMissMode
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionDefaults
-import hunoia.luno.config.model.RecognitionDisplay
-import hunoia.luno.config.model.RecognitionMatch
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionRule
-import hunoia.luno.config.model.RecognitionSettings
-import hunoia.luno.config.model.SceneListMode
+import hunoia.luno.config.model.recognition.LinkMissMode
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.config.model.recognition.RecognitionDisplay
+import hunoia.luno.config.model.recognition.RecognitionMatch
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSettings
+import hunoia.luno.config.model.recognition.SceneListMode
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.LinkTarget
@@ -600,10 +600,10 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
         is RecognitionMatch.Link -> {
             val typeLabel = stringResource(
                 when (m.matchType) {
-                    hunoia.luno.config.model.LinkMatchType.CONTAINS -> R.string.recognition_match_contains
-                    hunoia.luno.config.model.LinkMatchType.DOMAIN -> R.string.recognition_match_domain
-                    hunoia.luno.config.model.LinkMatchType.REGEX -> R.string.recognition_match_regex
-                    hunoia.luno.config.model.LinkMatchType.EXACT -> R.string.recognition_match_exact
+                    hunoia.luno.config.model.recognition.LinkMatchType.CONTAINS -> R.string.recognition_match_contains
+                    hunoia.luno.config.model.recognition.LinkMatchType.DOMAIN -> R.string.recognition_match_domain
+                    hunoia.luno.config.model.recognition.LinkMatchType.REGEX -> R.string.recognition_match_regex
+                    hunoia.luno.config.model.recognition.LinkMatchType.EXACT -> R.string.recognition_match_exact
                 },
             )
             "$typeLabel · ${m.pattern.ifBlank { "…" }}"
@@ -655,10 +655,10 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
 }
 
 /** 识别来源的显示名资源。 */
-internal fun hunoia.luno.config.model.RecognitionSource.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.RecognitionSource.Clipboard -> R.string.recognition_source_clipboard
-    hunoia.luno.config.model.RecognitionSource.Notification -> R.string.recognition_source_notification
-    hunoia.luno.config.model.RecognitionSource.ScreenPick -> R.string.recognition_source_screen_pick
-    hunoia.luno.config.model.RecognitionSource.Scene -> R.string.recognition_source_scene
-    hunoia.luno.config.model.RecognitionSource.ExternalIntent -> R.string.recognition_source_external
+internal fun hunoia.luno.config.model.recognition.RecognitionSource.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.recognition.RecognitionSource.Clipboard -> R.string.recognition_source_clipboard
+    hunoia.luno.config.model.recognition.RecognitionSource.Notification -> R.string.recognition_source_notification
+    hunoia.luno.config.model.recognition.RecognitionSource.ScreenPick -> R.string.recognition_source_screen_pick
+    hunoia.luno.config.model.recognition.RecognitionSource.Scene -> R.string.recognition_source_scene
+    hunoia.luno.config.model.recognition.RecognitionSource.ExternalIntent -> R.string.recognition_source_external
 }

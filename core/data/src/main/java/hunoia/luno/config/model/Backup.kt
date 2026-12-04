@@ -2,8 +2,10 @@ package hunoia.luno.config.model
 
 import androidx.annotation.Keep
 import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.HabitConfig
-import hunoia.luno.config.model.TodoConfig
+import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.serialization.Serializable
 

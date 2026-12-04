@@ -1,9 +1,9 @@
 package hunoia.luno.records.domain
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.TrendConfig
-import hunoia.luno.config.model.TrendEntry
-import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.records.TrendConfig
+import hunoia.luno.config.model.records.TrendEntry
+import hunoia.luno.config.model.records.TrendMetric
 import kotlinx.coroutines.flow.Flow
 
 /**

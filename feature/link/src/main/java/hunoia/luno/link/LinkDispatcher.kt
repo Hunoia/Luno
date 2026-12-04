@@ -6,9 +6,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
-import hunoia.luno.config.model.RecognitionMatch
-import hunoia.luno.config.model.RecognitionRule
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionMatch
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.AppLaunchAction

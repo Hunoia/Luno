@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import hunoia.luno.actions.R
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -17,7 +18,7 @@ import hunoia.luno.core.LunoLog as Log
  *
  * 默认**不碰剪贴板**：用 `ACTION_SET_TEXT` 在光标处插入（必要时用 `ACTION_SET_SELECTION`
  * 把光标移到插入末尾）。只有目标输入框不支持 SET_TEXT（WebView / 自定义编辑器、
- * 密码框）时，才退回「写剪贴板 + ACTION_PASTE」，并用 [Result.InsertedViaClipboard]
+ * 密码框）时，才退回「写剪贴板 + ACTION_PASTE」，并用 [TextInsertResult.InsertedViaClipboard]
  * 告知调用方（UI 可以提示这次动了剪贴板）。
  *
  * 为什么不用系统拖放：跨应用拖放要求系统把 drop 事件派给悬浮窗**下面**的窗口，
@@ -35,9 +36,6 @@ object TextInserter {
 
     private const val TAG = LOG_TAG
 
-    /** 结果枚举已上提契约层：保留原名便于调用方零改动。 */
-    typealias Result = hunoia.luno.core.domain.TextInsertResult
-
     /** 焦点切换后的等待：太短目标还没拿到焦点，太长用户能感受到延迟。 */
     internal const val FocusSettleMs = 60L
     internal const val PasteRetryMs = 40L
@@ -47,8 +45,8 @@ object TextInserter {
     internal const val FindRetryMs = 120L
 
     /** 把文本写入当前焦点输入框。 */
-    fun insertFocused(service: AccessibilityService, text: String): Result {
-        if (text.isEmpty()) return Result.Failed
+    fun insertFocused(service: AccessibilityService, text: String): TextInsertResult {
+        if (text.isEmpty()) return TextInsertResult.Failed
         repeat(FindAttempts) { attempt ->
             val node = focusedInput(service)
                 ?: activeRootInput(service, 0, 0)
@@ -56,7 +54,7 @@ object TextInserter {
             if (node != null) return writeText(service, node, text)
             if (attempt < FindAttempts - 1) SystemClock.sleep(FindRetryMs)
         }
-        return Result.NoTarget
+        return TextInsertResult.NoTarget
     }
 
     /**
@@ -79,8 +77,8 @@ object TextInserter {
         return false
     }
 
-    fun insertAt(service: AccessibilityService, text: String, x: Int, y: Int): Result {
-        if (text.isEmpty()) return Result.Failed
+    fun insertAt(service: AccessibilityService, text: String, x: Int, y: Int): TextInsertResult {
+        if (text.isEmpty()) return TextInsertResult.Failed
         repeat(FindAttempts) { attempt ->
             val node = editableNodeAt(service, x, y)
                 ?: focusedInput(service)
@@ -98,26 +96,26 @@ object TextInserter {
             if (attempt < FindAttempts - 1) SystemClock.sleep(FindRetryMs)
         }
         Log.i(TAG, "drag drop at ($x,$y): no editable node, windows=${describeWindows(service)}")
-        return Result.NoTarget
+        return TextInsertResult.NoTarget
     }
 
     /** 先拿到焦点，然后优先直接写文本；不行才退回剪贴板粘贴。 */
-    private fun writeText(service: AccessibilityService, node: AccessibilityNodeInfo, text: String): Result {
+    private fun writeText(service: AccessibilityService, node: AccessibilityNodeInfo, text: String): TextInsertResult {
         if (!node.isFocused) {
             node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             if (!node.isFocused) node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             // 焦点切换异步生效，等一拍再写。
             SystemClock.sleep(FocusSettleMs)
         }
-        if (setTextInserting(node, text)) return Result.Inserted
+        if (setTextInserting(node, text)) return TextInsertResult.Inserted
         // 仅剩「目标只认粘贴」的编辑器（WebView/自定义）才动剪贴板。
-        if (!ClipboardCenter.writeTextImmediate(text, service.getString(R.string.clipboard_label))) return Result.Failed
+        if (!ClipboardCenter.writeTextImmediate(text, service.getString(R.string.clipboard_label))) return TextInsertResult.Failed
         repeat(2) { attempt ->
-            if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return Result.InsertedViaClipboard
+            if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return TextInsertResult.InsertedViaClipboard
             if (attempt == 0) SystemClock.sleep(PasteRetryMs)
         }
         Log.i(TAG, "drag drop: paste rejected after setText unsupported")
-        return Result.Failed
+        return TextInsertResult.Failed
     }
 
     /**

@@ -104,6 +104,7 @@ import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallPosition
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.alert.AlertEnvelopeShare
 import hunoia.luno.runtime.floatball.alert.AlertLayerPlan
@@ -126,7 +127,6 @@ import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
 import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.runtime.overlay.safeUpdateViewLayout
 import hunoia.luno.runtime.recognition.RecognitionAction
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.icon.LunoIcon
@@ -150,7 +150,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import android.graphics.Color as AndroidColor
-import hunoia.luno.config.model.CapsuleShape as AlertCapsuleShape
+import hunoia.luno.config.model.alert.CapsuleShape as AlertCapsuleShape
 import hunoia.luno.core.LunoLog as Log
 
 /** 胶囊纵向落点（屏高归一）：胶囊自己的默认位置。 */

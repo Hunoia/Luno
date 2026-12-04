@@ -1,6 +1,8 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import hunoia.luno.config.model.appearance.PanelAppearance
+import hunoia.luno.config.model.appearance.orGlobal
 import kotlinx.serialization.Serializable
 
 /**

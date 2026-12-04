@@ -6,15 +6,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.BandsCover
-import hunoia.luno.config.model.CoverFamily
-import hunoia.luno.config.model.CoverPreset
-import hunoia.luno.config.model.RadialCover
-import hunoia.luno.config.model.ShardFill
-import hunoia.luno.config.model.ShardsCover
-import hunoia.luno.config.model.TileOrder
-import hunoia.luno.config.model.TilesCover
-import hunoia.luno.config.model.WipeCover
+import hunoia.luno.config.model.alert.BandsCover
+import hunoia.luno.config.model.alert.CoverFamily
+import hunoia.luno.config.model.alert.CoverPreset
+import hunoia.luno.config.model.alert.RadialCover
+import hunoia.luno.config.model.alert.ShardFill
+import hunoia.luno.config.model.alert.ShardsCover
+import hunoia.luno.config.model.alert.TileOrder
+import hunoia.luno.config.model.alert.TilesCover
+import hunoia.luno.config.model.alert.WipeCover
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.row.group
 
@@ -373,7 +373,7 @@ internal fun CoverTimingGroup(
         floatRow(
             labelRes = R.string.lock_alert_speed,
             value = preset.speedPercent.toFloat(),
-            range = hunoia.luno.config.model.AlertLimits.SpeedMin.toFloat()..hunoia.luno.config.model.AlertLimits.SpeedMax.toFloat(),
+            range = hunoia.luno.config.model.alert.AlertLimits.SpeedMin.toFloat()..hunoia.luno.config.model.alert.AlertLimits.SpeedMax.toFloat(),
             decimals = 0,
         ) { value -> onUpdate(preset.copy(speedPercent = value.toInt())) }
     }
@@ -399,7 +399,7 @@ internal fun CoverAppearanceGroup(
         floatRow(
             labelRes = R.string.lock_alert_intensity,
             value = preset.intensityPercent.toFloat(),
-            range = hunoia.luno.config.model.AlertLimits.IntensityMin.toFloat()..hunoia.luno.config.model.AlertLimits.IntensityMax.toFloat(),
+            range = hunoia.luno.config.model.alert.AlertLimits.IntensityMin.toFloat()..hunoia.luno.config.model.alert.AlertLimits.IntensityMax.toFloat(),
             decimals = 0,
         ) { value -> onUpdate(preset.copy(intensityPercent = value.toInt())) }
     }

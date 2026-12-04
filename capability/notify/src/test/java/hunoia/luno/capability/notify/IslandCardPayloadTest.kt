@@ -1,10 +1,10 @@
 package hunoia.luno.capability.notify
 
-import hunoia.luno.config.model.IslandCard
-import hunoia.luno.config.model.IslandCardIcon
-import hunoia.luno.config.model.IslandProgressMode
-import hunoia.luno.config.model.IslandProgressStyle
-import hunoia.luno.config.model.IslandTextSource
+import hunoia.luno.config.model.notification.IslandCard
+import hunoia.luno.config.model.notification.IslandCardIcon
+import hunoia.luno.config.model.notification.IslandProgressMode
+import hunoia.luno.config.model.notification.IslandProgressStyle
+import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.core.domain.IslandNotificationSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

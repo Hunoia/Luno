@@ -25,8 +25,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TrendFieldStats
-import hunoia.luno.config.model.TrendGoalDirection
+import hunoia.luno.config.model.records.TrendFieldStats
+import hunoia.luno.config.model.records.TrendGoalDirection
 import hunoia.luno.records.R
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.trackSurfaceColor

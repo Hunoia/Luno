@@ -38,12 +38,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.LedgerDefinition
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerEntryError
-import hunoia.luno.config.model.LedgerEntryKind
-import hunoia.luno.config.model.categoriesByRecency
+import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntryError
+import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.config.model.records.categoriesByRecency
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -306,7 +306,7 @@ fun LedgerEntrySheet(
             initialValue = draft.note,
             onDismissRequest = { showNoteEditor = false },
             onConfirm = {
-                draft = draft.copy(note = it.trim().take(hunoia.luno.config.model.LedgerMaxNoteLength))
+                draft = draft.copy(note = it.trim().take(hunoia.luno.config.model.records.LedgerMaxNoteLength))
                 showNoteEditor = false
             },
         )

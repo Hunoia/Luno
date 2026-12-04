@@ -1,6 +1,6 @@
 package hunoia.luno.capability.ocr
 
-import hunoia.luno.config.model.OcrScript
+import hunoia.luno.config.model.recognition.OcrScript
 
 /**
  * OCR 结果的纯几何 / 文本处理：多脚本合并、阅读顺序、落点命中、区域命中。

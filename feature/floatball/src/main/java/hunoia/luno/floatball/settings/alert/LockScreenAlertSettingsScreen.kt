@@ -19,10 +19,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.config.model.CoverFamily
-import hunoia.luno.config.model.CoverPreset
-import hunoia.luno.config.model.MomentAlertSettings
-import hunoia.luno.config.model.blankCoverPreset
+import hunoia.luno.config.model.alert.CoverFamily
+import hunoia.luno.config.model.alert.CoverPreset
+import hunoia.luno.config.model.alert.MomentAlertSettings
+import hunoia.luno.config.model.alert.blankCoverPreset
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar

@@ -1,9 +1,9 @@
 package hunoia.luno.records.todo
 
-import hunoia.luno.config.model.TodoItem
-import hunoia.luno.config.model.TodoReminder
-import hunoia.luno.config.model.TodoReminderLabelKind
-import hunoia.luno.config.model.label
+import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoReminder
+import hunoia.luno.config.model.records.TodoReminderLabelKind
+import hunoia.luno.config.model.records.label
 import java.time.ZoneId
 
 /**

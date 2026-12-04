@@ -1,6 +1,6 @@
 package hunoia.luno.runtime.floatball.alert.engine
 
-import hunoia.luno.config.model.AlertFamily
+import hunoia.luno.config.model.alert.AlertFamily
 import hunoia.luno.core.effect.AlertContent
 import hunoia.luno.runtime.floatball.alert.AlertEffectSpec
 import hunoia.luno.runtime.floatball.alert.AlertLayerPlan

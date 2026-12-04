@@ -1,9 +1,9 @@
 package hunoia.luno.runtime.gesturepanel
 
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.BuiltinAlertPalettes
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.BuiltinAlertPalettes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

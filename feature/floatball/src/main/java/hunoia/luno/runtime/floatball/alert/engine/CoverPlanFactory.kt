@@ -1,6 +1,6 @@
 package hunoia.luno.runtime.floatball.alert.engine
 
-import hunoia.luno.config.model.CoverPreset
+import hunoia.luno.config.model.alert.CoverPreset
 import hunoia.luno.runtime.floatball.alert.AlertLayerPlan
 import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
 import hunoia.luno.runtime.floatball.alert.AlertRenderStyle

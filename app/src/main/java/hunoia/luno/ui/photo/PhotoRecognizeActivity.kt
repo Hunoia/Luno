@@ -18,7 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.capability.ocr.OcrText
-import hunoia.luno.config.model.OcrScript
+import hunoia.luno.config.model.recognition.OcrScript
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.ocr.OcrEngineHolder
 import hunoia.luno.ui.ocr.OcrResultActivity

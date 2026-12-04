@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
-import hunoia.luno.config.model.Habit
-import hunoia.luno.config.model.HabitConfig
+import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.ui.component.pressClickable

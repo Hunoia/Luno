@@ -1,10 +1,10 @@
 package hunoia.luno.link
 
 import android.content.Context
-import hunoia.luno.config.model.RecognitionDefaults
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionRule
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSettings
 
 /**
  * 首装规则 seed：把 [RecognitionDefaults.seedRules]（全部文本规则 + 通知变体 + 记账内置规则）与

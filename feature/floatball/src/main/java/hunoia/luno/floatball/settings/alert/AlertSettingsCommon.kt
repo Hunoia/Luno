@@ -33,24 +33,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.config.model.AlertFamily
-import hunoia.luno.config.model.AlertLayer
-import hunoia.luno.config.model.AlertLayerCategory
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertLimit
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.AlertParticleShape
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.AlertRandomPresetId
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.config.model.PaletteCategory
-import hunoia.luno.config.model.ParticleArea
-import hunoia.luno.config.model.ParticleHaloStyle
-import hunoia.luno.config.model.ParticlePath
-import hunoia.luno.config.model.RevealPattern
-import hunoia.luno.config.model.category
+import hunoia.luno.config.model.alert.AlertFamily
+import hunoia.luno.config.model.alert.AlertLayer
+import hunoia.luno.config.model.alert.AlertLayerCategory
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertLimit
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.AlertParticleShape
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertRandomPresetId
+import hunoia.luno.config.model.alert.ParticleArea
+import hunoia.luno.config.model.alert.ParticleHaloStyle
+import hunoia.luno.config.model.alert.ParticlePath
+import hunoia.luno.config.model.alert.RevealPattern
+import hunoia.luno.config.model.alert.category
+import hunoia.luno.config.model.alert.recordRecentPalette
 import hunoia.luno.config.model.categoryOf
-import hunoia.luno.config.model.recordRecentPalette
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
@@ -82,14 +82,14 @@ import kotlin.math.roundToInt
  */
 
 /** 预设播放冲突策略的展示名（预设编辑页 / 预设库）。 */
-internal fun hunoia.luno.config.model.AlertPlaybackPolicy.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.AlertPlaybackPolicy.Skip ->
+internal fun hunoia.luno.config.model.alert.AlertPlaybackPolicy.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.AlertPlaybackPolicy.Skip ->
         R.string.float_ball_preset_policy_skip
 
-    hunoia.luno.config.model.AlertPlaybackPolicy.Replace ->
+    hunoia.luno.config.model.alert.AlertPlaybackPolicy.Replace ->
         R.string.float_ball_preset_policy_replace
 
-    hunoia.luno.config.model.AlertPlaybackPolicy.Queue ->
+    hunoia.luno.config.model.alert.AlertPlaybackPolicy.Queue ->
         R.string.float_ball_preset_policy_queue
 }
 
@@ -192,66 +192,66 @@ internal fun AlertFamily.labelRes(): Int = when (this) {
     AlertFamily.Reveal -> R.string.float_ball_layer_family_reveal
 }
 
-internal fun hunoia.luno.config.model.EdgeShape.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.EdgeShape.Breathing -> R.string.float_ball_layer_edge_breathing
-    hunoia.luno.config.model.EdgeShape.Sweep -> R.string.float_ball_layer_edge_sweep
-    hunoia.luno.config.model.EdgeShape.Wave -> R.string.float_ball_layer_edge_wave
-    hunoia.luno.config.model.EdgeShape.Lightning -> R.string.float_ball_layer_edge_lightning
+internal fun hunoia.luno.config.model.alert.EdgeShape.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.EdgeShape.Breathing -> R.string.float_ball_layer_edge_breathing
+    hunoia.luno.config.model.alert.EdgeShape.Sweep -> R.string.float_ball_layer_edge_sweep
+    hunoia.luno.config.model.alert.EdgeShape.Wave -> R.string.float_ball_layer_edge_wave
+    hunoia.luno.config.model.alert.EdgeShape.Lightning -> R.string.float_ball_layer_edge_lightning
 }
 
-internal fun hunoia.luno.config.model.CapsuleShape.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.CapsuleShape.Sweep -> R.string.float_ball_layer_capsule_sweep
-    hunoia.luno.config.model.CapsuleShape.Pulse -> R.string.float_ball_layer_capsule_pulse
-    hunoia.luno.config.model.CapsuleShape.Flip -> R.string.float_ball_layer_capsule_flip
+internal fun hunoia.luno.config.model.alert.CapsuleShape.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.CapsuleShape.Sweep -> R.string.float_ball_layer_capsule_sweep
+    hunoia.luno.config.model.alert.CapsuleShape.Pulse -> R.string.float_ball_layer_capsule_pulse
+    hunoia.luno.config.model.alert.CapsuleShape.Flip -> R.string.float_ball_layer_capsule_flip
 }
 
-internal fun hunoia.luno.config.model.ParticleDirection.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.ParticleDirection.Fixed -> R.string.float_ball_layer_direction_fixed
-    hunoia.luno.config.model.ParticleDirection.Inward -> R.string.float_ball_layer_direction_inward
-    hunoia.luno.config.model.ParticleDirection.Outward -> R.string.float_ball_layer_direction_outward
-    hunoia.luno.config.model.ParticleDirection.Radial -> R.string.float_ball_layer_direction_radial
+internal fun hunoia.luno.config.model.alert.ParticleDirection.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.ParticleDirection.Fixed -> R.string.float_ball_layer_direction_fixed
+    hunoia.luno.config.model.alert.ParticleDirection.Inward -> R.string.float_ball_layer_direction_inward
+    hunoia.luno.config.model.alert.ParticleDirection.Outward -> R.string.float_ball_layer_direction_outward
+    hunoia.luno.config.model.alert.ParticleDirection.Radial -> R.string.float_ball_layer_direction_radial
 }
 
-internal fun hunoia.luno.config.model.AlertRenderBackend.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.AlertRenderBackend.Auto -> R.string.float_ball_layer_backend_auto
-    hunoia.luno.config.model.AlertRenderBackend.Shader -> R.string.float_ball_layer_backend_shader
-    hunoia.luno.config.model.AlertRenderBackend.Cpu -> R.string.float_ball_layer_backend_cpu
+internal fun hunoia.luno.config.model.alert.AlertRenderBackend.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.AlertRenderBackend.Auto -> R.string.float_ball_layer_backend_auto
+    hunoia.luno.config.model.alert.AlertRenderBackend.Shader -> R.string.float_ball_layer_backend_shader
+    hunoia.luno.config.model.alert.AlertRenderBackend.Cpu -> R.string.float_ball_layer_backend_cpu
 }
 
-internal fun hunoia.luno.config.model.BandPath.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.BandPath.Perimeter -> R.string.float_ball_layer_path_perimeter
-    hunoia.luno.config.model.BandPath.Vertical -> R.string.float_ball_layer_path_vertical
-    hunoia.luno.config.model.BandPath.Horizontal -> R.string.float_ball_layer_path_horizontal
+internal fun hunoia.luno.config.model.alert.BandPath.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.BandPath.Perimeter -> R.string.float_ball_layer_path_perimeter
+    hunoia.luno.config.model.alert.BandPath.Vertical -> R.string.float_ball_layer_path_vertical
+    hunoia.luno.config.model.alert.BandPath.Horizontal -> R.string.float_ball_layer_path_horizontal
 }
 
-internal fun hunoia.luno.config.model.ParticleEmission.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.ParticleEmission.Burst -> R.string.float_ball_layer_emission_burst
-    hunoia.luno.config.model.ParticleEmission.Stream -> R.string.float_ball_layer_emission_stream
+internal fun hunoia.luno.config.model.alert.ParticleEmission.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.ParticleEmission.Burst -> R.string.float_ball_layer_emission_burst
+    hunoia.luno.config.model.alert.ParticleEmission.Stream -> R.string.float_ball_layer_emission_stream
 }
 
-internal fun hunoia.luno.config.model.ParticleMotionMode.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.ParticleMotionMode.Free -> R.string.float_ball_layer_motion_free
-    hunoia.luno.config.model.ParticleMotionMode.Path -> R.string.float_ball_layer_motion_path_mode
+internal fun hunoia.luno.config.model.alert.ParticleMotionMode.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.ParticleMotionMode.Free -> R.string.float_ball_layer_motion_free
+    hunoia.luno.config.model.alert.ParticleMotionMode.Path -> R.string.float_ball_layer_motion_path_mode
 }
 
-internal fun hunoia.luno.config.model.RingStyle.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.RingStyle.Nested -> R.string.float_ball_layer_ring_nested
-    hunoia.luno.config.model.RingStyle.ThreeStroke -> R.string.float_ball_layer_ring_three
-    hunoia.luno.config.model.RingStyle.Halo -> R.string.float_ball_layer_ring_halo
+internal fun hunoia.luno.config.model.alert.RingStyle.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.RingStyle.Nested -> R.string.float_ball_layer_ring_nested
+    hunoia.luno.config.model.alert.RingStyle.ThreeStroke -> R.string.float_ball_layer_ring_three
+    hunoia.luno.config.model.alert.RingStyle.Halo -> R.string.float_ball_layer_ring_halo
 }
 
-internal fun hunoia.luno.config.model.WashShape.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.WashShape.Flat -> R.string.float_ball_layer_wash_flat
-    hunoia.luno.config.model.WashShape.Radial -> R.string.float_ball_layer_wash_radial
-    hunoia.luno.config.model.WashShape.Ring -> R.string.float_ball_layer_wash_ring
+internal fun hunoia.luno.config.model.alert.WashShape.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.WashShape.Flat -> R.string.float_ball_layer_wash_flat
+    hunoia.luno.config.model.alert.WashShape.Radial -> R.string.float_ball_layer_wash_radial
+    hunoia.luno.config.model.alert.WashShape.Ring -> R.string.float_ball_layer_wash_ring
 }
 
-internal fun hunoia.luno.config.model.CoverFamily.labelRes(): Int = when (this) {
-    hunoia.luno.config.model.CoverFamily.Radial -> R.string.float_ball_cover_family_radial
-    hunoia.luno.config.model.CoverFamily.Wipe -> R.string.float_ball_cover_family_wipe
-    hunoia.luno.config.model.CoverFamily.Bands -> R.string.float_ball_cover_family_bands
-    hunoia.luno.config.model.CoverFamily.Tiles -> R.string.float_ball_cover_family_tiles
-    hunoia.luno.config.model.CoverFamily.Shards -> R.string.float_ball_cover_family_shards
+internal fun hunoia.luno.config.model.alert.CoverFamily.labelRes(): Int = when (this) {
+    hunoia.luno.config.model.alert.CoverFamily.Radial -> R.string.float_ball_cover_family_radial
+    hunoia.luno.config.model.alert.CoverFamily.Wipe -> R.string.float_ball_cover_family_wipe
+    hunoia.luno.config.model.alert.CoverFamily.Bands -> R.string.float_ball_cover_family_bands
+    hunoia.luno.config.model.alert.CoverFamily.Tiles -> R.string.float_ball_cover_family_tiles
+    hunoia.luno.config.model.alert.CoverFamily.Shards -> R.string.float_ball_cover_family_shards
 }
 
 internal fun hunoia.luno.config.model.IndicatorFamily.labelRes(): Int = when (this) {
@@ -413,9 +413,9 @@ fun AlertPaletteRow(
         PaletteCategory.Custom to stringResource(R.string.float_ball_capsule_alert_palette_custom),
     )
 
-    fun categoryLabel(palette: hunoia.luno.config.model.AlertPalette): String = categoryLabels.getValue(categoryOf(palette))
+    fun categoryLabel(palette: hunoia.luno.config.model.alert.AlertPalette): String = categoryLabels.getValue(categoryOf(palette))
 
-    fun matchesFilter(palette: hunoia.luno.config.model.AlertPalette): Boolean = when (filter) {
+    fun matchesFilter(palette: hunoia.luno.config.model.alert.AlertPalette): Boolean = when (filter) {
         PaletteSheetFilter.All -> true
         PaletteSheetFilter.Favorites -> palette.id in library.favoritePaletteIds
         PaletteSheetFilter.Recent -> palette.id in library.recentPaletteIds
@@ -428,7 +428,7 @@ fun AlertPaletteRow(
         PaletteSheetFilter.Rainbow -> categoryOf(palette) == PaletteCategory.Rainbow
     }
 
-    fun matchesQuery(palette: hunoia.luno.config.model.AlertPalette): Boolean {
+    fun matchesQuery(palette: hunoia.luno.config.model.alert.AlertPalette): Boolean {
         if (query.isBlank()) return true
         val value = query.trim()
         return palette.name.contains(value, ignoreCase = true) ||

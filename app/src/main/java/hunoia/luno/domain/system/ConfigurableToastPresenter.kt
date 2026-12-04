@@ -5,7 +5,7 @@ import hunoia.luno.R
 import hunoia.luno.bridge.ui.ToastPresenter
 import hunoia.luno.bridge.ui.showSystemToastCompat
 import hunoia.luno.capability.notify.LunoNotifier
-import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationContent
@@ -51,7 +51,7 @@ class ConfigurableToastPresenter : ToastPresenter {
         long: Boolean,
     ): NotificationSpec = NotificationSpec(
         kind = NotificationKind.PROMPT,
-        notificationId = hunoia.luno.config.model.NotificationIds.PROMPT,
+        notificationId = hunoia.luno.config.model.notification.NotificationIds.PROMPT,
         content = NotificationContent(
             title = app.getString(R.string.toast_prompt_title),
             text = text,

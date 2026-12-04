@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import hunoia.luno.R
 import hunoia.luno.capability.notify.LunoNotifier
-import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.core.Incident
 import hunoia.luno.core.IncidentLog
 import hunoia.luno.core.domain.NotificationCategory
@@ -29,7 +29,7 @@ object IncidentNotifier {
     /** 点击通知打开运行日志页并展开故障记录。 */
     const val EXTRA_OPEN_INCIDENTS = "hunoia.luno.extra.OPEN_INCIDENTS"
 
-    private const val NOTIFICATION_ID = hunoia.luno.config.model.NotificationIds.INCIDENT
+    private const val NOTIFICATION_ID = hunoia.luno.config.model.notification.NotificationIds.INCIDENT
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

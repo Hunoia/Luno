@@ -2,10 +2,10 @@ package hunoia.luno.recognition
 
 import android.content.Context
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionDefaults
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.runtime.recognition.LinkUrls
 import hunoia.luno.runtime.recognition.RecognizedItem
 

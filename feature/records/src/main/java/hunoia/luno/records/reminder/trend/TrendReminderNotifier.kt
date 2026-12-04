@@ -3,8 +3,8 @@ package hunoia.luno.records.reminder.trend
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.capability.notify.LunoNotifier
-import hunoia.luno.config.model.NotificationKind
-import hunoia.luno.config.model.TrendMetric
+import hunoia.luno.config.model.notification.NotificationKind
+import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.NotificationCategory

@@ -1,7 +1,7 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionOutput
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

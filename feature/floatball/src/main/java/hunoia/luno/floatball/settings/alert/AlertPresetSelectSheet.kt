@@ -20,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.AlertLayerCategory
-import hunoia.luno.config.model.AlertLibrary
-import hunoia.luno.config.model.AlertPreset
-import hunoia.luno.config.model.AlertRandomPresetId
+import hunoia.luno.config.model.alert.AlertLayerCategory
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.AlertPreset
+import hunoia.luno.config.model.alert.AlertRandomPresetId
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.row.LunoSettingsRow

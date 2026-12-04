@@ -1,9 +1,9 @@
 package hunoia.luno.runtime.recognition
 
-import hunoia.luno.config.model.LinkMatchType
-import hunoia.luno.config.model.RecognitionMatch
-import hunoia.luno.config.model.RecognitionRule
-import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.recognition.LinkMatchType
+import hunoia.luno.config.model.recognition.RecognitionMatch
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSource
 import java.net.URLDecoder
 import java.net.URLEncoder
 

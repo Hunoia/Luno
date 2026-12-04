@@ -1,5 +1,6 @@
 package hunoia.luno.config.model
 
+import hunoia.luno.config.model.alert.AlertLimits
 import kotlin.math.pow
 import kotlin.math.sqrt
 

@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         ) ?: return
         intent.removeExtra(hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_DRAFT_JSON)
         runCatching {
-            hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.LedgerEntry>(json)
+            hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.records.LedgerEntry>(json)
         }.getOrNull()?.let(hunoia.luno.records.ledger.LedgerDraftInbox::request)
     }
 

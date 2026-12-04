@@ -3,14 +3,14 @@ package hunoia.luno.ui.settings.notification
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
-import hunoia.luno.config.model.IslandLayout
-import hunoia.luno.config.model.IslandLayoutSlot
-import hunoia.luno.config.model.IslandTextSource
+import hunoia.luno.config.model.notification.IslandLayout
+import hunoia.luno.config.model.notification.IslandLayoutSlot
+import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.ui.component.row.LunoGroupScope
 
 /**
  * 收起态浮岛版式四行下拉（左块 / 右块 / 收起主行 / 收起副行），写入
- * [hunoia.luno.config.model.NotificationIslandStyle.layout]。
+ * [hunoia.luno.config.model.notification.NotificationIslandStyle.layout]。
  *
  * 只管收起态：展开后的大卡由 [islandCardRows] 的 `IslandCard` 渲染，两套字段互不覆盖。
  * 右块只有纯文本 / 图标 / 空（右块的「图标+文本」协议上不生效，不暴露假选项）。

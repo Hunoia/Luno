@@ -26,10 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.createBitmap
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPalette
-import hunoia.luno.config.model.PageBackgroundDefaultGradientAngle
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.appearance.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.PressFilterChip

@@ -2,11 +2,11 @@ package hunoia.luno.recognition
 
 import android.content.Context
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.LedgerWritePorts
-import hunoia.luno.config.model.LedgerWriteResult
-import hunoia.luno.config.model.RecognitionLedgerSpec
-import hunoia.luno.config.model.RecognitionNotifySpec
-import hunoia.luno.config.model.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
+import hunoia.luno.config.model.recognition.RecognitionNotifySpec
+import hunoia.luno.config.model.recognition.RecognitionSettings
+import hunoia.luno.config.model.records.LedgerWritePorts
+import hunoia.luno.config.model.records.LedgerWriteResult
 import hunoia.luno.link.Links
 import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognitionHost

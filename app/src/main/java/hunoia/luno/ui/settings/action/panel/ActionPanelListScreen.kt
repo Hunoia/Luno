@@ -15,12 +15,12 @@ import hunoia.luno.R
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.GridPanel
+import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gesture.settings.style.ActionPanelStyleConfigContent
 import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.PanelDockIcon
 import hunoia.luno.gridpanel.SinglePanelCatalog
-import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.screen.PanelCreateItem
 import hunoia.luno.ui.component.screen.PanelListRow

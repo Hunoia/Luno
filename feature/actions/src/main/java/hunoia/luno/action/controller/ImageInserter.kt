@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.ImageInsertResult
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -17,11 +18,8 @@ import hunoia.luno.core.LunoLog as Log
  */
 object ImageInserter {
 
-    /** 结果枚举已上提契约层：保留原名便于调用方零改动。 */
-    typealias Result = hunoia.luno.core.domain.ImageInsertResult
-
     /** 粘到当前焦点输入框。 */
-    fun pasteFocused(service: AccessibilityService): Result {
+    fun pasteFocused(service: AccessibilityService): ImageInsertResult {
         repeat(TextInserter.FindAttempts) { attempt ->
             val node = TextInserter.focusedInput(service)
                 ?: TextInserter.activeRootInput(service, 0, 0)
@@ -29,11 +27,11 @@ object ImageInserter {
             if (node != null) return paste(service, node)
             if (attempt < TextInserter.FindAttempts - 1) SystemClock.sleep(TextInserter.FindRetryMs)
         }
-        return Result.NoTarget
+        return ImageInsertResult.NoTarget
     }
 
     /** 粘到拖拽落点下（或最近的）输入框。 */
-    fun pasteAt(service: AccessibilityService, x: Int, y: Int): Result {
+    fun pasteAt(service: AccessibilityService, x: Int, y: Int): ImageInsertResult {
         repeat(TextInserter.FindAttempts) { attempt ->
             val node = TextInserter.editableNodeAt(service, x, y)
                 ?: TextInserter.focusedInput(service)
@@ -46,10 +44,10 @@ object ImageInserter {
             if (attempt < TextInserter.FindAttempts - 1) SystemClock.sleep(TextInserter.FindRetryMs)
         }
         Log.i(LOG_TAG, "image paste at ($x,$y): no editable node, windows=${TextInserter.describeWindows(service)}")
-        return Result.NoTarget
+        return ImageInsertResult.NoTarget
     }
 
-    private fun paste(service: AccessibilityService, node: AccessibilityNodeInfo): Result {
+    private fun paste(service: AccessibilityService, node: AccessibilityNodeInfo): ImageInsertResult {
         if (!node.isFocused) {
             node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             if (!node.isFocused) node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
@@ -57,10 +55,10 @@ object ImageInserter {
             SystemClock.sleep(TextInserter.FocusSettleMs)
         }
         repeat(2) { attempt ->
-            if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return Result.Pasted
+            if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return ImageInsertResult.Pasted
             if (attempt == 0) SystemClock.sleep(TextInserter.PasteRetryMs)
         }
         Log.i(LOG_TAG, "image paste: ACTION_PASTE rejected")
-        return Result.Failed
+        return ImageInsertResult.Failed
     }
 }

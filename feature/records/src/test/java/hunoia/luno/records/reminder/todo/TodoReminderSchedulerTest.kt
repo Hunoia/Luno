@@ -1,9 +1,9 @@
 package hunoia.luno.records.reminder.todo
 
-import hunoia.luno.config.model.TodoConfig
-import hunoia.luno.config.model.TodoMaxSnoozeMinutes
-import hunoia.luno.config.model.TodoMinSnoozeMinutes
-import hunoia.luno.config.model.TodoReminder
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoMaxSnoozeMinutes
+import hunoia.luno.config.model.records.TodoMinSnoozeMinutes
+import hunoia.luno.config.model.records.TodoReminder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -1,7 +1,7 @@
 package hunoia.luno.quickaccess.query
 
-import hunoia.luno.config.model.AppUsageStats
 import hunoia.luno.config.model.QuickSearchSettings
+import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
 
 /**

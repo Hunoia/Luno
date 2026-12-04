@@ -15,7 +15,7 @@ object GridPanelCenter {
     ) = ConfigProvider.updateActionSettings(transform)
 
     /** 识别器规则快照：剪贴板部件长按工具条按 Clipboard 来源预跑规则用。 */
-    suspend fun recognitionSettings(): hunoia.luno.config.model.RecognitionSettings = ConfigProvider.getActionSettings().recognition
+    suspend fun recognitionSettings(): hunoia.luno.config.model.recognition.RecognitionSettings = ConfigProvider.getActionSettings().recognition
 
     /** 单功能面板配置更新：一功能一块，缺省时从默认几何起步。 */
     suspend fun updateSinglePanel(

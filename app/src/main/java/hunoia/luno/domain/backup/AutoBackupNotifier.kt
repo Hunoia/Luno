@@ -5,7 +5,7 @@ import android.content.Intent
 import hunoia.luno.R
 import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.backup.AutoBackupRepository
-import hunoia.luno.config.model.NotificationKind
+import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.NotificationCategory
@@ -22,7 +22,7 @@ import hunoia.luno.ui.MainActivity
  * 子页的红字状态承担（`AutoBackupSettings.lastError`）。
  */
 object AutoBackupNotifier {
-    private const val NOTIFICATION_ID = hunoia.luno.config.model.NotificationIds.AUTO_BACKUP
+    private const val NOTIFICATION_ID = hunoia.luno.config.model.notification.NotificationIds.AUTO_BACKUP
 
     /** 一次性通知「岛超时 = 不限」时的兜底超时（秒）：失败事件不该一直挂在岛上。 */
     private const val ONE_SHOT_TIMEOUT_SECONDS = 300

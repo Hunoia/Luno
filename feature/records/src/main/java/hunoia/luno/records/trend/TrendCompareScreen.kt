@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.dailyLastValues
-import hunoia.luno.config.model.normalizeSamples
-import hunoia.luno.config.model.pearsonCorrelation
-import hunoia.luno.config.model.samplesFor
+import hunoia.luno.config.model.records.dailyLastValues
+import hunoia.luno.config.model.records.normalizeSamples
+import hunoia.luno.config.model.records.pearsonCorrelation
+import hunoia.luno.config.model.records.samplesFor
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TrendCenter
 import hunoia.luno.ui.component.PressFilterChip
@@ -59,7 +59,7 @@ private data class CompareKey(val metricId: String, val fieldId: String)
 private data class CompareItem(
     val key: CompareKey,
     val label: String,
-    val samples: List<hunoia.luno.config.model.TrendSample>,
+    val samples: List<hunoia.luno.config.model.records.TrendSample>,
     val colorSpec: ColorSpec,
 )
 
@@ -365,8 +365,8 @@ private fun CorrelationBar(
 
 @Composable
 private fun compareFieldLabel(
-    metric: hunoia.luno.config.model.TrendMetric,
-    field: hunoia.luno.config.model.TrendField,
+    metric: hunoia.luno.config.model.records.TrendMetric,
+    field: hunoia.luno.config.model.records.TrendField,
     index: Int,
     includeMetric: Boolean,
 ): String {

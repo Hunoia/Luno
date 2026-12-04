@@ -4,9 +4,9 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import hunoia.luno.bridge.system.PersistentNotificationShell
-import hunoia.luno.config.model.PersistentNotificationHidingSettings
-import hunoia.luno.config.model.isSameApplicationVariant
-import hunoia.luno.config.model.shouldHide
+import hunoia.luno.config.model.notification.PersistentNotificationHidingSettings
+import hunoia.luno.config.model.notification.isSameApplicationVariant
+import hunoia.luno.config.model.notification.shouldHide
 import hunoia.luno.core.domain.NotificationPulse
 import hunoia.luno.domain.floatball.FloatBallSettingsCenter
 import hunoia.luno.runtime.notification.NotificationPulseHub
@@ -165,7 +165,7 @@ class NotificationPulseListener : NotificationListenerService() {
     }
 
     private suspend fun unsnoozeSnoozedTarget(
-        target: hunoia.luno.config.model.HiddenNotificationTarget,
+        target: hunoia.luno.config.model.notification.HiddenNotificationTarget,
     ) {
         val key = runCatching {
             snoozedNotifications

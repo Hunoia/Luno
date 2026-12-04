@@ -50,14 +50,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.LedgerCategoryShare
-import hunoia.luno.config.model.LedgerConfig
-import hunoia.luno.config.model.LedgerDirection
-import hunoia.luno.config.model.LedgerEntry
-import hunoia.luno.config.model.LedgerEntryKind
-import hunoia.luno.config.model.categoryShares
-import hunoia.luno.config.model.ledgerMonthRange
-import hunoia.luno.config.model.monthSummary
+import hunoia.luno.config.model.records.LedgerCategoryShare
+import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.LedgerDirection
+import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.config.model.records.categoryShares
+import hunoia.luno.config.model.records.ledgerMonthRange
+import hunoia.luno.config.model.records.monthSummary
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.records.todo.TodoUndoBar
@@ -148,7 +148,7 @@ fun LedgerTabContent(
     val summary = remember(config, month) { config.monthSummary(month) }
     val shares = remember(config, month) { config.categoryShares(month, LedgerDirection.EXPENSE) }
     val budgetSettings by LedgerCenter.budget.collectAsStateWithLifecycle(
-        initialValue = hunoia.luno.config.model.LedgerBudgetSettings(),
+        initialValue = hunoia.luno.config.model.records.LedgerBudgetSettings(),
     )
     val budgetMinor = budgetSettings.budgetOf(month)
     var query by rememberSaveable { mutableStateOf("") }
@@ -282,7 +282,7 @@ fun LedgerTabContent(
                 }
             }
             if (filteredByDay.isEmpty()) {
-                item(key = "ledger_empty") {
+                block(key = "ledger_empty") {
                     EmptyState(
                         message = stringResource(
                             if (filtering) R.string.ledger_search_empty else R.string.ledger_entries_empty,

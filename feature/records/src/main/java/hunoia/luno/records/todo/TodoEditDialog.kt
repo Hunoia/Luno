@@ -48,9 +48,9 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.TodoConfig
-import hunoia.luno.config.model.TodoItem
-import hunoia.luno.config.model.TodoReminder
+import hunoia.luno.config.model.records.TodoConfig
+import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.todo.TodoReminderFormat

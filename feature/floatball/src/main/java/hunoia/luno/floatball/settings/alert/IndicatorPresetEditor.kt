@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.defaults.GestureSettingsDefaults
-import hunoia.luno.config.model.AlertLibrary
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.CometIndicator
@@ -22,8 +21,9 @@ import hunoia.luno.config.model.IndicatorFamily
 import hunoia.luno.config.model.IndicatorPreset
 import hunoia.luno.config.model.RippleIndicator
 import hunoia.luno.config.model.WaveIndicator
-import hunoia.luno.config.model.paletteById
-import hunoia.luno.config.model.rainbowRing
+import hunoia.luno.config.model.alert.AlertLibrary
+import hunoia.luno.config.model.alert.paletteById
+import hunoia.luno.config.model.alert.rainbowRing
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group

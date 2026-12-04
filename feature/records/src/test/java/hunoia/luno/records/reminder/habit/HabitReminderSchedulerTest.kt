@@ -1,7 +1,7 @@
 package hunoia.luno.records.reminder.habit
 
-import hunoia.luno.config.model.Habit
-import hunoia.luno.config.model.HabitReminderTime
+import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.HabitReminderTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

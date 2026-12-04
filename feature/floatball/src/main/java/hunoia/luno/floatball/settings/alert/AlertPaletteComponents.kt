@@ -50,11 +50,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.PaletteCategory
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.rainbowRing
 import hunoia.luno.config.model.categoryOf
-import hunoia.luno.config.model.rainbowRing
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.menu.LunoDropdownMenu

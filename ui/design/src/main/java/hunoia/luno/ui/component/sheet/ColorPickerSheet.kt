@@ -57,7 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import hunoia.luno.bridge.system.PaletteExtractor
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ThemeColorKey
-import hunoia.luno.config.model.UiAppearancePresets
+import hunoia.luno.config.model.appearance.UiAppearancePresets
 import hunoia.luno.design.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState

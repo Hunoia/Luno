@@ -19,9 +19,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import hunoia.luno.R
-import hunoia.luno.config.model.isTargetHidden
-import hunoia.luno.config.model.toTarget
-import hunoia.luno.config.model.withTargetHidden
+import hunoia.luno.config.model.notification.isTargetHidden
+import hunoia.luno.config.model.notification.toTarget
+import hunoia.luno.config.model.notification.withTargetHidden
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.system.PersistentNotificationHidingUseCase
 import hunoia.luno.shizuku.ShizukuManager

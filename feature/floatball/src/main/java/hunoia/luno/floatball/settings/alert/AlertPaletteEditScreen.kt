@@ -24,11 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.AlertLimits
-import hunoia.luno.config.model.AlertPalette
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.config.model.removePalette
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.removePalette
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.PressIconButton

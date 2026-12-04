@@ -66,12 +66,12 @@ import hunoia.luno.capability.qr.QrEngine
 import hunoia.luno.capability.qr.QrKind
 import hunoia.luno.capability.qr.QrResult
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.OcrScript
 import hunoia.luno.config.model.PortalReleaseMode
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionSettings
-import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.recognition.OcrScript
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionSettings
+import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.gesture.R
@@ -815,7 +815,7 @@ class ScreenPickOverlay(
             when {
                 !ok -> showToast(R.string.screen_pick_failed)
 
-                item.builtin == hunoia.luno.config.model.RecognitionBuiltin.Copy ->
+                item.builtin == hunoia.luno.config.model.recognition.RecognitionBuiltin.Copy ->
                     showToast(hunoia.luno.design.R.string.copied)
             }
         }
@@ -1068,7 +1068,7 @@ class ScreenPickOverlay(
                         // 与识别器同一个复制口：「复制后清除剪贴板」的延迟设置对识屏也生效。
                         val ok = recognition().execute(
                             item = RecognizedItem(
-                                ruleId = hunoia.luno.config.model.RecognitionDefaults.CopyRuleId,
+                                ruleId = hunoia.luno.config.model.recognition.RecognitionDefaults.CopyRuleId,
                                 ruleName = "",
                                 value = text,
                                 urls = emptyList(),
@@ -1143,7 +1143,7 @@ class ScreenPickOverlay(
                         // 与建议槽同一条执行路径：命中规则按目标分发，未命中按全局策略回退。
                         val ok = recognition().execute(
                             item = RecognizedItem(
-                                ruleId = hunoia.luno.config.model.RecognitionDefaults.LinkRuleId,
+                                ruleId = hunoia.luno.config.model.recognition.RecognitionDefaults.LinkRuleId,
                                 ruleName = "",
                                 value = url,
                                 urls = listOf(url),

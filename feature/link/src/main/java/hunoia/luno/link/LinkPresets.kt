@@ -1,12 +1,12 @@
 package hunoia.luno.link
 
 import android.content.Context
-import hunoia.luno.config.model.LinkMatchType
-import hunoia.luno.config.model.RecognitionBuiltin
-import hunoia.luno.config.model.RecognitionMatch
-import hunoia.luno.config.model.RecognitionOutput
-import hunoia.luno.config.model.RecognitionRule
-import hunoia.luno.config.model.RecognitionSource
+import hunoia.luno.config.model.recognition.LinkMatchType
+import hunoia.luno.config.model.recognition.RecognitionBuiltin
+import hunoia.luno.config.model.recognition.RecognitionMatch
+import hunoia.luno.config.model.recognition.RecognitionOutput
+import hunoia.luno.config.model.recognition.RecognitionRule
+import hunoia.luno.config.model.recognition.RecognitionSource
 import java.util.UUID
 
 /**
