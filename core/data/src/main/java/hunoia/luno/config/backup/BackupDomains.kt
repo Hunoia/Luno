@@ -7,32 +7,29 @@ import hunoia.luno.config.model.BackupVersions
 /**
  * 单域描述符：一个备份域需要的全部语义。
  *
- * 备份核心只负责「整机全量 + 按域导入/导出」的流程；某域包含哪些段、
- * Schema 版本、单域大小上限与导入校验，都由域自己声明。
+ * 备份核心只负责「整机全量 + 按域导入/导出」的流程；某域的 Schema 版本、
+ * 单域大小上限与空域判定由域自己声明，**段清单由 [BackupSections] 唯一维护**。
  */
 interface BackupDomainSpec {
     val domain: BackupDomain
 
-    /** 本实现能解析的最高 Schema 版本；备份里更高即拒绝导入。 */
+    /** 本实现能解析的最高 Schema 版本；备份里更高即跳过该域。 */
     val schemaVersion: Int
 
     /** 单域导出文件上限（字节）。 */
     val maxExportBytes: Long
 
-    /** 从整机快照里挑出该域的段。 */
-    fun snapshot(full: Backup): Backup
-
     /** 该域的段是否全部为空。 */
     fun isEmpty(backup: Backup): Boolean
 
-    /** 导入前校验；返回 null 表示通过，否则返回失败原因。 */
-    fun validate(backup: Backup): String?
+    /** 从整机快照里挑出该域的段。 */
+    fun snapshot(full: Backup): Backup = BackupSections.snapshotOf(domain, full)
 }
 
 /**
  * 备份域注册表：新增备份域时注册一个 [BackupDomainSpec]，不修改备份核心的分发逻辑。
  *
- * 注册只做聚合与唯一性校验；重复注册在启动期直接失败。
+ * 注册只做聚合与唯一性校验；重复注册、没有段的域在启动期直接失败。
  */
 object BackupDomainRegistry {
 
@@ -42,6 +39,9 @@ object BackupDomainRegistry {
         require(!handlers.containsKey(spec.domain)) { "duplicate backup domain: ${spec.domain}" }
         require(spec.schemaVersion > 0) { "backup domain schemaVersion must be positive: ${spec.domain}" }
         require(spec.maxExportBytes > 0) { "backup domain maxExportBytes must be positive: ${spec.domain}" }
+        require(BackupSections.sectionsOf(spec.domain).isNotEmpty()) {
+            "backup domain ${spec.domain} has no backup section"
+        }
         handlers[spec.domain] = spec
     }
 
@@ -57,27 +57,43 @@ object BackupDomainRegistry {
 
     fun maxExportBytes(domain: BackupDomain): Long = spec(domain).maxExportBytes
 
-    /** 导入校验：格式版本、未知域（旧实现读到新域）与域内校验失败都返回原因。 */
-    fun validate(backup: Backup, domain: BackupDomain): String? {
-        if (backup.backupFormatVersion > BackupVersions.FORMAT) {
-            return "backup format ${backup.backupFormatVersion} comes from a newer app version"
-        }
-        val spec = spec(domain)
-        return spec.validate(backup)
-    }
-
-    /** 整机备份的版本判定：逐域读取注册的 Schema 版本，不在备份核心写死。 */
-    fun isSupported(backup: Backup): Boolean {
-        if (backup.backupFormatVersion > BackupVersions.FORMAT) return false
-        ensureBuiltins()
-        // 只拒「来自更新版本」的备份；更旧的备份照样导入，旧字段由 ignoreUnknownKeys 丢弃、
-        // 缺字段回默认 —— 拒收会让同一份备份里其它能读的域也一起恢复不了。
-        return handlers.values.all { backup.schemaVersionOf(it.domain) <= it.schemaVersion }
-    }
-
     fun contains(domain: BackupDomain): Boolean {
         ensureBuiltins()
         return handlers.containsKey(domain)
+    }
+
+    /**
+     * 恢复可行性判定（precheck / 整机恢复 / 单域导入共用这一个入口）。
+     *
+     * - 格式版本更高：整份不可信，所有非空域都跳过；
+     * - 域版本更高：该域数据形状未知，整域跳过（保留本机原值）；
+     * - 段读不回来（[unreadable]）：该段已被 [BackupCodec] 置空，这里只负责报告；
+     * - 空域不报告——没有内容可丢。
+     *
+     * 跳过的域**必须**由调用方告知用户：跳过不是删除本机数据，但备份里的那部分确实没回来。
+     */
+    fun plan(
+        backup: Backup,
+        unreadable: Set<BackupDomain> = emptySet(),
+    ): RestorePlan {
+        ensureBuiltins()
+        val formatTooNew = backup.backupFormatVersion > BackupVersions.FORMAT
+        var allowed = backup
+        val skipped = mutableListOf<RestoreSkip>()
+        handlers.forEach { (domain, spec) ->
+            if (spec.isEmpty(allowed)) return@forEach
+            when {
+                formatTooNew || backup.schemaVersionOf(domain) > spec.schemaVersion -> {
+                    skipped += RestoreSkip(domain, RestoreSkipReason.VersionTooNew)
+                    allowed = allowed.withoutDomain(domain)
+                }
+
+                domain in unreadable -> skipped += RestoreSkip(domain, RestoreSkipReason.Unreadable)
+
+                else -> Unit
+            }
+        }
+        return RestorePlan(allowed, skipped)
     }
 
     /** 整机快照是否为空：逐域读取注册的 `isEmpty`，避免备份核心再维护一份段列表。 */
@@ -125,6 +141,37 @@ internal fun Backup.schemaVersionOf(domain: BackupDomain): Int = when (domain) {
     BackupDomain.LEDGER -> ledgerSchemaVersion
 }
 
+/** 清空某域的全部内容字段（版本元信息保留不动）。 */
+private fun Backup.withoutDomain(domain: BackupDomain): Backup = when (domain) {
+    BackupDomain.GESTURE -> copy(
+        initialSettings = null,
+        gestureSettings = null,
+        gestureButtons = null,
+        globalGesture = null,
+        subGestureSettings = null,
+    )
+
+    BackupDomain.TUNE -> copy(advancedSettings = null)
+
+    BackupDomain.ACTION -> copy(actionSettings = null, actionLibrarySettings = null)
+
+    BackupDomain.SEARCH -> copy(quickAppLauncherSettings = null, quickSearchSettings = null)
+
+    BackupDomain.HABIT -> copy(habitConfig = null)
+
+    BackupDomain.TODO -> copy(todoConfig = null)
+
+    BackupDomain.ANNOTATE -> copy(annotateSettings = null)
+
+    BackupDomain.CLIPBOARD -> copy(clipboardSettings = null, clipboardPinned = null)
+
+    BackupDomain.APP_CONTROL -> copy(appControlSettings = null)
+
+    BackupDomain.TREND -> copy(trendConfig = null)
+
+    BackupDomain.LEDGER -> copy(ledgerConfig = null)
+}
+
 /** 去掉版本元信息，只留各域内容；用于恢复后的内容比对。 */
 private fun Backup.withoutVersionMetadata(): Backup = copy(
     backupFormatVersion = 0,
@@ -154,181 +201,65 @@ internal object BuiltinBackupDomains {
     }
 
     private fun install() {
-        register(
-            domain = BackupDomain.GESTURE,
-            schemaVersion = BackupVersions.GESTURE,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    gestureSchemaVersion = full.gestureSchemaVersion,
-                    initialSettings = full.initialSettings,
-                    gestureSettings = full.gestureSettings,
-                    gestureButtons = full.gestureButtons,
-                    globalGesture = full.globalGesture,
-                    subGestureSettings = full.subGestureSettings,
-                )
-            },
-            isEmpty = {
-                it.initialSettings == null &&
-                    it.gestureSettings == null &&
-                    it.gestureButtons == null &&
-                    it.globalGesture == null &&
-                    it.subGestureSettings == null
-            },
-        )
-        register(
-            domain = BackupDomain.TUNE,
-            schemaVersion = BackupVersions.TUNE,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    tuneSchemaVersion = full.tuneSchemaVersion,
-                    advancedSettings = full.advancedSettings,
-                )
-            },
-            isEmpty = { it.advancedSettings == null },
-        )
-        register(
-            domain = BackupDomain.ACTION,
-            schemaVersion = BackupVersions.ACTION,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    actionSchemaVersion = full.actionSchemaVersion,
-                    actionSettings = full.actionSettings,
-                    actionLibrarySettings = full.actionLibrarySettings,
-                )
-            },
-            isEmpty = { it.actionSettings == null && it.actionLibrarySettings == null },
-        )
-        register(
-            domain = BackupDomain.SEARCH,
-            schemaVersion = BackupVersions.SEARCH,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    searchSchemaVersion = full.searchSchemaVersion,
-                    quickAppLauncherSettings = full.quickAppLauncherSettings,
-                    quickSearchSettings = full.quickSearchSettings,
-                )
-            },
-            isEmpty = { it.quickAppLauncherSettings == null && it.quickSearchSettings == null },
-        )
-        register(
-            domain = BackupDomain.HABIT,
-            schemaVersion = BackupVersions.HABIT,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    habitSchemaVersion = full.habitSchemaVersion,
-                    habitConfig = full.habitConfig,
-                )
-            },
-            isEmpty = { it.habitConfig == null },
-        )
-        register(
-            domain = BackupDomain.TODO,
-            schemaVersion = BackupVersions.TODO,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    todoSchemaVersion = full.todoSchemaVersion,
-                    todoConfig = full.todoConfig,
-                )
-            },
-            isEmpty = { it.todoConfig == null },
-        )
-        register(
-            domain = BackupDomain.ANNOTATE,
-            schemaVersion = BackupVersions.ANNOTATE,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    annotateSchemaVersion = full.annotateSchemaVersion,
-                    annotateSettings = full.annotateSettings,
-                )
-            },
-            isEmpty = { it.annotateSettings?.isEmpty() != false },
-        )
-        register(
-            domain = BackupDomain.CLIPBOARD,
-            schemaVersion = BackupVersions.CLIPBOARD,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    clipboardSchemaVersion = full.clipboardSchemaVersion,
-                    clipboardSettings = full.clipboardSettings,
-                    clipboardPinned = full.clipboardPinned,
-                )
-            },
-            isEmpty = { it.clipboardSettings == null && it.clipboardPinned.isNullOrEmpty() },
-        )
-        register(
-            domain = BackupDomain.APP_CONTROL,
-            schemaVersion = BackupVersions.APP_CONTROL,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    appControlSchemaVersion = full.appControlSchemaVersion,
-                    appControlSettings = full.appControlSettings,
-                )
-            },
-            isEmpty = { it.appControlSettings?.isEmpty() != false },
-        )
+        register(domain = BackupDomain.GESTURE, schemaVersion = BackupVersions.GESTURE) {
+            it.initialSettings == null &&
+                it.gestureSettings == null &&
+                it.gestureButtons == null &&
+                it.globalGesture == null &&
+                it.subGestureSettings == null
+        }
+        register(domain = BackupDomain.TUNE, schemaVersion = BackupVersions.TUNE) {
+            it.advancedSettings == null
+        }
+        register(domain = BackupDomain.ACTION, schemaVersion = BackupVersions.ACTION) {
+            it.actionSettings == null && it.actionLibrarySettings == null
+        }
+        register(domain = BackupDomain.SEARCH, schemaVersion = BackupVersions.SEARCH) {
+            it.quickAppLauncherSettings == null && it.quickSearchSettings == null
+        }
+        register(domain = BackupDomain.HABIT, schemaVersion = BackupVersions.HABIT) {
+            it.habitConfig == null
+        }
+        register(domain = BackupDomain.TODO, schemaVersion = BackupVersions.TODO) {
+            it.todoConfig == null
+        }
+        register(domain = BackupDomain.ANNOTATE, schemaVersion = BackupVersions.ANNOTATE) {
+            it.annotateSettings?.isEmpty() != false
+        }
+        register(domain = BackupDomain.CLIPBOARD, schemaVersion = BackupVersions.CLIPBOARD) {
+            it.clipboardSettings == null && it.clipboardPinned.isNullOrEmpty()
+        }
+        register(domain = BackupDomain.APP_CONTROL, schemaVersion = BackupVersions.APP_CONTROL) {
+            it.appControlSettings?.isEmpty() != false
+        }
         register(
             domain = BackupDomain.TREND,
             schemaVersion = BackupVersions.TREND,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    trendSchemaVersion = full.trendSchemaVersion,
-                    trendConfig = full.trendConfig,
-                )
-            },
-            isEmpty = { it.trendConfig == null },
             maxExportBytes = 32L * 1024 * 1024,
-        )
+        ) { it.trendConfig == null }
         register(
             domain = BackupDomain.LEDGER,
             schemaVersion = BackupVersions.LEDGER,
-            snapshot = { full ->
-                Backup(
-                    backupFormatVersion = full.backupFormatVersion,
-                    ledgerSchemaVersion = full.ledgerSchemaVersion,
-                    ledgerConfig = full.ledgerConfig,
-                )
-            },
-            isEmpty = { it.ledgerConfig == null },
             // 记账域 v2 换成账户体系（支付方式并入账户、条目加账户/转账字段）；旧 v1 备份的
             // `PAYMENT` 枚举与 `paymentMethodId` 读不进来，按 §11.2 丢弃、该域回默认，
             // 不拒整份备份（拒收会连累同机其它域）。
             // 记账条目是用户数据，上限比照趋势域（5–20 条/天，多年 ≈ 数 MB JSON）。
             maxExportBytes = 32L * 1024 * 1024,
-        )
+        ) { it.ledgerConfig == null }
     }
 
     private fun register(
         domain: BackupDomain,
         schemaVersion: Int,
-        snapshot: (Backup) -> Backup,
-        isEmpty: (Backup) -> Boolean,
         maxExportBytes: Long = DefaultMaxExportBytes,
+        isEmpty: (Backup) -> Boolean,
     ) {
         BackupDomainRegistry.register(
             object : BackupDomainSpec {
                 override val domain: BackupDomain = domain
                 override val schemaVersion: Int = schemaVersion
                 override val maxExportBytes: Long = maxExportBytes
-                override fun snapshot(full: Backup): Backup = snapshot(full)
                 override fun isEmpty(backup: Backup): Boolean = isEmpty(backup)
-                override fun validate(backup: Backup): String? = when {
-                    backup.schemaVersionOf(domain) > schemaVersion ->
-                        "domain $domain comes from a newer app version"
-
-                    isEmpty(backup) -> "domain $domain contains no settings"
-
-                    else -> null
-                }
             },
         )
     }

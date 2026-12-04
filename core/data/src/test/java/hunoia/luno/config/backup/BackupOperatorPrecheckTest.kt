@@ -103,15 +103,35 @@ class BackupOperatorPrecheckTest {
     }
 
     @Test
-    fun `backup from newer schema version is rejected`() {
+    fun `backup whose only carried domain is newer is rejected`() {
         val zip =
             zipWith(
-                "backup" to backupEntryBytes(validBackup.copy(searchSchemaVersion = BackupVersions.SEARCH + 1)),
+                "backup" to backupEntryBytes(validBackup.copy(gestureSchemaVersion = BackupVersions.GESTURE + 1)),
             )
         assertEquals(
             RestorePrecheckResult.Failed(RestorePrecheckFailure.UnsupportedVersion),
             BackupOperator.precheckRestoreFile(zip),
         )
+    }
+
+    @Test
+    fun `newer schema on a domain the backup does not carry still passes`() {
+        // SEARCH 域在新版本里升了版本，但这份备份根本没带搜索段：没有内容可丢，不该整份拒绝。
+        val zip =
+            zipWith(
+                "backup" to backupEntryBytes(validBackup.copy(searchSchemaVersion = BackupVersions.SEARCH + 1)),
+            )
+        assertEquals(RestorePrecheckResult.Passed, BackupOperator.precheckRestoreFile(zip))
+    }
+
+    @Test
+    fun `one unreadable section does not reject the whole backup`() {
+        // habitConfig 写坏（数字代替对象）：只丢该段，其余段照常恢复。
+        // habitConfig 是默认值 null，encodeDefaults=false 不会写出来：手工追加一个坏段。
+        val json = JsonSerializer.encodeToString(validBackup).trimEnd().removeSuffix("}")
+        val broken = "$json,\"habitConfig\":123}"
+        val zip = zipWith("backup" to Base64.getEncoder().encode(broken.toByteArray()))
+        assertEquals(RestorePrecheckResult.Passed, BackupOperator.precheckRestoreFile(zip))
     }
 
     @Test

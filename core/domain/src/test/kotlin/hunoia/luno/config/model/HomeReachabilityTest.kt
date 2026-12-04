@@ -191,4 +191,22 @@ class HomeReachabilityTest {
             pagesWithoutEntry(dock, OverscrollPageSettings()),
         )
     }
+
+    @Test
+    fun `合法的底栏与入口编排原样保留`() {
+        val settings = AdvancedSettings()
+        assertEquals(settings, settings.withValidHomeNavigation())
+    }
+
+    @Test
+    fun `必达页不可达的编排读侧静默回默认`() {
+        val settings =
+            AdvancedSettings(
+                homeDockTabs = dock(HomeTab.Records),
+                overscrollPage = rules(OverscrollPageRule(page = HomeTab.Records, top = HomeTab.Todos)),
+            )
+        val fixed = settings.withValidHomeNavigation()
+        assertEquals(HomeDockTabs(), fixed.homeDockTabs)
+        assertEquals(OverscrollPageSettings(), fixed.overscrollPage)
+    }
 }

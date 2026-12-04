@@ -32,6 +32,18 @@ class NoCompatCodeGateTest {
     /** 故意换键（旧数据读不进来）的后缀：`alert_v4` 这类。 */
     private val versionedKey = Regex(""".+_v\d+$""")
 
+    /** minSdk 33：低于 33 的 `SDK_INT <` 与 `SDK_INT >= 33` 都是死分支。 */
+    private val deadBelowMinSdk =
+        Regex("""SDK_INT\s*<\s*(?:[0-9]|[12][0-9]|3[0-2])\b""") // < 33 的数字
+    private val deadCodeNamesBelowMinSdk =
+        Regex(
+            """SDK_INT\s*<\s*Build\.VERSION_CODES\.(?:BASE|BASE_1_1|CUPCAKE|DONUT|ECLAIR|""" +
+                """FROYO|GINGERBREAD|HONEYCOMB|ICE_CREAM_SANDWICH|JELLY_BEAN|KITKAT|LOLLIPOP|""" +
+                """M|N|O|P|Q|R|S|TIRAMISU)\b""",
+        )
+    private val alwaysTrueAtMinSdk =
+        Regex("""SDK_INT\s*>=\s*(?:33|Build\.VERSION_CODES\.TIRAMISU)\b""")
+
     @Test
     fun `config models carry no legacy compatibility`() {
         assertTrue("生产源码为空，Konsist scope 解析失败", productionFiles.isNotEmpty())
@@ -64,6 +76,24 @@ class NoCompatCodeGateTest {
                     }
                 }
             }
+
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `no dead SDK_INT branches below minSdk`() {
+        assertTrue("生产源码为空，Konsist scope 解析失败", productionFiles.isNotEmpty())
+        val problems = mutableListOf<String>()
+
+        productionFiles.forEach { file ->
+            val code = file.codeText()
+            fun location(index: Int): String = "${file.repoPath()}:${code.take(index).count { it == '\n' } + 1}"
+            listOf(deadBelowMinSdk, deadCodeNamesBelowMinSdk, alwaysTrueAtMinSdk).forEach { regex ->
+                regex.findAll(code).forEach { match ->
+                    problems += "${location(match.range.first)} SDK_INT 比较落在 minSdk 33 之外，分支不可达"
+                }
+            }
+        }
 
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }

@@ -3,7 +3,6 @@ package hunoia.luno.bridge.system
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
-import android.os.Build
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 
@@ -17,7 +16,7 @@ import hunoia.luno.core.LunoLog
 object AlarmScheduler {
 
     /**
-     * 精确闹钟优先：API 31+ 无 `SCHEDULE_EXACT_ALARM` 权限或抛 [SecurityException] 时
+     * 精确闹钟优先：无 `SCHEDULE_EXACT_ALARM` 权限或抛 [SecurityException] 时
      * 降级 [AlarmManager.setAndAllowWhileIdle]——宁可晚到也不丢提醒。
      */
     fun setExactFallback(
@@ -28,8 +27,7 @@ object AlarmScheduler {
     ) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         try {
-            val canExact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
-            if (canExact) {
+            if (am.canScheduleExactAlarms()) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pendingIntent)
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerMillis, pendingIntent)

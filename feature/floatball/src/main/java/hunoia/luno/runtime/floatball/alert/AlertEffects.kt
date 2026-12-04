@@ -1936,7 +1936,7 @@ private suspend fun decodeParticleImage(
     decoded
 }
 
-/** 自定义形状文件：新数据只存文件名（文件在 `ParticleLook.ImageDirName` 下）；旧数据可能是绝对路径。 */
+/** 自定义形状文件：只存文件名，文件固定在 `ParticleLook.ImageDirName` 下。 */
 private fun decodeShapeFile(context: Context, stored: String): androidx.compose.ui.graphics.ImageBitmap? {
     val file = resolveShapeFile(context, stored)?.takeIf { it.isFile } ?: return null
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -1950,13 +1950,9 @@ private fun decodeShapeFile(context: Context, stored: String): androidx.compose.
 }
 
 private fun resolveShapeFile(context: Context, stored: String): File? {
-    val raw = stored.removePrefix("file://")
-    if (raw.isBlank()) return null
-    return if (raw.contains('/')) {
-        File(raw)
-    } else {
-        File(File(context.filesDir, ParticleLook.ImageDirName), raw)
-    }
+    val name = stored.removePrefix("file://")
+    if (name.isBlank() || name.contains('/')) return null
+    return File(File(context.filesDir, ParticleLook.ImageDirName), name)
 }
 
 private fun sampleSizeFor(width: Int, height: Int): Int {

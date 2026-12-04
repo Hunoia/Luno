@@ -35,6 +35,7 @@ import hunoia.luno.config.model.system.BatterySample
 import hunoia.luno.config.model.system.appended
 import hunoia.luno.config.model.withResolvedName
 import hunoia.luno.config.model.withUniqueEngineTriggers
+import hunoia.luno.config.model.withValidHomeNavigation
 import hunoia.luno.config.repository.AppUsageRepository
 import hunoia.luno.config.repository.QuickLauncherRepository
 import hunoia.luno.config.store.SettingsFlowCache
@@ -93,7 +94,7 @@ object ConfigProvider {
     fun latestTrendConfig(): TrendConfig = trendCache.latest()
 
     val initialSettings: Flow<InitialSettings> = initialCache.observe(stores.initialSettings)
-    val advancedSettings: Flow<AdvancedSettings> = advancedCache.observe(stores.advancedSettings)
+    val advancedSettings: Flow<AdvancedSettings> = advancedCache.observe(stores.advancedSettings.map { it.withValidHomeNavigation() })
     val gestureSettings: Flow<GestureSettings> = gestureCache.observe(stores.gestureSettings)
     val actionSettings: Flow<ActionSettings> = actionCache.observe(stores.actionSettings)
     val gestureButtons: Flow<List<GestureButton>> =
@@ -191,7 +192,7 @@ object ConfigProvider {
     }
 
     suspend fun updateAdvancedSettings(transform: suspend (AdvancedSettings) -> AdvancedSettings) {
-        stores._advancedSettings.updateData(transform)
+        stores._advancedSettings.updateData { transform(it.withValidHomeNavigation()) }
     }
 
     suspend fun updateActionSettings(transform: suspend (ActionSettings) -> ActionSettings) {
@@ -491,5 +492,8 @@ object ConfigProvider {
 
     suspend fun snapshotDomain(domain: BackupDomain): Backup = configBackupRepository.snapshotDomain(domain)
 
-    suspend fun restoreDomain(backup: Backup) = configBackupRepository.restoreDomain(backup)
+    suspend fun restoreDomain(
+        domain: BackupDomain,
+        backup: Backup,
+    ) = configBackupRepository.restoreDomain(domain, backup)
 }

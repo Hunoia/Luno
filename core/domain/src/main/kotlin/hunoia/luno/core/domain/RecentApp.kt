@@ -10,13 +10,13 @@ data class RecentApp(
     val packageName: String,
     val userId: Int = 0,
 ) {
-    /** 黑名单持久化键：主用户保持裸包名（兼容旧配置），分身追加 `#userId`。 */
+    /** 黑名单持久化键：统一 `pkg#userId`，主用户也带 `#0`。 */
     val blockKey: String get() = blockKey(packageName, userId)
 
     companion object {
         fun blockKey(
             packageName: String,
             userId: Int,
-        ): String = if (userId == 0) packageName else "$packageName#$userId"
+        ): String = "$packageName#$userId"
     }
 }

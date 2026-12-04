@@ -1,11 +1,13 @@
 package hunoia.luno.config.model
 
 import androidx.annotation.Keep
+import androidx.annotation.StringRes
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TrendConfig
+import hunoia.luno.core.data.R
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.serialization.Serializable
 
@@ -14,7 +16,8 @@ import kotlinx.serialization.Serializable
  *
  * 1.7 起不再为旧版本写迁移：旧备份照样导入，旧字段由 `ignoreUnknownKeys` 丢弃、缺字段回默认；
  * 不做「按版本拒收旧备份」——拒收会让同一份备份里其它仍能读的域也一起恢复不了。
- * `BackupVersions` 只在**新版本备份导入旧 app** 时作为上界闸。
+ * `BackupVersions` 只在**新版本备份导入旧 app** 时作为上界闸：版本更高的域跳过并告知用户
+ * （见 `RestorePlan`），不连累同机其它域。
  */
 object BackupVersions {
     const val FORMAT = 3
@@ -52,19 +55,26 @@ object BackupVersions {
     const val LEDGER = 2
 }
 
-/** 备份域：整机备份含全部，单域导出一次一域。 */
-enum class BackupDomain {
-    GESTURE,
-    TUNE,
-    ACTION,
-    SEARCH,
-    HABIT,
-    TODO,
-    ANNOTATE,
-    CLIPBOARD,
-    APP_CONTROL,
-    TREND,
-    LEDGER,
+/**
+ * 备份域：整机备份含全部，单域导出一次一域。
+ *
+ * 域只承担两件事：**版本语义**（`*SchemaVersion`）与**给用户看的名字**（[labelRes]）。
+ * 域包含哪些段由备份段表声明，不在这里维护。
+ */
+enum class BackupDomain(
+    @param:StringRes val labelRes: Int,
+) {
+    GESTURE(R.string.backup_domain_gesture),
+    TUNE(R.string.backup_domain_tune),
+    ACTION(R.string.backup_domain_action),
+    SEARCH(R.string.backup_domain_search),
+    HABIT(R.string.backup_domain_habit),
+    TODO(R.string.backup_domain_todo),
+    ANNOTATE(R.string.backup_domain_annotate),
+    CLIPBOARD(R.string.backup_domain_clipboard),
+    APP_CONTROL(R.string.backup_domain_app_control),
+    TREND(R.string.backup_domain_trend),
+    LEDGER(R.string.backup_domain_ledger),
 }
 
 @Serializable
@@ -108,15 +118,3 @@ data class Backup(
     /** 记账：分类/账户定义 + 条目（Room 存储，§11.5）。 */
     val ledgerConfig: LedgerConfig? = null,
 )
-
-/**
- * 当前 app 能否完整解析此备份：格式版本与各域 schema 版本均不高于本实现。
- * 拦截「新版本备份导入旧版 app」：配合 ignoreUnknownKeys，未知字段会被静默丢弃，
- * 必须在 precheck 阶段拒绝，而不是恢复完才发现丢数据。
- */
-fun Backup.isSupported(): Boolean {
-    hunoia.luno.config.backup.BuiltinBackupDomains
-        .ensure()
-    return hunoia.luno.config.backup.BackupDomainRegistry
-        .isSupported(this)
-}

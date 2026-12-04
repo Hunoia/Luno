@@ -6,4 +6,16 @@
     <string name="restore_precheck_empty_backup">Backup is empty</string>
     <string name="restore_precheck_verification_failed">Restore verification failed</string>
     <string name="restore_precheck_unsupported_version">Backup is from a newer app version; cannot restore</string>
+    <!-- Backup domains: used to tell the user which domains were skipped -->
+    <string name="backup_domain_gesture">Gestures</string>
+    <string name="backup_domain_tune">Tuning</string>
+    <string name="backup_domain_action">Actions</string>
+    <string name="backup_domain_search">Search</string>
+    <string name="backup_domain_habit">Habits</string>
+    <string name="backup_domain_todo">Todos</string>
+    <string name="backup_domain_annotate">Annotation</string>
+    <string name="backup_domain_clipboard">Clipboard</string>
+    <string name="backup_domain_app_control">App freeze</string>
+    <string name="backup_domain_trend">Trends</string>
+    <string name="backup_domain_ledger">Ledger</string>
 </resources>

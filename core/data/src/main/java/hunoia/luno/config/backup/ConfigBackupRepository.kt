@@ -17,13 +17,11 @@ import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SubGestureSettings
 import hunoia.luno.config.model.exportablePinned
-import hunoia.luno.config.model.mergePinned
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.system.BatteryHistory
-import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.config.store.SettingsStores
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.coroutines.NonCancellable
@@ -99,29 +97,24 @@ internal class ConfigBackupRepository(
         writeAll(backup)
     }
 
+    /**
+     * 逐段写回：段清单与解码表是同一个 [BackupSections]，不再有三份平行清单。
+     * 段自己的读时归一化（搜索引擎去重 / 剪贴板 clamp）在段描述符里完成。
+     */
     private suspend fun writeAll(backup: Backup) = coroutineScope {
-        launch { backup.initialSettings?.let { v -> writeSection("initialSettings") { stores._initialSettings.updateData { v } } } }
-        launch { backup.advancedSettings?.let { v -> writeSection("advancedSettings") { stores._advancedSettings.updateData { v } } } }
-        launch { backup.gestureSettings?.let { v -> writeSection("gestureSettings") { stores._gestureSettings.updateData { v } } } }
-        launch { backup.actionSettings?.let { v -> writeSection("actionSettings") { stores._actionSettings.updateData { v } } } }
-        launch { backup.gestureButtons?.let { v -> writeSection("gestureButtons") { stores._gestureButtons.updateData { v } } } }
-        launch { backup.globalGesture?.let { v -> writeSection("globalGesture") { stores._globalGesture.updateData { v } } } }
-        launch { backup.quickAppLauncherSettings?.let { v -> writeSection("quickAppLauncherSettings") { stores._quickAppLauncherSettings.updateData { v } } } }
-        launch { backup.subGestureSettings?.let { v -> writeSection("subGestureSettings") { stores._subGestureSettings.updateData { v } } } }
-        launch { backup.actionLibrarySettings?.let { v -> writeSection("actionLibrarySettings") { stores._actionLibrarySettings.updateData { v } } } }
-        // 恢复的搜索设置先归一化：旧备份缺引擎 id / 标识重复，落库前补齐，
-        // 否则顺序、隐藏、打开方式覆盖会指向不存在的引擎。
-        launch { backup.quickSearchSettings?.let { v -> writeSection("quickSearchSettings") { stores._quickSearchSettings.updateData { v.withUniqueEngineTriggers() } } } }
-        launch { backup.habitConfig?.let { v -> writeSection("habitConfig") { stores._habitConfig.updateData { v } } } }
-        launch { backup.todoConfig?.let { v -> writeSection("todoConfig") { stores._todoConfig.updateData { v } } } }
-        launch { backup.trendConfig?.let { v -> writeSection("trendConfig") { stores._trendConfig.updateData { v } } } }
-        launch { backup.annotateSettings?.let { v -> writeSection("annotateSettings") { stores._annotateSettings.updateData { v } } } }
-        launch { backup.clipboardSettings?.let { v -> writeSection("clipboardSettings") { stores._clipboardSettings.updateData { v.coerced() } } } }
-        // 固定项合并而不是覆盖：备份里的固定项是用户资产，不能顺手抹掉本机现有历史。
-        launch { backup.clipboardPinned?.let { v -> writeSection("clipboardPinned") { stores._clipboardHistory.updateData { it.mergePinned(v) } } } }
-        launch { backup.appControlSettings?.let { v -> writeSection("appControlSettings") { stores._appControlSettings.updateData { v } } } }
-        // 记账恢复是 Room 整域覆盖；空域跳过（旧备份没有 LEDGER 段 = 保留本机数据）。
-        launch { backup.ledgerConfig?.let { v -> writeSection("ledgerConfig") { ledgerRepository.replaceAll(v) } } }
+        val context = BackupWriteContext(stores, ledgerRepository)
+        BackupSections.all.forEach { section ->
+            launch {
+                try {
+                    section.persistFrom(context, backup)
+                } catch (e: Exception) {
+                    throw IllegalStateException(
+                        "restore failed: ${section.key} write failed: ${e::class.simpleName} ${e.message}",
+                        e,
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -147,19 +140,11 @@ internal class ConfigBackupRepository(
         return BackupDomainRegistry.snapshot(snapshotAll(), domain)
     }
 
-    /** 单域恢复：只写非 null 段。 */
-    suspend fun restoreDomain(backup: Backup) = restoreAll(backup)
-
-    private suspend fun writeSection(
-        section: String,
-        block: suspend () -> Unit,
-    ) {
-        try {
-            block()
-        } catch (e: Exception) {
-            throw IllegalStateException("restore failed: $section write failed: ${e::class.simpleName} ${e.message}", e)
-        }
-    }
+    /** 单域恢复：只写该域投影，绝不写文件里夹带的其它段。 */
+    suspend fun restoreDomain(
+        domain: BackupDomain,
+        backup: Backup,
+    ) = restoreAll(BackupDomainRegistry.snapshot(backup, domain))
 
     suspend fun resetAll() = withRollback {
         resetStores()

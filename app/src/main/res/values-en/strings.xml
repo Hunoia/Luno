@@ -21,6 +21,7 @@
     <string name="backup_success">Backup succeeded</string>
     <string name="backup_failed">Backup failed</string>
     <string name="restore_success">Restore succeeded</string>
+    <string name="restore_partial">Restored; these domains were not fully restored: %1$s</string>
     <string name="restore_failed">Restore failed</string>
     <!-- Scheduled auto backup: entry row, settings subpage, failure notification (success stays silent) -->
     <string name="auto_backup_switch">Scheduled auto backup</string>
@@ -131,10 +132,7 @@
     <string name="dock_unassigned_home_hint">Default home · not on the dock; reachable only via an overscroll entry</string>
     <string name="dock_max_three">Max 3 per group</string>
     <string name="dock_remove_blocked">Add an overscroll entry before removing</string>
-    <string name="dock_unreachable_warning">Home / Settings can\'t be opened</string>
-    <string name="dock_unreachable_hint">Put %1$s back on the dock, or give it an overscroll entry; the Settings > Features group also links to it</string>
     <string name="overscroll_page_locked">Other options are greyed out: picking them makes Home / Settings unreachable</string>
-    <string name="overscroll_page_unreachable">These pages can\'t be opened: add an overscroll entry or put them back on the dock; the Settings > Features group also links to them</string>
     <string name="appearance_group_shape">Corners</string>
     <string name="appearance_group_blur">Blur</string>
     <string name="appearance_group_shape_layout">Shape &amp; layout</string>

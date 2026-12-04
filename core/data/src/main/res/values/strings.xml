@@ -5,4 +5,16 @@
     <string name="restore_precheck_empty_backup">备份内容为空</string>
     <string name="restore_precheck_verification_failed">恢复校验失败</string>
     <string name="restore_precheck_unsupported_version">备份来自更新版本的应用，无法恢复</string>
+    <!-- 备份域：恢复时告知用户哪些域被跳过 -->
+    <string name="backup_domain_gesture">手势</string>
+    <string name="backup_domain_tune">调参</string>
+    <string name="backup_domain_action">动作</string>
+    <string name="backup_domain_search">搜索</string>
+    <string name="backup_domain_habit">习惯</string>
+    <string name="backup_domain_todo">待办</string>
+    <string name="backup_domain_annotate">标注</string>
+    <string name="backup_domain_clipboard">剪贴板</string>
+    <string name="backup_domain_app_control">应用冻结</string>
+    <string name="backup_domain_trend">趋势</string>
+    <string name="backup_domain_ledger">记账</string>
 </resources>

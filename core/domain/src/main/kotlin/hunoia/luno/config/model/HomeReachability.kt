@@ -98,3 +98,17 @@ fun OverscrollPageSettings.withRule(
     ).sanitized()
     return next.takeIf { unreachableRequiredTabs(dock, it).isEmpty() }
 }
+
+/**
+ * 读侧修复：旧备份 / 手改造成的「必达页不可达」编排静默回默认分组，不把非法状态带进 UI。
+ *
+ * 合法编排原样返回（只做 sanitize，不写回）；非法编排整组丢掉，避免在设置页再提示用户修。
+ */
+fun AdvancedSettings.withValidHomeNavigation(): AdvancedSettings {
+    val dock = homeDockTabs.sanitized()
+    val overscroll = overscrollPage.sanitized()
+    if (unreachableRequiredTabs(dock, overscroll).isNotEmpty()) {
+        return copy(homeDockTabs = HomeDockTabs(), overscrollPage = OverscrollPageSettings())
+    }
+    return if (dock == homeDockTabs && overscroll == overscrollPage) this else copy(homeDockTabs = dock, overscrollPage = overscroll)
+}

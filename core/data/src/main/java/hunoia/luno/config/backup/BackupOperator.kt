@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.isSupported
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.Paths
 import hunoia.luno.core.domain.JsonSerializer
@@ -246,15 +245,28 @@ object BackupOperator {
         if (backupBytes == null) {
             return RestorePrecheckResult.Failed(RestorePrecheckFailure.InvalidFormat)
         }
-        val backup =
-            decodeBackup(backupBytes)
+        val decoded =
+            BackupCodec.decode(backupBytes)
                 ?: return RestorePrecheckResult.Failed(RestorePrecheckFailure.VerificationFailed)
+        val backup = decoded.backup
         if (backup.isEmpty()) {
-            return RestorePrecheckResult.Failed(RestorePrecheckFailure.EmptyBackup)
+            return RestorePrecheckResult.Failed(
+                // 有内容却全段读不回来：不是「空备份」，是数据坏了。
+                if (decoded.unreadableDomains.isEmpty()) {
+                    RestorePrecheckFailure.EmptyBackup
+                } else {
+                    RestorePrecheckFailure.VerificationFailed
+                },
+            )
         }
-        // 新版本备份导入旧版 app：unknown keys 会被静默丢弃，必须在此拒绝。
-        if (!backup.isSupported()) {
-            return RestorePrecheckResult.Failed(RestorePrecheckFailure.UnsupportedVersion)
+        // 新版本备份导入旧版 app：只拒「一个域都恢复不了」，不再整份拒绝——
+        // 部分域来自更新版本时按域跳过，由恢复结果告知用户。
+        val plan = BackupDomainRegistry.plan(backup, decoded.unreadableDomains)
+        if (plan.isEmpty) {
+            val allTooNew = plan.skipped.all { it.reason == RestoreSkipReason.VersionTooNew }
+            return RestorePrecheckResult.Failed(
+                if (allTooNew) RestorePrecheckFailure.UnsupportedVersion else RestorePrecheckFailure.VerificationFailed,
+            )
         }
         return RestorePrecheckResult.Passed
     }
@@ -262,7 +274,7 @@ object BackupOperator {
     suspend fun restore(
         context: Context,
         restoreFrom: Uri,
-    ) {
+    ): RestoreOutcome {
         try {
             val restoreDirFile = File(restoreDir).also { it.mkdirs() }
             val restoreFile =
@@ -288,16 +300,16 @@ object BackupOperator {
             }
 
             val extracted = unzipFile(restoreFile, restoreDirFile)
-            var restored = false
+            var outcome: RestoreOutcome? = null
             for (file in extracted) {
                 when (file.name) {
                     ZIP_BACKUP -> {
-                        restoreBackupFromBytes(
-                            file.readBytes().also {
-                                if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(file.name)
-                            },
-                        )
-                        restored = true
+                        outcome =
+                            restoreBackupFromBytes(
+                                file.readBytes().also {
+                                    if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(file.name)
+                                },
+                            )
                     }
 
                     ZIP_ICONS -> {
@@ -305,7 +317,7 @@ object BackupOperator {
                     }
                 }
             }
-            if (!restored) throw IllegalStateException("restore failed: no backup entry found in zip")
+            return outcome ?: throw IllegalStateException("restore failed: no backup entry found in zip")
         } finally {
             File(restoreDir).deleteRecursively()
         }
@@ -428,11 +440,21 @@ object BackupOperator {
                 item.readBytes().also {
                     if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(item.name)
                 }
-            val backup = decodeBackup(bytes) ?: throw IllegalStateException("import failed: backup decode failed")
-            BackupDomainRegistry
-                .validate(backup, domain)
-                ?.let { throw IllegalStateException("import failed: $it") }
-            ConfigProvider.restoreDomain(backup)
+            val decoded =
+                BackupCodec.decode(bytes)
+                    ?: throw IllegalStateException("import failed: backup decode failed")
+            val plan = BackupDomainRegistry.plan(decoded.backup, decoded.unreadableDomains)
+            // 该域不可恢复（版本更新 / 段读不回来）：抛给调用方，不静默 return。
+            val skip = plan.skipped.firstOrNull { it.domain == domain }
+            if (skip != null) {
+                hunoia.luno.core.LunoLog.w(LOG_TAG, "import skipped domain $domain: ${skip.reason}")
+                throw BackupDomainSkippedException(domain, skip.reason)
+            }
+            val scoped = BackupDomainRegistry.snapshot(plan.allowed, domain)
+            if (BackupDomainRegistry.isEmpty(scoped)) {
+                throw IllegalStateException("import failed: backup contains no settings for $domain")
+            }
+            ConfigProvider.restoreDomain(domain, scoped)
         } finally {
             File(restoreDir).deleteRecursively()
         }
@@ -444,28 +466,37 @@ object BackupOperator {
         return Base64.getEncoder().encode(json.toByteArray())
     }
 
-    private suspend fun restoreBackupFromBytes(bytes: ByteArray) {
-        val backup = decodeBackup(bytes) ?: throw IllegalStateException("restore failed: backup decode failed")
-        if (backup.isEmpty()) {
+    private suspend fun restoreBackupFromBytes(bytes: ByteArray): RestoreOutcome {
+        val decoded =
+            BackupCodec.decode(bytes)
+                ?: throw IllegalStateException("restore failed: backup decode failed")
+        if (decoded.backup.isEmpty()) {
             throw IllegalStateException("restore failed: backup contains no settings")
         }
-        ConfigProvider.restoreAll(backup)
+        // 旧备份允许导入；来自更新版本 / 读不回来的域按域跳过，其余域继续恢复。
+        val plan = BackupDomainRegistry.plan(decoded.backup, decoded.unreadableDomains)
+        if (plan.isEmpty) {
+            throw IllegalStateException("restore failed: backup contains no restorable settings")
+        }
+        ConfigProvider.restoreAll(plan.allowed)
         val verified = ConfigProvider.snapshotAll()
         // 逐域比较注册表的快照投影：新增备份域时无需再往这里补一条手工字段。
-        // 备份未携带的域（旧备份缺新域）跳过比较：恢复语义是保留本机数据。
+        // 用 plan.allowed 而不是原始 backup：被跳过的域本就不写盘，拿它比对必然误报。
         val mismatched =
             BackupDomainRegistry
-                .mismatchedAfterRestore(backup, verified)
+                .mismatchedAfterRestore(plan.allowed, verified)
                 .map { it.name }
         if (mismatched.isNotEmpty()) {
             throw IllegalStateException("restore failed: mismatch after restoreAll: ${mismatched.joinToString()}")
         }
+        if (plan.skipped.isNotEmpty()) {
+            hunoia.luno.core.LunoLog.w(
+                LOG_TAG,
+                "restore skipped domains: ${plan.skipped.joinToString { "${it.domain}(${it.reason})" }}",
+            )
+        }
+        return RestoreOutcome(plan.skipped)
     }
-
-    private fun decodeBackup(bytes: ByteArray): Backup? = runCatching {
-        val decoded = Base64.getDecoder().decode(bytes)
-        JsonSerializer.decodeFromString<Backup>(String(decoded))
-    }.getOrNull()
 
     private fun Backup.isEmpty(): Boolean = BackupDomainRegistry.isEmpty(this)
 

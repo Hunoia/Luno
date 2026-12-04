@@ -305,7 +305,14 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                 scope.launch {
                     runCatching {
                         withContext(Dispatchers.IO) { facades.backup.restore(context, restoreUri) }
-                        showToast(R.string.restore_success)
+                    }.onSuccess { outcome ->
+                        if (outcome.isComplete) {
+                            showToast(R.string.restore_success)
+                        } else {
+                            // 跳过的域必须说出来：备份里的那部分没有回来，不能报「恢复成功」。
+                            val skipped = outcome.skipped.joinToString { resources.getString(it.domain.labelRes) }
+                            showToast(resources.getString(R.string.restore_partial, skipped))
+                        }
                         refresh()
                     }.onFailure {
                         showToast(R.string.restore_failed)

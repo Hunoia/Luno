@@ -2,6 +2,7 @@ package hunoia.luno.facade
 
 import android.content.Context
 import android.net.Uri
+import hunoia.luno.config.backup.RestoreOutcome
 import hunoia.luno.config.backup.RestorePrecheckResult
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.BackupDomain
@@ -21,7 +22,10 @@ interface BackupFacade {
 
     suspend fun snapshotDomain(domain: BackupDomain): Backup
 
-    suspend fun restoreDomain(backup: Backup)
+    suspend fun restoreDomain(
+        domain: BackupDomain,
+        backup: Backup,
+    )
 
     suspend fun backup(
         context: Context,
@@ -33,10 +37,11 @@ interface BackupFacade {
         restoreFrom: Uri,
     ): RestorePrecheckResult
 
+    /** 恢复整机备份；返回被跳过的域（空 = 完整恢复），UI 必须把跳过告知用户。 */
     suspend fun restore(
         context: Context,
         restoreFrom: Uri,
-    )
+    ): RestoreOutcome
 
     suspend fun exportDomain(
         context: Context,

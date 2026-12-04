@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.backup.BackupOperator
+import hunoia.luno.config.backup.RestoreOutcome
 import hunoia.luno.config.backup.RestorePrecheckResult
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.BackupDomain
@@ -48,8 +49,11 @@ object BackupCenter : BackupFacade {
         ConfigProvider.snapshotDomain(domain)
     }
 
-    override suspend fun restoreDomain(backup: Backup) = withContext(Dispatchers.IO) {
-        ConfigProvider.restoreDomain(backup)
+    override suspend fun restoreDomain(
+        domain: BackupDomain,
+        backup: Backup,
+    ) = withContext(Dispatchers.IO) {
+        ConfigProvider.restoreDomain(domain, backup)
         PanelResources.cleanup()
         syncRuntimeAfterRestore()
     }
@@ -69,10 +73,11 @@ object BackupCenter : BackupFacade {
     override suspend fun restore(
         context: Context,
         restoreFrom: Uri,
-    ) = withContext(Dispatchers.IO) {
-        BackupOperator.restore(context, restoreFrom)
+    ): RestoreOutcome = withContext(Dispatchers.IO) {
+        val outcome = BackupOperator.restore(context, restoreFrom)
         PanelResources.cleanup()
         syncRuntimeAfterRestore()
+        outcome
     }
 
     override suspend fun exportDomain(
