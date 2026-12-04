@@ -35,8 +35,11 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,6 +97,7 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.SelectionCountBadge
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.input.pageImePadding
@@ -321,6 +325,8 @@ fun ClipboardScreen(
     val visible = remember(state.entries, state.query, state.settings.viewMode) {
         clipboardVisibleEntries(state.entries, state.query, state.settings.viewMode)
     }
+    // 详情弹层展示的条目：从 state.entries 实时派生，删除 / 固定 / 裁剪后自动跟随；条目没了就不展示。
+    val detailEntry = state.detailId?.let { id -> state.entries.firstOrNull { it.id == id } }
     val emptyMessage = when {
         state.entries.isEmpty() -> R.string.clipboard_empty
         state.query.isNotBlank() -> R.string.clipboard_empty_search
@@ -399,6 +405,41 @@ fun ClipboardScreen(
                     onRecordEnabledChange = { vm.setRecordEnabled(it) },
                     onMaxEntriesChange = { vm.setMaxEntries(it) },
                     onDismiss = { vm.dismissSettingsSheet() },
+                )
+            }
+            if (detailEntry != null) {
+                ClipboardDetailSheet(
+                    entry = detailEntry,
+                    onDismiss = { vm.dismissDetail() },
+                    onCopy = { vm.copy(detailEntry) },
+                    onShare = { vm.share(context, detailEntry) },
+                    onTogglePin = { vm.togglePin(detailEntry) },
+                    onDelete = {
+                        vm.dismissDetail()
+                        vm.delete(detailEntry)
+                    },
+                    onFloat = { facades.clipFloat.show(context, detailEntry.id) },
+                    onRecognize = {
+                        if (detailEntry.kind == ClipKind.TEXT) {
+                            facades.clipboard.segmentText(context, detailEntry.text)
+                        } else {
+                            val file = ClipboardCenter.imageFile(detailEntry.imagePath.orEmpty())
+                            if (file != null) {
+                                scope.launch {
+                                    facades.clipboard.ocrImage(
+                                        context,
+                                        android.net.Uri.fromFile(file),
+                                        detailEntry.mime ?: "image/*",
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    onSearch = if (detailEntry.kind == ClipKind.TEXT) {
+                        { facades.clipboard.searchText(context, detailEntry.text) }
+                    } else {
+                        null
+                    },
                 )
             }
         },
@@ -483,6 +524,7 @@ fun ClipboardScreen(
                                 onClick = { vm.onEntryClick(entry) },
                                 onTogglePin = { vm.togglePin(entry) },
                                 onDelete = { vm.delete(entry) },
+                                onCopy = { vm.copy(entry) },
                                 onShare = { vm.share(context, entry) },
                                 onFloat = { facades.clipFloat.show(context, entry.id) },
                                 onDragStart = { window, screen -> startDrag(entry, window, screen) },
@@ -892,6 +934,7 @@ private fun ClipboardCard(
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
+    onCopy: () -> Unit,
     onShare: () -> Unit,
     onFloat: () -> Unit,
     onDragStart: (window: Offset, screen: Offset) -> Unit,
@@ -915,6 +958,7 @@ private fun ClipboardCard(
                 onClick = onClick,
                 onTogglePin = onTogglePin,
                 onDelete = onDelete,
+                onCopy = onCopy,
                 onShare = onShare,
                 onFloat = onFloat,
                 onDragStart = onDragStart,
@@ -932,6 +976,7 @@ private fun ClipboardCard(
             onClick = onClick,
             onTogglePin = onTogglePin,
             onDelete = onDelete,
+            onCopy = onCopy,
             onShare = onShare,
             onFloat = onFloat,
             onDragStart = onDragStart,
@@ -951,6 +996,7 @@ private fun CardShell(
     onClick: () -> Unit,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit,
+    onCopy: () -> Unit,
     onShare: () -> Unit,
     onFloat: () -> Unit,
     onDragStart: (window: Offset, screen: Offset) -> Unit,
@@ -959,6 +1005,7 @@ private fun CardShell(
     onDragCancel: () -> Unit,
 ) {
     val context = LocalContext.current
+    val viewDetailLabel = stringResource(R.string.clipboard_view_detail)
     val copyLabel = stringResource(R.string.clipboard_copy)
     val imageLabel = stringResource(R.string.clipboard_image)
     val pinnedLabel = stringResource(R.string.clipboard_pinned_badge)
@@ -1009,7 +1056,7 @@ private fun CardShell(
                 )
                 .pressClickable(
                     role = if (selectionMode) Role.Checkbox else Role.Button,
-                    onClickLabel = if (selectionMode) null else copyLabel,
+                    onClickLabel = if (selectionMode) null else viewDetailLabel,
                     onClick = onClick,
                 )
                 .semantics {
@@ -1122,6 +1169,10 @@ private fun CardShell(
                 }
                 LunoDropdownMenu(state = rowMenu) {
                     LunoDropdownMenuItem(
+                        text = copyLabel,
+                        onClick = onCopy,
+                    )
+                    LunoDropdownMenuItem(
                         text = stringResource(
                             if (entry.pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
                         ),
@@ -1143,6 +1194,179 @@ private fun CardShell(
                 }
             }
         }
+    }
+}
+
+/** 详情弹层里图片预览的最大高度（超出按 Fit 缩放，不铺满整屏）。 */
+private val DetailImageMaxHeight = 360.dp
+
+/**
+ * 条目详情弹层：点卡片打开（选中态仍是勾选，不打开详情）。
+ *
+ * - 文本：可选中、可滚动的**全文**（卡片只显示 [CardTextMaxLines] 行）；
+ * - 图片：大图预览（[ContentScale.Fit]）。
+ *
+ * 顶部动作胶囊 = 复制 / 分享 / 固定 / 删除；正文底部再给识别 / 搜索（仅文本）/ 悬浮显示。
+ * 复制是本页「写剪贴板」的显式入口之一（另见长按工具条与卡片 ⋮ 菜单）。
+ */
+@Composable
+private fun ClipboardDetailSheet(
+    entry: ClipboardEntry,
+    onDismiss: () -> Unit,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    onTogglePin: () -> Unit,
+    onDelete: () -> Unit,
+    onFloat: () -> Unit,
+    onRecognize: () -> Unit,
+    onSearch: (() -> Unit)?,
+) {
+    val context = LocalContext.current
+    val time = ClipboardVM.formatTime(entry.time)
+    val pinnedLabel = stringResource(R.string.clipboard_pinned_badge)
+
+    LunoSheet(
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.clipboard_detail_title),
+        actions = {
+            PressIconButton(onClick = onCopy) {
+                Icon(
+                    LunoIcons.ContentCopy.vector,
+                    contentDescription = stringResource(R.string.clipboard_copy),
+                )
+            }
+            PressIconButton(onClick = onShare) {
+                Icon(
+                    LunoIcons.Share.vector,
+                    contentDescription = stringResource(R.string.clipboard_share),
+                )
+            }
+            PressIconButton(onClick = onTogglePin) {
+                Icon(
+                    LunoIcons.PushPin.vector,
+                    contentDescription = stringResource(
+                        if (entry.pinned) R.string.clipboard_unpin else R.string.clipboard_pin,
+                    ),
+                )
+            }
+            PressIconButton(onClick = onDelete) {
+                Icon(
+                    LunoIcons.Delete.vector,
+                    contentDescription = stringResource(R.string.clipboard_delete),
+                )
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    // 内建顶栏是 overlay：首项让开手柄 + 工具行，上滑后再从顶栏后穿过。
+                    .padding(top = SheetContentTopPadding, bottom = CardInnerSpacing),
+                verticalArrangement = Arrangement.spacedBy(GridCellSpacing),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(GridCellSpacing),
+                ) {
+                    if (time.isNotEmpty()) {
+                        Text(
+                            text = time,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (entry.pinned) {
+                        Text(
+                            text = pinnedLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                when (entry.kind) {
+                    ClipKind.TEXT -> SelectionContainer {
+                        Text(
+                            text = entry.text,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+
+                    ClipKind.IMAGE -> {
+                        val file = remember(entry.imagePath) { ClipboardCenter.imageFile(entry.imagePath) }
+                        if (file != null) {
+                            AsyncImage(
+                                model = file,
+                                contentDescription = stringResource(R.string.clipboard_image),
+                                contentScale = ContentScale.Fit,
+                                imageLoader = context.imageLoader,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = DetailImageMaxHeight)
+                                    .clip(MediumShape),
+                            )
+                        } else {
+                            EmptyState(message = stringResource(R.string.clipboard_image))
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = CardInnerSpacing),
+                horizontalArrangement = Arrangement.spacedBy(GridCellSpacing),
+            ) {
+                DetailActionButton(
+                    icon = LunoIcons.TextFields,
+                    label = stringResource(R.string.clipboard_recognize),
+                    onClick = onRecognize,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onSearch != null) {
+                    DetailActionButton(
+                        icon = LunoIcons.Search,
+                        label = stringResource(R.string.clipboard_search),
+                        onClick = onSearch,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                DetailActionButton(
+                    icon = LunoIcons.Window,
+                    label = stringResource(R.string.clipboard_float),
+                    onClick = onFloat,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+/** 详情弹层底部次级动作：图标 + 文字，均分一行（过窄时文字省略，不铺成第二条）。 */
+@Composable
+private fun DetailActionButton(
+    icon: LunoIcon,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PressTextButton(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        Icon(
+            imageVector = icon.vector,
+            contentDescription = null,
+            modifier = Modifier.size(MenuItemIconSize),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = GridCellSpacing),
+        )
     }
 }
 

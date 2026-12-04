@@ -48,4 +48,6 @@
     <string name="clipboard_export_failed">Export failed</string>
     <string name="clipboard_share_failed">Share failed</string>
     <string name="clipboard_export_empty">No exportable content</string>
+    <string name="clipboard_view_detail">View details</string>
+    <string name="clipboard_detail_title">Details</string>
 </resources>

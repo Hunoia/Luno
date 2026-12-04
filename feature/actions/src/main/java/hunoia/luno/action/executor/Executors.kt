@@ -300,7 +300,7 @@ class ShellExecutor : ActionExecutor {
             val command = action.command.trim()
             val result = ShizukuFacade.runShellCommand(command)
             if (action.copyOutput && result.stdout.isNotBlank()) {
-                ClipboardCenter.copy(
+                ClipboardCenter.copyText(
                     result.stdout,
                     label = context.environment.appContext.getString(R.string.action_shell_clipboard_label),
                 )

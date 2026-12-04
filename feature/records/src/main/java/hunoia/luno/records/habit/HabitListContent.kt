@@ -1,10 +1,14 @@
 package hunoia.luno.records.habit
 
 import android.view.View
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +54,6 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.HabitDayCheckIconSize
 import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.HabitTodayDotGap
 import hunoia.luno.ui.theme.HabitTodayDotMarkSize
@@ -57,6 +61,7 @@ import hunoia.luno.ui.theme.HabitTodayDotSize
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
@@ -179,16 +184,16 @@ internal data class PendingHabitCheck(
 @Composable
 internal fun habitStatusText(row: HabitToday): String = when {
     row.checkedToday -> if (row.target > 1) {
-        stringResource(R.string.habit_status_progress, row.count, row.target, row.streak)
+        stringResource(R.string.habit_status_progress, row.count, row.target)
     } else {
-        stringResource(R.string.habit_status_done, row.streak)
+        stringResource(R.string.habit_status_done)
     }
 
-    row.state == HabitDayState.SKIPPED -> stringResource(R.string.habit_status_skipped, row.streak)
+    row.state == HabitDayState.SKIPPED -> stringResource(R.string.habit_status_skipped)
 
-    row.state == HabitDayState.OVERDUE -> stringResource(R.string.habit_status_overdue, row.streak)
+    row.state == HabitDayState.OVERDUE -> stringResource(R.string.habit_status_overdue)
 
-    else -> stringResource(R.string.habit_status_due, row.streak)
+    else -> stringResource(R.string.habit_status_due)
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.habitGroupItem(
@@ -251,21 +256,43 @@ internal fun HabitTodayRow(
                 .padding(horizontal = PageGutter, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val markColor = row.habit.colorSpec.toColor()
             Box(
+                modifier =
                 Modifier
                     .size(MarkColorSize)
-                    .clip(CircleShape)
-                    .background(row.habit.colorSpec.toColor()),
-            )
+                    .clip(SmallShape)
+                    .background(markColor.copy(alpha = if (row.checkedToday) 0.10f else 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(MarkColorSize / 2)
+                        .clip(CircleShape)
+                        .background(markColor.copy(alpha = if (row.checkedToday) 0.7f else 1f)),
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = row.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = row.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color =
+                        if (row.checkedToday) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (row.streak > 0) {
+                        Spacer(Modifier.width(8.dp))
+                        StreakBadge(streak = row.streak)
+                    }
+                }
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
@@ -273,7 +300,7 @@ internal fun HabitTodayRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.heightIn(min = 6.dp))
+                Spacer(Modifier.heightIn(min = 8.dp))
                 HabitTodayDots(
                     dots = row.dots,
                     primary = row.habit.colorSpec.toColor(),
@@ -291,40 +318,68 @@ internal fun HabitTodayRow(
     }
 }
 
-/** 近 7 天点阵：纯展示，不可点（避免 7 个命中区挤在行尾）。 */
+/** 连续打卡天数小胶囊（弱化、主色）。 */
+@Composable
+private fun StreakBadge(streak: Long) {
+    Box(
+        modifier =
+        Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.habit_streak_badge, streak),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 近期打卡点阵：纯展示、不可点；格数按行宽自适应（不固定 7 天），最多 [HabitTodayDotMaxCount]。 */
 @Composable
 internal fun HabitTodayDots(
     dots: List<HabitDot>,
     primary: Color,
 ) {
+    if (dots.isEmpty()) return
     val palette = habitDayPalette(primary = primary, neutral = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(HabitTodayDotGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        dots.forEach { dot ->
-            val visual = dot.state.visual()
-            Box(
-                modifier = Modifier
-                    .size(HabitTodayDotSize)
-                    .clip(CircleShape)
-                    .background(visual.fillColor(palette))
-                    .border(HabitDayDotStroke, visual.borderColor(palette), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                HabitDayMarkIcon(
-                    mark = visual.mark,
-                    color = visual.markTint(palette),
-                    modifier = Modifier.size(HabitTodayDotMarkSize),
-                )
-                // 多次习惯的部分完成：进度弧语义与日历格 / 面板点阵同源（HabitDot.progress）。
-                if (dot.isPartial) {
-                    HabitProgressArc(
-                        progress = dot.progress,
-                        color = primary,
-                        modifier = Modifier.fillMaxSize(),
-                        strokeWidth = HabitDayDotStroke,
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val minCount = minOf(HabitTodayDotCount, dots.size)
+        val perDot = (HabitTodayDotSize + HabitTodayDotGap).value
+        val fit =
+            (((maxWidth.value - HabitTodayDotSize.value) / perDot).toInt() + 1)
+                .coerceIn(minCount, dots.size)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(HabitTodayDotGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            dots.takeLast(fit).forEach { dot ->
+                val visual = dot.state.visual()
+                Box(
+                    modifier =
+                    Modifier
+                        .size(HabitTodayDotSize)
+                        .clip(CircleShape)
+                        .background(visual.fillColor(palette))
+                        .border(HabitDayDotStroke, visual.borderColor(palette), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    HabitDayMarkIcon(
+                        mark = visual.mark,
+                        color = visual.markTint(palette),
+                        modifier = Modifier.size(HabitTodayDotMarkSize),
                     )
+                    // 多次习惯的部分完成：进度弧语义与日历格 / 面板点阵同源（HabitDot.progress）。
+                    if (dot.isPartial) {
+                        HabitProgressArc(
+                            progress = dot.progress,
+                            color = primary,
+                            modifier = Modifier.fillMaxSize(),
+                            strokeWidth = HabitDayDotStroke,
+                        )
+                    }
                 }
             }
         }
@@ -342,13 +397,20 @@ internal fun HabitCheckButton(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val circle = 24.dp
+    // 比早先的 24dp 放大一圈，勾更醒目；命中区仍是 48dp。
+    val circle = 30.dp
+    val checkIcon = 13.dp
     val clickLabel = stringResource(
         if (row.checkedToday) {
             R.string.habit_today_uncheck_confirm_title
         } else {
             R.string.habit_today_check_confirm_title
         },
+    )
+    val checked by animateFloatAsState(
+        targetValue = if (row.checkedToday) 1f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "habitCheck",
     )
     Box(
         modifier = modifier
@@ -362,37 +424,49 @@ internal fun HabitCheckButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (row.checkedToday) {
-            Box(
-                Modifier
-                    .size(circle)
-                    .clip(CircleShape)
-                    .background(scheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = LunoIcons.Check.vector,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(HabitDayCheckIconSize),
-                )
-            }
-        } else {
-            Box(
-                Modifier
-                    .size(circle)
-                    .clip(CircleShape)
-                    .background(cardSurfaceColor())
-                    .border(2.dp, scheme.primary.copy(alpha = 0.6f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (row.isPartial) {
-                    HabitProgressArc(
-                        progress = row.progress,
-                        color = scheme.primary,
-                        modifier = Modifier.fillMaxSize(),
-                        strokeWidth = 2.dp,
+        Box(
+            modifier =
+            Modifier
+                .size(circle)
+                .graphicsLayer {
+                    val s = 0.82f + 0.18f * checked
+                    scaleX = s
+                    scaleY = s
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (row.checkedToday) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(scheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = LunoIcons.Check.vector,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(checkIcon),
                     )
+                }
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(cardSurfaceColor())
+                        .border(2.dp, scheme.primary.copy(alpha = 0.6f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (row.isPartial) {
+                        HabitProgressArc(
+                            progress = row.progress,
+                            color = scheme.primary,
+                            modifier = Modifier.fillMaxSize(),
+                            strokeWidth = 2.dp,
+                        )
+                    }
                 }
             }
         }

@@ -13,13 +13,33 @@ import android.os.PersistableBundle
  * `hunoia.luno.clipboard.ClipboardCenter`（读取要 Shizuku 回退、写入要打自写标记、
  * 记录要按规则入库）。`ClipboardSinglePortTest` 守着这条边界。
  */
-fun readClipboardContentDetailed(context: Context): ClipboardContent? = runCatching {
+fun readClipboardContentDetailed(context: Context): ClipboardContent? = readClipboardRead(context).content
+
+/**
+ * 读取结果：内容 + 是否为 Luno 自写（[ClipDescriptionExtras.SELF_WRITE]）。
+ *
+ * 自写标记写在 `ClipData` 的 description extras 里，随剪贴板本身跨进程传递。采集侧据此判断
+ * 「这条是我自己刚写的」，在任何进程都不把自己写进剪贴板的内容再入库一次 —— 否则
+ * `:service`（`SideGestureService` 注册的监听）会把 `:app` 刚复制的图片当外部内容重新存一份，
+ * 表现为「复制一张图，列表多出一张同样的图」。
+ */
+data class ClipboardRead(
+    val content: ClipboardContent?,
+    val selfWritten: Boolean,
+)
+
+/** 同 [readClipboardContentDetailed]，额外带出自写标记。 */
+fun readClipboardRead(context: Context): ClipboardRead = runCatching {
     val clipboard =
         context.getSystemService(ClipboardManager::class.java)
-            ?: return@runCatching null
-    if (!clipboard.hasPrimaryClip()) return@runCatching null
-    clipboard.primaryClip?.toClipboardContent()
-}.getOrNull()
+            ?: return@runCatching ClipboardRead(null, false)
+    if (!clipboard.hasPrimaryClip()) return@runCatching ClipboardRead(null, false)
+    val clip = clipboard.primaryClip ?: return@runCatching ClipboardRead(null, false)
+    ClipboardRead(clip.toClipboardContent(), clip.isSelfWritten())
+}.getOrDefault(ClipboardRead(null, false))
+
+/** Luno 自写标记：写在 description extras 里，跨进程读取仍可见。 */
+internal fun ClipData.isSelfWritten(): Boolean = description?.extras?.getBoolean(ClipDescriptionExtras.SELF_WRITE) == true
 
 /**
  * 写文本到系统剪贴板。

@@ -70,11 +70,11 @@
     <string name="habit_group_today_due">Due today</string>
     <string name="habit_group_today_done">Done today</string>
     <string name="habit_group_today_skipped">Not due today</string>
-    <string name="habit_status_due">Due · %1$d-day streak</string>
-    <string name="habit_status_overdue">Missed · %1$d-day streak</string>
-    <string name="habit_status_progress">Today %1$d/%2$d · %3$d-day streak</string>
-    <string name="habit_status_done">Done · %1$d-day streak</string>
-    <string name="habit_status_skipped">Not due today · %1$d-day streak</string>
+    <string name="habit_status_due">Due</string>
+    <string name="habit_status_overdue">Missed</string>
+    <string name="habit_status_progress">Today %1$d/%2$d</string>
+    <string name="habit_status_done">Done</string>
+    <string name="habit_status_skipped">Not due today</string>
     <string name="habit_today_check_confirm_title">Check in</string>
     <string name="habit_today_check_confirm_text">Check in "%1$s" once? Today %2$d/%3$d</string>
     <string name="habit_today_check_confirm_action">Check in</string>
@@ -98,6 +98,7 @@
     <string name="habit_daily_target">Daily target</string>
     <string name="habit_daily_target_summary">%1$d times per due day</string>
     <string name="habit_list_title">Habits</string>
+    <string name="habit_streak_badge">Streak %1$d</string>
     <string name="habit_name">Name</string>
     <string name="habit_name_hint">e.g. Run, drink water</string>
     <string name="habit_pick_empty">No habits yet; create one first</string>
@@ -200,7 +201,7 @@
 <string name="trend_reminder_text">No record for “%1$s” today. Tap to add one.</string>
     <string name="record_center_empty">Nothing to record today</string>
     <string name="record_center_view_all">View all %1$d</string>
-    <string name="trend_category_uncategorized">Uncategorized</string>
+    <string name="record_center_view_all_badge">All %1$d</string>
     <string name="trend_records_load_more">Load more</string>
     <string name="trend_backfilled">Backfilled</string>
     <string name="trend_record_time_title">Record time</string>
@@ -225,8 +226,6 @@
     <string name="trend_field_derived_summary">Derived: %1$s</string>
     <string name="trend_field_add_measured">Add measured field</string>
     <string name="trend_field_add_derived">Add derived field</string>
-    <string name="trend_edit_category">Category</string>
-    <string name="trend_edit_category_hint">e.g. body, training, mood</string>
     <string name="trend_edit_fields">Fields</string>
     <string name="trend_stats_day">day</string>
     <string name="trend_batch_title">Batch record</string>
@@ -252,6 +251,9 @@
     <string name="record_gauge_metrics">Metrics</string>
     <string name="record_gauge_a11y">%1$s, done %2$s</string>
     <string name="record_gauge_overdue_a11y">%1$d overdue</string>
+    <string name="record_summary_date">Today · %1$d/%2$d %3$s</string>
+    <string name="record_summary_overall">Overall</string>
+    <string name="record_summary_switch_a11y">Switch summary card style</string>
     <string name="trend_today_recorded">Recorded today</string>
     <string name="trend_card_chart_a11y">%1$s, latest %2$s%3$s</string>
     <string name="trend_card_target_a11y">, target %1$s</string>
@@ -320,6 +322,22 @@
     <string name="ledger_date_short">%2$d/%1$d</string>
     <string name="ledger_assets_title">Assets</string>
     <string name="ledger_net_worth">Net worth</string>
+    <string name="ledger_share_other">Other</string>
+    <string name="ledger_vs_last_month">vs last month %1$s</string>
+    <string name="ledger_no_last_month">vs last month —</string>
+    <string name="ledger_daily_avg">Daily avg %1$s</string>
+    <string name="ledger_data_section">Data</string>
+    <string name="ledger_import">Import entries</string>
+    <string name="ledger_import_desc">Merge entries from a CSV file</string>
+    <string name="ledger_export">Export entries</string>
+    <string name="ledger_export_desc">Export all entries as CSV</string>
+    <string name="ledger_export_done">Exported</string>
+    <string name="ledger_export_failed">Export failed</string>
+    <string name="ledger_import_failed">Import failed</string>
+    <string name="ledger_import_confirm_title">Import entries</string>
+    <string name="ledger_import_confirm_text">Add %1$d entries, skip %2$d; create %3$d categories, %4$d accounts. Confirm import?</string>
+    <string name="ledger_import_confirm_action">Import</string>
+    <string name="ledger_import_done">Imported: added %1$d, skipped %2$d</string>
     <string name="ledger_direction">Direction</string>
     <string name="ledger_account_type">Account type</string>
     <string name="ledger_account_type_cash">Cash</string>
@@ -333,6 +351,21 @@
     <string name="ledger_archive_last_account">Keep at least one active account</string>
     <string name="ledger_edit_account">Edit account</string>
     <string name="ledger_manage_accounts">Manage accounts</string>
+    <string name="ledger_key_plus">Plus</string>
+    <string name="ledger_key_minus">Minus</string>
+    <string name="ledger_search_hint">Search note / category / amount</string>
+    <string name="ledger_search_empty">No matching entries</string>
+    <string name="ledger_filter_category">Filter: %1$s</string>
+    <string name="ledger_filter_clear">Clear</string>
+    <string name="ledger_pick_month">Pick month</string>
+    <string name="ledger_month_short">%1$d</string>
+    <string name="ledger_budget_title">Monthly budget</string>
+    <string name="ledger_budget_amount">Budget amount</string>
+    <string name="ledger_budget_unset">No budget for this month</string>
+    <string name="ledger_budget_set">Set budget</string>
+    <string name="ledger_budget_label">Budget %1$s</string>
+    <string name="ledger_budget_over">Over %1$s</string>
+    <string name="ledger_budget_left">Left %1$s</string>
     <string-array name="habit_weekdays">
         <item>Mon</item>
         <item>Tue</item>

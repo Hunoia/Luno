@@ -8,8 +8,11 @@ import hunoia.luno.config.model.currentStreak
 import hunoia.luno.config.model.habitDayState
 import hunoia.luno.config.model.lastNDaysDots
 
-/** 行内近 7 天点阵的格数（含今天，旧 → 新）。 */
+/** 点阵至少保留的格数（含今天，旧 → 新）；窄屏保底。 */
 internal const val HabitTodayDotCount = 7
+
+/** 点阵最多算多少天：UI 按行宽取最近 N 个，上限这么多。 */
+internal const val HabitTodayDotMaxCount = 30
 
 /**
  * 「今日习惯」一行的派生状态（纯数据，不含文案）。
@@ -82,7 +85,7 @@ private fun habitToday(config: HabitConfig, habit: Habit, today: Long): HabitTod
             checks = checks,
             today = today,
             interval = habit.interval,
-            n = HabitTodayDotCount,
+            n = HabitTodayDotMaxCount,
             counts = counts,
             target = target,
         ),

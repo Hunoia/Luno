@@ -46,4 +46,6 @@ data class AdvancedSettings(
     val notificationDisplay: NotificationDisplaySettings = NotificationDisplaySettings(),
     /** 用户可调外观：圆角（按组件族）/ 模糊 / 间距（ui-guidelines §2.5）。 */
     val ui: UiAppearanceSettings = UiAppearanceSettings(),
+    /** 记账月度总预算（单月独立；见 [LedgerBudgetSettings]）。 */
+    val ledgerBudget: LedgerBudgetSettings = LedgerBudgetSettings(),
 )

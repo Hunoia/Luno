@@ -33,15 +33,6 @@ object NotificationIds {
     val keepAlive: Set<Int> = setOf(DAEMON, FLOATBALL)
 }
 
-/** 兼容既有引用：保活通知 id。 */
-const val DAEMON_NOTIFICATION_ID: Int = NotificationIds.DAEMON
-
-/** 兼容既有引用：悬浮球通知 id。 */
-const val FLOATBALL_NOTIFICATION_ID: Int = NotificationIds.FLOATBALL
-
-/** 兼容既有引用：动作提示通知 id。 */
-const val TOAST_NOTIFICATION_ID: Int = NotificationIds.PROMPT
-
 /**
  * 固定通知隐藏只该收走这两个「运行保活」的前台服务通知（daemon / float ball），
  * 其余 Luno 通知（记录提醒 / 识别提醒）都是用户显式开启、面向用户的，

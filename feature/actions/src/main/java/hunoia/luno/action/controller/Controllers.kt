@@ -44,7 +44,7 @@ class AudioController(private val context: Context) {
 
 class ClipboardController(private val context: Context) {
 
-    suspend fun copyText(text: String, label: String = ""): Boolean = ClipboardCenter.copy(text, label = label.ifBlank { null })
+    suspend fun copyText(text: String, label: String = ""): Boolean = ClipboardCenter.copyText(text, label = label.ifBlank { null })
 
     fun generateRandomName(): String? {
         val blockedNames = setOf("test", "null", "admin", "root", "system", "user")

@@ -1,11 +1,13 @@
 package hunoia.luno.records
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,9 +32,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -87,11 +93,11 @@ import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
+import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.PageGutter
@@ -99,7 +105,9 @@ import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.TextStyle
 
 private const val CenterPreviewCount = 5
 private const val CenterUndoMillis = 4_000L
@@ -173,6 +181,8 @@ fun RecordCenterScreen(
     val metricDone = trendRows.count { it.second }
 
     var pendingHabit by remember { mutableStateOf<PendingHabitCheck?>(null) }
+    // 统计卡样式：点击卡片在 A/B/C 三套之间轮换（saveable：转屏 / 进程重建保留）。
+    var summaryStyle by rememberSaveable { mutableIntStateOf(0) }
     var editingTodoId by remember { mutableStateOf<String?>(null) }
     var recordingMetricId by remember { mutableStateOf<String?>(null) }
     var undo by remember { mutableStateOf<CenterUndo?>(null) }
@@ -207,6 +217,8 @@ fun RecordCenterScreen(
                             item { shape ->
                                 RecordSummaryGauges(
                                     shape = shape,
+                                    style = summaryStyle,
+                                    onCycle = { summaryStyle = (summaryStyle + 1) % 3 },
                                     habitDone = habitDone,
                                     habitTotal = habitTotal,
                                     todoDone = todoDoneToday,
@@ -239,7 +251,21 @@ fun RecordCenterScreen(
                 }
                 if (habitCount > 0) {
                     item(key = "record_habits") {
-                        group(title = stringResource(R.string.habit_list_title)) {
+                        // 习惯不再占一级 tab：整页入口恒在（回滑 / 全部完成时也能进完整列表）。
+                        // 这次把底部「查看全部」整行改为组标题右侧的小徽标，省一行高度。
+                        group(
+                            title = stringResource(R.string.habit_list_title),
+                            titleTrailing = {
+                                Box(
+                                    modifier = Modifier.pressClickable(
+                                        onClickLabel = stringResource(R.string.record_center_view_all_badge, habitCount),
+                                        onClick = onOpenHabitList,
+                                    ),
+                                ) {
+                                    SectionBadge(text = stringResource(R.string.record_center_view_all_badge, habitCount))
+                                }
+                            },
+                        ) {
                             habitGroups.due.take(CenterPreviewCount).forEach { row ->
                                 item(key = "habit-${row.habitId}") { shape ->
                                     HabitTodayRow(
@@ -255,26 +281,6 @@ fun RecordCenterScreen(
                                             }
                                         },
                                     )
-                                }
-                            }
-                            // 习惯不再占一级 tab：整条入口恒在，回滑 / 全部完成时也能进完整列表。
-                            item(key = "habit-more") { shape ->
-                                LunoGroupItem(shape = shape) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        PressTextButton(onClick = onOpenHabitList) {
-                                            Text(
-                                                stringResource(
-                                                    R.string.record_center_view_all,
-                                                    habitCount,
-                                                ),
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -311,33 +317,23 @@ fun RecordCenterScreen(
                     item(key = "record_trends_header") {
                         LunoSectionTitle(stringResource(R.string.trend_list_title))
                     }
-                    val categories = trendConfig.metrics
-                        .map { it.category.trim() }
-                        .distinct()
-                    categories.forEach { category ->
-                        val metrics = trendRows
-                            .filter { it.first.category.trim() == category }
-                            .sortedBy { it.second }
-                            .map { it.first }
-                        if (metrics.isEmpty()) return@forEach
-                        chunkedGroup(
-                            items = metrics,
-                            keyPrefix = "record-metric-${category.ifBlank { "_" }}",
-                            title = {
-                                category.ifBlank { stringResource(R.string.trend_category_uncategorized) }
-                            },
-                        ) { shape, _, metric ->
-                            TrendMetricCard(
-                                metric = metric,
-                                entries = trendConfig.entriesOf(metric.id),
-                                recordedToday = recordedTodayByMetric[metric.id] == true,
-                                today = today,
-                                zone = zone,
-                                shape = shape,
-                                onOpen = { onOpenMetric(metric.id) },
-                                onRecord = { recordingMetricId = metric.id },
-                            )
-                        }
+                    val metrics = trendRows
+                        .sortedBy { it.second }
+                        .map { it.first }
+                    chunkedGroup(
+                        items = metrics,
+                        keyPrefix = "record-metric",
+                    ) { shape, _, metric ->
+                        TrendMetricCard(
+                            metric = metric,
+                            entries = trendConfig.entriesOf(metric.id),
+                            recordedToday = recordedTodayByMetric[metric.id] == true,
+                            today = today,
+                            zone = zone,
+                            shape = shape,
+                            onOpen = { onOpenMetric(metric.id) },
+                            onRecord = { recordingMetricId = metric.id },
+                        )
                     }
                 }
             }
@@ -433,6 +429,8 @@ fun RecordCenterScreen(
 @Composable
 private fun RecordSummaryGauges(
     shape: Shape,
+    style: Int,
+    onCycle: () -> Unit,
     habitDone: Int,
     habitTotal: Int,
     todoDone: Int,
@@ -441,42 +439,341 @@ private fun RecordSummaryGauges(
     metricDone: Int,
     metricTotal: Int,
 ) {
+    val totalDone = habitDone + todoDone + metricDone
+    val totalAll = habitTotal + todoTotal + metricTotal
+    val percent = if (totalAll > 0) totalDone * 100 / totalAll else 0
     LunoGroupItem(shape = shape) {
-        Row(
-            modifier = Modifier
+        Column(
+            modifier =
+            Modifier
                 .fillMaxWidth()
-                .padding(horizontal = PageGutter, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .pressClickable(
+                    onClickLabel = stringResource(R.string.record_summary_switch_a11y),
+                    onClick = onCycle,
+                )
+                .padding(vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (habitTotal > 0) {
-                GaugeTile(
-                    modifier = Modifier.weight(1f),
-                    progress = trendGaugeProgress(habitDone, habitTotal),
-                    label = stringResource(R.string.record_gauge_habits),
-                    value = "$habitDone/$habitTotal",
-                    color = MaterialTheme.colorScheme.primary,
+            SummaryHeader(percent = percent, showPercent = style != 2)
+            // 切换 A/B/C 时淡入淡出，不再硬切；高度变化由 AnimatedContent 自带 size 过渡。
+            AnimatedContent(
+                targetState = style,
+                transitionSpec = {
+                    fadeIn(tween(MotionSubtle)) togetherWith fadeOut(tween(MotionSubtle))
+                },
+                label = "summaryStyle",
+            ) { s ->
+                when (s) {
+                    1 ->
+                        SummaryBars(
+                            habitDone = habitDone,
+                            habitTotal = habitTotal,
+                            todoDone = todoDone,
+                            todoTotal = todoTotal,
+                            todoOverdue = todoOverdue,
+                            metricDone = metricDone,
+                            metricTotal = metricTotal,
+                        )
+
+                    2 ->
+                        SummaryHero(
+                            percent = percent,
+                            habitDone = habitDone,
+                            habitTotal = habitTotal,
+                            todoDone = todoDone,
+                            todoTotal = todoTotal,
+                        )
+
+                    else ->
+                        SummaryRings(
+                            habitDone = habitDone,
+                            habitTotal = habitTotal,
+                            todoDone = todoDone,
+                            todoTotal = todoTotal,
+                            todoOverdue = todoOverdue,
+                            metricDone = metricDone,
+                            metricTotal = metricTotal,
+                        )
+                }
+            }
+        }
+    }
+}
+
+/** 统计卡头部：「今天 · 12月3日 周四」+ 总体完成度（C 版把百分比放进大环，不再重复）。 */
+@Composable
+private fun SummaryHeader(
+    percent: Int,
+    showPercent: Boolean,
+) {
+    val locale = LocalLocale.current.platformLocale
+    val date = remember { LocalDate.now() }
+    val weekday = remember(date, locale) { date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.record_summary_date, date.monthValue, date.dayOfMonth, weekday),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (showPercent) {
+            Text(
+                text = "$percent%",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/** A：三个环。 */
+@Composable
+private fun SummaryRings(
+    habitDone: Int,
+    habitTotal: Int,
+    todoDone: Int,
+    todoTotal: Int,
+    todoOverdue: Int,
+    metricDone: Int,
+    metricTotal: Int,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        var shown = 0
+        if (habitTotal > 0) {
+            GaugeTile(
+                modifier = Modifier.weight(1f),
+                progress = trendGaugeProgress(habitDone, habitTotal),
+                label = stringResource(R.string.record_gauge_habits),
+                value = "$habitDone/$habitTotal",
+                color = MaterialTheme.colorScheme.primary,
+            )
+            shown++
+        }
+        if (todoTotal > 0) {
+            if (shown > 0) SummaryDivider()
+            GaugeTile(
+                modifier = Modifier.weight(1f),
+                progress = trendGaugeProgress(todoDone, todoTotal),
+                label = stringResource(R.string.record_gauge_todos),
+                value = "$todoDone/$todoTotal",
+                color = MaterialTheme.colorScheme.tertiary,
+                overdue = todoOverdue,
+            )
+            shown++
+        }
+        if (metricTotal > 0) {
+            if (shown > 0) SummaryDivider()
+            GaugeTile(
+                modifier = Modifier.weight(1f),
+                progress = trendGaugeProgress(metricDone, metricTotal),
+                label = stringResource(R.string.record_gauge_metrics),
+                value = "$metricDone/$metricTotal",
+                color = MaterialTheme.colorScheme.secondary,
+            )
+            shown++
+        }
+    }
+}
+
+@Composable
+private fun SummaryDivider() {
+    Box(
+        modifier =
+        Modifier
+            .padding(horizontal = 4.dp)
+            .width(1.dp)
+            .height(40.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+    )
+}
+
+/** B：三行「标签 + 细进度条 + 完成/总数」。 */
+@Composable
+private fun SummaryBars(
+    habitDone: Int,
+    habitTotal: Int,
+    todoDone: Int,
+    todoTotal: Int,
+    todoOverdue: Int,
+    metricDone: Int,
+    metricTotal: Int,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (habitTotal > 0) {
+            SummaryBarRow(stringResource(R.string.record_gauge_habits), habitDone, habitTotal, MaterialTheme.colorScheme.primary, 0)
+        }
+        if (todoTotal > 0) {
+            SummaryBarRow(stringResource(R.string.record_gauge_todos), todoDone, todoTotal, MaterialTheme.colorScheme.tertiary, todoOverdue)
+        }
+        if (metricTotal > 0) {
+            SummaryBarRow(stringResource(R.string.record_gauge_metrics), metricDone, metricTotal, MaterialTheme.colorScheme.secondary, 0)
+        }
+    }
+}
+
+@Composable
+private fun SummaryBarRow(
+    label: String,
+    done: Int,
+    total: Int,
+    color: Color,
+    overdue: Int,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.widthIn(min = 36.dp),
+            maxLines = 1,
+        )
+        Box(
+            modifier =
+            Modifier
+                .weight(1f)
+                .height(6.dp)
+                .clip(CircleShape)
+                .background(trackSurfaceColor()),
+        ) {
+            Box(
+                modifier =
+                Modifier
+                    .fillMaxWidth(trendGaugeProgress(done, total))
+                    .height(6.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+        }
+        if (overdue > 0) {
+            Text(
+                text = "$overdue",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onError,
+                modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                maxLines = 1,
+            )
+        }
+        Text(
+            text = "$done/$total",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+/** C：一个大环看总体完成度 + 两行小指标。 */
+@Composable
+private fun SummaryHero(
+    percent: Int,
+    habitDone: Int,
+    habitTotal: Int,
+    todoDone: Int,
+    todoTotal: Int,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = PageGutter),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+            ProgressRing(progress = percent / 100f, color = MaterialTheme.colorScheme.primary, stroke = 8.dp)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (percent >= 100) {
+                    Text(
+                        text = "✓",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    Text(text = "$percent%", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+                Text(
+                    text = stringResource(R.string.record_summary_overall),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             if (todoTotal > 0) {
-                GaugeTile(
-                    modifier = Modifier.weight(1f),
-                    progress = trendGaugeProgress(todoDone, todoTotal),
-                    label = stringResource(R.string.record_gauge_todos),
-                    value = "$todoDone/$todoTotal",
-                    color = MaterialTheme.colorScheme.tertiary,
-                    overdue = todoOverdue,
-                )
+                SummaryMiniRow(stringResource(R.string.record_gauge_todos), todoDone, todoTotal, MaterialTheme.colorScheme.tertiary)
             }
-            if (metricTotal > 0) {
-                GaugeTile(
-                    modifier = Modifier.weight(1f),
-                    progress = trendGaugeProgress(metricDone, metricTotal),
-                    label = stringResource(R.string.record_gauge_metrics),
-                    value = "$metricDone/$metricTotal",
-                    color = MaterialTheme.colorScheme.secondary,
-                )
+            if (habitTotal > 0) {
+                SummaryMiniRow(stringResource(R.string.record_gauge_habits), habitDone, habitTotal, MaterialTheme.colorScheme.primary)
             }
+        }
+    }
+}
+
+@Composable
+private fun SummaryMiniRow(
+    label: String,
+    done: Int,
+    total: Int,
+    color: Color,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(modifier = Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+            ProgressRing(progress = trendGaugeProgress(done, total), color = color, stroke = 3.5.dp)
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+        )
+        Text(text = "$done/$total", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** 环形进度画布：底轨 + 彩色进度弧（圆头）；100% 时整圈填满。 */
+@Composable
+private fun ProgressRing(
+    progress: Float,
+    color: Color,
+    stroke: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val track = trackSurfaceColor()
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val sw = stroke.toPx()
+        val radius = (size.minDimension - sw) / 2f
+        drawCircle(color = track, radius = radius, style = Stroke(width = sw))
+        val p = progress.coerceIn(0f, 1f)
+        if (p > 0f) {
+            drawArc(
+                color = color,
+                startAngle = -90f,
+                sweepAngle = 360f * p,
+                useCenter = false,
+                topLeft = Offset(sw / 2f, sw / 2f),
+                size = Size(size.width - sw, size.height - sw),
+                style = Stroke(width = sw, cap = StrokeCap.Round),
+            )
         }
     }
 }
@@ -490,29 +787,30 @@ private fun GaugeTile(
     modifier: Modifier = Modifier,
     overdue: Int = 0,
 ) {
-    val track = trackSurfaceColor()
     val error = MaterialTheme.colorScheme.error
     val overdueText = if (overdue > 0) stringResource(R.string.record_gauge_overdue_a11y, overdue) else null
     val description = stringResource(R.string.record_gauge_a11y, label, value) +
         (overdueText?.let { " · $it" } ?: "")
+    val done = progress >= 1f
+    val track = trackSurfaceColor()
     Column(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(56.dp),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) {
-                val stroke = 4.dp.toPx()
+                val stroke = 5.dp.toPx()
                 val radius = (size.minDimension - stroke) / 2f
                 drawCircle(
-                    color = track,
+                    color = if (done) color else track,
                     radius = radius,
                     style = Stroke(width = stroke),
                 )
-                if (progress > 0f) {
+                if (!done && progress > 0f) {
                     drawArc(
                         color = color,
                         startAngle = -90f,
@@ -532,9 +830,9 @@ private fun GaugeTile(
                 }
             }
             Text(
-                text = value,
+                text = if (done) "✓" else value,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (done) color else MaterialTheme.colorScheme.onSurface,
             )
         }
         Text(

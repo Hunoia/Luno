@@ -4,7 +4,9 @@ import android.content.ClipData
 import android.os.IBinder
 import hunoia.luno.bridge.system.ClipDescriptionExtras
 import hunoia.luno.bridge.system.ClipboardContent
+import hunoia.luno.bridge.system.ClipboardRead
 import hunoia.luno.bridge.system.SelfWriteGuard
+import hunoia.luno.bridge.system.isSelfWritten
 import hunoia.luno.bridge.system.toClipboardContent
 import hunoia.luno.core.LOG_TAG
 import kotlinx.coroutines.Dispatchers
@@ -112,11 +114,14 @@ object ShizukuClipboard {
     }
 
     /** 当前剪贴板内容（文本或图片）；无内容/不可用（Shizuku 未连接、读取被拒等）返回 null。 */
-    fun readContent(): ClipboardContent? {
+    fun readContent(): ClipboardContent? = readRead().content
+
+    /** 同 [readContent]，额外带出自写标记（跨进程抑制二次入库用）。 */
+    fun readRead(): ClipboardRead {
         // binder 抖动/Shizuku 重启后重建一次会话再试；业务侧读不到就按不可用处理。
         repeat(2) { attempt ->
             try {
-                return readOnce()
+                return readOnceRead()
             } catch (t: Throwable) {
                 session = null
                 if (attempt == 1) {
@@ -124,10 +129,10 @@ object ShizukuClipboard {
                 }
             }
         }
-        return null
+        return ClipboardRead(null, false)
     }
 
-    private fun readOnce(): ClipboardContent? {
+    private fun readOnceRead(): ClipboardRead {
         val active = currentSession()
         val clip =
             when (active.method.parameterCount) {
@@ -137,13 +142,13 @@ object ShizukuClipboard {
             } as? ClipData
         if (clip == null) {
             // 后台剪贴板轮询每 2s 读一次，空剪贴板是常态：不逐次落盘，否则一天数万条日志。
-            return null
+            return ClipboardRead(null, false)
         }
         val content = clip.toClipboardContent()
         if (content == null) {
             Log.w(TAG, "shizuku clipboard: unsupported item")
         }
-        return content
+        return ClipboardRead(content, clip.isSelfWritten())
     }
 
     /**

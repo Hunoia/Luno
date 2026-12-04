@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -134,13 +133,6 @@ fun TrendBatchRecordScreen(
                                     .padding(horizontal = PageGutter, vertical = 12.dp),
                                 verticalArrangement = Arrangement.spacedBy(ListSpacing),
                             ) {
-                                if (metric.category.isNotBlank()) {
-                                    Text(
-                                        text = metric.category,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
                                 BatchMetricInputs(
                                     metric = metric,
                                     texts = textsFor(metric),

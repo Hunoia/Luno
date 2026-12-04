@@ -31,8 +31,8 @@ import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.CoverPreset
-import hunoia.luno.config.model.FLOATBALL_NOTIFICATION_ID
 import hunoia.luno.config.model.FloatBallSettings
+import hunoia.luno.config.model.NotificationIds
 import hunoia.luno.config.model.RecognitionDisplay
 import hunoia.luno.config.model.RecognitionOutput
 import hunoia.luno.config.model.RecognitionSettings
@@ -2601,7 +2601,7 @@ class FloatBallService :
         override fun onCopy(content: ClipFloatContent) {
             scope.launch(Dispatchers.IO) {
                 val ok = when (content.kind) {
-                    ClipKind.TEXT -> ClipboardCenter.copy(content.text)
+                    ClipKind.TEXT -> ClipboardCenter.copyText(content.text)
                     ClipKind.IMAGE -> copyClipFloatImage(content)
                 }
                 showToast(
@@ -2673,7 +2673,7 @@ class FloatBallService :
         override fun onCopy(activity: ForegroundActivity?) {
             if (activity == null) return
             scope.launch(Dispatchers.IO) {
-                val ok = ClipboardCenter.copy(activity.componentName)
+                val ok = ClipboardCenter.copyText(activity.componentName)
                 showToast(
                     if (ok) {
                         hunoia.luno.floatball.R.string.activity_float_copied
@@ -2762,7 +2762,7 @@ class FloatBallService :
     companion object {
         private const val TAG = LOG_TAG
         private const val CHANNEL_ID = "float_ball"
-        private const val NOTIFICATION_ID = FLOATBALL_NOTIFICATION_ID
+        private const val NOTIFICATION_ID = NotificationIds.FLOATBALL
         const val ACTION_STOP = "hunoia.luno.action.STOP_FLOAT_BALL"
         const val ACTION_PREVIEW_ALERT = "hunoia.luno.action.PREVIEW_CAPSULE_ALERT"
         private const val ACTION_PREVIEW_PRESET = "hunoia.luno.action.PREVIEW_ALERT_PRESET"

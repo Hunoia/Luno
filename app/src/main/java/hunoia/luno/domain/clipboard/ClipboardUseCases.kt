@@ -19,7 +19,7 @@ object ClipboardUseCases : ClipboardFacade {
     override suspend fun copyText(
         text: String,
         label: String,
-    ): Boolean = ClipboardCenter.copy(text, label = label)
+    ): Boolean = ClipboardCenter.copyText(text, label = label)
 
     override suspend fun ocrImage(
         context: Context,

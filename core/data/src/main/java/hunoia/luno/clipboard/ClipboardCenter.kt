@@ -2,10 +2,11 @@ package hunoia.luno.clipboard
 
 import android.net.Uri
 import hunoia.luno.bridge.system.ClipboardContent
+import hunoia.luno.bridge.system.ClipboardRead
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.system.SelfWriteGuard
 import hunoia.luno.bridge.system.clearTextIfUnchanged
-import hunoia.luno.bridge.system.readClipboardContentDetailed
+import hunoia.luno.bridge.system.readClipboardRead
 import hunoia.luno.bridge.system.writeImageToClipboard
 import hunoia.luno.bridge.system.writeTextToClipboard
 import hunoia.luno.bridge.ui.assertNotMainThread
@@ -59,29 +60,40 @@ object ClipboardCenter {
     // ---------- 读 ----------
 
     /** 读当前主剪贴项：Shizuku 可用走 shell 桥，否则应用内直读。 */
-    suspend fun read(): ClipboardContent? = withContext(Dispatchers.IO) {
+    suspend fun read(): ClipboardContent? = readDetailed().content
+
+    /**
+     * 同 [read]，额外带出自写标记（[ClipboardRead.selfWritten]）。
+     *
+     * 采集入口 [refresh] 用它判断「这条是 Luno 自己刚写的」，跨进程统一抑制二次入库。
+     */
+    private suspend fun readDetailed(): ClipboardRead = withContext(Dispatchers.IO) {
         assertNotMainThread("clipboard.read")
         val status = runCatching { ShizukuManager.currentStatus() }.getOrNull()
         if (status?.binderAlive == true && status.permissionGranted) {
             val viaShizuku =
-                runCatching { ShizukuClipboard.readContent() }
+                runCatching { ShizukuClipboard.readRead() }
                     .onFailure { Log.w(TAG, "clipboard read via shizuku failed: ${it.message}") }
                     .getOrNull()
-            if (viaShizuku != null) return@withContext viaShizuku
+            // 读到内容才算数；Shizuku 返回空（无内容 / 读取失败）时回退应用内直读，与本函数原口径一致。
+            if (viaShizuku?.content != null) return@withContext viaShizuku
         }
-        runCatching { readClipboardContentDetailed(AppContext.get()) }.getOrNull()
+        runCatching { readClipboardRead(AppContext.get()) }.getOrDefault(ClipboardRead(null, false))
     }
 
     /**
      * 补一次捕获（页面 / 面板 / 球打开时调用，幂等），并返回读到的内容。
      *
      * 新 ROM 后台不投递剪贴板回调，只能在这些用户可见时机主动读一次；
-     * 读到与上次相同的内容不会重复入库。需要同时拿“当前项”的调用方（如快捷搜索空态）
-     * 直接消费返回值，避免先 read 再 refresh 读两次。
+     * 读到与上次相同的内容不会重复入库。**Luno 自写的内容（`selfWritten`）一律不入库**：
+     * 监听宿主在 `:service` 进程，写入在 `:app` 进程，进程内的 [SelfWriteGuard] / [lastSeenKey]
+     * 互不可见，只能靠剪贴板自身携带的自写标记跨进程抑制。
+     * 需要同时拿“当前项”的调用方（如快捷搜索空态）直接消费返回值，避免先 read 再 refresh 读两次。
      */
     suspend fun refresh(): ClipboardContent? {
-        val content = read() ?: return null
-        record(content)
+        val read = readDetailed()
+        val content = read.content ?: return null
+        if (shouldRecordCaptured(content, read.selfWritten)) record(content)
         return content
     }
 
@@ -118,8 +130,8 @@ object ClipboardCenter {
         written
     }
 
-    /** 兼容旧调用名：普通文本写回。 */
-    suspend fun copy(
+    /** 普通文本写回（复制到系统剪贴板并可选记录历史）。 */
+    suspend fun copyText(
         text: String,
         label: String? = null,
     ): Boolean {
@@ -436,3 +448,13 @@ object ClipboardCenter {
         pruneImages()
     }
 }
+
+/**
+ * 采集是否入库的唯一判据（**纯函数**，JVM 单测覆盖，不触碰 Android / 单例）：
+ * 空内容不入库；**Luno 自写（`selfWritten`）内容不入库** —— 否则监听宿主进程
+ * 会把自己刚写进剪贴板的图片 / 文本再记一份，表现为「复制一张图，列表多出一张同样的图」。
+ */
+internal fun shouldRecordCaptured(
+    content: ClipboardContent?,
+    selfWritten: Boolean,
+): Boolean = content != null && !selfWritten

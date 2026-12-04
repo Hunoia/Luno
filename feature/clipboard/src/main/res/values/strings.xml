@@ -48,4 +48,6 @@
     <string name="clipboard_export_failed">导出失败</string>
     <string name="clipboard_share_failed">分享失败</string>
     <string name="clipboard_export_empty">没有可导出的内容</string>
+    <string name="clipboard_view_detail">查看详情</string>
+    <string name="clipboard_detail_title">详情</string>
 </resources>

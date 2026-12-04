@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -42,6 +43,7 @@ import hunoia.luno.config.model.LedgerDirection
 import hunoia.luno.config.model.LedgerEntry
 import hunoia.luno.config.model.LedgerEntryError
 import hunoia.luno.config.model.LedgerEntryKind
+import hunoia.luno.config.model.categoriesByRecency
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -105,7 +107,17 @@ fun LedgerEntrySheet(
         }
     }
 
-    val categories = config.activeCategories(draft.direction)
+    // 快记选择器：最近用过的分类前置，减少找分类的成本。
+    val categories = config.categoriesByRecency(draft.direction)
+    // 常用备注标签：取最近有备注的条目，去重取前 6，点一下填入备注。
+    val recentNoteTags = remember(config) {
+        config.entries
+            .sortedByDescending { it.createdAtMillis }
+            .map { it.note.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(6)
+    }
 
     fun submit() {
         val error = draft.validate(config)
@@ -118,8 +130,15 @@ fun LedgerEntrySheet(
                 id = editing?.id ?: java.util.UUID.randomUUID().toString(),
                 createdAtMillis = editing?.createdAtMillis ?: System.currentTimeMillis(),
             )
-            if (editing == null) LedgerCenter.addEntry(entry) else LedgerCenter.updateEntry(entry)
-            onDismissRequest()
+            if (editing == null) {
+                LedgerCenter.addEntry(entry)
+                // 「再记一笔」：保留方向 / 分类 / 账户 / 日期，只清金额表达式与备注。
+                draft = draft.copy(amountText = "", note = "")
+                errorRes = null
+            } else {
+                LedgerCenter.updateEntry(entry)
+                onDismissRequest()
+            }
         }
     }
 
@@ -202,10 +221,8 @@ fun LedgerEntrySheet(
             ) {
                 AmountAndNoteRow(
                     amountText = draft.amountText,
-                    note = draft.note,
                     kind = draft.kind,
                     direction = draft.direction,
-                    onNoteClick = { showNoteEditor = true },
                 )
 
                 Row(
@@ -229,6 +246,24 @@ fun LedgerEntrySheet(
                                 errorRes = null
                             },
                         )
+                    }
+                    NoteChip(note = draft.note, onClick = { showNoteEditor = true })
+                }
+
+                if (recentNoteTags.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        recentNoteTags.forEach { tag ->
+                            LedgerChip(
+                                label = tag,
+                                icon = LunoIcons.Edit,
+                                onClick = { draft = draft.copy(note = tag) },
+                            )
+                        }
                     }
                 }
 
@@ -437,63 +472,85 @@ private fun CategoryGrid(
     }
 }
 
-/** 金额大号显示 + 备注入口。 */
+/** 金额大号显示（整行独占；备注在下面的 chip 行）；支持加减表达式，小字显示表达式、大字显示结果。 */
 @Composable
 private fun AmountAndNoteRow(
     amountText: String,
-    note: String,
     kind: LedgerEntryKind,
     direction: LedgerDirection,
-    onNoteClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val amountColor = when {
         kind == LedgerEntryKind.TRANSFER -> scheme.onSurface
-        direction == LedgerDirection.INCOME -> scheme.primary
-        else -> scheme.onSurface
+        direction == LedgerDirection.INCOME -> ledgerIncomeColor()
+        else -> ledgerExpenseColor()
     }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = "¥",
-            style = MaterialTheme.typography.titleLarge,
-            color = amountColor,
-        )
-        Text(
-            text = amountText.ifBlank { "0.00" },
-            style = MaterialTheme.typography.headlineMedium,
-            color = amountColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Start,
-        )
-        Row(
-            modifier = Modifier
-                .clip(CapsuleShape)
-                .background(cardSurfaceColor())
-                .pressClickable(onClick = onNoteClick)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(
-                imageVector = rememberIconVector(LunoIcons.Edit),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = scheme.onSurfaceVariant,
-            )
+    val resultMinor = evaluateAmountMinor(amountText)
+    val resultText = resultMinor?.let { formatMinorAmount(it) } ?: "0.00"
+    val hasExpr = amountText.any { it == '+' || it == '-' }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (hasExpr) {
             Text(
-                text = note.ifBlank { stringResource(R.string.ledger_note_hint) },
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurface,
+                text = amountText,
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "¥",
+                style = MaterialTheme.typography.titleLarge,
+                color = amountColor,
+            )
+            Text(
+                text = resultText,
+                style = MaterialTheme.typography.headlineSmall.tnum(),
+                color = amountColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Start,
+            )
+        }
+    }
+}
+
+/** 备注 chip：与日期/账户同一行，限宽省略，避免长备注把别的内容挤走。 */
+@Composable
+private fun NoteChip(
+    note: String,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .widthIn(max = 140.dp)
+            .clip(CapsuleShape)
+            .background(cardSurfaceColor())
+            .pressClickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = rememberIconVector(LunoIcons.Edit),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = scheme.onSurfaceVariant,
+        )
+        Text(
+            text = note.ifBlank { stringResource(R.string.ledger_note_hint) },
+            style = MaterialTheme.typography.labelLarge,
+            color = if (note.isBlank()) scheme.onSurfaceVariant else scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -10,9 +10,9 @@ import kotlinx.serialization.Serializable
 /**
  * 备份格式版本与各域 Schema 版本（改某域模型只升对应域版本，不动备份格式）。
  *
- * 1.7 起不再为旧版本写迁移：升某个域的版本时，把该域描述符的 `minSchemaVersion` 一起抬到
- * 新值（[hunoia.luno.config.backup.BackupDomainSpec.minSchemaVersion]），让旧备份在导入前被
- * 明确拒收，而不是读进来后静默丢字段。
+ * 1.7 起不再为旧版本写迁移：旧备份照样导入，旧字段由 `ignoreUnknownKeys` 丢弃、缺字段回默认；
+ * 不做「按版本拒收旧备份」——拒收会让同一份备份里其它仍能读的域也一起恢复不了。
+ * `BackupVersions` 只在**新版本备份导入旧 app** 时作为上界闸。
  */
 object BackupVersions {
     const val FORMAT = 3
@@ -21,10 +21,10 @@ object BackupVersions {
 
     /**
      * 3：`linkDispatch` 与 `floatBall.clipboardBall.rules` 两张规则表并入 `recognition`。
-     * 旧备份里的规则会被丢弃（不做迁移），因此必须拒绝旧版本，否则导入后规则静默消失。
+     * 旧备份里的规则读不回来，按 §11.2 静默丢弃、对应字段回默认，不拒整份备份。
      *
      * 4：通知胶囊到达动效从「单选 `effect`」改为「四个类目块（边缘 / 粒子 / 胶囊 / 球心·全屏）」，
-     * 旧字段语义整体漂移，同样拒绝旧版本（不做迁移）。
+     * 旧字段语义整体漂移，同样丢弃、回默认，不拒整份备份。
      */
     const val ACTION = 4
     const val SEARCH = 1
@@ -41,8 +41,8 @@ object BackupVersions {
     /**
      * 2：趋势从「槽位 + 单公式」升级为「测量字段 + 派生字段」，记录值从列表改为字段映射。
      *
-     * v1 的读时惰性归一化已删除（1.7 起不写旧数据兼容），该域 `minSchemaVersion` 同为 2：
-     * v1 备份在导入前就被拒收，不会读成「有指标、没有字段值」的空壳。
+     * v1 的读时惰性归一化已删除（1.7 起不写旧数据兼容）：v1 备份不拒整份，只是旧字段读不回来，
+     * 指标 / 记录会落成「有指标、没有字段值」的空壳（该域回默认），其它域照常恢复。
      */
     const val TREND = 2
 

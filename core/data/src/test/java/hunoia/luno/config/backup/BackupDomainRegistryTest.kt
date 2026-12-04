@@ -179,8 +179,8 @@ class BackupDomainRegistryTest {
                 BackupDomain.LEDGER,
             ),
         )
-        // v1（支付方式旧模型）不能读入 v2 账户体系：明确拒绝，而不是导入后静默丢字段。
-        assertNotNull(
+        // v1（支付方式旧模型）读不进 v2 账户体系：不拒整份备份，旧字段丢弃、该域回默认。
+        assertNull(
             BackupDomainRegistry.validate(
                 Backup(
                     backupFormatVersion = BackupVersions.FORMAT,
@@ -195,19 +195,20 @@ class BackupDomainRegistryTest {
     }
 
     @Test
-    fun `domain with dropped migration rejects older schema`() {
+    fun `older schema backup still imports with old fields discarded`() {
         Backup().isSupported()
 
-        // 趋势 v1 的读时归一化已删除：v1 备份必须明确拒收，而不是读成空壳。
+        // 1.7 起不写旧数据迁移，也不按版本拒收旧备份：v1 趋势段照常通过校验，
+        // 只是旧字段读不回来、该域回默认，其它域仍可恢复。
         val oldTrend = Backup(
             backupFormatVersion = BackupVersions.FORMAT,
             trendSchemaVersion = BackupVersions.TREND - 1,
             trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "腰围"))),
         )
-        assertNotNull(BackupDomainRegistry.validate(oldTrend, BackupDomain.TREND))
-        assertFalse(oldTrend.isSupported())
+        assertNull(BackupDomainRegistry.validate(oldTrend, BackupDomain.TREND))
+        assertTrue(oldTrend.isSupported())
 
-        // 没带趋势段的旧备份是合法形态：版本字段停在默认值 1，不参与下限判断。
+        // 没带趋势段的旧备份同样是合法形态。
         val noTrend = Backup(backupFormatVersion = BackupVersions.FORMAT)
         assertTrue(BackupDomainRegistry.isEmpty(noTrend))
         assertTrue(noTrend.isSupported())

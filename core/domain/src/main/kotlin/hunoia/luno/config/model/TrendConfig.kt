@@ -78,8 +78,6 @@ data class TrendField(
 data class TrendMetric(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
-    /** 指标分类；空串 = 未分类。 */
-    val category: String = "",
     /** 用户自定义单位（kg / cm / %……），空串表示只显示数字。 */
     val unit: String = "",
     /** 展示小数位，0..[TrendMaxDecimals]。 */

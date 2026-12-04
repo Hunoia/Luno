@@ -27,6 +27,8 @@ enum class LedgerAmountKey {
     DoubleZero,
     Backspace,
     Clear,
+    Plus,
+    Minus,
 }
 
 /**
@@ -47,7 +49,10 @@ data class LedgerEntryDraft(
     /** 键盘输入：整数位最多 9 位、小数最多 2 位、总长 12。 */
     fun press(key: LedgerAmountKey): LedgerEntryDraft = copy(amountText = pressAmount(amountText, key))
 
-    fun amountMinor(): Long? = parseAmountMinor(amountText)
+    fun amountMinor(): Long? = evaluateAmountMinor(amountText)
+
+    /** 当前输入是否已是「表达式」（含 +/-），供 UI 决定是否显示小字表达式。 */
+    fun hasExpression(): Boolean = amountText.any { it == '+' || it == '-' }
 
     fun buildEntry(id: String = java.util.UUID.randomUUID().toString(), createdAtMillis: Long = System.currentTimeMillis()): LedgerEntry = LedgerEntry(
         id = id,
@@ -125,18 +130,94 @@ fun parseSignedAmountMinor(text: String): Long? {
 
 private fun pressAmount(text: String, key: LedgerAmountKey): String = when (key) {
     LedgerAmountKey.Backspace -> text.dropLast(1)
-
     LedgerAmountKey.Clear -> ""
+    LedgerAmountKey.Plus -> appendOperator(text, '+')
+    LedgerAmountKey.Minus -> appendOperator(text, '-')
+    LedgerAmountKey.Dot -> appendDot(text)
+    LedgerAmountKey.DoubleZero -> appendOperandDigit(appendOperandDigit(text, '0'), '0')
+    else -> appendOperandDigit(text, digitOf(key))
+}
 
-    LedgerAmountKey.Dot -> when {
-        '.' in text -> text
-        text.isEmpty() -> "0."
-        else -> "$text."
+/** 追加运算符：不能以运算符开头；连续运算符替换最后一个；孤立小数点先补 0。 */
+private fun appendOperator(text: String, op: Char): String {
+    if (text.isEmpty()) return text
+    return when (text.last()) {
+        '+', '-' -> text.dropLast(1) + op
+        '.' -> text + "0" + op
+        else -> text + op
     }
+}
 
-    LedgerAmountKey.DoubleZero -> appendDigit(appendDigit(text, '0'), '0')
+private fun appendDot(text: String): String {
+    val (prev, operand) = splitLastOperand(text)
+    return when {
+        '.' in operand -> text
+        operand.isEmpty() -> prev + "0."
+        else -> prev + operand + "."
+    }
+}
 
-    else -> appendDigit(text, digitOf(key))
+private fun appendOperandDigit(text: String, digit: Char): String {
+    val (prev, operand) = splitLastOperand(text)
+    val dot = operand.indexOf('.')
+    val nextOperand = if (dot >= 0) {
+        if (operand.length - dot - 1 >= 2) operand else operand + digit
+    } else {
+        val digits = operand.trimStart('0')
+        when {
+            digits.length >= 9 -> operand
+            digits.isEmpty() -> if (digit == '0') "0" else digit.toString()
+            else -> digits + digit
+        }
+    }
+    return prev + nextOperand
+}
+
+/** 把表达式拆成「运算符前缀」与「当前操作数」；无运算符时前缀为空。 */
+private fun splitLastOperand(text: String): Pair<String, String> {
+    var i = text.length - 1
+    while (i >= 0) {
+        val c = text[i]
+        if (c == '+' || c == '-') return text.substring(0, i + 1) to text.substring(i + 1)
+        i--
+    }
+    return "" to text
+}
+
+/**
+ * 计算加减表达式（如 `12.5+3.2-1`）的金额（分）；结果必须 > 0，非法/为空/未完成返回 null。
+ *
+ * 只有二元 + / −（无括号、无乘除），金额量级个人够用；逐项 BigDecimal 累加避免浮点误差。
+ */
+fun evaluateAmountMinor(expression: String): Long? {
+    val text = expression.trim()
+    if (text.isEmpty() || !text.last().isDigit()) return null
+    var total = BigDecimal.ZERO
+    var sign = 1
+    val operand = StringBuilder()
+    fun flush(): Boolean {
+        val term = operand.toString()
+        if (term.isEmpty() || term == ".") return false
+        val value = BigDecimal(term)
+        total = total.add(if (sign >= 0) value else value.negate())
+        operand.setLength(0)
+        return true
+    }
+    for (ch in text) {
+        when (ch) {
+            '+', '-' -> {
+                if (!flush()) return null
+                sign = if (ch == '-') -1 else 1
+            }
+
+            '.', in '0'..'9' -> operand.append(ch)
+
+            else -> return null
+        }
+    }
+    if (!flush()) return null
+    val cents = total.movePointRight(2).setScale(0, RoundingMode.HALF_UP)
+    return if (cents.signum() > 0) runCatching { cents.longValueExact() }.getOrNull() else null
 }
 
 private fun digitOf(key: LedgerAmountKey): Char = when (key) {
@@ -151,17 +232,4 @@ private fun digitOf(key: LedgerAmountKey): Char = when (key) {
     LedgerAmountKey.D8 -> '8'
     LedgerAmountKey.D9 -> '9'
     else -> '0'
-}
-
-private fun appendDigit(text: String, digit: Char): String {
-    val dot = text.indexOf('.')
-    if (dot >= 0) {
-        if (text.length - dot - 1 >= 2) return text
-        return text + digit
-    }
-    // 整数部分去掉前导零再比较长度：否则「00」会被当成两位、继续堆成「005」。
-    val digits = text.trimStart('0')
-    if (digits.length >= 9) return text
-    if (digits.isEmpty()) return if (digit == '0') "0" else digit.toString()
-    return digits + digit
 }

@@ -36,8 +36,8 @@ import hunoia.luno.ui.theme.cardSurfaceColor
  * 不弹系统 IME；金额由 [LedgerEntryDraft.press] 纯 reducer 维护。
  * 长按 ⌫ 清空（与输入法习惯一致）。
  *
- * 高度随字体缩放（钳到 1.4）：大字体下键位必须一起长高；上界防止键盘吃掉整屏，
- * 再大的字号由文字本身不换行 + 单行标题兜住（键内数字用 `titleMedium`，2.0 倍仍放得下）。
+ * 高度随字体缩放（钳到 1.2）：键高压到 40dp，记一笔弹层底部更紧凑；
+ * 键内数字用 `titleMedium`，仍放得下单行。
  */
 @Composable
 fun LedgerAmountPad(
@@ -47,9 +47,9 @@ fun LedgerAmountPad(
     doneEnabled: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
-    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    val keyHeight = (48.dp * fontScale).coerceAtLeast(48.dp)
-    val gap = 6.dp
+    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
+    val keyHeight = (40.dp * fontScale).coerceAtLeast(40.dp)
+    val gap = 4.dp
     val press: (LedgerAmountKey) -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onKey(it)
@@ -100,8 +100,28 @@ fun LedgerAmountPad(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onKey(LedgerAmountKey.Clear)
                 },
-                // 固定一行高：与左列 digit 行同高。用 weight(1)/weight(3) 会因右列只隔 1 个 gap，
-                // 使 ⌫ 比左边第 1 行高 3dp、「完成」顶边再低 3dp。
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(keyHeight),
+            )
+            PadKey(
+                label = "+",
+                description = stringResource(R.string.ledger_key_plus),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onKey(LedgerAmountKey.Plus)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(keyHeight),
+            )
+            PadKey(
+                label = "−",
+                description = stringResource(R.string.ledger_key_minus),
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onKey(LedgerAmountKey.Minus)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(keyHeight),
@@ -114,7 +134,7 @@ fun LedgerAmountPad(
                 primary = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .height(keyHeight),
             )
         }
     }

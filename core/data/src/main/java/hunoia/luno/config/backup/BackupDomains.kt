@@ -16,14 +16,6 @@ interface BackupDomainSpec {
     /** 本实现能解析的最高 Schema 版本；备份里更高即拒绝导入。 */
     val schemaVersion: Int
 
-    /**
-     * 本实现能解析的最低 Schema 版本；备份里更低即拒绝导入。
-     *
-     * 只在「该域已经不再保留迁移代码」时抬高（1.7 起不写旧数据兼容）：读不回来的旧格式
-     * 明确拒收，而不是导入后静默丢字段。未携带该域的旧备份不参与下限判断。
-     */
-    val minSchemaVersion: Int get() = 0
-
     /** 单域导出文件上限（字节）。 */
     val maxExportBytes: Long
 
@@ -49,9 +41,6 @@ object BackupDomainRegistry {
     fun register(spec: BackupDomainSpec) {
         require(!handlers.containsKey(spec.domain)) { "duplicate backup domain: ${spec.domain}" }
         require(spec.schemaVersion > 0) { "backup domain schemaVersion must be positive: ${spec.domain}" }
-        require(spec.minSchemaVersion in 0..spec.schemaVersion) {
-            "backup domain minSchemaVersion must be in 0..schemaVersion: ${spec.domain}"
-        }
         require(spec.maxExportBytes > 0) { "backup domain maxExportBytes must be positive: ${spec.domain}" }
         handlers[spec.domain] = spec
     }
@@ -81,12 +70,9 @@ object BackupDomainRegistry {
     fun isSupported(backup: Backup): Boolean {
         if (backup.backupFormatVersion > BackupVersions.FORMAT) return false
         ensureBuiltins()
-        return handlers.values.all { spec ->
-            val version = backup.schemaVersionOf(spec.domain)
-            // 未携带该域的旧备份（版本字段是默认值 1）不做下限判断：缺段是合法形态。
-            version <= spec.schemaVersion &&
-                (spec.isEmpty(backup) || version >= spec.minSchemaVersion)
-        }
+        // 只拒「来自更新版本」的备份；更旧的备份照样导入，旧字段由 ignoreUnknownKeys 丢弃、
+        // 缺字段回默认 —— 拒收会让同一份备份里其它能读的域也一起恢复不了。
+        return handlers.values.all { backup.schemaVersionOf(it.domain) <= it.schemaVersion }
     }
 
     fun contains(domain: BackupDomain): Boolean {
@@ -292,7 +278,6 @@ internal object BuiltinBackupDomains {
         register(
             domain = BackupDomain.TREND,
             schemaVersion = BackupVersions.TREND,
-            minSchemaVersion = BackupVersions.TREND,
             snapshot = { full ->
                 Backup(
                     backupFormatVersion = full.backupFormatVersion,
@@ -306,7 +291,6 @@ internal object BuiltinBackupDomains {
         register(
             domain = BackupDomain.LEDGER,
             schemaVersion = BackupVersions.LEDGER,
-            minSchemaVersion = BackupVersions.LEDGER,
             snapshot = { full ->
                 Backup(
                     backupFormatVersion = full.backupFormatVersion,
@@ -315,9 +299,9 @@ internal object BuiltinBackupDomains {
                 )
             },
             isEmpty = { it.ledgerConfig == null },
-            // 记账域 v2 换成账户体系（支付方式并入账户、条目加账户/转账字段），
-            // 旧 v1 备份的 `PAYMENT` 枚举与 `paymentMethodId` 无法读入新模型；
-            // 明确拒绝而不是「导入后静默丢一半」。
+            // 记账域 v2 换成账户体系（支付方式并入账户、条目加账户/转账字段）；旧 v1 备份的
+            // `PAYMENT` 枚举与 `paymentMethodId` 读不进来，按 §11.2 丢弃、该域回默认，
+            // 不拒整份备份（拒收会连累同机其它域）。
             // 记账条目是用户数据，上限比照趋势域（5–20 条/天，多年 ≈ 数 MB JSON）。
             maxExportBytes = 32L * 1024 * 1024,
         )
@@ -328,14 +312,12 @@ internal object BuiltinBackupDomains {
         schemaVersion: Int,
         snapshot: (Backup) -> Backup,
         isEmpty: (Backup) -> Boolean,
-        minSchemaVersion: Int = 0,
         maxExportBytes: Long = DefaultMaxExportBytes,
     ) {
         BackupDomainRegistry.register(
             object : BackupDomainSpec {
                 override val domain: BackupDomain = domain
                 override val schemaVersion: Int = schemaVersion
-                override val minSchemaVersion: Int = minSchemaVersion
                 override val maxExportBytes: Long = maxExportBytes
                 override fun snapshot(full: Backup): Backup = snapshot(full)
                 override fun isEmpty(backup: Backup): Boolean = isEmpty(backup)
@@ -344,9 +326,6 @@ internal object BuiltinBackupDomains {
                         "domain $domain comes from a newer app version"
 
                     isEmpty(backup) -> "domain $domain contains no settings"
-
-                    backup.schemaVersionOf(domain) < minSchemaVersion ->
-                        "domain $domain is from an older schema; export it again with the current version"
 
                     else -> null
                 }

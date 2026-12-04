@@ -83,3 +83,26 @@ fun LedgerConfig.categoryShares(
         }
         .sortedByDescending { it.amountMinor }
 }
+
+/**
+ * 该方向下的分类，按「最近记账」倒序（快记选择器前置常用分类）。
+ *
+ * 「最近」用条目发生日 [LedgerEntry.occurredEpochDay]；同一天多次记账取较晚的按原序。
+ * 从没用过的分类退回 [LedgerDefinition.sortOrder] 排在后面。纯函数，便于单测。
+ */
+fun LedgerConfig.categoriesByRecency(direction: LedgerDirection): List<LedgerDefinition> {
+    val lastUsed = HashMap<String, Long>()
+    for (entry in entries) {
+        if (entry.kind == LedgerEntryKind.TRANSFER) continue
+        if (entry.direction != direction) continue
+        val id = entry.categoryId
+        if (id.isBlank()) continue
+        val prev = lastUsed[id]
+        if (prev == null || entry.occurredEpochDay > prev) lastUsed[id] = entry.occurredEpochDay
+    }
+    return activeCategories(direction).sortedWith(
+        compareByDescending<LedgerDefinition> { lastUsed[it.id] ?: Long.MIN_VALUE }
+            .thenBy { it.sortOrder }
+            .thenBy { it.name },
+    )
+}

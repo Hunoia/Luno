@@ -66,7 +66,7 @@ fun CurrentActivityCell(
     fun copyComponent() {
         val current = activity ?: return
         scope.launch {
-            if (ClipboardCenter.copy(current.componentName)) {
+            if (ClipboardCenter.copyText(current.componentName)) {
                 closePanel()
             } else {
                 showToast(R.string.grid_panel_activity_copy_failed)

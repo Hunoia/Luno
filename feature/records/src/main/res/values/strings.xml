@@ -70,11 +70,11 @@
     <string name="habit_group_today_due">今日待打卡</string>
     <string name="habit_group_today_done">今日已完成</string>
     <string name="habit_group_today_skipped">今日无需打卡</string>
-    <string name="habit_status_due">待打卡 · 连续 %1$d 天</string>
-    <string name="habit_status_overdue">已断签 · 连续 %1$d 天</string>
-    <string name="habit_status_progress">今日 %1$d/%2$d · 连续 %3$d 天</string>
-    <string name="habit_status_done">已完成 · 连续 %1$d 天</string>
-    <string name="habit_status_skipped">今日无需打卡 · 连续 %1$d 天</string>
+    <string name="habit_status_due">待打卡</string>
+    <string name="habit_status_overdue">已断签</string>
+    <string name="habit_status_progress">今日 %1$d/%2$d</string>
+    <string name="habit_status_done">已完成</string>
+    <string name="habit_status_skipped">今日无需打卡</string>
     <string name="habit_today_check_confirm_title">打卡</string>
     <string name="habit_today_check_confirm_text">完成一次「%1$s」？今日 %2$d/%3$d</string>
     <string name="habit_today_check_confirm_action">打卡</string>
@@ -98,6 +98,7 @@
     <string name="habit_daily_target">每日次数</string>
     <string name="habit_daily_target_summary">每个应打卡日完成 %1$d 次</string>
     <string name="habit_list_title">习惯</string>
+    <string name="habit_streak_badge">连续 %1$d 天</string>
     <string name="habit_name">名称</string>
     <string name="habit_name_hint">如：跑步、喝水</string>
     <string name="habit_pick_empty">还没有习惯，请先新建</string>
@@ -200,7 +201,7 @@
 <string name="trend_reminder_text">今天还没有记录「%1$s」，点按补上。</string>
     <string name="record_center_empty">今天还没有要记录的内容</string>
     <string name="record_center_view_all">查看全部 %1$d 项</string>
-    <string name="trend_category_uncategorized">未分类</string>
+    <string name="record_center_view_all_badge">全部 %1$d</string>
     <string name="trend_records_load_more">加载更多</string>
     <string name="trend_backfilled">补录</string>
     <string name="trend_record_time_title">记录时间</string>
@@ -225,8 +226,6 @@
     <string name="trend_field_derived_summary">派生：%1$s</string>
     <string name="trend_field_add_measured">添加测量字段</string>
     <string name="trend_field_add_derived">添加派生字段</string>
-    <string name="trend_edit_category">分类</string>
-    <string name="trend_edit_category_hint">如：身体、训练、情绪</string>
     <string name="trend_edit_fields">字段</string>
     <string name="trend_stats_day">天</string>
     <string name="trend_batch_title">批量记录</string>
@@ -252,6 +251,9 @@
     <string name="record_gauge_metrics">指标</string>
     <string name="record_gauge_a11y">%1$s，已完成 %2$s</string>
     <string name="record_gauge_overdue_a11y">%1$d 项已过期</string>
+    <string name="record_summary_date">今天 · %1$d月%2$d日 %3$s</string>
+    <string name="record_summary_overall">总完成</string>
+    <string name="record_summary_switch_a11y">切换统计卡样式</string>
     <string name="trend_today_recorded">今天已记录</string>
     <string name="trend_card_chart_a11y">%1$s，最新 %2$s%3$s</string>
     <string name="trend_card_target_a11y">，目标 %1$s</string>
@@ -320,6 +322,22 @@
     <string name="ledger_date_short">%1$d月%2$d日</string>
     <string name="ledger_assets_title">资产</string>
     <string name="ledger_net_worth">净资产</string>
+    <string name="ledger_share_other">其他</string>
+    <string name="ledger_vs_last_month">较上月 %1$s</string>
+    <string name="ledger_no_last_month">较上月 —</string>
+    <string name="ledger_daily_avg">日均支出 %1$s</string>
+    <string name="ledger_data_section">数据</string>
+    <string name="ledger_import">导入账单</string>
+    <string name="ledger_import_desc">从 CSV 文件合并导入流水</string>
+    <string name="ledger_export">导出账单</string>
+    <string name="ledger_export_desc">导出全部流水为 CSV</string>
+    <string name="ledger_export_done">已导出</string>
+    <string name="ledger_export_failed">导出失败</string>
+    <string name="ledger_import_failed">导入失败</string>
+    <string name="ledger_import_confirm_title">导入账单</string>
+    <string name="ledger_import_confirm_text">将新增 %1$d 条流水，跳过 %2$d 条；新建 %3$d 个分类、%4$d 个账户。确认导入？</string>
+    <string name="ledger_import_confirm_action">导入</string>
+    <string name="ledger_import_done">导入完成：新增 %1$d 条，跳过 %2$d 条</string>
     <string name="ledger_direction">方向</string>
     <string name="ledger_account_type">账户类型</string>
     <string name="ledger_account_type_cash">现金</string>
@@ -333,6 +351,21 @@
     <string name="ledger_archive_last_account">至少保留一个可用账户</string>
     <string name="ledger_edit_account">编辑账户</string>
     <string name="ledger_manage_accounts">管理账户</string>
+    <string name="ledger_key_plus">加号</string>
+    <string name="ledger_key_minus">减号</string>
+    <string name="ledger_search_hint">搜索备注 / 分类 / 金额</string>
+    <string name="ledger_search_empty">没有匹配的记录</string>
+    <string name="ledger_filter_category">筛选：%1$s</string>
+    <string name="ledger_filter_clear">清除</string>
+    <string name="ledger_pick_month">选择月份</string>
+    <string name="ledger_month_short">%1$d月</string>
+    <string name="ledger_budget_title">本月预算</string>
+    <string name="ledger_budget_amount">预算金额</string>
+    <string name="ledger_budget_unset">未设置本月预算</string>
+    <string name="ledger_budget_set">设预算</string>
+    <string name="ledger_budget_label">预算 %1$s</string>
+    <string name="ledger_budget_over">超支 %1$s</string>
+    <string name="ledger_budget_left">剩余 %1$s</string>
     <string-array name="habit_weekdays">
         <item>一</item>
         <item>二</item>

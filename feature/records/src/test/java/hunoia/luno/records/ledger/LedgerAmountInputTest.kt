@@ -118,4 +118,38 @@ class LedgerAmountInputTest {
         assertEquals("", switched.categoryId)
         assertEquals(hunoia.luno.config.model.LedgerDirection.INCOME, switched.direction)
     }
+
+    @Test
+    fun `plus and minus keys build expression and replace operator`() {
+        assertEquals("12+3", type(LedgerAmountKey.D1, LedgerAmountKey.D2, LedgerAmountKey.Plus, LedgerAmountKey.D3))
+        assertEquals("12-3", type(LedgerAmountKey.D1, LedgerAmountKey.D2, LedgerAmountKey.Minus, LedgerAmountKey.D3))
+        // 连续运算符只保留最后一个
+        assertEquals(
+            "12-3",
+            type(LedgerAmountKey.D1, LedgerAmountKey.D2, LedgerAmountKey.Plus, LedgerAmountKey.Minus, LedgerAmountKey.D3),
+        )
+    }
+
+    @Test
+    fun `expression evaluates plus and minus`() {
+        assertEquals(1470L, evaluateAmountMinor("12.5+3.2-1"))
+        assertEquals(1000L, evaluateAmountMinor("10"))
+        assertEquals(500L, evaluateAmountMinor("12-7"))
+    }
+
+    @Test
+    fun `expression rejects incomplete and nonpositive`() {
+        assertNull(evaluateAmountMinor("12+"))
+        assertNull(evaluateAmountMinor("+12"))
+        assertNull(evaluateAmountMinor("5-5"))
+        assertNull(evaluateAmountMinor("5-8"))
+        assertNull(evaluateAmountMinor(""))
+    }
+
+    @Test
+    fun `draft amount uses expression`() {
+        assertEquals(1500L, LedgerEntryDraft(amountText = "10+5").amountMinor())
+        assertEquals(true, LedgerEntryDraft(amountText = "10+5").hasExpression())
+        assertEquals(false, LedgerEntryDraft(amountText = "10").hasExpression())
+    }
 }

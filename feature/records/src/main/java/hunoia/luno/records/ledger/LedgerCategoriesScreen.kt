@@ -1,5 +1,7 @@
 package hunoia.luno.records.ledger
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -26,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,13 +53,16 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /**
  * 分类与账户管理：支出 / 收入 / 账户三组；行点按进编辑弹窗，长按归档。
@@ -85,6 +91,41 @@ fun LedgerCategoriesScreen(
     val balances = remember(config) { config.accountBalances() }
     val archived = config.definitions.filter { it.archived }
     val usage = remember(config) { config.entries.groupBy { it.categoryId }.mapValues { it.value.size } }
+
+    // ---------- 账单导入 / 导出（CSV，SAF 免权限） ----------
+    val context = LocalContext.current
+    // 文案走 stringResource（配置感知）；协程里不调 context.getString（lint 会拦）。
+    val exportDoneText = stringResource(R.string.ledger_export_done)
+    val exportFailedText = stringResource(R.string.ledger_export_failed)
+    val importFailedText = stringResource(R.string.ledger_import_failed)
+    val importDoneTemplate = stringResource(R.string.ledger_import_done)
+    var importPlan by remember { mutableStateOf<LedgerImportPlan?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) {
+            val text = encodeLedgerCsv(config)
+            val ok = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                    ?: error("open output failed")
+            }.isSuccess
+            showToast(if (ok) exportDoneText else exportFailedText)
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull()
+            if (text == null) {
+                showToast(importFailedText)
+            } else {
+                importPlan = parseLedgerCsv(text, config)
+            }
+        }
+    }
 
     fun save(
         name: String,
@@ -221,6 +262,26 @@ fun LedgerCategoriesScreen(
                     }
                 }
             }
+            section(title = stringResource(R.string.ledger_data_section)) {
+                item(key = "ledger-import") { shape ->
+                    LedgerDataRow(
+                        shape = shape,
+                        icon = LunoIcons.FileOpen,
+                        title = stringResource(R.string.ledger_import),
+                        subtitle = stringResource(R.string.ledger_import_desc),
+                        onClick = { importLauncher.launch("*/*") },
+                    )
+                }
+                item(key = "ledger-export") { shape ->
+                    LedgerDataRow(
+                        shape = shape,
+                        icon = LunoIcons.FileDownload,
+                        title = stringResource(R.string.ledger_export),
+                        subtitle = stringResource(R.string.ledger_export_desc),
+                        onClick = { exportLauncher.launch("luno_ledger_${LocalDate.now()}.csv") },
+                    )
+                }
+            }
         }
     }
 
@@ -258,6 +319,34 @@ fun LedgerCategoriesScreen(
                 save(name, iconKey, accountType, opening, direction)
                 editing = null
                 creatingKind = null
+            },
+        )
+    }
+
+    importPlan?.let { plan ->
+        val importedCount = plan.entries.size
+        val skippedCount = plan.skippedRows
+        val newCategoryCount = plan.newDefinitions.count { it.isCategory }
+        val newAccountCount = plan.newDefinitions.count { it.isAccount }
+        ConfirmDialog(
+            title = stringResource(R.string.ledger_import_confirm_title),
+            text = stringResource(
+                R.string.ledger_import_confirm_text,
+                importedCount,
+                skippedCount,
+                newCategoryCount,
+                newAccountCount,
+            ),
+            confirmLabel = stringResource(R.string.ledger_import_confirm_action),
+            onDismissRequest = { importPlan = null },
+            onConfirm = {
+                val doneMessage = String.format(java.util.Locale.ROOT, importDoneTemplate, importedCount, skippedCount)
+                scope.launch {
+                    plan.newDefinitions.forEach { LedgerCenter.upsertDefinition(it) }
+                    plan.entries.forEach { LedgerCenter.addEntry(it) }
+                    importPlan = null
+                    showToast(doneMessage)
+                }
             },
         )
     }
@@ -459,3 +548,38 @@ private fun DefinitionMenuRow(
 private fun directionLabel(direction: LedgerDirection): String = stringResource(
     if (direction == LedgerDirection.INCOME) R.string.ledger_income else R.string.ledger_expense,
 )
+
+/** 「数据」区的一行：图标 + 标题 + 副标题，点按触发导入 / 导出。 */
+@Composable
+private fun LedgerDataRow(
+    shape: Shape,
+    icon: LunoIcon,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    LunoGroupItem(shape = shape) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pressClickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = rememberIconVector(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}

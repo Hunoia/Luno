@@ -109,7 +109,6 @@ private fun TrendEditForm(
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     var name by remember(metric?.id) { mutableStateOf(metric?.name.orEmpty()) }
-    var category by remember(metric?.id) { mutableStateOf(metric?.category.orEmpty()) }
     var unit by remember(metric?.id) { mutableStateOf(metric?.unit.orEmpty()) }
     var decimals by remember(metric?.id) { mutableIntStateOf(metric?.safeDecimals ?: 1) }
     var colorSpec by remember(metric?.id) {
@@ -185,7 +184,6 @@ private fun TrendEditForm(
         val base = metric ?: TrendMetric(createdAt = createdAt)
         val updated = base.copy(
             name = trimmedName,
-            category = category.trim(),
             unit = unit.trim(),
             decimals = decimals.coerceIn(0, TrendMaxDecimals),
             colorSource = colorSpec.source,
@@ -293,12 +291,6 @@ private fun TrendEditForm(
                     value = name,
                     onValueChange = { name = it },
                     placeholder = stringResource(R.string.trend_edit_name_hint),
-                )
-                inputRow(
-                    label = stringResource(R.string.trend_edit_category),
-                    value = category,
-                    onValueChange = { category = it },
-                    placeholder = stringResource(R.string.trend_edit_category_hint),
                 )
             }
             section {

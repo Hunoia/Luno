@@ -1,6 +1,7 @@
 package hunoia.luno.records.domain
 
 import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.LedgerBudgetSettings
 import hunoia.luno.config.model.LedgerConfig
 import hunoia.luno.config.model.LedgerDefaults
 import hunoia.luno.config.model.LedgerDefinition
@@ -29,6 +30,15 @@ object LedgerCenter {
 
     /** 汇总流：域投影 + 月汇总纯函数的组合（记录中心聚合卡用）。 */
     fun monthSummary(month: YearMonth): Flow<LedgerMonthSummary> = config.map { it.monthSummary(month) }
+
+    /** 月度预算设置流（单月总额，存于 AdvancedSettings）。 */
+    val budget: Flow<LedgerBudgetSettings> = ConfigProvider.advancedSettings.map { it.ledgerBudget }
+
+    suspend fun getBudget(): LedgerBudgetSettings = ConfigProvider.getAdvancedSettings().ledgerBudget
+
+    suspend fun setBudget(month: YearMonth, minor: Long?) {
+        ConfigProvider.updateAdvancedSettings { it.copy(ledgerBudget = it.ledgerBudget.withBudget(month, minor)) }
+    }
 
     /** 返回导航页那一帧的配置兜底：必须是真实值（Room 首查询前的种子态）。 */
     fun latestLedgerConfig(): LedgerConfig = LedgerDefaults.seed()

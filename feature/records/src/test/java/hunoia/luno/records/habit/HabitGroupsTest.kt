@@ -92,8 +92,8 @@ class HabitGroupsTest {
     @Test
     fun `dots window is the last seven days ending today`() {
         val row = groupHabitsToday(HabitConfig(habits = listOf(habit("a"))), today).due.single()
-        assertEquals(HabitTodayDotCount, row.dots.size)
-        assertEquals(today - (HabitTodayDotCount - 1), row.dots.first().day)
+        assertEquals(HabitTodayDotMaxCount, row.dots.size)
+        assertEquals(today - (HabitTodayDotMaxCount - 1), row.dots.first().day)
         assertEquals(today, row.dots.last().day)
     }
 }

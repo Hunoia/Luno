@@ -90,38 +90,26 @@ def backup_domains_doc() -> str:
     )
     registered = set(re.findall(r"domain = BackupDomain\.(\w+)", registry))
 
-    # 每个 register(...) 调用里的域 → 最低可读版本；没写的按 0（能读任意旧版本）。
-    min_versions = {}
-    for block in registry.split("register(")[1:]:
-        domain = re.search(r"domain = BackupDomain\.(\w+)", block)
-        if not domain:
-            continue
-        min_ref = re.search(r"minSchemaVersion = BackupVersions\.(\w+)", block)
-        min_versions[domain.group(1)] = (
-            versions.get(min_ref.group(1), min_ref.group(1)) if min_ref else "0"
-        )
-
     lines = [
         "# 备份域（自动生成）",
         "",
         AUTO + "> 来源：`core/data/.../config/model/Backup.kt`、"
         "`core/data/.../config/backup/BackupDomains.kt`。",
         "",
-        "| 域 | Schema 版本 | 最低可读 | 已注册 |",
-        "|---|---|---|---|",
+        "| 域 | Schema 版本 | 已注册 |",
+        "|---|---|---|",
     ]
     for domain in domains:
         version = versions.get(domain, "—")
         lines.append(
-            f"| `{domain}` | `{version}` | `{min_versions.get(domain, '0')}` | "
-            f"{'是' if domain in registered else '否'} |"
+            f"| `{domain}` | `{version}` | {'是' if domain in registered else '否'} |"
         )
     lines.extend(
         [
             "",
             "新增/删除域：修改 `BackupDomain` 与 `Backup`，在 `BuiltinBackupDomains` 注册 `BackupDomainSpec`；"
-            "不要改规范文档里的清单。不写旧数据迁移时，把该域的 `minSchemaVersion` 抬到 `schemaVersion`"
-            "（旧备份由版本闸明确拒收，见 architecture §11.2）。",
+            "不要改规范文档里的清单。不写旧数据迁移：旧备份照样导入，旧字段丢弃 / 缺字段回默认，"
+            "不按版本拒收（见 architecture §11.2）。",
             "",
         ]
     )

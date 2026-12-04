@@ -47,6 +47,8 @@ data class ClipboardUiState(
     val clearConfirm: Boolean = false,
     val settingsSheet: Boolean = false,
     val addDialog: Boolean = false,
+    /** 正在查看详情的条目 id（null = 未打开详情弹层）。 */
+    val detailId: String? = null,
 )
 
 /** 一次性反馈（Toast）；不进状态对象，避免重组时重复弹。 */
@@ -62,6 +64,7 @@ class ClipboardVM : ViewModel() {
         val clearConfirm: Boolean = false,
         val settingsSheet: Boolean = false,
         val addDialog: Boolean = false,
+        val detailId: String? = null,
     )
 
     private val local = MutableStateFlow(Local())
@@ -84,6 +87,7 @@ class ClipboardVM : ViewModel() {
             clearConfirm = local.clearConfirm,
             settingsSheet = local.settingsSheet,
             addDialog = local.addDialog,
+            detailId = local.detailId,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ClipboardUiState())
 
@@ -145,14 +149,20 @@ class ClipboardVM : ViewModel() {
         it.copy(selectedIds = ids.toSet())
     }
 
-    /** 点按条目：直接写回系统剪贴板（应用内历史一视同仁，不再有「敏感」分支）。 */
+    /** 点按条目：选中态切换勾选；否则打开详情（复制改由详情 / 长按工具条 / ⋮ 菜单触发）。 */
     fun onEntryClick(entry: ClipboardEntry) {
         if (uiState.value.selectionMode) {
             toggleSelected(entry.id)
             return
         }
-        copy(entry)
+        openDetail(entry.id)
     }
+
+    /** 打开条目详情弹层。 */
+    fun openDetail(id: String) = local.update { it.copy(detailId = id) }
+
+    /** 关闭条目详情弹层。 */
+    fun dismissDetail() = local.update { it.copy(detailId = null) }
 
     fun copy(entry: ClipboardEntry) {
         viewModelScope.launch {
