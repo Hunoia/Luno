@@ -1,10 +1,10 @@
 package hunoia.luno.quickaccess.query
 
 import android.content.Intent
-import android.net.Uri
 import android.provider.CalendarContract
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.net.toUri
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
@@ -171,11 +171,11 @@ internal fun ContactRow.toResult(): SearchResult = SearchResult(
     title = name,
     subtitle = number,
     icon = name.firstOrNull()?.toString()?.let(SearchIcon::Text) ?: SearchIcon.None,
-    primary = SearchAction.Open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))),
+    primary = SearchAction.Open(Intent(Intent.ACTION_DIAL, "tel:$number".toUri())),
     actions = listOf(
         SearchActionItem(
             SearchActionLabel.Res(R.string.search_action_send_sms),
-            SearchAction.Open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))),
+            SearchAction.Open(Intent(Intent.ACTION_SENDTO, "smsto:$number".toUri())),
         ),
     ),
 )
@@ -251,7 +251,7 @@ internal fun SmsRow.toResult(): SearchResult = SearchResult(
     title = body.lines().firstOrNull()?.trim()?.take(40).orEmpty().ifBlank { address },
     subtitle = listOf(address, dateText).filter { it.isNotEmpty() }.joinToString(" · "),
     icon = SearchIcon.Vector(LunoIcons.Message),
-    primary = SearchAction.Open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$address"))),
+    primary = SearchAction.Open(Intent(Intent.ACTION_SENDTO, "smsto:$address".toUri())),
     actions = listOf(
         SearchActionItem(
             SearchActionLabel.Res(R.string.search_action_copy),
@@ -266,11 +266,11 @@ internal fun CallRow.toResult(): SearchResult = SearchResult(
     title = name.ifBlank { number },
     subtitle = listOf(number, typeText, dateText).filter { it.isNotEmpty() }.joinToString(" · "),
     icon = SearchIcon.Vector(LunoIcons.Call),
-    primary = SearchAction.Open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))),
+    primary = SearchAction.Open(Intent(Intent.ACTION_DIAL, "tel:$number".toUri())),
     actions = listOf(
         SearchActionItem(
             SearchActionLabel.Res(R.string.search_action_send_sms),
-            SearchAction.Open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number"))),
+            SearchAction.Open(Intent(Intent.ACTION_SENDTO, "smsto:$number".toUri())),
         ),
     ),
 )
@@ -321,7 +321,7 @@ internal fun calcResultRow(expression: String, value: String): SearchResult = Se
 
 private fun viewIntent(uri: String, mime: String): SearchAction.Open = SearchAction.Open(
     Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(Uri.parse(uri), mime.ifBlank { "*/*" })
+        setDataAndType(uri.toUri(), mime.ifBlank { "*/*" })
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     },
 )

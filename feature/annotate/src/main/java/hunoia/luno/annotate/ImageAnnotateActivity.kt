@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -485,7 +486,7 @@ private fun ImageAnnotateScreen(
     var toolbarOffset by remember { mutableStateOf(IntOffset.Zero) }
     var rootSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     var toolbarSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    var cropResetToken by remember { mutableStateOf(0) }
+    var cropResetToken by remember { mutableIntStateOf(0) }
 
     Box(
         modifier = Modifier

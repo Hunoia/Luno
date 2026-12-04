@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.PackageChangeReceiver
@@ -202,7 +203,7 @@ class QuickSearchActivity : ComponentActivity() {
                                 startActivity(
                                     Intent(
                                         android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        android.net.Uri.parse("package:$packageName"),
+                                        "package:$packageName".toUri(),
                                     ),
                                 )
                             }
@@ -250,7 +251,7 @@ class QuickSearchActivity : ComponentActivity() {
 
             is SearchAction.ShareImage -> {
                 val ok = runCatching {
-                    val uri = android.net.Uri.parse(action.uri)
+                    val uri = action.uri.toUri()
                     val mime = contentResolver.getType(uri) ?: "image/*"
                     startActivity(
                         Intent(Intent.ACTION_SEND).apply {

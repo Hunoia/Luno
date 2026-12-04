@@ -401,8 +401,8 @@ fun QuickSearchIndex.recentFiles(limit: Int = 10): List<SearchResult> {
 private fun QuickSearchIndex.formatSize(bytes: Long): String {
     if (bytes <= 0) return ""
     val kb = bytes / 1024.0
-    if (kb < 1024) return "${if (kb < 10) String.format("%.1f", kb) else kb.toLong()} KB"
+    if (kb < 1024) return "${if (kb < 10) String.format(java.util.Locale.getDefault(), "%.1f", kb) else kb.toLong()} KB"
     val mb = kb / 1024.0
-    if (mb < 1024) return "${if (mb < 10) String.format("%.1f", mb) else mb.toLong()} MB"
-    return "${String.format("%.1f", mb / 1024.0)} GB"
+    if (mb < 1024) return "${if (mb < 10) String.format(java.util.Locale.getDefault(), "%.1f", mb) else mb.toLong()} MB"
+    return "${String.format(java.util.Locale.getDefault(), "%.1f", mb / 1024.0)} GB"
 }

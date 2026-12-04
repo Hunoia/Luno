@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,6 +52,7 @@ private val statusFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yy
 @Composable
 fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val facades = LocalFacades.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -66,7 +68,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
 
-    val appName = context.getString(context.applicationInfo.labelRes)
+    val appName = resources.getString(context.applicationInfo.labelRes)
     val dateStamp = java.time.LocalDateTime.now()
         .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
     val createFileLauncher = rememberLauncherForActivityResult(

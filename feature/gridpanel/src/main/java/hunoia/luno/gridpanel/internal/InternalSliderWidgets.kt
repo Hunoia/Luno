@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -211,7 +212,7 @@ fun VolumeSliderCell(
     val context = LocalContext.current
     val audio = remember { context.getSystemService(AudioManager::class.java) }
     val max = remember { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15 }
-    var level by remember { mutableStateOf(audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0) }
+    var level by remember { mutableIntStateOf(audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0) }
     // 上次非零音量：静音后恢复用；静音时记下当前值，取消静音回到这里。
     var lastVolume by remember {
         mutableIntStateOf(audio?.getStreamVolume(AudioManager.STREAM_MUSIC)?.takeIf { it > 0 } ?: 0)
@@ -322,7 +323,7 @@ fun BrightnessSliderCell(
                 runCatching {
                     context.startActivity(
                         Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-                            .setData(android.net.Uri.parse("package:" + context.packageName))
+                            .setData(("package:" + context.packageName).toUri())
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
                 }
@@ -339,7 +340,7 @@ fun BrightnessSliderCell(
     val systemValue = runCatching { Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS) }
         .getOrDefault(128)
     var value by remember {
-        mutableStateOf(systemValue)
+        mutableIntStateOf(systemValue)
     }
     // 自动亮度开关（SCREEN_BRIGHTNESS_MODE）：图标点击切换，自动时图标换 BrightnessAuto。
     var autoBrightness by remember {

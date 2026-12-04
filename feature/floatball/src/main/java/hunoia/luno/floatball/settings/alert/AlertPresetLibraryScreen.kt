@@ -1,7 +1,6 @@
 package hunoia.luno.floatball.settings.alert
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -64,10 +63,6 @@ fun AlertPresetLibraryScreen(
     val singles = mine.filter { it.resolvedKind == hunoia.luno.config.model.AlertPresetKind.Single }
     val combos = mine.filter { it.resolvedKind == hunoia.luno.config.model.AlertPresetKind.Combo }
 
-    fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    }
-
     fun createPreset() {
         if (busy) return
         busy = true
@@ -100,7 +95,8 @@ fun AlertPresetLibraryScreen(
                 }.isSuccess
             }
             busy = false
-            toast(
+            showAlertSettingsToast(
+                context,
                 resources.getString(
                     if (ok) {
                         R.string.float_ball_preset_export_done
@@ -132,13 +128,13 @@ fun AlertPresetLibraryScreen(
             val merged = decoded?.let { library.mergeImport(it) }
             if (decoded == null || merged == null) {
                 busy = false
-                toast(resources.getString(R.string.float_ball_preset_import_failed))
+                showAlertSettingsToast(context, resources.getString(R.string.float_ball_preset_import_failed))
                 return@launch
             }
             val added = merged.presets.size - library.presets.size
             editor.commitLibrary { merged }
             busy = false
-            toast(resources.getString(R.string.float_ball_preset_import_done, added))
+            showAlertSettingsToast(context, resources.getString(R.string.float_ball_preset_import_done, added))
         }
     }
 

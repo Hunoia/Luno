@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,7 +33,7 @@ fun GestureOverlayView(
     settingsState: StateFlow<SettingsState>,
     onSwipeIndicatorVisibilityChanged: (Boolean) -> Unit = {},
 ) {
-    var lastWallpaperChangeMs by remember { mutableStateOf(0L) }
+    var lastWallpaperChangeMs by remember { mutableLongStateOf(0L) }
     SubscribeEvent(eventClass = WallpaperChangedEvent::class) {
         val now = System.currentTimeMillis()
         if (now - lastWallpaperChangeMs < 500L) return@SubscribeEvent

@@ -57,6 +57,7 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.LunoActionBarMenu
 import hunoia.luno.ui.component.LunoCapsuleSearch
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
@@ -518,12 +519,11 @@ private fun PaletteLibraryToolbar(
             ) {
                 val addMenu = rememberLunoMenuState()
                 Box {
-                    LunoActionBarItem(
-                        onClick = {},
+                    LunoActionBarMenu(
+                        state = addMenu,
                         icon = LunoIcons.Add,
                         contentDescription = stringResource(R.string.float_ball_capsule_alert_palette_new),
                         enabled = enabled,
-                        menuState = addMenu,
                     )
                     LunoDropdownMenu(state = addMenu) {
                         LunoDropdownMenuItem(

@@ -28,6 +28,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -151,8 +153,8 @@ internal fun SysMonitorCell(
     var memory by remember { mutableStateOf<MemoryStats?>(null) }
     var device by remember { mutableStateOf(DeviceStats()) }
     var frame by remember { mutableStateOf<ProcessStats?>(null) }
-    var selfCpu by remember { mutableStateOf(-1f) }
-    var selfPss by remember { mutableStateOf(0L) }
+    var selfCpu by remember { mutableFloatStateOf(-1f) }
+    var selfPss by remember { mutableLongStateOf(0L) }
     var memHistory by remember { mutableStateOf(emptyList<Float>()) }
     var cpuHistory by remember { mutableStateOf(emptyList<Float>()) }
     val orderState = remember { SysOrderState() }

@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -123,7 +124,7 @@ class AnnotateOverlay(
     private var stylePanelTool by mutableStateOf<ToolKind?>(null)
 
     /** 裁剪态“恢复整图”请求令牌。 */
-    private var cropResetToken by mutableStateOf(0)
+    private var cropResetToken by mutableIntStateOf(0)
 
     private val windows = AnnotateWindowSession(
         service = service,

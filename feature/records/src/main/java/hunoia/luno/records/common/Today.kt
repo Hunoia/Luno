@@ -3,7 +3,7 @@ package hunoia.luno.records.common
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
@@ -17,7 +17,7 @@ import java.time.ZoneId
  */
 @Composable
 fun rememberTodayEpochDay(): Long {
-    var today by remember { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var today by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
     LaunchedEffect(today) {
         val nextMidnight = LocalDate.now()
             .plusDays(1)

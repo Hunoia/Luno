@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.vector.VectorGroup
 import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import kotlin.math.max
 
 /**
@@ -34,7 +36,7 @@ object IconRasterizer {
         color: Int = Color.White.toArgb(),
     ): Bitmap? = runCatching {
         if (sizePx <= 0) return null
-        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val viewportWidth = image.viewportWidth
         val viewportHeight = image.viewportHeight
@@ -52,7 +54,7 @@ object IconRasterizer {
         color: Int = Color.White.toArgb(),
     ): Bitmap? = runCatching {
         if (sizePx <= 0 || text.isBlank()) return null
-        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color

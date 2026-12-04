@@ -159,9 +159,6 @@ object PrivilegedGrants {
 
     /** 通知权限（13+ 的 POST_NOTIFICATIONS，用 `pm grant` 走 Shizuku）。 */
     suspend fun ensureNotifications(context: Context): Result {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            return Result(Item.Notifications, true, "系统版本无需该权限")
-        }
         val permission = android.Manifest.permission.POST_NOTIFICATIONS
         if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
             return Result(Item.Notifications, true, "已授权")

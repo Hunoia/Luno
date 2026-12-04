@@ -11,6 +11,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.provider.Settings
+import androidx.core.graphics.createBitmap
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -166,7 +167,7 @@ object DynamicShortcuts {
                 context.resources.displayMetrics.densityDpi,
             ) ?: return null
         val side = sizePx.coerceAtLeast(1)
-        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(side, side, Bitmap.Config.ARGB_8888)
         drawable.setBounds(0, 0, side, side)
         drawable.draw(Canvas(bitmap))
         bitmap
@@ -254,7 +255,7 @@ object DynamicShortcuts {
     ): Bitmap? = runCatching {
         val drawable = launcher(context).getShortcutIconDrawable(info, densityDpi) ?: return null
         val side = 192.coerceAtLeast(1)
-        Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).also { bitmap ->
+        createBitmap(side, side, Bitmap.Config.ARGB_8888).also { bitmap ->
             drawable.setBounds(0, 0, side, side)
             drawable.draw(Canvas(bitmap))
         }

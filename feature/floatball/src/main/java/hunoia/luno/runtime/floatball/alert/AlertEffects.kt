@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import hunoia.luno.config.model.AlertParticleShape
 import hunoia.luno.config.model.AlertRenderBackend
 import hunoia.luno.config.model.BandPath
@@ -2080,7 +2081,7 @@ private fun decodeAppIcon(context: Context, appPackage: String?): androidx.compo
     val scale = (ParticleImageMaxPx.toFloat() / intrinsic).coerceAtMost(1f)
     val width = (drawable.intrinsicWidth * scale).toInt().coerceAtLeast(1)
     val height = (drawable.intrinsicHeight * scale).toInt().coerceAtLeast(1)
-    val bitmap = android.graphics.Bitmap.createBitmap(
+    val bitmap = createBitmap(
         width,
         height,
         android.graphics.Bitmap.Config.ARGB_8888,

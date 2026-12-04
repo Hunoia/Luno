@@ -1,7 +1,7 @@
 package hunoia.luno.domain.backup
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import hunoia.luno.config.ConfigProvider
@@ -29,7 +29,7 @@ class AutoBackupWorker(
         // 开关已关 / 未选目录：取消是异步的，可能还有已入队的任务，直接安静结束。
         if (!settings.enabled || !settings.hasTree()) return Result.success()
 
-        val tree = Uri.parse(settings.treeUri)
+        val tree = settings.treeUri.toUri()
         return try {
             AutoBackupRepository.writeBackup(applicationContext, tree)
             ConfigProvider.updateAutoBackup {

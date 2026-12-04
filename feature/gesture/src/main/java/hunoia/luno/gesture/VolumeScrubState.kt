@@ -2,6 +2,7 @@ package hunoia.luno.gesture
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import hunoia.luno.bridge.system.volumeDown
@@ -11,9 +12,9 @@ import hunoia.luno.config.model.VolumeScrubConfig
 class VolumeScrubState(private val context: Context) {
     var isActive by mutableStateOf(false)
         private set
-    var accumulator by mutableStateOf(0f)
+    var accumulator by mutableFloatStateOf(0f)
         private set
-    var accumulatorX by mutableStateOf(0f)
+    var accumulatorX by mutableFloatStateOf(0f)
         private set
 
     private var config: VolumeScrubConfig = VolumeScrubConfig()

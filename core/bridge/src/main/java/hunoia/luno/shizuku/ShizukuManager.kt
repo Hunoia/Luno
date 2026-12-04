@@ -4,7 +4,6 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import hunoia.luno.bridge.system.AccessibilitySettings
@@ -106,12 +105,7 @@ object ShizukuManager {
     private val amProxy by lazy {
         val stubClass = Class.forName("android.app.IActivityManager\$Stub")
         val binder = SystemServiceHelper.getSystemService(Context.ACTIVITY_SERVICE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            HiddenApiBypass.invoke(stubClass, null, "asInterface", ShizukuBinderWrapper(binder))
-        } else {
-            stubClass.getMethod("asInterface", android.os.IBinder::class.java)
-                .invoke(null, ShizukuBinderWrapper(binder))
-        }
+        HiddenApiBypass.invoke(stubClass, null, "asInterface", ShizukuBinderWrapper(binder))
     }
 
     private val activityTaskProxy by lazy {
@@ -666,12 +660,7 @@ object ShizukuManager {
 
     private fun forceStopAppUnchecked(packageName: String): Boolean = runCatching {
         amProxy
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            HiddenApiBypass.invoke(amProxy::class.java, amProxy, "forceStopPackage", packageName, userId)
-        } else {
-            amProxy::class.java.getMethod("forceStopPackage", String::class.java, Int::class.java)
-                .invoke(amProxy, packageName, userId)
-        }
+        HiddenApiBypass.invoke(amProxy::class.java, amProxy, "forceStopPackage", packageName, userId)
         true
     }.getOrDefault(false)
 

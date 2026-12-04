@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import androidx.core.graphics.createBitmap
 import hunoia.luno.annotate.ImageAnnotateActivity
 
 /**
@@ -42,7 +43,7 @@ class AnnotatePreviewReceiver : BroadcastReceiver() {
         width: Int,
         height: Int,
     ): Bitmap {
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.rgb(32, 33, 36))
         val title =

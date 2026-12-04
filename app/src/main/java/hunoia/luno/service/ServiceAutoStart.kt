@@ -2,6 +2,7 @@ package hunoia.luno.service
 
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.InitialSettings
@@ -68,9 +69,7 @@ internal object ServiceAutoStart {
                 ?.keepAliveEnabled ?: false
         app
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_KEEP_ALIVE, keepAlive)
-            .apply()
+            .edit { putBoolean(KEY_KEEP_ALIVE, keepAlive) }
         if (!keepAlive) app.stopService(Intent(app, DaemonService::class.java))
         if (!readMasterSwitchEnabled(app) || !readFloatBallEnabled(app)) {
             FloatBallService.stop(app)

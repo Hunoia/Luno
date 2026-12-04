@@ -22,6 +22,7 @@ import hunoia.luno.config.model.GlobalGestureSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.ScreenPickSettings
+import hunoia.luno.core.formatByteSize
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.OcrModelState
@@ -32,7 +33,6 @@ import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.theme.DialogScrollMaxHeight
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * 屏幕识别设置页：识屏结果参数（保存到相册）与 OCR 模型管理。
@@ -248,7 +248,7 @@ private fun ppDetail(pp: PpModelUiState): String {
         pp.recWidths.takeIf { it.isNotEmpty() }?.let {
             add(stringResource(R.string.ocr_model_pp_rec, it.joinToString("/")))
         }
-        pp.sizeBytes?.let { add(formatSize(it)) }
+        pp.sizeBytes?.let { add(formatByteSize(it, fractionDigits = 0)) }
     }
     return if (meta.isEmpty()) {
         base
@@ -259,12 +259,6 @@ private fun ppDetail(pp: PpModelUiState): String {
             meta.joinToString(" · "),
         )
     }
-}
-
-private fun formatSize(bytes: Long): String = when {
-    bytes >= 1024 * 1024 -> String.format(Locale.US, "%.1f MB", bytes / 1024.0 / 1024.0)
-    bytes >= 1024 -> String.format(Locale.US, "%.0f KB", bytes / 1024.0)
-    else -> "$bytes B"
 }
 
 /** 识屏诊断结果：设置页负责把字段渲染成文案，这里只出事实。 */

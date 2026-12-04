@@ -30,6 +30,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +53,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
@@ -258,8 +262,8 @@ class ScreenPickOverlay(
     private var captureScreenH = 0
 
     /** 拾取窗在屏幕上的实际原点：a11y 节点 bounds 与截图都是屏幕坐标，绘制/命中用视图坐标。 */
-    private var originX by mutableStateOf(0)
-    private var originY by mutableStateOf(0)
+    private var originX by mutableIntStateOf(0)
+    private var originY by mutableIntStateOf(0)
 
     /** 在屏面板计数（自家搜索/网格/动作面板）：等它们全部退场再截图与扫节点。 */
     private val openPanels = hunoia.luno.runtime.overlay.OpenPanelCounter()
@@ -998,12 +1002,7 @@ class ScreenPickOverlay(
                     val target = DensityProvider.dp2px(160)
                     val scale = (target.toFloat() / max(source.width, source.height)).coerceAtMost(1f)
                     val scaled = if (scale < 1f) {
-                        Bitmap.createScaledBitmap(
-                            source,
-                            (source.width * scale).roundToInt().coerceAtLeast(1),
-                            (source.height * scale).roundToInt().coerceAtLeast(1),
-                            true,
-                        ).also { if (it !== source) source.recycle() }
+                        source.scale((source.width * scale).roundToInt().coerceAtLeast(1), (source.height * scale).roundToInt().coerceAtLeast(1)).also { if (it !== source) source.recycle() }
                     } else {
                         source
                     }
@@ -1542,12 +1541,7 @@ class ScreenPickOverlay(
                         raw
                     } else {
                         val scale = RESULT_IMAGE_MAX_PX.toFloat() / longest
-                        val scaled = Bitmap.createScaledBitmap(
-                            raw,
-                            (raw.width * scale).roundToInt().coerceAtLeast(1),
-                            (raw.height * scale).roundToInt().coerceAtLeast(1),
-                            true,
-                        )
+                        val scaled = raw.scale((raw.width * scale).roundToInt().coerceAtLeast(1), (raw.height * scale).roundToInt().coerceAtLeast(1))
                         if (scaled !== raw) raw.recycle()
                         scaled
                     }
@@ -1924,8 +1918,8 @@ private fun ScreenPickScreen(
     val portalActive = rememberUpdatedState(portal.anchor != null)
     val currentPortal = rememberUpdatedState(portal)
     val density = LocalDensity.current.density
-    var cardHeightPx by remember { mutableStateOf(0f) }
-    var cardWidthPx by remember { mutableStateOf(0f) }
+    var cardHeightPx by remember { mutableFloatStateOf(0f) }
+    var cardWidthPx by remember { mutableFloatStateOf(0f) }
     val currentCardHeight = rememberUpdatedState(cardHeightPx)
     val currentCardWidth = rememberUpdatedState(cardWidthPx)
 

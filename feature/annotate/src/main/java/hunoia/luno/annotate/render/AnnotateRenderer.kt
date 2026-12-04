@@ -1,5 +1,6 @@
 package hunoia.luno.annotate.render
 
+import android.annotation.SuppressLint
 import android.graphics.DashPathEffect
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -531,6 +532,8 @@ private fun union(a: PxRect, b: PxRect): PxRect = PxRect(
 )
 
 /** 进入图片坐标系绘制，画完恢复（保证后续 Compose 绘制不受影响）。 */
+// KTX withSave 在当前 core 版本不可用，保留 save/restoreToCount 并显式豁免。
+@SuppressLint("UseKtx")
 private inline fun DrawScope.drawWithImageTransform(fit: ContainFit, block: (AndroidCanvas) -> Unit) {
     val canvas = drawContext.canvas.nativeCanvas
     val checkpoint = canvas.save()
@@ -572,6 +575,8 @@ private fun drawStrokeNative(
     canvas.drawPath(cache.strokePath(element), paint)
 }
 
+// KTX withSave 在当前 core 版本不可用，保留 save/restoreToCount 并显式豁免。
+@SuppressLint("UseKtx")
 private fun drawShapeNative(
     canvas: AndroidCanvas,
     element: ShapeElement,
@@ -623,6 +628,8 @@ private fun drawShapeNative(
 }
 
 /** 序号：填充圆底（元素色）+ 白色居中数字；旋转绕圆底中心。 */
+// KTX withSave 在当前 core 版本不可用，保留 save/restoreToCount 并显式豁免。
+@SuppressLint("UseKtx")
 private fun drawNumberNative(
     canvas: AndroidCanvas,
     element: NumberElement,
@@ -756,6 +763,8 @@ private fun addArrowWings(path: AndroidPath, start: Pt, end: Pt, width: Float) {
     path.lineTo(b.x, b.y)
 }
 
+// KTX withSave 在当前 core 版本不可用，保留 save/restoreToCount 并显式豁免。
+@SuppressLint("UseKtx")
 private fun DrawScope.drawTextElement(
     element: TextElement,
     fit: ContainFit,

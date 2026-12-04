@@ -3,6 +3,7 @@ package hunoia.luno.gesture
 import android.os.SystemClock
 import android.view.ViewConfiguration
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -62,9 +63,9 @@ class GestureState(
         private set
     var effectiveButton: GestureButton? by mutableStateOf(null)
         private set
-    var triggerDirection: Int by mutableStateOf(0)
+    var triggerDirection: Int by mutableIntStateOf(0)
         private set
-    var actionDirection: Int by mutableStateOf(0)
+    var actionDirection: Int by mutableIntStateOf(0)
         private set
 
     /** 指示条 / 跟手反馈在 composition 里直接读这两个坐标：必须是可观察状态，
@@ -75,7 +76,7 @@ class GestureState(
         private set
 
     /** 本次手势序号：DOWN 时自增，指示条用它锁定本次随机抽到的预设。 */
-    var sessionId: Int by mutableStateOf(0)
+    var sessionId: Int by mutableIntStateOf(0)
         private set
 
     var onResolved: (GestureResolvedActions) -> Unit = {}

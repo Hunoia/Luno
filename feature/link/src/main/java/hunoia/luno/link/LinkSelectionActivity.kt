@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.domain.tune.TuneConfig
@@ -214,7 +214,7 @@ private fun AppPickerContent(
         handled = true
         val launched = runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                Intent(Intent.ACTION_VIEW, url.toUri())
                     .setComponent(handler.component)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
@@ -291,7 +291,7 @@ private fun AppRow(
  */
 private fun queryHandlers(context: Context, url: String): List<LinkHandler> {
     val pm = context.packageManager
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
     return runCatching {
         pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
             .asSequence()

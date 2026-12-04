@@ -3,6 +3,7 @@ package hunoia.luno.annotate.render
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.scale
 import kotlin.math.roundToInt
 
 /**
@@ -49,7 +50,7 @@ class BaseImage(source: Bitmap) {
         }
         val smallW = (width / cell).coerceAtLeast(1)
         val smallH = (height / cell).coerceAtLeast(1)
-        val scaled = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true)
+        val scaled = bitmap.scale(smallW, smallH)
         mosaicCache[cell] = scaled
         return scaled
     }
@@ -74,13 +75,13 @@ class BaseImage(source: Bitmap) {
         val downScale = (radius / 3f).coerceIn(2f, 32f)
         val smallW = (width / downScale).toInt().coerceAtLeast(2)
         val smallH = (height / downScale).toInt().coerceAtLeast(2)
-        var current = Bitmap.createScaledBitmap(bitmap, smallW, smallH, true)
+        var current = bitmap.scale(smallW, smallH)
         // 再缩半回升一级：补一层低频模糊，避免强 radius 下残留块状边缘。
         val halfW = (smallW / 2).coerceAtLeast(1)
         val halfH = (smallH / 2).coerceAtLeast(1)
-        current = Bitmap.createScaledBitmap(current, halfW, halfH, true)
-        current = Bitmap.createScaledBitmap(current, smallW, smallH, true)
-        val up = Bitmap.createScaledBitmap(current, width, height, true)
+        current = current.scale(halfW, halfH)
+        current = current.scale(smallW, smallH)
+        val up = current.scale(width, height)
         blurCache[radius] = up
         return up
     }

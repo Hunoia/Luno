@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import hunoia.luno.capability.ocr.pp.PpOcrDetector
 import hunoia.luno.capability.ocr.pp.PpOcrRecognizer
 import hunoia.luno.capability.ocr.pp.RecModelChoice
@@ -360,10 +362,10 @@ class PpOcrEngine(
         val s = min(size.toFloat() / src.width, size.toFloat() / src.height)
         val nw = (src.width * s).toInt().coerceAtLeast(1)
         val nh = (src.height * s).toInt().coerceAtLeast(1)
-        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(size, size, Bitmap.Config.ARGB_8888)
         Canvas(out).apply {
             drawColor(Color.WHITE)
-            val scaled = Bitmap.createScaledBitmap(src, nw, nh, true)
+            val scaled = src.scale(nw, nh)
             drawBitmap(scaled, (size - nw) / 2f, (size - nh) / 2f, null)
             scaled.recycle()
         }
@@ -400,7 +402,7 @@ class PpOcrEngine(
     ): FloatArray {
         val crop = Bitmap.createBitmap(source, x, y, w.coerceAtLeast(1), h.coerceAtLeast(1))
         val nw = minOf((targetH.toFloat() * w / h).toInt(), targetW).coerceAtLeast(1)
-        val rz = Bitmap.createScaledBitmap(crop, nw, targetH, true)
+        val rz = crop.scale(nw, targetH)
         val px = IntArray(nw * targetH)
         rz.getPixels(px, 0, nw, 0, 0, nw, targetH)
         val out = FloatArray(targetH * targetW * 3)

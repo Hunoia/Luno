@@ -5,11 +5,11 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import hunoia.luno.bridge.system.AccessibilitySettings
 import hunoia.luno.bridge.system.NotificationAccess
 import hunoia.luno.core.LunoLog
@@ -77,7 +77,7 @@ object PrivilegedPermissionUseCase {
         PrivilegedPermission.OVERLAY ->
             Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:${context.packageName}"),
+                "package:${context.packageName}".toUri(),
             )
 
         PrivilegedPermission.ACCESSIBILITY -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -96,13 +96,13 @@ object PrivilegedPermissionUseCase {
         PrivilegedPermission.MANAGE_FILES ->
             Intent(
                 Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION,
-                Uri.parse("package:${context.packageName}"),
+                "package:${context.packageName}".toUri(),
             )
 
         PrivilegedPermission.WRITE_SYSTEM_SETTINGS ->
             Intent(
                 Settings.ACTION_MANAGE_WRITE_SETTINGS,
-                Uri.parse("package:${context.packageName}"),
+                "package:${context.packageName}".toUri(),
             )
 
         PrivilegedPermission.NOTIFICATION_POLICY ->
@@ -110,7 +110,7 @@ object PrivilegedPermissionUseCase {
 
         // 其余标准运行期权限：去应用设置页手动开（无直达 intent）。
         else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-            .setData(Uri.parse("package:${context.packageName}"))
+            .setData("package:${context.packageName}".toUri())
     }?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /** 用 Shizuku 只授这一项。 */

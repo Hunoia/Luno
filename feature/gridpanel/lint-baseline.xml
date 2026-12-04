@@ -167,50 +167,6 @@
     </issue>
 
     <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableLongStateOf` instead of `mutableStateOf`"
-        errorLine1="    var suppressItemTapUntil by remember(panel.id) { mutableStateOf(0L) }"
-        errorLine2="                                                     ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/GridPanelContent.kt"
-            line="590"
-            column="54"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="    var level by remember { mutableStateOf(audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0) }"
-        errorLine2="                            ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/internal/InternalSliderWidgets.kt"
-            line="197"
-            column="29"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        mutableStateOf(systemValue)"
-        errorLine2="        ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/internal/InternalSliderWidgets.kt"
-            line="313"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX extension function `String.toUri` instead?"
-        errorLine1="                            .setData(android.net.Uri.parse(&quot;package:&quot; + context.packageName))"
-        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/gridpanel/internal/InternalSliderWidgets.kt"
-            line="296"
-            column="38"/>
-    </issue>
-
-    <issue
         id="UseKtx"
         message="Use the KTX extension function `ViewGroup.isEmpty` instead?"
         errorLine1="        if (created.childCount == 0 &amp;&amp; blankRetry &lt; 2) {"

@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -229,6 +230,7 @@ fun ActionSelectContent(
                 val hazeState = env.hazeState ?: hunoia.luno.ui.theme.rememberAppHazeState()
                 Column(modifier = Modifier.fillMaxSize()) {
                     val context = LocalContext.current
+                    val resources = LocalResources.current
                     val permissionState = rememberGetInstalledAppsPermissionState()
                     // 首次进入与授权状态变化都重扫：先清进程级缓存（AppQuery / 应用清单 /
                     // 搜索索引），否则刚授权仍会读到缓存下来的空表；撤销后同样重扫成空表。
@@ -250,7 +252,7 @@ fun ActionSelectContent(
                                     // 部分创建器只返回名称/图标，不返回启动 Intent；
                                     // 落库成空 intents 的快捷方式只会在点击时报“参数无效”。
                                     Log.w("ActionSelect", "shortcut creator returned no intent: pkg=${launcherInfo.packageName}")
-                                    showToast(context.getString(R.string.create_shortcut_failed))
+                                    showToast(resources.getString(R.string.create_shortcut_failed))
                                     currentLauncherInfo = null
                                     return@launch
                                 }
@@ -330,7 +332,7 @@ fun ActionSelectContent(
                     LaunchedEffect(gridPanelId) {
                         if (gridPanelId.isBlank()) return@LaunchedEffect
                         widgetGroups = runCatching { loadWidgetProviderGroups(context) }
-                            .onFailure { showToast(context.getString(R.string.grid_panel_widget_pick_failed)) }
+                            .onFailure { showToast(resources.getString(R.string.grid_panel_widget_pick_failed)) }
                             .getOrDefault(emptyList())
                     }
 

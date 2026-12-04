@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
@@ -80,6 +81,7 @@ fun SearchEngineSettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val settings by SearchCenter.search.collectAsStateWithLifecycle(initialValue = SearchCenter.latestSearch())
     var deleteTarget by remember { mutableStateOf<SearchEngine?>(null) }
     var importPreview by remember { mutableStateOf<ImportPreview?>(null) }
@@ -132,12 +134,12 @@ fun SearchEngineSettingsScreen(
             }
             showToast(
                 if (preview.conflictTriggers > 0) {
-                    context.getString(
+                    resources.getString(
                         R.string.search_engine_import_trigger_conflict,
                         preview.conflictTriggers,
                     )
                 } else {
-                    context.getString(R.string.search_engine_import_done)
+                    resources.getString(R.string.search_engine_import_done)
                 },
             )
         }

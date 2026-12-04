@@ -1,6 +1,8 @@
 package hunoia.luno.runtime.gesturepanel
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -27,7 +29,7 @@ class ActionPanelState(private val coroutineScope: CoroutineScope) : LongSlideSt
         private set
 
     /** 面板扇区中心角（度）：由触钮/子手势的方向布局算出来，不再用名义方向枚举。 */
-    var centerDegrees: Float by mutableStateOf(0f)
+    var centerDegrees: Float by mutableFloatStateOf(0f)
         private set
     var actionPanelStyle: ActionPanelStyle? by mutableStateOf(null)
         private set
@@ -35,9 +37,9 @@ class ActionPanelState(private val coroutineScope: CoroutineScope) : LongSlideSt
         private set
     var parentSize: Size by mutableStateOf(Size.Zero)
         private set
-    var itemSizePx: Float by mutableStateOf(0f)
+    var itemSizePx: Float by mutableFloatStateOf(0f)
         private set
-    var selectedIndex: Int by mutableStateOf(-1)
+    var selectedIndex: Int by mutableIntStateOf(-1)
         private set
     private var selectedBaseAction: StoredAction by mutableStateOf(StoredAction.of(Action.NONE_TYPE_ID))
     val selectedAction: StoredAction

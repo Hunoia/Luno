@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.core.graphics.createBitmap
 import hunoia.luno.annotate.model.AnnotateOps
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.ContainFit
@@ -27,7 +28,7 @@ object AnnotateExporter {
         val outWidth = ceil(crop.width).toInt().coerceAtLeast(1)
         val outHeight = ceil(crop.height).toInt().coerceAtLeast(1)
 
-        val out = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(out)
         // 先平移，再按整图坐标重放；等价于把 crop 区域平移到原点。
         canvas.translate(-crop.left, -crop.top)

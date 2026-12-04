@@ -92,7 +92,7 @@ fun Drawable.toIconBitmap(sizePx: Int): ImageBitmap? {
     if (this is BitmapDrawable && side >= intrinsic) return bitmap?.asImageBitmap()
     return runCatching {
         setBounds(0, 0, side, side)
-        Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        createBitmap(side, side, Bitmap.Config.ARGB_8888)
             .also { draw(Canvas(it)) }
             .asImageBitmap()
     }.getOrNull()

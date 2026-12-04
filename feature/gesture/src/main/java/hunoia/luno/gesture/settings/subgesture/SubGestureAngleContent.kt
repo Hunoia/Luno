@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -383,7 +384,7 @@ private fun SubGestureAngleDial(
 ) {
     val dragHandleRadius = CanvasThumbRadius
     val dragHitRadius = CanvasHitRadius
-    var circleRadius by remember { mutableStateOf(0f) }
+    var circleRadius by remember { mutableFloatStateOf(0f) }
     var circleCenter by remember { mutableStateOf(Offset.Zero) }
     var viewBounds by remember { mutableStateOf(Rect.Zero) }
 

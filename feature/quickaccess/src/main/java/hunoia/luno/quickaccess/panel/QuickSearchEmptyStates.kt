@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import hunoia.luno.config.model.BLANK_RECENT_LIMIT
 import hunoia.luno.config.model.MIN_HISTORY_CHARS
 import hunoia.luno.config.model.QuickSearchSettings
@@ -249,7 +250,7 @@ internal fun QuickSearchEmptyList(
                                 permCtx.startActivity(
                                     Intent(
                                         android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                        android.net.Uri.parse("package:${permCtx.packageName}"),
+                                        "package:${permCtx.packageName}".toUri(),
                                     ),
                                 )
                             }

@@ -78,7 +78,7 @@ android {
         aidl = true
     }
     androidResources {
-        // en 暂无对应 res 目录，英文资源后续补；先声明避免以后加 values-en 时遗漏过滤配置。
+        // 只声明实际发布的中英文资源；新增语言时同步补目录与过滤项。
         localeFilters += listOf("en", "zh-rCN")
         // OCR tflite 必须未压缩：LiteRT 从 assets mmap 加载，压缩资产无法直接映射。
         noCompress += "**/*.tflite"

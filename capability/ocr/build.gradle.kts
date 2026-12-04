@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
     implementation(libs.androidx.annotation)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.core)
     // PP-OCRv6：LiteRT CompiledModel + GPU delegate（OpenCL）；fp32 tflite 原始包，用户导入。
     implementation(libs.litert)

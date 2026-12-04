@@ -25,6 +25,7 @@ import hunoia.luno.BuildConfig
 import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.LogLevel
+import hunoia.luno.core.formatByteSize
 import hunoia.luno.facade.IncidentStats
 import hunoia.luno.facade.LogStats
 import hunoia.luno.ui.component.page.LunoPage
@@ -138,7 +139,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                         stats.files.forEach { file ->
                             row(
                                 title = file.name,
-                                subtitle = formatBytes(file.sizeBytes),
+                                subtitle = formatByteSize(file.sizeBytes),
                             )
                         }
                     }
@@ -165,7 +166,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                 )
                 row(
                     title = stringResource(R.string.incident_clear),
-                    subtitle = formatBytes(incidentStats.sizeBytes),
+                    subtitle = formatByteSize(incidentStats.sizeBytes),
                     onClick = { showClearIncidentsConfirm = true },
                 )
             }
@@ -175,7 +176,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
                     subtitle = stringResource(
                         R.string.log_settings_total_value,
                         stats.files.size,
-                        formatBytes(stats.totalBytes),
+                        formatByteSize(stats.totalBytes),
                     ),
                 )
                 row(
@@ -334,11 +335,4 @@ private fun LogLevel.labelRes(): Int = when (this) {
     LogLevel.INFO -> R.string.log_settings_level_info
     LogLevel.WARN -> R.string.log_settings_level_warn
     LogLevel.ERROR -> R.string.log_settings_level_error
-}
-
-private fun formatBytes(bytes: Long): String {
-    if (bytes < 1024L) return "$bytes B"
-    val kb = bytes / 1024.0
-    if (kb < 1024.0) return String.format(java.util.Locale.US, "%.1f KB", kb)
-    return String.format(java.util.Locale.US, "%.1f MB", kb / 1024.0)
 }

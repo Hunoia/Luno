@@ -3,6 +3,7 @@ package hunoia.luno.domain.backup
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.backup.AutoBackupFile
 import hunoia.luno.config.backup.AutoBackupRepository
@@ -59,7 +60,7 @@ object AutoBackupCenter {
         // 旧目录不再归我们管：释放授权，别让系统权限列表无限堆积。
         if (previous.isNotBlank() && previous != treeUri.toString()) {
             runCatching {
-                resolver.releasePersistableUriPermission(Uri.parse(previous), flags)
+                resolver.releasePersistableUriPermission(previous.toUri(), flags)
             }
         }
         if (ConfigProvider.getAutoBackup().enabled) {

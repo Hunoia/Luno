@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -141,7 +142,7 @@ fun ActionPanelEditScreen(
         dialogs = {
             if (showDeleteConfirm) {
                 // 引用数在弹窗打开时现查：引用可能刚在别的页面改过。
-                var referenceCount by remember { mutableStateOf(0) }
+                var referenceCount by remember { mutableIntStateOf(0) }
                 LaunchedEffect(showDeleteConfirm) {
                     if (showDeleteConfirm) referenceCount = TuneConfig.countPanelReferences(panelId)
                 }

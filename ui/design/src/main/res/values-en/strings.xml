@@ -70,4 +70,9 @@
     <string name="system_apps_show_uiless">UI-less components</string>
     <string name="system_apps_show_noentry">No-entry apps</string>
     <string name="insert_placeholder">Insert placeholder</string>
+    <string name="motion_preview_title">Motion preview</string>
+    <string name="motion_preview_replay">Replay</string>
+    <string name="motion_preview_panel">Panel</string>
+    <string name="motion_preview_overlay">Overlay</string>
+    <string name="motion_preview_floating">Floating window</string>
 </resources>

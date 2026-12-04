@@ -1,7 +1,6 @@
 package hunoia.luno.floatball.settings.alert
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Icon
@@ -153,10 +152,6 @@ fun AlertLayerEditorScreen(
         )
     }
 
-    fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    }
-
     val playable = layer.enabled
 
     LunoPage(
@@ -169,7 +164,7 @@ fun AlertLayerEditorScreen(
                         if (playable) {
                             previewLayer()
                         } else {
-                            toast(resources.getString(R.string.float_ball_layer_preview_disabled))
+                            showAlertSettingsToast(context, resources.getString(R.string.float_ball_layer_preview_disabled))
                         }
                     },
                     icon = LunoIcons.PlayArrow,
@@ -214,7 +209,8 @@ fun AlertLayerEditorScreen(
                     onClick = {
                         val blocked = currentPreset.addBlockedBy(layer.family, addingStored = true)
                         if (blocked != null) {
-                            toast(
+                            showAlertSettingsToast(
+                                context,
                                 resources.getString(
                                     R.string.float_ball_preset_toggle_blocked,
                                     resources.getString(blocked.reasonRes()),
@@ -281,7 +277,8 @@ fun AlertLayerEditorScreen(
                                             addingStored = false,
                                         )
                                         if (blocked != null) {
-                                            toast(
+                                            showAlertSettingsToast(
+                                                context,
                                                 resources.getString(
                                                     R.string.float_ball_preset_toggle_blocked,
                                                     resources.getString(blocked.reasonRes()),

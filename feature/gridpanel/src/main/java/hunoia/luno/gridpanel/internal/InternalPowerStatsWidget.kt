@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
-import android.net.Uri
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
@@ -62,6 +61,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -180,7 +180,7 @@ internal fun PowerStatsCell(
 
     val status by ShizukuManager.statusFlow.collectAsState()
     val privileged = status.isReady
-    val dumpReader = remember { BatteryStatsReader(context.applicationContext) }
+    val dumpReader = remember { BatteryStatsReader() }
     val usageReader = remember { UsageStatsPowerReader(context.applicationContext) }
     val timelineReader = remember { UsageTimelineReader(context.applicationContext) }
     val powerReader = remember { BatteryPowerReader(context.applicationContext) }
@@ -1379,7 +1379,7 @@ private fun openUsageAccessSettings(context: Context) {
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS),
         Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.parse("package:${appContext.packageName}"),
+            "package:${appContext.packageName}".toUri(),
         ),
         Intent(Settings.ACTION_SETTINGS),
     )

@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -106,10 +105,6 @@ fun TouchButtonAlertSettingsScreen(
         onPauseOrDispose { }
     }
 
-    fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    }
-
     fun updateAlert(transform: (TouchButtonAlertSettings) -> TouchButtonAlertSettings) {
         alert = transform(alert)
         scope.launch {
@@ -196,10 +191,10 @@ fun TouchButtonAlertSettingsScreen(
                 LunoActionBarItem(
                     onClick = {
                         when {
-                            !alert.enabled -> toast(resources.getString(R.string.button_alert_preview_disabled))
+                            !alert.enabled -> showAlertSettingsToast(context, resources.getString(R.string.button_alert_preview_disabled))
 
                             previewPreset == null || !previewPreset.isPlayable() ->
-                                toast(resources.getString(R.string.button_alert_preview_none))
+                                showAlertSettingsToast(context, resources.getString(R.string.button_alert_preview_none))
 
                             else -> facades.system.previewFloatBallAlertPreset(
                                 context,

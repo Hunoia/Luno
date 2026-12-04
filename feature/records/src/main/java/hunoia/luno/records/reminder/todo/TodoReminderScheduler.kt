@@ -3,7 +3,8 @@ package hunoia.luno.records.reminder.todo
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.config.model.TodoConfig
 import hunoia.luno.config.model.TodoItem
@@ -116,65 +117,66 @@ object TodoReminderScheduler {
             // 先读上次标记，再统一取消 / 清理（否则补弹判据会被自己抹掉）。
             val previousScheduled = allIds.associateWith { prefs.getString(scheduledKey(it), null) }
             val previousNotified = allIds.associateWith { prefs.getString(notifiedKey(it), null) }
-            val editor = prefs.edit()
-            allIds.forEach { todoId ->
-                cancelReminderAlarm(app, todoId)
-                editor.remove(scheduledKey(todoId))
-            }
-            // 已删除的待办：配置里查不到它，只能按上次集合补收通知 / 推迟。
-            (allIds - currentIds).forEach { todoId ->
-                cancelSnoozeAlarm(app, todoId)
-                TodoReminderNotifier.cancel(app, todoId)
-                editor.remove(snoozeKey(todoId))
-                editor.remove(notifiedKey(todoId))
-            }
-            config.todos.forEach { todo ->
-                val reminder = todo.reminder
-                if (todo.done || reminder == null) {
-                    // 完成 / 删提醒：收起在屏通知与在途推迟，但保留 reminder 数据供撤销完成恢复。
-                    cancelSnoozeAlarm(app, todo.id)
-                    TodoReminderNotifier.cancel(app, todo.id)
-                    editor.remove(snoozeKey(todo.id))
-                    editor.remove(notifiedKey(todo.id))
-                    return@forEach
+            prefs.edit(commit = true) {
+                allIds.forEach { todoId ->
+                    cancelReminderAlarm(app, todoId)
+                    remove(scheduledKey(todoId))
                 }
-                // 提醒时间被改：收起旧提醒的在屏通知（文字编辑不改 key，通知保留）。
-                val notified = previousNotified[todo.id]
-                if (notified != null && notified != reminder.key()) {
-                    TodoReminderNotifier.cancel(app, todo.id)
-                    editor.remove(notifiedKey(todo.id))
+                // 已删除的待办：配置里查不到它，只能按上次集合补收通知 / 推迟。
+                (allIds - currentIds).forEach { todoId ->
+                    cancelSnoozeAlarm(app, todoId)
+                    TodoReminderNotifier.cancel(app, todoId)
+                    remove(snoozeKey(todoId))
+                    remove(notifiedKey(todoId))
                 }
-                // 推迟：提醒被改 / 被删则取消；到点未弹成则补弹；未来则重建闹钟。
-                val snooze = parseSnooze(prefs.getString(snoozeKey(todo.id), null))
-                when {
-                    snooze == null -> Unit
-
-                    snooze.reminderKey != reminder.key() -> {
+                config.todos.forEach { todo ->
+                    val reminder = todo.reminder
+                    if (todo.done || reminder == null) {
+                        // 完成 / 删提醒：收起在屏通知与在途推迟，但保留 reminder 数据供撤销完成恢复。
                         cancelSnoozeAlarm(app, todo.id)
-                        editor.remove(snoozeKey(todo.id))
+                        TodoReminderNotifier.cancel(app, todo.id)
+                        remove(snoozeKey(todo.id))
+                        remove(notifiedKey(todo.id))
+                        return@forEach
                     }
+                    // 提醒时间被改：收起旧提醒的在屏通知（文字编辑不改 key，通知保留）。
+                    val notified = previousNotified[todo.id]
+                    if (notified != null && notified != reminder.key()) {
+                        TodoReminderNotifier.cancel(app, todo.id)
+                        remove(notifiedKey(todo.id))
+                    }
+                    // 推迟：提醒被改 / 被删则取消；到点未弹成则补弹；未来则重建闹钟。
+                    val snooze = parseSnooze(prefs.getString(snoozeKey(todo.id), null))
+                    when {
+                        snooze == null -> Unit
 
-                    snooze.fireAtMillis > now -> setSnoozeAlarm(app, todo.id, snooze.fireAtMillis)
+                        snooze.reminderKey != reminder.key() -> {
+                            cancelSnoozeAlarm(app, todo.id)
+                            remove(snoozeKey(todo.id))
+                        }
 
-                    else -> {
-                        cancelSnoozeAlarm(app, todo.id)
-                        editor.remove(snoozeKey(todo.id))
-                        if (!TodoReminderNotifier.isShowing(app, todo.id)) {
-                            snoozeCatchUps += todo
+                        snooze.fireAtMillis > now -> setSnoozeAlarm(app, todo.id, snooze.fireAtMillis)
+
+                        else -> {
+                            cancelSnoozeAlarm(app, todo.id)
+                            remove(snoozeKey(todo.id))
+                            if (!TodoReminderNotifier.isShowing(app, todo.id)) {
+                                snoozeCatchUps += todo
+                            }
                         }
                     }
+                    // 一次性提醒：未来排期；已过且标记还在 → 补弹；否则只当作已过期。
+                    if (!reminder.isPast(now, zone)) {
+                        setReminderAlarm(app, todo.id, reminder.toEpochMillis(zone))
+                        putString(scheduledKey(todo.id), reminder.key())
+                    } else if (shouldCatchUp(reminder, previousScheduled[todo.id], now, zone) &&
+                        !TodoReminderNotifier.isShowing(app, todo.id)
+                    ) {
+                        catchUps += todo
+                    }
                 }
-                // 一次性提醒：未来排期；已过且标记还在 → 补弹；否则只当作已过期。
-                if (!reminder.isPast(now, zone)) {
-                    setReminderAlarm(app, todo.id, reminder.toEpochMillis(zone))
-                    editor.putString(scheduledKey(todo.id), reminder.key())
-                } else if (shouldCatchUp(reminder, previousScheduled[todo.id], now, zone) &&
-                    !TodoReminderNotifier.isShowing(app, todo.id)
-                ) {
-                    catchUps += todo
-                }
+                putStringSet(KEY_KNOWN_IDS, currentIds)
             }
-            editor.putStringSet(KEY_KNOWN_IDS, currentIds).commit()
         }
         // 锁外发通知：ISLAND 发布是带校验窗口的挂起事务，不能占着锁。
         val snoozeMinutes = config.safeReminderSnoozeMinutes()
@@ -218,26 +220,20 @@ object TodoReminderScheduler {
     fun clearScheduled(context: Context, todoId: String) {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(scheduledKey(todoId))
-            .commit()
+            .edit(commit = true) { remove(scheduledKey(todoId)) }
     }
 
     /** 记录「当前在屏通知对应哪条提醒」，提醒时间被改时据此收起旧通知。 */
     fun markNotified(context: Context, todoId: String, reminderKey: String) {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(notifiedKey(todoId), reminderKey)
-            .commit()
+            .edit(commit = true) { putString(notifiedKey(todoId), reminderKey) }
     }
 
     fun clearNotified(context: Context, todoId: String) {
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(notifiedKey(todoId))
-            .apply()
+            .edit { remove(notifiedKey(todoId)) }
     }
 
     /** 「推迟 N 分钟」：独立一次性闹钟，不改原提醒时间。 */
@@ -247,9 +243,7 @@ object TodoReminderScheduler {
         val fireAt = System.currentTimeMillis() + safeMinutes.toLong() * 60_000L
         setSnoozeAlarm(app, todoId, fireAt)
         app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(snoozeKey(todoId), "$reminderKey|$fireAt")
-            .commit()
+            .edit(commit = true) { putString(snoozeKey(todoId), "$reminderKey|$fireAt") }
         LunoLog.i(LOG_TAG, "todo snooze scheduled: todo=$todoId minutes=$safeMinutes fireAt=$fireAt")
     }
 
@@ -257,9 +251,7 @@ object TodoReminderScheduler {
         val app = context.applicationContext
         cancelSnoozeAlarm(app, todoId)
         app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(snoozeKey(todoId))
-            .apply()
+            .edit { remove(snoozeKey(todoId)) }
     }
 
     /** 同一待办的通知 id；与闹钟 / 点击请求码分离。 */
@@ -304,7 +296,7 @@ object TodoReminderScheduler {
     private fun reminderPendingIntent(context: Context, todoId: String): PendingIntent {
         val intent = Intent(context, TodoReminderReceiver::class.java).apply {
             action = ACTION_REMINDER
-            data = Uri.parse("luno://todo-reminder/$todoId")
+            data = "luno://todo-reminder/$todoId".toUri()
             putExtra(EXTRA_TODO_ID, todoId)
         }
         return PendingIntent.getBroadcast(
@@ -318,7 +310,7 @@ object TodoReminderScheduler {
     private fun snoozePendingIntent(context: Context, todoId: String): PendingIntent {
         val intent = Intent(context, TodoReminderReceiver::class.java).apply {
             action = ACTION_SNOOZE_FIRE
-            data = Uri.parse("luno://todo-reminder-snooze/$todoId")
+            data = "luno://todo-reminder-snooze/$todoId".toUri()
             putExtra(EXTRA_TODO_ID, todoId)
         }
         return PendingIntent.getBroadcast(

@@ -230,7 +230,7 @@ internal fun QuickSearchActivity.shareUri(uri: String, mime: String) {
             Intent.createChooser(
                 Intent(Intent.ACTION_SEND).apply {
                     type = mime.ifBlank { "*/*" }
-                    putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse(uri))
+                    putExtra(Intent.EXTRA_STREAM, uri.toUri())
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 },
                 null,

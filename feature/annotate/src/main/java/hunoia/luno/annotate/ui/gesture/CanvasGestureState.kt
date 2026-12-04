@@ -1,6 +1,7 @@
 package hunoia.luno.annotate.ui.gesture
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -67,7 +68,7 @@ internal class CanvasGestureState {
         internal set
 
     /** 双指开始时递增：进行中的单指绘制据此丢弃草稿，避免缩放时留下半截笔迹。 */
-    var viewTransformGeneration by mutableStateOf(0)
+    var viewTransformGeneration by mutableIntStateOf(0)
         internal set
 
     /** 单实例复用（Activity singleTask 换图）：旧文档的草稿/裁剪窗不能带到新文档上。 */

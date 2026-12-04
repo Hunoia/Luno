@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,10 +58,6 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     var showPresetSheet by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<CoverPreset?>(null) }
     var deleteTarget by remember { mutableStateOf<CoverPreset?>(null) }
-
-    fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    }
 
     LifecycleResumeEffect(Unit) {
         val ball = TuneConfig.latestAction().floatBall
@@ -127,8 +122,8 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     fun preview() {
         val preset = alert.selectedPreset()
         when {
-            !alert.enabled -> toast(resources.getString(R.string.lock_alert_preview_disabled))
-            preset == null -> toast(resources.getString(R.string.lock_alert_preview_none))
+            !alert.enabled -> showAlertSettingsToast(context, resources.getString(R.string.lock_alert_preview_disabled))
+            preset == null -> showAlertSettingsToast(context, resources.getString(R.string.lock_alert_preview_none))
             else -> facades.system.previewFloatBallCover(context, preset)
         }
     }

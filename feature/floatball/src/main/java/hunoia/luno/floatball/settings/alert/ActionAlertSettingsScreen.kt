@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -99,10 +98,6 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
         onPauseOrDispose { }
     }
 
-    fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    }
-
     fun update(transform: (ActionAlertSettings) -> ActionAlertSettings) {
         actionAlert = transform(actionAlert)
         scope.launch {
@@ -150,11 +145,13 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                 LunoActionBarItem(
                     onClick = {
                         when {
-                            !actionAlert.enabled -> toast(
+                            !actionAlert.enabled -> showAlertSettingsToast(
+                                context,
                                 resources.getString(R.string.action_alert_preview_disabled),
                             )
 
-                            previewPreset == null -> toast(
+                            previewPreset == null -> showAlertSettingsToast(
+                                context,
                                 resources.getString(R.string.action_alert_preview_none),
                             )
 

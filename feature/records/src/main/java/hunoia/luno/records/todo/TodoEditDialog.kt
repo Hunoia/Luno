@@ -42,6 +42,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -263,6 +264,7 @@ private fun ReminderEntryRow(
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val resources = LocalResources.current
     val shown = if (expanded) draft ?: reminder else reminder
     val past = shown?.isPast(System.currentTimeMillis(), ZoneId.systemDefault()) == true
     val label = shown?.let {
@@ -343,6 +345,7 @@ private fun TodoReminderWheels(
     onSelectionChange: (TodoReminder) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val zone = remember { ZoneId.systemDefault() }
     // 展开时取一次“现在”：滚轮列不随后续分钟跳动收缩；本次弹窗内选到的时间始终是未来。
     val nowDateTime = remember { LocalDateTime.now(zone) }
@@ -403,7 +406,7 @@ private fun TodoReminderWheels(
 
                 else -> {
                     val date = LocalDate.ofEpochDay(epochDay)
-                    context.getString(
+                    resources.getString(
                         R.string.todo_reminder_day_date,
                         date.monthValue,
                         date.dayOfMonth,

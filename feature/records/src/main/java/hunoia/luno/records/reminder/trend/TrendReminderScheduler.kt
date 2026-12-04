@@ -3,6 +3,7 @@ package hunoia.luno.records.reminder.trend
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.edit
 import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.config.model.TrendConfig
 import hunoia.luno.config.model.TrendMetric
@@ -87,7 +88,7 @@ object TrendReminderScheduler {
             enabled.forEach { metric ->
                 setAlarm(app, metric.id, nextTrigger(metric, now))
             }
-            prefs.edit().putStringSet(KEY_KNOWN_IDS, enabled.map { it.id }.toSet()).apply()
+            prefs.edit { putStringSet(KEY_KNOWN_IDS, enabled.map { it.id }.toSet()) }
         }
     }
 

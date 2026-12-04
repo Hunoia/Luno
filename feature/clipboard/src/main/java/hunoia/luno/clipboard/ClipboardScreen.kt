@@ -66,6 +66,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -163,6 +164,7 @@ fun ClipboardScreen(
     val state by vm.uiState.collectAsStateWithLifecycle()
     val facades = LocalFacades.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val gridState = rememberLazyStaggeredGridState()
     val scope = rememberCoroutineScope()
     val dragState = remember { ClipboardDragState() }
@@ -302,9 +304,9 @@ fun ClipboardScreen(
     LaunchedEffect(Unit) {
         vm.messages.collect { message ->
             val text = if (message.arg == null) {
-                context.getString(message.resId)
+                resources.getString(message.resId)
             } else {
-                context.getString(message.resId, message.arg)
+                resources.getString(message.resId, message.arg)
             }
             showToast(text)
         }

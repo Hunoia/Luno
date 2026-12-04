@@ -122,26 +122,32 @@ fun LunoActionBarItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    /** 非空时该动作按下即开菜单（[onClick] 不再被触发，仅为兼容保留）。 */
-    menuState: LunoMenuState? = null,
 ) {
     // 槽位显式固定 52×52：M3 IconButton / minimumInteractiveComponentSize 的 48 下限
     // 不再决定胶囊宽度，单动作时槽位 + 内边距正好 60×60。
-    val slot = modifier.size(ActionBarItemSize)
-    if (menuState != null) {
-        LunoMenuButton(state = menuState, modifier = slot, enabled = enabled) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                Icon(imageVector = icon.vector, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
-            }
-        }
-        return
-    }
     PressIconButton(
         onClick = onClick,
-        modifier = slot,
+        modifier = modifier.size(ActionBarItemSize),
         enabled = enabled,
         colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
     ) {
         Icon(imageVector = icon.vector, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
+    }
+}
+
+/** 底栏内的菜单动作：点按展开 [state] 驱动的菜单，不自带 onClick。 */
+@Composable
+fun LunoActionBarMenu(
+    state: LunoMenuState,
+    icon: LunoIcon,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    LunoMenuButton(state = state, modifier = modifier.size(ActionBarItemSize), enabled = enabled) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Icon(imageVector = icon.vector, contentDescription = contentDescription, modifier = Modifier.size(BottomBarIconSize))
+        }
     }
 }

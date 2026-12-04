@@ -7,13 +7,13 @@ import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Point
 import android.graphics.Rect
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.SystemClock
 import android.os.UserHandle
 import android.view.WindowManager
+import androidx.core.net.toUri
 import hunoia.luno.bridge.system.AppIcons
 import hunoia.luno.bridge.system.buildViewIntent
 import hunoia.luno.bridge.system.hasViewActivity
@@ -823,7 +823,7 @@ object Launcher {
 
         fun base() = Intent().apply {
             if (action.isNotEmpty()) setAction(action)
-            if (uri.isNotEmpty()) setData(Uri.parse(uri))
+            if (uri.isNotEmpty()) setData(uri.toUri())
             extras.forEach { (key, value) -> putExtra(key, value) }
         }
         if (action.isNotEmpty() || uri.isNotEmpty()) {
@@ -1036,7 +1036,7 @@ object Launcher {
     ): Boolean = try {
         val intent =
             Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.parse("package:$packageName")
+                data = "package:$packageName".toUri()
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         if (userId != 0 && userId != Process.myUserHandle().hashCode()) {
@@ -1496,7 +1496,7 @@ private object MiniWindow {
             } else {
                 setAction(intentAction)
             }
-            if (data.isNotBlank()) setData(Uri.parse(data))
+            if (data.isNotBlank()) setData(data.toUri())
             extras.forEach { (key, value) -> putExtra(key, value) }
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         },

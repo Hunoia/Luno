@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -426,7 +427,7 @@ private fun LedgerSummaryCard(
         if (YearMonth.from(now) == month) now.dayOfMonth.coerceAtMost(daysInMonth) else daysInMonth
     }
     val dailyAvg = if (daysElapsed > 0) expenseMinor / daysElapsed else 0L
-    var dragAccum by remember { mutableStateOf(0f) }
+    var dragAccum by remember { mutableFloatStateOf(0f) }
     LunoGroupItem(shape = shape) {
         Column(
             modifier = Modifier

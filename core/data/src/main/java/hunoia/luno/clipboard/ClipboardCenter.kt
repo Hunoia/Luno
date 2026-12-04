@@ -175,7 +175,7 @@ object ClipboardCenter {
         return ok
     }
 
-    /** 兼容旧调用名：图片写回（content URI，聊天/笔记应用可直接粘贴）。 */
+    /** 图片写回（content URI，聊天/笔记应用可直接粘贴）。 */
     suspend fun copyImage(
         uri: Uri,
         mimeType: String = "image/*",

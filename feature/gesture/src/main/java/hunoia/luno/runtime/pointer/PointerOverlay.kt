@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -49,7 +50,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         val cursorPosition = mutableStateOf<Offset?>(
             if (settings.followTrigger) null else pointerInitialPosition(settings),
         )
-        val clickPulse = mutableStateOf(clickPulseKey)
+        val clickPulse = mutableIntStateOf(clickPulseKey)
         val composeView = ComposeView(host.context).apply {
             setBackgroundColor(Color.TRANSPARENT)
             applyOverlayViewTreeOwners(host)

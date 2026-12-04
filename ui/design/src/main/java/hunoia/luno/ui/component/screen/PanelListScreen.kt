@@ -7,7 +7,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.ui.component.LunoActionBar
-import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.LunoActionBarMenu
 import hunoia.luno.ui.component.TextIcon
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -68,11 +68,10 @@ fun PanelListScreen(
     val actionBar: @Composable BoxScope.(HazeState) -> Unit = { hazeState ->
         LunoActionBar(hazeState) {
             Box {
-                LunoActionBarItem(
-                    onClick = {},
+                LunoActionBarMenu(
+                    state = createMenu,
                     icon = LunoIcons.Add,
                     contentDescription = createContentDescription,
-                    menuState = createMenu,
                 )
                 LunoDropdownMenu(state = createMenu) {
                     createItems.forEach { item ->

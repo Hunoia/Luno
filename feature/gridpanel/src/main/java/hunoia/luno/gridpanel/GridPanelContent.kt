@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -771,7 +772,7 @@ fun GridPanelRoot(
     }
 
     // 同样与组合同寿：旧闭包写入也不该丢（它只决定退出编辑后多短窗口内忽略点按）。
-    var suppressItemTapUntil by remember { mutableStateOf(0L) }
+    var suppressItemTapUntil by remember { mutableLongStateOf(0L) }
 
     // 拖拽幽灵提供在更外层（见 GridPanelOverlay）：拖拽时这里只负责把卡片本体淡出，
     // 让下面的应用露出来；窗口不摘，手势才接得上。

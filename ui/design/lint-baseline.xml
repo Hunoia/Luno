@@ -90,83 +90,6 @@
     </issue>
 
     <issue
-        id="MissingTranslation"
-        message="&quot;motion_preview_title&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_preview_title&quot;>动效预览&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="53"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_preview_replay&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_preview_replay&quot;>重播&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="54"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_preview_panel&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_preview_panel&quot;>面板&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="55"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_preview_overlay&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_preview_overlay&quot;>浮层&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="56"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="MissingTranslation"
-        message="&quot;motion_preview_floating&quot; is not translated in &quot;en&quot; (English)"
-        errorLine1="    &lt;string name=&quot;motion_preview_floating&quot;>浮窗&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="57"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableIntStateOf` instead of `mutableStateOf`"
-        errorLine1="        mutableStateOf(if (initialSelection is ColorSelection.Theme) 1 else 0)"
-        errorLine2="        ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/ui/component/sheet/ColorPickerSheet.kt"
-            line="102"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="AutoboxingStateCreation"
-        message="Prefer `mutableFloatStateOf` instead of `mutableStateOf`"
-        errorLine1="    var pulse by remember { mutableStateOf(0f) }"
-        errorLine2="                            ~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/ui/component/PointerCursor.kt"
-            line="41"
-            column="29"/>
-    </issue>
-
-    <issue
         id="UseKtx"
         message="Use the KTX extension function `String.toColorInt` instead?"
         errorLine1="        val argb = runCatching { AndroidColor.parseColor(&quot;#$digits&quot;) }.getOrNull() ?: return"
@@ -175,28 +98,6 @@
             file="src/main/java/hunoia/luno/ui/component/sheet/ColorPickerSheet.kt"
             line="139"
             column="34"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="        Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/ui/icon/LauncherIcons.kt"
-            line="85"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="UseKtx"
-        message="Use the KTX function `createBitmap` instead?"
-        errorLine1="            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/ui/icon/SearchIconCache.kt"
-            line="62"
-            column="26"/>
     </issue>
 
 </issues>

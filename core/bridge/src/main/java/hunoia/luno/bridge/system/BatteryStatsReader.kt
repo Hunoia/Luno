@@ -1,6 +1,5 @@
 package hunoia.luno.bridge.system
 
-import android.content.Context
 import hunoia.luno.core.LunoLog
 import hunoia.luno.shizuku.ShizukuManager
 
@@ -19,12 +18,7 @@ import hunoia.luno.shizuku.ShizukuManager
  * 统计窗口固定为 `--charged`（上次充满以来）。**不做 `--reset`**：那会清掉全系统统计，
  * 属于破坏性操作，不该由面板部件触发。
  */
-class BatteryStatsReader(
-    context: Context,
-) {
-    @Suppress("unused")
-    private val appContext = context.applicationContext
-
+class BatteryStatsReader {
     /**
      * 拉一次耗电段原文。失败（无 Shizuku / 命令失败 / 输出为空）返回 null，
      * 由调用方走 usage stats 降级路径。

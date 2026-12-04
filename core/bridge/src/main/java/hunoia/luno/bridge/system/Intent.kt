@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 import hunoia.luno.bridge.system.queryIntentActivitiesCompat
 import hunoia.luno.core.bridge.R
 import hunoia.luno.bridge.ui.showActionToast as showToast
@@ -13,7 +14,7 @@ import hunoia.luno.bridge.ui.showActionToast as showToast
 fun Context.gotoAppDetailSettings() {
     Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
         .apply {
-            data = android.net.Uri.parse("package:$packageName")
+            data = "package:$packageName".toUri()
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }.also { startActivity(it) }
 }
@@ -66,7 +67,7 @@ fun buildViewIntent(normalizedUrl: String): Intent {
         when {
             normalizedUrl.startsWith("intent:") -> Intent.parseUri(normalizedUrl, Intent.URI_INTENT_SCHEME)
             normalizedUrl.startsWith("android-app:") -> Intent.parseUri(normalizedUrl, Intent.URI_ANDROID_APP_SCHEME)
-            else -> Intent(Intent.ACTION_VIEW, Uri.parse(normalizedUrl))
+            else -> Intent(Intent.ACTION_VIEW, normalizedUrl.toUri())
         }
     if (intent.action.isNullOrEmpty()) {
         intent.action = Intent.ACTION_VIEW
@@ -93,7 +94,7 @@ fun normalizeOpenAppOrUrl(raw: String): String? {
     }
 
     val candidate = withUrlScheme(trimmed)
-    val uri = runCatching { Uri.parse(candidate) }.getOrNull() ?: return null
+    val uri = runCatching { candidate.toUri() }.getOrNull() ?: return null
     return if (uri.scheme.isNullOrBlank()) null else candidate
 }
 

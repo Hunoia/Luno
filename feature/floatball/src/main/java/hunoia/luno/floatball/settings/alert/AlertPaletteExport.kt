@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.graphics.createBitmap
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.AlertLimits
@@ -74,7 +75,7 @@ internal object AlertPaletteExport {
         gradientAngleDeg: Int = PageBackgroundDefaultGradientAngle,
     ): Bitmap {
         val height = (Width * size.aspect).roundToInt()
-        val bitmap = Bitmap.createBitmap(Width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(Width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val colors = if (palette.rainbow) {
             palette.rainbowRing()

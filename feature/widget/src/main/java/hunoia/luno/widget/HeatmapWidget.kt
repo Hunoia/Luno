@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import androidx.datastore.preferences.core.Preferences
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -324,8 +325,8 @@ private fun buildHeatmapBitmaps(
     val cellPx = (stepPx * 0.72f).coerceAtLeast(1f)
     val widthPx = (stepPx * geometry.cols).roundToInt().coerceAtLeast(1)
     val heightPx = (stepPx * HabitHeatmapRows).roundToInt().coerceAtLeast(1)
-    val base = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
-    val levels = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val base = createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+    val levels = createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
     val baseCanvas = Canvas(base)
     val levelCanvas = Canvas(levels)
     val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

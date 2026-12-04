@@ -2,7 +2,7 @@ package hunoia.luno.gesture.settings.button
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
@@ -41,13 +41,13 @@ fun GestureButtonPhysicalParamsCard(
         val maxWidth = maxGestureButtonWidth(gestureButton)
         val maxHeight = maxGestureButtonHeight(gestureButton)
         var localBtnWidth by remember(gestureButton.bounds.width) {
-            mutableStateOf(gestureButton.bounds.width.coerceIn(MinGestureButtonLength, maxWidth))
+            mutableFloatStateOf(gestureButton.bounds.width.coerceIn(MinGestureButtonLength, maxWidth))
         }
         var localBtnHeight by remember(gestureButton.bounds.height) {
-            mutableStateOf(gestureButton.bounds.height.coerceIn(MinGestureButtonLength, maxHeight))
+            mutableFloatStateOf(gestureButton.bounds.height.coerceIn(MinGestureButtonLength, maxHeight))
         }
-        var localBtnX by remember(gestureButton.bounds.x) { mutableStateOf(gestureButton.bounds.x) }
-        var localBtnY by remember(gestureButton.bounds.y) { mutableStateOf(gestureButton.bounds.y) }
+        var localBtnX by remember(gestureButton.bounds.x) { mutableFloatStateOf(gestureButton.bounds.x) }
+        var localBtnY by remember(gestureButton.bounds.y) { mutableFloatStateOf(gestureButton.bounds.y) }
         val maxX = (1f - gestureButton.bounds.width).coerceAtLeast(0f)
         val maxY = (1f - gestureButton.bounds.height).coerceAtLeast(0f)
         val displayedX = localBtnX.coerceIn(0f, maxX)

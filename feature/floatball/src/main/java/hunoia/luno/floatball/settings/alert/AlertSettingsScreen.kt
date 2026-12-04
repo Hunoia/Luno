@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import android.widget.Toast
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,10 +45,6 @@ fun AlertSettingsScreen(
     val selected = alert.selectedPreset(library)
     val playable = alert.enabled && alert.selectionPlayable(library)
 
-    fun toast(text: String) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-    }
-
     LunoPage(
         title = stringResource(R.string.float_ball_alert_settings_title),
         onBack = onBack,
@@ -68,7 +63,7 @@ fun AlertSettingsScreen(
 
                                 else -> R.string.float_ball_alert_preview_none
                             }
-                            toast(resources.getString(message))
+                            showAlertSettingsToast(context, resources.getString(message))
                         }
                     },
                     icon = LunoIcons.PlayArrow,

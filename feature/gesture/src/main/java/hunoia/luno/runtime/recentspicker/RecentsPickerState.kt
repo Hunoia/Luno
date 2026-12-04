@@ -3,6 +3,7 @@ package hunoia.luno.runtime.recentspicker
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -35,11 +36,11 @@ class RecentsPickerState(
         private set
 
     /** 列表外滑动灵敏度（百分比，100 = 1.0x）：作用于按住触发与 overlay 空白拖动。 */
-    var blankScrollSensitivityPercent by mutableStateOf(100)
+    var blankScrollSensitivityPercent by mutableIntStateOf(100)
         private set
 
     /** 图标边长 dp。 */
-    var iconSizeDp by mutableStateOf(60)
+    var iconSizeDp by mutableIntStateOf(60)
         private set
 
     /** 触发锚点（屏幕 px）：滚轮中心落在此处，夹取屏内。 */

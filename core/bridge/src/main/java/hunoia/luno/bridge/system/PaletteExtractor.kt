@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.util.Log
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import androidx.palette.graphics.Palette
 import hunoia.luno.config.model.ExtractedSwatch
 import hunoia.luno.config.model.rankExtractedSwatches
@@ -38,7 +40,7 @@ object PaletteExtractor {
     @SuppressLint("MissingPermission")
     fun extractFromWallpaper(context: Context): List<Int> = runCatching {
         val drawable = android.app.WallpaperManager.getInstance(context).drawable ?: return emptyList()
-        val bitmap = Bitmap.createBitmap(
+        val bitmap = createBitmap(
             drawable.intrinsicWidth.coerceAtLeast(1),
             drawable.intrinsicHeight.coerceAtLeast(1),
             Bitmap.Config.ARGB_8888,
@@ -82,12 +84,7 @@ object PaletteExtractor {
         val longest = maxOf(bitmap.width, bitmap.height)
         if (longest <= maxDim) return bitmap
         val scale = maxDim.toFloat() / longest
-        return Bitmap.createScaledBitmap(
-            bitmap,
-            (bitmap.width * scale).toInt().coerceAtLeast(1),
-            (bitmap.height * scale).toInt().coerceAtLeast(1),
-            true,
-        )
+        return bitmap.scale((bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1))
     }
 
     /** ImageDecoder 的薄封装：统一软件位图 + 长边上限，避免 HARDWARE 位图取不到像素。 */

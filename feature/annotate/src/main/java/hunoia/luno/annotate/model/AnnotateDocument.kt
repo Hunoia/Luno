@@ -1,6 +1,7 @@
 package hunoia.luno.annotate.model
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import hunoia.luno.config.model.AnnotateToolStyle
@@ -22,7 +23,7 @@ class AnnotateDocument(initial: AnnotateState) {
         private set
 
     /** 当前画布安全区域对应的适配缩放，仅用于工具条的适应按钮，不落入文档状态。 */
-    var safeViewZoom by mutableStateOf(1f)
+    var safeViewZoom by mutableFloatStateOf(1f)
         private set
 
     private var nextId: Long = (initial.elements.maxOfOrNull { it.id } ?: 0L) + 1L

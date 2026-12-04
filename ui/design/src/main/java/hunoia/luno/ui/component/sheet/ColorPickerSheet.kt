@@ -108,7 +108,7 @@ fun ColorPickerBottomSheet(
     }
 
     var selectedTab by remember(initialSelection) {
-        mutableStateOf(if (initialSelection is ColorSelection.Theme) 1 else 0)
+        mutableIntStateOf(if (initialSelection is ColorSelection.Theme) 1 else 0)
     }
     var selectedThemeKey by remember(initialSelection) {
         mutableStateOf((initialSelection as? ColorSelection.Theme)?.key)

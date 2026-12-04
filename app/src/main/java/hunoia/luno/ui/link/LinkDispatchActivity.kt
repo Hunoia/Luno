@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
 import hunoia.luno.bridge.system.ClipboardContent
@@ -117,7 +118,7 @@ class LinkDispatchActivity : ComponentActivity() {
             url: String,
         ): Intent = Intent(context, LinkDispatchActivity::class.java).apply {
             action = Intent.ACTION_VIEW
-            data = android.net.Uri.parse(url)
+            data = url.toUri()
         }
     }
 }

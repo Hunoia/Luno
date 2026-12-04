@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.SystemClock
+import androidx.core.graphics.createBitmap
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.decode.DataSource
@@ -61,7 +62,7 @@ class AppIconFetcher(
 
                 val side = if (targetPx > 0) minOf(targetPx, intrinsic) else intrinsic
                 source.setBounds(0, 0, side, side)
-                val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(side, side, Bitmap.Config.ARGB_8888)
                 source.draw(Canvas(bitmap))
                 ImageFetchResult(
                     image = bitmap.asImage(shareable = true),

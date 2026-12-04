@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
 import hunoia.luno.bridge.system.AppIcons
 
 /**
@@ -85,7 +86,7 @@ object SearchIconCache {
                 return source.bitmap?.asImageBitmap()
             }
             source.setBounds(0, 0, side, side)
-            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(side, side, Bitmap.Config.ARGB_8888)
             source.draw(Canvas(bitmap))
             bitmap.asImageBitmap()
         }.getOrNull()

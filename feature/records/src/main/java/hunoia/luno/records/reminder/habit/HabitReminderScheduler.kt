@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.config.model.Habit
 import hunoia.luno.config.model.HabitConfig
@@ -142,16 +143,16 @@ object HabitReminderScheduler {
             // 上次调度过的所有槽位先取消；即使习惯已删 / 时间已改也收得干净。
             (currentIds + knownIds + scheduledIds).forEach { habitId ->
                 scheduledSlots(prefs, habitId).forEach { slot -> cancelAlarm(app, habitId, slot) }
-                prefs.edit().remove(scheduledKey(habitId)).apply()
+                prefs.edit { remove(scheduledKey(habitId)) }
             }
             // 已删除的习惯：配置里已经没有它，只能按上次集合补收通知 / 推迟。
             (knownIds - currentIds).forEach { habitId ->
                 cancelSnooze(app, habitId)
                 HabitReminderNotifier.cancel(app, habitId)
-                prefs.edit()
-                    .remove(lastNotifiedKey(habitId))
-                    .remove(lastNotifiedSlotKey(habitId))
-                    .apply()
+                prefs.edit {
+                    remove(lastNotifiedKey(habitId))
+                    remove(lastNotifiedSlotKey(habitId))
+                }
             }
             var anyReminder = false
             config.habits.forEach { habit ->
@@ -194,9 +195,9 @@ object HabitReminderScheduler {
                             "catchUp=${slot == catchUpSlot} (${java.time.Instant.ofEpochMilli(trigger)})",
                     )
                 }
-                prefs.edit()
-                    .putStringSet(scheduledKey(habit.id), scheduled.map { it.toString() }.toSet())
-                    .commit()
+                prefs.edit(commit = true) {
+                    putStringSet(scheduledKey(habit.id), scheduled.map { it.toString() }.toSet())
+                }
             }
             if (anyReminder) {
                 // 每天 0 点统一收起昨天的提醒：常驻通知不跨天。
@@ -204,7 +205,7 @@ object HabitReminderScheduler {
             } else {
                 cancelExpiryAlarm(app)
             }
-            prefs.edit().putStringSet(KEY_KNOWN_IDS, currentIds).commit()
+            prefs.edit(commit = true) { putStringSet(KEY_KNOWN_IDS, currentIds) }
         }
     }
 
@@ -276,11 +277,11 @@ object HabitReminderScheduler {
     fun markNotified(context: Context, habitId: String, day: Long, slot: Int) {
         val committed = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putLong(lastNotifiedKey(habitId), day)
-            .putInt(lastNotifiedSlotKey(habitId), slot)
             // 用 commit：接收器紧接着可能结束进程，apply 的异步落盘会丢。
-            .commit()
+            .edit(commit = true) {
+                putLong(lastNotifiedKey(habitId), day)
+                putInt(lastNotifiedSlotKey(habitId), slot)
+            }
         LunoLog.i(LOG_TAG, "habit reminder notified: habit=$habitId day=$day slot=$slot persisted=$committed")
     }
 

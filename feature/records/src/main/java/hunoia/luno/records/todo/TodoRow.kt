@@ -24,6 +24,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -141,7 +142,7 @@ private fun SwipeableTodoCard(
     // 恢复出来的状态是「已滑走」，onDismiss 会立刻再结算一次 → 删 → 撤销 → 再删的死循环。
     // 组合时已 dismissed 就是恢复出来的：重置回原位，并跳过这**第一次**回调（真滑动手势只可能晚于它）。
     val initialSettled by remember(todo.id) { mutableStateOf(state.settledValue) }
-    var dismissedCount by remember(todo.id) { mutableStateOf(0) }
+    var dismissedCount by remember(todo.id) { mutableIntStateOf(0) }
     LaunchedEffect(state) {
         if (state.settledValue != SwipeToDismissBoxValue.Settled) state.reset()
     }

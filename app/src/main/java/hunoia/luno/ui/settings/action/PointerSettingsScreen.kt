@@ -2,6 +2,7 @@ package hunoia.luno.ui.settings.action
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,7 +97,7 @@ fun PointerSettingsScreen(
             section(title = stringResource(R.string.pointer_group_cursor)) {
                 // 光标大小是 Int：本地浮点过渡，松手取整提交。
                 var localCursorSize by remember(draft.cursorSizeDp) {
-                    mutableStateOf(draft.cursorSizeDp.toFloat())
+                    mutableFloatStateOf(draft.cursorSizeDp.toFloat())
                 }
                 sliderRow(
                     value = localCursorSize,
