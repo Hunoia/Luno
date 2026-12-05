@@ -26,6 +26,7 @@ import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
@@ -38,6 +39,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 fun LedgerAssetsScreen(
     onBack: () -> Unit,
     onManageAccounts: () -> Unit,
+    onOpenAccount: (String) -> Unit = {},
 ) {
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
         initialValue = LedgerCenter.latestLedgerConfig(),
@@ -75,6 +77,7 @@ fun LedgerAssetsScreen(
                                 shape = shape,
                                 account = account,
                                 balanceMinor = balances[account.id] ?: account.openingBalanceMinor,
+                                onClick = { onOpenAccount(account.id) },
                             )
                         }
                     }
@@ -138,6 +141,7 @@ private fun AccountBalanceRow(
     account: LedgerDefinition,
     balanceMinor: Long,
     archived: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = account.accountType ?: LedgerAccountType.OTHER
@@ -146,6 +150,7 @@ private fun AccountBalanceRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (onClick != null) Modifier.pressClickable(onClick = onClick) else Modifier)
                 .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {

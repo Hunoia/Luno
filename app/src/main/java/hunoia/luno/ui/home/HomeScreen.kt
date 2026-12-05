@@ -188,6 +188,7 @@ fun HomeScreen(
     onNavToTrendCompare: () -> Unit = {},
     onNavToLedgerAssets: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
+    onNavToLedgerStats: (java.time.YearMonth) -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
     vmFactory: (hunoia.luno.facade.Facades) -> HomeVM = { HomeVM(it) },
@@ -247,6 +248,9 @@ fun HomeScreen(
     var todoAddRequest by rememberSaveable { mutableIntStateOf(0) }
     // 记账页同款：功能球 / 记录中心快记把请求数 +1，记账内容消费后归零。
     var ledgerAddRequest by rememberSaveable { mutableIntStateOf(0) }
+    // 记账顶栏搜索：请求数 +1 展开搜索态；展开时整根顶栏隐藏（内容层接管）。
+    var ledgerSearchRequest by rememberSaveable { mutableIntStateOf(0) }
+    var ledgerSearchActive by rememberSaveable { mutableStateOf(false) }
     var expandedGestureSection by rememberSaveable(
         stateSaver = Saver(
             save = { it?.name ?: "" },
@@ -317,6 +321,11 @@ fun HomeScreen(
         )
         overscrollOrigin = decision.nextNav?.origin
         moveToTab(decision.target)
+    }
+
+    // 离开记账页时收起搜索态：回来仍是执行面，不残留隐藏顶栏的状态。
+    LaunchedEffect(mainTab) {
+        if (mainTab != MainTab.Ledger) ledgerSearchActive = false
     }
 
     // 配置变更把当前页移出底栏：回默认主页（若仍分配）或第一个已分配页。
@@ -402,7 +411,8 @@ fun HomeScreen(
             current = mainTab,
             overlayOpen = colorPickerTarget != null ||
                 uiState.renameDialogTarget != null ||
-                showRuntimeSheet,
+                showRuntimeSheet ||
+                (mainTab == MainTab.Ledger && ledgerSearchActive),
             homeTab = configuredHomeTab,
             overscrollOrigin = originForBack,
         )
@@ -420,6 +430,8 @@ fun HomeScreen(
 
         LunoPage(
             title = stringResource(mainTab.titleRes),
+            // 记账搜索态整根隐藏顶栏：内容层从状态栏下方接搜索胶囊。
+            showTopBar = !(mainTab == MainTab.Ledger && ledgerSearchActive),
             // 首帧兜底：停靠栏实测到之前的近似高度（胶囊 + 内边距 + 底栏留白）。
             bottomBarInitialHeight = DockCapsuleHeight + TileInnerPadding * 2 + BottomBarPadding,
             overscrollOpen = overscrollSpec,
@@ -461,12 +473,10 @@ fun HomeScreen(
                     }
                 }
                 if (mainTab == MainTab.Ledger) {
-                    PressIconButton(onClick = onNavToLedgerAssets) {
+                    PressIconButton(onClick = { ledgerSearchRequest++ }) {
                         Icon(
-                            imageVector = LunoIcons.AccountBalanceWallet.vector,
-                            contentDescription = stringResource(
-                                hunoia.luno.records.R.string.ledger_assets_title,
-                            ),
+                            imageVector = LunoIcons.Search.vector,
+                            contentDescription = stringResource(hunoia.luno.records.R.string.ledger_search_hint),
                         )
                     }
                     PressIconButton(onClick = onNavToLedgerCategories) {
@@ -811,6 +821,12 @@ fun HomeScreen(
                         hunoia.luno.records.ledger.LedgerTabContent(
                             addRequest = ledgerAddRequest,
                             onAddRequestHandled = { ledgerAddRequest = 0 },
+                            searchRequest = ledgerSearchRequest,
+                            onSearchRequestHandled = { ledgerSearchRequest = 0 },
+                            searchActive = ledgerSearchActive,
+                            onSearchActiveChange = { ledgerSearchActive = it },
+                            onOpenStats = onNavToLedgerStats,
+                            onOpenAssets = onNavToLedgerAssets,
                             state = ledgerListState,
                             undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
                         )

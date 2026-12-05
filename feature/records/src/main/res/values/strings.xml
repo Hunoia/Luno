@@ -356,7 +356,6 @@
     <string name="ledger_search_hint">搜索备注 / 分类 / 金额</string>
     <string name="ledger_search_empty">没有匹配的记录</string>
     <string name="ledger_filter_category">筛选：%1$s</string>
-    <string name="ledger_filter_clear">清除</string>
     <string name="ledger_pick_month">选择月份</string>
     <string name="ledger_month_short">%1$d月</string>
     <string name="ledger_budget_title">本月预算</string>
@@ -366,6 +365,34 @@
     <string name="ledger_budget_label">预算 %1$s</string>
     <string name="ledger_budget_over">超支 %1$s</string>
     <string name="ledger_budget_left">剩余 %1$s</string>
+    <string name="ledger_open_assets">查看资产</string>
+    <string name="ledger_view_stats">查看统计</string>
+    <string name="ledger_stats_title">统计</string>
+    <string name="ledger_stats_categories">分类占比</string>
+    <string name="ledger_stats_empty">本月这个方向还没有记录</string>
+    <string name="ledger_stats_trend_title">近 6 个月支出</string>
+    <string name="ledger_stats_trend_value">%1$s 支出 %2$s</string>
+    <string name="ledger_search_cancel">取消搜索</string>
+    <string name="ledger_search_results">%1$d 条 · 支出 %2$s · 收入 %3$s</string>
+    <string name="ledger_scope_all">全部</string>
+    <string name="ledger_filter_this_month">本月</string>
+    <string name="ledger_filter_all_months">全部月份</string>
+    <string name="ledger_filter_category_all">全部分类</string>
+    <string name="ledger_filter_account">账户</string>
+    <string name="ledger_filter_account_all">全部账户</string>
+    <string name="ledger_asset_account">账户详情</string>
+    <string name="ledger_account_this_month">本月</string>
+    <string name="ledger_net_change">净变化</string>
+    <string name="ledger_transfer_in">转入</string>
+    <string name="ledger_transfer_out">转出</string>
+    <string name="ledger_account_empty">该账户还没有流水</string>
+    <string name="ledger_edit_account_desc">修改名称 / 图标 / 类型</string>
+    <string name="ledger_adjust_balance">调整余额</string>
+    <string name="ledger_adjust_balance_title">调整余额</string>
+    <string name="ledger_adjust_balance_amount">目标余额</string>
+    <string name="ledger_adjust_balance_hint">差额会记为收入或支出</string>
+    <string name="ledger_adjust_invalid">请输入有效余额</string>
+    <string name="ledger_adjustment_category">余额调整</string>
     <string-array name="habit_weekdays">
         <item>一</item>
         <item>二</item>

@@ -390,6 +390,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToLedgerCategories = {
                                 guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories)
                             },
+                            onNavToLedgerStats = { month ->
+                                guardedNavigate(hunoia.luno.ui.navigation.LedgerStats(month.toString()))
+                            },
                             onNavToScreenPickSettings = {
                                 guardedNavigate(ScreenPickSettings)
                             },
@@ -939,6 +942,24 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         hunoia.luno.records.ledger.LedgerAssetsScreen(
                             onBack = { navController.popBackStack() },
                             onManageAccounts = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
+                            onOpenAccount = { accountId ->
+                                guardedNavigate(hunoia.luno.ui.navigation.LedgerAccountDetail(accountId))
+                            },
+                        )
+                    }
+                    myComposable<hunoia.luno.ui.navigation.LedgerAccountDetail> {
+                        hunoia.luno.records.ledger.LedgerAccountDetailScreen(
+                            accountId = it.toRoute<hunoia.luno.ui.navigation.LedgerAccountDetail>().accountId,
+                            onBack = { navController.popBackStack() },
+                            onManageAccounts = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
+                        )
+                    }
+                    myComposable<hunoia.luno.ui.navigation.LedgerStats> {
+                        val routeMonth = it.toRoute<hunoia.luno.ui.navigation.LedgerStats>().month
+                        hunoia.luno.records.ledger.LedgerStatsScreen(
+                            initialMonth = runCatching { java.time.YearMonth.parse(routeMonth) }
+                                .getOrElse { java.time.YearMonth.now() },
+                            onBack = { navController.popBackStack() },
                         )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerCategories> {

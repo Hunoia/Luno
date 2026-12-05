@@ -108,7 +108,9 @@ fun LedgerEntrySheet(
     }
 
     // 快记选择器：最近用过的分类前置，减少找分类的成本。
+    // 余额调整的预留分类只服务「调整余额」写入，不在手工录入网格里出现（分类管理页仍可见）。
     val categories = config.categoriesByRecency(draft.direction)
+        .filterNot { hunoia.luno.config.model.records.LedgerAdjustmentCategories.isAdjustmentCategory(it.id) }
     // 常用备注标签：取最近有备注的条目，去重取前 6，点一下填入备注。
     val recentNoteTags = remember(config) {
         config.entries

@@ -156,6 +156,20 @@ data object LedgerAssets
 @Serializable
 data object LedgerCategories
 
+/** 记账统计详情；month 为 `yyyy-MM`，空 = 当前月。 */
+@Keep
+@Serializable
+data class LedgerStats(
+    val month: String = "",
+)
+
+/** 账户详情：余额 / 本月收支 / 流水 / 调整余额。 */
+@Keep
+@Serializable
+data class LedgerAccountDetail(
+    val accountId: String,
+)
+
 @Keep
 @Serializable
 data object SearchEngineSettings

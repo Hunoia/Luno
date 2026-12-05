@@ -126,4 +126,155 @@ class LedgerStatsTest {
     fun `monthOf maps epoch day back to month`() {
         assertEquals(month, ledgerMonthOf(day(15)))
     }
+
+    @Test
+    fun `month sequence ends at given month in ascending order`() {
+        assertEquals(
+            listOf(
+                YearMonth.of(2026, 6),
+                YearMonth.of(2026, 7),
+                YearMonth.of(2026, 8),
+                YearMonth.of(2026, 9),
+                YearMonth.of(2026, 10),
+                YearMonth.of(2026, 11),
+            ),
+            ledgerMonthSequence(month, 6),
+        )
+        // 跨年回退。
+        assertEquals(
+            listOf(YearMonth.of(2025, 12), YearMonth.of(2026, 1)),
+            ledgerMonthSequence(YearMonth.of(2026, 1), 2),
+        )
+        assertTrue(ledgerMonthSequence(month, 0).isEmpty())
+        assertTrue(ledgerMonthSequence(month, -1).isEmpty())
+    }
+
+    @Test
+    fun `monthly summaries use the same month summary per entry`() {
+        val cfg = config(
+            listOf(
+                expense(1000, 1),
+                income(3000, 2),
+                entryOn(LedgerDirection.EXPENSE, 500, "food", LocalDate.of(2026, 10, 3).toEpochDay()),
+            ),
+        )
+        val summaries = cfg.monthlySummaries(listOf(YearMonth.of(2026, 10), month))
+        assertEquals(2, summaries.size)
+        assertEquals(YearMonth.of(2026, 10), summaries[0].yearMonth)
+        assertEquals(500, summaries[0].totalExpenseMinor)
+        assertEquals(0, summaries[0].totalIncomeMinor)
+        assertEquals(month, summaries[1].yearMonth)
+        assertEquals(1000, summaries[1].totalExpenseMinor)
+        assertEquals(3000, summaries[1].totalIncomeMinor)
+        assertEquals(2000, summaries[1].balanceMinor)
+    }
+
+    private fun accountConfig(entries: List<LedgerEntry>) = config(entries).copy(
+        definitions = config(emptyList()).definitions + listOf(
+            LedgerDefinition(
+                id = "cash",
+                kind = LedgerDefinitionKind.ACCOUNT,
+                name = "现金",
+                accountType = LedgerAccountType.CASH,
+            ),
+            LedgerDefinition(
+                id = "bank",
+                kind = LedgerDefinitionKind.ACCOUNT,
+                name = "银行卡",
+                accountType = LedgerAccountType.BANK,
+            ),
+        ),
+    )
+
+    @Test
+    fun `entries of account include normal and both transfer directions`() {
+        val normal = LedgerEntry(
+            id = "normal",
+            direction = LedgerDirection.EXPENSE,
+            amountMinor = 100,
+            categoryId = "food",
+            accountId = "cash",
+            occurredEpochDay = day(5),
+            createdAtMillis = 5,
+        )
+        val transferOut = LedgerEntry(
+            id = "out",
+            kind = LedgerEntryKind.TRANSFER,
+            direction = LedgerDirection.EXPENSE,
+            amountMinor = 200,
+            accountId = "cash",
+            transferAccountId = "bank",
+            occurredEpochDay = day(6),
+            createdAtMillis = 6,
+        )
+        val transferIn = LedgerEntry(
+            id = "in",
+            kind = LedgerEntryKind.TRANSFER,
+            direction = LedgerDirection.EXPENSE,
+            amountMinor = 300,
+            accountId = "bank",
+            transferAccountId = "cash",
+            occurredEpochDay = day(7),
+            createdAtMillis = 7,
+        )
+        val other = LedgerEntry(
+            id = "other",
+            direction = LedgerDirection.EXPENSE,
+            amountMinor = 400,
+            categoryId = "food",
+            accountId = "bank",
+            occurredEpochDay = day(8),
+            createdAtMillis = 8,
+        )
+        val cfg = accountConfig(listOf(normal, transferOut, transferIn, other))
+
+        assertEquals(listOf("in", "out", "normal"), cfg.entriesOfAccount("cash").map { it.id })
+        assertEquals(listOf("other", "in", "out"), cfg.entriesOfAccount("bank").map { it.id })
+    }
+
+    @Test
+    fun `account month totals split income expense and transfers`() {
+        val entries = listOf(
+            income(500, 1).copy(accountId = "cash"),
+            expense(120, 2).copy(accountId = "cash"),
+            LedgerEntry(
+                id = "out",
+                kind = LedgerEntryKind.TRANSFER,
+                direction = LedgerDirection.EXPENSE,
+                amountMinor = 1_000,
+                accountId = "cash",
+                transferAccountId = "bank",
+                occurredEpochDay = day(3),
+                createdAtMillis = 3,
+            ),
+            LedgerEntry(
+                id = "in",
+                kind = LedgerEntryKind.TRANSFER,
+                direction = LedgerDirection.EXPENSE,
+                amountMinor = 700,
+                accountId = "bank",
+                transferAccountId = "cash",
+                occurredEpochDay = day(4),
+                createdAtMillis = 4,
+            ),
+            // 跨月不计。
+            entryOn(LedgerDirection.EXPENSE, 9_999, "food", LocalDate.of(2026, 12, 1).toEpochDay()),
+        )
+        val cfg = accountConfig(entries)
+
+        val cash = cfg.accountMonthTotals(month, "cash")
+        assertEquals(month, cash.yearMonth)
+        assertEquals(500, cash.incomeMinor)
+        assertEquals(120, cash.expenseMinor)
+        assertEquals(700, cash.transferInMinor)
+        assertEquals(1_000, cash.transferOutMinor)
+        assertEquals(80, cash.netMinor)
+
+        val bank = cfg.accountMonthTotals(month, "bank")
+        assertEquals(0, bank.incomeMinor)
+        assertEquals(0, bank.expenseMinor)
+        assertEquals(1_000, bank.transferInMinor)
+        assertEquals(700, bank.transferOutMinor)
+        assertEquals(300, bank.netMinor)
+    }
 }

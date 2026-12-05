@@ -8,8 +8,11 @@ import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerMonthSummary
 import hunoia.luno.config.model.records.monthSummary
+import hunoia.luno.config.model.records.planBalanceAdjustment
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import java.time.YearMonth
 
 /**
@@ -50,6 +53,29 @@ object LedgerCenter {
     suspend fun updateEntry(entry: LedgerEntry) = ConfigProvider.ledgerRepository.updateEntry(entry)
 
     suspend fun deleteEntry(entryId: String) = ConfigProvider.ledgerRepository.deleteEntry(entryId)
+
+    /**
+     * 把账户余额调整到 [targetBalanceMinor]：差额记为一条普通收入 / 支出。
+     *
+     * 分类用固定 id 的预留「余额调整」分类（首次出现时创建，已存在则复用 / 纠正归档），
+     * 因此调整天然进入月收支、分类占比与预算。目标等于当前余额时不写任何东西，返回 false。
+     */
+    suspend fun adjustBalance(
+        accountId: String,
+        targetBalanceMinor: Long,
+        categoryName: String,
+        occurredEpochDay: Long = LocalDate.now().toEpochDay(),
+    ): Boolean {
+        val plan = config.first().planBalanceAdjustment(
+            accountId = accountId,
+            targetBalanceMinor = targetBalanceMinor,
+            categoryName = categoryName,
+            occurredEpochDay = occurredEpochDay,
+        ) ?: return false
+        plan.category?.let { upsertDefinition(it) }
+        addEntry(plan.entry)
+        return true
+    }
 
     // ---------- 定义（分类 / 账户） ----------
 

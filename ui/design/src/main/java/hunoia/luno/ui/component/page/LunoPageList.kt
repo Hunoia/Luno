@@ -36,6 +36,8 @@ inline fun LunoPageList(
     contentSpacing: Dp = ListSpacing,
     contentPadding: Dp = PageGutter,
     bottomContentPadding: Dp = ContentBottom,
+    /** 覆盖顶部让位：页内展开态（搜索）会隐藏顶栏，只让状态栏高度。 */
+    topPadding: Dp? = null,
     content: @Composable LunoPageListScope.() -> Unit,
 ) {
     val env = LocalLunoPageEnv.current
@@ -74,7 +76,7 @@ inline fun LunoPageList(
         contentPadding = PaddingValues(
             start = contentPadding,
             end = contentPadding,
-            top = env?.topPadding ?: 0.dp,
+            top = topPadding ?: env?.topPadding ?: 0.dp,
             bottom = (env?.bottomPadding ?: 0.dp) + bottomContentPadding,
         ),
     ) {

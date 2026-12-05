@@ -58,6 +58,11 @@ fun LunoPage(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     showBackIcon: Boolean = true,
+    /**
+     * 顶栏是否组合。搜索等页内展开态会整根隐藏顶栏并把内容顶到状态栏下方；
+     * 语义树里也不再有顶栏按钮（不是透明度 0）。
+     */
+    showTopBar: Boolean = true,
     actions: (@Composable RowScope.() -> Unit)? = null,
     groupActions: Boolean = true,
     postfixTitle: (@Composable () -> Unit)? = null,
@@ -89,6 +94,7 @@ fun LunoPage(
         if (overscrollOpen == null) null else OverscrollIndicatorState()
     }
     val env = remember(
+        showTopBar,
         topBarHeight.value,
         effectiveBottomBarHeight,
         hazeState,
@@ -98,7 +104,7 @@ fun LunoPage(
         overscrollIndicator,
     ) {
         LunoPageEnv(
-            topPadding = topBarHeight.value,
+            topPadding = if (showTopBar) topBarHeight.value else statusBarInset,
             bottomPadding = effectiveBottomBarHeight,
             hazeState = hazeState,
             nestedScrollConnection = scrollBehavior.nestedScrollConnection,
@@ -162,25 +168,27 @@ fun LunoPage(
                 }
             }
         }
-        FloatingTopBar(
-            onHeightChange = { height ->
-                // 只收「未收拢」时的实测高。顶栏跟手收拢时高度逐帧变（TopBar 读 collapsedFraction），
-                // 把它写回 env 会让整页内容每拖一帧重组一次：CompositionLocal 换值 → 页面 DSL 重跑
-                // → LazyColumn 的 item provider 失效 + contentPadding.top 变化 → 整表重排。
-                // 顶部让位只需要展开高（内容本来就是从顶栏底下穿过的），收拢区间不影响它。
-                if (scrollBehavior.collapsedFraction == 0f) topBarHeight.value = height
-            },
-        ) {
-            TopBar(
-                title = title,
-                onBack = onBack,
-                actions = actions,
-                groupActions = groupActions,
-                showBackIcon = showBackIcon,
-                postfixTitle = postfixTitle,
-                scrollBehavior = scrollBehavior,
-                hazeState = hazeState,
-            )
+        if (showTopBar) {
+            FloatingTopBar(
+                onHeightChange = { height ->
+                    // 只收「未收拢」时的实测高。顶栏跟手收拢时高度逐帧变（TopBar 读 collapsedFraction），
+                    // 把它写回 env 会让整页内容每拖一帧重组一次：CompositionLocal 换值 → 页面 DSL 重跑
+                    // → LazyColumn 的 item provider 失效 + contentPadding.top 变化 → 整表重排。
+                    // 顶部让位只需要展开高（内容本来就是从顶栏底下穿过的），收拢区间不影响它。
+                    if (scrollBehavior.collapsedFraction == 0f) topBarHeight.value = height
+                },
+            ) {
+                TopBar(
+                    title = title,
+                    onBack = onBack,
+                    actions = actions,
+                    groupActions = groupActions,
+                    showBackIcon = showBackIcon,
+                    postfixTitle = postfixTitle,
+                    scrollBehavior = scrollBehavior,
+                    hazeState = hazeState,
+                )
+            }
         }
         floatingContent?.invoke(this, hazeState)
         dialogs()
@@ -203,6 +211,7 @@ class LunoPageScope internal constructor() {
         contentSpacing: Dp = hunoia.luno.ui.theme.ListSpacing,
         contentPadding: Dp = hunoia.luno.ui.theme.PageGutter,
         bottomContentPadding: Dp = hunoia.luno.ui.theme.ContentBottom,
+        topPadding: Dp? = null,
         content: @Composable LunoPageListScope.() -> Unit,
     ) {
         LunoPageList(
@@ -211,6 +220,7 @@ class LunoPageScope internal constructor() {
             contentSpacing = contentSpacing,
             contentPadding = contentPadding,
             bottomContentPadding = bottomContentPadding,
+            topPadding = topPadding,
             content = content,
         )
     }

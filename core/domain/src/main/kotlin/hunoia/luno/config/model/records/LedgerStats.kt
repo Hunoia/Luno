@@ -84,6 +84,68 @@ fun LedgerConfig.categoryShares(
         .sortedByDescending { it.amountMinor }
 }
 
+/** 连续月份序列（含 [end]），按时间正序；[count] <= 0 时为空。 */
+fun ledgerMonthSequence(end: YearMonth, count: Int): List<YearMonth> =
+    if (count <= 0) emptyList() else (count - 1 downTo 0).map { end.minusMonths(it.toLong()) }
+
+/** 多个自然月的汇总（趋势图用）：按传入顺序逐个走 [monthSummary] 同一口径。 */
+fun LedgerConfig.monthlySummaries(months: List<YearMonth>): List<LedgerMonthSummary> =
+    months.map { monthSummary(it) }
+
+/**
+ * 某账户相关的全部条目：作为普通条目账户、转账转出账户或转入账户。
+ *
+ * 按发生日倒序、同日按录入时刻倒序（与主页列表同一排序口径）。
+ */
+fun LedgerConfig.entriesOfAccount(accountId: String): List<LedgerEntry> = entries
+    .filter { entry ->
+        entry.accountId == accountId ||
+            (entry.kind == LedgerEntryKind.TRANSFER && entry.transferAccountId == accountId)
+    }
+    .sortedWith(
+        compareByDescending<LedgerEntry> { it.occurredEpochDay }
+            .thenByDescending { it.createdAtMillis },
+    )
+
+/** 某账户某月的收支与转账净额（账户详情头卡）。 */
+data class LedgerAccountMonthTotals(
+    val yearMonth: YearMonth,
+    val incomeMinor: Long = 0,
+    val expenseMinor: Long = 0,
+    val transferInMinor: Long = 0,
+    val transferOutMinor: Long = 0,
+) {
+    /** 当月该账户余额净变化（收入 + 转入 − 支出 − 转出）。 */
+    val netMinor: Long get() = incomeMinor + transferInMinor - expenseMinor - transferOutMinor
+}
+
+/** 某账户在某月的收入 / 支出 / 转入 / 转出；转账两头都按账户视角计入。 */
+fun LedgerConfig.accountMonthTotals(yearMonth: YearMonth, accountId: String): LedgerAccountMonthTotals {
+    val range = ledgerMonthRange(yearMonth)
+    var income = 0L
+    var expense = 0L
+    var transferIn = 0L
+    var transferOut = 0L
+    for (entry in entries) {
+        if (!range.contains(entry.occurredEpochDay)) continue
+        when (entry.kind) {
+            LedgerEntryKind.NORMAL -> {
+                if (entry.accountId != accountId) continue
+                when (entry.direction) {
+                    LedgerDirection.EXPENSE -> expense += entry.amountMinor
+                    LedgerDirection.INCOME -> income += entry.amountMinor
+                }
+            }
+
+            LedgerEntryKind.TRANSFER -> {
+                if (entry.accountId == accountId) transferOut += entry.amountMinor
+                if (entry.transferAccountId == accountId) transferIn += entry.amountMinor
+            }
+        }
+    }
+    return LedgerAccountMonthTotals(yearMonth, income, expense, transferIn, transferOut)
+}
+
 /**
  * 该方向下的分类，按「最近记账」倒序（快记选择器前置常用分类）。
  *

@@ -356,7 +356,6 @@
     <string name="ledger_search_hint">Search note / category / amount</string>
     <string name="ledger_search_empty">No matching entries</string>
     <string name="ledger_filter_category">Filter: %1$s</string>
-    <string name="ledger_filter_clear">Clear</string>
     <string name="ledger_pick_month">Pick month</string>
     <string name="ledger_month_short">%1$d</string>
     <string name="ledger_budget_title">Monthly budget</string>
@@ -366,6 +365,34 @@
     <string name="ledger_budget_label">Budget %1$s</string>
     <string name="ledger_budget_over">Over %1$s</string>
     <string name="ledger_budget_left">Left %1$s</string>
+    <string name="ledger_open_assets">View assets</string>
+    <string name="ledger_view_stats">View stats</string>
+    <string name="ledger_stats_title">Stats</string>
+    <string name="ledger_stats_categories">Category shares</string>
+    <string name="ledger_stats_empty">No entries in this direction this month</string>
+    <string name="ledger_stats_trend_title">Expense, last 6 months</string>
+    <string name="ledger_stats_trend_value">%1$s expense %2$s</string>
+    <string name="ledger_search_cancel">Cancel search</string>
+    <string name="ledger_search_results">%1$d entries · expense %2$s · income %3$s</string>
+    <string name="ledger_scope_all">All</string>
+    <string name="ledger_filter_this_month">This month</string>
+    <string name="ledger_filter_all_months">All months</string>
+    <string name="ledger_filter_category_all">All categories</string>
+    <string name="ledger_filter_account">Account</string>
+    <string name="ledger_filter_account_all">All accounts</string>
+    <string name="ledger_asset_account">Account detail</string>
+    <string name="ledger_account_this_month">This month</string>
+    <string name="ledger_net_change">Net change</string>
+    <string name="ledger_transfer_in">In</string>
+    <string name="ledger_transfer_out">Out</string>
+    <string name="ledger_account_empty">No entries for this account</string>
+    <string name="ledger_edit_account_desc">Edit name / icon / type</string>
+    <string name="ledger_adjust_balance">Adjust balance</string>
+    <string name="ledger_adjust_balance_title">Adjust balance</string>
+    <string name="ledger_adjust_balance_amount">Target balance</string>
+    <string name="ledger_adjust_balance_hint">The difference is recorded as income or expense</string>
+    <string name="ledger_adjust_invalid">Enter a valid balance</string>
+    <string name="ledger_adjustment_category">Balance adjustment</string>
     <string-array name="habit_weekdays">
         <item>Mon</item>
         <item>Tue</item>
