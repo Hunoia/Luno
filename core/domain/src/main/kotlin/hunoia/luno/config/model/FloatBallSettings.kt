@@ -282,10 +282,10 @@ data class NotificationCapsuleSettings(
     /** 抑制重弹的时间窗（ms，设置页滑杆约束）。 */
     val dismissSuppressMs: Long = FloatBallDefaults.CapsuleDismissSuppressMs,
     /** 到达提示动效：新通知把胶囊从隐藏拉起时播放一次，播完即停（默认关，默认未选预设）。 */
-    @SerialName("alert_v4")
+    @SerialName("alert_v7")
     val alert: NotificationAlertSettings = NotificationAlertSettings(),
     /**
-     * 动效素材库（调色板 + 用户预设）：与 [alert] 平级，样式换代 / `alert_v4` 重置都不动这里。
+     * 动效素材库（调色板 + 用户预设）：与 [alert] 平级，样式换代 / `alert_v7` 重置都不动这里。
      */
     val alertLibrary: AlertLibrary = AlertLibrary(),
     /** 存储原值，读请走 [ballLongPressBehavior]。 */
@@ -341,8 +341,9 @@ data class NotificationCapsuleSettings(
  * 预设内部可以组合多层（见 [AlertPreset.layers]），层级上限与同类上限由
  * [AlertLimits] 统一约束，宿主由层自己的 [AlertFamily] 决定。
  *
- * **挂载键是 `alert_v4`**：v4 删除五槽位与槽位覆盖，旧 `alert_v3` 子树整块被严格 JSON 的
- * `ignoreUnknownKeys` 跳过（动作面板 / 悬浮球 / 识别器不受影响）。
+ * **挂载键是 `alert_v7`**：模型自 v4 起经 v6（换 `AlertFamily`、删旧枚举值）、v7（参数拆族级 / 形态级）
+ * 两次破坏性变更，按键代际换键：旧 `alert_v2` / `alert_v3` / `alert_v4` 子树整块被严格 JSON 的
+ * `ignoreUnknownKeys` 跳过，动效回落默认（动作面板 / 悬浮球 / 识别器不受影响）。
  * 调色板与用户预设放在平级的 [NotificationCapsuleSettings.alertLibrary]。
  */
 @Serializable

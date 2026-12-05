@@ -7,8 +7,9 @@ import android.view.View
 import android.view.WindowManager
 import hunoia.luno.bridge.system.volumeDown
 import hunoia.luno.bridge.system.volumeUp
+import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.windowManager
-import hunoia.luno.runtime.overlay.safeAddView
 
 class VolumeScrubOverlay(
     private val context: Context,
@@ -99,7 +100,7 @@ class VolumeScrubOverlay(
     fun dismiss() {
         overlayView?.let { view ->
             overlayView = null
-            context.windowManager().removeViewImmediate(view)
+            context.removeWindow(view)
         }
         lastY = 0f
         lastX = 0f

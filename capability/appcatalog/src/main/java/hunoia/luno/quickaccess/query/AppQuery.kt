@@ -130,6 +130,7 @@ object AppQuery {
                             try {
                                 pm.getApplicationLabel(ai).toString()
                             } catch (_: Exception) {
+                                // 应用刚被卸载 / 禁用（NameNotFoundException 一类）：标签回退包名即可，逐条打日志只是噪音。
                                 packageName
                             }
                         return AppInfo(packageName, component.className, label)
@@ -144,6 +145,7 @@ object AppQuery {
                             try {
                                 pm.getApplicationLabel(ai).toString()
                             } catch (_: Exception) {
+                                // 应用刚被卸载 / 禁用（NameNotFoundException 一类）：标签回退包名即可，逐条打日志只是噪音。
                                 packageName
                             }
                         return AppInfo(packageName, resolve.activityInfo.name, label)

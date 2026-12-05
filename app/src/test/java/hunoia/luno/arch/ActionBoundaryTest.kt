@@ -68,6 +68,46 @@ class ActionBoundaryTest {
         )
     }
 
+    /** 把外部请求送进执行口的页面入口（相对仓库根）；新增外部入口必须过架构评审并带许可判定。 */
+    private val externalEntrySites =
+        setOf("app/src/main/java/hunoia/luno/ui/ActionDeepLinkActivity.kt")
+
+    @Test
+    fun `外部执行入口固定且带许可判定`() {
+        // `luno://action` 这类导出入口是信任边界（architecture §1.5）：入口集合不许悄悄增加，
+        // 且每个入口在分发前必须经 ExternalActionLinkSettings 放行（默认关）。
+        val sites =
+            productionFiles
+                .filter { it.repoPath().startsWith("app/src/main/java/hunoia/luno/ui/") }
+                .filter { ".runtime.dispatch(" in it.codeText() }
+                .map { it.repoPath() }
+                .toSet()
+
+        assertEquals("外部执行入口集合与评审结论不一致（architecture §1.5）", externalEntrySites, sites)
+
+        val unguarded =
+            sites.filter { site ->
+                val text = productionFiles.first { it.repoPath() == site }.codeText()
+                // 读设置 + 经 allows 判定，两个结构标记都要在
+                ".externalActionLink" !in text || ".allows(" !in text
+            }
+        assertTrue("外部执行入口缺少许可判定：${unguarded.joinToString()}", unguarded.isEmpty())
+    }
+
+    @Test
+    fun `外部 Intent 入口不触发用户规则的动作输出`() {
+        // 外部可导出的链接入口（默认浏览器 / 分享到 Luno）只能按内置「打开链接」分发：
+        // 不得把外部文本送进识别器去匹配用户规则，否则其它应用可用一段文本触发直执行的动作规则。
+        val entry = productionFiles.single { it.repoPath() == "app/src/main/java/hunoia/luno/ui/link/LinkDispatchActivity.kt" }
+        val code = entry.codeText()
+        val problems = listOf(".match(", "RecognitionOutput.Action", "StoredAction").filter { it in code }
+        assertTrue("外部链接入口不得匹配用户规则 / 构造动作：$problems（architecture §3.4）", problems.isEmpty())
+        assertTrue(
+            "外部链接入口必须经 RecognitionLinks.open 分发",
+            Regex("""RecognitionLinks\s*\.\s*open\(""").containsMatchIn(code),
+        )
+    }
+
     @Test
     fun `StoredAction 持久化形状只有 typeId 与 params`() {
         // encodeDefaults：空 params 也要出现，否则“字段是否还在”无从判断

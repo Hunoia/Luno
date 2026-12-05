@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.records.TrendWidgetParams
 import hunoia.luno.config.model.records.samplesFor
 import hunoia.luno.config.model.records.trendFieldStats
@@ -65,7 +64,7 @@ internal fun TrendWidgetCell(
     params: String? = null,
     onReconfigure: (() -> Unit)? = null,
 ) {
-    val config by TrendCenter.trendConfig.collectAsState(initial = TrendConfig())
+    val config by TrendCenter.trendConfig.collectAsState(initial = TrendCenter.latestTrendConfig())
     val metric = config.metricById(parseTrendWidgetParams(params)?.metricId.orEmpty())
     val onCard = gridPanelOnCardColor
     if (metric == null) {

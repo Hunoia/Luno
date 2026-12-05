@@ -1,10 +1,9 @@
-package hunoia.luno.ui.facade
+package hunoia.luno.facade
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import hunoia.luno.facade.Facades
 
 /**
- * 门面注入点（architecture §8.4）。
+ * 门面注入点（architecture §8.4）。契约模块自带注入点，组件库 `:ui:design` 因此不必依赖门面层。
  *
  * 页面与状态持有者只读 [LocalFacades]，不直接引用 `:app` 的组装根；`:app` 在根部
  * `CompositionLocalProvider(LocalFacades provides AppGraph)` 注入实现。

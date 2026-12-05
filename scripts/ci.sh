@@ -40,6 +40,18 @@ step "格式化（Spotless / ktlint；不合规直接失败，修复跑 spotless
 step "Android lint（UnusedResources / NewApi；baseline 抑制存量，门禁只拦新增）"
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m lintDebug
 
+step "lint 基线总数只减不增（lint-baseline 不得吸收新增问题）"
+total="$(cat $(git ls-files '*/lint-baseline.xml') | grep -c '<issue')"
+limit=176
+if (( total > limit )); then
+    echo "error: lint 基线共 $total 条，超过上限 $limit；新问题请修掉而不是写进 baseline" >&2
+    exit 1
+fi
+if (( total < limit )); then
+    echo "notice: lint 基线降到 $total 条，请把 scripts/ci.sh 的 limit 同步下调"
+fi
+echo "lint baseline: $total / $limit"
+
 step "未使用 import"
 unused="$(python3 scripts/check_unused_imports.py)"
 echo "$unused" | tail -5

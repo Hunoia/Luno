@@ -43,7 +43,6 @@ import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.searchPool
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.withUniqueEngineTriggers
-import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.quickaccess.BuildConfig
 import hunoia.luno.quickaccess.query.ClipPools
 import hunoia.luno.quickaccess.query.QuickSearchIndex
@@ -174,7 +173,7 @@ internal fun QuickSearchContent(
     initialQuery: String = "",
 ) {
     val libraryFlow = remember { hunoia.luno.domain.search.SearchCenter.actionLibrary }
-    val libraryState by libraryFlow.collectAsState(initial = ActionLibrarySettings())
+    val libraryState by libraryFlow.collectAsState(initial = hunoia.luno.domain.search.SearchCenter.latestActionLibrary())
     val entries = libraryState.entries
     val usageFlow = remember { hunoia.luno.domain.search.SearchCenter.appUsage }
     val usageStats by usageFlow.collectAsState(initial = AppUsageStats())
@@ -182,7 +181,7 @@ internal fun QuickSearchContent(
     // initial 必须是归一化后的：未归一化的 seed 引擎 id 全为空串，首帧那几帧里引擎条按 id 做
     // LazyRow 的 item key 会撞成三个 ""（Key "" was already used 直接崩面板）。
     val searchSettings by searchSettingsFlow.collectAsState(
-        initial = QuickSearchSettings().withUniqueEngineTriggers(),
+        initial = hunoia.luno.domain.search.SearchCenter.latestSearch().withUniqueEngineTriggers(),
     )
     // 剪贴板池：唯一来源是 ClipboardCenter 历史流；搜索层只吃投影，不再自己存一份。
     val clipHistoryState by ClipboardCenter.history.collectAsState(initial = ClipboardHistory())

@@ -26,7 +26,9 @@ inline fun <reified T> Context.dataStore(
                 val bytes =
                     try {
                         input.readBytes()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        // 空字节会被当成「文件为空」直接回默认值，不走下面的损坏备份；读失败必须留痕。
+                        Log.w("DataStore", "read $fileName failed: stream read error", e)
                         ByteArray(0)
                     }
                 return try {

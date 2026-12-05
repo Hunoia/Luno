@@ -50,17 +50,7 @@
     public *** i(...);
 }
 
-# ML Kit（unbundled 文本识别）：release 下 R8 会优化组件注册链，
-# 实测崩在 InputImage.fromBitmap → MlKitContext.get(SharedPrefManager) 返回 null 的 NPE。
-# 官方 consumer 规则只保 ComponentRegistrar 类名，不足以保住注册用的静态字段/方法体。
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.internal.mlkit_common.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
--keep class com.google.android.gms.internal.mlkit_vision_text_bundled_common.** { *; }
--dontwarn com.google.mlkit.**
--dontwarn com.google.android.gms.internal.mlkit_**
-
-# Room：room-runtime:2.5.0 的 consumer 规则只保留 RoomDatabase 子类本身，未保留无参构造。
+# Room：room-runtime:2.8.5 的 consumer 规则只保留 RoomDatabase 子类本身，未保留无参构造。
 # R8 full mode 会把 WorkDatabase_Impl 的 <init>() 裁掉（LiteRT → play:asset-delivery →
 # work-runtime 传递引入），导致 WorkManager/AssetDelivery 初始化时反射实例化失败、进程启动即崩。
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
@@ -74,8 +64,8 @@
 -dontwarn com.google.ai.edge.litert.**
 
 
-# Compose Styles API（foundation 1.12 的 Modifier.style / Style.applyStyle）：
-# R8 full mode 会把 androidx.compose.foundation.style 里的类做类合并，material3 1.4.0
+# Compose Styles API（foundation 1.13.0 的 Modifier.style / Style.applyStyle）：
+# R8 full mode 会把 androidx.compose.foundation.style 里的类做类合并，material3 1.5.0
 # 的 SAM lambda 到运行时已不再实现 Style，release 首帧就在 ResolvedStyle.build 抛
 # ClassCastException（debug 不裁剪所以正常）。整包保留并保住实现类。
 -keep class androidx.compose.foundation.style.** { *; }
@@ -104,4 +94,9 @@
 -keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
 
 # Receiver 由清单声明、框架回调，类名也参与上述映射；保住类名与入口方法。
--keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
+# 显式列出：R8 的 `* extends X` 不匹配经抽象类 SyncWidgetReceiver 间接继承的子类。
+# 新增部件 receiver 时同步加一行。
+-keep class hunoia.luno.widget.SyncWidgetReceiver { *; }
+-keep class hunoia.luno.widget.HabitWidgetReceiver { *; }
+-keep class hunoia.luno.widget.HeatmapWidgetReceiver { *; }
+-keep class hunoia.luno.widget.TodoWidgetReceiver { *; }

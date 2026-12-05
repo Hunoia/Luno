@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.QuickLauncherGeometry
 import hunoia.luno.quickaccess.R
+import hunoia.luno.ui.component.LunoSwitch
 import hunoia.luno.ui.component.input.LunoTextSlider
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -44,7 +44,7 @@ internal fun QuickAppLauncherAdjustPanel(
     onSettingsChanged: (QuickAppLauncherSettings) -> Unit,
 ) {
     val settings by hunoia.luno.domain.search.SearchCenter.launcher
-        .collectAsState(initial = QuickAppLauncherSettings())
+        .collectAsState(initial = hunoia.luno.domain.search.SearchCenter.latestLauncher())
     val coroutineScope = rememberCoroutineScope()
     // 当前朝向：横屏下调的就是横屏那份内容布局，实时跟随旋转。
     val landscape = LocalConfiguration.current.orientation ==
@@ -96,7 +96,7 @@ internal fun QuickAppLauncherAdjustPanel(
                 text = stringResource(R.string.tap_mini_window),
                 style = MaterialTheme.typography.titleMedium,
             )
-            Switch(
+            LunoSwitch(
                 checked = settings.tapOpensMiniWindow,
                 onCheckedChange = { checked ->
                     coroutineScope.launch {

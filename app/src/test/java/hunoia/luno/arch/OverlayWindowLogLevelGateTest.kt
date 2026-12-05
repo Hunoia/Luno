@@ -29,11 +29,49 @@ class OverlayWindowLogLevelGateTest {
 
     /** 判据 2：竞态收口函数所在文件。 */
     private val gateways = mapOf(
-        "core/runtime/src/main/java/hunoia/luno/runtime/overlay/OverlayWindows.kt" to
+        "core/bridge/src/main/java/hunoia/luno/bridge/ui/OverlayWindows.kt" to
             listOf("safeAddView", "safeUpdateViewLayout"),
         "core/bridge/src/main/java/hunoia/luno/bridge/ui/WindowManager.kt" to
             listOf("removeWindow", "removeWindows"),
     )
+
+    /** 窗口三件套的收口函数：挂窗 / 改布局 / 摘窗只允许出现在这两个文件里。 */
+    private val windowGatewayFiles =
+        setOf(
+            "core/bridge/src/main/java/hunoia/luno/bridge/ui/OverlayWindows.kt",
+            "core/bridge/src/main/java/hunoia/luno/bridge/ui/WindowManager.kt",
+        )
+
+    /** WindowManager 上的原始调用：`wm.` / `windowManager().` 接收者，或直接调 updateViewLayout / removeViewImmediate。 */
+    private val rawWindowCall = Regex("""(?:\bwm|\.windowManager\(\))\.(?:addView|updateViewLayout|removeViewImmediate)\s*\(|\.(?:updateViewLayout|removeViewImmediate)\s*\(""")
+
+    @Test
+    fun `挂窗改布局摘窗只经收口函数`() {
+        // architecture §8.3 第 2 条：收口函数之外不得直接碰 WindowManager 的窗口三件套。
+        val problems =
+            productionFiles
+                .filterNot { it.repoPath() in windowGatewayFiles }
+                .flatMap { file ->
+                    file.codeText().lines().mapIndexedNotNull { index, line ->
+                        if (rawWindowCall.containsMatchIn(line)) "${file.repoPath()}:${index + 1} 直接调用窗口三件套（走 safeAddView / safeUpdateViewLayout / removeWindow）" else null
+                    }
+                }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `Toast 只经 bridge 单口`() {
+        // architecture §8.3 第 2 条：Toast 只经 bridge.ui.showToast / showActionToast，页面不自建 Toast 样式。
+        val problems =
+            productionFiles
+                .filterNot { it.repoPath().startsWith("core/bridge/") }
+                .flatMap { file ->
+                    file.codeText().lines().mapIndexedNotNull { index, line ->
+                        if ("Toast.makeText(" in line) "${file.repoPath()}:${index + 1} 自建 Toast（走 bridge.ui.showToast）" else null
+                    }
+                }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
 
     @Test
     fun `窗口挂摘失败不用 ERROR 级`() {

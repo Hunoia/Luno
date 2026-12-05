@@ -16,10 +16,12 @@ enum class LibraryCategory(@get:StringRes val displayNameRes: Int) {
     CUSTOM(R.string.action_library_category_custom),
 }
 
-/** 动作库可新建动作 → 动作库分类。新增库类型时必须在这里登记。 */
-fun libraryCategoryOf(typeId: String): LibraryCategory = when (typeId) {
-    AppLaunchAction.TYPE_ID -> LibraryCategory.APP
-    "intent.openUrl" -> LibraryCategory.LINK
-    "shell.custom" -> LibraryCategory.CUSTOM
-    else -> error("unmapped action library category: $typeId")
-}
+/** 可新建动作 → 动作库分类的登记表。新增库类型时必须在这里登记。 */
+private val libraryCategories: Map<String, LibraryCategory> =
+    mapOf(
+        AppLaunchAction.TYPE_ID to LibraryCategory.APP,
+        "intent.openUrl" to LibraryCategory.LINK,
+        "shell.custom" to LibraryCategory.CUSTOM,
+    )
+
+fun libraryCategoryOf(typeId: String): LibraryCategory = libraryCategories[typeId] ?: error("unmapped action library category: $typeId")

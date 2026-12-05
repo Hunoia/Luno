@@ -6,6 +6,14 @@ A quick access tool.
 
     nix develop -c ./gradlew :app:assembleDebug
 
+Model binaries are not committed. After checkout run:
+
+    scripts/fetch-models.sh
+
+Then:
+
+    nix develop -c ./gradlew :app:assembleDebug
+
 `nix develop` provides JDK 17 and the Android SDK (see `flake.nix`).
 
 ## License

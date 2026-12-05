@@ -14,7 +14,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
+import hunoia.luno.bridge.ui.changeSnapshot
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.config.model.ClipFloatHeightRange
 import hunoia.luno.config.model.ClipFloatPeekLeft
 import hunoia.luno.config.model.ClipFloatPeekNone
@@ -24,9 +27,6 @@ import hunoia.luno.config.model.ClipFloatPlacement
 import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.ClipFloatWidthRange
 import hunoia.luno.config.model.ClipKind
-import hunoia.luno.runtime.overlay.changeSnapshot
-import hunoia.luno.runtime.overlay.safeAddView
-import hunoia.luno.runtime.overlay.safeUpdateViewLayout
 import hunoia.luno.runtime.surface.SurfaceHandle
 import hunoia.luno.runtime.surface.SurfaceKind
 import hunoia.luno.ui.theme.MotionFamily

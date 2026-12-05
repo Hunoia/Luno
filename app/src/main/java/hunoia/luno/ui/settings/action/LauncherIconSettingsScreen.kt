@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +55,7 @@ import hunoia.luno.config.model.appearance.LauncherPinSettings
 import hunoia.luno.config.model.appearance.LauncherShortcutPreset
 import hunoia.luno.config.model.appearance.LauncherShortcutSlot
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.ui.component.LunoSwitch
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
@@ -499,7 +499,7 @@ private fun PreviewSection(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Switch(checked = dark, onCheckedChange = onDarkChange)
+                LunoSwitch(checked = dark, onCheckedChange = onDarkChange)
             }
         }
         Row(

@@ -10,6 +10,8 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.gesture.BuildConfig

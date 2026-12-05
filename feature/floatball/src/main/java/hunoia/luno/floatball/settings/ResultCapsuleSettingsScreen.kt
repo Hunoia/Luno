@@ -22,13 +22,13 @@ import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.launch
 

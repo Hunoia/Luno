@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -36,7 +37,6 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.NoSpacing

@@ -266,8 +266,8 @@ class DaemonService : Service() {
         val notification =
             Notification
                 .Builder(this, CHANNEL_ID)
-                .setContentTitle("手势待命")
-                .setContentText("无障碍服务保活中")
+                .setContentTitle(getString(R.string.daemon_notification_title))
+                .setContentText(getString(R.string.daemon_notification_text))
                 .setSmallIcon(hunoia.luno.core.bridge.R.drawable.ic_notification_luno)
                 .setContentIntent(pendingIntent)
                 .setOngoing(true)

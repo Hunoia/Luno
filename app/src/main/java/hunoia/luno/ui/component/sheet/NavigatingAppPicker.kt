@@ -17,7 +17,7 @@ import hunoia.luno.ui.navigation.PendingAppPicker
  * 请求（含 lambda 回调）经 [PendingAppPicker] 进程内回传——导航参数不可序列化 lambda。
  */
 @Composable
-fun LunoAppPicker(request: AppPickerRequest) {
+fun NavigatingAppPicker(request: AppPickerRequest) {
     val navController = LocalNavController.current
     LaunchedEffect(Unit) {
         PendingAppPicker.set(request)

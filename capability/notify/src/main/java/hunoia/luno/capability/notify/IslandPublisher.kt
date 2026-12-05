@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import hunoia.luno.bridge.ui.assertNotMainThread
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.IslandLayout
@@ -55,34 +56,31 @@ internal class IslandPublisher(
     private fun postWithValidationInternal(
         spec: IslandNotificationSpec,
         rawParamV2: String?,
-    ): Result {
-        synchronized(PROCESS_LOCK) {
-            val blockMs = resolveBlockWindowMs(spec)
-            if (!gate.block()) return Result.BypassUnavailable
-            var restored = false
-            try {
-                notificationManager().notify(
-                    spec.notificationId,
-                    if (rawParamV2 == null) buildNotification(spec) else buildNotificationRaw(spec, rawParamV2),
-                )
-                // 断网只服务 SystemUI 的鉴权：够它发起并失败就行，不必一直断着。
-                Thread.sleep(blockMs)
-                restoreOrThrow()
-                restored = true
-                // 恢复网络后再等一小段：鉴权回包与「撤回」都要在这段里落定，否则会把
-                // 被撤回的岛误判成 Posted（或把正常岛误判成 Rejected）。
-                Thread.sleep(AFTER_RESTORE_VALIDATION_MS)
-                return if (isActive(spec.notificationId)) Result.Posted else Result.Rejected
-            } catch (error: InterruptedException) {
-                Thread.currentThread().interrupt()
-                throw error
-            } finally {
-                if (!restored) restoreOrThrow()
-            }
+    ): Result = synchronized(PROCESS_LOCK) {
+        assertNotMainThread("IslandPublisher.postWithValidation") // 登记例外：鉴权事务靠 sleep 等待，只能跑在后台线程
+        val blockMs = blockWindowMs(spec.blockWindowMs, validationWindowMs)
+        if (!gate.block()) return Result.BypassUnavailable
+        var restored = false
+        try {
+            notificationManager().notify(
+                spec.notificationId,
+                if (rawParamV2 == null) buildNotification(spec) else buildNotificationRaw(spec, rawParamV2),
+            )
+            // 断网只服务 SystemUI 的鉴权：够它发起并失败就行，不必一直断着。
+            Thread.sleep(blockMs)
+            restoreOrThrow()
+            restored = true
+            // 恢复网络后再等一小段：鉴权回包与「撤回」都要在这段里落定，否则会把
+            // 被撤回的岛误判成 Posted（或把正常岛误判成 Rejected）。
+            Thread.sleep(AFTER_RESTORE_VALIDATION_MS)
+            return if (isActive(spec.notificationId)) Result.Posted else Result.Rejected
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw error
+        } finally {
+            if (!restored) restoreOrThrow()
         }
     }
-
-    private fun resolveBlockWindowMs(spec: IslandNotificationSpec): Long = blockWindowMs(spec.blockWindowMs, validationWindowMs)
 
     private fun restoreOrThrow() {
         if (!gate.restore()) {
@@ -98,6 +96,7 @@ internal class IslandPublisher(
      * 返回 false = 绕过不可用或发布失败（非致命，调用方忽略）。
      */
     fun warmup(spec: IslandNotificationSpec): Boolean = synchronized(PROCESS_LOCK) {
+        assertNotMainThread("IslandPublisher.warmup")
         transact {
             notificationManager().notify(spec.notificationId, buildNotification(spec))
             Thread.sleep(WARMUP_WINDOW_MS)

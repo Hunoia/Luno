@@ -1074,4 +1074,13 @@
     <string name="notification_style_channel_rebuild">重建通道</string>
     <string name="notification_style_channel_rebuild_hint">按类型默认新建一个通道（旧通道留在系统里可删）</string>
     <string name="notification_style_channel_hint">通道行为归系统：这里给入口，预设不再保存声音 / 震动</string>
+    <string name="action_settings_external_link_group">外部调用</string>
+    <string name="action_settings_external_link_title">允许其他应用触发动作</string>
+    <string name="action_settings_external_link_hint">其他应用或网页可通过 luno://action 执行动作库条目；关闭时该入口不执行任何动作</string>
+    <string name="action_settings_external_link_inline_title">允许内联任意动作</string>
+    <string name="action_settings_external_link_inline_hint">放行 luno://action?data= 形式的任意动作（不限于动作库条目）；仅在上方开关打开时生效</string>
+    <string name="action_deep_link_disabled">未允许其他应用触发动作</string>
+    <string name="action_deep_link_inline_disabled">未允许内联动作</string>
+    <string name="daemon_notification_title">手势待命</string>
+    <string name="daemon_notification_text">无障碍服务保活中</string>
 </resources>

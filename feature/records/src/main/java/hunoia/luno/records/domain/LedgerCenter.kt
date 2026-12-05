@@ -37,6 +37,9 @@ object LedgerCenter {
     /** 月度预算设置流（单月总额，存于 AdvancedSettings）。 */
     val budget: Flow<LedgerBudgetSettings> = ConfigProvider.advancedSettings.map { it.ledgerBudget }
 
+    /** 首帧兜底：必须是真实值，不能用 `LedgerBudgetSettings()` 空默认。 */
+    fun latestBudget(): LedgerBudgetSettings = ConfigProvider.latestAdvancedSettings().ledgerBudget
+
     suspend fun getBudget(): LedgerBudgetSettings = ConfigProvider.getAdvancedSettings().ledgerBudget
 
     suspend fun setBudget(month: YearMonth, minor: Long?) {

@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import hunoia.luno.runtime.overlay.safeUpdateViewLayout
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlin.math.roundToInt
 

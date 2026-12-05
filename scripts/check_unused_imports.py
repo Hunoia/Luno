@@ -30,7 +30,8 @@ SKIP = {
     "component6", "component7", "component8", "component9", "component10",
     "plusAssign",
 }
-IMPORT_RE = re.compile(r"^import (?!static )([\w.]+)$")
+# `import x.y.Z as Alias`：引入名是 Alias，按它搜用法。
+IMPORT_RE = re.compile(r"^import (?!static )([\w.]+)(?: as ([\w.]+))?$")
 
 
 def scan(path):
@@ -46,7 +47,8 @@ def scan(path):
         m = IMPORT_RE.match(line)
         if not m:
             continue
-        name = m.group(1).split(".")[-1]
+        # 别名 import 只能用别名引用，按别名搜；无别名时 group(2) 为空，退回原名。
+        name = (m.group(2) or m.group(1)).split(".")[-1]
         if name in SKIP:
             continue
         if not re.search(r"\b" + re.escape(name) + r"\b", body):

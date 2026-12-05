@@ -40,7 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -92,10 +91,12 @@ import hunoia.luno.config.model.ClipboardMaxTextChars
 import hunoia.luno.config.model.ClipboardSettings
 import hunoia.luno.config.model.ClipboardViewMode
 import hunoia.luno.facade.ClipboardRecognitionSuggestion
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.ui.component.FloatingBarLayout
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.LunoCapsuleSearch
+import hunoia.luno.ui.component.LunoCheckbox
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
@@ -116,7 +117,6 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.TextInputDialog
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ActionBarHeight
@@ -1155,7 +1155,7 @@ private fun CardShell(
             contentAlignment = Alignment.Center,
         ) {
             if (selectionMode) {
-                Checkbox(
+                LunoCheckbox(
                     checked = selected,
                     onCheckedChange = null,
                     modifier = Modifier.size(RowIconSize),

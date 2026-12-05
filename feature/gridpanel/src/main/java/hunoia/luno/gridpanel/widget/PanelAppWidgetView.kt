@@ -22,6 +22,9 @@ import hunoia.luno.core.LunoLog as Log
  * onMeasure EXACTLY 钉子 View（provider 期望尺寸不撑白边），onLayout 居中；
  * 圆角三级 fallback：background → 首个有背景的 child → 自身。
  */
+/** 部件宿主首帧渲染为空时的重试步长（ms），最多重试两次。 */
+private const val BlankRenderRetryStepMs = 400L
+
 class PanelAppWidgetView(context: Context) : FrameLayout(context) {
 
     private var boundId = -1
@@ -157,7 +160,7 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
             blankRetryRunnable?.let(::removeCallbacks)
             blankRetryRunnable = Runnable {
                 if (boundId == appWidgetId) applyWidget(appWidgetId, provider)
-            }.also { postDelayed(it, 400L * blankRetry) }
+            }.also { postDelayed(it, BlankRenderRetryStepMs * blankRetry) }
         } else if (created.childCount > 0) {
             blankRetry = 0
             setLoadState(WidgetLoadState.Ready)

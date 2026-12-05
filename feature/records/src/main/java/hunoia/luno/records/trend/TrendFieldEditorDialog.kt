@@ -10,7 +10,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import hunoia.luno.config.model.records.TrendFormulaIssue
 import hunoia.luno.config.model.records.TrendGoalDirection
 import hunoia.luno.config.model.records.checkTrendFormula
 import hunoia.luno.records.R
+import hunoia.luno.ui.component.LunoSwitch
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoDialogField
@@ -153,7 +153,7 @@ fun TrendFieldEditorDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(checked = visible, onCheckedChange = { visible = it })
+                LunoSwitch(checked = visible, onCheckedChange = { visible = it })
             }
         }
         if (onMoveUp != null || onMoveDown != null) {

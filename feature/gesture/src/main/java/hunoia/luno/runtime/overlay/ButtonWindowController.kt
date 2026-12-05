@@ -4,8 +4,11 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import hunoia.luno.bridge.ui.changeSnapshot
 import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.removeWindows
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.core.LOG_TAG

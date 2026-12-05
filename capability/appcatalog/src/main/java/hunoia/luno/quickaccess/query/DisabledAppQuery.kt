@@ -148,7 +148,9 @@ object DisabledAppQuery {
         val allApps =
             try {
                 pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0))
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                // 回退空表是契约（禁用应用列表为空）；失败原因只在这里留痕。
+                hunoia.luno.core.LunoLog.w("DisabledAppQuery", "getInstalledApplications failed", e)
                 return emptyList()
             }
 
@@ -171,6 +173,7 @@ object DisabledAppQuery {
                 try {
                     app.loadLabel(pm).toString()
                 } catch (_: Exception) {
+                    // 同 AppQuery：应用刚被卸载 / 禁用，标签回退包名即可。
                     pkgName
                 }
             disabledResultCache.put(pkgName, disabled)

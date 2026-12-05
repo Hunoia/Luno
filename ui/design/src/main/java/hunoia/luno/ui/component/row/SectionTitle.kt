@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -69,6 +70,8 @@ fun LunoSectionTitle(
                     Modifier
                 },
             )
+            // 标题语义：TalkBack 按标题跳转导航依赖它（ui-guidelines §6）。
+            .semantics { heading() }
             .padding(
                 start = PageGutter,
                 end = PageGutter,

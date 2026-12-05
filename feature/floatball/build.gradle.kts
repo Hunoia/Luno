@@ -16,6 +16,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
+    implementation(project(":core:facade"))
     implementation(project(":core:runtime"))
     implementation(project(":feature:gesture"))
     implementation(project(":ui:design"))

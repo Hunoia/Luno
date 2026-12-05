@@ -33,4 +33,5 @@
     <string name="widget_todo_complete">Complete "%1$s"</string>
     <string name="widget_todo_complete_title">Complete todo</string>
     <string name="widget_todo_complete_message">Mark "%1$s" as complete?</string>
+    <string name="widget_habit_day_description">Day %1$d · %2$s</string>
 </resources>

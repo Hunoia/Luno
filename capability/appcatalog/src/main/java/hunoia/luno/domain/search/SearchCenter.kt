@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.map
 /** 搜索启动域门面（ui 层唯一入口）。 */
 object SearchCenter {
     val launcher: Flow<QuickAppLauncherSettings> = ConfigProvider.quickAppLauncherSettings
+
+    /** 首帧兜底：必须是真实值，不能用 `QuickAppLauncherSettings()` 空默认。 */
+    fun latestLauncher(): QuickAppLauncherSettings = ConfigProvider.latestQuickAppLauncherSettings()
     val appUsage: Flow<AppUsageStats> = ConfigProvider.appUsageStats
     val search: Flow<QuickSearchSettings> = ConfigProvider.quickSearchSettings
 
@@ -28,6 +31,9 @@ object SearchCenter {
 
     /** 搜索面板展示动作库条目所需的只读投影，避免 quickaccess 直连配置存储。 */
     val actionLibrary: Flow<ActionLibrarySettings> = ConfigProvider.actionLibrarySettings
+
+    /** 首帧兜底：必须是真实值，不能用 `ActionLibrarySettings()` 空默认。 */
+    fun latestActionLibrary(): ActionLibrarySettings = ConfigProvider.latestActionLibrarySettings()
 
     suspend fun updateLauncher(transform: suspend (QuickAppLauncherSettings) -> QuickAppLauncherSettings) = ConfigProvider.updateQuickAppLauncherSettings(transform)
 

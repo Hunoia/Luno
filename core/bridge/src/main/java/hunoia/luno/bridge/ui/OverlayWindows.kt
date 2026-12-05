@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.overlay
+package hunoia.luno.bridge.ui
 
 import android.view.View
 import android.view.WindowManager
@@ -8,8 +8,8 @@ import hunoia.luno.core.LunoLog as Log
 /**
  * 悬浮窗窗口操作的安全封装（Surface 基础设施）。
  *
- * 放在 `:core:runtime`：所有 Surface（面板、球、取点、识屏）共用同一套竞态处理，
- * 不允许每个 Surface 各写一份 try/catch。
+ * 放在 `:core:bridge`（与 `removeWindow` 同模块）：所有 Surface（面板、球、取点、识屏）
+ * 共用同一套竞态处理，不允许每个 Surface 各写一份 try/catch。
  */
 fun WindowManager.safeAddView(view: View?, params: WindowManager.LayoutParams): Boolean {
     val target = view ?: return false

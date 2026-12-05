@@ -18,7 +18,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 
 data class PermissionState(
     val isGranted: Boolean,
@@ -69,11 +68,6 @@ fun rememberPermissionState(
         launchPermissionRequest = { launcher.launch(permission) },
     )
 }
-
-@Composable
-fun rememberGetInstalledAppsPermissionState(
-    onPermissionResult: (Boolean) -> Unit = {},
-): PermissionState = rememberPermissionState(PERMISSION_GET_INSTALLED_APPS, onPermissionResult)
 
 /**
  * 权限是否由本 ROM 定义：厂商权限（如「获取应用列表」）在其它 ROM 上可能不存在，

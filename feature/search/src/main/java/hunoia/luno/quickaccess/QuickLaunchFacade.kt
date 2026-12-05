@@ -37,7 +37,9 @@ object QuickLaunchFacade {
         systemVisibility: SystemAppsVisibility = SystemAppsVisibility(),
     ): List<AppInfo> = try {
         AppCatalog.query(context, includeDisabled = true, systemVisibility = systemVisibility).apps
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        // 回退空表是契约；但空表与「真的没应用」不可区分，失败原因只在这里留痕。
+        hunoia.luno.core.LunoLog.w(LOG_TAG, "queryAppsIncludingDisabled failed", e)
         emptyList()
     }
 

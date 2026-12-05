@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.Events

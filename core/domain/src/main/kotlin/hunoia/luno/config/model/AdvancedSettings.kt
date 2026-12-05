@@ -2,6 +2,8 @@ package hunoia.luno.config.model
 
 import androidx.annotation.Keep
 import hunoia.luno.config.defaults.AdvancedSettingsDefaults.KeepAliveEnabled
+import hunoia.luno.config.model.ExternalActionLinkDefaults.Enabled
+import hunoia.luno.config.model.ExternalActionLinkDefaults.InlineEnabled
 import hunoia.luno.config.model.appearance.UiAppearanceSettings
 import hunoia.luno.config.model.notification.NotificationDisplaySettings
 import hunoia.luno.config.model.notification.PersistentNotificationHidingSettings
@@ -52,4 +54,25 @@ data class AdvancedSettings(
     val ui: UiAppearanceSettings = UiAppearanceSettings(),
     /** 记账月度总预算（单月独立；见 [LedgerBudgetSettings]）。 */
     val ledgerBudget: LedgerBudgetSettings = LedgerBudgetSettings(),
+    /** 其他应用经 `luno://action` 触发动作的许可（architecture §1.5 执行单口的外部入口）。 */
+    val externalActionLink: ExternalActionLinkSettings = ExternalActionLinkSettings(),
 )
+
+object ExternalActionLinkDefaults {
+    const val Enabled = false
+    const val InlineEnabled = false
+}
+
+/**
+ * 外部触发许可：其他应用 / 网页可经导出的 `luno://action` 入口触发动作，背后是 Shizuku shell 与无障碍，
+ * 因此默认关闭；内联任意动作（`?data=`）比动作库条目更宽，需要单独打开。
+ */
+@Serializable
+@Keep
+data class ExternalActionLinkSettings(
+    val enabled: Boolean = Enabled,
+    val inlineEnabled: Boolean = InlineEnabled,
+) {
+    /** 外部入口是否放行这次请求；[inline] = 请求携带的是内联动作而非动作库条目。 */
+    fun allows(inline: Boolean): Boolean = enabled && (!inline || inlineEnabled)
+}

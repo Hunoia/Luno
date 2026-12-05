@@ -36,6 +36,7 @@ import hunoia.luno.config.model.recognition.RecognitionRule
 import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.config.model.recognition.SceneListMode
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.LinkTarget
 import hunoia.luno.link.Links
@@ -57,7 +58,6 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberPackageIconBitmap
 import hunoia.luno.ui.theme.RowIconSize

@@ -49,6 +49,7 @@ import hunoia.luno.config.model.records.HabitWidgetParams
 import hunoia.luno.config.model.records.TrendWidgetParams
 import hunoia.luno.core.Paths
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
 import hunoia.luno.gridpanel.internal.InternalWidgetIds
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHost
@@ -65,7 +66,7 @@ import hunoia.luno.records.trend.TrendPickerDialog
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
+import hunoia.luno.ui.permission.rememberPermissionState
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.rememberAppHazeState
 import kotlinx.coroutines.Dispatchers
@@ -231,7 +232,7 @@ fun ActionSelectContent(
                 Column(modifier = Modifier.fillMaxSize()) {
                     val context = LocalContext.current
                     val resources = LocalResources.current
-                    val permissionState = rememberGetInstalledAppsPermissionState()
+                    val permissionState = rememberPermissionState(PERMISSION_GET_INSTALLED_APPS)
                     // 首次进入与授权状态变化都重扫：先清进程级缓存（AppQuery / 应用清单 /
                     // 搜索索引），否则刚授权仍会读到缓存下来的空表；撤销后同样重扫成空表。
                     LaunchedEffect(permissionState.isGranted) {
@@ -450,7 +451,9 @@ fun ActionSelectContent(
                                             setClassName(launcherInfo.packageName, launcherInfo.className)
                                         },
                                     )
-                                } catch (_: Exception) {
+                                } catch (e: Exception) {
+                                    // 用户侧只是点击没反应；记下是哪个创建器起不来。
+                                    Log.w("ActionSelect", "shortcut creator launch failed: pkg=${launcherInfo.packageName}", e)
                                     currentLauncherInfo = null
                                 }
                             },

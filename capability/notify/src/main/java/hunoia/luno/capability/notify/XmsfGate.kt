@@ -1,5 +1,6 @@
 package hunoia.luno.capability.notify
 
+import hunoia.luno.bridge.ui.assertNotMainThread
 import hunoia.luno.core.LunoLog
 import hunoia.luno.shizuku.ShizukuManager
 import kotlinx.coroutines.runBlocking
@@ -98,6 +99,8 @@ internal class XmsfGate(
 
     /** shell 执行；null = Shizuku 不可用或命令失败。 */
     private fun shell(command: String): String? = runCatching {
+        // 登记例外（architecture §4.6）：断网 → notify → 恢复是同步事务，必须整体在调用方的后台线程上串行执行。
+        assertNotMainThread("XmsfGate.shell")
         runBlocking {
             ShizukuManager
                 .executeShell(command)

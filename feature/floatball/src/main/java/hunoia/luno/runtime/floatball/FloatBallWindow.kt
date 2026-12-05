@@ -43,6 +43,7 @@ import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.SystemBarsSafeArea
 import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.FloatBallDefaults
@@ -51,7 +52,6 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.inbox.BadgeState
-import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
 import hunoia.luno.ui.icon.LunoIcon

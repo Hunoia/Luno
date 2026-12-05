@@ -34,6 +34,11 @@ private val KTLINT_EDITOR_CONFIG = mapOf(
     "ktlint_function_naming_ignore_when_annotated_with" to "Composable",
 )
 
+// ktlint 版本只认 version catalog（gradle/libs.versions.toml），避免升级时这里漏改。
+val KTLINT_VERSION: String =
+    extensions.getByType<org.gradle.api.artifacts.VersionCatalogsExtension>()
+        .named("libs").findVersion("ktlint").get().toString()
+
 subprojects {
     if (!isRealModule()) return@subprojects
     apply(plugin = "com.diffplug.spotless")
@@ -41,12 +46,12 @@ subprojects {
         kotlin {
             target("**/*.kt")
             targetExclude("**/build/**")
-            ktlint("1.8.0").editorConfigOverride(KTLINT_EDITOR_CONFIG)
+            ktlint(KTLINT_VERSION).editorConfigOverride(KTLINT_EDITOR_CONFIG)
         }
         kotlinGradle {
             target("**/*.kts")
             targetExclude("**/build/**")
-            ktlint("1.8.0").editorConfigOverride(KTLINT_EDITOR_CONFIG)
+            ktlint(KTLINT_VERSION).editorConfigOverride(KTLINT_EDITOR_CONFIG)
         }
     }
 }

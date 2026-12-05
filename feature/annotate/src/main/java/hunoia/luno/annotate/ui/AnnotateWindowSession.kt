@@ -11,8 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
-import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.LunoLog as Log
+import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 
 /**
  * 屏幕标注浮层的窗口管线（审计 P1c 从 AnnotateOverlay 提取）。
@@ -109,10 +110,8 @@ internal class AnnotateWindowSession(
                 lastScreenH = sh
             }
         }
-        return runCatching { wm.addView(view, lp) }
-            // 挂窗失败是权限 / 无障碍 token 竞态，不是代码缺陷：WARN 落盘但不进故障记录。
-            .onFailure { Log.w(LOG_TAG, "annotate: canvas addView failed ${it.message}") }
-            .isSuccess
+        // 挂窗失败是权限 / 无障碍 token 竞态：收口函数记 WARN，不进故障记录。
+        return wm.safeAddView(view, lp)
     }
 
     /** 工具条窗：首次挂窗就按底边距定位（BOTTOM 锚定），避免 onLayoutChange 后再跳一帧。 */
@@ -164,9 +163,7 @@ internal class AnnotateWindowSession(
                 if (lpv != null && v.width > 0) applyToolbarPosition(wm, v, lpv)
             }
         }
-        return runCatching { wm.addView(view, lp) }
-            .onFailure { Log.w(LOG_TAG, "annotate: toolbar addView failed ${it.message}") }
-            .isSuccess
+        return wm.safeAddView(view, lp)
     }
 
     /**
@@ -205,9 +202,7 @@ internal class AnnotateWindowSession(
         }
         panelLp = lp
         panelView = view
-        return runCatching { wm.addView(view, lp) }
-            .onFailure { Log.w(LOG_TAG, "annotate: panel addView failed ${it.message}") }
-            .isSuccess
+        return wm.safeAddView(view, lp)
     }
 
     /** 面板显隐：懒创建窗口；显示时设 VISIBLE 并定位。隐藏由面板内淡出完成后 [hidePanelWindow]。 */
@@ -252,11 +247,9 @@ internal class AnnotateWindowSession(
         panelLp = null
         toolbarPositioned = false
         toolbarDragged = false
-        if (wm != null) {
-            panel?.let { runCatching { wm.removeViewImmediate(it) } }
-            toolbar?.let { runCatching { wm.removeViewImmediate(it) } }
-            canvas?.let { runCatching { wm.removeViewImmediate(it) } }
-        }
+        panel?.let { service.removeWindow(it) }
+        toolbar?.let { service.removeWindow(it) }
+        canvas?.let { service.removeWindow(it) }
     }
 
     // ------------------------------------------------------------------
@@ -284,7 +277,7 @@ internal class AnnotateWindowSession(
         } else {
             canvasBaseFlags()
         }
-        runCatching { wm.updateViewLayout(view, lp) }
+        wm.safeUpdateViewLayout(view, lp)
     }
 
     // ------------------------------------------------------------------
@@ -311,7 +304,7 @@ internal class AnnotateWindowSession(
         lp.gravity = Gravity.BOTTOM or Gravity.LEFT
         lp.x = left.coerceIn(0, (screenWidthPx() - view.width).coerceAtLeast(0))
         lp.y = (screenHeightPx() - bottomY).coerceAtLeast(0)
-        runCatching { wm.updateViewLayout(view, lp) }
+        wm.safeUpdateViewLayout(view, lp)
     }
 
     private fun positionToolbarInitial() {
@@ -342,7 +335,7 @@ internal class AnnotateWindowSession(
         lp.gravity = Gravity.BOTTOM or Gravity.LEFT
         lp.x = toolbarX
         lp.y = (sh - toolbarBottomY).coerceAtLeast(0)
-        runCatching { wm.updateViewLayout(view, lp) }
+        wm.safeUpdateViewLayout(view, lp)
     }
 
     /** 长按拖动工具条；面板跟随。宿主不持久化工具条位置（会话内有效）。 */

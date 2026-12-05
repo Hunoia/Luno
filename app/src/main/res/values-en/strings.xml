@@ -1075,4 +1075,13 @@
     <string name="notification_style_channel_rebuild">Rebuild channel</string>
     <string name="notification_style_channel_rebuild_hint">Creates a fresh channel with kind defaults (the old one stays in system settings)</string>
     <string name="notification_style_channel_hint">Channel behavior belongs to the system: entry points here, presets no longer store sound / vibration</string>
+    <string name="action_settings_external_link_group">External access</string>
+    <string name="action_settings_external_link_title">Let other apps trigger actions</string>
+    <string name="action_settings_external_link_hint">Other apps or web pages can run library entries through luno://action. When off, this entry runs nothing</string>
+    <string name="action_settings_external_link_inline_title">Allow inline actions</string>
+    <string name="action_settings_external_link_inline_hint">Allow arbitrary actions passed as luno://action?data= (not limited to library entries). Only applies when the switch above is on</string>
+    <string name="action_deep_link_disabled">Triggering from other apps is not allowed</string>
+    <string name="action_deep_link_inline_disabled">Inline actions are not allowed</string>
+    <string name="daemon_notification_title">Gestures standing by</string>
+    <string name="daemon_notification_text">Keeping the accessibility service alive</string>
 </resources>

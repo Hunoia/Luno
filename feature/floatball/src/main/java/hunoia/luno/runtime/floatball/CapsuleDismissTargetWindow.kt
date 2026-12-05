@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.ColorSpec
-import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.toMarkColor

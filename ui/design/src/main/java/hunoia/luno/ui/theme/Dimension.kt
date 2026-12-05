@@ -3,50 +3,10 @@ package hunoia.luno.ui.theme
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hunoia.luno.ui.theme.ContainerSmoothing
 import sv.lib.squircleshape.CornerSmoothing
 
 // Component sizes
 val MarkColorSize = 20.dp
-
-// 设置页调色板预览：色点直径与彩虹条高度。两者都不随字体缩放（纯色块/色条），是固定尺寸语义。
-val PaletteDotSize = 18.dp
-val PalettePreviewHeight = 24.dp
-
-/** 调色板预览里相邻色点的间距。 */
-val PaletteDotSpacing = 4.dp
-
-/** 调色板色条内相邻色块之间的硬分段缝（与列表的 [SegmentedGap] 无关，色块边界语义）。 */
-val PaletteColorGap = 2.dp
-
-/**
- * 调色板色点的命中区（设置页「主色 seed」直选行）。
- *
- * 18dp 的可视色点套 36dp 命中区：这是 §1 第 6 条允许下调的情形（外部几何压死 —— 5 列换行、
- * 相邻命中区不重叠、色块边界可辨），低于默认 48dp 但守住 `SubMinInteractiveSize`。
- */
-val PaletteDotTouchSize = 36.dp
-
-/** 调色板编辑页的可视化色块边长与圆角条高度。同为固定尺寸色块语义，不随字体缩放。 */
-val PaletteSwatchSize = 48.dp
-val PaletteStripHeight = 32.dp
-
-/** 调色板库大卡上方的完整色带高度。 */
-val PaletteCardStripHeight = 104.dp
-
-/** 调色板编辑页顶部的「整套效果」色带高度（比列表缩略条更高）。 */
-val PaletteEditorStripHeight = 44.dp
-
-/** 调色板色块下方 HEX 标签的最小行高；实际行高按 fontScale 放大，避免大字体裁切。 */
-val PaletteHexLabelHeight = 16.dp
-
-/** 查看页底部 pager 色点的命中区下限（= SubMinInteractiveSize）与可视直径。 */
-val PalettePagerDotTouchSize = 36.dp
-val PalettePagerDotSelectedSize = 16.dp
-val PalettePagerDotSize = 10.dp
-
-/** 查看页彩虹模式的竖向采样色带高度。 */
-val PaletteRainbowStripHeight = 120.dp
 
 /**
  * 列表行（`LunoRowBase` 一族：设置行 / 开关行 / 多选行 / 输入行）的最小高。
@@ -117,120 +77,10 @@ val ContentBottom = 24.dp
 val SheetListMaxHeight = 420.dp
 
 /**
- * 底部弹层的两个停靠点（ui-guidelines §4.4）：先露 9/16 屏，上拉到大段 90% 屏。
- *
- * 与 FlClash `snapSheetDetents` 同档；内容比中段矮时贴着内容高停靠（两段合一），
- * 不硬撑出一片空白。
- */
-const val SheetMediumFraction = 9f / 16f
-const val SheetLargeFraction = 0.9f
-
-/** 浮卡几何：medium 停靠时左右 / 底部各内缩一档，四角全圆；large 停靠通栏贴底。 */
-val SheetFloatInset = 8.dp
-
-/** 卡片顶边距状态栏的最小留白：键盘抬起、卡片上浮时也不钻到状态栏底下。 */
-val SheetTopMargin = 8.dp
-
-/**
- * 上拉越过 large 停靠点的橡皮筋（FlClash `_rubberBand` 同档）：最多拉伸 [SheetRubberBandExtent]，
- * 阻尼系数 [SheetRubberBandCoefficient]。不加的话上拉到底就是硬停，手感是死的。
- */
-val SheetRubberBandExtent = 100.dp
-const val SheetRubberBandCoefficient = 0.55f
-
-/**
- * 松手收口的投影时间：按 `UIScrollView.DecelerationRate.fast` 投影 0.099s 的位置挑最近停靠点。
- * 位置阈值（「拖过一半」）在 medium ↔ large 之间要拖很久才翻段，投影则是甩一下就过去。
- */
-const val SheetProjectionTime = 0.099f
-
-/**
- * 甩动收口：朝目标方向带一点冲过停靠点（FlClash `_thrownRatio` / `_fullThrow` / `_hardestThrow`）。
- * 朝反方向的甩动直接丢掉，不反向弹。
- */
-const val SheetThrownRatio = 0.8f
-const val SheetFullThrow = 0.3f
-const val SheetHardestThrow = 0.75f
-
-/** 鼠标滚轮：两次事件间隔小于它算同一次滚动，一次滚动只翻一段停靠点。 */
-const val SheetWheelTurnGapMillis = 500L
-
-/** 拖拽手柄：28×4（FlClash `SheetDragHandle` 同款），上下各留 6dp 呼吸。 */
-val SheetDragHandleWidth = 28.dp
-val SheetDragHandleThickness = 4.dp
-val SheetDragHandleTopPadding = 6.dp
-val SheetDragHandleBottomPadding = 6.dp
-
-/** Sheet 悬浮顶栏工具行高（FlClash `sheetToolbarHeight` 48 同款）。 */
-val SheetTopBarHeight = 48.dp
-
-/**
- * 内建顶栏占用的总高度：手柄（上 [SheetDragHandleTopPadding] + [SheetDragHandleThickness] +
- * 下 [SheetDragHandleBottomPadding]）+ 工具行 [SheetTopBarHeight]。
- *
- * 带内建顶栏的 sheet 由内容自己滚动，调用方要把该值计入滚动内容的 `top` padding：
- * 首项因此从顶栏下方开始，上滑后仍可从顶栏后方穿过。
- */
-val SheetTopBarBlockHeight = SheetTopBarHeight + SheetDragHandleTopPadding + SheetDragHandleThickness + SheetDragHandleBottomPadding
-
-/**
- * 带内建顶栏的 sheet 滚动内容首项让位：顶栏块高 + 页面边距。
- *
- * 用 getter 读取 [PageGutter]，用户改页面边距时立即生效。
- */
-val SheetContentTopPadding: Dp get() = SheetTopBarBlockHeight + PageGutter
-
-/**
  * 弹层里可滚动诊断 / 说明文本的最大高度：超过后文本自己滚动，不把弹层撑到满屏
  * （比 [SheetListMaxHeight] 矮，给标题与按钮留出空间）。
  */
 val DialogScrollMaxHeight = 320.dp
-
-/**
- * 下拉 / 长按菜单的最大高度：内容超过时菜单内滚动，不为放下更多项而无限加高
- * （ui-guidelines §4.4.1）。
- */
-val MenuMaxHeight = 420.dp
-
-/**
- * 下拉菜单的最小 / 最大宽度：短标签也保持可扫读的卡片宽度，长标签在 [MenuMaxWidth]
- * 内截断（ui-guidelines §4.4.1，与 FlClash `menuMinWidth / menuMaxWidth` 同档）。
- */
-val MenuMinWidth = 160.dp
-val MenuMaxWidth = 280.dp
-
-/**
- * 菜单卡片内衬：条目块距卡片边的距离。选中 / 按下块内缩一档，形成「卡片里一张块」的
- * 同心几何（条目圆角 = 卡片圆角 − 本值，见 [MenuInnerShape]）。
- */
-val MenuItemInset = 8.dp
-
-/**
- * 菜单条目内距：左右对称 16dp（与 FlClash `contentPadding` 同档）。
- *
- * 早期版本给「有 trailing」的条目收一档到 8dp，结果同一菜单里选中行和未选中行的右内距
- * 不一样、对勾贴边——条目块的高亮宽度必须一眼同样宽，特例作废。
- */
-val MenuItemHorizontalPadding = 16.dp
-val MenuItemVerticalPadding = 12.dp
-
-/** 图标边长与图标↔文案 / 文案↔对勾的间距（左右同一条，不另开 trailing 特例）。 */
-val MenuItemIconSize = 20.dp
-val MenuItemIconGap = 12.dp
-
-/** 菜单锚点与卡片之间的间隙：按压点 / 行尾到卡片边缘的呼吸空间。 */
-val MenuAnchorGap = 4.dp
-
-/** 菜单卡片与屏幕边缘的留白：靠边时不贴死（与 FlClash `_screenMargin` 同档）。 */
-val MenuScreenMargin = 16.dp
-
-/**
- * 按下即开的按压超时（ms）：这段时间内滑动超过 touch slop 就交给列表滚动，不展开菜单。
- *
- * 为什么需要它：设置行在 `LazyColumn` 里，按下即展开会抢走「从这一行起手滚动」的手势；
- * 100ms 内抬手仍按点按展开（FlClash `kPressTimeout` 同档）。
- */
-const val MenuPressTimeoutMillis = 100L
 
 // Gesture / interaction thresholds
 val MiniWindowWidth = 200.dp
@@ -269,17 +119,8 @@ val MediumShape: Shape = DelegatingShape(ShapeRole.CompactMedium)
 val LargeShape: Shape = DelegatingShape(ShapeRole.List)
 /** 悬浮操作按钮：与列表分开成族，圆角可单独调。 */
 
-/** 菜单项与 sheet 按钮（48dp 族）。 */
-val MenuShape: Shape = DelegatingShape(ShapeRole.Menu)
-
 /** 紧凑工具条（标注页，48dp 族）。 */
 val ToolbarShape: Shape = DelegatingShape(ShapeRole.Toolbar)
-
-/** 菜单选中块：菜单圆角 − 8dp（同心，§4.1）。 */
-val MenuInnerShape: Shape = DelegatingShape(ShapeRole.MenuInner)
-val ExtraLargeShape: Shape = DelegatingShape(ShapeRole.Sheet)
-// 底部弹层的形状不再是单一 token：底角随停靠进度插值、按浮起进度收放，
-// 一律走 `UiAppearance.sheetShape(bottomProgress)`（§4.4），这里不再导出静态 `SheetTopShape`。
 
 // 胶囊：零直边百分比 50/(1+s)，随高度自适应，不写 dp（§2.1.2 第 2 条）。
 // 底栏、指示 pill、chip、模糊胶囊、固定高度单行输入都用它，不再按尺寸开 dp token。

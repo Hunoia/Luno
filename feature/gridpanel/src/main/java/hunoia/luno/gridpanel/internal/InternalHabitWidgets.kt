@@ -41,7 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitWidgetParams
 import hunoia.luno.config.model.records.canCheck
@@ -101,7 +100,7 @@ internal fun HabitHistoryCell(
     /** 指向的习惯被删 / 未配置且面板里有习惯时，点击空态 → 打开选择页原位重选。 */
     onReconfigure: (() -> Unit)? = null,
 ) {
-    val config by HabitCenter.habitConfig.collectAsState(initial = HabitConfig())
+    val config by HabitCenter.habitConfig.collectAsState(initial = HabitCenter.latestHabitConfig())
     val habit = config.habitById(parseHabitWidgetParams(params)?.habitId.orEmpty())
     val onCard = gridPanelOnCardColor
     if (habit == null) {
@@ -289,6 +288,7 @@ private fun HabitDotView(
 ) {
     val visual = state.visual()
     val stateLabel = state.label()
+    val dayDescription = stringResource(R.string.grid_panel_habit_day_description, day, stateLabel)
     val partial = target > 1 && count in 1 until target
     Column(
         modifier = modifier.fillMaxHeight(),
@@ -310,7 +310,7 @@ private fun HabitDotView(
                 .clip(CircleShape)
                 .background(visual.fillColor(palette))
                 .border(width = HabitDayDotStroke, color = visual.borderColor(palette), shape = CircleShape)
-                .semantics { contentDescription = "$day 日 · $stateLabel" },
+                .semantics { contentDescription = dayDescription },
             contentAlignment = Alignment.Center,
         ) {
             // 点阵与打卡圆、编辑页日历共用同一套「勾 / 横杠」标记。

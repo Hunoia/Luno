@@ -180,9 +180,10 @@ class FloatBallSettingsTest {
 
     @Test
     fun `old alert v2 and v3 subtrees are skipped and reset only the alert subtree`() {
-        // alert_v4 是唯一挂载键；旧 alert_v2（四类样式）与 alert_v3（五槽）整块被
+        // alert_v7 是唯一挂载键；旧 alert_v2（四类样式）、alert_v3（五槽）与 alert_v4（v6 / v7 破坏性
+        // 变更前的形状）整块被
         // ignoreUnknownKeys 跳过 → 动效回落默认（总开关关、未选预设），素材库不受影响。
-        listOf("alert_v2", "alert_v3").forEach { oldKey ->
+        listOf("alert_v2", "alert_v3", "alert_v4").forEach { oldKey ->
             val decoded =
                 JsonSerializer.decodeFromString<FloatBallSettings>(
                     """
@@ -213,13 +214,13 @@ class FloatBallSettingsTest {
     }
 
     @Test
-    fun `alert v4 decodes master switch preset and global knobs`() {
+    fun `alert v7 decodes master switch preset and global knobs`() {
         val decoded =
             JsonSerializer.decodeFromString<FloatBallSettings>(
                 """
             {
               "notificationCapsule": {
-                "alert_v4": {
+                "alert_v7": {
                   "enabled": true,
                   "presetId": "builtin_edge_ripple",
                   "intensityPercent": 120,

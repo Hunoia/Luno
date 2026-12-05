@@ -326,20 +326,20 @@ class GestureSessionPipeline(
             callbacks.onActionPanelOverlayChanged(false)
             if (!nestedPanel && hitAction.typeId != Action.NONE_TYPE_ID) {
                 val actionToRun: () -> Unit = {
-                    when (hitAction.typeId) {
+                    when (GestureSessionTool.of(hitAction.typeId)) {
                         // 面板点选同样发生在 onUp 内，没有后续 UP 可清理状态，
                         // 一律交给全屏音量窗（它自己拖一次就关）。
-                        "internal.volumeScrub" ->
+                        GestureSessionTool.VOLUME_SCRUB ->
                             callbacks.onVolumeScrubOverlayRequested(
                                 volumeScrubConfig(settings.gestureTools.volumeScrubStepThresholdDp),
                             )
 
                         // 面板点选指针同理：全屏指针窗接管（拖一次、松手点击、自动关）。
-                        "internal.pointer" ->
+                        GestureSessionTool.POINTER ->
                             callbacks.onPointerShow(settings.gestureSettings.pointer)
 
                         // 面板点选最近应用滚轮：与手势路径同一条 state，直接开窗。
-                        "internal.recentsPicker" ->
+                        GestureSessionTool.RECENTS_PICKER ->
                             showRecentsPicker(hitAction, touchPosition)
 
                         else -> handleResolvedAction(
@@ -485,11 +485,9 @@ class GestureSessionPipeline(
             showToast(R.string.action_panel_missing)
         }
         val fromSubGesture = subGestureState.subGestureDepth > 0
+        // 会话级工具（进子手势 / 音量 / 指针 / 滚轮）必须立刻响应，其余动作延迟到面板拆窗之后
         val shouldDelayDirectSubGestureAction = fromSubGesture &&
-            action.typeId != "internal.subGesture" &&
-            action.typeId != "internal.volumeScrub" &&
-            action.typeId != "internal.pointer" &&
-            action.typeId != "internal.recentsPicker" &&
+            GestureSessionTool.of(action.typeId) == null &&
             action.typeId != Action.NONE_TYPE_ID
         if (shouldDelayDirectSubGestureAction) {
             subGestureState.clear(notifyService = true)
@@ -507,8 +505,8 @@ class GestureSessionPipeline(
             onDirectComplete(false)
             return
         }
-        val enteredSubGesture = when (action.typeId) {
-            "internal.volumeScrub" -> {
+        val enteredSubGesture = when (GestureSessionTool.of(action.typeId)) {
+            GestureSessionTool.VOLUME_SCRUB -> {
                 val config = volumeScrubConfig(settings.gestureTools.volumeScrubStepThresholdDp)
                 if (dragInFlight) {
                     // 滑动途中确认：状态服务这次手势的剩余部分，UP 时会清。
@@ -525,7 +523,7 @@ class GestureSessionPipeline(
                 false
             }
 
-            "internal.pointer" -> {
+            GestureSessionTool.POINTER -> {
                 // 与 volumeScrub 同构：按住类触发的拖动途中（decision 非空且 dragInFlight）走面板内光标接管，
                 // 其余入口走全屏指针窗口；decision 判空排除悬浮球点按与手势拖动并发的竞态。
                 val holdInFlight = dragInFlight && decision != null
@@ -538,7 +536,7 @@ class GestureSessionPipeline(
                 false
             }
 
-            "internal.recentsPicker" -> {
+            GestureSessionTool.RECENTS_PICKER -> {
                 // 与 volumeScrub 同构：按住类触发的拖动途中激活 state 并开滚轮窗，
                 // 后续 MOVE 由 onMove 喂 [RecentsPickerState.onDrag]；抬手类触发的
                 // onUp 已过（dragInFlight=false），窗口照常开，滚动/点选由窗口直操。
@@ -546,8 +544,7 @@ class GestureSessionPipeline(
                 false
             }
 
-            Action.NONE_TYPE_ID -> false
-
+            // NONE 与非会话级工具都走常规执行口（NONE 在 handleResolvedAction 内部判定）
             else -> handleResolvedAction(
                 action,
                 sourceButton,

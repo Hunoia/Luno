@@ -46,7 +46,7 @@
              finishOnTaskLaunch：从旧入口重唤同 task 时销毁重建，避免复用旧实例。 -->
         <activity
             android:name=".TodoEditDialogActivity"
-            android:exported="true"
+            android:exported="false"
             android:excludeFromRecents="true"
             android:finishOnTaskLaunch="true"
             android:label="@string/widget_todo_title"
@@ -57,7 +57,7 @@
         <!-- 桌面部件确认弹窗（习惯打卡 / 待办完成）：普通确认弹窗，不再在 RemoteViews 内维护 pending。 -->
         <activity
             android:name=".WidgetConfirmDialogActivity"
-            android:exported="true"
+            android:exported="false"
             android:excludeFromRecents="true"
             android:finishOnTaskLaunch="true"
             android:taskAffinity="hunoia.luno.widget.confirm"

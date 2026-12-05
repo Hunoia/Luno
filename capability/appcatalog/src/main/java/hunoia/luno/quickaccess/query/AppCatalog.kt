@@ -7,8 +7,8 @@ import android.content.pm.PackageManager
 import android.os.Process
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.domain.tune.TuneConfig
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 /**
@@ -174,14 +174,12 @@ object AppCatalog {
 
     fun systemAppsVisibility(): SystemAppsVisibility {
         systemVisibilityCache?.let { return it }
-        // 同步调用方都在后台线程（查询本身就要扫包）；首次读配置的 IO 远小于扫包成本。
+        // 同步读首帧值：SettingsFlowCache 已有 latest* 快照，不必为一次开关读配置阻塞线程。
         val value =
-            runBlocking(Dispatchers.IO) {
-                runCatching {
-                    val s = ConfigProvider.getActionSettings()
-                    SystemAppsVisibility(s.showUILessSystemComponents, s.showNoEntrySystemApps)
-                }.getOrDefault(SystemAppsVisibility())
-            }
+            runCatching {
+                val settings = TuneConfig.latestAction()
+                SystemAppsVisibility(settings.showUILessSystemComponents, settings.showNoEntrySystemApps)
+            }.getOrDefault(SystemAppsVisibility())
         systemVisibilityCache = value
         return value
     }

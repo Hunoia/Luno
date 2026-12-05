@@ -445,6 +445,7 @@ private fun HabitDotCell(
     }
     val stateLabel = dot.state.label(context)
     val day = dayOfMonthOf(dot.day)
+    val dayDescription = context.getString(R.string.widget_habit_day_description, day, stateLabel)
     Column(
         modifier = modifier.fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -461,7 +462,7 @@ private fun HabitDotCell(
                 .size(dotSize)
                 .cornerRadius(dotSize / 2)
                 .background(fill)
-                .semantics { contentDescription = "$day 日 · $stateLabel" },
+                .semantics { contentDescription = dayDescription },
             contentAlignment = Alignment.Center,
         ) {
             // 描边环：空心描边近似（内置 border 1.5dp）；不再缩放，保持之前的小环。

@@ -58,6 +58,8 @@ import androidx.core.graphics.scale
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.capability.ocr.OcrEngine

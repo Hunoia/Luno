@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import hunoia.luno.action.model.RecentsPickerLayout
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.core.Events
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.PanelShownEvent
@@ -28,7 +29,6 @@ import hunoia.luno.core.domain.AppLaunchAction
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.RecentApp
 import hunoia.luno.runtime.overlay.OverlayPanelHost
-import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.SideGestureTheme

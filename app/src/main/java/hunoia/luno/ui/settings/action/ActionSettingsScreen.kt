@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,13 +27,14 @@ import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.config.model.HomeTab
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.home.contentDescriptionRes
 import hunoia.luno.ui.home.toMainTab
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** 设置 tab：功能 / 动作 / 系统 / 外观。 */
@@ -74,6 +76,8 @@ fun ActionSettingsTab(
     onOpenPage: (HomeTab) -> Unit = {},
 ) {
     val facades = LocalFacades.current
+    val scope = rememberCoroutineScope()
+    val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
     val context = LocalContext.current
     var showFontScale by remember { mutableStateOf(false) }
     var fontScale by remember { mutableFloatStateOf(facades.system.fontScale(context)) }
@@ -251,6 +255,29 @@ fun ActionSettingsTab(
                     subtitle = stringResource(hunoia.luno.floatball.R.string.action_settings_button_alert_hint),
                     onClick = onNavToButtonAlert,
                 )
+            }
+            section(
+                key = "external_link",
+                title = stringResource(R.string.action_settings_external_link_group),
+            ) {
+                switchRow(
+                    title = stringResource(R.string.action_settings_external_link_title),
+                    subtitle = stringResource(R.string.action_settings_external_link_hint),
+                    checked = advanced.externalActionLink.enabled,
+                    onCheckedChange = { checked ->
+                        scope.launch { TuneConfig.updateAdvanced { it.copy(externalActionLink = it.externalActionLink.copy(enabled = checked)) } }
+                    },
+                )
+                if (advanced.externalActionLink.enabled) {
+                    switchRow(
+                        title = stringResource(R.string.action_settings_external_link_inline_title),
+                        subtitle = stringResource(R.string.action_settings_external_link_inline_hint),
+                        checked = advanced.externalActionLink.inlineEnabled,
+                        onCheckedChange = { checked ->
+                            scope.launch { TuneConfig.updateAdvanced { it.copy(externalActionLink = it.externalActionLink.copy(inlineEnabled = checked)) } }
+                        },
+                    )
+                }
             }
             section(
                 key = "actions",

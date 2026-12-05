@@ -24,12 +24,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -52,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
+import hunoia.luno.ui.component.LunoSwitch
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.lunoMenuTrigger
@@ -399,9 +397,7 @@ fun LunoSwitchRow(
         textIcon = textIcon,
         leading = leading,
         trailing = {
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Switch(enabled = enabled, checked = checked, onCheckedChange = onCheckedChange)
-            }
+            LunoSwitch(enabled = enabled, checked = checked, onCheckedChange = onCheckedChange)
         },
         onClick = onClick ?: { onCheckedChange(!checked) },
     )

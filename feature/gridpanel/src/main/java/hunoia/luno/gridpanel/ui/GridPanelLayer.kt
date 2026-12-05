@@ -66,7 +66,9 @@ import hunoia.luno.gridpanel.widget.WidgetLoadState
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressScale
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.containerShape
+import hunoia.luno.ui.theme.motionMillis
 import hunoia.luno.ui.theme.panelTileContainer
 import kotlin.math.roundToInt
 
@@ -228,7 +230,7 @@ fun GridPanelLayer(
                         0f
                     },
                     animationSpec = tween(
-                        durationMillis = if (dragging || item.id == pressingItemId) 240 else 140,
+                        durationMillis = motionMillis(MotionFamily.PanelCard),
                     ),
                     label = "gridItemLift",
                 )

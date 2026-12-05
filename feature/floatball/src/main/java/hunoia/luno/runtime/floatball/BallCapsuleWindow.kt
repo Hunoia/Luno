@@ -96,6 +96,8 @@ import androidx.compose.ui.unit.sp
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.SystemBarsSafeArea
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.systemBarsSafeAreaOrNull
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.CapsuleGestureBehavior
@@ -127,8 +129,6 @@ import hunoia.luno.runtime.floatball.inbox.CapsuleWindow
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
-import hunoia.luno.runtime.overlay.safeAddView
-import hunoia.luno.runtime.overlay.safeUpdateViewLayout
 import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.actionIcon
@@ -152,7 +152,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import android.graphics.Color as AndroidColor
 import hunoia.luno.config.model.alert.CapsuleShape as AlertCapsuleShape
 import hunoia.luno.core.LunoLog as Log
 
@@ -1467,7 +1466,7 @@ internal class BallCapsuleWindow(
         ) { finishCollapse(v) }
         val fallback = Runnable { finishCollapse(v) }
         hideFallback = fallback
-        mainHandler.postDelayed(fallback, duration + 120L)
+        mainHandler.postDelayed(fallback, duration + CollapseFallbackGraceMs)
     }
 
     /**
@@ -3497,8 +3496,8 @@ internal class BallCapsuleWindow(
                     targetValue = -distance.toFloat(),
                     animationSpec = infiniteRepeatable(
                         tween(
-                            durationMillis = (distance / MarqueePxPerSec * 1000)
-                                .roundToInt().coerceAtLeast(600),
+                            durationMillis = (distance / MarqueePxPerMs)
+                                .roundToInt().coerceAtLeast(MarqueeMinDurationMs),
                             easing = LinearEasing,
                         ),
                         // 单副本：滚到文本尾部贴左缘后直接跳回开头（不续接、无尾部提前出现）。
@@ -3985,6 +3984,15 @@ internal class BallCapsuleWindow(
 
         /** 正文 marquee 滚动速度（px/s）：位移 = 距离/速度 得动画时长。 */
         const val MarqueePxPerSec = 40f
+
+        /** 跑马灯速度换成 px/ms，时长表达式里不再出现单位换算字面量。 */
+        const val MarqueePxPerMs = MarqueePxPerSec / 1000f
+
+        /** 跑马灯单圈最短时长（ms）。 */
+        const val MarqueeMinDurationMs = 600
+
+        /** 收起动画的兜底回调比动画本身晚多久触发，留给动画结束回调先到。 */
+        const val CollapseFallbackGraceMs = 120L
 
         const val ActionHitDp = 72f
         const val CollapseThresholdDp = 48f

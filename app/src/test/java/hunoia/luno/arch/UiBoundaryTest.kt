@@ -27,10 +27,11 @@ class UiBoundaryTest {
 
     private val bareDurationPatterns =
         listOf(
-            Regex("""tween\(\s*\d"""),
-            Regex("""durationMillis\s*=\s*\d"""),
-            Regex("""\.setDuration\(\s*\d"""),
-            Regex("""postDelayed\(\s*\d"""),
+            // 实参 / 右值是「含数字字面量的表达式」即算：`if (…) 240 else 140`、`duration + 120L`、`400L * n` 都绕不过
+            Regex("""tween\(\s*[^)]*\b\d"""),
+            Regex("""durationMillis\s*=\s*[^,)]*\b\d"""),
+            Regex("""\.setDuration\(\s*[^)]*\b\d"""),
+            Regex("""postDelayed\([^)]*,\s*[^)]*\b\d"""),
         )
 
     @Test
@@ -83,6 +84,35 @@ class UiBoundaryTest {
     }
 
     @Test
+    fun `ui design 不依赖持久化层`() {
+        // :ui:design 只依赖 common / domain / bridge。持久化层的类型不许渗进组件库——按「类型声明在哪个模块」判定，
+        // 而不是按包前缀：`hunoia.luno.config.model` 同时横跨 :core:domain 与 :core:data，按前缀会漏。
+        val designFiles = productionFiles.filter { it.repoPath().startsWith("ui/design/src/main/") }
+        assertTrue("缺少 ui:design 源码，Konsist scope 解析失败", designFiles.isNotEmpty())
+        val allowedRoots = listOf("core/common/", "core/domain/", "core/bridge/", "ui/design/")
+        val declaration = Regex("""^\s*(?:(?:public|internal|private|data|sealed|abstract|open|enum|value|inline|annotation|suspend|const|operator|infix|tailrec|external)\s+)*(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]+>\s*)?([\w.]+)""", RegexOption.MULTILINE)
+        val visibleNames =
+            productionFiles.filter { f -> allowedRoots.any { f.repoPath().startsWith(it) } }
+                .flatMap { f -> declaration.findAll(f.codeText()).map { it.groupValues[1].substringAfterLast('.') } }
+                .toSet()
+        val storagePrefixes = listOf("hunoia.luno.config.store", "hunoia.luno.config.repository", "hunoia.luno.config.backup", "hunoia.luno.core.data", "hunoia.luno.clipboard")
+        val problems =
+            designFiles.flatMap { file ->
+                val text = file.codeText()
+                // 正文里的全限定引用（不走 import）同样按声明位置判定；只查已知跨模块的包根
+                val configModelRefs =
+                    Regex("""\bhunoia\.luno\.config\.model\.(\w+)""").findAll(text).map { "hunoia.luno.config.model.${it.groupValues[1]}" }.toList()
+                val leaked =
+                    storagePrefixes.filter { "$it." in text }.map { "$it.*" } +
+                        (file.imports.map { it.name }.filter { it.startsWith("hunoia.luno.") } + configModelRefs)
+                            .map { it.substringAfterLast('.') }
+                            .filter { it !in setOf("R", "BuildConfig") && it !in visibleNames }
+                leaked.distinct().map { "${file.repoPath()} 引用了 $it（不在 ui:design 可见模块中声明）" }
+            }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
     fun `system animation scale is not applied twice`() {
         // Compose 的 Recomposer 已把系统动画时长缩放注入 MotionDurationScale，tween/spring
         // 会自动跟随；生产代码再读一次设置手乘就是双乘（0.5x 下时长变 1/4）。
@@ -129,9 +159,7 @@ class UiBoundaryTest {
             productionFiles
                 .filter(::isUiCode)
                 .flatMap { file ->
-                    file.imports
-                        .map { it.name }
-                        .filter { it == "androidx.compose.material3.AlertDialog" }
+                    m3References(file, listOf("androidx.compose.material3.AlertDialog"))
                         .map { "${file.repoPath()} 直接引用 M3 AlertDialog" }
                 }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
@@ -151,9 +179,7 @@ class UiBoundaryTest {
         val problems =
             productionFiles
                 .flatMap { file ->
-                    file.imports
-                        .map { it.name }
-                        .filter { it in forbidden }
+                    m3References(file, forbidden)
                         .map {
                             "${file.repoPath()} 直接引用 M3 菜单组件（走 LunoDropdownMenu / LunoDropdownMenuItem）"
                         }
@@ -180,9 +206,7 @@ class UiBoundaryTest {
         val problems =
             productionFiles
                 .flatMap { file ->
-                    file.imports
-                        .map { it.name }
-                        .filter { it in forbidden }
+                    m3References(file, forbidden)
                         .map {
                             "${file.repoPath()} 直接引用 M3 弹层组件（走 LunoSheet）"
                         }
@@ -210,9 +234,7 @@ class UiBoundaryTest {
             productionFiles
                 .filterNot { it.repoPath().startsWith(designRoot) }
                 .flatMap { file ->
-                    file.imports
-                        .map { it.name }
-                        .filter { it in forbidden }
+                    m3References(file, forbidden)
                         .map { "${file.repoPath()} 直接引用 M3 指示器 / 实验组件（走 LunoLoadingIndicator / LunoLinearProgress）" }
                 }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
@@ -227,12 +249,41 @@ class UiBoundaryTest {
             productionFiles
                 .filterNot { it.repoPath().startsWith(designRoot) }
                 .flatMap { file ->
-                    file.imports
-                        .map { it.name }
-                        .filter { it == "androidx.compose.material3.Slider" }
+                    m3References(file, listOf("androidx.compose.material3.Slider"))
                         .map { "${file.repoPath()} 直接引用 M3 Slider" }
                 }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `配置流的首帧兜底必须是真实值`() {
+        // ui-guidelines §3.2-6 / architecture §8.4：`collectAsState(initial = XxxSettings())` 会先渲染一帧空默认，
+        // 冷 Flow 下是真实可见的错误状态；必须用域门面的 latest*() 快照。
+        val emptyDefault = Regex("""initial(?:Value)?\s*=\s*[A-Z]\w*(?:Settings|Config)\(\)""")
+        val problems =
+            productionFiles
+                .flatMap { file ->
+                    file.text.lines().mapIndexedNotNull { index, line ->
+                        if (emptyDefault.containsMatchIn(line)) "${file.repoPath()}:${index + 1} 用空默认值做首帧兜底" else null
+                    }
+                }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `Luno 前缀组件只在 ui design 声明`() {
+        // `Luno*` 是设计系统组件的命名空间；别处声明同前缀的 Composable 会被误认为设计组件并绕过单一实现。
+        // 只看「名字本身以 Luno 开头」的声明；`fun LunoGroupScope.xxx()` 是设计组件接收者的扩展，不算。
+        val designRoot = "ui/design/src/main/"
+        val lunoComposable = Regex("""@Composable\s*\n\s*(?:internal\s+|private\s+|public\s+)*fun\s+Luno[A-Z]\w*\s*\(""")
+        val problems =
+            productionFiles
+                .filterNot { it.repoPath().startsWith(designRoot) }
+                .flatMap { file ->
+                    val code = file.codeText()
+                    lunoComposable.findAll(code).map { m -> "${file.repoPath()}:${code.substring(0, m.range.first).count { it == '\n' } + 1}" }
+                }
+        assertTrue("Luno* Composable 只能声明在 :ui:design：\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
     /** main 源集下的 `res/values*` XML（跳过 build 目录，否则会扫到生成物）。 */
@@ -251,6 +302,16 @@ class UiBoundaryTest {
         file.moduleName.startsWith("feature/") -> true
         file.moduleName.startsWith("ui/") -> true
         else -> false
+    }
+
+    /**
+     * 对 material3 禁用项的引用判定：按源码文本匹配而不是 import 等值——
+     * 别名 import（`Slider as M3Slider`）、通配 import、全限定调用三种写法都算引用。
+     */
+    private fun m3References(file: KoFileDeclaration, forbidden: Collection<String>): List<String> {
+        val code = file.text.lines().joinToString("\n") { it.substringBefore("//") }
+        val wildcard = "import androidx.compose.material3.*" in code
+        return forbidden.filter { name -> wildcard || Regex("""\b${Regex.escape(name)}\b""").containsMatchIn(code) }
     }
 
     private fun matchesImport(

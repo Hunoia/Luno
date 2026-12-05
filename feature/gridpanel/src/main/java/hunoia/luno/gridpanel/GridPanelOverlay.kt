@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.system.gotoOverlaySettings
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanelGeometry
 import hunoia.luno.config.model.singlePanelWidgetId
@@ -33,8 +35,6 @@ import hunoia.luno.gridpanel.ui.ClipboardDragBarLayer
 import hunoia.luno.gridpanel.ui.GridPanelDragGhostLayer
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
 import hunoia.luno.runtime.overlay.OverlayPanelHost
-import hunoia.luno.runtime.overlay.safeAddView
-import hunoia.luno.runtime.overlay.safeUpdateViewLayout
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
@@ -233,7 +233,7 @@ object GridPanelOverlay : OverlayPanelHost(
                 // 能跑到这里 = 淡出完整播完（restore 会 cancel 本动画），lp alpha 安全收底。
                 val settled = current.layoutParams as? WindowManager.LayoutParams ?: return@withEndAction
                 settled.alpha = 0f
-                runCatching { wm.updateViewLayout(current, settled) }
+                wm.safeUpdateViewLayout(current, settled)
             }
             .start()
         postDismissed()

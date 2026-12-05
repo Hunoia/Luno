@@ -28,6 +28,7 @@ class ConfigModelPartitionTest {
             "ClipboardSettings.kt",
             "ColorSpec.kt",
             "DirectionActions.kt",
+            "DirectionLayoutMath.kt",
             "FloatBallSettings.kt",
             "GestureActions.kt",
             "GestureButtonActionSettings.kt",

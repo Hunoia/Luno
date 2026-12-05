@@ -1,0 +1,31 @@
+# :feature:actions — 动作库
+
+模块契约在 `docs/architecture.md` §1.4（`ActionDefinition` 的定位）、§9.2（合并式动作 `variants`）、§9.4（动作索引的归属）与 `docs/ui-guidelines.md` §1 第 4 条（元数据驱动）。
+
+## 职责
+
+- 动作的展示 / 编辑器投影（`ActionDefinition`，由 `ActionMetadata` 派生）、动作库页、内置动作的定义与执行体。
+- 动作索引（`ActionSearchSource` 的实现）、动态快捷方式（`actions/shortcut`）。
+- 图标选择（`IconPalette` / `IconPickerSheet`）：被 `records` 复用，不另起一套。
+
+## 公开入口（规范点名的契约；签名以源码为准）
+
+| 入口 | 作用 |
+|---|---|
+| `ActionDefinition`（`variants`、参数编辑器元数据） | 动作的展示 / 编辑器投影；编辑器元数据从它推导，不手写第二套表单 |
+| `ActionSearchSource` | 动作索引（契约在 `:core:domain`；搜索不依赖本模块实现之外的东西） |
+| `IconPalette` / `IconPickerSheet` | 图标选择，供 `records` 等复用 |
+| `LauncherPinEntry` | 桌面 pin 自定义入口（`hunoia.luno.domain.action`） |
+
+依赖：`core:*`、`:feature:execute`、`:ui:design`、`:capability:launch`。被 `floatball` / `gesture` / `records` / `gridpanel` 等 import，是事实上的共享件（architecture §11.6「共享库型」）。
+
+## 相关门禁（登记在 architecture §14.1）
+
+`ActionBoundaryTest`、`ExecutionSinglePortTest`、`PickerParamFilterTest`、`LauncherIconSwitcherTest`、`PresetImportGateTest`。
+
+## 已知债务
+
+- 包根是 `hunoia.luno.action.*` / `hunoia.luno.actions.*` / `hunoia.luno.domain.action` 三套并存，且含 `hunoia.luno.ui.navigation`（审查记录 A1 / A3）；按「动作定义 / 动作库页 / 契约」归位，不新增第四套前缀。
+- `IconPackBoundaryTest` 要求新增图标先加 `LunoIcons` 常量再补两个映射表。
+
+参见 `icon-packs/README.md`（图标包生成）与 `ui/icon`（图标单口）。

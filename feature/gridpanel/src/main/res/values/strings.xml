@@ -183,4 +183,5 @@
     <!-- 通知模板占位（设置页菜单显示的含义）。 -->
 
     <!-- 记账（§11.5）：录入 / 流水 / 分类管理 -->
+    <string name="grid_panel_habit_day_description">%1$d 日 · %2$s</string>
 </resources>

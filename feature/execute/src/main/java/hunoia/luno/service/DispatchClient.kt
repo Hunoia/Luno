@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.JsonSerializer
@@ -31,6 +32,8 @@ enum class SendOutcome { Delivered, NotReady, Timeout }
  * 未连上时 [send]/[await]/[isReady] 返回未就绪或 null，调用方负责提示。
  */
 object DispatchClient {
+
+    private const val TAG = "DispatchClient"
 
     /**
      * 由 `:app` 注入：要绑定的分发服务组件（`DispatchService`）。
@@ -141,7 +144,9 @@ object DispatchClient {
             false
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // 探测失败只影响是否重连；记下异常类型，否则 Binder 死亡 / 权限问题无从排查。
+            LunoLog.w(TAG, "isReady probe failed", e)
             false
         }
         if (!viaBinder) retryBindIfNeeded()
@@ -215,7 +220,9 @@ object DispatchClient {
             null
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // 调用方只拿到 false（未送达）；异常原因只在这里留痕。
+            LunoLog.w(TAG, "dispatchAction failed id=$idempotencyKey", e)
             false
         }
     }
@@ -244,7 +251,9 @@ object DispatchClient {
         false
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        // oneway 没有返回值，失败只剩这条日志。
+        LunoLog.w(TAG, "oneway call failed", e)
         false
     }
 }

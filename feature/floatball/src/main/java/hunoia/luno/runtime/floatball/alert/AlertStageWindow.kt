@@ -23,11 +23,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.runtime.floatball.FloatBallLifecycleOwner
 import hunoia.luno.runtime.overlay.AccessibilityOverlayHost
-import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.withContext
 import android.graphics.Color as AndroidColor

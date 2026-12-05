@@ -13,6 +13,9 @@ import hunoia.luno.ui.MainActivity
  * 由导航侧消费后跳活动快捷方式页，方便导入完再切回原桌面。
  *
  * 不自动切回原桌面（读取默认桌面需要额外权限）；切回动作由系统选择器或用户在系统设置里完成。
+ *
+ * 因此它是**登记在册的导出 HOME 入口**（archive.md §18 的临时桌面自动化方案），会让 Luno 出现在「选择桌面应用」里；
+ * 这是产品决策，不是泄漏的导出面（门禁 `ManifestExportGateTest` 只对无 filter 的导出页面报错）。
  */
 class ShortcutImportHomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

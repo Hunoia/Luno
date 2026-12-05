@@ -22,13 +22,18 @@ android {
     }
     signingConfigs {
         val localProperties = project.rootProject.file("local.properties")
-        if (localProperties.exists()) {
+        run {
             val properties = Properties()
-            localProperties.inputStream().use { properties.load(it) }
-            val storeFileName = properties.getProperty("STORE_FILE_NAME")?.trim().orEmpty()
-            val keystorePassword = properties.getProperty("KEYSTORE_PASSWORD")?.trim().orEmpty()
-            val storeAlias = properties.getProperty("STORE_ALIAS")?.trim().orEmpty()
-            val keyPasswordValue = properties.getProperty("KEY_PASSWORD")?.trim().orEmpty()
+            // 口令优先读 local.properties（已 gitignore），缺项再回退环境变量 LUNO_*（CI 不落盘）。
+            // 两处都没有时字段为空：不注册 release 签名配置，release 走未签名构建，不阻塞无口令环境。
+            if (localProperties.exists()) {
+                localProperties.inputStream().use { properties.load(it) }
+            }
+            fun signingValue(propertyName: String, envName: String): String = properties.getProperty(propertyName)?.trim().orEmpty().ifEmpty { System.getenv(envName)?.trim().orEmpty() }
+            val storeFileName = signingValue("STORE_FILE_NAME", "LUNO_STORE_FILE_NAME")
+            val keystorePassword = signingValue("KEYSTORE_PASSWORD", "LUNO_KEYSTORE_PASSWORD")
+            val storeAlias = signingValue("STORE_ALIAS", "LUNO_STORE_ALIAS")
+            val keyPasswordValue = signingValue("KEY_PASSWORD", "LUNO_KEY_PASSWORD")
             val hasCompleteSigningFields =
                 storeFileName.isNotEmpty() &&
                     keystorePassword.isNotEmpty() &&
@@ -83,6 +88,13 @@ android {
         // OCR tflite 必须未压缩：LiteRT 从 assets mmap 加载，压缩资产无法直接映射。
         noCompress += "**/*.tflite"
     }
+    testOptions {
+        // UiFrameworkTest 用 -PlunoUpdateUiBaseline=true 重新生成 UI 框架门禁基线。
+        unitTests.all { it.systemProperty("luno.updateUiBaseline", (project.findProperty("lunoUpdateUiBaseline") ?: "false").toString()) }
+        // FileSizeRatchetTest 用 -PlunoUpdateFileBaseline=true 重新生成文件体量基线。
+        unitTests.all { it.systemProperty("luno.updateFileBaseline", (project.findProperty("lunoUpdateFileBaseline") ?: "false").toString()) }
+        unitTests.all { it.systemProperty("luno.updateStateBaseline", (project.findProperty("lunoUpdateStateBaseline") ?: "false").toString()) }
+    }
     packaging {
         dex {
             // 压缩 dex：下载体积更小、安装后占用更大（有意的体积取舍）。
@@ -119,7 +131,7 @@ val syncOcrModels by tasks.registering(Copy::class) {
         )
     doFirst {
         require(files.all { src.resolve(it).isFile }) {
-            "OCR 模型源缺失：$src（模型不入 git，需先同步 docs/ppocrv 再构建）"
+            "OCR 模型源缺失：$src（模型不入 git，检出后先跑 scripts/fetch-models.sh 再构建）"
         }
     }
     from(src) { include(files) }

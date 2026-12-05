@@ -15,6 +15,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
+import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.ui.component.PointerCursor
@@ -112,7 +115,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                 }
             }
         }
-        wm.addView(composeView, createLayoutParams())
+        if (!wm.safeAddView(composeView, createLayoutParams())) return
         overlayView = composeView
     }
 
@@ -123,13 +126,13 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         lastTouch = Offset.Unspecified
         (view.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
             lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-            runCatching { host.context.windowManager().updateViewLayout(view, lp) }
+            host.context.windowManager().safeUpdateViewLayout(view, lp)
         }
         view.animate()
             .alpha(0f)
             .setDuration(motionMillis(MotionFamily.Overlay).toLong())
             .setInterpolator(DecelerateInterpolator())
-            .withEndAction { runCatching { host.context.windowManager().removeViewImmediate(view) } }
+            .withEndAction { host.context.removeWindow(view) }
             .start()
     }
 
@@ -137,7 +140,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         val view = overlayView ?: return
         overlayView = null
         lastTouch = Offset.Unspecified
-        runCatching { host.context.windowManager().removeViewImmediate(view) }
+        host.context.removeWindow(view)
     }
 
     private fun createLayoutParams(): WindowManager.LayoutParams = WindowManager.LayoutParams().apply {

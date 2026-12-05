@@ -30,8 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.records.LedgerBudgetSettings
-import hunoia.luno.config.model.records.LedgerCategoryShare
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerMonthSummary
 import hunoia.luno.config.model.records.categoryShares
@@ -41,7 +39,6 @@ import hunoia.luno.config.model.records.monthlySummaries
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
 import hunoia.luno.ui.component.PressFilterChip
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
@@ -77,7 +74,7 @@ fun LedgerStatsScreen(
     var showMonthPicker by remember { mutableStateOf(false) }
     var showBudgetEditor by remember { mutableStateOf(false) }
     val budgetSettings by LedgerCenter.budget.collectAsStateWithLifecycle(
-        initialValue = LedgerBudgetSettings(),
+        initialValue = LedgerCenter.latestBudget(),
     )
     val budgetMinor = budgetSettings.budgetOf(month)
 

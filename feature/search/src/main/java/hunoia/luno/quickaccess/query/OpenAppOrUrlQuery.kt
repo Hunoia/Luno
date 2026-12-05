@@ -50,6 +50,7 @@ object OpenAppOrUrlQuery {
                 PackageManager.PackageInfoFlags.of(PackageManager.GET_ACTIVITIES.toLong()),
             )
         } catch (_: Exception) {
+            // 应用已卸载 / 对用户不可见（NameNotFoundException 一类）属正常情况：回退 null，调用方走无活动明细分支。
             null
         }?.activities
             ?.filter { it.exported }

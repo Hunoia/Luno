@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import hunoia.luno.R
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.NotificationActionPlace
 import hunoia.luno.config.model.notification.NotificationStyle
+import hunoia.luno.ui.component.LunoDivider
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ConnectionRadius
 import hunoia.luno.ui.theme.ContainerRadius
@@ -96,7 +96,7 @@ internal fun IslandCardPreview(
                     .fillMaxWidth()
                     .clickable { onSelect(IslandPreviewField.Divider) },
             ) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                LunoDivider()
             }
         }
         Row(

@@ -15,7 +15,9 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.runtime.dispatch.ActionDispatch
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -316,5 +318,8 @@ object UnknownRecognitionHost : RecognitionHost {
         idempotencyKey: String?,
     ): Boolean = false
 
-    override fun scope(): kotlinx.coroutines.CoroutineScope = kotlinx.coroutines.MainScope()
+    // 进程级单例：没有宿主时的兜底作用域，不应每次调用新建（否则永远没人取消）。
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    override fun scope(): kotlinx.coroutines.CoroutineScope = scope
 }

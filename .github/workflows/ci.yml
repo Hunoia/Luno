@@ -1,0 +1,81 @@
+name: CI
+
+# push 到任意分支与 pull_request 都跑：本地 pre-push 钩子（scripts/ci.sh）只在这台机器上有，
+# 克隆 / PR / 其它机器的改动需要一个不依赖本地钩子的门禁。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# 同一分支有新 push 时取消旧跑：旧提交的结果已经没有意义，省 runner 时间。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# 超时兜底：Gradle / nix 下载卡死时不占着 runner。
+timeout-minutes: 60
+
+# CI 不需要写仓库权限。
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    # flake.nix 只提供 x86_64-linux 的 devShell。
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v16
+
+      - name: Fetch bundled models
+        # 模型不入 git，但 syncOcrModels 缺文件直接让构建失败；脚本带 sha256 校验。
+        run: bash scripts/fetch-models.sh
+
+      - name: Build, unit tests, format, lint
+        # 与 scripts/ci.sh 同一组任务：构建 + 单测（含 luno.arch / Konsist 门禁）+ spotless + Android lint。
+        # JDK 17 / Android SDK 由 flake 提供（AGENTS.md：构建一律 nix develop -c ./gradlew）。
+        # --max-workers=2：runner 内存有限，与本地 ci.sh 的并发上限一致。
+        run: nix develop -c ./gradlew --max-workers=2 :app:assembleDebug :app:testDebugUnitTest :core:domain:test spotlessCheck lintDebug
+
+      - name: Lint baseline must not grow
+        # baseline 吸收存量问题；总数只减不增，新问题必须修而不是写进 baseline。
+        run: |
+          total="$(cat $(git ls-files '*/lint-baseline.xml') | grep -c '<issue')"
+          limit=176
+          if (( total > limit )); then
+            echo "error: lint 基线共 $total 条，超过上限 $limit" >&2
+            exit 1
+          fi
+          echo "lint baseline: $total / $limit"
+
+      - name: Unused imports
+        run: |
+          unused="$(python3 scripts/check_unused_imports.py)"
+          echo "$unused" | tail -5
+          grep -q "TOTAL unused imports: 0" <<<"$unused"
+
+      - name: Shell script syntax
+        # 只做语法检查（bash -n），不执行脚本。
+        run: |
+          for script in scripts/*.sh; do
+            bash -n "$script"
+          done
+          echo "shell syntax OK"
+
+      - name: Generated icon packs are up to date
+        # 生成物与 SVG 源不一致说明有人手改了生成文件或忘了重新生成。
+        run: python3 scripts/gen-icon-pack.py --check
+
+      - name: Upload reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          # lint 报告与单测结果：失败时定位用，成功不占存储。
+          path: |
+            **/build/reports/**
+            **/build/test-results/**
+          if-no-files-found: ignore

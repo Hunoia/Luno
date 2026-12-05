@@ -38,7 +38,6 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.config.model.records.Habit
-import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.ui.component.pressClickable
@@ -96,7 +95,7 @@ class HabitWidgetConfigActivity : ComponentActivity() {
 
 @Composable
 private fun HabitPickerDialog(appWidgetId: Int, onSelect: (String) -> Unit) {
-    val config by HabitCenter.habitConfig.collectAsState(initial = HabitConfig())
+    val config by HabitCenter.habitConfig.collectAsState(initial = HabitCenter.latestHabitConfig())
     val title = stringResource(R.string.widget_habit_picker_title)
     val empty = stringResource(R.string.widget_habit_picker_empty)
     val unnamed = stringResource(R.string.widget_habit_picker_unnamed)

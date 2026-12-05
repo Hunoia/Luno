@@ -48,7 +48,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
@@ -92,7 +91,7 @@ fun TodoEditDialog(
     // true = 宿主是透明 Activity（部件入口），弹层直接铺在 Activity 窗口里，不再套 Compose Dialog。
     inlineHost: Boolean = false,
 ) {
-    val config by TodoCenter.todoConfig.collectAsState(initial = TodoConfig())
+    val config by TodoCenter.todoConfig.collectAsState(initial = TodoCenter.latestTodoConfig())
     val existing = todoId?.let { config.todoById(it) }
     var textValue by rememberSaveable(todoId, stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(""))

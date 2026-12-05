@@ -52,6 +52,7 @@ import hunoia.luno.bridge.system.gotoAppDetailSettings
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.RecentApp
+import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.model.getIcon
 import hunoia.luno.quickaccess.model.identity
@@ -75,7 +76,7 @@ import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.swallowTouches
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.toIconBitmap
-import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
+import hunoia.luno.ui.permission.rememberPermissionState
 import hunoia.luno.ui.theme.BottomBarHeight
 import hunoia.luno.ui.theme.BottomBarPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -165,7 +166,7 @@ fun RecentAppsBlocklistScreen(
     // 页内内存开关：默认关、不记忆；两类（无界面组件 / 有界面无入口）各自独立，展开重查。
     var systemVisibility by remember { mutableStateOf(SystemAppsVisibility()) }
     val scope = rememberCoroutineScope()
-    val permissionState = rememberGetInstalledAppsPermissionState { granted ->
+    val permissionState = rememberPermissionState(PERMISSION_GET_INSTALLED_APPS) { granted ->
         if (granted) {
             // 刚授权：清掉进程级缓存里的空表，再触发重读。
             QuickLaunchFacade.invalidateAppListCaches(AppContext.get())

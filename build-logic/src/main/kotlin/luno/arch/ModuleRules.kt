@@ -34,7 +34,7 @@ object ModuleRules {
         // 门面契约（UI 可见）：只放契约与 DTO，实现留在 :app
         // 效果播放契约：纯 JVM，不依赖任何模块（Request / Handle / 枚举）
         ":core:facade" to setOf(":core:common", ":core:domain", ":core:data"),
-        ":ui:design" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:facade"),
+        ":ui:design" to setOf(":core:common", ":core:domain", ":core:bridge"),
         ":capability:launch" to setOf(":core:common", ":core:domain", ":core:data", ":core:bridge", ":capability:appcatalog"),
         ":capability:appcatalog" to setOf(
             ":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design",
@@ -68,8 +68,8 @@ object ModuleRules {
         ":feature:picker" to setOf(
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":ui:design",
-            ":feature:actions", ":feature:gridpanel", ":feature:records", ":feature:quickaccess", ":feature:search",
-            ":feature:gesture", ":feature:floatball", ":capability:appcatalog",
+            ":feature:actions", ":feature:gridpanel", ":feature:floatball", ":feature:gesture",
+            ":feature:records", ":feature:search", ":capability:appcatalog",
         ),
         ":feature:quickaccess" to setOf(
             ":capability:launch",
@@ -86,7 +86,7 @@ object ModuleRules {
         ":feature:floatball" to setOf(
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:gesture", ":feature:actions",
-            ":feature:link", ":ui:design",
+            ":feature:link", ":ui:design", ":core:facade",
         ),
         ":feature:gridpanel" to setOf(
             ":capability:launch",
@@ -127,7 +127,7 @@ object ModuleRules {
     val apiProjectExporters: Set<String> = setOf(
         // LunoScreen/LunoSheet 的公开参数含 HazeState
         ":ui:design",
-        // 门面接口的签名里直接出现 domain / data 的 DTO，属于契约性再导出
+        // 门面接口的签名里直接出现 domain / data 的 DTO，属于契约性再导出；LocalFacades 也在这里
         ":core:facade",
     )
 }

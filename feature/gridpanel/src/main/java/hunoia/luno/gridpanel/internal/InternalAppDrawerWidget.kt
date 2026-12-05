@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.AppDrawerWidgetParams
 import hunoia.luno.config.model.GridPanelDefaults
-import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.DispatchOrigin
@@ -93,7 +92,7 @@ fun AppDrawerCell(
     val panelAnchor = hunoia.luno.gridpanel.LocalGridPanelAnchor.current
     val appList by AppListRepository.state.collectAsState()
     val usageStats by hunoia.luno.domain.search.SearchCenter.appUsage.collectAsState(initial = AppUsageStats())
-    val launcherSettings by hunoia.luno.domain.search.SearchCenter.launcher.collectAsState(initial = QuickAppLauncherSettings())
+    val launcherSettings by hunoia.luno.domain.search.SearchCenter.launcher.collectAsState(initial = hunoia.luno.domain.search.SearchCenter.latestLauncher())
     val configuration = LocalConfiguration.current
     val landscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 

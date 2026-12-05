@@ -8,13 +8,13 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import hunoia.luno.bridge.ui.removeWindow
+import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.core.Events
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.runtime.GestureHost
-import hunoia.luno.runtime.overlay.safeAddView
 import hunoia.luno.core.LunoLog as Log
 
 /**

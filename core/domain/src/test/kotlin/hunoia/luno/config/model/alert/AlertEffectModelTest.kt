@@ -292,13 +292,13 @@ class AlertEffectModelTest {
     }
 
     @Test
-    fun `v4 alert key decodes master switch preset and global knobs`() {
+    fun `v7 alert key decodes master switch preset and global knobs`() {
         val decoded =
             JsonSerializer.decodeFromString<FloatBallSettings>(
                 """
             {
               "notificationCapsule": {
-                "alert_v4": {
+                "alert_v7": {
                   "enabled": true,
                   "presetId": "user_a",
                   "intensityPercent": 120,

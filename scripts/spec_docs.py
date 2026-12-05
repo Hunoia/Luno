@@ -48,6 +48,9 @@ def rel(path: Path) -> str:
 TOKEN_SOURCES = (
     "ui/design/src/main/java/hunoia/luno/ui/theme/Dimension.kt",
     "ui/design/src/main/java/hunoia/luno/ui/theme/DockDimension.kt",
+    "ui/design/src/main/java/hunoia/luno/ui/theme/PaletteDimension.kt",
+    "ui/design/src/main/java/hunoia/luno/ui/theme/SheetDimension.kt",
+    "ui/design/src/main/java/hunoia/luno/ui/theme/MenuDimension.kt",
 )
 
 
@@ -121,7 +124,7 @@ def ui_tokens_doc() -> str:
     lines = [
         "# UI token 清单（自动生成）",
         "",
-        AUTO + "> 来源：`ui/design/.../theme/Dimension.kt`、`DockDimension.kt`（唯一事实源）。",
+        AUTO + "> 来源：`ui/design/.../theme/*Dimension.kt`（唯一事实源；通用在 `Dimension.kt`，域专用在 `Palette` / `Sheet` / `Menu` / `DockDimension.kt`）。",
         "",
         "| token | 值 | 源码位置 |",
         "|---|---|---|",
@@ -206,31 +209,6 @@ QUALIFIED_REF_RE = re.compile(r"([\w.]+?)\.R\.string\.([A-Za-z0-9_]+)")
 PLAIN_REF_RE = re.compile(r"(?<![\w.])R\.string\.([A-Za-z0-9_]+)")
 ALIAS_IMPORT_RE = re.compile(r"import\s+([\w.]+)\.R\s+as\s+(\w+)")
 AT_STRING_RE = re.compile(r"@string/([A-Za-z0-9_]+)")
-
-MODULE_NAMESPACES = {
-    "app": "hunoia.luno",
-    "core:common": "hunoia.luno.core.common",
-    "core:domain": "hunoia.luno.core.domain",
-    "core:bridge": "hunoia.luno.core.bridge",
-    "core:data": "hunoia.luno.core.data",
-    "core:runtime": "hunoia.luno.core.runtime",
-    "core:facade": "hunoia.luno.core.facade",
-    "ui:design": "hunoia.luno.design",
-    "capability:launch": "hunoia.luno.quickaccess",
-    "capability:ocr": "hunoia.luno.ocr",
-    "feature:execute": "hunoia.luno.feature.execute",
-    "feature:actions": "hunoia.luno.actions",
-    "feature:link": "hunoia.luno.link",
-    "feature:search": "hunoia.luno.search",
-    "feature:quickaccess": "hunoia.luno.quickaccess.app",
-    "feature:gesture": "hunoia.luno.gesture",
-    "feature:floatball": "hunoia.luno.floatball",
-    "feature:gridpanel": "hunoia.luno.gridpanel",
-    "feature:annotate": "hunoia.luno.annotate",
-    "feature:a11y": "hunoia.luno.a11y",
-    "feature:picker": "hunoia.luno.picker",
-}
-
 
 def _module_namespace(module: Path) -> str | None:
     build = module / "build.gradle.kts"
@@ -331,11 +309,11 @@ def check_spec_section_refs() -> list[str]:
     """ui-guidelines / archive 的 `§N` 引用校验。
 
     规则：同一行出现了文档名（architecture / ui-guidelines / archive）时，
-    该行的引用按**那些文档的并集**校验（跨文档引用）；否则只认本文档的章节。
+    该行的引用按「本文档 + 被点名文档」的并集校验（跨文档引用）；否则只认本文档的章节。
     这样既能抓住「§2.2 其实是 §1 第 1 条」这类错引，也不会误伤
     「见 architecture §7.2」这种合法跨文档引用。
     """
-    paths = [DOCS / "ui-guidelines.md", DOCS / "archive.md"]
+    paths = [p for p in SPEC_FILES if p.stem != "architecture"]
     heading_sets = {p.stem: _headings(p) for p in paths}
     heading_sets.update({p.stem: _headings(p) for p in SPEC_FILES if p.is_file()})
     errors: list[str] = []
@@ -344,14 +322,10 @@ def check_spec_section_refs() -> list[str]:
             continue
         for lineno, line in enumerate(read(path).splitlines(), 1):
             named = {stem for alias, stem in DOC_ALIASES.items() if alias in line}
-            allowed: set[str] = set()
-            if named:
-                for name in named:
-                    allowed |= heading_sets.get(name, set())
-            else:
-                allowed = heading_sets.get(path.stem, set())
-            if not allowed:
-                allowed = heading_sets.get(path.stem, set())
+            # 本文档的章节永远有效：一行里提到别的文档，不代表这行其它 § 引用都指向它
+            allowed: set[str] = set(heading_sets.get(path.stem, set()))
+            for name in named:
+                allowed |= heading_sets.get(name, set())
             for ref in re.findall(r"§(\d+(?:\.\d+)*)", line):
                 if ref not in allowed:
                     errors.append(
@@ -378,11 +352,6 @@ def check_architecture_drift() -> list[str]:
         if module not in modules:
             errors.append(f"{rel(path)}：引用了不存在的模块 {module}")
 
-    tests = _test_class_names()
-    for name in sorted(set(re.findall(r"\b([A-Z][A-Za-z0-9]*Test)\b", text))):
-        if name not in tests:
-            errors.append(f"{rel(path)}：门禁测试不存在 {name}")
-
     headings = set(re.findall(r"^#{2,3}\s+(\d+(?:\.\d+)?)", text, re.M))
     for ref in sorted(set(re.findall(r"§(\d+(?:\.\d+)?)", text))):
         if ref not in headings:
@@ -396,6 +365,97 @@ def generate() -> int:
         (REF / name).write_text(content, encoding="utf-8")
         print(f"wrote {rel(REF / name)}")
     return 0
+
+
+def check_gate_names() -> list[str]:
+    """门禁登记双向校验（architecture §14.1）。
+
+    - 规范里点名的门禁测试类必须存在（archive 是历史记录，不校验）；
+    - `app/src/test/.../arch/` 下每个门禁测试都必须在 architecture.md 登记，否则它守的规则无人知晓。
+    """
+    errors: list[str] = []
+    tests = _test_class_names()
+    for path in SPEC_FILES:
+        if path.stem not in ("architecture", "ui-guidelines") or not path.is_file():
+            continue
+        for name in sorted(set(re.findall(r"\b([A-Z][A-Za-z0-9]*Test)\b", read(path)))):
+            if name not in tests:
+                errors.append(f"{rel(path)}：门禁测试不存在 {name}")
+
+    architecture = read(DOCS / "architecture.md") if (DOCS / "architecture.md").is_file() else ""
+    for path in sorted((ROOT / "app/src/test/java/hunoia/luno/arch").glob("*Test.kt")):
+        if path.stem not in architecture:
+            errors.append(f"{rel(path)}：门禁未在 architecture.md §14.1 登记")
+    return errors
+
+
+# 形似 token 但属于平台 / Compose 的类型，不属于 ui:design。
+PLATFORM_LOOKALIKE_TOKENS = {"MotionDurationScale"}
+
+
+def check_ui_token_names() -> list[str]:
+    """ui-guidelines 正文点名的动效 token（`Motion*`）与按压组件（`Press*`）必须在 ui:design 存在。"""
+    path = DOCS / "ui-guidelines.md"
+    if not path.is_file():
+        return []
+    sources = [
+        read(p)
+        for p in sorted((ROOT / "ui/design/src/main").rglob("*.kt"))
+        if "/build/" not in p.as_posix()
+    ]
+    joined = "\n".join(sources)
+    errors: list[str] = []
+    for name in sorted(set(re.findall(r"`((?:Motion|Press)[A-Z][A-Za-z0-9]*)`", read(path))) - PLATFORM_LOOKALIKE_TOKENS):
+        if not any(name in text for text in sources):
+            errors.append(f"{rel(path)}：正文引用的 token / 组件 {name} 在 ui:design 不存在")
+    return errors
+
+
+def check_heading_order() -> list[str]:
+    """同级编号标题必须递增：防止 §2.5 插在 §2.2 之前这类结构性错位。"""
+    errors: list[str] = []
+    for path in SPEC_FILES:
+        if not path.is_file() or path.stem == "archive":
+            continue
+        last: dict[str, int] = {}
+        for lineno, line in enumerate(read(path).splitlines(), 1):
+            match = re.match(r"#{2,4}\s+(\d+(?:\.\d+)*)\.?\s", line)
+            if not match:
+                continue
+            parts = match.group(1).split(".")
+            parent, current = ".".join(parts[:-1]), int(parts[-1])
+            if current <= last.get(parent, 0):
+                errors.append(f"{rel(path)}:{lineno}：标题编号 {match.group(1)} 未递增（同级上一个为 {last[parent]}）")
+            last[parent] = current
+    return errors
+
+
+# 规范体量预算（字节）：只降不升。瘦下来之后把这里的数值同步下调，别让它反弹。
+SPEC_BYTE_BUDGET = {
+    "architecture.md": 123_800,
+    "ui-guidelines.md": 153_400,
+}
+# 单行长度上限：超长行是「一段实现流水账塞进一个 bullet」的信号
+SPEC_LINE_LIMIT = 2000
+
+
+def check_spec_budget() -> list[str]:
+    errors: list[str] = []
+    for name, budget in SPEC_BYTE_BUDGET.items():
+        path = DOCS / name
+        if not path.is_file():
+            continue
+        size = path.stat().st_size
+        if size > budget:
+            errors.append(f"{name}：{size} 字节，超过预算 {budget}（规范只写不变量；实现叙述下沉到模块 README / archive）")
+    for path in SPEC_FILES:
+        if not path.is_file():
+            continue
+        for lineno, line in enumerate(read(path).splitlines(), 1):
+            if len(line) > SPEC_LINE_LIMIT:
+                errors.append(f"{rel(path)}:{lineno}：单行 {len(line)} 字符，超过 {SPEC_LINE_LIMIT}（拆成判据 + 指针）")
+                break
+    return errors
 
 
 def check() -> int:
@@ -446,9 +506,9 @@ def check() -> int:
         print("\nspec docs check FAILED")
         return 1
 
-    refs = check_spec_section_refs()
-    if refs:
-        print("\n".join(refs))
+    problems = check_spec_section_refs() + check_gate_names() + check_ui_token_names() + check_heading_order() + check_spec_budget()
+    if problems:
+        print("\n".join(problems))
         print("\nspec docs check FAILED")
         return 1
     print("spec docs check OK")

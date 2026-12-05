@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.ComposeView
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
 import hunoia.luno.bridge.ui.overlayLayoutParams
+import hunoia.luno.bridge.ui.safeAddView
+import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.runtime.GestureHost
 import hunoia.luno.ui.theme.MotionFamily
@@ -133,7 +135,7 @@ class RuntimePanelOverlay(private val host: GestureHost) {
         lp.height = nextHeight
         lp.x = nextX
         lp.y = nextY
-        runCatching { wm.updateViewLayout(view, lp) }
+        wm.safeUpdateViewLayout(view, lp)
     }
 
     private fun createLayoutParams(): WindowManager.LayoutParams {

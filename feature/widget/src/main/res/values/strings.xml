@@ -34,4 +34,6 @@
     <string name="widget_todo_complete">完成「%1$s」</string>
     <string name="widget_todo_complete_title">完成待办</string>
     <string name="widget_todo_complete_message">把「%1$s」标记为完成？</string>
+    <!-- 点阵某一天的无障碍描述：日 + 状态。 -->
+    <string name="widget_habit_day_description">%1$d 日 · %2$s</string>
 </resources>

@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,11 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.alert.AlertLayer
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPlaybackPolicy
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
@@ -33,7 +34,6 @@ import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SegmentedGap
@@ -127,14 +127,12 @@ fun AlertPresetEditorScreen(
         if (enabled) {
             val blocked = current.addBlockedBy(layer.family, addingStored = false)
             if (blocked != null) {
-                Toast.makeText(
-                    context,
+                showToast(
                     resources.getString(
                         R.string.float_ball_preset_toggle_blocked,
                         resources.getString(blocked.reasonRes()),
                     ),
-                    Toast.LENGTH_SHORT,
-                ).show()
+                )
                 return
             }
         }
@@ -151,11 +149,7 @@ fun AlertPresetEditorScreen(
                         if (current.isPlayable()) {
                             facades.system.previewFloatBallAlertPreset(context, current)
                         } else {
-                            Toast.makeText(
-                                context,
-                                resources.getString(R.string.float_ball_preset_empty_preview),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            showToast(resources.getString(R.string.float_ball_preset_empty_preview))
                         }
                     },
                     icon = LunoIcons.PlayArrow,

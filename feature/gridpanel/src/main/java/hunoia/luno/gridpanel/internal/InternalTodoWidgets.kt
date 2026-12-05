@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
@@ -86,7 +85,7 @@ internal fun TodoListCell(
     enabled: Boolean = true,
     params: String? = null,
 ) {
-    val config by TodoCenter.todoConfig.collectAsState(initial = TodoConfig())
+    val config by TodoCenter.todoConfig.collectAsState(initial = TodoCenter.latestTodoConfig())
     val onCard = gridPanelOnCardColor
     val accent = MaterialTheme.colorScheme.primary
     val context = LocalContext.current

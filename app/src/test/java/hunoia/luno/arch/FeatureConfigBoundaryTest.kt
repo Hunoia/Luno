@@ -24,16 +24,20 @@ class FeatureConfigBoundaryTest {
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/domain/BatteryHistoryCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/PanelResources.kt",
             "feature/records/src/main/java/hunoia/luno/records/reminder/habit/HabitReminderNotifier.kt",
-            "feature/records/src/main/java/hunoia/luno/records/reminder/habit/HabitReminderScheduler.kt",
-            "feature/records/src/main/java/hunoia/luno/records/reminder/todo/TodoReminderNotifier.kt",
-            "feature/records/src/main/java/hunoia/luno/records/reminder/todo/TodoReminderScheduler.kt",
             "feature/annotate/src/main/java/hunoia/luno/annotate/store/AnnotateSettingsCenter.kt",
             "feature/link/src/main/java/hunoia/luno/recognition/AppRecognitionHost.kt",
-            "feature/link/src/main/java/hunoia/luno/recognition/RecognitionLinks.kt",
-            // 识别器通知要读通用通知设置的岛参数（断网时长 / 外发光），与其它通知器同口径。
-            "feature/link/src/main/java/hunoia/luno/recognition/RecognitionNotifier.kt",
-            "feature/appcontrol/src/main/java/hunoia/luno/domain/appcontrol/AppControlCenter.kt",
+            "feature/link/src/main/java/hunoia/luno/recognition/RecognitionLinks.kt", "feature/appcontrol/src/main/java/hunoia/luno/domain/appcontrol/AppControlCenter.kt",
         )
+
+    @Test
+    fun `白名单里的门面文件仍然存在且真的触达配置`() {
+        // 防止门禁退化：白名单文件改名 / 不再读配置时必须有人来改这里。
+        val missing =
+            facadeFiles.filterNot { site ->
+                productionFiles.any { it.repoPath() == site && "ConfigProvider" in it.codeText() }
+            }
+        assertTrue("白名单文件不存在或已不触达 ConfigProvider，请同步本测试：${missing.joinToString()}", missing.isEmpty())
+    }
 
     @Test
     fun `feature ui only touches config through domain facades`() {

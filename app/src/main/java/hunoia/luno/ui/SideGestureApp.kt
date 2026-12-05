@@ -84,7 +84,7 @@ import hunoia.luno.ui.component.page.pagePushExit
 import hunoia.luno.ui.component.row.LocalListDividerVisible
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_USER_ID
-import hunoia.luno.ui.component.sheet.LunoAppPicker
+import hunoia.luno.ui.component.sheet.NavigatingAppPicker
 import hunoia.luno.ui.home.HomeScreen
 import hunoia.luno.ui.home.MainTab
 import hunoia.luno.ui.navigation.AccessibilityManager
@@ -457,7 +457,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     myComposable<AppControl> {
                         AppControlScreen(
                             onBack = { navController.popBackStack() },
-                            appPicker = { request -> LunoAppPicker(request) },
+                            appPicker = { request -> NavigatingAppPicker(request) },
                         )
                     }
                     // 应用选择器：全屏导航路由（统一页面切换动画），读写经 PendingAppPicker。
@@ -515,7 +515,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             ruleId = it.toRoute<RecognitionRuleEdit>().ruleId,
                             prefillPattern = it.toRoute<RecognitionRuleEdit>().pattern,
                             onBack = { navController.popBackStack() },
-                            appPicker = { request -> LunoAppPicker(request) },
+                            appPicker = { request -> NavigatingAppPicker(request) },
                             actionPicker = { ctx -> hunoia.luno.domain.recognition.ActionPick.launch(ctx) },
                             subscribePickedAction = { token, onPicked ->
                                 // 选择页在 :service 的独立 Activity，结果走进程内事件；token 隔离本次挑选。
@@ -842,7 +842,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         ButtonVisibilityEditScreen(
                             profileId = it.toRoute<ButtonVisibilityEdit>().profileId,
                             onBack = { navController.popBackStack() },
-                            appPicker = { request -> LunoAppPicker(request) },
+                            appPicker = { request -> NavigatingAppPicker(request) },
                             onPickTriggerAction = { profileId, enter ->
                                 guardedNavigate(
                                     ActionSelect(
@@ -997,7 +997,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         SearchEngineEditScreen(
                             engineId = it.toRoute<SearchEngineEdit>().engineId,
                             onBack = { navController.popBackStack() },
-                            appPicker = { request -> LunoAppPicker(request) },
+                            appPicker = { request -> NavigatingAppPicker(request) },
                         )
                     }
                     myComposable<GlobalGestureZoneEditor> { entry ->
@@ -1052,7 +1052,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             entryId = it.toRoute<ActionLibraryEdit>().entryId,
                             typeId = it.toRoute<ActionLibraryEdit>().typeId,
-                            appPicker = { request -> LunoAppPicker(request) },
+                            appPicker = { request -> NavigatingAppPicker(request) },
                         )
                     }
                 }

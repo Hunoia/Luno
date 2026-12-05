@@ -64,6 +64,7 @@ object ConfigProvider {
     private val subGestureCache = SettingsFlowCache { SubGestureSettings() }
     private val actionLibraryCache = SettingsFlowCache { ActionLibrarySettings() }
     private val quickSearchCache = SettingsFlowCache { QuickSearchSettings() }
+    private val quickAppLauncherCache = SettingsFlowCache { QuickAppLauncherSettings() }
     private val globalGestureCache = SettingsFlowCache { GlobalGestureSettings() }
     private val habitCache = SettingsFlowCache { HabitConfig() }
     private val todoCache = SettingsFlowCache { TodoConfig() }
@@ -85,6 +86,8 @@ object ConfigProvider {
 
     fun latestQuickSearchSettings(): QuickSearchSettings = quickSearchCache.latest()
 
+    fun latestQuickAppLauncherSettings(): QuickAppLauncherSettings = quickAppLauncherCache.latest()
+
     fun latestGlobalGestureSettings(): GlobalGestureSettings = globalGestureCache.latest()
 
     fun latestHabitConfig(): HabitConfig = habitCache.latest()
@@ -103,7 +106,7 @@ object ConfigProvider {
     /** 识别区（全屏手势）：总开关 + 区列表。 */
     val globalGesture: Flow<GlobalGestureSettings> =
         globalGestureCache.observe(stores.globalGesture)
-    val quickAppLauncherSettings: Flow<QuickAppLauncherSettings> = stores.quickAppLauncherSettings
+    val quickAppLauncherSettings: Flow<QuickAppLauncherSettings> = quickAppLauncherCache.observe(stores.quickAppLauncherSettings)
     val appUsageStats: Flow<AppUsageStats> = stores.appUsageStats
 
     /** 电量 / 功率历史：7 天瞬态曲线数据，不进备份。 */

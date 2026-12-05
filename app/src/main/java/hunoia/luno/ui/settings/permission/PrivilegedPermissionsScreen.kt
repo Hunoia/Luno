@@ -23,6 +23,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.facade.LocalFacades
+import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.facade.PrivilegedPermissionGroup
 import hunoia.luno.quickaccess.QuickLaunchFacade
@@ -32,9 +34,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.permission.rememberGetInstalledAppsPermissionState
+import hunoia.luno.ui.permission.rememberPermissionState
 import kotlinx.coroutines.launch
 
 @Composable
@@ -201,7 +202,7 @@ fun PrivilegedPermissionsScreen(
     }
 
     // 厂商「获取应用列表」权限没有可直达的系统页：行内直接拉起系统对话框；被永久拒绝时退回应用详情。
-    val installedAppsPermission = rememberGetInstalledAppsPermissionState { granted ->
+    val installedAppsPermission = rememberPermissionState(PERMISSION_GET_INSTALLED_APPS) { granted ->
         if (granted) QuickLaunchFacade.invalidateAppListCaches(context)
         refresh()
     }
