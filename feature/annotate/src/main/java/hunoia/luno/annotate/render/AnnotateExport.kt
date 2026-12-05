@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import hunoia.luno.annotate.R
 import hunoia.luno.annotate.model.AnnotateState
+import hunoia.luno.annotate.model.usesTransparency
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
@@ -52,20 +53,36 @@ suspend fun Context.exportAnnotated(
             "${SystemClock.elapsedRealtime() - startAt}ms (kind=$kind)",
     )
     val saveAt = SystemClock.elapsedRealtime()
+    // 背景擦除产生透明镂空：JPEG 会把透明区压成黑色，故改用无损 PNG 保留 alpha。
+    val transparent = state.usesTransparency()
     val ok = withContext(Dispatchers.IO) {
         try {
             when (kind) {
                 ExportKind.Save ->
-                    ImageOutput.saveToGallery(app, rendered, "annotate") != null
+                    if (transparent) {
+                        ImageOutput.savePngToGallery(app, rendered, "annotate") != null
+                    } else {
+                        ImageOutput.saveToGallery(app, rendered, "annotate") != null
+                    }
 
                 // 复制需要一个可被粘贴方读取的 URI：先落图库再写剪贴板。
-                ExportKind.Copy ->
-                    ImageOutput.saveToGallery(app, rendered, "annotate")
-                        ?.let { uri -> ClipboardCenter.copyImage(uri, label = "annotate") } ?: false
+                ExportKind.Copy -> {
+                    val uri = if (transparent) {
+                        ImageOutput.savePngToGallery(app, rendered, "annotate")
+                    } else {
+                        ImageOutput.saveToGallery(app, rendered, "annotate")
+                    }
+                    uri?.let { ClipboardCenter.copyImage(it, label = "annotate") } ?: false
+                }
 
-                ExportKind.Share ->
-                    ImageOutput.saveToCache(app, rendered, "annotate")
-                        ?.let { uri -> ImageOutput.share(app, uri, "annotate") } ?: false
+                ExportKind.Share -> {
+                    val uri = if (transparent) {
+                        ImageOutput.savePngToCache(app, rendered, "annotate")
+                    } else {
+                        ImageOutput.saveToCache(app, rendered, "annotate")
+                    }
+                    uri?.let { ImageOutput.share(app, it, "annotate") } ?: false
+                }
             }
         } finally {
             if (!rendered.isRecycled) rendered.recycle()

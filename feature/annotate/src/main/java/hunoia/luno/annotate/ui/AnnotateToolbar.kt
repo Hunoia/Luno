@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.annotate.R
 import hunoia.luno.annotate.model.AnnotateDocument
 import hunoia.luno.annotate.model.AnnotateState
+import hunoia.luno.annotate.model.BackgroundEraseMode
 import hunoia.luno.annotate.model.ShapeKind
 import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.annotate.render.exportPixelSize
@@ -69,6 +70,8 @@ fun AnnotateToolbar(
     extraActions: @Composable RowScope.() -> Unit = {},
     /** 裁剪面板“恢复整图”按钮；null = 不显示该按钮。 */
     onCropReset: (() -> Unit)? = null,
+    /** ML 一键抠图（仅图片编辑页传入）；null = 不显示入口。 */
+    onMagicCutout: (() -> Unit)? = null,
 ) {
     val state = document.state
     val tool = state.activeTool
@@ -153,6 +156,14 @@ fun AnnotateToolbar(
                         label = stringResource(R.string.annotate_reset_zoom),
                         onClick = { document.toggleViewZoom() },
                     )
+                    if (tool == ToolKind.BACKGROUND_ERASER && onMagicCutout != null) {
+                        // ML 一键抠图（仅图片编辑页接线）：分割主体、去掉背景。
+                        CompactIconButton(
+                            icon = LunoIcons.AutoAwesome,
+                            label = stringResource(R.string.annotate_bg_magic_cutout),
+                            onClick = onMagicCutout,
+                        )
+                    }
                     extraActions()
                     Spacer(Modifier.weight(1f))
                     CompactIconButton(
@@ -317,6 +328,52 @@ fun StylePanel(
                 )
             }
 
+            // 背景擦除：擦除 / 恢复 / 魔法 模式切换 + 笔刷粗细 / 容差。
+            ToolKind.BACKGROUND_ERASER -> {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    CompactIconButton(
+                        icon = LunoIcons.AutoFixOff,
+                        label = stringResource(R.string.annotate_bg_erase_erase),
+                        selected = state.bgEraseMode == BackgroundEraseMode.ERASE,
+                        onClick = { document.setBackgroundMode(BackgroundEraseMode.ERASE) },
+                    )
+                    CompactIconButton(
+                        icon = LunoIcons.Restore,
+                        label = stringResource(R.string.annotate_bg_erase_restore),
+                        selected = state.bgEraseMode == BackgroundEraseMode.RESTORE,
+                        onClick = { document.setBackgroundMode(BackgroundEraseMode.RESTORE) },
+                    )
+                    CompactIconButton(
+                        icon = LunoIcons.AutoAwesome,
+                        label = stringResource(R.string.annotate_bg_erase_magic),
+                        selected = state.bgEraseMode == BackgroundEraseMode.MAGIC,
+                        onClick = { document.setBackgroundMode(BackgroundEraseMode.MAGIC) },
+                    )
+                }
+                if (state.bgEraseMode == BackgroundEraseMode.MAGIC) {
+                    SizeSlider(
+                        label = stringResource(R.string.annotate_bg_erase_tolerance),
+                        value = style.magicTolerance.toFloat(),
+                        valueRange = 0f..100f,
+                        onValueChange = {
+                            document.updateStyle(tool, style.copy(magicTolerance = it.toInt()))
+                        },
+                    )
+                } else {
+                    SizeSlider(
+                        label = stringResource(R.string.annotate_bg_erase_width),
+                        value = style.strokeWidth,
+                        valueRange = tool.sizeRange(),
+                        onValueChange = {
+                            document.updateStyle(tool, style.copy(strokeWidth = it))
+                        },
+                    )
+                }
+            }
+
             // 贴纸无样式可调：点画布落贴纸，选中后拖角柄缩放。
             ToolKind.STICKER -> {
                 Text(
@@ -403,6 +460,12 @@ private fun SelectionPanelContent(
                         state.styleFor(ToolKind.MOSAIC).mosaicCell,
                     )
                 },
+            )
+            // 选区擦除：把整块选区擦成透明（背景擦除），一步撤销。
+            CompactIconButton(
+                icon = LunoIcons.CleaningServices,
+                label = stringResource(R.string.annotate_erase_selection),
+                onClick = { document.eraseSelection() },
             )
             CompactIconButton(
                 icon = LunoIcons.LayersClear,
@@ -544,6 +607,9 @@ private fun iconFor(kind: ToolKind): LunoIcon = when (kind) {
 
     ToolKind.BLUR -> LunoIcons.BlurOn
 
+    // 背景擦除（擦底图成透明）：扫帚图标，区别于只擦笔迹的橡皮。
+    ToolKind.BACKGROUND_ERASER -> LunoIcons.CleaningServices
+
     ToolKind.STICKER -> LunoIcons.Image
 
     ToolKind.SELECT -> LunoIcons.CropFree
@@ -562,6 +628,7 @@ private fun labelFor(kind: ToolKind): Int = when (kind) {
     ToolKind.TEXT -> R.string.annotate_tool_text
     ToolKind.MOSAIC -> R.string.annotate_tool_mosaic
     ToolKind.BLUR -> R.string.annotate_tool_blur
+    ToolKind.BACKGROUND_ERASER -> R.string.annotate_tool_background_eraser
     ToolKind.STICKER -> R.string.annotate_tool_sticker
     ToolKind.SELECT -> R.string.annotate_tool_select
     ToolKind.SHAPE -> R.string.annotate_tool_shape
@@ -606,18 +673,19 @@ private val ToolDisplayOrder: List<ToolKind> = listOf(
     ToolKind.ERASER,
     ToolKind.TEXT,
     ToolKind.NUMBER,
-    // 形状 / 裁剪 / 马赛克 / 模糊 / 贴纸
+    // 形状 / 裁剪 / 马赛克 / 模糊 / 背景擦除 / 贴纸
     ToolKind.SHAPE,
     ToolKind.CROP,
     ToolKind.MOSAIC,
     ToolKind.BLUR,
+    ToolKind.BACKGROUND_ERASER,
     ToolKind.STICKER,
     // 选择
     ToolKind.SELECT,
 )
 
 /** 每个分隔线前累计的工具数量（组尾）。 */
-private val GroupBoundaries: List<Int> = listOf(5, 10)
+private val GroupBoundaries: List<Int> = listOf(5, 11)
 
 /** 固定调色板：标注颜色属于“内容”，不跟主题动态取色。 */
 val AnnotatePalette: List<Long> = listOf(
@@ -663,6 +731,9 @@ private fun ToolKind.sizeRange(): ClosedFloatingPointRange<Float> = when (this) 
 
     // 橡皮默认更粗，允许覆盖更大面积。
     ToolKind.ERASER -> 4f..40f
+
+    // 背景擦除笔刷（图片像素量级的手感，与橡皮分开）。
+    ToolKind.BACKGROUND_ERASER -> 8f..48f
 
     // 其余线宽都是屏幕 dp（B9）。
     else -> 1f..16f

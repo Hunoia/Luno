@@ -69,6 +69,7 @@ import hunoia.luno.annotate.ui.AnnotatePanelCard
 import hunoia.luno.annotate.ui.AnnotatePanelContent
 import hunoia.luno.annotate.ui.AnnotatePanelKind
 import hunoia.luno.annotate.ui.AnnotateToolbar
+import hunoia.luno.capability.cutout.CutoutEngineProvider
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
@@ -259,6 +260,8 @@ class ImageAnnotateActivity : ComponentActivity() {
         val doc = AnnotateDocument(AnnotateState.of(owned.width, owned.height))
         document = doc
         base = BaseImage(owned)
+        // 轻量探测：仅在模型随包存在时才显示「一键抠图」入口。
+        val cutoutAvailable = CutoutEngineProvider.isAvailable(this)
         setContent {
             SideGestureTheme {
                 val currentDocument = document
@@ -290,6 +293,7 @@ class ImageAnnotateActivity : ComponentActivity() {
                         onExport = { kind -> export(kind) },
                         onReplace = ::confirmReplace,
                         onPickSticker = { StickerPickActivity.start(this) },
+                        onMagicCutout = if (cutoutAvailable) (::runMagicCutout) else null,
                     )
                 }
             }
@@ -346,6 +350,33 @@ class ImageAnnotateActivity : ComponentActivity() {
                 hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "annotate export OOM", e)
             } catch (e: Exception) {
                 hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "annotate export failed: ${e.message}", e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** ML 一键抠图（仅图片编辑页）：分割主体，把背景作为区域擦除元素加入，可撤销。 */
+    private fun runMagicCutout() {
+        val doc = document ?: return
+        val currentBase = base ?: return
+        if (busy) return
+        busy = true
+        lifecycleScope.launch {
+            try {
+                val mask = withContext(Dispatchers.Default) {
+                    val engine = CutoutEngineProvider.get(applicationContext)
+                    if (!engine.isAvailable) {
+                        null
+                    } else {
+                        engine.segment(currentBase.bitmap)?.backgroundMask()
+                    }
+                }
+                if (mask != null && document === doc) doc.addBackgroundRegion(mask)
+            } catch (e: OutOfMemoryError) {
+                hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "cutout OOM", e)
+            } catch (e: Exception) {
+                hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "cutout failed: ${e.message}", e)
             } finally {
                 busy = false
             }
@@ -465,6 +496,8 @@ private fun ImageAnnotateScreen(
     onExport: (ExportKind) -> Unit,
     onReplace: () -> Unit,
     onPickSticker: () -> Unit,
+    /** ML 一键抠图入口；null = 不显示（模型缺失 / 非图片编辑宿主）。 */
+    onMagicCutout: (() -> Unit)?,
     /** 形状子类型选完收样式卡（P3 手感）。 */
     onShapeSelected: () -> Unit,
 ) {
@@ -577,6 +610,7 @@ private fun ImageAnnotateScreen(
                     modifier = Modifier.fillMaxWidth(),
                     onToolClick = onToolClick,
                     onCropReset = { cropResetToken++ },
+                    onMagicCutout = onMagicCutout,
                 )
             }
         }

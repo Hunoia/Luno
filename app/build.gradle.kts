@@ -137,6 +137,21 @@ tasks.matching { it.name.startsWith("spotless") }.configureEach {
     mustRunAfter(syncOcrModels)
 }
 
+// 主体分割模型（一键抠图）：源在 docs/cutout（模型不入 git）。缺失则跳过，不阻塞构建
+// （此时 :capability:cutout 报告不可用，UI 隐藏「一键抠图」入口）。
+val syncCutoutModels by tasks.registering(Copy::class) {
+    val src = rootProject.file("docs/cutout")
+    from(src) { include("*.tflite") }
+    into(layout.projectDirectory.dir("src/main/assets/cutout"))
+    onlyIf { src.isDirectory }
+}
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(syncCutoutModels)
+}
+tasks.matching { it.name.startsWith("spotless") }.configureEach {
+    mustRunAfter(syncCutoutModels)
+}
+
 // kotlin-android-extensions-runtime:1.3.72 仍被某传递依赖拖入（配 exclude 前不下载，缓存里看不到），
 // 其 kotlinx.android.parcel.* 类与 kotlin-parcelize-runtime 同名冲突，靠这条 exclude 消解——不能删。
 configurations.all {
@@ -176,6 +191,7 @@ dependencies {
     implementation(project(":capability:notify"))
     implementation(project(":capability:ocr"))
     implementation(project(":capability:qr"))
+    implementation(project(":capability:cutout"))
     implementation(project(":capability:appcatalog"))
     implementation(project(":feature:search"))
     implementation(project(":feature:quickaccess"))

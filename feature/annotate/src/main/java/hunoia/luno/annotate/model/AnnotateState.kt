@@ -17,6 +17,8 @@ data class AnnotateState(
     val activeShape: ShapeKind = ShapeKind.RECT,
     /** 橡皮的矩形擦模式（审计 C1）：仅 ERASER 下生效，切走工具时复位。 */
     val eraserRect: Boolean = false,
+    /** 背景擦除的次级模式（擦除 / 恢复 / 魔法），切走工具时复位为 [BackgroundEraseMode.ERASE]。 */
+    val bgEraseMode: BackgroundEraseMode = BackgroundEraseMode.ERASE,
     val styles: Map<ToolKind, AnnotateToolStyle> = DEFAULT_STYLES,
     /**
      * SELECT 工具当前点中的元素（B5）。只影响画布上的选中框与工具条删除按钮，
@@ -50,6 +52,9 @@ data class AnnotateState(
 
                 // 模糊默认半径 16 图片像素（截图上肉眼可辨）。
                 ToolKind.BLUR -> AnnotateToolStyle(blurRadius = 16f)
+
+                // 背景擦除默认较粗：一次覆盖更大面积。
+                ToolKind.BACKGROUND_ERASER -> AnnotateToolStyle(strokeWidth = 24f)
 
                 else -> AnnotateToolStyle()
             }
@@ -228,6 +233,19 @@ object AnnotateOps {
         )
     }
 
+    /**
+     * 选区擦除：把整个选区作为一块矩形背景擦除元素（可撤销）。
+     * 没有有效选区时原样返回。
+     */
+    fun eraseSelection(state: AnnotateState, id: Long): AnnotateState {
+        val sel = state.selection
+            ?.normalized()
+            ?.clampTo(state.imageWidth.toFloat(), state.imageHeight.toFloat())
+            ?.takeUnless { it.isEmpty() }
+            ?: return state
+        return addElement(state, BackgroundEraseElement(id = id, rect = sel))
+    }
+
     /** 选区先归一化再 clamp；过小视为清除。 */
     fun setSelection(state: AnnotateState, rect: PxRect?): AnnotateState {
         val clamped = rect
@@ -239,13 +257,16 @@ object AnnotateOps {
 
     fun clearSelection(state: AnnotateState): AnnotateState = state.copy(selection = null)
 
-    fun selectTool(state: AnnotateState, tool: ToolKind): AnnotateState = // 切走橡皮（或重选工具）时退出矩形擦，避免下次进橡皮还是框选模式。
-        state.copy(activeTool = tool, eraserRect = false)
+    fun selectTool(state: AnnotateState, tool: ToolKind): AnnotateState = // 切走橡皮 / 背景擦除（或重选工具）时退出次级模式，避免下次进来残留。
+        state.copy(activeTool = tool, eraserRect = false, bgEraseMode = BackgroundEraseMode.ERASE)
 
     /** SHAPE 工具的形状子类型切换（不进撤销历史）。 */
     fun setActiveShape(state: AnnotateState, shape: ShapeKind): AnnotateState = if (shape == state.activeShape) state else state.copy(activeShape = shape)
 
     fun setEraserRect(state: AnnotateState, enabled: Boolean): AnnotateState = state.copy(eraserRect = enabled)
+
+    /** 背景擦除的次级模式切换（擦除 / 恢复 / 魔法，不是笔迹内容，不进撤销历史）。 */
+    fun setBackgroundMode(state: AnnotateState, mode: BackgroundEraseMode): AnnotateState = state.copy(bgEraseMode = mode)
 
     fun updateStyle(state: AnnotateState, tool: ToolKind, style: AnnotateToolStyle): AnnotateState = state.copy(styles = state.styles + (tool to style))
 
@@ -324,3 +345,10 @@ object AnnotateOps {
         )
     }
 }
+
+/**
+ * 文档里是否存在「背景擦除」内容（非恢复笔迹）：需要透明 PNG 导出与棋盘格预览。
+ * 仅恢复笔迹不产生透明，不触发 PNG 路径。
+ */
+fun AnnotateState.usesTransparency(): Boolean =
+    elements.any { it is BackgroundEraseElement && !it.restore }

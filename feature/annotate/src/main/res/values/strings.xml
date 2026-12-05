@@ -57,6 +57,14 @@
     <string name="annotate_replace_confirm">替换</string>
     <string name="annotate_tool_blur">模糊</string>
     <string name="annotate_tool_sticker">贴纸</string>
+    <string name="annotate_tool_background_eraser">背景擦除</string>
+    <string name="annotate_bg_erase_erase">擦除</string>
+    <string name="annotate_bg_erase_restore">恢复</string>
+    <string name="annotate_bg_erase_magic">魔法擦</string>
+    <string name="annotate_bg_erase_width">笔刷粗细</string>
+    <string name="annotate_bg_erase_tolerance">容差</string>
+    <string name="annotate_bg_magic_cutout">一键抠图</string>
+    <string name="annotate_erase_selection">擦除选区</string>
     <string name="annotate_blur_radius">模糊半径</string>
     <string name="annotate_layer_top">置顶</string>
     <string name="annotate_layer_up">上移一层</string>

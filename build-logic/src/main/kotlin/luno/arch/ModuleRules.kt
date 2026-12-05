@@ -12,7 +12,7 @@ object ModuleRules {
     val knownModules: Set<String> = setOf(
         ":core:common", ":core:domain", ":core:bridge", ":core:data", ":core:runtime", ":core:facade",
         ":ui:design", ":capability:launch", ":capability:ocr", ":capability:qr", ":capability:notify",
-        ":capability:appcatalog",
+        ":capability:appcatalog", ":capability:cutout",
         ":feature:execute", ":feature:actions",
         ":feature:link", ":feature:search", ":feature:quickaccess", ":feature:gesture",
         ":feature:floatball", ":feature:gridpanel", ":feature:annotate",
@@ -41,6 +41,8 @@ object ModuleRules {
         ),
         ":capability:ocr" to setOf(":core:common", ":core:domain"),
         ":capability:qr" to setOf(":core:common", ":core:domain"),
+        // 主体分割（一键抠图）：与 ocr 同构，LiteRT 推理，模型随包内置（见 BundledCutoutModel）。
+        ":capability:cutout" to setOf(":core:common", ":core:domain"),
         // 偏差：统一通知门面（LunoNotifier）直接读通用通知设置 NotificationDisplaySettings，
         // 存储门面 ConfigProvider 在 :core:data。否则每个调用方都要各读一遍配置并重抄
         // 「全局 + 按类型覆盖」的合并逻辑（这次统一要终结的正是这种重复）。
@@ -95,7 +97,7 @@ object ModuleRules {
             ":feature:execute", ":feature:quickaccess",
             ":ui:design", ":feature:records",
         ),
-        ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design"),
+        ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design", ":capability:cutout"),
         // 剪贴板管理页：读写唯一入口在 :core:data，OCR 结果页经 :core:facade 注入
         ":feature:clipboard" to setOf(
             ":core:common", ":core:domain", ":core:bridge", ":core:data",

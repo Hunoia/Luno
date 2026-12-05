@@ -39,6 +39,9 @@ AGENTS.md
 app/src/main/assets/ppocrv6_gpu/*.tflite
 app/src/main/assets/ppocrv6_gpu/characters.json
 
+# 主体分割模型资产（源在 docs/cutout，本地；检出后由 syncCutoutModels 任务生成，不随 git）
+app/src/main/assets/cutout/*.tflite
+
 # Python helper caches
 __pycache__/
 *.pyc

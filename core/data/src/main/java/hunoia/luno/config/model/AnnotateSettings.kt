@@ -41,4 +41,6 @@ data class AnnotateToolStyle(
     val shapeFilled: Boolean = false,
     /** 模糊半径（BLUR 工具），图片像素；旧配置缺字段时默认 16。 */
     val blurRadius: Float = 16f,
+    /** 背景擦除魔法擦的颜色容差（0..100）；旧配置缺字段时默认 30。 */
+    val magicTolerance: Int = 30,
 )

@@ -89,6 +89,9 @@ private fun hitLocal(
 
     is BlurElement -> trailOrRectHit(el.points, el.width, el.rect, at)
 
+    // 背景擦除作用于底图，不参与元素点选 / 单点橡皮命中（走撤销 / 清除全部）。
+    is BackgroundEraseElement -> false
+
     is StickerElement -> el.rect.normalized().contains(at)
 }
 

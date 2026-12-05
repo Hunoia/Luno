@@ -10,6 +10,8 @@ import hunoia.luno.annotate.StickerPickCenter
 import hunoia.luno.annotate.model.AnnotateDocument
 import hunoia.luno.annotate.model.AnnotateOps
 import hunoia.luno.annotate.model.AnnotationElement
+import hunoia.luno.annotate.model.BackgroundEraseElement
+import hunoia.luno.annotate.model.BackgroundEraseMode
 import hunoia.luno.annotate.model.BlurElement
 import hunoia.luno.annotate.model.ContainFit
 import hunoia.luno.annotate.model.ElementHandle
@@ -42,6 +44,7 @@ import hunoia.luno.annotate.model.transformed
 import hunoia.luno.annotate.model.translated
 import hunoia.luno.annotate.model.withElementId
 import hunoia.luno.annotate.model.withRotation
+import hunoia.luno.annotate.render.BaseImage
 import hunoia.luno.annotate.ui.ELEMENT_HANDLE_HIT_DP
 import hunoia.luno.annotate.ui.MIN_SELECTION_BOX_DP
 import hunoia.luno.annotate.ui.TextEditorState
@@ -73,6 +76,8 @@ internal class GestureHost(
     val baseFit: () -> ContainFit?,
     /** 叠加视图变换后的当前 fit。 */
     val currentFit: () -> ContainFit?,
+    /** 当前底图（魔法擦取样 / ML 抠图源）；穿透态为 null。 */
+    val base: () -> BaseImage?,
     /** 画布任意落笔（含绘制/拖选/缩放开始）：宿主据此收起样式面板/弹出卡。 */
     val onPointerDown: (() -> Unit)?,
     /** 贴纸工具落点后发起系统选图（宿主接线：浮层 / 图片编辑页各自 startActivity）。 */
@@ -104,6 +109,13 @@ internal suspend fun AwaitPointerEventScope.routeToolGesture(
         ToolKind.SELECT -> handleSelectDown(host, fit, down, startImage)
         ToolKind.CROP -> handleCropDown(host, fit, down)
         ToolKind.STICKER -> handleStickerDown(host, down, startImage)
+        ToolKind.BACKGROUND_ERASER ->
+            if (host.document.state.bgEraseMode == BackgroundEraseMode.MAGIC) {
+                handleMagicEraseDown(host, down, startImage)
+            } else {
+                handleDrawDown(host, tool, fit, down, startImage, gestureGeneration)
+            }
+
         else -> handleDrawDown(host, tool, fit, down, startImage, gestureGeneration)
     }
 }
@@ -120,6 +132,31 @@ private suspend fun AwaitPointerEventScope.handleStickerDown(
     host.document.selectElement(null)
     StickerPickCenter.tapPoint = startImage
     host.onPickSticker?.invoke()
+    drag(down.id) { it.consume() }
+}
+
+// ---------------------------------------------------------------------------
+// BACKGROUND_ERASER · MAGIC：点按泛洪擦除连通同色区域
+// ---------------------------------------------------------------------------
+
+private suspend fun AwaitPointerEventScope.handleMagicEraseDown(
+    host: GestureHost,
+    down: PointerInputChange,
+    startImage: Pt,
+) {
+    val document = host.document
+    document.selectElement(null)
+    val base = host.base()
+    if (base != null) {
+        val style = document.state.styleFor(ToolKind.BACKGROUND_ERASER)
+        val mask = hunoia.luno.annotate.model.MagicErase.buildMask(
+            base.bitmap,
+            startImage.x.toInt(),
+            startImage.y.toInt(),
+            style.magicTolerance,
+        )
+        if (mask != null) document.addBackgroundRegion(mask)
+    }
     drag(down.id) { it.consume() }
 }
 
@@ -484,13 +521,14 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
     val blurWidth = blurBrushWidth(style.blurRadius)
     // 画笔范围环：半径 = 实际落笔半径（视图 px），只在触摸期间显示。
     val brushTool = tool == ToolKind.PEN || tool == ToolKind.ERASER ||
-        tool == ToolKind.HIGHLIGHT || tool == ToolKind.MOSAIC || tool == ToolKind.BLUR
+        tool == ToolKind.HIGHLIGHT || tool == ToolKind.MOSAIC || tool == ToolKind.BLUR ||
+        tool == ToolKind.BACKGROUND_ERASER
     val brushRadiusPx = when (tool) {
         ToolKind.MOSAIC -> mosaicWidth / 2f * fit.scale
 
         ToolKind.BLUR -> blurWidth / 2f * fit.scale
 
-        ToolKind.PEN, ToolKind.ERASER, ToolKind.HIGHLIGHT ->
+        ToolKind.PEN, ToolKind.ERASER, ToolKind.HIGHLIGHT, ToolKind.BACKGROUND_ERASER ->
             style.strokeWidth * density / 2f
 
         else -> 0f
@@ -555,6 +593,14 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
             radius = style.blurRadius,
         )
 
+        // 背景擦除：直接作用于底图的涂抹轨迹（擦透明 / 恢复原图）。
+        ToolKind.BACKGROUND_ERASER -> BackgroundEraseElement(
+            id = DRAFT_ID,
+            points = gesture.draftPoints,
+            width = strokeImageWidth,
+            restore = document.state.bgEraseMode == BackgroundEraseMode.RESTORE,
+        )
+
         ToolKind.TEXT, ToolKind.SELECT, ToolKind.CROP,
         ToolKind.NUMBER, ToolKind.STICKER,
         -> null
@@ -582,8 +628,9 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
 
             is ShapeElement -> gesture.draft = d.copy(end = snapShapeEnd(d.start, p, d.kind))
 
-            is MosaicElement -> {
-                // 与笔迹同一套距离抽稀；笔刷粗，1px 视图像素足够。
+            // 马赛克 / 模糊 / 背景擦除：同一套涂抹轨迹，按距离抽稀把移动采样点
+            // 追加进活列表。之前漏了模糊与背景擦除，拖动时不加点，表现为“只能点一下”。
+            is MosaicElement, is BlurElement, is BackgroundEraseElement -> {
                 val dx = p.x - lastPt.x
                 val dy = p.y - lastPt.y
                 if (dx * dx + dy * dy >= stepImage * stepImage) {
@@ -637,6 +684,14 @@ private suspend fun AwaitPointerEventScope.handleDrawDown(
 
         // 模糊同马赛克：单击也落一个 dab，抬手快照轨迹。
         is BlurElement -> document.add(
+            finished.copy(
+                id = document.nextElementId(),
+                points = gesture.draftPoints.toList(),
+            ).sanitized(),
+        )
+
+        // 背景擦除同马赛克 / 模糊：单击也落一个 dab（擦 / 补一下），抬手快照轨迹。
+        is BackgroundEraseElement -> document.add(
             finished.copy(
                 id = document.nextElementId(),
                 points = gesture.draftPoints.toList(),

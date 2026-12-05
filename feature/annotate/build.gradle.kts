@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
     implementation(project(":ui:design"))
+    implementation(project(":capability:cutout"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)

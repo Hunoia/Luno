@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.AnnotationElement
+import hunoia.luno.annotate.model.BackgroundEraseElement
 import hunoia.luno.annotate.model.BlurElement
 import hunoia.luno.annotate.model.ContainFit
 import hunoia.luno.annotate.model.ElementKind
@@ -35,6 +36,7 @@ import hunoia.luno.annotate.model.bounds
 import hunoia.luno.annotate.model.isClosedShape
 import hunoia.luno.annotate.model.shapeCrossSegments
 import hunoia.luno.annotate.model.shapeOutlinePoints
+import hunoia.luno.annotate.model.usesTransparency
 import java.util.IdentityHashMap
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -42,6 +44,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import androidx.compose.ui.unit.dp
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
@@ -86,6 +89,9 @@ object AnnotateVisuals {
 
     /** 单点笔迹的最小可视化直径（图片像素）。 */
     const val MinDotDiameterPx = 2f
+
+    /** 透明棋盘格（预览专用，导出不画）：单元格边长（dp），两档灰见 [CheckerboardPattern]。 */
+    const val CheckerboardCellDp = 8f
 }
 
 /**
@@ -109,6 +115,7 @@ class AnnotateGeometryCache {
     private val shapes = IdentityHashMap<ShapeElement, ShapeEntry>()
     private val mosaics = IdentityHashMap<MosaicElement, MosaicEntry>()
     private val blurs = IdentityHashMap<BlurElement, MosaicEntry>()
+    private val backgroundErasers = IdentityHashMap<BackgroundEraseElement, MosaicEntry>()
 
     /** 元素列表引用不变时，图层标志位/包围盒可以复用（缩放时列表引用不变）。 */
     private var flagsElements: List<AnnotationElement>? = null
@@ -223,6 +230,10 @@ class AnnotateGeometryCache {
     /** 模糊与马赛克同一套轨迹 mask 几何（P2d），只是取样底图不同。 */
     fun blurMask(element: BlurElement, sanitized: BlurElement): AndroidPath = trailMask(blurs, element, sanitized.points, sanitized.width, sanitized.rect)
 
+    /** 背景擦除的轨迹 mask（只擦底图）：与马赛克 / 模糊同一套轨迹几何，无选区矩形。 */
+    fun backgroundEraseMask(element: BackgroundEraseElement, sanitized: BackgroundEraseElement): AndroidPath =
+        trailMask(backgroundErasers, element, sanitized.points, sanitized.width, null)
+
     /**
      * 轨迹 + 选区矩形的并集 mask，按元素对象引用缓存、增量追加轨迹点。
      * [store] 是该元素类型的缓存表；矩形变了或点数回退时整体重建。
@@ -296,6 +307,7 @@ class AnnotateGeometryCache {
         shapes.clear()
         mosaics.clear()
         blurs.clear()
+        backgroundErasers.clear()
         flagsElements = null
         boundsElements = null
         bounds = null
@@ -325,18 +337,21 @@ fun DrawScope.drawAnnotate(
     /** SELECT 拖动中的元素：不复制 points，绘制时临时平移。 */
     draftId: Long? = null,
     draftOffset: Pt? = null,
+    /** 预览专用：背景擦除的透明区域画棋盘格（导出恒 false，保留真透明）。 */
+    showTransparency: Boolean = false,
 ) {
     val imageRect = fit.imageRectToView(PxRect.full(state.imageWidth, state.imageHeight))
     if (scrimAroundImage) {
         drawRect(color = AnnotateVisuals.CanvasGutter, size = size)
     }
-    drawBaseImage(base, fit, imageRect)
+    val cache = geometryCache ?: AnnotateGeometryCache()
+    drawBaseImage(state, base, fit, imageRect, cache, showTransparency, visibleImageRect)
     drawAnnotationLayer(
         state = state,
         base = base,
         fit = fit,
         imageRect = imageRect,
-        cache = geometryCache ?: AnnotateGeometryCache(),
+        cache = cache,
         visibleImageRect = visibleImageRect,
         draftId = draftId,
         draftOffset = draftOffset,
@@ -362,11 +377,82 @@ fun DrawScope.drawAnnotateSelection(
 }
 
 private fun DrawScope.drawBaseImage(
+    state: AnnotateState,
     base: BaseImage?,
     fit: ContainFit,
     imageRect: PxRect,
+    cache: AnnotateGeometryCache,
+    showTransparency: Boolean,
+    visibleImageRect: PxRect?,
 ) {
     if (base == null) return
+    val erasers = state.elements.filterIsInstance<BackgroundEraseElement>()
+    // 预览时先把棋盘格铺在底图下方：背景擦除的镂空处会透出棋盘格。
+    if (showTransparency && state.usesTransparency()) drawTransparencyCheckerboard(imageRect)
+    if (erasers.isEmpty()) {
+        drawBaseBitmap(base, imageRect)
+        return
+    }
+    // 有背景擦除：把「底图 + 擦/补操作」隔离到一个 layer，
+    // 避免 CLEAR 把棋盘格 / 画布留白一起清掉。layer 覆盖可见整块底图（底图必须在 layer 内绘制，
+    // 否则裁剪区外会丢底图），导出裁剪时按可见区收窄。
+    val full = PxRect.full(state.imageWidth, state.imageHeight)
+    val visibleImage = visibleImageRect ?: full
+    val layerImage = intersect(visibleImage, full)
+    val layerView = fit.imageRectToView(layerImage)
+    val canvas = drawContext.canvas.nativeCanvas
+    val layerBounds = AndroidRectF(layerView.left, layerView.top, layerView.right, layerView.bottom)
+    val checkpoint = canvas.saveLayer(layerBounds, null)
+    try {
+        drawBaseBitmap(base, imageRect)
+        val clearPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            style = AndroidPaint.Style.FILL
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        }
+        val dstOutPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            isFilterBitmap = true
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+        }
+        val restorePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+            isFilterBitmap = true
+        }
+        drawWithImageTransform(fit) { native ->
+            val fullRect = AndroidRectF(0f, 0f, base.width.toFloat(), base.height.toFloat())
+            for (element in erasers) {
+                val sanitized = element.sanitized()
+                if (element.restore) {
+                    // 恢复：把原图在轨迹区内重绘回去（regionMask 恢复暂不支持）。
+                    if (element.regionMask != null) continue
+                    val mask = cache.backgroundEraseMask(element, sanitized)
+                    if (mask.isEmpty) continue
+                    val inner = native.save()
+                    native.clipPath(mask)
+                    native.drawBitmap(base.bitmap, null, fullRect, restorePaint)
+                    native.restoreToCount(inner)
+                } else if (element.regionMask != null) {
+                    // 区域掩码（魔法擦 / ML 抠图）：DST_OUT 按掩码 alpha 软边擦除。
+                    val r = element.rect?.normalized() ?: full
+                    native.drawBitmap(
+                        element.regionMask,
+                        null,
+                        AndroidRectF(r.left, r.top, r.right, r.bottom),
+                        dstOutPaint,
+                    )
+                } else {
+                    // 笔刷轨迹 / 选区矩形：抗锯齿填充 CLEAR（软边）。
+                    val mask = cache.backgroundEraseMask(element, sanitized)
+                    if (mask.isEmpty) continue
+                    native.drawPath(mask, clearPaint)
+                }
+            }
+        }
+    } finally {
+        canvas.restoreToCount(checkpoint)
+    }
+}
+
+/** 底图按 contain 适配绘制（无背景擦除时的常规路径）。 */
+private fun DrawScope.drawBaseBitmap(base: BaseImage, imageRect: PxRect) {
     drawImage(
         image = base.image,
         srcOffset = IntOffset.Zero,
@@ -378,6 +464,60 @@ private fun DrawScope.drawBaseImage(
         ),
         filterQuality = FilterQuality.Medium,
     )
+}
+
+/** 预览专用透明棋盘格：用平铺 shader 一次铺满图片可视区（不能逐格 drawRect，大图会卡死）。 */
+private fun DrawScope.drawTransparencyCheckerboard(imageRect: PxRect) {
+    val cell = AnnotateVisuals.CheckerboardCellDp.dp.toPx().roundToInt().coerceAtLeast(2)
+    val pattern = CheckerboardPattern.get(cell)
+    val shader = android.graphics.BitmapShader(
+        pattern,
+        android.graphics.Shader.TileMode.REPEAT,
+        android.graphics.Shader.TileMode.REPEAT,
+    ).apply {
+        // 棋盘格原点对齐图片左上角，缩放 / 平移时图案跟住底图。
+        setLocalMatrix(
+            android.graphics.Matrix().apply { setTranslate(imageRect.left, imageRect.top) },
+        )
+    }
+    val paint = AndroidPaint().apply {
+        this.shader = shader
+        isAntiAlias = false
+        isFilterBitmap = false
+        isDither = false
+    }
+    drawContext.canvas.nativeCanvas.drawRect(
+        imageRect.left,
+        imageRect.top,
+        imageRect.right,
+        imageRect.bottom,
+        paint,
+    )
+}
+
+/** 2×2 单元格棋盘格小位图（按 cell 像素缓存一份，避免每帧重建）。 */
+private object CheckerboardPattern {
+    private const val LIGHT = 0xFFE6E6E6.toInt()
+    private const val DARK = 0xFFBDBDBD.toInt()
+
+    private var cellPx = -1
+    private var bitmap: android.graphics.Bitmap? = null
+
+    fun get(cell: Int): android.graphics.Bitmap {
+        val existing = bitmap
+        if (existing != null && cellPx == cell && !existing.isRecycled) return existing
+        val size = cell * 2
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        val light = AndroidPaint().apply { color = LIGHT }
+        val dark = AndroidPaint().apply { color = DARK }
+        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), light)
+        canvas.drawRect(cell.toFloat(), 0f, size.toFloat(), cell.toFloat(), dark)
+        canvas.drawRect(0f, cell.toFloat(), cell.toFloat(), size.toFloat(), dark)
+        bitmap = bmp
+        cellPx = cell
+        return bmp
+    }
 }
 
 /**
@@ -424,6 +564,9 @@ private fun DrawScope.drawAnnotationLayer(
                     // 文字保持视图坐标绘制（量字宽依赖 fit.scale），不进几何缓存。
                     is TextElement -> drawTextElement(element, fit, paints.text)
 
+                    // 背景擦除已在底图阶段处理，不参与标注层。
+                    is BackgroundEraseElement -> Unit
+
                     else -> drawWithImageTransform(fit) { canvas ->
                         val checkpoint = if (draftOffset != null && element.id == draftId) {
                             canvas.save().also { canvas.translate(draftOffset.x, draftOffset.y) }
@@ -450,6 +593,8 @@ private fun DrawScope.drawAnnotationLayer(
                                     drawNumberNative(canvas, element, numberCount + 1, paints.fill, paints.text)
 
                                 is TextElement -> Unit
+
+                                is BackgroundEraseElement -> Unit
                             }
                         } finally {
                             if (checkpoint >= 0) canvas.restoreToCount(checkpoint)

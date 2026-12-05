@@ -57,6 +57,14 @@
     <string name="annotate_replace_confirm">Replace</string>
     <string name="annotate_tool_blur">Blur</string>
     <string name="annotate_tool_sticker">Sticker</string>
+    <string name="annotate_tool_background_eraser">Background eraser</string>
+    <string name="annotate_bg_erase_erase">Erase</string>
+    <string name="annotate_bg_erase_restore">Restore</string>
+    <string name="annotate_bg_erase_magic">Magic</string>
+    <string name="annotate_bg_erase_width">Brush size</string>
+    <string name="annotate_bg_erase_tolerance">Tolerance</string>
+    <string name="annotate_bg_magic_cutout">Auto cutout</string>
+    <string name="annotate_erase_selection">Erase selection</string>
     <string name="annotate_blur_radius">Blur radius</string>
     <string name="annotate_layer_top">Bring to front</string>
     <string name="annotate_layer_up">Bring forward</string>

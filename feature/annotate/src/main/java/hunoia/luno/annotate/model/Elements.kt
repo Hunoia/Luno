@@ -34,6 +34,9 @@ enum class ElementKind {
     // 局部模糊（真模糊，非马赛克）。
     BLUR,
 
+    // 背景擦除：擦底图（变透明），导出透明 PNG。
+    BACKGROUND_ERASE,
+
     // 图片贴纸。
     STICKER,
 }
@@ -152,6 +155,35 @@ data class BlurElement(
 }
 
 /**
+ * 背景擦除：把底图涂抹区域擦成透明（[restore] = true 时把原图补回）。
+ *
+ * 三种形态可并存：
+ * - 笔刷轨迹： [points] + [width]；
+ * - 选区矩形： [rect]（整块擦 / 补）；
+ * - 区域掩码： [regionMask]（魔法擦 / ML 抠图，alpha 位图铺满 [rect]，opaque=擦）。
+ *
+ * 只作用于底图，不影响标注层；预览用棋盘格显示镂空，导出保留 alpha（透明 PNG）。
+ */
+data class BackgroundEraseElement(
+    override val id: Long,
+    /** 涂抹轨迹，图片像素。 */
+    val points: List<Pt> = emptyList(),
+    /** 笔刷直径，图片像素。 */
+    val width: Float = 1f,
+    /** true = 恢复（把原图补回）；false = 擦成透明。 */
+    val restore: Boolean = false,
+    /** 选区矩形（整块擦 / 补），图片像素；null = 无。 */
+    val rect: PxRect? = null,
+    /** 区域掩码：alpha 位图，铺满 [rect]，opaque = 擦除。魔法擦 / ML 抠图用。 */
+    val regionMask: android.graphics.Bitmap? = null,
+) : AnnotationElement {
+    override val kind: ElementKind = ElementKind.BACKGROUND_ERASE
+
+    /** 归一化并限制尺寸，避免 0 或负数把绘制 / 命中测试卡死。 */
+    fun sanitized(): BackgroundEraseElement = copy(width = width.coerceIn(2f, 256f))
+}
+
+/**
  * 图片贴纸：一张位图按 [rect]（图片像素）摆放，可拖动 / 角柄缩放（保纵横比）/ 删除。
  * 笔迹不落盘，位图只在内存里（与整份文档同生命周期）。
  */
@@ -181,6 +213,8 @@ fun AnnotationElement.bounds(): PxRect = when (this) {
     is NumberElement -> badgeBounds
 
     is StickerElement -> rect.normalized()
+
+    is BackgroundEraseElement -> rect?.normalized() ?: pointsBounds(points, width / 2f)
 
     else -> {
         // MosaicElement / BlurElement：轨迹包围盒 ∪ 选区填充矩形。
@@ -269,6 +303,8 @@ fun AnnotationElement.erasedBy(rect: PxRect): Boolean = when (this) {
 
     is BlurElement -> false
 
+    is BackgroundEraseElement -> false
+
     is StickerElement -> false
 }
 
@@ -317,6 +353,16 @@ fun AnnotationElement.transformed(from: PxRect, to: PxRect): AnnotationElement {
             },
         )
 
+        is BackgroundEraseElement -> copy(
+            points = points.map(::map),
+            width = (width * s).coerceAtLeast(2f),
+            rect = rect?.let { r ->
+                val a = map(Pt(r.left, r.top))
+                val b = map(Pt(r.right, r.bottom))
+                PxRect(a.x, a.y, b.x, b.y).normalized()
+            },
+        )
+
         // 贴纸位图不重采样，缩放由绘制侧按目标矩形承担；矩形按两轴平均比例
         // 等比缩放（保纵横比，不把贴纸拉变形）。
         is StickerElement -> {
@@ -348,6 +394,11 @@ fun AnnotationElement.translated(dx: Float, dy: Float): AnnotationElement = when
         rect = rect?.let { PxRect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) },
     )
 
+    is BackgroundEraseElement -> copy(
+        points = points.map { Pt(it.x + dx, it.y + dy) },
+        rect = rect?.let { PxRect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) },
+    )
+
     is StickerElement -> copy(
         rect = PxRect(
             rect.left + dx,
@@ -366,6 +417,7 @@ fun AnnotationElement.withElementId(id: Long): AnnotationElement = when (this) {
     is NumberElement -> copy(id = id)
     is MosaicElement -> copy(id = id)
     is BlurElement -> copy(id = id)
+    is BackgroundEraseElement -> copy(id = id)
     is StickerElement -> copy(id = id)
 }
 

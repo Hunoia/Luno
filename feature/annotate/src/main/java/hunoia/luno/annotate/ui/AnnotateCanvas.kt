@@ -91,6 +91,7 @@ fun AnnotateCanvas(
     }
     // 长生命周期的手势 / effect 闭包经 State 现读最新 fit，不捕获启动那一份。
     val baseFitState = rememberUpdatedState(baseFit)
+    val baseImageState = rememberUpdatedState(base)
 
     val tool = document.state.activeTool
     val gesture = remember { CanvasGestureState() }
@@ -131,6 +132,7 @@ fun AnnotateCanvas(
         density = density,
         baseFit = { baseFitState.value },
         currentFit = { currentViewFit() },
+        base = { baseImageState.value },
         onPointerDown = { currentOnPointerDown?.invoke() },
         onPickSticker = { currentOnPickSticker?.invoke() },
     )
@@ -367,6 +369,8 @@ fun AnnotateCanvas(
                 geometryCache = geometryCache,
                 draftId = if (gesture.draftOffset != null) gesture.draft?.id else null,
                 draftOffset = gesture.draftOffset,
+                // 背景擦除的透明镂空在预览里显示棋盘格（导出恒为真透明）。
+                showTransparency = true,
             )
         }
         // 视图层：选区/裁剪/选中框/矩形擦预览。位置跟随缩放，但线宽/手柄保持屏幕尺寸。

@@ -140,6 +140,28 @@ class AnnotateDocument(initial: AnnotateState) {
         state = AnnotateOps.setEraserRect(state, enabled)
     }
 
+    /** 背景擦除的次级模式切换（擦除 / 恢复 / 魔法）。 */
+    fun setBackgroundMode(mode: BackgroundEraseMode) {
+        state = AnnotateOps.setBackgroundMode(state, mode)
+    }
+
+    /** 选区擦除：把当前选区整块擦成透明，一步撤销。 */
+    fun eraseSelection() {
+        state = AnnotateOps.eraseSelection(state, nextElementId())
+    }
+
+    /** 加入一个区域擦除元素（魔法擦 / ML 抠图），一步撤销。 */
+    fun addBackgroundRegion(mask: android.graphics.Bitmap) {
+        state = AnnotateOps.addElement(
+            state,
+            BackgroundEraseElement(
+                id = nextElementId(),
+                rect = PxRect.full(imageWidth, imageHeight),
+                regionMask = mask,
+            ),
+        )
+    }
+
     fun updateStyle(tool: ToolKind, style: AnnotateToolStyle) {
         state = AnnotateOps.updateStyle(state, tool, style)
     }
