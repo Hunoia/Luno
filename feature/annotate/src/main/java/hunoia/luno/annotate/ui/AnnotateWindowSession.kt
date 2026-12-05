@@ -10,6 +10,7 @@ import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
+import androidx.core.view.isVisible
 import hunoia.luno.bridge.ui.applyOverlayViewTreeOwners
 import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.safeAddView
@@ -198,7 +199,7 @@ internal class AnnotateWindowSession(
         }
         // 窗口尺寸固定，布局变化只可能来自定位；保持底边锚定并跟随工具条。
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (view.visibility == View.VISIBLE) positionPanel()
+            if (view.isVisible) positionPanel()
         }
         panelLp = lp
         panelView = view

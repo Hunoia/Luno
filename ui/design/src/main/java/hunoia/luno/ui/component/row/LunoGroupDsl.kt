@@ -317,8 +317,8 @@ class LunoGroupScope @PublishedApi internal constructor() {
  */
 @Composable
 inline fun group(
-    title: String = "",
     modifier: Modifier = Modifier,
+    title: String = "",
     subtitle: String = "",
     badgeText: String? = null,
     badgeError: Boolean = false,
@@ -360,8 +360,8 @@ inline fun group(
  */
 @Composable
 inline fun androidx.compose.foundation.layout.ColumnScope.group(
-    title: String = "",
     modifier: Modifier = Modifier,
+    title: String = "",
     subtitle: String = "",
     badgeText: String? = null,
     badgeError: Boolean = false,

@@ -18,7 +18,7 @@
 
 ## 相关门禁
 
-无专属门禁；受 `UiFrameworkTest` / `UiBoundaryTest` / `FeatureConfigBoundaryTest` 等通用门禁约束。
+无专属门禁；受 `UiFrameworkTest` / `UiBoundaryTest` / `ConfigBoundaryTest` 等通用门禁约束。
 
 ## 已知债务
 

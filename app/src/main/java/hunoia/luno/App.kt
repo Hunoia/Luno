@@ -1,5 +1,6 @@
 package hunoia.luno
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
@@ -77,6 +78,9 @@ class App :
         Reflection.unseal(base)
     }
 
+    // CrashHandler 在对象初始化时已捕获旧的 defaultHandler 并在末尾转发；
+    // lint 看不到 object 内部，按调用点抑制。
+    @SuppressLint("DefaultUncaughtExceptionDelegation")
     override fun onCreate() {
         super.onCreate()
         lastNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

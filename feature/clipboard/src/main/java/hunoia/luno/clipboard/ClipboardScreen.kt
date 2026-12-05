@@ -1403,7 +1403,7 @@ private fun MaxEntriesControls(
             Text("−", style = MaterialTheme.typography.titleLarge)
         }
         Text(
-            text = stringResource(R.string.clipboard_max_entries_value, value),
+            text = androidx.compose.ui.res.pluralStringResource(R.plurals.clipboard_max_entries_value, value, value),
             style = MaterialTheme.typography.bodyLarge,
         )
         PressIconButton(onClick = { onValueChange((value + 10).coerceAtMost(max)) }, enabled = value < max) {

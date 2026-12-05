@@ -379,11 +379,9 @@ fun QuickSearchIndex.ensureCalls() {
     }
 }
 
-/** 通话/日历行的时间格式化：cursor 循环里逐条调，构造一次复用（SDF 内部要建 Calendar）。 */
-private val rowTimeFormat = java.text.SimpleDateFormat("M月d日 HH:mm", java.util.Locale.getDefault())
-
+/** 通话/日历行的时间格式化：不缓存静态 SDF（非线程安全，且 Locale 变化后要跟着变）。 */
 private fun QuickSearchIndex.formatTime(millis: Long): String = runCatching {
-    rowTimeFormat.format(java.util.Date(millis))
+    java.text.SimpleDateFormat("M月d日 HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
 }.getOrDefault("")
 
 /**

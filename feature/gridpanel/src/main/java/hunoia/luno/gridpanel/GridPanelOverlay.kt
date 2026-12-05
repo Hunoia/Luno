@@ -322,7 +322,7 @@ object GridPanelOverlay : OverlayPanelHost(
     }.getOrDefault(false)
 
     @Composable
-    override fun panelContent() {
+    override fun PanelContent() {
         SideGestureTheme {
             LunoMenuHost {
                 // 配置直读 TuneConfig（跨进程 DataStore 门面），不依赖 a11y 运行态快照。

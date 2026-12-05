@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Luno</string>
     <string name="home_title">@string/app_name</string>
     <string name="home_tab">Home</string>
@@ -83,7 +83,10 @@
     <string name="action_panel_item_drag">Drag to reorder</string>
     <string name="action_panel_delete_title">Delete panel</string>
     <string name="action_panel_delete_desc">Delete panel "%1$s"? Gesture buttons referencing it will become "No action".</string>
-    <string name="action_panel_delete_refs">Referenced in %1$d place(s) (panel items, buttons/sub-gestures, float ball); they will be cleared too.</string>
+    <plurals name="action_panel_delete_refs">
+        <item quantity="one">Referenced in %1$d place (panel items, buttons/sub-gestures, float ball); it will be cleared too.</item>
+        <item quantity="other">Referenced in %1$d places (panel items, buttons/sub-gestures, float ball); they will be cleared too.</item>
+    </plurals>
 
     <!-- Float ball (2038 float ball trigger mode) -->
     <string name="recent_apps_blocklist">Recent apps blocklist</string>
@@ -91,7 +94,10 @@
     <string name="recents_settings_motion_group">Recent apps</string>
     <string name="recents_settings_sensitivity">Off-list scroll sensitivity</string>
     <string name="recents_settings_icon_size">Icon size</string>
-    <string name="recents_settings_blocklist_count">%1$d apps</string>
+    <plurals name="recents_settings_blocklist_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="gesture_tools_volume_group">Volume scrub</string>
     <string name="gesture_tools_volume_scrub_sensitivity">Sensitivity</string>
     <string name="gesture_tools_trigger_hide_group">Temporary button hide</string>
@@ -166,12 +172,12 @@
     <string name="appearance_shape_mode_continuous">Continuous</string>
     <string name="appearance_shape_mode_standard">Standard arc</string>
     <string name="appearance_radius">Radius</string>
-    <string name="appearance_radius_value">%1$d dp</string>
+    <string name="appearance_radius_value" tools:ignore="PluralsCandidate">%1$d dp</string>
     <string name="appearance_shape_summary">Lists %1$d · Sheets %2$d dp</string>
     <string name="appearance_top_bar_blur">Top bar blur</string>
     <string name="appearance_top_bar_capsule_blur">Top bar capsule blur</string>
     <string name="appearance_floating_blur">Floating blur</string>
-    <string name="appearance_blur_summary">Top bar %1$d · Floating %2$d dp</string>
+    <string name="appearance_blur_summary" tools:ignore="PluralsCandidate">Top bar %1$d · Floating %2$d dp</string>
     <string name="appearance_blur_radius">Blur radius</string>
     <string name="appearance_blur_off">Off</string>
     <string name="appearance_blur_alpha">Opacity</string>
@@ -192,7 +198,7 @@
     <string name="appearance_background_color">Color</string>
     <string name="appearance_background_strength">Background strength</string>
     <string name="appearance_background_angle">Gradient angle</string>
-    <string name="appearance_background_angle_value">%1$d°</string>
+    <string name="appearance_background_angle_value" tools:ignore="PluralsCandidate">%1$d°</string>
     <string name="appearance_background_open_palette">Adjust in palette viewer</string>
     <string name="appearance_background_theme_adapt">Theme adaptation</string>
     <string name="appearance_background_list_opacity">List opacity</string>
@@ -373,7 +379,10 @@
     <string name="mini_window_mini_swap_hint">Restore the existing small window to fullscreen when one is already shown</string>
     <string name="screen_pick_settings_title">Screen recognition</string>
     <string name="screen_pick_settings_image_group">Image</string>
-    <string name="screen_pick_settings_zones_count">%1$d recognition zones enabled</string>
+    <plurals name="screen_pick_settings_zones_count">
+        <item quantity="one">%1$d recognition zone enabled</item>
+        <item quantity="other">%1$d recognition zones enabled</item>
+    </plurals>
     <string name="screen_pick_settings_disabled">Disabled</string>
     <string name="screen_pick_diag_group">Diagnostics</string>
     <string name="screen_pick_diag_run">Run diagnostics</string>
@@ -389,8 +398,14 @@
     <string name="screen_pick_save_to_gallery">Save recognition images to gallery</string>
     <string name="screen_pick_save_to_gallery_hint">Off: share writes cache only; copy still writes to gallery for paste compatibility</string>
     <string name="notification_blocklist">Notification blocklist</string>
-    <string name="action_panel_items_count">%1$d items</string>
-    <string name="action_panel_count">%1$d panels</string>
+    <plurals name="action_panel_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="action_panel_count">
+        <item quantity="one">%1$d panel</item>
+        <item quantity="other">%1$d panels</item>
+    </plurals>
     <string name="action_panel_item_no_long_press">Long press: same as tap</string>
     <string name="grid_panels">Grid panels</string>
     <string name="single_panels">Single-function panels</string>
@@ -399,7 +414,10 @@
     <string name="panel_appearance_group_visual">Appearance</string>
     <string name="panel_appearance_group_placement">Placement &amp; margins</string>
     <string name="grid_panel_empty_hint">No panels yet. After adding, pick "Panel" in an action to show it near the touch point.</string>
-    <string name="grid_panel_summary">%1$d items · %2$d columns</string>
+    <plurals name="grid_panel_summary">
+        <item quantity="one">%1$d item · %2$d columns</item>
+        <item quantity="other">%1$d items · %2$d columns</item>
+    </plurals>
     <string name="grid_panel_delete_title">Delete panel</string>
     <string name="grid_panel_card_alpha">Card opacity</string>
     <string name="grid_panel_blur_radius">Background blur</string>
@@ -413,14 +431,20 @@
     <string name="panel_appearance_follow_global_hint">Card opacity, background blur, and margins use the global values in Panel appearance.</string>
     <string name="panel_appearance_custom_hint">Turn off to adjust this panel separately; defaults come from the global appearance.</string>
     <string name="panel_dock_off">Off</string>
-    <string name="panel_dock_on_summary">On · %1$d panels</string>
+    <plurals name="panel_dock_on_summary">
+        <item quantity="one">On · %1$d panel</item>
+        <item quantity="other">On · %1$d panels</item>
+    </plurals>
     <string name="panel_dock_enabled">Enable bottom bar</string>
     <string name="panel_dock_enabled_hint">Shows a row of icons under the panel to switch between panels. Appears only with two or more panels; the panel loses the bar height while enabled.</string>
     <string name="panel_dock_members">Bar order (%1$d/%2$d)</string>
     <string name="panel_dock_members_empty">No panels added to the bar yet</string>
     <string name="panel_dock_candidates">Available</string>
     <string name="panel_dock_candidates_empty">No more panels to add</string>
-    <string name="panel_dock_full">Reached the limit (%1$d panels)</string>
+    <plurals name="panel_dock_full">
+        <item quantity="one">Reached the limit (%1$d panel)</item>
+        <item quantity="other">Reached the limit (%1$d panels)</item>
+    </plurals>
     <string name="panel_dock_drag">Drag to reorder</string>
     <string name="panel_dock_remove">Remove from bar</string>
     <string name="gesture_button_name">Gesture button %1$d</string>
@@ -716,7 +740,10 @@
     <string name="log_settings_files">Log files</string>
     <string name="log_settings_total">Total size</string>
     <string name="log_settings_manage">Log management</string>
-    <string name="log_settings_total_value">%1$d file(s) · %2$s</string>
+    <plurals name="log_settings_total_value">
+        <item quantity="one">%1$d file · %2$s</item>
+        <item quantity="other">%1$d file(s) · %2$s</item>
+    </plurals>
     <string name="log_settings_empty_files">No log files</string>
     <string name="log_settings_export">Export logs</string>
     <string name="log_settings_export_hint">Package main and service logs and share</string>
@@ -725,7 +752,10 @@
     <string name="log_settings_clear_confirm">Delete all saved runtime logs? This cannot be undone.</string>
     <string name="log_settings_cleared">Runtime logs cleared</string>
     <string name="log_settings_preview">Recent logs</string>
-    <string name="log_settings_preview_hint">View the last %1$d lines</string>
+    <plurals name="log_settings_preview_hint">
+        <item quantity="one">View the last %1$d line</item>
+        <item quantity="other">View the last %1$d lines</item>
+    </plurals>
     <string name="log_settings_preview_title">Recent logs</string>
     <string name="log_settings_preview_empty">No logs</string>
 
@@ -735,7 +765,10 @@
     <string name="incident_notification_hint">Notify on crashes, ANRs and errors</string>
     <string name="incident_recent">Latest incident</string>
     <string name="incident_none">No incidents yet</string>
-    <string name="incident_summary">%1$d entries · latest %2$s</string>
+    <plurals name="incident_summary">
+        <item quantity="one">%1$d entry · latest %2$s</item>
+        <item quantity="other">%1$d entries · latest %2$s</item>
+    </plurals>
     <string name="incident_clear">Clear incidents</string>
     <string name="incident_clear_confirm">Delete all incident records? This cannot be undone.</string>
     <string name="incident_cleared">Incident records cleared</string>
@@ -762,8 +795,14 @@
     <string name="notification_display_mode_toast">System toast (transient)</string>
     <string name="toast_prompt_title">Notice</string>
     <string name="notification_display_override_group">Override by type</string>
-    <string name="notification_display_override_hint">%1$d kinds; unspecified kinds follow the global preset. The action prompt kind falls back to its own preset</string>
-    <string name="notification_display_override_badge">%1$d customised</string>
+    <plurals name="notification_display_override_hint">
+        <item quantity="one">%1$d kind; unspecified kinds follow the global preset. The action prompt kind falls back to its own preset</item>
+        <item quantity="other">%1$d kinds; unspecified kinds follow the global preset. The action prompt kind falls back to its own preset</item>
+    </plurals>
+    <plurals name="notification_display_override_badge">
+        <item quantity="one">%1$d customised</item>
+        <item quantity="other">%1$d customised</item>
+    </plurals>
     <string name="notification_display_kind_reminder">Record reminders</string>
     <string name="notification_display_kind_system">System events</string>
 
@@ -878,7 +917,10 @@
     <string name="notification_preset_global">Global preset</string>
     <string name="notification_preset_global_hint">%1$s · %2$s</string>
     <string name="notification_preset_follow_global">Follow global</string>
-    <string name="notification_preset_library_usage">%1$s · %2$s · %3$d references</string>
+    <plurals name="notification_preset_library_usage">
+        <item quantity="one">%1$s · %2$s · %3$d reference</item>
+        <item quantity="other">%1$s · %2$s · %3$d references</item>
+    </plurals>
     <string name="notification_preset_library_add">New preset</string>
     <string name="notification_preset_summary_icon_default">Default icon</string>
     <string name="notification_preset_summary_icon_custom">Custom icon</string>
@@ -902,7 +944,10 @@
     <string name="notification_preset_copy">Duplicate</string>
     <string name="notification_preset_copy_name">%1$s copy</string>
     <string name="notification_preset_usage">Used by</string>
-    <string name="notification_preset_usage_value">Used in %1$d places: %2$s</string>
+    <plurals name="notification_preset_usage_value">
+        <item quantity="one">Used in %1$d place: %2$s</item>
+        <item quantity="other">Used in %1$d places: %2$s</item>
+    </plurals>
     <string name="notification_preset_usage_none">Not referenced; edits won\'t affect current notifications</string>
     <string name="notification_preset_usage_global">Global</string>
     <string name="notification_preset_usage_rule">Recognition rule · %1$s</string>
@@ -944,7 +989,10 @@
     <string name="notification_style_template_capsule_placeholder">Empty = trimmed body</string>
     <string name="notification_style_template_no_placeholders">Notification types referencing this preset have no template placeholders; unresolved placeholders are hidden</string>
     <string name="notification_style_capsule_chars">Capsule length limit</string>
-    <string name="notification_style_capsule_chars_value">%1$d chars</string>
+    <plurals name="notification_style_capsule_chars_value">
+        <item quantity="one">%1$d char</item>
+        <item quantity="other">%1$d chars</item>
+    </plurals>
     <string name="notification_style_capsule_chars_default">Type default</string>
     <string name="notification_style_capsule_chars_hint">Long text gets clipped by the system; Toast defaults to 20 chars, other types to 8</string>
     <string name="notification_style_capsule_chars_none">No limit</string>
@@ -1054,7 +1102,10 @@
     <string name="notification_aggregation_from">Start at</string>
     <string name="notification_aggregation_from_hint">How many same-kind notifications before the summary appears</string>
     <string name="notification_aggregation_off">Off</string>
-    <string name="notification_aggregation_from_value">%1$d items</string>
+    <plurals name="notification_aggregation_from_value">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
     <string name="notification_aggregation_title">Summary title</string>
     <string name="notification_aggregation_title_placeholder">{count} {kind}</string>
     <string name="notification_aggregation_text">Summary text</string>

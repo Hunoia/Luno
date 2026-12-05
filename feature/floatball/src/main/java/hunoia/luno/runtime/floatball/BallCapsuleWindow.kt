@@ -1310,7 +1310,7 @@ internal class BallCapsuleWindow(
             if (view === existing) {
                 if (contentReady) onReady?.invoke() else onUnavailable?.invoke()
             }
-        }, 600L)
+        }, CapsuleFallbacks.ContentReadyMs)
         return true
     }
 
@@ -1388,12 +1388,12 @@ internal class BallCapsuleWindow(
                             if (view === created) {
                                 if (contentReady) onReady?.invoke() else onUnavailable?.invoke()
                             }
-                        }, 500L)
+                        }, CapsuleFallbacks.ContentReadyMs)
                     }
                 }
                 startMorphIfPending(v, force = true)
             }
-        }, 420L)
+        }, CapsuleFallbacks.GeometryMs)
         return true
     }
 
@@ -3662,7 +3662,7 @@ internal class BallCapsuleWindow(
     ) {
         AppIcon(packageName = group.packageName, tint = contentColor, size = iconSize)
         Text(
-            text = stringResource(R.string.notification_group_count, group.count),
+            text = androidx.compose.ui.res.pluralStringResource(R.plurals.notification_group_count, group.count, group.count),
             color = contentColor,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
@@ -3712,7 +3712,7 @@ internal class BallCapsuleWindow(
     @Composable
     private fun resultBody(item: ResultItem): String {
         if (item.urls.size > 1) {
-            return stringResource(R.string.result_link_count, item.urls.size)
+            return androidx.compose.ui.res.pluralStringResource(R.plurals.result_link_count, item.urls.size, item.urls.size)
         }
         return item.text
     }

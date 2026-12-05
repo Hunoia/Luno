@@ -471,9 +471,14 @@ fun RecentAppsBlocklistScreen(
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 if (showIndex) {
-                                                    val activeKey = sections
-                                                        .getOrNull(listState.firstVisibleItemIndex / 2)
-                                                        ?.letter?.toString()
+                                                    // 滚动位置是高频变化值：derivedStateOf 只在派生结果变化时重组。
+                                                    val activeKey by remember(listState, sections) {
+                                                        derivedStateOf {
+                                                            sections
+                                                                .getOrNull(listState.firstVisibleItemIndex / 2)
+                                                                ?.letter?.toString()
+                                                        }
+                                                    }
                                                     IndexBar(
                                                         entries = barEntries,
                                                         metrics = null,

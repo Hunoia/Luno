@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.SystemClock
+import androidx.core.graphics.get
 import hunoia.luno.bridge.system.ScreenScreenshot
 import hunoia.luno.core.LOG_TAG
 import kotlinx.coroutines.delay
@@ -143,7 +144,7 @@ object AnnotateScreenshot {
         while (x < w) {
             var y = 0
             while (y < h) {
-                val p = bitmap.getPixel(x, y)
+                val p = bitmap.get(x, y)
                 if (Color.red(p) > 8 || Color.green(p) > 8 || Color.blue(p) > 8) return false
                 y += stepY
             }

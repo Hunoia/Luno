@@ -3,6 +3,7 @@ package hunoia.luno.ui.settings.action
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
@@ -39,8 +40,9 @@ fun RecentsGestureSettingsScreen(
                 row(
                     icon = LunoIcons.FormatListBulleted,
                     title = stringResource(R.string.recent_apps_blocklist),
-                    subtitle = stringResource(
-                        R.string.recents_settings_blocklist_count,
+                    subtitle = pluralStringResource(
+                        R.plurals.recents_settings_blocklist_count,
+                        actionSettings.recentAppsBlocklist.size,
                         actionSettings.recentAppsBlocklist.size,
                     ),
                     onClick = onNavToBlocklist,

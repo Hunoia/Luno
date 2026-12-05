@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -298,9 +299,9 @@ private fun CorrelationBar(
         stringResource(R.string.trend_compare_insufficient, n)
     }
     val description = if (r != null) {
-        stringResource(R.string.trend_correlation_a11y, label, r, n)
+        pluralStringResource(R.plurals.trend_correlation_a11y, n, label, r, n)
     } else {
-        stringResource(R.string.trend_correlation_insufficient_a11y, label, n)
+        pluralStringResource(R.plurals.trend_correlation_insufficient_a11y, n, label, n)
     }
     Column(
         modifier = Modifier

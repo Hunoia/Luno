@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -147,7 +148,7 @@ internal fun HabitHeatmapCell(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.grid_panel_habit_title, habit.name, streak),
+                    text = pluralStringResource(R.plurals.grid_panel_habit_title, streak.toInt(), habit.name, streak),
                     style = MaterialTheme.typography.titleSmall,
                     color = onCard,
                     fontSize = (contentW.value * 0.11f).coerceIn(10f, 14f).sp,

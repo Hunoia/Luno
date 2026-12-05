@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
@@ -134,8 +135,9 @@ fun SearchEngineSettingsScreen(
             }
             showToast(
                 if (preview.conflictTriggers > 0) {
-                    resources.getString(
-                        R.string.search_engine_import_trigger_conflict,
+                    resources.getQuantityString(
+                        R.plurals.search_engine_import_trigger_conflict,
+                        preview.conflictTriggers,
                         preview.conflictTriggers,
                     )
                 } else {
@@ -280,12 +282,13 @@ fun SearchEngineSettingsScreen(
             importPreview?.let { preview ->
                 ConfirmDialog(
                     title = stringResource(R.string.search_import_confirm_title),
-                    text = stringResource(
+                    text = pluralStringResource(
                         if (preview.conflictTriggers > 0) {
-                            R.string.search_import_confirm_text
+                            R.plurals.search_import_confirm_text
                         } else {
-                            R.string.search_import_confirm_text_no_conflict
+                            R.plurals.search_import_confirm_text_no_conflict
                         },
+                        preview.engines.size,
                         preview.engines.size,
                         preview.conflictTriggers,
                     ),
@@ -316,8 +319,9 @@ fun SearchEngineSettingsScreen(
             if (showExportConfirm) {
                 ConfirmDialog(
                     title = stringResource(R.string.search_export_confirm_title),
-                    text = stringResource(
-                        R.string.search_export_confirm_text,
+                    text = pluralStringResource(
+                        R.plurals.search_export_confirm_text,
+                        settings.allEngines().size,
                         settings.allEngines().size,
                     ),
                     onDismissRequest = { showExportConfirm = false },

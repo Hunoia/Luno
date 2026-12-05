@@ -58,7 +58,10 @@
     <string name="search_engine_import_failed">Could not parse the engine JSON from clipboard</string>
     <string name="search_engine_import_file">Import file</string>
     <string name="search_engine_import_file_empty">File is empty</string>
-    <string name="search_engine_import_trigger_conflict">Engines imported; %1$d trigger(s) duplicated existing ones and were cleared</string>
+    <plurals name="search_engine_import_trigger_conflict">
+        <item quantity="one">Engines imported; %1$d trigger duplicated existing ones and was cleared</item>
+        <item quantity="other">Engines imported; %1$d triggers duplicated existing ones and were cleared</item>
+    </plurals>
     <string name="search_engine_invalid_hint">Engine info incomplete; complete the highlighted items</string>
     <string name="search_engine_missing">Engine does not exist or has been deleted</string>
     <string name="search_engine_name">Name</string>
@@ -127,11 +130,20 @@
     <string name="search_engine_content_ask">Ask each time</string>
     <string name="search_engine_content_ask_desc">Choose between search or share image when tapping the engine</string>
     <string name="search_engine_content_ask_title">How should this engine be used?</string>
-    <string name="search_export_confirm_text">Will export %1$d engine(s) and copy to clipboard, overwriting the current clipboard content</string>
+    <plurals name="search_export_confirm_text">
+        <item quantity="one">Will export %1$d engine and copy to clipboard, overwriting the current clipboard content</item>
+        <item quantity="other">Will export %1$d engine(s) and copy to clipboard, overwriting the current clipboard content</item>
+    </plurals>
     <string name="search_export_confirm_title">Confirm export</string>
     <string name="search_general_group">General</string>
-    <string name="search_import_confirm_text">Will import %1$d engine(s); %2$d trigger(s) duplicate existing ones and will be cleared after import</string>
-    <string name="search_import_confirm_text_no_conflict">Will import %1$d engine(s)</string>
+    <plurals name="search_import_confirm_text">
+        <item quantity="one">Will import %1$d engine; %2$d trigger duplicates existing ones and will be cleared after import</item>
+        <item quantity="other">Will import %1$d engine(s); %2$d trigger(s) duplicate existing ones and will be cleared after import</item>
+    </plurals>
+    <plurals name="search_import_confirm_text_no_conflict">
+        <item quantity="one">Will import %1$d engine</item>
+        <item quantity="other">Will import %1$d engine(s)</item>
+    </plurals>
     <string name="search_import_confirm_title">Confirm import</string>
     <string name="search_list_style">List style</string>
     <string name="search_list_style_cards">Cards</string>

@@ -45,6 +45,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -195,8 +196,9 @@ fun AppControlScreen(
         dialogs = {
             if (state.pendingFreezeCount > 0) {
                 ConfirmDialog(
-                    title = stringResource(
-                        R.string.app_control_freeze_confirm_title,
+                    title = pluralStringResource(
+                        R.plurals.app_control_freeze_confirm_title,
+                        state.pendingFreezeCount,
                         state.pendingFreezeCount,
                     ),
                     text = stringResource(R.string.app_control_freeze_confirm_desc),

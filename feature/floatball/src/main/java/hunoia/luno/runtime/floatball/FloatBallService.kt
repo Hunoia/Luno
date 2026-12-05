@@ -493,14 +493,13 @@ class FloatBallService :
                 },
             ),
             badgeDescription = {
-                getString(
+                val resId =
                     if (isNotification) {
-                        R.string.notification_ball_unread
+                        R.plurals.notification_ball_unread
                     } else {
-                        R.string.result_ball_unread
-                    },
-                    it,
-                )
+                        R.plurals.result_ball_unread
+                    }
+                resources.getQuantityString(resId, it, it)
             },
         )
         val slot = CapsuleSlot(

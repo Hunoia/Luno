@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="grid_panel_habit_missing">习惯已删除</string>
     <string name="habit_day_checked">已打卡</string>
     <string name="habit_day_due">待打卡</string>
@@ -17,11 +17,17 @@
     <string name="todo_settings_group_notify">提醒</string>
     <string name="todo_settings_group_done">已完成</string>
     <string name="todo_done_retention">已完成保留</string>
-    <string name="todo_done_retention_value">%1$d 天</string>
+    <plurals name="todo_done_retention_value">
+        <item quantity="one">%1$d 天</item>
+        <item quantity="other">%1$d 天</item>
+    </plurals>
     <string name="todo_clear_done">清空已完成</string>
     <string name="todo_clear_done_action">清空</string>
     <string name="todo_clear_done_confirm">将删除全部已完成待办，无法恢复</string>
-    <string name="todo_prune_confirm">将删除 %1$d 项超过新保留期的已完成待办</string>
+    <plurals name="todo_prune_confirm">
+        <item quantity="one">将删除 %1$d 项超过新保留期的已完成待办</item>
+        <item quantity="other">将删除 %1$d 项超过新保留期的已完成待办</item>
+    </plurals>
     <string name="todo_prune_confirm_action">确认</string>
     <string name="todo_group_expand">展开</string>
     <string name="todo_group_collapse">收起</string>
@@ -55,8 +61,14 @@
     <string name="todo_undo_action">撤销</string>
     <string name="todo_progress_remaining">%1$d 项待完成</string>
     <string name="todo_progress_all_done">全部完成</string>
-    <string name="todo_progress_overdue">%1$d 项已过期</string>
-    <string name="todo_progress_done">已完成 %1$d 项</string>
+    <plurals name="todo_progress_overdue">
+        <item quantity="one">%1$d 项已过期</item>
+        <item quantity="other">%1$d 项已过期</item>
+    </plurals>
+    <plurals name="todo_progress_done">
+        <item quantity="one">已完成 %1$d 项</item>
+        <item quantity="other">已完成 %1$d 项</item>
+    </plurals>
     <string name="todo_swipe_complete">滑动完成</string>
     <string name="todo_swipe_delete">滑动删除</string>
     <string name="todo_check_complete">标记完成：%1$s</string>
@@ -94,9 +106,15 @@
     <string name="habit_edit_title">编辑习惯</string>
     <string name="habit_empty">还没有习惯</string>
     <string name="habit_interval">打卡频率</string>
-    <string name="habit_interval_summary">每 %1$d 天打卡一次</string>
+    <plurals name="habit_interval_summary">
+        <item quantity="one">每 %1$d 天打卡一次</item>
+        <item quantity="other">每 %1$d 天打卡一次</item>
+    </plurals>
     <string name="habit_daily_target">每日次数</string>
-    <string name="habit_daily_target_summary">每个应打卡日完成 %1$d 次</string>
+    <plurals name="habit_daily_target_summary">
+        <item quantity="one">每个应打卡日完成 %1$d 次</item>
+        <item quantity="other">每个应打卡日完成 %1$d 次</item>
+    </plurals>
     <string name="habit_list_title">习惯</string>
     <string name="habit_streak_badge">连续 %1$d 天</string>
     <string name="habit_name">名称</string>
@@ -172,7 +190,10 @@
     <string name="trend_record_full">该指标记录数已达上限</string>
     <string name="trend_slot_value">值 %1$d</string>
     <string name="trend_chart_empty_range">该范围内没有记录</string>
-    <string name="trend_chart_description">图表：最新 %1$s，范围内 %2$d 条记录</string>
+    <plurals name="trend_chart_description">
+        <item quantity="one">图表：最新 %1$s，范围内 %2$d 条记录</item>
+        <item quantity="other">图表：最新 %1$s，范围内 %2$d 条记录</item>
+    </plurals>
     <string name="trend_day_today">今天</string>
     <string name="trend_day_yesterday">昨天</string>
     <string name="trend_time_today">今天 %1$s</string>
@@ -250,7 +271,10 @@
     <string name="record_gauge_todos">待办</string>
     <string name="record_gauge_metrics">指标</string>
     <string name="record_gauge_a11y">%1$s，已完成 %2$s</string>
-    <string name="record_gauge_overdue_a11y">%1$d 项已过期</string>
+    <plurals name="record_gauge_overdue_a11y">
+        <item quantity="one">%1$d 项已过期</item>
+        <item quantity="other">%1$d 项已过期</item>
+    </plurals>
     <string name="record_summary_date">今天 · %1$d月%2$d日 %3$s</string>
     <string name="record_summary_overall">总完成</string>
     <string name="record_summary_switch_a11y">切换统计卡样式</string>
@@ -261,9 +285,15 @@
     <string name="trend_field_shown">显示中</string>
     <string name="trend_field_hidden">已隐藏</string>
     <string name="trend_band_a11y">%1$s：最小 %2$s，均值 %3$s，最大 %4$s，最新 %5$s</string>
-    <string name="trend_goal_rate_a11y">达标率 %1$d%%</string>
-    <string name="trend_correlation_a11y">%1$s 与基准的相关系数 %2$.2f，共 %3$d 天</string>
-    <string name="trend_correlation_insufficient_a11y">%1$s 与基准样本不足，共 %2$d 天</string>
+    <string name="trend_goal_rate_a11y" tools:ignore="PluralsCandidate">达标率 %1$d%%</string>
+    <plurals name="trend_correlation_a11y">
+        <item quantity="one">%1$s 与基准的相关系数 %2$.2f，共 %3$d 天</item>
+        <item quantity="other">%1$s 与基准的相关系数 %2$.2f，共 %3$d 天</item>
+    </plurals>
+    <plurals name="trend_correlation_insufficient_a11y">
+        <item quantity="one">%1$s 与基准样本不足，共 %2$d 天</item>
+        <item quantity="other">%1$s 与基准样本不足，共 %2$d 天</item>
+    </plurals>
     <string name="trend_compare_chart">走势</string>
     <string name="trend_compare_baseline">基准：%1$s</string>
     <string name="trend_compare_r_compact">r %1$.2f · n %2$d</string>
@@ -315,7 +345,10 @@
     <string name="ledger_archived_section">已归档</string>
     <string name="ledger_unarchive">恢复</string>
     <string name="ledger_definition_name">名称</string>
-    <string name="ledger_usage_count">%1$d 条记录</string>
+    <plurals name="ledger_usage_count">
+        <item quantity="one">%1$d 条记录</item>
+        <item quantity="other">%1$d 条记录</item>
+    </plurals>
     <string name="ledger_today">今天</string>
     <string name="ledger_month_title">%1$d年%2$d月</string>
     <string name="ledger_day_header">%1$d月%2$d日 %3$s</string>
@@ -335,7 +368,10 @@
     <string name="ledger_export_failed">导出失败</string>
     <string name="ledger_import_failed">导入失败</string>
     <string name="ledger_import_confirm_title">导入账单</string>
-    <string name="ledger_import_confirm_text">将新增 %1$d 条流水，跳过 %2$d 条；新建 %3$d 个分类、%4$d 个账户。确认导入？</string>
+    <plurals name="ledger_import_confirm_text">
+        <item quantity="one">将新增 %1$d 条流水，跳过 %2$d 条；新建 %3$d 个分类、%4$d 个账户。确认导入？</item>
+        <item quantity="other">将新增 %1$d 条流水，跳过 %2$d 条；新建 %3$d 个分类、%4$d 个账户。确认导入？</item>
+    </plurals>
     <string name="ledger_import_confirm_action">导入</string>
     <string name="ledger_import_done">导入完成：新增 %1$d 条，跳过 %2$d 条</string>
     <string name="ledger_direction">方向</string>
@@ -373,7 +409,10 @@
     <string name="ledger_stats_trend_title">近 6 个月支出</string>
     <string name="ledger_stats_trend_value">%1$s 支出 %2$s</string>
     <string name="ledger_search_cancel">取消搜索</string>
-    <string name="ledger_search_results">%1$d 条 · 支出 %2$s · 收入 %3$s</string>
+    <plurals name="ledger_search_results">
+        <item quantity="one">%1$d 条 · 支出 %2$s · 收入 %3$s</item>
+        <item quantity="other">%1$d 条 · 支出 %2$s · 收入 %3$s</item>
+    </plurals>
     <string name="ledger_scope_all">全部</string>
     <string name="ledger_filter_this_month">本月</string>
     <string name="ledger_filter_all_months">全部月份</string>

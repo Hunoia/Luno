@@ -114,8 +114,8 @@ internal fun QuickSearchField(
     onConfirm: () -> Unit,
     onSearch: () -> Unit,
     focusRequester: FocusRequester,
-    asciiEnter: Boolean = false,
     modifier: Modifier = Modifier,
+    asciiEnter: Boolean = false,
 ) {
     // 语音输入：系统识别器回填 query；没识别器就不显示按钮（不报错）。
     val context = LocalContext.current

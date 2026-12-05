@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.bridge.system.AppIcons
@@ -626,10 +627,7 @@ private fun AppActionGlyph(
             null
         } else {
             runCatching {
-                context.packageManager
-                    .getResourcesForApplication(packageName)
-                    .getDrawable(iconId, null)
-                    ?.mutate()
+                ResourcesCompat.getDrawable(context.packageManager.getResourcesForApplication(packageName), iconId, null)?.mutate()
             }.getOrNull()
         }
     }

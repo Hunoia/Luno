@@ -156,10 +156,10 @@ fun AppGridContent(
     apps: List<AppInfo>,
     disabledPkgs: Set<String>,
     gridState: LazyGridState,
-    gridColumns: Int = 4,
     onClick: (AppInfo, Boolean) -> Unit,
     onLongPress: (AppInfo, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    gridColumns: Int = 4,
     contentPadding: PaddingValues = PaddingValues(bottom = ContentBottom),
     userScrollEnabled: Boolean = true,
     /** 编辑态 false：项不挂点击/长按，事件让给层根拖拽/缩放。 */
@@ -198,10 +198,10 @@ fun SectionedAppGridContent(
     layout: AppDrawerLayout,
     disabledPkgs: Set<String>,
     gridState: LazyGridState,
-    gridColumns: Int = 4,
     onClick: (AppInfo, Boolean) -> Unit,
     onLongPress: (AppInfo, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    gridColumns: Int = 4,
     contentPadding: PaddingValues = PaddingValues(bottom = ContentBottom),
     userScrollEnabled: Boolean = true,
     /** 编辑态 false：项不挂点击/长按，事件让给层根拖拽/缩放。 */

@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
@@ -102,7 +103,7 @@ fun ActionPanelListScreen(
                     PanelListRow(
                         id = panel.id,
                         title = panel.name.ifBlank { stringResource(hunoia.luno.actions.R.string.action_panel_unnamed) },
-                        subtitle = stringResource(R.string.action_panel_items_count, panel.items.size),
+                        subtitle = pluralStringResource(R.plurals.action_panel_items_count, panel.items.size, panel.items.size),
                     )
                 },
             ),
@@ -219,13 +220,14 @@ private fun panelDockSummary(settings: ActionSettings): String {
     return if (!settings.panelDock.enabled) {
         stringResource(R.string.panel_dock_off)
     } else {
-        stringResource(R.string.panel_dock_on_summary, count)
+        pluralStringResource(R.plurals.panel_dock_on_summary, count, count)
     }
 }
 
 @Composable
-private fun gridPanelSummary(panel: GridPanel): String = stringResource(
-    R.string.grid_panel_summary,
+private fun gridPanelSummary(panel: GridPanel): String = pluralStringResource(
+    R.plurals.grid_panel_summary,
+    panel.portrait.items.size,
     panel.portrait.items.size,
     panel.portrait.geometry.columnCount,
 )

@@ -34,13 +34,19 @@
     <string name="recognition_import_empty">Clipboard is empty</string>
     <string name="recognition_import_failed">Not a rules JSON</string>
     <string name="recognition_import_confirm_title">Confirm import</string>
-    <string name="recognition_import_confirm_text">%1$d rules will be imported</string>
+    <plurals name="recognition_import_confirm_text">
+        <item quantity="one">%1$d rule will be imported</item>
+        <item quantity="other">%1$d rules will be imported</item>
+    </plurals>
     <string name="recognition_import_done">Rules imported</string>
     <string name="recognition_import_file">Import file</string>
     <string name="recognition_import_file_empty">File is empty</string>
     <string name="recognition_export">Export to clipboard</string>
     <string name="recognition_export_confirm_title">Confirm export</string>
-    <string name="recognition_export_confirm_text">%1$d rules will be copied to the clipboard, replacing its content</string>
+    <plurals name="recognition_export_confirm_text">
+        <item quantity="one">%1$d rule will be copied to the clipboard, replacing its content</item>
+        <item quantity="other">%1$d rules will be copied to the clipboard, replacing its content</item>
+    </plurals>
     <string name="recognition_export_done">Rules copied to clipboard</string>
     <string name="recognition_export_file">Export file</string>
     <string name="recognition_export_file_done">Rules exported</string>
@@ -57,7 +63,10 @@
     <string name="recognition_scene_list_allowlist">Only these apps</string>
     <string name="recognition_scene_list">App list</string>
     <string name="recognition_scene_list_none">Not set (all apps)</string>
-    <string name="recognition_scene_list_count">%1$d apps</string>
+    <plurals name="recognition_scene_list_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="recognition_scene_need_a11y">Accessibility service required</string>
     <string name="recognition_scene_need_a11y_hint">Reading the screen needs the app\'s accessibility service; tap to enable</string>
     <string name="recognition_scene_need_shizuku">Shizuku needed for real links</string>
@@ -145,7 +154,10 @@
 <string name="link_dispatch_pick_app_empty">No app found that can open this link</string>
 <string name="link_dispatch_share_action">Send with system share sheet</string>
 <string name="link_dispatch_select_title">Choose link</string>
-<string name="link_dispatch_select_hint">%1$d links total; tap to dispatch, long-press to share</string>
+    <plurals name="link_dispatch_select_hint">
+        <item quantity="one">%1$d link total; tap to dispatch, long-press to share</item>
+        <item quantity="other">%1$d links total; tap to dispatch, long-press to share</item>
+    </plurals>
 <string name="link_dispatch_select_target">To %1$s · %2$s</string>
 <string name="link_dispatch_select_no_target">No rule matched · %1$s</string>
     <string name="recognition_notify_done">Done</string>

@@ -11,6 +11,8 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
+import androidx.core.view.isEmpty
+import androidx.core.view.isNotEmpty
 import hunoia.luno.gridpanel.BuildConfig
 import kotlin.math.abs
 import kotlin.math.min
@@ -155,13 +157,13 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
         hostChild = created
         clipApplied = false
         addView(created, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        if (created.childCount == 0 && blankRetry < 2) {
+        if (created.isEmpty() && blankRetry < 2) {
             blankRetry++
             blankRetryRunnable?.let(::removeCallbacks)
             blankRetryRunnable = Runnable {
                 if (boundId == appWidgetId) applyWidget(appWidgetId, provider)
             }.also { postDelayed(it, BlankRenderRetryStepMs * blankRetry) }
-        } else if (created.childCount > 0) {
+        } else if (created.isNotEmpty()) {
             blankRetry = 0
             setLoadState(WidgetLoadState.Ready)
         } else {
@@ -210,7 +212,7 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
             applyRoundedClip()
         }
         if (BuildConfig.DEBUG) {
-            val inner = hostChild?.let { h -> if (h.childCount > 0) h.getChildAt(0) else h }
+            val inner = hostChild?.let { h -> if (h.isNotEmpty()) h.getChildAt(0) else h }
             Log.d(
                 TAG,
                 "size chain canvas=${contentW}x$contentH host=${hostChild?.width}x${hostChild?.height}" +
@@ -233,7 +235,7 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
             clipView(bg)
             return
         }
-        if (host.childCount > 0) {
+        if (host.isNotEmpty()) {
             val child = host.getChildAt(0)
             if (child.background != null) {
                 clipView(child)
@@ -350,7 +352,7 @@ class PanelAppWidgetView(context: Context) : FrameLayout(context) {
     }
 
     private fun logSizeChain(info: android.appwidget.AppWidgetProviderInfo) {
-        val inner = hostChild?.let { h -> if (h.childCount > 0) h.getChildAt(0) else h }
+        val inner = hostChild?.let { h -> if (h.isNotEmpty()) h.getChildAt(0) else h }
         Log.d(
             TAG,
             "widget=${info.provider.flattenToShortString()} min=${info.minWidth}x${info.minHeight}" +

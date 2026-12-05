@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
 import hunoia.luno.config.model.ActionSettings
@@ -143,7 +144,7 @@ fun PanelDockSheet(
                         title = if (dock.canAddMore) {
                             stringResource(R.string.panel_dock_candidates_empty)
                         } else {
-                            stringResource(R.string.panel_dock_full, PanelDockDefaults.MaxMembers)
+                            pluralStringResource(R.plurals.panel_dock_full, PanelDockDefaults.MaxMembers, PanelDockDefaults.MaxMembers)
                         },
                     )
                 }

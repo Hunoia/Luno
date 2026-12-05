@@ -584,7 +584,7 @@ fun GridPanelCard(
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.grid_panel_pinch_columns, pinchColumns),
+                            text = androidx.compose.ui.res.pluralStringResource(R.plurals.grid_panel_pinch_columns, pinchColumns, pinchColumns),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )

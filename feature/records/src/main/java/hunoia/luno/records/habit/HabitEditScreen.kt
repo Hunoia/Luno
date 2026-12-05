@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -337,7 +338,7 @@ fun HabitEditScreen(
                         state.interval = it.roundToInt().coerceIn(1, 30)
                         scheduleFlush()
                     },
-                    text = stringResource(R.string.habit_interval_summary, shownInterval),
+                    text = pluralStringResource(R.plurals.habit_interval_summary, shownInterval, shownInterval),
                     valueRange = 1f..30f,
                     steps = 28,
                 )
@@ -349,7 +350,7 @@ fun HabitEditScreen(
                         state.dailyTarget = it.roundToInt().coerceIn(1, HabitMaxDailyTarget)
                         scheduleFlush()
                     },
-                    text = stringResource(R.string.habit_daily_target_summary, shownTarget),
+                    text = pluralStringResource(R.plurals.habit_daily_target_summary, shownTarget, shownTarget),
                     valueRange = 1f..HabitMaxDailyTarget.toFloat(),
                     steps = HabitMaxDailyTarget - 2,
                 )

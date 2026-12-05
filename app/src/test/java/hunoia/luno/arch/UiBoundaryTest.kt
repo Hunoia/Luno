@@ -25,28 +25,153 @@ class UiBoundaryTest {
 
     private val uiFiles get() = productionFiles.filter { it.repoPath().startsWith(uiRoot) }
 
-    private val bareDurationPatterns =
-        listOf(
-            // 实参 / 右值是「含数字字面量的表达式」即算：`if (…) 240 else 140`、`duration + 120L`、`400L * n` 都绕不过
-            Regex("""tween\(\s*[^)]*\b\d"""),
-            Regex("""durationMillis\s*=\s*[^,)]*\b\d"""),
-            Regex("""\.setDuration\(\s*[^)]*\b\d"""),
-            Regex("""postDelayed\([^)]*,\s*[^)]*\b\d"""),
-        )
+    private val durationCallPattern =
+        Regex("""\b(?:tween|setDuration|postDelayed)\s*\(""")
+
+    private val durationValuePattern = Regex("""\bdurationMillis\s*=""")
+
+    private val integerLiteral = Regex("""(?<![\w.$])\d[\d_]*(?:\.\d+)?[fFLdD]?\b""")
 
     @Test
     fun `no bare duration literals in ui code`() {
+        // 判断的是「时长实参里有没有数字字面量」，不是「这一行长什么样」：
+        // `durationMillis = if (…) 240 else 140`、跨行 `postDelayed(…, 40L)` 都要拦住。
         val problems =
             productionFiles
                 .filter(::isUiCode)
                 .flatMap { file ->
-                    file.text.lines().mapIndexedNotNull { index, line ->
-                        val code = line.substringBefore("//")
-                        val hit = bareDurationPatterns.any { it.containsMatchIn(code) }
-                        if (hit) "${file.repoPath()}:${index + 1} 使用了裸时长数字（走 Motion 家族 spec / token）" else null
+                    val code = stripComments(file.text)
+                    durationArguments(code).mapNotNull { (index, argument) ->
+                        if (integerLiteral.containsMatchIn(argument)) {
+                            "${file.repoPath()}:${code.take(index).count { it == '\n' } + 1} 使用了裸时长数字（走 Motion 家族 spec / token）"
+                        } else {
+                            null
+                        }
                     }
                 }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    /** 时长实参文本（起始下标 + 内容）：调用取参数表，`durationMillis =` 取右值表达式。 */
+    private fun durationArguments(code: String): List<Pair<Int, String>> {
+        val arguments = mutableListOf<Pair<Int, String>>()
+        for (match in durationCallPattern.findAll(code)) {
+            val open = code.indexOf('(', match.range.first)
+            val parts = callArguments(code, open)
+            // `postDelayed` 的时长是最后一个实参（前面可能是 lambda / Runnable，内部数字不算）。
+            val start = if (match.value.startsWith("postDelayed")) parts.lastOrNull() else parts.firstOrNull()
+            if (start != null) arguments += match.range.first to start
+        }
+        for (match in durationValuePattern.findAll(code)) {
+            arguments += match.range.first to valueUntilDelimiter(code, match.range.last + 1)
+        }
+        return arguments
+    }
+
+    /** 从 `(` 起按括号层级切参数；字符串 / 字符字面量里的括号不算。 */
+    private fun callArguments(
+        code: String,
+        open: Int,
+    ): List<String> {
+        val parts = mutableListOf<String>()
+        var depth = 0
+        var start = open + 1
+        var index = open
+        while (index < code.length) {
+            when (code[index]) {
+                '"' -> index = skipQuoted(code, index, '"')
+
+                '\'' -> index = skipQuoted(code, index, '\'')
+
+                '(' -> depth++
+
+                ')' -> {
+                    depth--
+                    if (depth == 0) return parts + code.substring(start, index)
+                }
+
+                ',' -> if (depth == 1) {
+                    parts += code.substring(start, index)
+                    start = index + 1
+                }
+            }
+            index++
+        }
+        return parts
+    }
+
+    /** 右值表达式：到顶层 `,` / `)` / 换行为止。 */
+    private fun valueUntilDelimiter(
+        code: String,
+        from: Int,
+    ): String {
+        var depth = 0
+        var index = from
+        while (index < code.length) {
+            when (code[index]) {
+                '"' -> index = skipQuoted(code, index, '"')
+                '\'' -> index = skipQuoted(code, index, '\'')
+                '(' -> depth++
+                ')' -> if (depth == 0) return code.substring(from, index) else depth--
+                ',', '\n' -> if (depth == 0) return code.substring(from, index)
+            }
+            index++
+        }
+        return code.substring(from)
+    }
+
+    /** 跳过字符串 / 字符字面量，返回结束引号之后的下标。 */
+    private fun skipQuoted(
+        code: String,
+        start: Int,
+        quote: Char,
+    ): Int {
+        var index = start + 1
+        while (index < code.length) {
+            when (code[index]) {
+                '\\' -> index++
+                quote -> return index
+            }
+            index++
+        }
+        return index
+    }
+
+    /** 去掉行注释与块注释（保留换行，行号不漂移）。 */
+    private fun stripComments(code: String): String {
+        val out = StringBuilder(code.length)
+        var index = 0
+        while (index < code.length) {
+            when {
+                code.startsWith("//", index) -> {
+                    while (index < code.length && code[index] != '\n') index++
+                }
+
+                code.startsWith("/*", index) -> {
+                    val end = code.indexOf("*/", index + 2).let { if (it < 0) code.length else it + 2 }
+                    out.append(code.substring(index, end).replace(Regex("[^\n]"), " "))
+                    index = end
+                }
+
+                code[index] == '"' -> {
+                    val end = skipQuoted(code, index, '"') + 1
+                    out.append(code, index, end.coerceAtMost(code.length))
+                    index = end
+                }
+
+                code[index] == '\'' -> {
+                    val end = skipQuoted(code, index, '\'') + 1
+                    out.append(code, index, end.coerceAtMost(code.length))
+                    index = end
+                }
+
+                else -> {
+                    out.append(code[index])
+                    index++
+                }
+            }
+        }
+        return out.toString()
     }
 
     @Test

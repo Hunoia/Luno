@@ -134,7 +134,7 @@ fun AlertPresetLibraryScreen(
             val added = merged.presets.size - library.presets.size
             editor.commitLibrary { merged }
             busy = false
-            showAlertSettingsToast(context, resources.getString(R.string.float_ball_preset_import_done, added))
+            showAlertSettingsToast(context, resources.getQuantityString(R.plurals.float_ball_preset_import_done, added, added))
         }
     }
 

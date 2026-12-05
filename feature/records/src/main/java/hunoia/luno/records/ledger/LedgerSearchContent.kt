@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -173,8 +174,9 @@ internal fun LedgerSearchContent(
                 )
             }
             Text(
-                text = stringResource(
-                    R.string.ledger_search_results,
+                text = pluralStringResource(
+                    R.plurals.ledger_search_results,
+                    results.size,
                     results.size,
                     formatMinorAmount(expenseMinor),
                     formatMinorAmount(incomeMinor),

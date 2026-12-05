@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hunoia.luno.config.model.GestureButton
@@ -391,8 +392,9 @@ fun TouchButtonAlertSettingsScreen(
                         )
                         switchRow(
                             title = stringResource(R.string.swipe_indicator_random),
-                            subtitle = stringResource(
-                                R.string.swipe_indicator_random_hint,
+                            subtitle = pluralStringResource(
+                                R.plurals.swipe_indicator_random_hint,
+                                indicator.playablePresets.size,
                                 indicator.playablePresets.size,
                             ),
                             checked = indicator.randomize,
@@ -497,8 +499,9 @@ private fun IndicatorPresetSheet(
             ) {
                 switchRow(
                     title = stringResource(R.string.swipe_indicator_random),
-                    subtitle = stringResource(
-                        R.string.swipe_indicator_random_hint,
+                    subtitle = pluralStringResource(
+                        R.plurals.swipe_indicator_random_hint,
+                        indicator.playablePresets.size,
                         indicator.playablePresets.size,
                     ),
                     checked = indicator.randomize,

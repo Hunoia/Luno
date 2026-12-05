@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -210,8 +211,11 @@ fun ActionSettingsTab(
                 row(
                     icon = LunoIcons.RadioButtonChecked,
                     title = stringResource(R.string.action_panel_list_group),
-                    subtitle = stringResource(
-                        R.string.action_panel_count,
+                    subtitle = pluralStringResource(
+                        R.plurals.action_panel_count,
+                        actionSettings.actionPanels.panels.size +
+                            actionSettings.actionGridPanels.panels.size +
+                            hunoia.luno.gridpanel.SinglePanelCatalog.widgets().size,
                         actionSettings.actionPanels.panels.size +
                             actionSettings.actionGridPanels.panels.size +
                             hunoia.luno.gridpanel.SinglePanelCatalog.widgets().size,
@@ -305,7 +309,7 @@ fun ActionSettingsTab(
                     icon = LunoIcons.DocumentScanner,
                     title = stringResource(R.string.screen_pick_settings_title),
                     subtitle = if (enabledZoneCount > 0) {
-                        stringResource(R.string.screen_pick_settings_zones_count, enabledZoneCount)
+                        pluralStringResource(R.plurals.screen_pick_settings_zones_count, enabledZoneCount, enabledZoneCount)
                     } else {
                         stringResource(R.string.screen_pick_settings_disabled)
                     },

@@ -37,12 +37,17 @@ step "Gradle 构建 + 单测（含 luno.arch 依赖门禁、Konsist 门禁）"
 step "格式化（Spotless / ktlint；不合规直接失败，修复跑 spotlessApply）"
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m spotlessCheck
 
-step "Android lint（UnusedResources / NewApi；baseline 抑制存量，门禁只拦新增）"
+step "Android lint（UnusedResources / NewApi 为 error；基线已清空，任何问题都直接失败）"
 ./gradlew --max-workers=2 -Dkotlin.daemon.jvmargs=-Xmx1536m lintDebug
 
-step "lint 基线总数只减不增（lint-baseline 不得吸收新增问题）"
-total="$(cat $(git ls-files '*/lint-baseline.xml') | grep -c '<issue')"
-limit=176
+step "lint 基线必须为空（问题修掉而不是写进 baseline）"
+# 只数 <issue ...>，别把根元素 <issues> 算进去。
+baselines="$(git ls-files '*/lint-baseline.xml')"
+total=0
+if [ -n "$baselines" ]; then
+    total="$(cat $baselines | grep -c '<issue ' || true)"
+fi
+limit=0
 if (( total > limit )); then
     echo "error: lint 基线共 $total 条，超过上限 $limit；新问题请修掉而不是写进 baseline" >&2
     exit 1

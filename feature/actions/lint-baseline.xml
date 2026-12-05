@@ -1,15 +1,3 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<issues format="6" by="lint 9.5.1" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.1)" variant="all" version="9.5.1">
-
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/java/hunoia/luno/actions/library/ParameterEditor.kt"
-            line="53"
-            column="5"/>
-    </issue>
-
+<issues format="6" by="lint 8.13.0">
 </issues>

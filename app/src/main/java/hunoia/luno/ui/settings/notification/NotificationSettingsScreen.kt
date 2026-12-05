@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.net.toUri
@@ -148,8 +149,9 @@ fun NotificationSettingsScreen(
                 display.presets.forEach { preset ->
                     row(
                         title = preset.name,
-                        subtitle = stringResource(
-                            R.string.notification_preset_library_usage,
+                        subtitle = pluralStringResource(
+                            R.plurals.notification_preset_library_usage,
+                            usageCount(display, preset.id) + (ruleUsage[preset.id] ?: 0),
                             stringResource(preset.style.mode.labelRes),
                             presetLayoutSummary(preset.style),
                             usageCount(display, preset.id) + (ruleUsage[preset.id] ?: 0),
@@ -161,9 +163,9 @@ fun NotificationSettingsScreen(
             val overrideCount = display.kindPresetIds.size
             section(
                 title = stringResource(R.string.notification_display_override_group),
-                subtitle = stringResource(R.string.notification_display_override_hint, NotificationKind.entries.size),
+                subtitle = pluralStringResource(R.plurals.notification_display_override_hint, NotificationKind.entries.size, NotificationKind.entries.size),
                 badgeText = if (overrideCount > 0) {
-                    stringResource(R.string.notification_display_override_badge, overrideCount)
+                    pluralStringResource(R.plurals.notification_display_override_badge, overrideCount, overrideCount)
                 } else {
                     null
                 },

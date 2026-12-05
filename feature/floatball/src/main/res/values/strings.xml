@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="smart_ball_content_desc">智能球</string>
-    <string name="smart_ball_unread">智能球，%1$d 条未读</string>
+    <plurals name="smart_ball_unread">
+        <item quantity="one">智能球，%1$d 条未读</item>
+        <item quantity="other">智能球，%1$d 条未读</item>
+    </plurals>
     <string name="smart_ball_pinned_only">智能球，已钉住内容</string>
     <string name="smart_ball_notification">通知</string>
 
     <string name="notification_ball_content_desc">通知胶囊球</string>
-    <string name="notification_ball_unread">通知胶囊球，%1$d 条未读</string>
+    <plurals name="notification_ball_unread">
+        <item quantity="one">通知胶囊球，%1$d 条未读</item>
+        <item quantity="other">通知胶囊球，%1$d 条未读</item>
+    </plurals>
     <string name="result_ball_content_desc">结果胶囊球</string>
-    <string name="result_ball_unread">结果胶囊球，%1$d 条未读</string>
+    <plurals name="result_ball_unread">
+        <item quantity="one">结果胶囊球，%1$d 条未读</item>
+        <item quantity="other">结果胶囊球，%1$d 条未读</item>
+    </plurals>
 
     <string name="result_generic">结果</string>
     <string name="result_copy">复制</string>
@@ -20,7 +29,10 @@
     <string name="result_recorded">已记账</string>
     <string name="result_ignore">忽略</string>
     <string name="result_close">关闭</string>
-    <string name="result_link_count">%1$d 条链接</string>
+    <plurals name="result_link_count">
+        <item quantity="one">%1$d 条链接</item>
+        <item quantity="other">%1$d 条链接</item>
+    </plurals>
 
     <string name="float_ball_foreground_channel">悬浮球</string>
     <string name="float_ball_foreground_title">悬浮球与胶囊待命</string>
@@ -38,7 +50,10 @@
     <string name="float_ball_capsule_visible_rows">同屏条数</string>
     <string name="float_ball_capsule_row_height">胶囊大小</string>
     <string name="float_ball_capsule_blocklist">通知黑名单</string>
-    <string name="float_ball_capsule_blocklist_count">%1$d 个应用</string>
+    <plurals name="float_ball_capsule_blocklist_count">
+        <item quantity="one">%1$d 个应用</item>
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
     <string name="float_ball_capsule_need_permission">需要通知使用权</string>
     <string name="float_ball_capsule_need_permission_hint">点此授权，胶囊才能收到通知</string>
     <string name="float_ball_capsule_suppress_dismiss">滑掉后暂停重弹</string>
@@ -55,7 +70,10 @@
     <string name="float_ball_capsule_alert_play_every">每次新通知都播</string>
     <string name="float_ball_capsule_alert_play_every_subtitle">胶囊已显示时也播；正在播放时不打断、不排队</string>
     <string name="float_ball_capsule_alert_blocklist">动效黑名单</string>
-    <string name="float_ball_capsule_alert_blocklist_count">%1$d 个应用</string>
+    <plurals name="float_ball_capsule_alert_blocklist_count">
+        <item quantity="one">%1$d 个应用</item>
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
     <string name="float_ball_capsule_alert_palette">调色板</string>
     <string name="float_ball_capsule_alert_palette_none">跟随动效颜色</string>
     <string name="float_ball_capsule_alert_palette_manage">调色板</string>
@@ -245,7 +263,10 @@
     <string name="float_ball_capsule_alert_enabled_subtitle">新通知把胶囊从隐藏拉起时播放一次</string>
     <string name="float_ball_preset_unnamed">未命名预设</string>
     <string name="float_ball_preset_layers_one">1 层</string>
-    <string name="float_ball_preset_layers_many">%1$d 层</string>
+    <plurals name="float_ball_preset_layers_many">
+        <item quantity="one">%1$d 层</item>
+        <item quantity="other">%1$d 层</item>
+    </plurals>
     <string name="float_ball_preset_library_title">预设库</string>
     <string name="float_ball_preset_library_entry_hint">我的预设与组合</string>
     <string name="float_ball_preset_palette_entry_hint">内置与自定义调色板</string>
@@ -255,7 +276,10 @@
     <string name="float_ball_preset_export_done">已导出</string>
     <string name="float_ball_preset_export_failed">导出失败</string>
     <string name="float_ball_preset_import">导入预设与调色板</string>
-    <string name="float_ball_preset_import_done">已导入 %1$d 个预设</string>
+    <plurals name="float_ball_preset_import_done">
+        <item quantity="one">已导入 %1$d 个预设</item>
+        <item quantity="other">已导入 %1$d 个预设</item>
+    </plurals>
     <string name="float_ball_preset_import_failed">文件无法识别或版本过高</string>
     <string name="float_ball_preset_empty">还没有我的预设</string>
     <string name="float_ball_preset_empty_hint">从「新建预设」开始</string>
@@ -266,7 +290,7 @@
     <string name="float_ball_preset_name">名称</string>
     <string name="float_ball_preset_preview">试播整份</string>
     <string name="float_ball_preset_layers_title">层</string>
-    <string name="float_ball_preset_layers_hint">已启用 %1$d / %2$d 层，顺序即绘制顺序</string>
+    <string name="float_ball_preset_layers_hint" tools:ignore="PluralsCandidate">已启用 %1$d / %2$d 层，顺序即绘制顺序</string>
     <string name="float_ball_preset_no_layer">还没有层</string>
     <string name="float_ball_preset_no_layer_hint">至少加一层才能保存</string>
     <string name="float_ball_preset_add_layer">添加层</string>
@@ -462,7 +486,10 @@
     <string name="lock_alert_preset_empty">还没有预设</string>
     <string name="lock_alert_preset_empty_hint">新建一个预设后才能播放</string>
     <string name="lock_alert_random">每次随机</string>
-    <string name="lock_alert_random_hint">从 %1$d 个已保存预设里纯随机抽一个</string>
+    <plurals name="lock_alert_random_hint">
+        <item quantity="one">从 %1$d 个已保存预设里纯随机抽一个</item>
+        <item quantity="other">从 %1$d 个已保存预设里纯随机抽一个</item>
+    </plurals>
     <string name="lock_alert_shape_group">形态</string>
     <string name="lock_alert_shape_hint">族内小类靠参数调出；快速配方只改参数，不新增预设</string>
     <string name="lock_alert_quick_recipe">快速配方</string>
@@ -538,7 +565,10 @@
     <string name="swipe_indicator_preset_none">未选择</string>
     <string name="swipe_indicator_preset_empty_hint">新建一个预设后才能显示指示条</string>
     <string name="swipe_indicator_random">每次随机</string>
-    <string name="swipe_indicator_random_hint">每次按下从 %1$d 个已保存预设里纯随机抽一个</string>
+    <plurals name="swipe_indicator_random_hint">
+        <item quantity="one">每次按下从 %1$d 个已保存预设里纯随机抽一个</item>
+        <item quantity="other">每次按下从 %1$d 个已保存预设里纯随机抽一个</item>
+    </plurals>
     <string name="swipe_indicator_style_group">样式</string>
     <string name="swipe_indicator_appearance_group">外观</string>
     <string name="swipe_indicator_handfeel_group">手感</string>
@@ -788,7 +818,10 @@
     <string name="notification_menu_open">打开</string>
     <string name="notification_menu_reply">回复</string>
     <string name="notification_menu_action">动作</string>
-    <string name="notification_group_count">%1$d 条未读</string>
+    <plurals name="notification_group_count">
+        <item quantity="one">%1$d 条未读</item>
+        <item quantity="other">%1$d 条未读</item>
+    </plurals>
     <string name="notification_reply_title">快速回复</string>
     <string name="notification_reply_hint">输入回复内容…</string>
     <string name="notification_reply_cancel">取消</string>

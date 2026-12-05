@@ -245,13 +245,13 @@ private fun metricsOf(
 @Composable
 fun IndexBar(
     entries: List<IndexBarEntry>,
-    /** 竖向由调用方传（外部按 [IndexBarMetrics.barWidth] 给内容补内边距）；横向可空，内部按可用宽度自算。 */
-    metrics: IndexBarMetrics? = null,
     /** 当前可见条目（⭐ 或字母），用于未按压时窗口居中在哪一项。 */
     activeKey: String?,
     side: IndexBarSide,
     onJump: (IndexBarEntry) -> Unit,
     modifier: Modifier = Modifier,
+    /** 竖向由调用方传（外部按 [IndexBarMetrics.barWidth] 给内容补内边距）；横向可空，内部按可用宽度自算。 */
+    metrics: IndexBarMetrics? = null,
     orientation: IndexBarOrientation = IndexBarOrientation.Vertical,
     /** 横向最多同时显示的条目数（竖向由调用方在 metrics 里定，此参数不生效）。 */
     maxWindow: Int = MaxWindow,

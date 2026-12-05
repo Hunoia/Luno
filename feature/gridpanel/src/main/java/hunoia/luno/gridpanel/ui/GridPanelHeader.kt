@@ -29,9 +29,9 @@ internal fun GridPageIndicator(
     pageCount: Int,
     activePage: Int,
     onSelectPage: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     /** 拖拽到页指示点上时高亮的目标页（可能 = pageCount 表示新建页）。 */
     pendingPage: Int? = null,
-    modifier: Modifier = Modifier,
 ) {
     Row(
         modifier

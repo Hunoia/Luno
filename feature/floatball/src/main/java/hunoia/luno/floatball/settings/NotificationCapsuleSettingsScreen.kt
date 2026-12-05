@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -419,8 +420,9 @@ fun NotificationCapsuleSettingsScreen(
                             trailing = {
                                 if (capsule.blocklist.isNotEmpty()) {
                                     Text(
-                                        text = stringResource(
-                                            R.string.float_ball_capsule_blocklist_count,
+                                        text = pluralStringResource(
+                                            R.plurals.float_ball_capsule_blocklist_count,
+                                            capsule.blocklist.size,
                                             capsule.blocklist.size,
                                         ),
                                         style = MaterialTheme.typography.bodyMedium,

@@ -25,7 +25,10 @@
     <string name="grid_panel_sys_mem_detail">%1$s / %2$s</string>
     <string name="grid_panel_sys_cache">Cached %1$s</string>
     <string name="grid_panel_sys_swap">Swap %1$s</string>
-    <string name="grid_panel_sys_cores">%1$d cores</string>
+    <plurals name="grid_panel_sys_cores">
+        <item quantity="one">%1$d core</item>
+        <item quantity="other">%1$d cores</item>
+    </plurals>
     <string name="grid_panel_sys_temp">%1$d°C</string>
     <string name="grid_panel_sys_gpu">GPU %1$d%%</string>
     <string name="grid_panel_sys_battery">Battery %1$d%%</string>
@@ -54,7 +57,10 @@
     <string name="grid_panel_power_usage_grant">Open</string>
     <string name="grid_panel_power_usage_no_settings">Can\'t open usage access settings</string>
     <string name="grid_panel_power_row_desc">%1$s, %2$s, %3$s of total</string>
-    <string name="grid_panel_power_desc">Total %1$s across %2$d apps</string>
+    <plurals name="grid_panel_power_desc">
+        <item quantity="one">Total %1$s across %2$d app</item>
+        <item quantity="other">Total %1$s across %2$d apps</item>
+    </plurals>
     <string name="grid_panel_power_other">System &amp; others</string>
     <string name="grid_panel_power_other_only">Others</string>
     <string name="grid_panel_power_charging">Charging</string>
@@ -95,9 +101,15 @@
     <string name="grid_panel_habit_empty">No habit configured</string>
     <string name="grid_panel_habit_confirm_hint">Tap again to confirm check-in</string>
     <string name="grid_panel_habit_edit_hint">Edit habit</string>
-    <string name="grid_panel_habit_title">%1$s · %2$d days</string>
+    <plurals name="grid_panel_habit_title">
+        <item quantity="one">%1$s · %2$d day</item>
+        <item quantity="other">%1$s · %2$d days</item>
+    </plurals>
     <string name="grid_panel_todo_title">Todos · %1$d</string>
-    <string name="grid_panel_todo_desc">%1$d todos</string>
+    <plurals name="grid_panel_todo_desc">
+        <item quantity="one">%1$d todo</item>
+        <item quantity="other">%1$d todos</item>
+    </plurals>
     <string name="grid_panel_todo_empty">No todos</string>
     <string name="grid_panel_todo_add">Add todo</string>
     <string name="grid_panel_todo_open_list">Open todo list</string>
@@ -151,7 +163,10 @@
     <string name="grid_panel_item_menu_delete">Delete</string>
     <string name="grid_panel_item_resize">Resize</string>
     <string name="grid_panel_resize">Resize panel</string>
-    <string name="grid_panel_pinch_columns">%1$d columns</string>
+    <plurals name="grid_panel_pinch_columns">
+        <item quantity="one">%1$d column</item>
+        <item quantity="other">%1$d columns</item>
+    </plurals>
     <string name="grid_panel_move_left">Move left one cell</string>
     <string name="grid_panel_move_right">Move right one cell</string>
     <string name="grid_panel_move_up">Move up one cell</string>
@@ -179,4 +194,9 @@
 
     <!-- Ledger (§11.5): entry input / list / category management -->
     <string name="grid_panel_habit_day_description">Day %1$d · %2$s</string>
+    <string name="grid_panel_internal_current_activity">Current screen</string>
+    <string name="grid_panel_activity_empty">No screen detected</string>
+    <string name="grid_panel_activity_copy">Copy</string>
+    <string name="grid_panel_activity_pin_float">Pin to float</string>
+    <string name="grid_panel_activity_copy_failed">Copy failed</string>
 </resources>

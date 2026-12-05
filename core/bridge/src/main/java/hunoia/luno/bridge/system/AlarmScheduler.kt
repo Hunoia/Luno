@@ -19,6 +19,9 @@ object AlarmScheduler {
      * 精确闹钟优先：无 `SCHEDULE_EXACT_ALARM` 权限或抛 [SecurityException] 时
      * 降级 [AlarmManager.setAndAllowWhileIdle]——宁可晚到也不丢提醒。
      */
+    // MissingPermission：SCHEDULE_EXACT_ALARM 已在 manifest 声明，调用前查 canScheduleExactAlarms()，
+    // 无权限时走非精确分支；lint 看不到这个前置判断。
+    @android.annotation.SuppressLint("MissingPermission")
     fun setExactFallback(
         context: Context,
         triggerMillis: Long,

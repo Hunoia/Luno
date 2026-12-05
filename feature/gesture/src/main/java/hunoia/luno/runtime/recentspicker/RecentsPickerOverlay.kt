@@ -124,7 +124,7 @@ object RecentsPickerOverlay : OverlayPanelHost(
     }
 
     @Composable
-    override fun panelContent() {
+    override fun PanelContent() {
         SideGestureTheme {
             val s = state ?: return@SideGestureTheme
             RecentsPickerContent(

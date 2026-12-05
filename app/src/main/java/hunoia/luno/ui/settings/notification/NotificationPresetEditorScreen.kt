@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.R
@@ -449,11 +450,7 @@ fun NotificationPresetEditorScreen(
                     subtitle = if (usage.isEmpty()) {
                         stringResource(R.string.notification_preset_usage_none)
                     } else {
-                        stringResource(
-                            R.string.notification_preset_usage_value,
-                            usage.size,
-                            usage.joinToString(" · "),
-                        )
+                        pluralStringResource(R.plurals.notification_preset_usage_value, usage.size, usage.size, usage.joinToString(" · "))
                     },
                 )
             }
@@ -601,7 +598,7 @@ fun NotificationPresetEditorScreen(
                             when {
                                 chars == null -> stringResource(R.string.notification_style_capsule_chars_default)
                                 chars <= 0 -> stringResource(R.string.notification_style_capsule_chars_none)
-                                else -> stringResource(R.string.notification_style_capsule_chars_value, chars)
+                                else -> pluralStringResource(R.plurals.notification_style_capsule_chars_value, chars, chars)
                             }
                         },
                         selectedIndex = NotificationStyle.CAPSULE_MAX_CHARS_OPTIONS
@@ -860,7 +857,7 @@ fun NotificationPresetEditorScreen(
                             if (it == 0) {
                                 stringResource(R.string.notification_aggregation_off)
                             } else {
-                                stringResource(R.string.notification_aggregation_from_value, it)
+                                pluralStringResource(R.plurals.notification_aggregation_from_value, it, it)
                             }
                         },
                         selectedIndex = NotificationAggregationStyle.FROM_OPTIONS

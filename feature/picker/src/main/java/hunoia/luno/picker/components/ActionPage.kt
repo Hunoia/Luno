@@ -125,12 +125,12 @@ private const val TYPE_WIDGET = "widget"
 @Composable
 internal fun ActionPage(
     onSelect: (StoredAction) -> Unit,
+    modifier: Modifier = Modifier,
     onSelectLibraryEntry: (ActionLibraryEntry) -> Unit = { },
     onSelectApp: (AppInfo) -> Unit,
     onSelectShortcut: (LauncherInfo.ShortcutInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onShortcutClick: (LauncherInfo) -> Unit = {},
-    modifier: Modifier = Modifier,
     subGestures: List<SubGesture> = emptyList(),
     actions: List<StoredAction>,
     actionLibraryEntries: List<ActionLibraryEntry> = emptyList(),
@@ -626,7 +626,7 @@ internal fun ActionPage(
                                                                     ),
                                                                 )
                                                             } else {
-                                                                stringResource(R.string.action_group_item_count, node.children.size)
+                                                                androidx.compose.ui.res.pluralStringResource(R.plurals.action_group_item_count, node.children.size, node.children.size)
                                                             },
                                                             expanded = expanded,
                                                             shape = GroupItemCorners(
@@ -845,11 +845,10 @@ internal fun ActionPage(
                         }
                     }
                     if (appSections.isNotEmpty()) {
+                        val appSectionsActiveKey by remember(listState, appSections, appsStartIndex) { androidx.compose.runtime.derivedStateOf { appSections.getOrNull((listState.firstVisibleItemIndex - appsStartIndex).coerceAtLeast(0) / 2)?.letter?.toString() } }
                         LetterDial(
                             entries = indexBarEntries,
-                            activeKey = appSections
-                                .getOrNull((listState.firstVisibleItemIndex - appsStartIndex).coerceAtLeast(0) / 2)
-                                ?.letter?.toString(),
+                            activeKey = appSectionsActiveKey,
                             onJump = { entry ->
                                 val sectionIndex = appSections.indexOfFirst { it.letter.toString() == entry.key }
                                 if (sectionIndex >= 0) {
@@ -1048,7 +1047,7 @@ private fun AppShortcutBlock(
             selectedShortcut.label,
         )
 
-        shortcuts.isNotEmpty() -> stringResource(R.string.shortcut_count, shortcuts.size)
+        shortcuts.isNotEmpty() -> androidx.compose.ui.res.pluralStringResource(R.plurals.shortcut_count, shortcuts.size, shortcuts.size)
 
         entry.createLaunchers.isNotEmpty() -> stringResource(R.string.create_shortcut)
 

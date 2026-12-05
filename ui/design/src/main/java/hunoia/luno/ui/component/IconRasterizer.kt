@@ -79,6 +79,8 @@ object IconRasterizer {
         bitmap
     }.getOrNull()
 
+    // UseKtx：这里是一整段 save/translate/rotate/scale 变换，withTranslation 只能包其中一步。
+    @android.annotation.SuppressLint("UseKtx")
     private fun drawGroup(
         canvas: Canvas,
         group: VectorGroup,

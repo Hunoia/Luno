@@ -114,7 +114,7 @@ class HeatmapWidget : GlanceAppWidget() {
                     },
                 )
                 val titleText = habit?.let {
-                    context.getString(R.string.widget_habit_streak, it.name, streak)
+                    context.resources.getQuantityString(R.plurals.widget_habit_streak, streak.toInt(), it.name, streak)
                 } ?: ""
                 HeatmapContent(
                     context = context,

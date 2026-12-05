@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
 import hunoia.luno.config.model.ActionPanel
@@ -154,7 +155,7 @@ fun ActionPanelEditScreen(
                     onDismissRequest = { showDeleteConfirm = false },
                     title = stringResource(R.string.action_panel_delete_title),
                     text = if (referenceCount > 0) {
-                        deleteDesc + "\n" + stringResource(R.string.action_panel_delete_refs, referenceCount)
+                        deleteDesc + "\n" + pluralStringResource(R.plurals.action_panel_delete_refs, referenceCount, referenceCount)
                     } else {
                         deleteDesc
                     },

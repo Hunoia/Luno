@@ -525,7 +525,7 @@ internal fun PowerStatsCell(
         val usageMissingText = stringResource(R.string.grid_panel_power_usage_missing)
         val summaryDesc = when (permissionHint) {
             PowerPermissionHint.NONE -> if (loaded) {
-                stringResource(R.string.grid_panel_power_desc, totalText ?: "—", sortedRows.size)
+                androidx.compose.ui.res.pluralStringResource(R.plurals.grid_panel_power_desc, sortedRows.size, totalText ?: "—", sortedRows.size)
             } else {
                 stringResource(R.string.grid_panel_power_title)
             }
@@ -533,7 +533,7 @@ internal fun PowerStatsCell(
             PowerPermissionHint.NEED_SOURCE -> stringResource(R.string.grid_panel_power_need_source)
 
             PowerPermissionHint.NEED_USAGE ->
-                stringResource(R.string.grid_panel_power_desc, totalText ?: "—", sortedRows.size) +
+                androidx.compose.ui.res.pluralStringResource(R.plurals.grid_panel_power_desc, sortedRows.size, totalText ?: "—", sortedRows.size) +
                     "；" + usageMissingText
         }
 

@@ -43,6 +43,8 @@ internal fun Modifier.listFade(
     .then(FadeNodeElement(top, bottom))
 
 /** listFade 的节点化实现：绘制节点持有 brush 缓存，跨帧复用。 */
+// ModifierNodeInspectableProperties：布局检查器走默认反射展示即可，两个 Dp 属性无需自定义。
+@android.annotation.SuppressLint("ModifierNodeInspectableProperties")
 private data class FadeNodeElement(
     val top: androidx.compose.ui.unit.Dp,
     val bottom: androidx.compose.ui.unit.Dp,

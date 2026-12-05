@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Luno</string>
     <string name="home_title">@string/app_name</string>
     <string name="home_tab">主页</string>
@@ -83,7 +83,10 @@
     <string name="action_panel_item_drag">拖动排序</string>
     <string name="action_panel_delete_title">删除面板</string>
     <string name="action_panel_delete_desc">删除面板「%1$s」？引用它的触钮动作将变为「无动作」。</string>
-    <string name="action_panel_delete_refs">有 %1$d 处引用它（面板项、触钮/子手势、悬浮球），删除后会一并清掉。</string>
+    <plurals name="action_panel_delete_refs">
+        <item quantity="one">有 %1$d 处引用它（面板项、触钮/子手势、悬浮球），删除后会一并清掉。</item>
+        <item quantity="other">有 %1$d 处引用它（面板项、触钮/子手势、悬浮球），删除后会一并清掉。</item>
+    </plurals>
 
     <!-- 悬浮球（2038 悬浮球触发方式） -->
     <string name="recent_apps_blocklist">最近应用黑名单</string>
@@ -91,7 +94,10 @@
     <string name="recents_settings_motion_group">最近应用</string>
     <string name="recents_settings_sensitivity">列表外滑动灵敏度</string>
     <string name="recents_settings_icon_size">图标大小</string>
-    <string name="recents_settings_blocklist_count">%1$d 个应用</string>
+    <plurals name="recents_settings_blocklist_count">
+        <item quantity="one">%1$d 个应用</item>
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
     <string name="gesture_tools_volume_group">滑动调音量</string>
     <string name="gesture_tools_volume_scrub_sensitivity">灵敏度</string>
     <string name="gesture_tools_trigger_hide_group">触钮临时隐藏</string>
@@ -166,12 +172,12 @@
     <string name="appearance_shape_mode_continuous">连续曲率</string>
     <string name="appearance_shape_mode_standard">标准圆弧</string>
     <string name="appearance_radius">圆角</string>
-    <string name="appearance_radius_value">%1$d dp</string>
+    <string name="appearance_radius_value" tools:ignore="PluralsCandidate">%1$d dp</string>
     <string name="appearance_shape_summary">列表卡 %1$d · 弹层 %2$d dp</string>
     <string name="appearance_top_bar_blur">顶栏模糊</string>
     <string name="appearance_top_bar_capsule_blur">顶栏胶囊模糊</string>
     <string name="appearance_floating_blur">悬浮模糊</string>
-    <string name="appearance_blur_summary">顶栏 %1$d · 悬浮 %2$d dp</string>
+    <string name="appearance_blur_summary" tools:ignore="PluralsCandidate">顶栏 %1$d · 悬浮 %2$d dp</string>
     <string name="appearance_blur_radius">模糊半径</string>
     <string name="appearance_blur_off">关闭</string>
     <string name="appearance_blur_alpha">不透明度</string>
@@ -192,7 +198,7 @@
     <string name="appearance_background_color">取色</string>
     <string name="appearance_background_strength">背景强度</string>
     <string name="appearance_background_angle">渐变角度</string>
-    <string name="appearance_background_angle_value">%1$d°</string>
+    <string name="appearance_background_angle_value" tools:ignore="PluralsCandidate">%1$d°</string>
     <string name="appearance_background_open_palette">在调色板查看页调整</string>
     <string name="appearance_background_theme_adapt">主题适配</string>
     <string name="appearance_background_list_opacity">列表不透明度</string>
@@ -373,7 +379,10 @@
     <string name="mini_window_mini_swap_hint">屏幕已有小窗时，把旧小窗恢复为全屏</string>
     <string name="screen_pick_settings_title">屏幕识别</string>
     <string name="screen_pick_settings_image_group">图片</string>
-    <string name="screen_pick_settings_zones_count">%1$d 个识别区已启用</string>
+    <plurals name="screen_pick_settings_zones_count">
+        <item quantity="one">%1$d 个识别区已启用</item>
+        <item quantity="other">%1$d 个识别区已启用</item>
+    </plurals>
     <string name="screen_pick_settings_disabled">已关闭</string>
     <string name="screen_pick_diag_group">诊断</string>
     <string name="screen_pick_diag_run">运行诊断</string>
@@ -389,8 +398,14 @@
     <string name="screen_pick_save_to_gallery">识屏图片保存到相册</string>
     <string name="screen_pick_save_to_gallery_hint">关闭时分享只写缓存；复制仍需写相册</string>
     <string name="notification_blocklist">通知黑名单</string>
-    <string name="action_panel_items_count">%1$d 项</string>
-    <string name="action_panel_count">%1$d 个面板</string>
+    <plurals name="action_panel_items_count">
+        <item quantity="one">%1$d 项</item>
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <plurals name="action_panel_count">
+        <item quantity="one">%1$d 个面板</item>
+        <item quantity="other">%1$d 个面板</item>
+    </plurals>
     <string name="action_panel_item_no_long_press">长按：同短按</string>
     <string name="grid_panels">网格面板</string>
     <string name="single_panels">单功能面板</string>
@@ -399,7 +414,10 @@
     <string name="panel_appearance_group_visual">外观</string>
     <string name="panel_appearance_group_placement">位置与边距</string>
     <string name="grid_panel_empty_hint">还没有面板。添加后，动作选「面板」即可在触点附近弹出。</string>
-    <string name="grid_panel_summary">%1$d 项 · %2$d 列</string>
+    <plurals name="grid_panel_summary">
+        <item quantity="one">%1$d 项 · %2$d 列</item>
+        <item quantity="other">%1$d 项 · %2$d 列</item>
+    </plurals>
     <string name="grid_panel_delete_title">删除面板</string>
     <string name="grid_panel_card_alpha">卡片透明度</string>
     <string name="grid_panel_blur_radius">背景模糊</string>
@@ -413,14 +431,20 @@
     <string name="panel_appearance_follow_global_hint">卡片透明度、背景模糊与边距使用「面板外观」里的全局值。</string>
     <string name="panel_appearance_custom_hint">关闭后本面板单独调整；默认值取自全局外观。</string>
     <string name="panel_dock_off">已关闭</string>
-    <string name="panel_dock_on_summary">已启用 · %1$d 块</string>
+    <plurals name="panel_dock_on_summary">
+        <item quantity="one">已启用 · %1$d 块</item>
+        <item quantity="other">已启用 · %1$d 块</item>
+    </plurals>
     <string name="panel_dock_enabled">启用底栏</string>
     <string name="panel_dock_enabled_hint">面板底部显示一排图标，用于在面板之间切换。至少两块面板时才出现；开启后面板可用高度会减少底栏高度。</string>
     <string name="panel_dock_members">底栏顺序（%1$d/%2$d）</string>
     <string name="panel_dock_members_empty">还没有加入底栏的面板</string>
     <string name="panel_dock_candidates">可添加</string>
     <string name="panel_dock_candidates_empty">没有更多可添加的面板</string>
-    <string name="panel_dock_full">已达上限（%1$d 块）</string>
+    <plurals name="panel_dock_full">
+        <item quantity="one">已达上限（%1$d 块）</item>
+        <item quantity="other">已达上限（%1$d 块）</item>
+    </plurals>
     <string name="panel_dock_drag">拖动排序</string>
     <string name="panel_dock_remove">从底栏移除</string>
     <string name="gesture_button_name">触钮 %1$d</string>
@@ -715,7 +739,10 @@
     <string name="log_settings_files">日志文件</string>
     <string name="log_settings_total">总大小</string>
     <string name="log_settings_manage">日志管理</string>
-    <string name="log_settings_total_value">%1$d 个文件 · %2$s</string>
+    <plurals name="log_settings_total_value">
+        <item quantity="one">%1$d 个文件 · %2$s</item>
+        <item quantity="other">%1$d 个文件 · %2$s</item>
+    </plurals>
     <string name="log_settings_empty_files">暂无日志文件</string>
     <string name="log_settings_export">导出日志</string>
     <string name="log_settings_export_hint">打包主进程与 service 日志并分享</string>
@@ -724,7 +751,10 @@
     <string name="log_settings_clear_confirm">删除全部已保存的运行日志？此操作不可撤销。</string>
     <string name="log_settings_cleared">已清空运行日志</string>
     <string name="log_settings_preview">最近日志</string>
-    <string name="log_settings_preview_hint">查看最后 %1$d 行</string>
+    <plurals name="log_settings_preview_hint">
+        <item quantity="one">查看最后 %1$d 行</item>
+        <item quantity="other">查看最后 %1$d 行</item>
+    </plurals>
     <string name="log_settings_preview_title">最近日志</string>
     <string name="log_settings_preview_empty">暂无日志</string>
 
@@ -734,7 +764,10 @@
     <string name="incident_notification_hint">崩溃、ANR 与错误发生时发送通知</string>
     <string name="incident_recent">最近故障</string>
     <string name="incident_none">暂无故障记录</string>
-    <string name="incident_summary">%1$d 条 · 最近 %2$s</string>
+    <plurals name="incident_summary">
+        <item quantity="one">%1$d 条 · 最近 %2$s</item>
+        <item quantity="other">%1$d 条 · 最近 %2$s</item>
+    </plurals>
     <string name="incident_clear">清空故障记录</string>
     <string name="incident_clear_confirm">删除全部故障记录？此操作不可撤销。</string>
     <string name="incident_cleared">已清空故障记录</string>
@@ -761,8 +794,14 @@
     <string name="notification_display_mode_toast">系统 Toast 浮层（瞬时提示）</string>
     <string name="toast_prompt_title">提示</string>
     <string name="notification_display_override_group">按类型覆盖</string>
-    <string name="notification_display_override_hint">%1$d 个类型；未指定时跟随全局预设。动作执行提示缺引用走「提示」预设</string>
-    <string name="notification_display_override_badge">%1$d 类单独指定</string>
+    <plurals name="notification_display_override_hint">
+        <item quantity="one">%1$d 个类型；未指定时跟随全局预设。动作执行提示缺引用走「提示」预设</item>
+        <item quantity="other">%1$d 个类型；未指定时跟随全局预设。动作执行提示缺引用走「提示」预设</item>
+    </plurals>
+    <plurals name="notification_display_override_badge">
+        <item quantity="one">%1$d 类单独指定</item>
+        <item quantity="other">%1$d 类单独指定</item>
+    </plurals>
     <string name="notification_display_kind_reminder">记录提醒</string>
     <string name="notification_display_kind_system">系统事件</string>
 
@@ -877,7 +916,10 @@
     <string name="notification_preset_global">全局预设</string>
     <string name="notification_preset_global_hint">%1$s · %2$s</string>
     <string name="notification_preset_follow_global">跟随全局</string>
-    <string name="notification_preset_library_usage">%1$s · %2$s · %3$d 处引用</string>
+    <plurals name="notification_preset_library_usage">
+        <item quantity="one">%1$s · %2$s · %3$d 处引用</item>
+        <item quantity="other">%1$s · %2$s · %3$d 处引用</item>
+    </plurals>
     <string name="notification_preset_library_add">新建预设</string>
     <string name="notification_preset_summary_icon_default">默认图标</string>
     <string name="notification_preset_summary_icon_custom">自定义图标</string>
@@ -901,7 +943,10 @@
     <string name="notification_preset_copy">另存为副本</string>
     <string name="notification_preset_copy_name">%1$s 副本</string>
     <string name="notification_preset_usage">使用处</string>
-    <string name="notification_preset_usage_value">被 %1$d 处使用：%2$s</string>
+    <plurals name="notification_preset_usage_value">
+        <item quantity="one">被 %1$d 处使用：%2$s</item>
+        <item quantity="other">被 %1$d 处使用：%2$s</item>
+    </plurals>
     <string name="notification_preset_usage_none">未被引用；改它不影响现有通知</string>
     <string name="notification_preset_usage_global">全局</string>
     <string name="notification_preset_usage_rule">识别规则 · %1$s</string>
@@ -943,7 +988,10 @@
     <string name="notification_style_template_capsule_placeholder">留空 = 正文截断</string>
     <string name="notification_style_template_no_placeholders">当前预设引用的通知类型没有模板占位；模板里的占位会自动隐藏</string>
     <string name="notification_style_capsule_chars">胶囊长度上限</string>
-    <string name="notification_style_capsule_chars_value">%1$d 字</string>
+    <plurals name="notification_style_capsule_chars_value">
+        <item quantity="one">%1$d 字</item>
+        <item quantity="other">%1$d 字</item>
+    </plurals>
     <string name="notification_style_capsule_chars_default">按类型默认</string>
     <string name="notification_style_capsule_chars_hint">超长会被系统裁切；默认 Toast 20 字、其他类型 8 字</string>
     <string name="notification_style_capsule_chars_none">不截断</string>
@@ -1053,7 +1101,10 @@
     <string name="notification_aggregation_from">开始聚合</string>
     <string name="notification_aggregation_from_hint">多少条同类通知后出现摘要</string>
     <string name="notification_aggregation_off">关闭</string>
-    <string name="notification_aggregation_from_value">%1$d 条</string>
+    <plurals name="notification_aggregation_from_value">
+        <item quantity="one">%1$d 条</item>
+        <item quantity="other">%1$d 条</item>
+    </plurals>
     <string name="notification_aggregation_title">摘要标题</string>
     <string name="notification_aggregation_title_placeholder">{count} 条{kind}</string>
     <string name="notification_aggregation_text">摘要正文</string>

@@ -81,6 +81,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * 会重算 IME 可见性，把正在下滑的键盘重新拉起。
  */
 @Composable
+// ModifierParameter：cardModifier 是卡片自身的修饰符，不是组件根修饰符，故不命名为 modifier。
+@android.annotation.SuppressLint("ModifierParameter")
 fun AnchoredDialog(
     onDismiss: () -> Unit,
     cardModifier: Modifier = Modifier,
@@ -145,6 +147,8 @@ fun AnchoredDialog(
  * 键盘由 [ShowImeOnOpen] 在窗口聚焦后显式拉起。
  */
 @Composable
+// ModifierParameter：cardModifier 是卡片自身的修饰符，不是组件根修饰符，故不命名为 modifier。
+@android.annotation.SuppressLint("ModifierParameter")
 fun AnchoredDialogContent(
     onDismiss: () -> Unit,
     cardModifier: Modifier = Modifier,
@@ -192,6 +196,8 @@ private class AnchoredDialogState {
 private fun rememberAnchoredDialogState(): AnchoredDialogState = remember { AnchoredDialogState() }
 
 @Composable
+// ModifierParameter：cardModifier 是卡片自身的修饰符，不是组件根修饰符，故不命名为 modifier。
+@android.annotation.SuppressLint("ModifierParameter")
 private fun AnchoredDialogSurface(
     state: AnchoredDialogState,
     onDismiss: () -> Unit,

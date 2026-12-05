@@ -62,11 +62,11 @@ private fun QsSlider(
     icon: LunoIcon,
     iconDimmed: Boolean,
     vertical: Boolean,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     /** 起始图标的点击（静音 / 自动亮度切换）；null = 图标只作指示。 */
     onIconClick: (() -> Unit)? = null,
     iconContentDescription: String? = null,
-    modifier: Modifier = Modifier,
 ) {
     val onCard = gridPanelOnCardColor
     val fill = MaterialTheme.colorScheme.primary

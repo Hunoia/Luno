@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -179,7 +180,7 @@ fun LedgerCategoriesScreen(
                             shape = shape,
                             definition = definition,
                             subtitle = usage[definition.id]?.takeIf { it > 0 }?.let {
-                                stringResource(R.string.ledger_usage_count, it)
+                                pluralStringResource(R.plurals.ledger_usage_count, it, it)
                             },
                             onClick = { editing = definition },
                             onLongClick = { archive(definition) },
@@ -194,7 +195,7 @@ fun LedgerCategoriesScreen(
                             shape = shape,
                             definition = definition,
                             subtitle = usage[definition.id]?.takeIf { it > 0 }?.let {
-                                stringResource(R.string.ledger_usage_count, it)
+                                pluralStringResource(R.plurals.ledger_usage_count, it, it)
                             },
                             onClick = { editing = definition },
                             onLongClick = { archive(definition) },
@@ -232,7 +233,7 @@ fun LedgerCategoriesScreen(
                                     )
                                 } else {
                                     usage[definition.id]?.takeIf { it > 0 }?.let {
-                                        stringResource(R.string.ledger_usage_count, it)
+                                        pluralStringResource(R.plurals.ledger_usage_count, it, it)
                                     }
                                 },
                                 archived = true,
@@ -314,8 +315,9 @@ fun LedgerCategoriesScreen(
         val newAccountCount = plan.newDefinitions.count { it.isAccount }
         ConfirmDialog(
             title = stringResource(R.string.ledger_import_confirm_title),
-            text = stringResource(
-                R.string.ledger_import_confirm_text,
+            text = pluralStringResource(
+                R.plurals.ledger_import_confirm_text,
+                importedCount,
                 importedCount,
                 skippedCount,
                 newCategoryCount,

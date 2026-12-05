@@ -34,13 +34,19 @@
     <string name="recognition_import_empty">剪贴板没有内容</string>
     <string name="recognition_import_failed">无法识别剪贴板里的规则 JSON</string>
     <string name="recognition_import_confirm_title">确认导入</string>
-    <string name="recognition_import_confirm_text">将导入 %1$d 条规则</string>
+    <plurals name="recognition_import_confirm_text">
+        <item quantity="one">将导入 %1$d 条规则</item>
+        <item quantity="other">将导入 %1$d 条规则</item>
+    </plurals>
     <string name="recognition_import_done">规则已导入</string>
     <string name="recognition_import_file">导入文件</string>
     <string name="recognition_import_file_empty">文件内容为空</string>
     <string name="recognition_export">导出到剪贴板</string>
     <string name="recognition_export_confirm_title">确认导出</string>
-    <string name="recognition_export_confirm_text">将导出 %1$d 条规则并复制到剪贴板，会覆盖当前剪贴板内容</string>
+    <plurals name="recognition_export_confirm_text">
+        <item quantity="one">将导出 %1$d 条规则并复制到剪贴板，会覆盖当前剪贴板内容</item>
+        <item quantity="other">将导出 %1$d 条规则并复制到剪贴板，会覆盖当前剪贴板内容</item>
+    </plurals>
     <string name="recognition_export_done">规则已复制到剪贴板</string>
     <string name="recognition_export_file">导出文件</string>
     <string name="recognition_export_file_done">规则已导出到文件</string>
@@ -57,7 +63,10 @@
     <string name="recognition_scene_list_allowlist">只在这些应用里</string>
     <string name="recognition_scene_list">应用名单</string>
     <string name="recognition_scene_list_none">未设置（全部应用）</string>
-    <string name="recognition_scene_list_count">%1$d 个应用</string>
+    <plurals name="recognition_scene_list_count">
+        <item quantity="one">%1$d 个应用</item>
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
     <string name="recognition_scene_need_a11y">需要无障碍服务</string>
     <string name="recognition_scene_need_a11y_hint">读界面文本依赖本应用的无障碍服务，点此开启</string>
     <string name="recognition_scene_need_shizuku">真实链接需要 Shizuku</string>
@@ -145,7 +154,10 @@
 <string name="link_dispatch_pick_app_empty">没有找到能打开该链接的应用</string>
 <string name="link_dispatch_share_action">用系统分享面板发送</string>
 <string name="link_dispatch_select_title">选择链接</string>
-<string name="link_dispatch_select_hint">共 %1$d 条链接，点按分发，长按分享</string>
+    <plurals name="link_dispatch_select_hint">
+        <item quantity="one">共 %1$d 条链接，点按分发，长按分享</item>
+        <item quantity="other">共 %1$d 条链接，点按分发，长按分享</item>
+    </plurals>
 <string name="link_dispatch_select_target">发往 %1$s · %2$s</string>
 <string name="link_dispatch_select_no_target">未匹配规则 · %1$s</string>
     <string name="recognition_notify_done">完成</string>

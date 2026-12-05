@@ -136,7 +136,7 @@ class HabitWidget : GlanceAppWidget() {
                     if (habitId.isNotEmpty()) R.string.widget_habit_missing else R.string.widget_habit_unconfigured,
                 )
                 val titleText = habit?.let {
-                    context.getString(R.string.widget_habit_streak, it.name, streak)
+                    context.resources.getQuantityString(R.plurals.widget_habit_streak, streak.toInt(), it.name, streak)
                 } ?: ""
 
                 HabitContent(

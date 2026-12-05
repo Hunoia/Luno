@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -173,8 +174,9 @@ fun LogSettingsScreen(onBack: () -> Unit) {
             section(title = stringResource(R.string.log_settings_manage)) {
                 row(
                     title = stringResource(R.string.log_settings_total),
-                    subtitle = stringResource(
-                        R.string.log_settings_total_value,
+                    subtitle = pluralStringResource(
+                        R.plurals.log_settings_total_value,
+                        stats.files.size,
                         stats.files.size,
                         formatByteSize(stats.totalBytes),
                     ),
@@ -199,7 +201,7 @@ fun LogSettingsScreen(onBack: () -> Unit) {
             section {
                 row(
                     title = stringResource(R.string.log_settings_preview),
-                    subtitle = stringResource(R.string.log_settings_preview_hint, PREVIEW_LINES),
+                    subtitle = pluralStringResource(R.plurals.log_settings_preview_hint, PREVIEW_LINES, PREVIEW_LINES),
                     onClick = { showPreview = true },
                 )
             }
@@ -316,8 +318,9 @@ private fun levelSummary(stats: LogStats): String {
 @Composable
 private fun incidentSummary(stats: IncidentStats): String {
     if (stats.count == 0) return stringResource(R.string.incident_none)
-    return stringResource(
-        R.string.incident_summary,
+    return pluralStringResource(
+        R.plurals.incident_summary,
+        stats.count,
         stats.count,
         formatIncidentTime(stats.lastTimeMs),
     )

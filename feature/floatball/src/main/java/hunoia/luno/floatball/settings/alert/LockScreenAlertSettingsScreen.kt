@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hunoia.luno.config.model.alert.CoverFamily
@@ -221,8 +222,9 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
                         )
                         switchRow(
                             title = stringResource(R.string.lock_alert_random),
-                            subtitle = stringResource(
-                                R.string.lock_alert_random_hint,
+                            subtitle = pluralStringResource(
+                                R.plurals.lock_alert_random_hint,
+                                alert.playablePresets.size,
                                 alert.playablePresets.size,
                             ),
                             checked = alert.randomize,
@@ -298,8 +300,9 @@ private fun CoverPresetSheet(
             ) {
                 switchRow(
                     title = stringResource(R.string.lock_alert_random),
-                    subtitle = stringResource(
-                        R.string.lock_alert_random_hint,
+                    subtitle = pluralStringResource(
+                        R.plurals.lock_alert_random_hint,
+                        alert.playablePresets.size,
                         alert.playablePresets.size,
                     ),
                     checked = alert.randomize,

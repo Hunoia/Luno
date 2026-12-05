@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="smart_ball_content_desc">Smart ball</string>
-    <string name="smart_ball_unread">Smart ball, %1$d unread</string>
+    <plurals name="smart_ball_unread">
+        <item quantity="one">Smart ball, %1$d unread</item>
+        <item quantity="other">Smart ball, %1$d unread</item>
+    </plurals>
     <string name="smart_ball_pinned_only">Smart ball, pinned content</string>
     <string name="smart_ball_notification">Notification</string>
 
     <string name="notification_ball_content_desc">Notification ball</string>
-    <string name="notification_ball_unread">Notification ball, %1$d unread</string>
+    <plurals name="notification_ball_unread">
+        <item quantity="one">Notification ball, %1$d unread</item>
+        <item quantity="other">Notification ball, %1$d unread</item>
+    </plurals>
     <string name="result_ball_content_desc">Result ball</string>
-    <string name="result_ball_unread">Result ball, %1$d unread</string>
+    <plurals name="result_ball_unread">
+        <item quantity="one">Result ball, %1$d unread</item>
+        <item quantity="other">Result ball, %1$d unread</item>
+    </plurals>
 
     <string name="result_generic">Result</string>
     <string name="result_copy">Copy</string>
@@ -20,7 +29,10 @@
     <string name="result_recorded">Recorded</string>
     <string name="result_ignore">Ignore</string>
     <string name="result_close">Close</string>
-    <string name="result_link_count">%1$d links</string>
+    <plurals name="result_link_count">
+        <item quantity="one">%1$d link</item>
+        <item quantity="other">%1$d links</item>
+    </plurals>
 
     <string name="float_ball_foreground_channel">Float ball</string>
     <string name="float_ball_foreground_title">Float ball and capsules on standby</string>
@@ -60,7 +72,10 @@
     <string name="float_ball_capsule_group_by_app">Group by app</string>
     <string name="float_ball_capsule_group_by_app_subtitle">Fold multiple notifications from one app into a group; tap the header to expand</string>
     <string name="float_ball_capsule_blocklist">Notification blocklist</string>
-    <string name="float_ball_capsule_blocklist_count">%1$d apps</string>
+    <plurals name="float_ball_capsule_blocklist_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="float_ball_capsule_need_permission">Notification access required</string>
     <string name="float_ball_capsule_need_permission_hint">Tap to grant; the capsule then receives notifications</string>
     <string name="float_ball_capsule_suppress_dismiss">Pause re-peek after dismissing</string>
@@ -152,7 +167,10 @@
     <string name="float_ball_capsule_alert_play_every">Play on every notification</string>
     <string name="float_ball_capsule_alert_play_every_subtitle">Also plays while the capsule is shown; never interrupts or queues</string>
     <string name="float_ball_capsule_alert_blocklist">Alert blocklist</string>
-    <string name="float_ball_capsule_alert_blocklist_count">%1$d apps</string>
+    <plurals name="float_ball_capsule_alert_blocklist_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 
     <string name="float_ball_capsule_ball_color">Ball color</string>
     <string name="float_ball_capsule_background_color">Capsule background</string>
@@ -244,7 +262,10 @@
     <string name="float_ball_capsule_alert_enabled_subtitle">Play once when a notification reveals the capsule</string>
     <string name="float_ball_preset_unnamed">Unnamed preset</string>
     <string name="float_ball_preset_layers_one">1 layer</string>
-    <string name="float_ball_preset_layers_many">%1$d layers</string>
+    <plurals name="float_ball_preset_layers_many">
+        <item quantity="one">%1$d layer</item>
+        <item quantity="other">%1$d layers</item>
+    </plurals>
     <string name="float_ball_preset_library_title">Preset library</string>
     <string name="float_ball_preset_library_entry_hint">My presets and combos</string>
     <string name="float_ball_preset_palette_entry_hint">Built-in and custom palettes</string>
@@ -254,7 +275,10 @@
     <string name="float_ball_preset_export_done">Exported</string>
     <string name="float_ball_preset_export_failed">Export failed</string>
     <string name="float_ball_preset_import">Import presets &amp; palettes</string>
-    <string name="float_ball_preset_import_done">Imported %1$d presets</string>
+    <plurals name="float_ball_preset_import_done">
+        <item quantity="one">Imported %1$d preset</item>
+        <item quantity="other">Imported %1$d presets</item>
+    </plurals>
     <string name="float_ball_preset_import_failed">Unrecognized file or unsupported version</string>
     <string name="float_ball_preset_empty">No presets yet</string>
     <string name="float_ball_preset_empty_hint">Create one with “New preset”</string>
@@ -265,7 +289,7 @@
     <string name="float_ball_preset_name">Name</string>
     <string name="float_ball_preset_preview">Preview combo</string>
     <string name="float_ball_preset_layers_title">Layers</string>
-    <string name="float_ball_preset_layers_hint">%1$d / %2$d enabled; list order is draw order</string>
+    <string name="float_ball_preset_layers_hint" tools:ignore="PluralsCandidate">%1$d / %2$d enabled; list order is draw order</string>
     <string name="float_ball_preset_no_layer">No layers yet</string>
     <string name="float_ball_preset_no_layer_hint">Add at least one layer</string>
     <string name="float_ball_preset_add_layer">Add layer</string>
@@ -461,7 +485,10 @@
     <string name="lock_alert_preset_empty">No presets yet</string>
     <string name="lock_alert_preset_empty_hint">Create a preset before it can play</string>
     <string name="lock_alert_random">Random each lock</string>
-    <string name="lock_alert_random_hint">Pick one of %1$d saved presets at random</string>
+    <plurals name="lock_alert_random_hint">
+        <item quantity="one">Pick one of %1$d saved preset at random</item>
+        <item quantity="other">Pick one of %1$d saved presets at random</item>
+    </plurals>
     <string name="lock_alert_shape_group">Shape</string>
     <string name="lock_alert_shape_hint">Variants come from parameters; quick recipes only change parameters</string>
     <string name="lock_alert_quick_recipe">Quick recipe</string>
@@ -538,7 +565,10 @@
     <string name="swipe_indicator_preset_none">None</string>
     <string name="swipe_indicator_preset_empty_hint">Create a preset before the indicator can show</string>
     <string name="swipe_indicator_random">Random each press</string>
-    <string name="swipe_indicator_random_hint">Pick one of %1$d saved presets at random on every press</string>
+    <plurals name="swipe_indicator_random_hint">
+        <item quantity="one">Pick one of %1$d saved preset at random on every press</item>
+        <item quantity="other">Pick one of %1$d saved presets at random on every press</item>
+    </plurals>
     <string name="swipe_indicator_style_group">Style</string>
     <string name="swipe_indicator_appearance_group">Appearance</string>
     <string name="swipe_indicator_handfeel_group">Feel</string>
@@ -788,7 +818,10 @@
     <string name="notification_menu_open">Open</string>
     <string name="notification_menu_reply">Reply</string>
     <string name="notification_menu_action">Action</string>
-    <string name="notification_group_count">%1$d unread</string>
+    <plurals name="notification_group_count">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
     <string name="notification_reply_title">Quick reply</string>
     <string name="notification_reply_hint">Type a reply…</string>
     <string name="notification_reply_cancel">Cancel</string>

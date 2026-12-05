@@ -11,4 +11,95 @@
     <issue id="NewApi" severity="error" />
     <!-- 双语不同步仅 warning，不阻塞 CI；避免开发中英文滞后导致误挡。 -->
     <issue id="MissingTranslation" severity="warning" />
+    <!-- 目录限定符：去掉 v26 后 aapt2 解析不到 adaptive-icon（实测），保留 v26 只忽略这一处。 -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="**/res/mipmap-anydpi-v26" />
+    </issue>
+    <!-- targetSdk 跟随下一条稳定版单独升级（产品决策），不因 lint 提示提前抬到预览版。 -->
+    <issue id="OldTargetApi" severity="ignore" />
+    <!-- 原生模型只发 arm64/armv7，不提供 x86_64，故不声明 ChromeOS ABI。 -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+    <!--
+      故意用法按文件登记。@file:SuppressLint 不被 lint CLI 识别（只对声明生效），
+      这些文件的整类用法都是设计使然，统一在这里说明，避免在源码里散落无效注解。
+    -->
+    <issue id="PrivateApi">
+        <!-- 小窗/自由窗口与超级岛只能反射系统隐藏 API，无公开替代。 -->
+        <ignore path="**/quickaccess/launch/FreeformScale.kt" />
+        <ignore path="**/quickaccess/launch/Launcher.kt" />
+        <ignore path="**/capability/notify/IslandProbe.kt" />
+        <!-- Shizuku 授权后调用系统隐藏剪贴板 / 权限授予 / 输入注入 API。 -->
+        <ignore path="**/shizuku/**" />
+    </issue>
+    <issue id="DiscouragedPrivateApi">
+        <!-- 背景模糊只能反射 ViewRootImpl。 -->
+        <ignore path="**/bridge/ui/BackgroundBlur.kt" />
+    </issue>
+    <issue id="StaticFieldLeak">
+        <!-- 进程级单例只持有 Application context（App.onCreate 注入）。 -->
+        <ignore path="**/bridge/vibration/Vibration.kt" />
+        <ignore path="**/service/DispatchClient.kt" />
+        <ignore path="**/quickaccess/query/QuickSearchIndexProvider.kt" />
+        <ignore path="**/link/Links.kt" />
+        <ignore path="**/gridpanel/GridPanelOverlay.kt" />
+        <ignore path="**/recentspicker/RecentsPickerOverlay.kt" />
+        <ignore path="**/domain/ocr/OcrEngineHolder.kt" />
+        <ignore path="**/AlertEffectLocalHost.kt" />
+        <ignore path="**/MomentLocalHost.kt" />
+    </issue>
+    <issue id="QueryPermissionsNeeded">
+        <!-- 应用已声明 QUERY_ALL_PACKAGES（桌面/搜索核心能力），包可见性不受限。 -->
+        <ignore path="**/query/AppCatalog.kt" />
+        <ignore path="**/query/DisabledAppQuery.kt" />
+        <ignore path="**/bridge/system/Packages.kt" />
+        <ignore path="**/bridge/system/AppIconPacks.kt" />
+        <ignore path="**/DynamicShortcuts.kt" />
+        <ignore path="**/quickaccess/panel/QuickSearchBar.kt" />
+        <ignore path="**/LedgerNotifier.kt" />
+        <ignore path="**/link/LinkSelectionActivity.kt" />
+    </issue>
+    <issue id="DiscouragedApi">
+        <!-- ROM 资源只能按名字反射读取。 -->
+        <ignore path="**/gridpanel/geometry/GridMetrics.kt" />
+        <ignore path="**/bridge/system/AppIconPacks.kt" />
+    </issue>
+    <issue id="ConfigurationScreenWidthHeight">
+        <!-- 悬浮窗 / 整屏面板按整屏尺寸计算（含系统栏），不适用 LocalWindowInfo。 -->
+        <ignore path="**/gridpanel/geometry/GridMetrics.kt" />
+        <ignore path="**/gridpanel/GridPanelContent.kt" />
+        <ignore path="**/picker/ActionSelectScreen.kt" />
+        <ignore path="**/records/todo/TodoEditDialog.kt" />
+        <ignore path="**/ui/ocr/OcrResultActivity.kt" />
+        <ignore path="**/gridpanel/internal/InternalAppDrawerWidget.kt" />
+    </issue>
+    <issue id="ClickableViewAccessibility">
+        <!-- 自绘悬浮窗 / 触摸转发只消费原始事件，没有可点击语义。 -->
+        <ignore path="**/floatball/FloatBallWindow.kt" />
+        <ignore path="**/floatball/BallCapsuleWindow.kt" />
+        <ignore path="**/floatball/WebCardContent.kt" />
+        <ignore path="**/gridpanel/widget/PanelAppWidgetView.kt" />
+        <ignore path="**/overlay/TransientOverlayController.kt" />
+        <ignore path="**/volume/VolumeScrubOverlay.kt" />
+    </issue>
+    <issue id="MissingPermission">
+        <!-- VIBRATE 在 app manifest 声明；振动反馈的调用点无需逐处再查。 -->
+        <ignore path="**/gesture/GestureState.kt" />
+        <ignore path="**/gesture/SubGestureState.kt" />
+        <ignore path="**/gesture/VibrationTriggers.kt" />
+        <ignore path="**/gesturepanel/ActionPanelMenu.kt" />
+    </issue>
+    <issue id="ComposableNaming">
+        <!-- 页面 / 分组 DSL 的槽位函数（list / column / group / foldable）按使用点小写命名。 -->
+        <ignore path="**/component/page/LunoPage.kt" />
+        <ignore path="**/component/page/LunoPageEnv.kt" />
+        <ignore path="**/component/page/LunoPageList.kt" />
+        <ignore path="**/component/row/LunoGroupDsl.kt" />
+        <ignore path="**/annotate/ui/AnnotateOverlay.kt" />
+        <!-- 通知设置页的行 / 分区 DSL（row / section）按使用点小写命名。 -->
+        <ignore path="**/settings/notification/IslandCardRows.kt" />
+        <ignore path="**/settings/notification/IslandLayoutRows.kt" />
+        <ignore path="**/settings/notification/NotificationActionRows.kt" />
+        <ignore path="**/settings/notification/NotificationPresetEditorScreen.kt" />
+        <ignore path="**/settings/notification/NotificationSettingsScreen.kt" />
+    </issue>
 </lint>

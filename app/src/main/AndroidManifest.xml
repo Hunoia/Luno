@@ -5,11 +5,25 @@
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <!-- NEARBY_WIFI_DEVICES 隐含 WiFi 硬件；声明为非必需，避免 ChromeOS 等无 WiFi 设备被过滤。 -->
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+    <!-- READ_SMS / READ_CALL_LOG 隐含电话硬件；声明为非必需，避免平板/ChromeOS 被过滤。 -->
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
 
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- 桌面/搜索/冻结等能力依赖完整应用清单；QUERY_ALL_PACKAGES 是核心功能而非分析用途。 -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- 系统设置写入（Shizuku 授权后生效）：非系统应用声明只为可通过 adb 授予，不声明则无法调用。 -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" android:minSdkVersion="34" />
@@ -39,9 +53,13 @@
     <!-- 音乐/图片/视频：运行时一次申请，部分授权也认 -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Android 14+ 部分授权（用户只选部分照片/视频）。 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <!-- 文档（pdf/zip 等）：granular 权限覆盖不到，需在设置页手动授权 -->
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
     <!-- 快速搜索新源：日历/短信/通话记录都是运行时申请，拒绝则该来源无行 -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.READ_SMS" />
@@ -57,12 +75,15 @@
 
     <!-- 第三方桌面小部件：BIND_APPWIDGET 为 signature 级，声明不授予能力，
          真正放行靠 ACTION_APPWIDGET_BIND 的逐 provider 授权。 -->
-    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <uses-permission
+        android:name="android.permission.BIND_APPWIDGET"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:name=".App"
         android:enableOnBackInvokedCallback="false"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

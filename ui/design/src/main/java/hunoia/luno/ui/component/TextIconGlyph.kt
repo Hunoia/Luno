@@ -26,8 +26,8 @@ import kotlin.math.min
 fun TextIconGlyph(
     icon: TextIcon,
     size: Dp,
-    color: Color = LocalContentColor.current,
     modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
 ) {
     TextIconGlyph(text = icon.text, size = size, color = color, modifier = modifier)
 }
@@ -40,8 +40,8 @@ fun TextIconGlyph(
 fun TextIconGlyph(
     text: String,
     size: Dp,
-    color: Color = LocalContentColor.current,
     modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
 ) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current

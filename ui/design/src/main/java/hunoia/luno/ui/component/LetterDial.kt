@@ -97,8 +97,8 @@ fun LetterDial(
     entries: List<IndexBarEntry>,
     activeKey: String?,
     onJump: (IndexBarEntry) -> Unit,
-    scrollInProgress: Boolean = false,
     modifier: Modifier = Modifier,
+    scrollInProgress: Boolean = false,
 ) {
     if (entries.isEmpty()) return
     val haptic = LocalHapticFeedback.current

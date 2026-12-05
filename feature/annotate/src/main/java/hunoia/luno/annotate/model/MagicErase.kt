@@ -1,6 +1,7 @@
 package hunoia.luno.annotate.model
 
 import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 
 /**
@@ -103,7 +104,7 @@ object MagicErase {
         if (sample !== source) sample.recycle()
         if (selected.none { it }) return null
         if (selected.all { it }) return null
-        val mask = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val mask = createBitmap(w, h)
         val out = IntArray(w * h)
         val opaque = 0xFF000000.toInt()
         for (i in 0 until w * h) if (selected[i]) out[i] = opaque

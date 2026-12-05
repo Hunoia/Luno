@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.system.ClipboardContent
@@ -248,8 +249,9 @@ fun RecognitionSettingsScreen(
             importPreview?.let { preview ->
                 ConfirmDialog(
                     title = stringResource(R.string.recognition_import_confirm_title),
-                    text = stringResource(
-                        R.string.recognition_import_confirm_text,
+                    text = pluralStringResource(
+                        R.plurals.recognition_import_confirm_text,
+                        preview.rules.size,
                         preview.rules.size,
                     ),
                     onDismissRequest = { importPreview = null },
@@ -262,8 +264,9 @@ fun RecognitionSettingsScreen(
             if (showExportConfirm) {
                 ConfirmDialog(
                     title = stringResource(R.string.recognition_export_confirm_title),
-                    text = stringResource(
-                        R.string.recognition_export_confirm_text,
+                    text = pluralStringResource(
+                        R.plurals.recognition_export_confirm_text,
+                        settings.rules.size,
                         settings.rules.size,
                     ),
                     onDismissRequest = { showExportConfirm = false },
@@ -475,8 +478,9 @@ fun RecognitionSettingsScreen(
                             subtitle = if (settings.scenePackages.isEmpty()) {
                                 stringResource(R.string.recognition_scene_list_none)
                             } else {
-                                stringResource(
-                                    R.string.recognition_scene_list_count,
+                                pluralStringResource(
+                                    R.plurals.recognition_scene_list_count,
+                                    settings.scenePackages.size,
                                     settings.scenePackages.size,
                                 )
                             },

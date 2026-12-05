@@ -788,7 +788,7 @@ private fun GaugeTile(
     overdue: Int = 0,
 ) {
     val error = MaterialTheme.colorScheme.error
-    val overdueText = if (overdue > 0) stringResource(R.string.record_gauge_overdue_a11y, overdue) else null
+    val overdueText = if (overdue > 0) androidx.compose.ui.res.pluralStringResource(R.plurals.record_gauge_overdue_a11y, overdue, overdue) else null
     val description = stringResource(R.string.record_gauge_a11y, label, value) +
         (overdueText?.let { " · $it" } ?: "")
     val done = progress >= 1f

@@ -73,8 +73,8 @@ import hunoia.luno.ui.theme.subtleSurfaceColor
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 internal fun LunoRowBase(
-    title: String = "",
     modifier: Modifier = Modifier,
+    title: String = "",
     shape: Shape = LargeShape,
     enabled: Boolean = true,
     subtitle: String = "",
@@ -316,10 +316,10 @@ fun LunoSettingsRow(
 /** 可选中行：用于选择器、快速搜索结果等。 */
 @Composable
 fun LunoSelectableRow(
-    title: String = "",
     selected: Boolean,
     onSelectedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "",
     subtitle: String = "",
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     headline: (@Composable () -> Unit)? = null,

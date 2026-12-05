@@ -58,7 +58,10 @@
     <string name="search_engine_import_failed">无法识别剪贴板里的引擎 JSON</string>
     <string name="search_engine_import_file">导入文件</string>
     <string name="search_engine_import_file_empty">文件内容为空</string>
-    <string name="search_engine_import_trigger_conflict">引擎已导入，其中 %1$d 个标识与现有重复已清空</string>
+    <plurals name="search_engine_import_trigger_conflict">
+        <item quantity="one">引擎已导入，其中 %1$d 个标识与现有重复已清空</item>
+        <item quantity="other">引擎已导入，其中 %1$d 个标识与现有重复已清空</item>
+    </plurals>
     <string name="search_engine_invalid_hint">引擎信息不完整，请补全标红项</string>
     <string name="search_engine_missing">引擎不存在或已被删除</string>
     <string name="search_engine_name">名称</string>
@@ -127,11 +130,20 @@
     <string name="search_engine_content_ask">每次询问</string>
     <string name="search_engine_content_ask_desc">点击引擎时选择搜索或分享图片</string>
     <string name="search_engine_content_ask_title">这次怎么用这个引擎？</string>
-    <string name="search_export_confirm_text">将导出 %1$d 个引擎并复制到剪贴板，会覆盖当前剪贴板内容</string>
+    <plurals name="search_export_confirm_text">
+        <item quantity="one">将导出 %1$d 个引擎并复制到剪贴板，会覆盖当前剪贴板内容</item>
+        <item quantity="other">将导出 %1$d 个引擎并复制到剪贴板，会覆盖当前剪贴板内容</item>
+    </plurals>
     <string name="search_export_confirm_title">确认导出</string>
     <string name="search_general_group">通用</string>
-    <string name="search_import_confirm_text">将导入 %1$d 个引擎，其中 %2$d 个标识与现有重复，导入后将清空其标识</string>
-    <string name="search_import_confirm_text_no_conflict">将导入 %1$d 个引擎</string>
+    <plurals name="search_import_confirm_text">
+        <item quantity="one">将导入 %1$d 个引擎，其中 %2$d 个标识与现有重复，导入后将清空其标识</item>
+        <item quantity="other">将导入 %1$d 个引擎，其中 %2$d 个标识与现有重复，导入后将清空其标识</item>
+    </plurals>
+    <plurals name="search_import_confirm_text_no_conflict">
+        <item quantity="one">将导入 %1$d 个引擎</item>
+        <item quantity="other">将导入 %1$d 个引擎</item>
+    </plurals>
     <string name="search_import_confirm_title">确认导入</string>
     <string name="search_list_style">列表样式</string>
     <string name="search_list_style_cards">大卡片</string>

@@ -31,7 +31,6 @@ internal fun QuickSearchSearchList(
     queryText: String,
     menuResult: SearchResult?,
     resultPinnedKeys: Set<String>,
-    listStyle: QuickSearchListStyle = QuickSearchListStyle.Flat,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult, String) -> Unit,
     onMenuOpen: (SearchResult) -> Unit,
@@ -41,6 +40,7 @@ internal fun QuickSearchSearchList(
     onTogglePin: (String) -> Unit,
     onDeleteHistory: (String) -> Unit,
     modifier: Modifier = Modifier,
+    listStyle: QuickSearchListStyle = QuickSearchListStyle.Flat,
 ) {
     if (listStyle == QuickSearchListStyle.GroupedCards) {
         QuickSearchGroupedCards(

@@ -324,8 +324,9 @@ class AppControlVM : ViewModel() {
                     },
                 )
             }
-            toast(
-                R.string.app_control_batch_result,
+            toastPlural(
+                R.plurals.app_control_batch_result,
+                result.successes.size,
                 result.successes.size,
                 result.failures.size,
             )
@@ -347,5 +348,9 @@ class AppControlVM : ViewModel() {
 
     private fun toast(resId: Int, vararg args: Any) {
         _messages.tryEmit(AppContext.get().getString(resId, *args))
+    }
+
+    private fun toastPlural(resId: Int, quantity: Int, vararg args: Any) {
+        _messages.tryEmit(AppContext.get().resources.getQuantityString(resId, quantity, *args))
     }
 }

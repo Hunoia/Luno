@@ -335,7 +335,7 @@ class ScreenPickOverlay(
         close()
     }
 
-    /** 返回是否成功挂窗（锁屏/挂窗被拒返回 false，动作层据此判失败）。 */
+    @android.annotation.SuppressLint("WrongConstant")
     fun show(preCapture: PickCapture? = null, deferCapture: Boolean = false): Boolean {
         if (overlayView != null) {
             preCapture?.let { adoptPreCapture(it) }

@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -120,7 +121,7 @@ internal fun TodoListCell(
         if (!enabled) pendingId = null
     }
 
-    val cellDesc = stringResource(R.string.grid_panel_todo_desc, pending.size)
+    val cellDesc = pluralStringResource(R.plurals.grid_panel_todo_desc, pending.size, pending.size)
     val addDesc = stringResource(R.string.grid_panel_todo_add)
     val openListDesc = stringResource(R.string.grid_panel_todo_open_list)
     BoxWithConstraints(

@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.net.Uri
 import android.util.Log
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import androidx.palette.graphics.Palette
 import hunoia.luno.config.model.ExtractedSwatch
@@ -75,7 +76,7 @@ object PaletteExtractor {
 
     /** 读取预览图上的一个像素（越界返回 null）。 */
     fun pixelAt(bitmap: Bitmap, x: Int, y: Int): Int? = if (x in 0 until bitmap.width && y in 0 until bitmap.height) {
-        runCatching { bitmap.getPixel(x, y) }.getOrNull()
+        runCatching { bitmap.get(x, y) }.getOrNull()
     } else {
         null
     }

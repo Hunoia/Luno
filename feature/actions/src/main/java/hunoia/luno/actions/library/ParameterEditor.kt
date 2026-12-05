@@ -53,10 +53,10 @@ fun ParameterEditor(
     definition: ParameterDefinition,
     currentParams: Map<String, JsonElement>,
     onParamChange: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
     onParamElementChange: (String, JsonElement) -> Unit = { _, _ -> },
     onPickApp: (String) -> Unit = {},
     onPickActivity: (String, String) -> Unit = { _, _ -> },
-    modifier: Modifier = Modifier,
     shape: Shape = LargeShape,
 ) {
     val required = definition.required

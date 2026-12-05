@@ -1,6 +1,7 @@
 package hunoia.luno.annotate.ui.gesture
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,7 @@ internal class CanvasGestureState {
         internal set
 
     /** CROP 下使图片完整落入安全区域所需的动态最小缩放。 */
-    var cropMinZoom by mutableStateOf(AnnotateOps.MIN_VIEW_ZOOM)
+    var cropMinZoom by mutableFloatStateOf(AnnotateOps.MIN_VIEW_ZOOM)
         internal set
 
     /** 矩形擦的拖拽草稿（图片像素）；抬起即清，只用于画布上的选框预览。 */

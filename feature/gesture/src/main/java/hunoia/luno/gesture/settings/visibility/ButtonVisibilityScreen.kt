@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.VisibilityProfile
@@ -100,8 +101,9 @@ fun ButtonVisibilityScreen(
                             subtitle = if (actionSettings.recentAppsBlocklist.isEmpty()) {
                                 stringResource(R.string.button_visibility_recent_apps_blocklist_hint)
                             } else {
-                                stringResource(
-                                    R.string.button_visibility_recent_apps_count,
+                                pluralStringResource(
+                                    R.plurals.button_visibility_recent_apps_count,
+                                    actionSettings.recentAppsBlocklist.size,
                                     actionSettings.recentAppsBlocklist.size,
                                 )
                             },
@@ -147,7 +149,7 @@ internal object ButtonVisibilityText {
     fun summary(profile: VisibilityProfile): String {
         val apps = when {
             profile.packageNames.isEmpty() -> stringResource(R.string.button_visibility_summary_all_apps)
-            else -> stringResource(R.string.button_visibility_apps_count, profile.packageNames.size)
+            else -> pluralStringResource(R.plurals.button_visibility_apps_count, profile.packageNames.size, profile.packageNames.size)
         }
         val screens = when {
             profile.screens.isEmpty() -> stringResource(R.string.button_visibility_summary_all_screens)
@@ -157,7 +159,7 @@ internal object ButtonVisibilityText {
         val target = ButtonVisibilityText.targetSummary(profile)
         val triggerCount = profile.enterActions.size + profile.exitActions.size
         val trigger = if (triggerCount > 0) {
-            " · " + stringResource(R.string.button_visibility_trigger_count, triggerCount)
+            " · " + pluralStringResource(R.plurals.button_visibility_trigger_count, triggerCount, triggerCount)
         } else {
             ""
         }
@@ -171,11 +173,11 @@ internal object ButtonVisibilityText {
 
         VisibilityTargetMode.ONLY -> stringResource(
             R.string.button_visibility_target_only,
-        ) + " · " + stringResource(R.string.button_visibility_target_count, profile.targetIds.size)
+        ) + " · " + pluralStringResource(R.plurals.button_visibility_target_count, profile.targetIds.size, profile.targetIds.size)
 
         VisibilityTargetMode.EXCEPT -> stringResource(
             R.string.button_visibility_target_except,
-        ) + " · " + stringResource(R.string.button_visibility_target_count, profile.targetIds.size)
+        ) + " · " + pluralStringResource(R.plurals.button_visibility_target_count, profile.targetIds.size, profile.targetIds.size)
     }
 
     /** 显隐效果三态文案：null = 不改显隐（纯动作场景）。 */

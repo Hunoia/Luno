@@ -17,9 +17,15 @@
     <string name="app_control_freeze">冻结</string>
     <string name="app_control_unfreeze">解冻</string>
     <string name="app_control_search_collapse">收起搜索</string>
-    <string name="app_control_freeze_confirm_title">冻结 %1$d 个应用？</string>
+    <plurals name="app_control_freeze_confirm_title">
+        <item quantity="one">冻结 %1$d 个应用？</item>
+        <item quantity="other">冻结 %1$d 个应用？</item>
+    </plurals>
     <string name="app_control_freeze_confirm_desc">冻结后应用不会出现在桌面，也不能在后台运行。可在本页解冻。</string>
-    <string name="app_control_batch_result">成功 %1$d 个，失败 %2$d 个</string>
+    <plurals name="app_control_batch_result">
+        <item quantity="one">成功 %1$d 个，失败 %2$d 个</item>
+        <item quantity="other">成功 %1$d 个，失败 %2$d 个</item>
+    </plurals>
     <string name="app_control_batch_nothing">没有可处理的应用</string>
     <string name="app_control_failures_title">上次失败</string>
     <string name="app_control_clear_failures">清除</string>

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.records.R
@@ -72,7 +73,7 @@ fun TodoSettingsScreen(
             pruneConfirm?.let { pending ->
                 ConfirmDialog(
                     title = stringResource(R.string.todo_done_retention),
-                    text = stringResource(R.string.todo_prune_confirm, pending.count),
+                    text = pluralStringResource(R.plurals.todo_prune_confirm, pending.count, pending.count),
                     confirmLabel = stringResource(R.string.todo_prune_confirm_action),
                     destructive = true,
                     onDismissRequest = { pruneConfirm = null },
@@ -109,7 +110,7 @@ fun TodoSettingsScreen(
                     ) {
                         RetentionOptions.forEach { days ->
                             LunoSelectableRow(
-                                title = stringResource(R.string.todo_done_retention_value, days),
+                                title = pluralStringResource(R.plurals.todo_done_retention_value, days, days),
                                 selected = config.doneRetentionDays == days,
                                 singleSelect = true,
                                 shape = segmentedShape(RetentionOptions.indexOf(days), RetentionOptions.size),
@@ -135,7 +136,7 @@ fun TodoSettingsScreen(
             section(title = stringResource(R.string.todo_settings_group_done)) {
                 row(
                     title = stringResource(R.string.todo_done_retention),
-                    subtitle = stringResource(R.string.todo_done_retention_value, config.doneRetentionDays),
+                    subtitle = pluralStringResource(R.plurals.todo_done_retention_value, config.doneRetentionDays, config.doneRetentionDays),
                     onClick = { showRetentionSheet = true },
                 )
                 row(

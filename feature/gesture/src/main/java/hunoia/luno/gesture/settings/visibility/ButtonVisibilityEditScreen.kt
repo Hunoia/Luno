@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.GestureButton
@@ -363,7 +364,7 @@ fun ButtonVisibilityEditScreen(
                             subtitle = if (current.packageNames.isEmpty()) {
                                 stringResource(R.string.button_visibility_any_app)
                             } else {
-                                stringResource(R.string.button_visibility_apps_count, current.packageNames.size)
+                                pluralStringResource(R.plurals.button_visibility_apps_count, current.packageNames.size, current.packageNames.size)
                             },
                             onClick = { showAppPicker = true },
                         )

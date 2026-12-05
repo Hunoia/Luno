@@ -16,9 +16,15 @@
     <string name="app_control_freeze">Freeze</string>
     <string name="app_control_unfreeze">Unfreeze</string>
     <string name="app_control_search_collapse">Collapse search</string>
-    <string name="app_control_freeze_confirm_title">Freeze %1$d apps?</string>
+    <plurals name="app_control_freeze_confirm_title">
+        <item quantity="one">Freeze %1$d app?</item>
+        <item quantity="other">Freeze %1$d apps?</item>
+    </plurals>
     <string name="app_control_freeze_confirm_desc">Frozen apps disappear from the launcher and cannot run in the background. They can be unfrozen here.</string>
-    <string name="app_control_batch_result">%1$d succeeded, %2$d failed</string>
+    <plurals name="app_control_batch_result">
+        <item quantity="one">%1$d succeeded, %2$d failed</item>
+        <item quantity="other">%1$d succeeded, %2$d failed</item>
+    </plurals>
     <string name="app_control_batch_nothing">No apps to process</string>
     <string name="app_control_failures_title">Last failures</string>
     <string name="app_control_clear_failures">Clear</string>
@@ -36,4 +42,5 @@
     <string name="app_control_reason_shizuku_permission">Shizuku permission not granted</string>
     <string name="app_control_reason_failed">The system rejected the change</string>
     <string name="app_control_one_key_updated">One-key list updated</string>
+    <string name="app_control_more_actions">More actions</string>
 </resources>

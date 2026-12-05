@@ -25,7 +25,10 @@
     <string name="grid_panel_sys_mem_detail">%1$s / %2$s</string>
     <string name="grid_panel_sys_cache">缓存 %1$s</string>
     <string name="grid_panel_sys_swap">Swap %1$s</string>
-    <string name="grid_panel_sys_cores">%1$d 核</string>
+    <plurals name="grid_panel_sys_cores">
+        <item quantity="one">%1$d 核</item>
+        <item quantity="other">%1$d 核</item>
+    </plurals>
     <string name="grid_panel_sys_temp">%1$d°C</string>
     <string name="grid_panel_sys_gpu">GPU %1$d%%</string>
     <string name="grid_panel_sys_battery">电池 %1$d%%</string>
@@ -54,7 +57,10 @@
     <string name="grid_panel_power_usage_grant">去开启</string>
     <string name="grid_panel_power_usage_no_settings">无法打开使用情况访问设置</string>
     <string name="grid_panel_power_row_desc">%1$s，耗电 %2$s，占比 %3$s</string>
-    <string name="grid_panel_power_desc">耗电总计 %1$s，共 %2$d 个应用</string>
+    <plurals name="grid_panel_power_desc">
+        <item quantity="one">耗电总计 %1$s，共 %2$d 个应用</item>
+        <item quantity="other">耗电总计 %1$s，共 %2$d 个应用</item>
+    </plurals>
     <string name="grid_panel_power_other">系统与其它</string>
     <string name="grid_panel_power_other_only">其它</string>
     <string name="grid_panel_power_charging">充电</string>
@@ -95,9 +101,15 @@
     <string name="grid_panel_habit_empty">未配置习惯</string>
     <string name="grid_panel_habit_confirm_hint">再点一次确认打卡</string>
     <string name="grid_panel_habit_edit_hint">编辑习惯</string>
-    <string name="grid_panel_habit_title">%1$s · %2$d 天</string>
+    <plurals name="grid_panel_habit_title">
+        <item quantity="one">%1$s · %2$d 天</item>
+        <item quantity="other">%1$s · %2$d 天</item>
+    </plurals>
     <string name="grid_panel_todo_title">待办 · %1$d</string>
-    <string name="grid_panel_todo_desc">待办 %1$d 项</string>
+    <plurals name="grid_panel_todo_desc">
+        <item quantity="one">待办 %1$d 项</item>
+        <item quantity="other">待办 %1$d 项</item>
+    </plurals>
     <string name="grid_panel_todo_empty">暂无待办</string>
     <string name="grid_panel_todo_add">新建待办</string>
     <string name="grid_panel_todo_open_list">打开待办列表</string>
@@ -156,7 +168,10 @@
     <string name="grid_panel_item_menu_delete">删除</string>
     <string name="grid_panel_item_resize">调整大小</string>
     <string name="grid_panel_resize">调整面板大小</string>
-    <string name="grid_panel_pinch_columns">%1$d 列</string>
+    <plurals name="grid_panel_pinch_columns">
+        <item quantity="one">%1$d 列</item>
+        <item quantity="other">%1$d 列</item>
+    </plurals>
     <string name="grid_panel_move_left">向左移动一格</string>
     <string name="grid_panel_move_right">向右移动一格</string>
     <string name="grid_panel_move_up">向上移动一格</string>

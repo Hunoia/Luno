@@ -179,9 +179,9 @@ fun selectedSegmentedCorners(
  */
 @Composable
 fun LunoGroup(
+    modifier: Modifier = Modifier,
     title: String = "",
     subtitle: String = "",
-    modifier: Modifier = Modifier,
     contentSpacing: Dp = SegmentedGap,
     titleBottomSpacing: Dp = ListSpacing,
     badgeText: String? = null,

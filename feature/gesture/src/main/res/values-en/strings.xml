@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Gesture panel / gesture button strings. -->
     <string name="gesture_global_trigger_takeover">Take over touch</string>
     <string name="gesture_global_trigger_takeover_hint">After triggering, cancels the app\'s own gesture and absorbs later touches.</string>
@@ -53,7 +53,10 @@
     <string name="button_visibility_any_app">Any app</string>
     <string name="button_visibility_any_screen">Any screen</string>
     <string name="button_visibility_apps">Apps</string>
-    <string name="button_visibility_apps_count">%1$d apps</string>
+    <plurals name="button_visibility_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="button_visibility_delete_text">After deletion this scene no longer affects button or float ball visibility</string>
     <string name="button_visibility_delete_title">Delete this scene?</string>
     <string name="button_visibility_edit">Edit scene</string>
@@ -95,7 +98,7 @@
     <string name="gesture_global_trigger_add">Add trigger</string>
 
     <string name="gesture_global_trigger_fingers">Fingers</string>
-    <string name="gesture_global_trigger_fingers_value">%1$d</string>
+    <string name="gesture_global_trigger_fingers_value" tools:ignore="PluralsCandidate">%1$d</string>
     <string name="gesture_global_trigger_fire_on_hold">Fire on hold</string>
     <string name="gesture_global_trigger_fire_on_hold_hint">Off: after the hold delay, keep dragging to fire</string>
     <string name="gesture_global_trigger_actions">Actions</string>
@@ -119,8 +122,14 @@
     <string name="button_visibility_blocklist_group">Blocklist</string>
     <string name="button_visibility_recent_apps_blocklist">Recent apps blocklist</string>
     <string name="button_visibility_recent_apps_blocklist_hint">Hides these apps in quick launch / recent apps list</string>
-    <string name="button_visibility_recent_apps_count">%1$d apps disabled</string>
-    <string name="button_visibility_target_count">%1$d elements</string>
+    <plurals name="button_visibility_recent_apps_count">
+        <item quantity="one">%1$d app disabled</item>
+        <item quantity="other">%1$d apps disabled</item>
+    </plurals>
+    <plurals name="button_visibility_target_count">
+        <item quantity="one">%1$d element</item>
+        <item quantity="other">%1$d elements</item>
+    </plurals>
     <string name="button_visibility_target_except">All but selected</string>
     <string name="button_visibility_target_float_ball">Float ball</string>
     <string name="button_visibility_target_notification_capsule">Notification bubble</string>
@@ -194,4 +203,17 @@
     <string name="gesture_effect_group">Effects</string>
     <string name="gesture_button_alert_row">Touch animation</string>
     <string name="gesture_button_alert_row_hint">Press effect and swipe indicator</string>
+    <string name="button_visibility_screen_screen_off">Screen off</string>
+    <string name="button_visibility_trigger">Trigger</string>
+    <string name="button_visibility_trigger_enter">Action on enter</string>
+    <string name="button_visibility_trigger_exit">Action on exit</string>
+    <string name="button_visibility_trigger_add">Add action</string>
+    <plurals name="button_visibility_trigger_count">
+        <item quantity="one">%1$d trigger</item>
+        <item quantity="other">%1$d triggers</item>
+    </plurals>
+    <string name="button_visibility_trigger_cooldown">Trigger cooldown</string>
+    <string name="button_visibility_trigger_cooldown_off">No cooldown</string>
+    <string name="button_visibility_trigger_cooldown_seconds">%1$d s</string>
+    <string name="button_visibility_effect_none">Keep visibility</string>
 </resources>

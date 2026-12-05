@@ -177,6 +177,9 @@ private class OverscrollOpenConnection(
 
 /** [LazyListState] 版：列表页（`list { }` / 自持 [LazyListState] 的页面）。 */
 @Composable
+// ModifierFactoryExtensionFunction：这是 remember 工厂，返回 Modifier 但需要 state 参数，
+// 做成 Modifier 扩展会破坏 `remember` 语义。
+@android.annotation.SuppressLint("ModifierFactoryExtensionFunction")
 fun rememberOverscrollOpen(
     state: LazyListState,
     spec: OverscrollOpenSpec?,
@@ -188,6 +191,7 @@ fun rememberOverscrollOpen(
 
 /** [ScrollState] 版：短页面（`column { }`）。 */
 @Composable
+@android.annotation.SuppressLint("ModifierFactoryExtensionFunction")
 fun rememberOverscrollOpen(
     state: ScrollState,
     spec: OverscrollOpenSpec?,
@@ -198,6 +202,7 @@ fun rememberOverscrollOpen(
 }
 
 @Composable
+@android.annotation.SuppressLint("ModifierFactoryExtensionFunction")
 private fun rememberOverscrollOpenModifier(
     scrollStateKey: Any,
     spec: OverscrollOpenSpec?,

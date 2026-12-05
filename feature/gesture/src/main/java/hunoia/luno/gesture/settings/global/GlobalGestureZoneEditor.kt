@@ -640,7 +640,7 @@ private fun SliderRow(
     onCommit: (Float) -> Unit,
     shape: Shape,
 ) {
-    var draft by remember(value) { mutableStateOf(value) }
+    var draft by remember(value) { androidx.compose.runtime.mutableFloatStateOf(value) }
     LunoTextSlider(
         value = draft,
         onValueChange = { draft = it },

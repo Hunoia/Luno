@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -193,7 +194,7 @@ fun ColorPickerBottomSheet(
 
     fun applyHex(digits: String) {
         if (digits.length != 6 && digits.length != 8) return
-        val argb = runCatching { AndroidColor.parseColor("#$digits") }.getOrNull() ?: return
+        val argb = runCatching { "#$digits".toColorInt() }.getOrNull() ?: return
         swatchArgb = null
         val hsv = FloatArray(3)
         AndroidColor.colorToHSV(argb, hsv)

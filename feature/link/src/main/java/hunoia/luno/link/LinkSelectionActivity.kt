@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -162,7 +163,7 @@ private fun LinkSelectionContent(
         onDismissRequest = onDone,
     ) {
         group(
-            subtitle = stringResource(R.string.link_dispatch_select_hint, urls.size),
+            subtitle = pluralStringResource(R.plurals.link_dispatch_select_hint, urls.size, urls.size),
         ) {
             urls.forEach { url ->
                 val targetLabel by produceState(initialValue = null as String?, url) {

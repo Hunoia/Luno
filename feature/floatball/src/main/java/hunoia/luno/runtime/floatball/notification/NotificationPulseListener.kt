@@ -252,11 +252,7 @@ class NotificationPulseListener : NotificationListenerService() {
                 NotificationActionInfo(
                     title = action.title?.toString().orEmpty(),
                     hasRemoteInput = !action.remoteInputs.isNullOrEmpty(),
-                    semanticAction = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-                        action.semanticAction
-                    } else {
-                        0
-                    },
+                    semanticAction = action.semanticAction,
                 )
             }
         return NotificationPulse(

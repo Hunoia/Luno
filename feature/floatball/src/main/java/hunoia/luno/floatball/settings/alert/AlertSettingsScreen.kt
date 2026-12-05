@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertRandomPresetId
@@ -167,8 +168,9 @@ fun AlertSettingsScreen(
                         row(
                             title = stringResource(R.string.float_ball_capsule_alert_blocklist),
                             icon = LunoIcons.Block,
-                            subtitle = stringResource(
-                                R.string.float_ball_capsule_alert_blocklist_count,
+                            subtitle = pluralStringResource(
+                                R.plurals.float_ball_capsule_alert_blocklist_count,
+                                alert.appBlocklist.size,
                                 alert.appBlocklist.size,
                             ),
                             onClick = onNavToAlertBlocklist,

@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.AnnotationElement
 import hunoia.luno.annotate.model.BackgroundEraseElement
@@ -424,10 +426,7 @@ private fun DrawScope.drawBaseImage(
                     if (element.regionMask != null) continue
                     val mask = cache.backgroundEraseMask(element, sanitized)
                     if (mask.isEmpty) continue
-                    val inner = native.save()
-                    native.clipPath(mask)
-                    native.drawBitmap(base.bitmap, null, fullRect, restorePaint)
-                    native.restoreToCount(inner)
+                    native.withClip(mask) { drawBitmap(base.bitmap, null, fullRect, restorePaint) }
                 } else if (element.regionMask != null) {
                     // 区域掩码（魔法擦 / ML 抠图）：DST_OUT 按掩码 alpha 软边擦除。
                     val r = element.rect?.normalized() ?: full
@@ -506,7 +505,7 @@ private object CheckerboardPattern {
         val existing = bitmap
         if (existing != null && cellPx == cell && !existing.isRecycled) return existing
         val size = cell * 2
-        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val canvas = android.graphics.Canvas(bmp)
         val light = AndroidPaint().apply { color = LIGHT }
         val dark = AndroidPaint().apply { color = DARK }

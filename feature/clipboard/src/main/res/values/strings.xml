@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="clipboard_title">剪贴板</string>
     <string name="clipboard_select">选择</string>
     <string name="clipboard_select_all">全选</string>
@@ -40,10 +40,13 @@
     <string name="clipboard_record_enabled">记录剪贴板</string>
     <string name="clipboard_record_enabled_hint">关闭后不再记录新内容</string>
     <string name="clipboard_max_entries">未固定条目上限</string>
-    <string name="clipboard_max_entries_value">%1$d 条</string>
+    <plurals name="clipboard_max_entries_value">
+        <item quantity="one">%1$d 条</item>
+        <item quantity="other">%1$d 条</item>
+    </plurals>
     <string name="clipboard_export">导出 JSON</string>
     <string name="clipboard_import">导入 JSON</string>
-    <string name="clipboard_import_success">已导入，当前共 %1$d 条</string>
+    <string name="clipboard_import_success" tools:ignore="PluralsCandidate">已导入，当前共 %1$d 条</string>
     <string name="clipboard_import_failed">导入失败：文件无效或超过 1MB</string>
     <string name="clipboard_export_failed">导出失败</string>
     <string name="clipboard_share_failed">分享失败</string>

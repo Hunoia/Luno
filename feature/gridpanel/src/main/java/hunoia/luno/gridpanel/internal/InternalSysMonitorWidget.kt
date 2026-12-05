@@ -254,7 +254,7 @@ internal fun SysMonitorCell(
     val cpuPctText = if (cpu != null && cpu.hasSample) "${cpu.totalPct.roundToInt()}%" else "—"
     val tempC = device.temperatureC ?: device.battery?.temperatureC
     val coresText = device.coreFreqMhz.takeIf { it.isNotEmpty() }
-        ?.let { stringResource(R.string.grid_panel_sys_cores, it.size) }
+        ?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.grid_panel_sys_cores, it.size, it.size) }
     val freqText = device.coreFreqMhz.filterNotNull().maxOrNull()?.let { formatFreqMhz(it) }
     val tempText = tempC?.let { stringResource(R.string.grid_panel_sys_temp, it.roundToInt()) }
     val cpuDetail = listOfNotNull(coresText, tempText, freqText).joinToString(" · ")

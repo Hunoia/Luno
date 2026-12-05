@@ -318,7 +318,7 @@ class FloatBallWindow(
         val description = when {
             badgeDescription != null -> badgeDescription.invoke(total)
             badge.showPinOnly -> context.getString(R.string.smart_ball_pinned_only)
-            else -> context.getString(R.string.smart_ball_unread, total)
+            else -> context.resources.getQuantityString(R.plurals.smart_ball_unread, total, total)
         }
         view?.contentDescription = description
         updateBadgeGravity()

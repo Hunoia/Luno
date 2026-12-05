@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -130,8 +131,8 @@ fun TodoProgressHeader(
         label = "todoProgress",
     )
     val trailing = when {
-        overdue > 0 -> stringResource(R.string.todo_progress_overdue, overdue)
-        done > 0 -> stringResource(R.string.todo_progress_done, done)
+        overdue > 0 -> pluralStringResource(R.plurals.todo_progress_overdue, overdue, overdue)
+        done > 0 -> pluralStringResource(R.plurals.todo_progress_done, done, done)
         else -> null
     }
     Column(modifier = modifier.fillMaxWidth()) {

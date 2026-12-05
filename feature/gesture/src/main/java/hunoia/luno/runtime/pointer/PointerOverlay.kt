@@ -84,7 +84,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                         val target = cursorPosition.value
                         close()
                         clickPulseKey += 1
-                        clickPulse.value = clickPulseKey
+                        clickPulse.intValue = clickPulseKey
                         if (target == null) {
                             onDismiss()
                         } else {
@@ -109,7 +109,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                             position = position,
                             modifier = Modifier,
                             settings = settings,
-                            clickPulseKey = clickPulse.value,
+                            clickPulseKey = clickPulse.intValue,
                         )
                     }
                 }

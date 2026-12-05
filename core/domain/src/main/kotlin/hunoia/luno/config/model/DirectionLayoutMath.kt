@@ -119,7 +119,7 @@ fun copyDirectionAngleBoundary(boundaries: List<Float>, index: Int, newBoundary:
  */
 fun mirrorDirectionBoundaries(boundaries: List<Float>): Pair<List<Float>, IntArray> {
     val n = boundaries.size
-    if (n <= 1) return boundaries to IntArray(n) { 0 }
+    if (n <= 1) return boundaries to IntArray(n)
     val mirroredCenters = List(n) { normalizeUnit(0.5f - sectorCenterAngle(boundaries, it)) }
     val order = mirroredCenters.indices.sortedBy { mirroredCenters[it] }
     val newBoundaries = order.map { old ->

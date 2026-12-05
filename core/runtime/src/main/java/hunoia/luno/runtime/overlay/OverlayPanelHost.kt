@@ -32,7 +32,7 @@ import hunoia.luno.core.LunoLog as Log
  * 窗口全屏只当画布；组合常驻复用：让位只置 alpha 0 不可触摸并把 owner 降到 CREATED，关闭才移除。
  * owner 必须推到 RESUMED：collectAsStateWithLifecycle 与 LaunchedEffect 都要 STARTED 以上。
  *
- * 子类通过 [panelContent] 提供组合内容，show/close 的编排差异与附加状态
+ * 子类通过 [PanelContent] 提供组合内容，show/close 的编排差异与附加状态
  * （事件订阅、会话引用）留在子类，经 [teardownExtra] 等钩子接入。
  */
 abstract class OverlayPanelHost(
@@ -68,7 +68,7 @@ abstract class OverlayPanelHost(
     /** 组合内容。实现里要显式限定宿主对象调用内部 Composable，避免解析成
      *  ComposeView.Content()（透传自身）无限递归，真机表现为打开即 StackOverflow。 */
     @Composable
-    protected abstract fun panelContent()
+    protected abstract fun PanelContent()
 
     /** addView 失败（权限被撤 / ROM 拒绝）的附加处理（如平台 Toast 引导授权）。 */
     protected open fun onAddViewFailed() {}
@@ -115,7 +115,7 @@ abstract class OverlayPanelHost(
             // 不会重建，show() 的「!attached 重新挂原实例」分支只会得到空白板。
             // 随 owner 销毁，才对得上 [PanelLifecycleOwner] 「不随 detach 自动销毁」。
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { panelContent() }
+            setContent { PanelContent() }
         }
         created.addView(
             content,

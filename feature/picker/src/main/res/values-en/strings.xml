@@ -27,10 +27,16 @@
     <string name="apps_permission_required">App list permission is required to show apps and shortcuts</string>
     <string name="apps_permission_settings">Settings</string>
     <string name="request_get_apps_permission">Get app list</string>
-    <string name="action_group_item_count">%1$d items</string>
+    <plurals name="action_group_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
     <string name="action_group_selected">Selected: %1$s</string>
     <string name="create_shortcut">Create shortcut</string>
-    <string name="shortcut_count">%1$d shortcuts</string>
+    <plurals name="shortcut_count">
+        <item quantity="one">%1$d shortcut</item>
+        <item quantity="other">%1$d shortcuts</item>
+    </plurals>
     <string name="action_select_multi_cd">Multi-select</string>
     <string name="action_select_clear_cd">Clear selection</string>
     <string name="action_select_submit_cd">Submit selected (%1$d)</string>

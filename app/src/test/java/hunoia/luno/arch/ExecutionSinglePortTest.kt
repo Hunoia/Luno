@@ -17,7 +17,19 @@ import org.junit.Test
  */
 class ExecutionSinglePortTest {
     /** 除内核与组装根外，动作库需要实现 `ActionExecutor` 契约。 */
-    private val kernelModules = setOf("app", "feature/execute", "feature/actions")
+    private val kernelModules = setOf("feature/execute", "feature/actions")
+
+    /**
+     * `:app` 里允许直接依赖执行内核的装配文件——按文件登记，不再按整个模块放行，
+     * 否则 `app/.../ui` 新增一行 import 就能绕过单口门禁。
+     */
+    private val kernelAppFiles =
+        setOf(
+            // 手势链路（:service 内的执行上下文，含无障碍执行器）
+            "app/src/main/java/hunoia/luno/runtime/GestureCoordinator.kt",
+            // Surface 链路（进程级单例，无宿主时能力闸返回需授权）
+            "app/src/main/java/hunoia/luno/runtime/SurfaceActionRuntime.kt",
+        )
 
     /** 允许构造 `ActionDispatcher` 的装配点（相对仓库根）。 */
     private val dispatcherSites =
@@ -35,7 +47,7 @@ class ExecutionSinglePortTest {
     fun `执行内核只被允许的模块引用`() {
         val offenders =
             productionFiles
-                .filterNot { it.moduleName in kernelModules }
+                .filterNot { it.moduleName in kernelModules || it.repoPath() in kernelAppFiles }
                 .filter { file ->
                     file.importsName { name ->
                         name.startsWith("hunoia.luno.action.execution.") ||
@@ -49,6 +61,21 @@ class ExecutionSinglePortTest {
                 offenders.joinToString("\n"),
             offenders.isEmpty(),
         )
+    }
+
+    @Test
+    fun `app 侧内核白名单文件仍然存在且真的引用内核`() {
+        // 防止门禁退化：装配文件改名 / 不再依赖内核时必须有人来改这里，否则白名单会越留越宽。
+        val missing =
+            kernelAppFiles.filterNot { site ->
+                productionFiles.any { file ->
+                    file.repoPath() == site &&
+                        file.importsName { name ->
+                            name.startsWith("hunoia.luno.action.execution.") || name.startsWith("hunoia.luno.action.dispatcher.")
+                        }
+                }
+            }
+        assertTrue("app 侧内核白名单文件不存在或已不依赖内核，请同步本测试：${missing.joinToString()}", missing.isEmpty())
     }
 
     @Test

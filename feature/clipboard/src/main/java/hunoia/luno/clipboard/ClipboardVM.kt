@@ -316,8 +316,7 @@ class ClipboardVM : ViewModel() {
             prettyPrint = true
         }
 
-        private val timeFormat = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
-
-        fun formatTime(time: Long): String = if (time <= 0L) "" else timeFormat.format(Date(time))
+        // 不缓存：SimpleDateFormat 非线程安全，且 Locale.getDefault() 会随系统语言切换变化。
+        fun formatTime(time: Long): String = if (time <= 0L) "" else SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(time))
     }
 }

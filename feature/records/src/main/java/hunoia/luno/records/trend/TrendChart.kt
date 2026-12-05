@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -172,8 +173,9 @@ fun TrendSeriesChart(
             visibleSamples.map { it.atMillis }.distinct().size
         }
         val latestValue = visibleSamples.maxByOrNull { it.atMillis }?.value
-        val description = stringResource(
-            R.string.trend_chart_description,
+        val description = pluralStringResource(
+            R.plurals.trend_chart_description,
+            visibleCount,
             latestValue?.let { formatTrendValue(it, decimals) + unit } ?: emptyText,
             visibleCount,
         )

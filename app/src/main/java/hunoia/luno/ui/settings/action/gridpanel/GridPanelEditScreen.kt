@@ -12,7 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
 import hunoia.luno.actions.library.IconPickerSheet
@@ -43,10 +44,10 @@ fun GridPanelEditScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
 
     // 当前朝向：横屏打开改的是横屏设置，竖屏改竖屏，实时跟随旋转。
-    fun isLandscape(): Boolean = context.resources.configuration.orientation ==
+    fun isLandscape(): Boolean = configuration.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
     var loaded by remember { mutableStateOf(false) }
     var panel by remember(panelId) { mutableStateOf<GridPanel?>(null) }
@@ -124,7 +125,7 @@ fun GridPanelEditScreen(
                     onDismissRequest = { showDeleteConfirm = false },
                     title = stringResource(R.string.grid_panel_delete_title),
                     text = if (referenceCount > 0) {
-                        deleteDesc + "\n" + stringResource(R.string.action_panel_delete_refs, referenceCount)
+                        deleteDesc + "\n" + pluralStringResource(R.plurals.action_panel_delete_refs, referenceCount, referenceCount)
                     } else {
                         deleteDesc
                     },

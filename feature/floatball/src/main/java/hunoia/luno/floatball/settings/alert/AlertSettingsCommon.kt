@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,7 +116,7 @@ internal fun AlertPreset.displayName(): String = name.takeIf { it.isNotBlank() }
 internal fun AlertPreset.layerSummary(): String = when (layers.size) {
     0 -> stringResource(R.string.float_ball_preset_layers_zero)
     1 -> stringResource(R.string.float_ball_preset_layers_one)
-    else -> stringResource(R.string.float_ball_preset_layers_many, layers.size)
+    else -> pluralStringResource(R.plurals.float_ball_preset_layers_many, layers.size, layers.size)
 }
 
 /** 空预设不能试播：播放端会解析成空计划，这里给 UI 一个统一判断。 */

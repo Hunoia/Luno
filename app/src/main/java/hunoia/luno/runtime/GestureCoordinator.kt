@@ -1430,7 +1430,7 @@ class GestureCoordinator(
         wallpaperColorsListener = listener
         WallpaperManager.getInstance(host.context).addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
 
-        mainOverlayController.replaceContent { renderMainOverlay() }
+        mainOverlayController.replaceContent { RenderMainOverlay() }
 
         scopeJobs +=
             host.coroutineScope.launch {
@@ -1713,7 +1713,7 @@ class GestureCoordinator(
     }
 
     @Composable
-    private fun renderMainOverlay() {
+    private fun RenderMainOverlay() {
         hunoia.luno.runtime.overlay.GestureOverlayView(
             pipeline = gesturePipeline,
             settingsState = runtimeSettingsStore.state,

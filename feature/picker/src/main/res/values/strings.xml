@@ -26,10 +26,16 @@
     <string name="apps_permission_required">需要「应用列表」权限才能显示应用和快捷方式</string>
     <string name="apps_permission_settings">去设置</string>
     <string name="request_get_apps_permission">获取应用列表</string>
-    <string name="action_group_item_count">%1$d 项</string>
+    <plurals name="action_group_item_count">
+        <item quantity="one">%1$d 项</item>
+        <item quantity="other">%1$d 项</item>
+    </plurals>
     <string name="action_group_selected">已选：%1$s</string>
     <string name="create_shortcut">创建快捷方式</string>
-    <string name="shortcut_count">%1$d 个快捷方式</string>
+    <plurals name="shortcut_count">
+        <item quantity="one">%1$d 个快捷方式</item>
+        <item quantity="other">%1$d 个快捷方式</item>
+    </plurals>
     <string name="action_select_multi_cd">多选</string>
     <string name="action_select_clear_cd">清空已选</string>
     <string name="action_select_submit_cd">提交已选 (%1$d)</string>

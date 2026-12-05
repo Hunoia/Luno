@@ -1,6 +1,7 @@
 package hunoia.luno.ui.settings.notification
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.R
 import hunoia.luno.config.model.notification.IslandCardIcon
@@ -68,7 +69,7 @@ private fun islandLayoutSummary(style: NotificationStyle): String {
 private fun capsuleCharsLabel(chars: Int?): String = when {
     chars == null -> stringResource(R.string.notification_style_capsule_chars_default)
     chars <= 0 -> stringResource(R.string.notification_style_capsule_chars_none)
-    else -> stringResource(R.string.notification_style_capsule_chars_value, chars)
+    else -> pluralStringResource(R.plurals.notification_style_capsule_chars_value, chars, chars)
 }
 
 /** 文本来源的短标签（摘要里用，不是下拉项）。 */

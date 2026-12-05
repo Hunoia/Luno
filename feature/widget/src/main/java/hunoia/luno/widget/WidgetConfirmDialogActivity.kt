@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import hunoia.luno.config.model.records.canCheck
@@ -129,8 +130,9 @@ private fun ConfirmScreen(
     val message = when (kind) {
         WidgetConfirmDialogActivity.ConfirmKind.HABIT_CHECK -> {
             if (target > 1) {
-                stringResource(
-                    R.string.widget_habit_check_message_progress,
+                pluralStringResource(
+                    R.plurals.widget_habit_check_message_progress,
+                    (count + 1).coerceAtMost(target),
                     (count + 1).coerceAtMost(target),
                     target,
                     label,
