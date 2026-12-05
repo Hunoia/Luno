@@ -116,8 +116,11 @@ class AnnotateOverlay(
     /** 正在导出：写盘期间不允许退出，避免留下半截文件。 */
     private var exporting by mutableStateOf(false)
 
+    /** 正在跑内容感知消除（一次性重任务，同导出一样挂 busy 遮罩）。 */
+    private var removing by mutableStateOf(false)
+
     /** 有耗时任务在跑：显示进度遮罩，并禁用穿透/导出（退出只受 [exporting] 限制）。 */
-    private val busy: Boolean get() = capturing || exporting
+    private val busy: Boolean get() = capturing || exporting || removing
     private var panel by mutableStateOf(AnnotatePanelKind.None)
 
     /** 当前展开样式面板的工具；null = 无。与 [panel] 互斥。 */
@@ -186,6 +189,7 @@ class AnnotateOverlay(
         penetrating = false
         capturing = false
         exporting = false
+        removing = false
         panel = AnnotatePanelKind.None
         stylePanelTool = null
         // 不在这里 recycle 已显示过的底图：窗口移除与最后几帧绘制可能仍有引用，
@@ -276,6 +280,7 @@ class AnnotateOverlay(
                     onDrag = { delta -> windows.dragToolbar(delta) },
                     onDragEnd = { /* 位置不持久化；样式偏好由 observeAnnotateSettings 保存 */ },
                     onCropReset = { cropResetToken++ },
+                    onRemove = ::remove,
                 )
                 // 面板独立窗口：样式卡/导出/确认卡显隐与位置跟随状态。
                 // 面板窗口懒创建（首次显示才 addView），必须有人响应状态变化去 show，
@@ -400,6 +405,29 @@ class AnnotateOverlay(
 
     private fun applyCanvasFlags() {
         windows.applyCanvasFlags(penetrating = penetrating)
+    }
+
+    /** 内容感知消除（REMOVE 模式）：掩膜 → 引擎 → 可撤销补丁。 */
+    private fun remove() {
+        val doc = document ?: return
+        val currentBase = base ?: return
+        if (busy) return
+        removing = true
+        scope.launch {
+            try {
+                val ok = doc.applyRemove(currentBase)
+                if (!ok) Log.i(LOG_TAG, "annotate remove skipped: empty mask / engine null")
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // 关层 / 换图导致的取消不算失败。
+                throw e
+            } catch (e: OutOfMemoryError) {
+                Log.e(LOG_TAG, "annotate remove OOM", e)
+            } catch (e: Exception) {
+                Log.e(LOG_TAG, "annotate remove failed: ${e.message}", e)
+            } finally {
+                removing = false
+            }
+        }
     }
 
     private fun requestExit() {
@@ -588,6 +616,8 @@ private fun AnnotateOverlayChrome(
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit,
     onCropReset: () -> Unit = {},
+    /** 内容感知消除入口；null = 不显示。 */
+    onRemove: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -614,6 +644,7 @@ private fun AnnotateOverlayChrome(
             modifier = Modifier.fillMaxWidth(),
             onToolClick = onToolClick,
             onCropReset = onCropReset,
+            onRemove = onRemove,
             extraActions = {
                 PressIconButton(
                     onClick = onTogglePenetrate,

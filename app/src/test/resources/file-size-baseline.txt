@@ -11,7 +11,7 @@ capability/notify/src/main/java/hunoia/luno/capability/notify/IslandPublisher.kt
 capability/notify/src/main/java/hunoia/luno/capability/notify/LunoNotifier.kt|812
 core/domain/src/main/kotlin/hunoia/luno/config/model/alert/AlertEffectModel.kt|930
 core/domain/src/main/kotlin/hunoia/luno/config/model/notification/NotificationDisplay.kt|976
-feature/annotate/src/main/java/hunoia/luno/annotate/render/AnnotateRenderer.kt|1014
+feature/annotate/src/main/java/hunoia/luno/annotate/render/AnnotateRenderer.kt|974
 feature/clipboard/src/main/java/hunoia/luno/clipboard/ClipboardScreen.kt|1413
 feature/floatball/src/main/java/hunoia/luno/floatball/settings/alert/AlertLayerEditorScreen.kt|2139
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/BallCapsuleWindow.kt|4079

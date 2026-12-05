@@ -37,6 +37,12 @@ enum class ElementKind {
     // 背景擦除：擦底图（变透明），导出透明 PNG。
     BACKGROUND_ERASE,
 
+    // 内容感知消除：合成补丁替换底图内容（去物），不产生透明。
+    INPAINT_PATCH,
+
+    // 克隆图章：从源区域取样盖章到底图。
+    CLONE_STAMP,
+
     // 图片贴纸。
     STICKER,
 }
@@ -184,6 +190,44 @@ data class BackgroundEraseElement(
 }
 
 /**
+ * 内容感知消除的合成补丁：由 [InpaintEngine] 算出的位图按 [rect]（图片像素）叠在底图上。
+ *
+ * 位图分辨率可以低于 [rect]（引擎工作尺度），绘制时缩放；外圈 alpha 已羽化。
+ * 补丁属于底图内容修改：长按撤销即回到修补前，导出与预览共用同一份像素。
+ */
+data class InpaintPatchElement(
+    override val id: Long,
+    /** 补丁摆放矩形（图片像素）。 */
+    val rect: PxRect,
+    /** 合成结果；alpha 只在洞区与洞边缘非零。 */
+    val patch: android.graphics.Bitmap,
+) : AnnotationElement {
+    override val kind: ElementKind = ElementKind.INPAINT_PATCH
+
+    fun sanitized(): InpaintPatchElement = copy(rect = rect.normalized())
+}
+
+/**
+ * 克隆图章：沿 [points]（图片坐标）逐点从底图取样盖章。
+ *
+ * 取样位置 = 盖章点 + [sourceOffset]（设源点那次落笔记录的「源 - 首笔」向量），
+ * 所以整条轨迹与源区域保持固定偏移；不存位图，绘制时实时取样。
+ */
+data class CloneStampElement(
+    override val id: Long,
+    /** 盖章轨迹，图片像素。 */
+    val points: List<Pt>,
+    /** 笔刷直径，图片像素。 */
+    val width: Float,
+    /** 源 - 目标偏移：取样像素 = 盖章点 + sourceOffset。 */
+    val sourceOffset: Pt,
+) : AnnotationElement {
+    override val kind: ElementKind = ElementKind.CLONE_STAMP
+
+    fun sanitized(): CloneStampElement = copy(width = width.coerceIn(2f, 256f))
+}
+
+/**
  * 图片贴纸：一张位图按 [rect]（图片像素）摆放，可拖动 / 角柄缩放（保纵横比）/ 删除。
  * 笔迹不落盘，位图只在内存里（与整份文档同生命周期）。
  */
@@ -213,6 +257,10 @@ fun AnnotationElement.bounds(): PxRect = when (this) {
     is NumberElement -> badgeBounds
 
     is StickerElement -> rect.normalized()
+
+    is InpaintPatchElement -> rect.normalized()
+
+    is CloneStampElement -> pointsBounds(points, width / 2f)
 
     is BackgroundEraseElement -> rect?.normalized() ?: pointsBounds(points, width / 2f)
 
@@ -305,6 +353,10 @@ fun AnnotationElement.erasedBy(rect: PxRect): Boolean = when (this) {
 
     is BackgroundEraseElement -> false
 
+    is InpaintPatchElement -> false
+
+    is CloneStampElement -> false
+
     is StickerElement -> false
 }
 
@@ -371,6 +423,20 @@ fun AnnotationElement.transformed(from: PxRect, to: PxRect): AnnotationElement {
             val newHeight = newWidth * (rect.height / rect.width.coerceAtLeast(1f))
             copy(rect = PxRect(tl.x, tl.y, tl.x + newWidth, tl.y + newHeight))
         }
+
+        // 消除补丁同理：位图不重采样，矩形按角点映射（允许非等比，合成补丁无原语义）。
+        is InpaintPatchElement -> {
+            val a = map(Pt(rect.left, rect.top))
+            val b = map(Pt(rect.right, rect.bottom))
+            copy(rect = PxRect(a.x, a.y, b.x, b.y).normalized())
+        }
+
+        // 克隆图章：轨迹与线宽按比例，取样偏移是方向向量，按平均比例缩放。
+        is CloneStampElement -> copy(
+            points = points.map(::map),
+            width = (width * s).coerceAtLeast(2f),
+            sourceOffset = Pt(sourceOffset.x * s, sourceOffset.y * s),
+        )
     }
 }
 
@@ -407,6 +473,12 @@ fun AnnotationElement.translated(dx: Float, dy: Float): AnnotationElement = when
             rect.bottom + dy,
         ),
     )
+
+    is InpaintPatchElement -> copy(
+        rect = PxRect(rect.left + dx, rect.top + dy, rect.right + dx, rect.bottom + dy),
+    )
+
+    is CloneStampElement -> copy(points = points.map { Pt(it.x + dx, it.y + dy) })
 }
 
 /** 副本 / 提交草稿时改 id（几何不变）。 */
@@ -418,6 +490,8 @@ fun AnnotationElement.withElementId(id: Long): AnnotationElement = when (this) {
     is MosaicElement -> copy(id = id)
     is BlurElement -> copy(id = id)
     is BackgroundEraseElement -> copy(id = id)
+    is InpaintPatchElement -> copy(id = id)
+    is CloneStampElement -> copy(id = id)
     is StickerElement -> copy(id = id)
 }
 

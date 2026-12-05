@@ -64,6 +64,15 @@
     <string name="annotate_bg_erase_width">笔刷粗细</string>
     <string name="annotate_bg_erase_tolerance">容差</string>
     <string name="annotate_bg_magic_cutout">一键抠图</string>
+    <string name="annotate_bg_erase_remove">消除</string>
+    <string name="annotate_remove_object">物体</string>
+    <string name="annotate_remove_clone">克隆</string>
+    <string name="annotate_remove_apply">消除</string>
+    <string name="annotate_remove_clear_mask">清除掩膜</string>
+    <string name="annotate_remove_clear_source">清除源点</string>
+    <string name="annotate_remove_hint">涂抹要去掉的对象，再点工具条的「消除」；单击空白可整片选中同色区域</string>
+    <string name="annotate_remove_clone_hint">先点一下设源点，再涂抹盖章；源点保持固定偏移取样</string>
+    <string name="annotate_remove_failed">无法消除：掩膜为空或区域过大</string>
     <string name="annotate_erase_selection">擦除选区</string>
     <string name="annotate_blur_radius">模糊半径</string>
     <string name="annotate_layer_top">置顶</string>

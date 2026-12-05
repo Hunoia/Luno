@@ -294,6 +294,7 @@ class ImageAnnotateActivity : ComponentActivity() {
                         onReplace = ::confirmReplace,
                         onPickSticker = { StickerPickActivity.start(this) },
                         onMagicCutout = if (cutoutAvailable) (::runMagicCutout) else null,
+                        onRemove = ::runRemove,
                     )
                 }
             }
@@ -350,6 +351,31 @@ class ImageAnnotateActivity : ComponentActivity() {
                 hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "annotate export OOM", e)
             } catch (e: Exception) {
                 hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "annotate export failed: ${e.message}", e)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    /** 内容感知消除（REMOVE 模式）：掩膜 → 引擎 → 可撤销补丁。 */
+    private fun runRemove() {
+        val doc = document ?: return
+        val currentBase = base ?: return
+        if (busy) return
+        busy = true
+        lifecycleScope.launch {
+            try {
+                val ok = doc.applyRemove(currentBase)
+                if (!ok) showToast(AnnotateR.string.annotate_remove_failed)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // 页面退出导致的取消不算失败，不弹提示。
+                throw e
+            } catch (e: OutOfMemoryError) {
+                hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "remove OOM", e)
+                showToast(AnnotateR.string.annotate_remove_failed)
+            } catch (e: Exception) {
+                hunoia.luno.core.LunoLog.e(hunoia.luno.core.LOG_TAG, "remove failed: ${e.message}", e)
+                showToast(AnnotateR.string.annotate_remove_failed)
             } finally {
                 busy = false
             }
@@ -498,6 +524,8 @@ private fun ImageAnnotateScreen(
     onPickSticker: () -> Unit,
     /** ML 一键抠图入口；null = 不显示（模型缺失 / 非图片编辑宿主）。 */
     onMagicCutout: (() -> Unit)?,
+    /** 内容感知消除入口；null = 不显示。 */
+    onRemove: (() -> Unit)? = null,
     /** 形状子类型选完收样式卡（P3 手感）。 */
     onShapeSelected: () -> Unit,
 ) {
@@ -611,6 +639,7 @@ private fun ImageAnnotateScreen(
                     onToolClick = onToolClick,
                     onCropReset = { cropResetToken++ },
                     onMagicCutout = onMagicCutout,
+                    onRemove = onRemove,
                 )
             }
         }

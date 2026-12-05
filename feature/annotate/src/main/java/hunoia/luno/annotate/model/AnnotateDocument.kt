@@ -1,10 +1,19 @@
 package hunoia.luno.annotate.model
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import hunoia.luno.annotate.render.BaseImage
+import hunoia.luno.capability.inpaint.InpaintEngineProvider
 import hunoia.luno.config.model.AnnotateToolStyle
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * 宿主持有的可变文档包装。所有写入口都走 [AnnotateOps]，
@@ -140,9 +149,19 @@ class AnnotateDocument(initial: AnnotateState) {
         state = AnnotateOps.setEraserRect(state, enabled)
     }
 
-    /** 背景擦除的次级模式切换（擦除 / 恢复 / 魔法）。 */
+    /** 背景擦除的次级模式切换（擦除 / 恢复 / 魔法 / 消除）。 */
     fun setBackgroundMode(mode: BackgroundEraseMode) {
         state = AnnotateOps.setBackgroundMode(state, mode)
+    }
+
+    /** 消除工具次级模式切换（物体 / 克隆）。 */
+    fun setRemoveMode(mode: RemoveMode) {
+        state = AnnotateOps.setRemoveMode(state, mode)
+    }
+
+    /** 克隆图章源点设置 / 清除。 */
+    fun setCloneSource(source: Pt?) {
+        state = AnnotateOps.setCloneSource(state, source)
     }
 
     /** 选区擦除：把当前选区整块擦成透明，一步撤销。 */
@@ -162,6 +181,102 @@ class AnnotateDocument(initial: AnnotateState) {
         )
     }
 
+    // ------------------------------------------------------------------
+    // 消除掩膜（REMOVE 模式）：UI 瞬态，不进撤销 / 导出。
+    // 掩膜位图原地涂抹，用 [removeMaskRevision] 驱动画布重绘。
+    // ------------------------------------------------------------------
+
+    /** 消除掩膜（ALPHA_8，最长边 ≤ [REMOVE_MASK_MAX]）；null = 未画。 */
+    var removeMask: Bitmap? = null
+        private set
+
+    /** 掩膜版本：每次创建 / 涂抹 / 清空自增，画布与工具条读它触发重绘 / 刷新。 */
+    var removeMaskRevision by mutableIntStateOf(0)
+        private set
+
+    private var removeMaskCanvas: Canvas? = null
+    private var removeMaskPaint: Paint? = null
+    private var removeMaskScaleX = 1f
+    private var removeMaskScaleY = 1f
+
+    /**
+     * 往消除掩膜里点一个笔刷 dab（图片坐标 + 图片像素直径）。
+     * 掩膜按需创建：ALPHA_8、最长边 ≤ 2048，避免大图上分配整幅 ARGB 掩膜。
+     */
+    fun addRemoveMaskDab(center: Pt, widthImagePx: Float) {
+        val mask = ensureRemoveMask() ?: return
+        val canvas = removeMaskCanvas ?: return
+        val paint = removeMaskPaint ?: Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }.also { removeMaskPaint = it }
+        canvas.drawCircle(
+            center.x * removeMaskScaleX,
+            center.y * removeMaskScaleY,
+            (widthImagePx / 2f * removeMaskScaleX).coerceAtLeast(0.75f),
+            paint,
+        )
+        removeMaskRevision++
+    }
+
+    /** 把一张区域掩膜（魔法擦返回的缩略图掩膜）并入消除掩膜。 */
+    fun mergeRemoveMask(regionMask: Bitmap) {
+        val mask = ensureRemoveMask() ?: return
+        val canvas = removeMaskCanvas ?: return
+        val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(
+            regionMask,
+            null,
+            RectF(0f, 0f, mask.width.toFloat(), mask.height.toFloat()),
+            paint,
+        )
+        removeMaskRevision++
+    }
+
+    /** 清空掩膜。位图不主动回收：上一帧可能仍有绘制引用，交给 GC。 */
+    fun clearRemoveMask() {
+        if (removeMask == null) return
+        removeMask = null
+        removeMaskCanvas = null
+        removeMaskPaint = null
+        removeMaskRevision++
+    }
+
+    private fun ensureRemoveMask(): Bitmap? {
+        removeMask?.let { return it }
+        val w = imageWidth
+        val h = imageHeight
+        if (w <= 0 || h <= 0) return null
+        val longest = max(w, h)
+        val scale = if (longest > REMOVE_MASK_MAX) REMOVE_MASK_MAX.toFloat() / longest else 1f
+        val mw = (w * scale).roundToInt().coerceAtLeast(1)
+        val mh = (h * scale).roundToInt().coerceAtLeast(1)
+        val mask = Bitmap.createBitmap(mw, mh, Bitmap.Config.ALPHA_8)
+        removeMask = mask
+        removeMaskCanvas = Canvas(mask)
+        removeMaskScaleX = mw.toFloat() / w
+        removeMaskScaleY = mh.toFloat() / h
+        removeMaskRevision++
+        return mask
+    }
+
+    /**
+     * 执行消除：掩膜为空或引擎返回 null 时返回 false；成功则加入一步可撤销的
+     * [InpaintPatchElement] 并清空掩膜。调用方负责 busy 态与失败提示。
+     */
+    suspend fun applyRemove(base: BaseImage): Boolean {
+        val mask = removeMask ?: return false
+        val result = InpaintEngineProvider.get().inpaint(base.bitmap, mask) ?: return false
+        add(
+            InpaintPatchElement(
+                id = nextElementId(),
+                rect = PxRect(result.left, result.top, result.right, result.bottom).normalized(),
+                patch = result.bitmap,
+            ),
+        )
+        clearRemoveMask()
+        return true
+    }
+
     fun updateStyle(tool: ToolKind, style: AnnotateToolStyle) {
         state = AnnotateOps.updateStyle(state, tool, style)
     }
@@ -173,6 +288,8 @@ class AnnotateDocument(initial: AnnotateState) {
 
     fun replaceImage(width: Int, height: Int, keepElements: Boolean) {
         state = AnnotateOps.replaceImage(state, width, height, keepElements)
+        // 换底图后掩膜坐标作废。
+        clearRemoveMask()
         // 换底图后旧视口没有意义，回到适应屏幕。
         viewTransform = viewTransform.reset()
     }
@@ -188,5 +305,10 @@ class AnnotateDocument(initial: AnnotateState) {
 
     fun commitPendingText() {
         pendingTextCommit?.invoke()
+    }
+
+    private companion object {
+        /** 消除掩膜最长边上限（像素）：ALPHA_8 下 2048 长边 ≈ 4MB，足够边界精度。 */
+        const val REMOVE_MASK_MAX = 2048
     }
 }

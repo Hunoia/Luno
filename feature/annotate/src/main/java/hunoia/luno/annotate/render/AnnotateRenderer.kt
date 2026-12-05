@@ -18,15 +18,15 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withClip
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.AnnotationElement
 import hunoia.luno.annotate.model.BackgroundEraseElement
 import hunoia.luno.annotate.model.BlurElement
+import hunoia.luno.annotate.model.CloneStampElement
 import hunoia.luno.annotate.model.ContainFit
 import hunoia.luno.annotate.model.ElementKind
+import hunoia.luno.annotate.model.InpaintPatchElement
 import hunoia.luno.annotate.model.MosaicElement
 import hunoia.luno.annotate.model.NumberElement
 import hunoia.luno.annotate.model.Pt
@@ -392,6 +392,7 @@ private fun DrawScope.drawBaseImage(
     if (showTransparency && state.usesTransparency()) drawTransparencyCheckerboard(imageRect)
     if (erasers.isEmpty()) {
         drawBaseBitmap(base, imageRect)
+        drawInpaintPatches(state, fit)
         return
     }
     // 有背景擦除：把「底图 + 擦/补操作」隔离到一个 layer，
@@ -406,6 +407,8 @@ private fun DrawScope.drawBaseImage(
     val checkpoint = canvas.saveLayer(layerBounds, null)
     try {
         drawBaseBitmap(base, imageRect)
+        // 消除补丁属于底图内容修改：叠在底图上、DST_OUT 擦除之前，镂空不会擦到补丁。
+        drawInpaintPatches(state, fit)
         val clearPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.FILL
             xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
@@ -464,60 +467,6 @@ private fun DrawScope.drawBaseBitmap(base: BaseImage, imageRect: PxRect) {
     )
 }
 
-/** 预览专用透明棋盘格：用平铺 shader 一次铺满图片可视区（不能逐格 drawRect，大图会卡死）。 */
-private fun DrawScope.drawTransparencyCheckerboard(imageRect: PxRect) {
-    val cell = AnnotateVisuals.CheckerboardCellDp.dp.toPx().roundToInt().coerceAtLeast(2)
-    val pattern = CheckerboardPattern.get(cell)
-    val shader = android.graphics.BitmapShader(
-        pattern,
-        android.graphics.Shader.TileMode.REPEAT,
-        android.graphics.Shader.TileMode.REPEAT,
-    ).apply {
-        // 棋盘格原点对齐图片左上角，缩放 / 平移时图案跟住底图。
-        setLocalMatrix(
-            android.graphics.Matrix().apply { setTranslate(imageRect.left, imageRect.top) },
-        )
-    }
-    val paint = AndroidPaint().apply {
-        this.shader = shader
-        isAntiAlias = false
-        isFilterBitmap = false
-        isDither = false
-    }
-    drawContext.canvas.nativeCanvas.drawRect(
-        imageRect.left,
-        imageRect.top,
-        imageRect.right,
-        imageRect.bottom,
-        paint,
-    )
-}
-
-/** 2×2 单元格棋盘格小位图（按 cell 像素缓存一份，避免每帧重建）。 */
-private object CheckerboardPattern {
-    private const val LIGHT = 0xFFE6E6E6.toInt()
-    private const val DARK = 0xFFBDBDBD.toInt()
-
-    private var cellPx = -1
-    private var bitmap: android.graphics.Bitmap? = null
-
-    fun get(cell: Int): android.graphics.Bitmap {
-        val existing = bitmap
-        if (existing != null && cellPx == cell && !existing.isRecycled) return existing
-        val size = cell * 2
-        val bmp = createBitmap(size, size)
-        val canvas = android.graphics.Canvas(bmp)
-        val light = AndroidPaint().apply { color = LIGHT }
-        val dark = AndroidPaint().apply { color = DARK }
-        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), light)
-        canvas.drawRect(cell.toFloat(), 0f, size.toFloat(), cell.toFloat(), dark)
-        canvas.drawRect(0f, cell.toFloat(), cell.toFloat(), size.toFloat(), dark)
-        bitmap = bmp
-        cellPx = cell
-        return bmp
-    }
-}
-
 /**
  * 标注层渲染。
  *
@@ -565,6 +514,9 @@ private fun DrawScope.drawAnnotationLayer(
                     // 背景擦除已在底图阶段处理，不参与标注层。
                     is BackgroundEraseElement -> Unit
 
+                    // 消除补丁也属于底图阶段（在底图与擦除之间绘制），不进标注层。
+                    is InpaintPatchElement -> Unit
+
                     else -> drawWithImageTransform(fit) { canvas ->
                         val checkpoint = if (draftOffset != null && element.id == draftId) {
                             canvas.save().also { canvas.translate(draftOffset.x, draftOffset.y) }
@@ -590,9 +542,15 @@ private fun DrawScope.drawAnnotationLayer(
                                 is NumberElement ->
                                     drawNumberNative(canvas, element, numberCount + 1, paints.fill, paints.text)
 
+                                // 克隆图章：实时从底图取样盖章（不存位图）。
+                                is CloneStampElement ->
+                                    drawCloneStampNative(canvas, element, base, paints.bitmap)
+
                                 is TextElement -> Unit
 
                                 is BackgroundEraseElement -> Unit
+
+                                is InpaintPatchElement -> Unit
                             }
                         } finally {
                             if (checkpoint >= 0) canvas.restoreToCount(checkpoint)
@@ -677,7 +635,7 @@ private fun union(a: PxRect, b: PxRect): PxRect = PxRect(
 /** 进入图片坐标系绘制，画完恢复（保证后续 Compose 绘制不受影响）。 */
 // KTX withSave 在当前 core 版本不可用，保留 save/restoreToCount 并显式豁免。
 @SuppressLint("UseKtx")
-private inline fun DrawScope.drawWithImageTransform(fit: ContainFit, block: (AndroidCanvas) -> Unit) {
+internal inline fun DrawScope.drawWithImageTransform(fit: ContainFit, block: (AndroidCanvas) -> Unit) {
     val canvas = drawContext.canvas.nativeCanvas
     val checkpoint = canvas.save()
     canvas.translate(fit.offsetX, fit.offsetY)

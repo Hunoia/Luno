@@ -64,6 +64,15 @@
     <string name="annotate_bg_erase_width">Brush size</string>
     <string name="annotate_bg_erase_tolerance">Tolerance</string>
     <string name="annotate_bg_magic_cutout">Auto cutout</string>
+    <string name="annotate_bg_erase_remove">Remove</string>
+    <string name="annotate_remove_object">Object</string>
+    <string name="annotate_remove_clone">Clone</string>
+    <string name="annotate_remove_apply">Remove</string>
+    <string name="annotate_remove_clear_mask">Clear mask</string>
+    <string name="annotate_remove_clear_source">Clear source</string>
+    <string name="annotate_remove_hint">Paint over what to remove, then tap Remove; a single tap selects a same-color area</string>
+    <string name="annotate_remove_clone_hint">Tap once to set the source point, then paint to stamp from it</string>
+    <string name="annotate_remove_failed">Nothing to remove: empty mask or region too large</string>
     <string name="annotate_erase_selection">Erase selection</string>
     <string name="annotate_blur_radius">Blur radius</string>
     <string name="annotate_layer_top">Bring to front</string>

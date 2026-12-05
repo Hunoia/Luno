@@ -14,11 +14,30 @@
 | `annotate/model` | 标注元素模型（纯模型，可 JVM 测试） |
 | `annotate/render` | 标注绘制 |
 
-依赖：`core:common` / `domain` / `bridge` / `data`、`:ui:design`、`:capability:cutout`（挖孔避让）。
+依赖：`core:common` / `domain` / `bridge` / `data`、`:ui:design`、`:capability:cutout`（挖孔避让）、
+`:capability:inpaint`（内容感知消除）。
+
+## 消除（去物 / 去线 / 克隆）
+
+背景擦除工具的第四种模式 `REMOVE`（`BackgroundEraseMode.REMOVE`），不新增工具卡：
+
+- **物体 / 线条消除**（`RemoveMode.OBJECT`）：在画布涂抹（写入消除掩膜，红色半透明预览），
+  也可单击复用魔法擦的泛洪容差整片选物；点工具条「消除」后引擎合成
+  [InpaintPatchElement]（一步撤销，随文档导出）。掩膜是 UI 瞬态（`AnnotateDocument.removeMask`，
+  ALPHA_8、最长边 ≤ 2048），不进撤销 / 导出。
+- **克隆图章**（`RemoveMode.CLONE`）：先点一下画布设源点（白圈十字标记），再沿轨迹盖章，
+  抬起提交 `CloneStampElement`（存轨迹 + 源偏移，绘制时实时从底图取样，不存位图）。
+- 线条消除不单列模式：掩膜细长时 `:capability:inpaint` 自动走方向插值快速路径。
+- 次级模式 / 克隆源点在切走工具时复位；「清除掩膜 / 清除源点」在样式卡里。
+
+宿主接线：图片编辑页与屏幕标注浮层都把「消除」按钮接到 `AnnotateDocument.applyRemove`
+（内部走引擎默认调度器）；失败（空掩膜 / 区域过大）只提示，不改文档。
 
 ## 相关门禁
 
 无专属门禁；受 `UiFrameworkTest` / `UiBoundaryTest` / `ConfigBoundaryTest` 等通用门禁约束。
+消除功能的模型语义由 `RemoveOpsTest` 覆盖（模式复位 / 克隆源点 / 新元素撤销与变换），
+算法由 `:capability:inpaint` 的 `PatchMatchCoreTest` 覆盖。
 
 ## 已知债务
 

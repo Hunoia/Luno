@@ -17,8 +17,12 @@ data class AnnotateState(
     val activeShape: ShapeKind = ShapeKind.RECT,
     /** 橡皮的矩形擦模式（审计 C1）：仅 ERASER 下生效，切走工具时复位。 */
     val eraserRect: Boolean = false,
-    /** 背景擦除的次级模式（擦除 / 恢复 / 魔法），切走工具时复位为 [BackgroundEraseMode.ERASE]。 */
+    /** 背景擦除的次级模式（擦除 / 恢复 / 魔法 / 消除），切走工具时复位为 [BackgroundEraseMode.ERASE]。 */
     val bgEraseMode: BackgroundEraseMode = BackgroundEraseMode.ERASE,
+    /** 消除工具的次级模式（物体 / 克隆），切走工具时复位为 [RemoveMode.OBJECT]。 */
+    val removeMode: RemoveMode = RemoveMode.OBJECT,
+    /** 克隆图章的源点（图片像素）；null = 还没设源点。不是笔迹内容，不进撤销历史。 */
+    val cloneSource: Pt? = null,
     val styles: Map<ToolKind, AnnotateToolStyle> = DEFAULT_STYLES,
     /**
      * SELECT 工具当前点中的元素（B5）。只影响画布上的选中框与工具条删除按钮，
@@ -258,15 +262,35 @@ object AnnotateOps {
     fun clearSelection(state: AnnotateState): AnnotateState = state.copy(selection = null)
 
     fun selectTool(state: AnnotateState, tool: ToolKind): AnnotateState = // 切走橡皮 / 背景擦除（或重选工具）时退出次级模式，避免下次进来残留。
-        state.copy(activeTool = tool, eraserRect = false, bgEraseMode = BackgroundEraseMode.ERASE)
+        state.copy(
+            activeTool = tool,
+            eraserRect = false,
+            bgEraseMode = BackgroundEraseMode.ERASE,
+            removeMode = RemoveMode.OBJECT,
+            cloneSource = null,
+        )
 
     /** SHAPE 工具的形状子类型切换（不进撤销历史）。 */
     fun setActiveShape(state: AnnotateState, shape: ShapeKind): AnnotateState = if (shape == state.activeShape) state else state.copy(activeShape = shape)
 
     fun setEraserRect(state: AnnotateState, enabled: Boolean): AnnotateState = state.copy(eraserRect = enabled)
 
-    /** 背景擦除的次级模式切换（擦除 / 恢复 / 魔法，不是笔迹内容，不进撤销历史）。 */
-    fun setBackgroundMode(state: AnnotateState, mode: BackgroundEraseMode): AnnotateState = state.copy(bgEraseMode = mode)
+    /** 背景擦除的次级模式切换（擦除 / 恢复 / 魔法 / 消除，不是笔迹内容，不进撤销历史）。 */
+    fun setBackgroundMode(state: AnnotateState, mode: BackgroundEraseMode): AnnotateState {
+        // 切离消除模式时清掉克隆源点：下次进来从「设源点」重新开始，避免误用旧源。
+        val source = if (mode == BackgroundEraseMode.REMOVE) state.cloneSource else null
+        return state.copy(bgEraseMode = mode, cloneSource = source)
+    }
+
+    /** 消除工具次级模式切换（物体 / 克隆，不是笔迹内容，不进撤销历史）。 */
+    fun setRemoveMode(state: AnnotateState, mode: RemoveMode): AnnotateState {
+        if (mode == state.removeMode) return state
+        // 克隆 → 其它模式时丢弃源点；其它模式之间切换保持源点无意义，一并清掉。
+        return state.copy(removeMode = mode, cloneSource = null)
+    }
+
+    /** 设置 / 清除克隆源点（左上角取样位置，不是笔迹内容，不进撤销历史）。 */
+    fun setCloneSource(state: AnnotateState, source: Pt?): AnnotateState = state.copy(cloneSource = source)
 
     fun updateStyle(state: AnnotateState, tool: ToolKind, style: AnnotateToolStyle): AnnotateState = state.copy(styles = state.styles + (tool to style))
 

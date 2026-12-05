@@ -204,6 +204,7 @@ dependencies {
     implementation(project(":capability:ocr"))
     implementation(project(":capability:qr"))
     implementation(project(":capability:cutout"))
+    implementation(project(":capability:inpaint"))
     implementation(project(":capability:appcatalog"))
     implementation(project(":feature:search"))
     implementation(project(":feature:quickaccess"))

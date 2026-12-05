@@ -92,6 +92,11 @@ private fun hitLocal(
     // 背景擦除作用于底图，不参与元素点选 / 单点橡皮命中（走撤销 / 清除全部）。
     is BackgroundEraseElement -> false
 
+    // 消除补丁按矩形命中（可选中 / 拖动 / 删除）；克隆图章按轨迹线宽邻域命中。
+    is InpaintPatchElement -> el.rect.normalized().contains(at)
+
+    is CloneStampElement -> trailOrRectHit(el.points, el.width, null, at)
+
     is StickerElement -> el.rect.normalized().contains(at)
 }
 

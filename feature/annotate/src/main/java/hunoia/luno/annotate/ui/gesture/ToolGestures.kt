@@ -115,10 +115,13 @@ internal suspend fun AwaitPointerEventScope.routeToolGesture(
         ToolKind.STICKER -> handleStickerDown(host, down, startImage)
 
         ToolKind.BACKGROUND_ERASER ->
-            if (host.document.state.bgEraseMode == BackgroundEraseMode.MAGIC) {
-                handleMagicEraseDown(host, down, startImage)
-            } else {
-                handleDrawDown(host, tool, fit, down, startImage, gestureGeneration)
+            when (host.document.state.bgEraseMode) {
+                BackgroundEraseMode.MAGIC -> handleMagicEraseDown(host, down, startImage)
+
+                BackgroundEraseMode.REMOVE ->
+                    handleRemoveDown(host, fit, down, startImage, gestureGeneration)
+
+                else -> handleDrawDown(host, tool, fit, down, startImage, gestureGeneration)
             }
 
         else -> handleDrawDown(host, tool, fit, down, startImage, gestureGeneration)

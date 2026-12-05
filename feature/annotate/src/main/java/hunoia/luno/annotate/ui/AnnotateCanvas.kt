@@ -16,7 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -25,9 +28,11 @@ import androidx.compose.ui.unit.IntSize
 import hunoia.luno.annotate.StickerPickCenter
 import hunoia.luno.annotate.model.AnnotateDocument
 import hunoia.luno.annotate.model.AnnotateOps
+import hunoia.luno.annotate.model.BackgroundEraseMode
 import hunoia.luno.annotate.model.ContainFit
 import hunoia.luno.annotate.model.Pt
 import hunoia.luno.annotate.model.PxRect
+import hunoia.luno.annotate.model.RemoveMode
 import hunoia.luno.annotate.model.StickerElement
 import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.annotate.model.clampPanToCropWindow
@@ -372,6 +377,25 @@ fun AnnotateCanvas(
                 // 背景擦除的透明镂空在预览里显示棋盘格（导出恒为真透明）。
                 showTransparency = true,
             )
+            // 消除掩膜预览：红色半透明覆盖（瞬态，不参与导出）。
+            // 掩膜位图原地涂抹，读版本号让画布在每次 dab 后重绘。
+            document.removeMaskRevision
+            val removeMask = document.removeMask
+            if (displayState.bgEraseMode == BackgroundEraseMode.REMOVE && removeMask != null) {
+                val full = currentBase.imageRectToView(
+                    PxRect.full(document.imageWidth, document.imageHeight),
+                )
+                val paint = android.graphics.Paint().apply {
+                    color = MaskOverlayColor
+                    alpha = MaskOverlayAlpha
+                }
+                drawContext.canvas.nativeCanvas.drawBitmap(
+                    removeMask,
+                    null,
+                    android.graphics.RectF(full.left, full.top, full.right, full.bottom),
+                    paint,
+                )
+            }
         }
         // 视图层：选区/裁剪/选中框/矩形擦预览。位置跟随缩放，但线宽/手柄保持屏幕尺寸。
         Canvas(Modifier.fillMaxSize()) {
@@ -385,6 +409,35 @@ fun AnnotateCanvas(
                 gesture = gesture,
                 textBounds = { it.realHitBounds(currentFit) },
             )
+            // 克隆源点标记：只在 REMOVE · CLONE 且已设源点时可见。
+            val cloneSource = displayState.cloneSource
+            if (tool == ToolKind.BACKGROUND_ERASER &&
+                displayState.bgEraseMode == BackgroundEraseMode.REMOVE &&
+                displayState.removeMode == RemoveMode.CLONE &&
+                cloneSource != null
+            ) {
+                val at = currentFit.imageToView(cloneSource)
+                val center = Offset(at.x, at.y)
+                val radius = CloneSourceMarkDp * density
+                drawCircle(
+                    color = CloneSourceMarkColor,
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = 1.5f * density),
+                )
+                drawLine(
+                    color = CloneSourceMarkColor,
+                    start = Offset(center.x - radius * 1.6f, center.y),
+                    end = Offset(center.x + radius * 1.6f, center.y),
+                    strokeWidth = 1.5f * density,
+                )
+                drawLine(
+                    color = CloneSourceMarkColor,
+                    start = Offset(center.x, center.y - radius * 1.6f),
+                    end = Offset(center.x, center.y + radius * 1.6f),
+                    strokeWidth = 1.5f * density,
+                )
+            }
         }
 
         // 内联文字编辑器（编辑中才组合）。
@@ -401,3 +454,9 @@ fun AnnotateCanvas(
         }
     }
 }
+
+/** 消除掩膜预览色（红色半透明）与克隆源点标记。 */
+private const val MaskOverlayColor = 0xFFFF3B30.toInt()
+private const val MaskOverlayAlpha = 96
+private val CloneSourceMarkColor = Color.White
+private const val CloneSourceMarkDp = 10f

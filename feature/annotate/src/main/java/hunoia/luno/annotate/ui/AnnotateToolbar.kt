@@ -72,6 +72,8 @@ fun AnnotateToolbar(
     onCropReset: (() -> Unit)? = null,
     /** ML 一键抠图（仅图片编辑页传入）；null = 不显示入口。 */
     onMagicCutout: (() -> Unit)? = null,
+    /** 执行内容感知消除（宿主接线引擎）；null = 不显示「消除」入口。 */
+    onRemove: (() -> Unit)? = null,
 ) {
     val state = document.state
     val tool = state.activeTool
@@ -162,6 +164,25 @@ fun AnnotateToolbar(
                             icon = LunoIcons.AutoAwesome,
                             label = stringResource(R.string.annotate_bg_magic_cutout),
                             onClick = onMagicCutout,
+                        )
+                    }
+                    if (tool == ToolKind.BACKGROUND_ERASER && state.bgEraseMode == BackgroundEraseMode.REMOVE) {
+                        // 掩膜是原地涂抹的位图，读版本号让按钮 enabled 随掩膜状态刷新。
+                        document.removeMaskRevision
+                        val hasMask = document.removeMask != null
+                        if (onRemove != null) {
+                            CompactIconButton(
+                                icon = LunoIcons.AutoFixOff,
+                                label = stringResource(R.string.annotate_remove_apply),
+                                enabled = hasMask,
+                                onClick = onRemove,
+                            )
+                        }
+                        CompactIconButton(
+                            icon = LunoIcons.ClearAll,
+                            label = stringResource(R.string.annotate_remove_clear_mask),
+                            enabled = hasMask,
+                            onClick = { document.clearRemoveMask() },
                         )
                     }
                     extraActions()
@@ -328,7 +349,7 @@ fun StylePanel(
                 )
             }
 
-            // 背景擦除：擦除 / 恢复 / 魔法 模式切换 + 笔刷粗细 / 容差。
+            // 背景擦除：擦除 / 恢复 / 魔法 / 消除 模式切换 + 笔刷粗细 / 容差。
             ToolKind.BACKGROUND_ERASER -> {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -352,25 +373,37 @@ fun StylePanel(
                         selected = state.bgEraseMode == BackgroundEraseMode.MAGIC,
                         onClick = { document.setBackgroundMode(BackgroundEraseMode.MAGIC) },
                     )
+                    CompactIconButton(
+                        icon = LunoIcons.CleaningServices,
+                        label = stringResource(R.string.annotate_bg_erase_remove),
+                        selected = state.bgEraseMode == BackgroundEraseMode.REMOVE,
+                        onClick = { document.setBackgroundMode(BackgroundEraseMode.REMOVE) },
+                    )
                 }
-                if (state.bgEraseMode == BackgroundEraseMode.MAGIC) {
-                    SizeSlider(
-                        label = stringResource(R.string.annotate_bg_erase_tolerance),
-                        value = style.magicTolerance.toFloat(),
-                        valueRange = 0f..100f,
-                        onValueChange = {
-                            document.updateStyle(tool, style.copy(magicTolerance = it.toInt()))
-                        },
-                    )
-                } else {
-                    SizeSlider(
-                        label = stringResource(R.string.annotate_bg_erase_width),
-                        value = style.strokeWidth,
-                        valueRange = tool.sizeRange(),
-                        onValueChange = {
-                            document.updateStyle(tool, style.copy(strokeWidth = it))
-                        },
-                    )
+                when (state.bgEraseMode) {
+                    BackgroundEraseMode.MAGIC -> {
+                        SizeSlider(
+                            label = stringResource(R.string.annotate_bg_erase_tolerance),
+                            value = style.magicTolerance.toFloat(),
+                            valueRange = 0f..100f,
+                            onValueChange = {
+                                document.updateStyle(tool, style.copy(magicTolerance = it.toInt()))
+                            },
+                        )
+                    }
+
+                    BackgroundEraseMode.REMOVE -> RemovePanelContent(state = state, document = document, style = style)
+
+                    else -> {
+                        SizeSlider(
+                            label = stringResource(R.string.annotate_bg_erase_width),
+                            value = style.strokeWidth,
+                            valueRange = tool.sizeRange(),
+                            onValueChange = {
+                                document.updateStyle(tool, style.copy(strokeWidth = it))
+                            },
+                        )
+                    }
                 }
             }
 
@@ -505,7 +538,7 @@ private fun ColorPaletteRow(
 }
 
 @Composable
-private fun SizeSlider(
+internal fun SizeSlider(
     label: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -548,7 +581,7 @@ private fun ToolButton(
 }
 
 @Composable
-private fun CompactIconButton(
+internal fun CompactIconButton(
     icon: LunoIcon,
     label: String,
     onClick: () -> Unit,
@@ -716,7 +749,7 @@ private fun AnnotateToolStyle.withPrimarySize(tool: ToolKind, value: Float): Ann
     else -> copy(strokeWidth = value)
 }
 
-private fun ToolKind.sizeRange(): ClosedFloatingPointRange<Float> = when (this) {
+internal fun ToolKind.sizeRange(): ClosedFloatingPointRange<Float> = when (this) {
     ToolKind.TEXT -> 24f..96f
 
     // 序号圆底直径。
