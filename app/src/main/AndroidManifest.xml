@@ -570,6 +570,17 @@
             android:taskAffinity="hunoia.luno.notificationopen"
             android:theme="@style/Theme.SideGesture.Transparent" />
 
+        <!-- 通知直接回复的透明输入界面：同属「把通知动作带到前台发送」的跳板。 -->
+        <activity
+            android:name=".runtime.floatball.NotificationReplyActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:process=":service"
+            android:taskAffinity="hunoia.luno.notificationreply"
+            android:theme="@style/Theme.SideGesture.Transparent"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 悬浮球宿主。必须 startForegroundService（Android 12+ 用 startService 会抛
              ForegroundServiceStartNotAllowedException），并在 5s 内 startForeground。 -->
         <service

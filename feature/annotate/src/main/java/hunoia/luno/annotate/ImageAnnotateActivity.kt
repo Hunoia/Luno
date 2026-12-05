@@ -69,8 +69,8 @@ import hunoia.luno.annotate.ui.AnnotatePanelCard
 import hunoia.luno.annotate.ui.AnnotatePanelContent
 import hunoia.luno.annotate.ui.AnnotatePanelKind
 import hunoia.luno.annotate.ui.AnnotateToolbar
-import hunoia.luno.capability.cutout.CutoutEngineProvider
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.capability.cutout.CutoutEngineProvider
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.theme.AnnotateCardEdgeMargin

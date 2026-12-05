@@ -64,10 +64,9 @@ object CutoutEngineProvider {
         instance ?: create(context.applicationContext).also { instance = it }
     }
 
-    private fun create(context: Context): CutoutEngine =
-        if (BundledCutoutModel.isPresent(context)) {
-            LiteRtCutoutEngine.createOrNull(context) ?: UnavailableCutoutEngine
-        } else {
-            UnavailableCutoutEngine
-        }
+    private fun create(context: Context): CutoutEngine = if (BundledCutoutModel.isPresent(context)) {
+        LiteRtCutoutEngine.createOrNull(context) ?: UnavailableCutoutEngine
+    } else {
+        UnavailableCutoutEngine
+    }
 }

@@ -85,12 +85,10 @@ fun LedgerConfig.categoryShares(
 }
 
 /** 连续月份序列（含 [end]），按时间正序；[count] <= 0 时为空。 */
-fun ledgerMonthSequence(end: YearMonth, count: Int): List<YearMonth> =
-    if (count <= 0) emptyList() else (count - 1 downTo 0).map { end.minusMonths(it.toLong()) }
+fun ledgerMonthSequence(end: YearMonth, count: Int): List<YearMonth> = if (count <= 0) emptyList() else (count - 1 downTo 0).map { end.minusMonths(it.toLong()) }
 
 /** 多个自然月的汇总（趋势图用）：按传入顺序逐个走 [monthSummary] 同一口径。 */
-fun LedgerConfig.monthlySummaries(months: List<YearMonth>): List<LedgerMonthSummary> =
-    months.map { monthSummary(it) }
+fun LedgerConfig.monthlySummaries(months: List<YearMonth>): List<LedgerMonthSummary> = months.map { monthSummary(it) }
 
 /**
  * 某账户相关的全部条目：作为普通条目账户、转账转出账户或转入账户。

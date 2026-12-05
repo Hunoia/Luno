@@ -350,5 +350,4 @@ object AnnotateOps {
  * 文档里是否存在「背景擦除」内容（非恢复笔迹）：需要透明 PNG 导出与棋盘格预览。
  * 仅恢复笔迹不产生透明，不触发 PNG 路径。
  */
-fun AnnotateState.usesTransparency(): Boolean =
-    elements.any { it is BackgroundEraseElement && !it.restore }
+fun AnnotateState.usesTransparency(): Boolean = elements.any { it is BackgroundEraseElement && !it.restore }

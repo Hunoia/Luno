@@ -98,6 +98,7 @@ import hunoia.luno.ui.navigation.AppearanceSettings
 import hunoia.luno.ui.navigation.AutoBackupSettings
 import hunoia.luno.ui.navigation.ButtonVisibility
 import hunoia.luno.ui.navigation.ButtonVisibilityEdit
+import hunoia.luno.ui.navigation.CapsuleTarget
 import hunoia.luno.ui.navigation.Clipboard
 import hunoia.luno.ui.navigation.DynamicShortcutSettings
 import hunoia.luno.ui.navigation.FloatBallActionAlert
@@ -138,6 +139,7 @@ import hunoia.luno.ui.navigation.NotificationPresetEditor
 import hunoia.luno.ui.navigation.NotificationSettings
 import hunoia.luno.ui.navigation.OverscrollPageSettings
 import hunoia.luno.ui.navigation.PendingAppPicker
+import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingHomeTab
@@ -238,6 +240,16 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             if (pendingTodoList == null) return@LaunchedEffect
             PendingHomeTab.request(MainTab.Todos)
             navController.popBackStack(Home, inclusive = false)
+        }
+        // 胶囊管理菜单「打开设置」：跨进程 Intent → [PendingCapsuleSettings]，消费一次即进对应胶囊设置页。
+        val pendingCapsuleSettings by PendingCapsuleSettings.requested.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingCapsuleSettings) {
+            val target = pendingCapsuleSettings ?: return@LaunchedEffect
+            PendingCapsuleSettings.consume()
+            when (target) {
+                CapsuleTarget.NOTIFICATION -> guardedNavigate(FloatBallNotificationCapsule)
+                CapsuleTarget.RESULT -> guardedNavigate(FloatBallResultCapsule)
+            }
         }
         // 自动记账失败 → 通知「手动记一笔」：草稿走 records 的进程内收件箱；
         // 记账已是一级 tab，切回去由 tab 内容消费草稿并弹录入层。

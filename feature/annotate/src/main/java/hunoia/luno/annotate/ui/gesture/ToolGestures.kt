@@ -105,10 +105,15 @@ internal suspend fun AwaitPointerEventScope.routeToolGesture(
     val gestureGeneration = host.gesture.viewTransformGeneration
     when (tool) {
         ToolKind.TEXT -> handleTextDown(host, fit, down, startImage)
+
         ToolKind.NUMBER -> handleNumberDown(host, down, startImage)
+
         ToolKind.SELECT -> handleSelectDown(host, fit, down, startImage)
+
         ToolKind.CROP -> handleCropDown(host, fit, down)
+
         ToolKind.STICKER -> handleStickerDown(host, down, startImage)
+
         ToolKind.BACKGROUND_ERASER ->
             if (host.document.state.bgEraseMode == BackgroundEraseMode.MAGIC) {
                 handleMagicEraseDown(host, down, startImage)

@@ -1,6 +1,20 @@
 package hunoia.luno.core.domain
 
 /**
+ * 通知动作的纯数据描述（对应 `Notification.Action` 的可展示部分）。
+ *
+ * `PendingIntent` / `RemoteInput` 不进契约层：通知胶囊按「通知 key + 动作下标」
+ * 从 runtime 侧取，和 contentIntent 的取法一致。
+ */
+data class NotificationActionInfo(
+    val title: String,
+    /** 该动作带 `RemoteInput`：胶囊可以提供「直接回复」入口。 */
+    val hasRemoteInput: Boolean = false,
+    /** `Notification.Action.semanticAction`；0 = 未声明。 */
+    val semanticAction: Int = 0,
+)
+
+/**
  * 通知脉冲：包名+标题+正文。
  * `PendingIntent` 不进契约层；通知胶囊点击时按 [key] 从 runtime 侧取。
  */
@@ -19,6 +33,8 @@ data class NotificationPulse(
     val key: String? = null,
     val channelId: String? = null,
     val category: String? = null,
+    /** 通知自带的快捷动作（最多取前若干个展示）。 */
+    val actions: List<NotificationActionInfo> = emptyList(),
 ) {
     companion object {
         const val DEFAULT_IMPORTANCE = 3

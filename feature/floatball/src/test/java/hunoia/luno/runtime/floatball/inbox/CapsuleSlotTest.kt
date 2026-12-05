@@ -39,6 +39,19 @@ class CapsuleSlotTest {
         override var onDragFinished: ((Float, Float) -> Unit)? = null
         override var onReady: (() -> Unit)? = null
         override var onUnavailable: (() -> Unit)? = null
+        override var onManageAction: ((CapsuleMenuAction) -> Unit)? = null
+        override var onNotificationAction: ((String, Int, Boolean) -> Unit)? = null
+        override var onCircleDragState: ((Float, Float, Boolean) -> Unit)? = null
+        override var onDismissDrop: ((Float, Float) -> Boolean)? = null
+        override var manageActionsSource: (() -> List<CapsuleMenuAction>)? = null
+
+        var showManageCalls = 0
+        var manageAccepted = true
+
+        override fun showManageMenu(): Boolean {
+            showManageCalls++
+            return manageAccepted
+        }
 
         var showCalls = 0
         var hideCalls = 0
@@ -478,5 +491,54 @@ class CapsuleSlotTest {
         s.removeById(s.state.currentId!!)
 
         assertTrue(s.state.items.isNotEmpty())
+    }
+
+    // ---- 管理菜单 ----
+
+    @Test
+    fun `manage actions for notification include block and app settings`() {
+        val s = slot()
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        assertEquals(
+            listOf(
+                CapsuleMenuAction.CLEAR_QUEUE,
+                CapsuleMenuAction.IGNORE_CURRENT,
+                CapsuleMenuAction.BLOCK_APP,
+                CapsuleMenuAction.APP_NOTIFICATION_SETTINGS,
+            ),
+            s.manageActions(),
+        )
+    }
+
+    @Test
+    fun `manage actions for result capsule offer capsule settings`() {
+        val s = slot(source = BallSource.RESULT)
+        s.enqueue(result("x", at = 0), makeCurrent = true)
+
+        assertEquals(
+            listOf(
+                CapsuleMenuAction.CLEAR_QUEUE,
+                CapsuleMenuAction.IGNORE_CURRENT,
+                CapsuleMenuAction.OPEN_SETTINGS,
+            ),
+            s.manageActions(),
+        )
+    }
+
+    @Test
+    fun `manage actions are empty without a current item`() {
+        assertTrue(slot().manageActions().isEmpty())
+    }
+
+    @Test
+    fun `manage action clear queue empties state`() {
+        val w = FakeWindow()
+        val s = slot(window = w)
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        w.onManageAction?.invoke(CapsuleMenuAction.CLEAR_QUEUE)
+
+        assertTrue(s.state.items.isEmpty())
     }
 }

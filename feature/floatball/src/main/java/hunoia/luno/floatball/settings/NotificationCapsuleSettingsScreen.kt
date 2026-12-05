@@ -443,6 +443,7 @@ fun NotificationCapsuleSettingsScreen(
                                 options = listOf(
                                     CapsuleGestureBehavior.NONE,
                                     CapsuleGestureBehavior.CLEAR_QUEUE,
+                                    CapsuleGestureBehavior.MANAGE,
                                 ),
                                 onSelect = { value ->
                                     update {
@@ -518,6 +519,56 @@ fun NotificationCapsuleSettingsScreen(
                                 shape = shape,
                             )
                         }
+                    }
+                }
+
+                // 交互：拖拽删除 / 点外部收起 / 气泡堆叠 / 按应用分组（默认全开）。
+                item(key = "interaction") {
+                    group(title = stringResource(R.string.float_ball_capsule_interaction)) {
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_drag_to_dismiss),
+                            subtitle = stringResource(R.string.float_ball_capsule_drag_to_dismiss_subtitle),
+                            checked = capsule.dragToDismiss,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(notificationCapsule = it.notificationCapsule.copy(dragToDismiss = checked))
+                                }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_close_outside_tap),
+                            subtitle = stringResource(R.string.float_ball_capsule_close_outside_tap_subtitle),
+                            checked = capsule.closeOnOutsideTap,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            closeOnOutsideTap = checked,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_bubble_pile),
+                            subtitle = stringResource(R.string.float_ball_capsule_bubble_pile_subtitle),
+                            checked = capsule.bubblePile,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(notificationCapsule = it.notificationCapsule.copy(bubblePile = checked))
+                                }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_group_by_app),
+                            subtitle = stringResource(R.string.float_ball_capsule_group_by_app_subtitle),
+                            checked = capsule.groupByApp,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(notificationCapsule = it.notificationCapsule.copy(groupByApp = checked))
+                                }
+                            },
+                        )
                     }
                 }
 

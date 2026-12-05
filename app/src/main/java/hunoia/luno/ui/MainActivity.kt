@@ -28,6 +28,8 @@ import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.ui.SideGestureApp
 import hunoia.luno.ui.facade.LocalFacades
 import hunoia.luno.ui.home.MainTab
+import hunoia.luno.ui.navigation.CapsuleTarget
+import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingHomeTab
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
         handleDynamicShortcutIntent(intent)
         handleLauncherShortcutIntent(intent)
         handleLedgerDraftIntent(intent)
+        handleCapsuleSettingsIntent(intent)
 
         // 桌面图标 alias 自愈：配置是事实源，清数据 / 系统重置后按配置重新对齐。
         // 必须等配置流首值（DataStore 真实值）：`latest*()` 在冷启动首帧可能还是默认值，
@@ -116,6 +119,7 @@ class MainActivity : ComponentActivity() {
         handleDynamicShortcutIntent(intent)
         handleLauncherShortcutIntent(intent)
         handleLedgerDraftIntent(intent)
+        handleCapsuleSettingsIntent(intent)
     }
 
     /**
@@ -137,6 +141,19 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(LauncherShortcuts.EXTRA_OPEN_SETTINGS, false) != true) return
         intent.removeExtra(LauncherShortcuts.EXTRA_OPEN_SETTINGS)
         PendingHomeTab.request(MainTab.Settings)
+    }
+
+    /** 胶囊管理菜单「打开设置」：跨进程 Intent → [PendingCapsuleSettings]，导航图消费一次即进设置页。 */
+    private fun handleCapsuleSettingsIntent(intent: Intent?) {
+        val target = intent?.getStringExtra(hunoia.luno.runtime.floatball.CapsuleExtras.EXTRA_OPEN_CAPSULE_SETTINGS) ?: return
+        intent.removeExtra(hunoia.luno.runtime.floatball.CapsuleExtras.EXTRA_OPEN_CAPSULE_SETTINGS)
+        when (target) {
+            hunoia.luno.runtime.floatball.CapsuleExtras.TARGET_NOTIFICATION ->
+                PendingCapsuleSettings.request(CapsuleTarget.NOTIFICATION)
+
+            hunoia.luno.runtime.floatball.CapsuleExtras.TARGET_RESULT ->
+                PendingCapsuleSettings.request(CapsuleTarget.RESULT)
+        }
     }
 
     /**

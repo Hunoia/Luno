@@ -8,8 +8,7 @@ import org.junit.Test
 /** 背景擦除：几何变换、撤销语义、透明判定。 */
 class BackgroundEraseElementTest {
 
-    private fun erase(id: Long = 1, vararg points: Pt, width: Float = 40f, restore: Boolean = false) =
-        BackgroundEraseElement(id = id, points = points.toList(), width = width, restore = restore)
+    private fun erase(id: Long = 1, vararg points: Pt, width: Float = 40f, restore: Boolean = false) = BackgroundEraseElement(id = id, points = points.toList(), width = width, restore = restore)
 
     @Test
     fun `bounds follow points plus brush radius`() {

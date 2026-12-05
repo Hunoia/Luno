@@ -39,6 +39,7 @@
     <string name="float_ball_capsule_visible_rows">Rows shown at once</string>
     <string name="float_ball_capsule_row_height">Capsule size</string>
     <string name="float_ball_capsule_gestures">Gestures</string>
+    <string name="float_ball_capsule_interaction">Interaction</string>
     <string name="float_ball_ball_long_press">Ball long-press action</string>
     <string name="float_ball_row_long_press">Row long-press action</string>
     <string name="float_ball_row_swipe_away">Swipe away from ball</string>
@@ -48,6 +49,16 @@
     <string name="float_ball_gesture_collapse">Collapse capsule</string>
     <string name="float_ball_gesture_menu">Action menu</string>
     <string name="float_ball_gesture_clear_queue">Clear queue</string>
+    <string name="float_ball_gesture_manage">Manage menu</string>
+    <!-- Capsule interaction switches -->
+    <string name="float_ball_capsule_drag_to_dismiss">Drag to bottom to dismiss</string>
+    <string name="float_ball_capsule_drag_to_dismiss_subtitle">Hold the collapsed ball, drag to the bottom of the screen and release to clear this capsule\'s queue</string>
+    <string name="float_ball_capsule_close_outside_tap">Tap outside to collapse</string>
+    <string name="float_ball_capsule_close_outside_tap_subtitle">While expanded, tapping any blank area outside the capsule collapses it</string>
+    <string name="float_ball_capsule_bubble_pile">Bubble pile</string>
+    <string name="float_ball_capsule_bubble_pile_subtitle">Show stacked layers on the collapsed ball to hint at more queued items</string>
+    <string name="float_ball_capsule_group_by_app">Group by app</string>
+    <string name="float_ball_capsule_group_by_app_subtitle">Fold multiple notifications from one app into a group; tap the header to expand</string>
     <string name="float_ball_capsule_blocklist">Notification blocklist</string>
     <string name="float_ball_capsule_blocklist_count">%1$d apps</string>
     <string name="float_ball_capsule_need_permission">Notification access required</string>
@@ -772,4 +783,18 @@
     <string name="float_ball_layer_hint_stagger_high">One by one</string>
     <string name="float_ball_layer_group_emitter_hint">Count × cycles × anchors = real total (600 shared per preset)</string>
     <string name="float_ball_layer_group_motion_hint">Free = per-frame physics; Path = preset curve. Spin / flip work in both.</string>
+    <!-- Notification capsule interactions: drag-to-dismiss / row menu / direct reply / manage menu -->
+    <string name="capsule_dismiss_target">Drop here to dismiss</string>
+    <string name="notification_menu_open">Open</string>
+    <string name="notification_menu_reply">Reply</string>
+    <string name="notification_menu_action">Action</string>
+    <string name="notification_group_count">%1$d unread</string>
+    <string name="notification_reply_title">Quick reply</string>
+    <string name="notification_reply_hint">Type a reply…</string>
+    <string name="notification_reply_cancel">Cancel</string>
+    <string name="notification_reply_send">Send</string>
+    <string name="capsule_menu_ignore_current">Ignore this one</string>
+    <string name="capsule_menu_block_app">Block this app</string>
+    <string name="capsule_menu_app_notification_settings">App notification settings</string>
+    <string name="capsule_menu_open_settings">Capsule settings</string>
 </resources>

@@ -76,6 +76,7 @@ import hunoia.luno.runtime.floatball.alert.needsCapsule
 import hunoia.luno.runtime.floatball.alert.shouldPlay
 import hunoia.luno.runtime.floatball.inbox.BallInboxConfig
 import hunoia.luno.runtime.floatball.inbox.BallSource
+import hunoia.luno.runtime.floatball.inbox.CapsuleMenuAction
 import hunoia.luno.runtime.floatball.inbox.CapsuleSlot
 import hunoia.luno.runtime.floatball.inbox.CapsuleSlotEnv
 import hunoia.luno.runtime.floatball.inbox.CapsuleSlotHost
@@ -86,6 +87,7 @@ import hunoia.luno.runtime.floatball.inbox.hasBuiltInSceneLink
 import hunoia.luno.runtime.floatball.inbox.hasSceneItems
 import hunoia.luno.runtime.floatball.inbox.stableHash
 import hunoia.luno.runtime.floatball.inbox.usedSceneRuleUrls
+import hunoia.luno.runtime.floatball.notification.NotificationActionIntents
 import hunoia.luno.runtime.floatball.notification.NotificationContentIntents
 import hunoia.luno.runtime.floatball.notification.NotificationPulseListener
 import hunoia.luno.runtime.floatball.result.DeliveredResults
@@ -313,6 +315,11 @@ class FloatBallService :
     /** 到达提示动效的单舞台窗（边缘 / 粒子 / 球心·全屏）；胶囊层走胶囊窗自己的 Compose 层。 */
     private val alertStage by lazy { AlertStageWindow(this) }
 
+    /** 收起球「拖到底部删除」目标窗：拖动期间挂出，松手即摘。 */
+    private val dismissTarget by lazy {
+        CapsuleDismissTargetWindow(this, settings.notificationCapsule.backgroundColor)
+    }
+
     /** 外部效果请求 id：只用于取消匹配（播放中不排队、不打断由并发策略决定）。 */
     private var activeEffectId: String? = null
 
@@ -500,7 +507,18 @@ class FloatBallService :
             onArrivalShown = { src, wasShowing -> onCapsuleArrivalShown(src, wasShowing) },
             onOpenNotification = { item -> openNotificationItem(item) },
             onResultAction = { itemId, action -> onResultAction(itemId, action) },
+            onMenuAction = { action, item -> onCapsuleMenuAction(source, action, item) },
+            onNotificationAction = { item, index, reply -> onNotificationAction(item, index, reply) },
         )
+        window.onCircleDragState = { x, y, active ->
+            // 只在功能开启时挂目标；关闭即摘（可能拖到一半被设置翻掉）。
+            dismissTarget.onDrag(x, y, active && window.dragToDismissEnabled())
+        }
+        window.onDismissDrop = { x, y ->
+            val hit = dismissTarget.onDrop(x, y)
+            if (hit) slot.clear()
+            hit
+        }
         slot.wire()
         slot.applySettings(buildSlotEnv(source))
         return slot
@@ -556,6 +574,22 @@ class FloatBallService :
             BallSource.NOTIFICATION -> settings.notificationCapsule.dismissSuppressEnabled
             BallSource.RESULT -> false
         }
+        val dragToDismiss = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.dragToDismiss
+            BallSource.RESULT -> settings.resultCapsule.dragToDismiss
+        }
+        val closeOnOutsideTap = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.closeOnOutsideTap
+            BallSource.RESULT -> settings.resultCapsule.closeOnOutsideTap
+        }
+        val bubblePile = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.bubblePile
+            BallSource.RESULT -> settings.resultCapsule.bubblePile
+        }
+        val groupByApp = when (source) {
+            BallSource.NOTIFICATION -> settings.notificationCapsule.groupByApp
+            BallSource.RESULT -> false
+        }
         return CapsuleSlotEnv(
             source = source,
             enabled = enabled,
@@ -571,6 +605,10 @@ class FloatBallService :
             sizeDp = settings.sizeDp,
             dismissSuppressMs = dismissSuppressMs,
             dismissSuppressEnabled = dismissSuppressEnabled,
+            dragToDismiss = dragToDismiss,
+            closeOnOutsideTap = closeOnOutsideTap,
+            bubblePile = bubblePile,
+            groupByApp = groupByApp,
         )
     }
 
@@ -2090,6 +2128,112 @@ class FloatBallService :
                 Log.w(TAG, "capsule app launch failed: package=${item.packageName}")
             }
         }
+    }
+
+    // ---- 通知快捷动作 / 直接回复 ----
+
+    /**
+     * 通知行菜单里的系统动作。
+     *
+     * 带 `RemoteInput` 的动作走 [NotificationReplyActivity]（前台收文本再发送），
+     * 普通动作走 [NotificationOpenActivity] 跳板——后台 overlay 直接 send 会被
+     * Android 14+ 的 BAL 限制静默拦掉。发送成功后移除条目；失败保留（可重试）。
+     */
+    private fun onNotificationAction(item: NotificationItem, actionIndex: Int, reply: Boolean) {
+        val registered = NotificationActionIntents.get(item.notificationKey, actionIndex)
+        if (registered == null) {
+            Log.w(TAG, "notif action missing key=${item.notificationKey} idx=$actionIndex")
+            return
+        }
+        scope.launch {
+            val ok: Boolean
+            if (reply && registered.hasRemoteInput) {
+                val settled = CompletableDeferred<Boolean>()
+                val started = NotificationReplyActivity.start(
+                    context = this@FloatBallService,
+                    pendingIntent = registered.pendingIntent,
+                    remoteInputs = registered.remoteInputs,
+                    onResult = { ok -> settled.complete(ok) },
+                )
+                ok = started &&
+                    (withTimeoutOrNull(NOTIFICATION_OPEN_RESULT_TIMEOUT_MS) { settled.await() } ?: false)
+            } else {
+                val settled = CompletableDeferred<Boolean>()
+                val started = NotificationOpenActivity.start(
+                    context = this@FloatBallService,
+                    pendingIntent = registered.pendingIntent,
+                    onResult = { ok -> settled.complete(ok) },
+                )
+                ok = started &&
+                    (withTimeoutOrNull(NOTIFICATION_OPEN_RESULT_TIMEOUT_MS) { settled.await() } ?: false)
+            }
+            if (ok) {
+                Log.i(TAG, "notif action sent pkg=${item.packageName} reply=$reply")
+                notificationSlot.removeById(item.id)
+            } else {
+                Log.w(TAG, "notif action failed pkg=${item.packageName} reply=$reply")
+            }
+        }
+    }
+
+    // ---- 收起球「管理」菜单 ----
+
+    /**
+     * 管理菜单动作：清空 / 忽略在槽位内就地结账（走不到这里）；
+     * 屏蔽应用与两个设置页在这里落地。
+     */
+    private fun onCapsuleMenuAction(source: BallSource, action: CapsuleMenuAction, item: hunoia.luno.runtime.floatball.inbox.BallItem?) {
+        when (action) {
+            CapsuleMenuAction.BLOCK_APP -> {
+                val pkg = (item as? NotificationItem)?.packageName ?: return
+                scope.launch {
+                    runCatching {
+                        hunoia.luno.domain.floatball.FloatBallSettingsCenter.updateActionSettings { current ->
+                            val blocklist = current.floatBall.notificationCapsule.blocklist
+                            current.copy(
+                                floatBall = current.floatBall.copy(
+                                    notificationCapsule = current.floatBall.notificationCapsule.copy(
+                                        blocklist = blocklist + pkg,
+                                    ),
+                                ),
+                            )
+                        }
+                    }.onFailure { Log.w(TAG, "block app failed: ${it.message}") }
+                }
+                notificationSlot.removeNotificationsOfPackage(pkg)
+            }
+
+            CapsuleMenuAction.APP_NOTIFICATION_SETTINGS -> {
+                val pkg = (item as? NotificationItem)?.packageName ?: return
+                openAppNotificationSettings(pkg)
+            }
+
+            CapsuleMenuAction.OPEN_SETTINGS -> openCapsuleSettings(source)
+
+            CapsuleMenuAction.CLEAR_QUEUE, CapsuleMenuAction.IGNORE_CURRENT -> Unit
+        }
+    }
+
+    /** 系统设置 → 应用通知页（各 ROM 都支持 `APP_NOTIFICATION_SETTINGS`）。 */
+    private fun openAppNotificationSettings(packageName: String) {
+        runCatching {
+            val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }.onFailure { Log.w(TAG, "open app notif settings failed: ${it.message}") }
+    }
+
+    /** 打开胶囊自己的设置页（通知 / 结果各回各的）。 */
+    private fun openCapsuleSettings(source: BallSource) {
+        val target = when (source) {
+            BallSource.NOTIFICATION -> CapsuleExtras.TARGET_NOTIFICATION
+            BallSource.RESULT -> CapsuleExtras.TARGET_RESULT
+        }
+        runCatching {
+            startActivity(CapsuleExtras.openSettingsIntent(this, target))
+        }.onFailure { Log.w(TAG, "open capsule settings failed: ${it.message}") }
     }
 
     // ---- 键盘让位 ----

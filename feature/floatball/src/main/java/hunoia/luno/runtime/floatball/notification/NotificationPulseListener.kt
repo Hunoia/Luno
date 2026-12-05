@@ -7,6 +7,7 @@ import hunoia.luno.bridge.system.PersistentNotificationShell
 import hunoia.luno.config.model.notification.PersistentNotificationHidingSettings
 import hunoia.luno.config.model.notification.isSameApplicationVariant
 import hunoia.luno.config.model.notification.shouldHide
+import hunoia.luno.core.domain.NotificationActionInfo
 import hunoia.luno.core.domain.NotificationPulse
 import hunoia.luno.domain.floatball.FloatBallSettingsCenter
 import hunoia.luno.runtime.notification.NotificationPulseHub
@@ -98,6 +99,7 @@ class NotificationPulseListener : NotificationListenerService() {
         scope.cancel()
         if (instance === this) instance = null
         NotificationContentIntents.clear()
+        NotificationActionIntents.clear()
         super.onDestroy()
     }
 
@@ -244,6 +246,19 @@ class NotificationPulseListener : NotificationListenerService() {
         val ranking = Ranking()
         val hasRanking = runCatching { currentRanking?.getRanking(key, ranking) }
             .getOrNull() ?: false
+        val actions = notification.actions.orEmpty()
+            .take(NotificationActionIntents.MAX_ACTIONS_PER_NOTIFICATION)
+            .map { action ->
+                NotificationActionInfo(
+                    title = action.title?.toString().orEmpty(),
+                    hasRemoteInput = !action.remoteInputs.isNullOrEmpty(),
+                    semanticAction = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        action.semanticAction
+                    } else {
+                        0
+                    },
+                )
+            }
         return NotificationPulse(
             packageName = packageName.orEmpty(),
             title = title,
@@ -256,8 +271,10 @@ class NotificationPulseListener : NotificationListenerService() {
             key = key,
             channelId = notification.channelId,
             category = notification.category,
+            actions = actions,
         ).also { pulse ->
             NotificationContentIntents.remember(pulse.key, notification.contentIntent)
+            NotificationActionIntents.remember(pulse.key, notification.actions)
         }
     }
 

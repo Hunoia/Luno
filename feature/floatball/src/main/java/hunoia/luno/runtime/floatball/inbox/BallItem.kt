@@ -43,6 +43,8 @@ internal data class NotificationItem(
     override val text: String,
     override val receivedAtElapsedMs: Long,
     override val ttlMs: Long? = null,
+    /** 系统通知自带的快捷动作元数据（PendingIntent 在 runtime 注册表里按 key + 下标取）。 */
+    val actions: List<hunoia.luno.core.domain.NotificationActionInfo> = emptyList(),
 ) : BallItem {
     override val id: String = "notif:$notificationKey"
     override val source: BallSource = BallSource.NOTIFICATION

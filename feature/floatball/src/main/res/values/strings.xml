@@ -148,6 +148,7 @@
     <string name="float_ball_capsule_hide_system_subtitle">只显示通知胶囊，不在通知栏出现</string>
 
     <string name="float_ball_capsule_gestures">手势</string>
+    <string name="float_ball_capsule_interaction">交互</string>
     <string name="float_ball_ball_long_press">球长按动作</string>
     <string name="float_ball_row_long_press">行长按动作</string>
     <string name="float_ball_row_swipe_away">背球侧滑</string>
@@ -157,6 +158,16 @@
     <string name="float_ball_gesture_collapse">收起胶囊</string>
     <string name="float_ball_gesture_menu">操作菜单</string>
     <string name="float_ball_gesture_clear_queue">清空队列</string>
+    <string name="float_ball_gesture_manage">管理菜单</string>
+    <!-- 胶囊交互开关 -->
+    <string name="float_ball_capsule_drag_to_dismiss">拖到底部删除</string>
+    <string name="float_ball_capsule_drag_to_dismiss_subtitle">按住收起球拖到屏幕底部松手，清空该胶囊队列</string>
+    <string name="float_ball_capsule_close_outside_tap">点外部收起</string>
+    <string name="float_ball_capsule_close_outside_tap_subtitle">展开时点胶囊以外的空白处即收起</string>
+    <string name="float_ball_capsule_bubble_pile">气泡堆叠</string>
+    <string name="float_ball_capsule_bubble_pile_subtitle">收起球上显示堆叠底片，提示队列里还有更多条目</string>
+    <string name="float_ball_capsule_group_by_app">按应用分组</string>
+    <string name="float_ball_capsule_group_by_app_subtitle">同一应用的多条通知折叠成一组，点组头展开</string>
 
 
     <string name="float_ball_color">球颜色</string>
@@ -772,4 +783,18 @@
     <string name="float_ball_layer_hint_stagger_high">逐个出现</string>
     <string name="float_ball_layer_group_emitter_hint">粒子数 × 循环次数 × 锚点数 = 实际总量（全预设共享 600 上限）</string>
     <string name="float_ball_layer_group_motion_hint">自由 = 逐帧积分；路径 = 按预置曲线移动。自转 / 翻面两种模式都生效</string>
+    <!-- 通知胶囊交互：拖拽删除 / 行菜单 / 直接回复 / 管理菜单 -->
+    <string name="capsule_dismiss_target">拖到此处删除</string>
+    <string name="notification_menu_open">打开</string>
+    <string name="notification_menu_reply">回复</string>
+    <string name="notification_menu_action">动作</string>
+    <string name="notification_group_count">%1$d 条未读</string>
+    <string name="notification_reply_title">快速回复</string>
+    <string name="notification_reply_hint">输入回复内容…</string>
+    <string name="notification_reply_cancel">取消</string>
+    <string name="notification_reply_send">发送</string>
+    <string name="capsule_menu_ignore_current">忽略本条</string>
+    <string name="capsule_menu_block_app">屏蔽此应用</string>
+    <string name="capsule_menu_app_notification_settings">应用通知设置</string>
+    <string name="capsule_menu_open_settings">胶囊设置</string>
 </resources>

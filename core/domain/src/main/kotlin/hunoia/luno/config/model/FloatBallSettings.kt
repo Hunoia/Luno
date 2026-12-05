@@ -222,6 +222,9 @@ enum class CapsuleGestureBehavior {
 
     /** 清空该胶囊队列（仅球长按合法；清空后球随可见性刷新自然消失）。 */
     CLEAR_QUEUE,
+
+    /** 打开收起球的「管理」菜单（仅球长按合法；项按来源过滤）。 */
+    MANAGE,
 }
 
 /** 读时归一化：[this] 不在 [allowed] 里（手改数据 / 旧备份）就回 [fallback]。 */
@@ -231,11 +234,15 @@ private fun CapsuleGestureBehavior.coerceTo(
 ): CapsuleGestureBehavior = if (this in allowed) this else fallback
 
 private val BallLongPressAllowed =
-    setOf(CapsuleGestureBehavior.NONE, CapsuleGestureBehavior.CLEAR_QUEUE)
+    setOf(
+        CapsuleGestureBehavior.NONE,
+        CapsuleGestureBehavior.CLEAR_QUEUE,
+        CapsuleGestureBehavior.MANAGE,
+    )
 private val ResultRowLongPressAllowed =
     setOf(CapsuleGestureBehavior.NONE, CapsuleGestureBehavior.IGNORE_ROW, CapsuleGestureBehavior.MENU)
 private val NotificationRowLongPressAllowed =
-    setOf(CapsuleGestureBehavior.NONE, CapsuleGestureBehavior.IGNORE_ROW)
+    setOf(CapsuleGestureBehavior.NONE, CapsuleGestureBehavior.IGNORE_ROW, CapsuleGestureBehavior.MENU)
 private val RowSwipeAllowed =
     setOf(CapsuleGestureBehavior.NONE, CapsuleGestureBehavior.IGNORE_ROW, CapsuleGestureBehavior.COLLAPSE)
 
@@ -289,6 +296,14 @@ data class NotificationCapsuleSettings(
     val rowSwipeAway: CapsuleGestureBehavior = CapsuleGestureBehavior.IGNORE_ROW,
     /** 存储原值，读请走 [rowSwipeTowardBehavior]。 */
     val rowSwipeToward: CapsuleGestureBehavior = CapsuleGestureBehavior.COLLAPSE,
+    /** 收起球拖到底部删除目标松手时清空队列（默认开）。 */
+    val dragToDismiss: Boolean = FloatBallDefaults.CapsuleDragToDismiss,
+    /** 展开态点胶囊外空白处收起（默认开）。 */
+    val closeOnOutsideTap: Boolean = FloatBallDefaults.CapsuleCloseOnOutsideTap,
+    /** 收起态多条目时绘制堆叠 peek 底片（默认开）。 */
+    val bubblePile: Boolean = FloatBallDefaults.CapsuleBubblePile,
+    /** 通知按应用分组：同包多条折叠成一簇（默认开；结果胶囊不分组）。 */
+    val groupByApp: Boolean = FloatBallDefaults.CapsuleGroupByApp,
 ) {
 
     /** 生效行高（dp）：夹在 48–72。 */
@@ -298,7 +313,7 @@ data class NotificationCapsuleSettings(
             FloatBallDefaults.CapsuleRowHeightDpMax,
         )
 
-    /** 通知球长按行为：仅允许 无 / 清空队列，其余归 无。 */
+    /** 通知球长按行为：仅允许 无 / 清空队列 / 管理，其余归 无。 */
     val ballLongPressBehavior: CapsuleGestureBehavior
         get() = ballLongPress.coerceTo(BallLongPressAllowed, CapsuleGestureBehavior.NONE)
 
@@ -402,6 +417,12 @@ data class ResultCapsuleSettings(
     val rowSwipeAway: CapsuleGestureBehavior = CapsuleGestureBehavior.IGNORE_ROW,
     /** 存储原值，读请走 [rowSwipeTowardBehavior]。 */
     val rowSwipeToward: CapsuleGestureBehavior = CapsuleGestureBehavior.COLLAPSE,
+    /** 收起球拖到底部删除目标松手时清空队列（默认开）。 */
+    val dragToDismiss: Boolean = FloatBallDefaults.CapsuleDragToDismiss,
+    /** 展开态点胶囊外空白处收起（默认开）。 */
+    val closeOnOutsideTap: Boolean = FloatBallDefaults.CapsuleCloseOnOutsideTap,
+    /** 收起态多条目时绘制堆叠 peek 底片（默认开）。 */
+    val bubblePile: Boolean = FloatBallDefaults.CapsuleBubblePile,
 ) {
 
     /** 生效行高（dp）：夹在 48–72。 */
@@ -411,7 +432,7 @@ data class ResultCapsuleSettings(
             FloatBallDefaults.CapsuleRowHeightDpMax,
         )
 
-    /** 结果球长按行为：仅允许 无 / 清空队列，其余归 无。 */
+    /** 结果球长按行为：仅允许 无 / 清空队列 / 管理，其余归 无。 */
     val ballLongPressBehavior: CapsuleGestureBehavior
         get() = ballLongPress.coerceTo(BallLongPressAllowed, CapsuleGestureBehavior.NONE)
 
@@ -516,6 +537,12 @@ object FloatBallDefaults {
     const val CapsuleAutoHideMs = 5_000L
     const val CapsuleAutoHideMsMin = 3_000L
     const val CapsuleAutoHideMsMax = 10_000L
+
+    /** 胶囊交互（阶段 1 / 3）：拖动关闭、点外部收起、气泡堆叠、按应用分组默认都开。 */
+    const val CapsuleDragToDismiss = true
+    const val CapsuleCloseOnOutsideTap = true
+    const val CapsuleBubblePile = true
+    const val CapsuleGroupByApp = true
 
     /** 通知胶囊：滑掉后的重弹抑制开关、时间窗默认值与滑杆上下限（ms）。 */
     const val CapsuleDismissSuppressEnabled = true

@@ -120,6 +120,9 @@ import hunoia.luno.runtime.floatball.alert.toColors
 import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.runtime.floatball.inbox.BallItem
 import hunoia.luno.runtime.floatball.inbox.BallSource
+import hunoia.luno.runtime.floatball.inbox.CapsuleMenuAction
+import hunoia.luno.runtime.floatball.inbox.CapsuleRow
+import hunoia.luno.runtime.floatball.inbox.CapsuleRows
 import hunoia.luno.runtime.floatball.inbox.CapsuleWindow
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
@@ -445,22 +448,46 @@ internal class BallCapsuleWindow(
         draggedDx = dragDx
         draggedDy = dragDy
         applyCapsuleGeometry(v)
+        if (dragToDismissEnabled()) {
+            onCircleDragState?.invoke(dragCenterX, dragCenterY, true)
+        }
+    }
+
+    private fun closeOnOutsideTapEnabled(): Boolean = when (source) {
+        BallSource.NOTIFICATION -> capsuleSettings.notificationCapsule.closeOnOutsideTap
+        BallSource.RESULT -> capsuleSettings.resultCapsule.closeOnOutsideTap
     }
 
     /** 松手结算：写回落点（侧别已在拖动中跟手翻转），然后贴边缓动。 */
     private fun commitCircleDrag(v: View?) {
         circleDragging = false
+        val dropX = dragCenterX
+        val dropY = dragCenterY
         if (v == null) {
             dragCenterX = Float.NaN
             dragCenterY = Float.NaN
+            onCircleDragState?.invoke(dropX, dropY, false)
             return
         }
+        onCircleDragState?.invoke(dropX, dropY, false)
+        val dismissed = dragToDismissEnabled() &&
+            !dropX.isNaN() &&
+            !dropY.isNaN() &&
+            onDismissDrop?.invoke(dropX, dropY) == true
         val size = rowHeightPx.coerceAtLeast(1)
         val released = capsuleAnchor()
         dragCenterX = Float.NaN
         dragCenterY = Float.NaN
         draggedDx = 0f
         draggedDy = 0f
+        if (dismissed) {
+            // 删除目标已消费这次拖动：不贴边、不写落点（队列清空后窗口随可见性摘掉）。
+            if (view === v) {
+                applyCapsuleGeometry(v)
+                scheduleIdle()
+            }
+            return
+        }
         val bounds = circleBounds(size)
         // 拖动全程走显示坐标（[dragCenterX]/[dragCenterY]），收尾把**显示落点**当基准；
         // 不再把键盘抬升量叠回基准（`+ imeLiftPx` 会让关键盘后圆沉到抬升量之下）。
@@ -836,6 +863,21 @@ internal class BallCapsuleWindow(
     private var currentIndex by mutableIntStateOf(0)
     private var offsetPx by mutableFloatStateOf(0f)
 
+    /** 按应用分组时展开的包名；收起球 / 关分组时不参与渲染。 */
+    private var expandedGroups by mutableStateOf<Set<String>>(emptySet())
+
+    /**
+     * 展示行：扁平队列按应用折叠后的投影。手势命中、滚动几何、行渲染都读它，
+     * reducer 队列本身不被改动。
+     */
+    private val rows: List<CapsuleRow>
+        get() = CapsuleRows.project(
+            items = items,
+            groupByApp = source == BallSource.NOTIFICATION &&
+                capsuleSettings.notificationCapsule.groupByApp,
+            expandedGroups = expandedGroups,
+        )
+
     /** 每行实测宽度（行宽贴内容后行不再铺满窗宽）：命中与逐行描边都要按行宽收口。 */
     private val rowWidthsPx = mutableStateMapOf<String, Int>()
 
@@ -893,7 +935,7 @@ internal class BallCapsuleWindow(
     private val stackMetrics: StackMetrics
         get() = StackMetrics(
             rowHeightPx = rowHeightPx,
-            itemCount = items.size,
+            itemCount = if (manageMenuOpen) 1 else rows.size,
             visibleRows = effectiveVisibleRows(),
             gapPx = DensityProvider.dp2px(RowGapDp),
         )
@@ -1044,6 +1086,22 @@ internal class BallCapsuleWindow(
     /** 组合失败 / 窗口不可用：服务收起胶囊，避免「空白窗 + 徽标挂不上」。 */
     override var onUnavailable: (() -> Unit)? = null
 
+    override var onManageAction: ((CapsuleMenuAction) -> Unit)? = null
+    override var onNotificationAction: ((String, Int, Boolean) -> Unit)? = null
+    override var onCircleDragState: ((Float, Float, Boolean) -> Unit)? = null
+    override var onDismissDrop: ((Float, Float) -> Boolean)? = null
+    override var manageActionsSource: (() -> List<CapsuleMenuAction>)? = null
+
+    /** 判定用开关快照：服务侧在 onCircleDragState 里读（目标窗挂/摘）。 */
+    internal fun dragToDismissEnabled(): Boolean = when (source) {
+        BallSource.NOTIFICATION -> capsuleSettings.notificationCapsule.dragToDismiss
+        BallSource.RESULT -> capsuleSettings.resultCapsule.dragToDismiss
+    }
+
+    /** 当前是否以「管理」菜单形态展开。 */
+    private var manageMenuOpen by mutableStateOf(false)
+    private var openingManageMenu = false
+
     override fun updateCapsuleSettings(next: FloatBallSettings) {
         capsuleSettings = next
         if (!positionRestored) {
@@ -1139,6 +1197,17 @@ internal class BallCapsuleWindow(
         view?.let { applyCapsuleGeometry(it) }
     }
 
+    override fun showManageMenu(): Boolean {
+        if (items.isEmpty()) return false
+        manageMenuOpen = true
+        openingManageMenu = true
+        return try {
+            showCapsule(items, currentIndex)
+        } finally {
+            openingManageMenu = false
+        }
+    }
+
     /**
      * 展开胶囊（必要时建窗）。已展开时只换内容与几何，不重播展开形变。
      *
@@ -1147,6 +1216,7 @@ internal class BallCapsuleWindow(
      */
     override fun showCapsule(items: List<BallItem>, index: Int): Boolean {
         if (items.isEmpty()) return false
+        if (!openingManageMenu) manageMenuOpen = false
         val resuming = transition == Transition.COLLAPSING
         val fresh = view == null
         // 「已展开」按**画面**判（相位 1），不按窗口在不在：窗口在、相位 0 的是收起圆，
@@ -1612,6 +1682,14 @@ internal class BallCapsuleWindow(
         get() = transition == Transition.NONE && morphPhase <= 0.001f
 
     private fun handleTouch(v: View, event: MotionEvent): Boolean {
+        // 展开态点胶囊外空白：只收起，不拦截（FLAG_WATCH_OUTSIDE_TOUCH 不吞触摸）。
+        if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+            if (!collapsedVisual && closeOnOutsideTapEnabled()) {
+                menuItemId = null
+                onCollapsed?.invoke()
+            }
+            return true
+        }
         // 展开/收起由窗口自己播形变：收起 = 可点的圆，展开 = 行命中/滚动/横滑。
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             settleAnimator?.cancel()
@@ -1635,7 +1713,7 @@ internal class BallCapsuleWindow(
         return handled
     }
 
-    private fun currentTapId(): String? = tappedItemId ?: items.getOrNull(currentIndex)?.id
+    private fun currentTapId(): String? = tappedItemId ?: rows.getOrNull(currentIndex)?.id
 
     private fun recycleVelocity() {
         velocityTracker?.recycle()
@@ -1652,24 +1730,26 @@ internal class BallCapsuleWindow(
         when (val target = hitTarget) {
             is HitTarget.Menu -> {
                 hitTarget = HitTarget.Body
-                val item = items.firstOrNull { it.id == menuItemId }
-                if (item is ResultItem) {
-                    val actions = menuActions(item)
+                if (manageMenuOpen) {
+                    val actions = manageActionsSource?.invoke().orEmpty()
                     val action = actions.getOrNull(target.index) ?: return
-                    if (action == ResultAction.CLOSE) {
-                        menuItemId = null
-                    } else {
-                        menuItemId = null
-                        onResultAction?.invoke(item.id, action)
-                    }
+                    manageMenuOpen = false
+                    onManageAction?.invoke(action)
+                    return
+                }
+                val row = rowForId(menuItemId) ?: return
+                menuItemId = null
+                when (row) {
+                    is CapsuleRow.Single -> handleRowMenuTap(row.ballItem, target.index)
+                    is CapsuleRow.Group -> Unit
                 }
             }
 
             HitTarget.Action -> {
                 hitTarget = HitTarget.Body
-                val item = items.firstOrNull { it.id == tappedItemId }
-                if (item is ResultItem) {
-                    onResultAction?.invoke(item.id, item.primaryAction())
+                val row = rowForId(tappedItemId)
+                if (row is CapsuleRow.Single && row.ballItem is ResultItem) {
+                    onResultAction?.invoke(row.ballItem.id, row.ballItem.primaryAction())
                 } else {
                     val id = currentTapId() ?: return
                     onBodyTapped?.invoke(id)
@@ -1683,13 +1763,106 @@ internal class BallCapsuleWindow(
                 }
                 hitTarget = HitTarget.Body
                 val id = currentTapId() ?: return
-                onBodyTapped?.invoke(id)
+                val row = rowForId(id)
+                if (row is CapsuleRow.Group) {
+                    toggleGroup(row.packageName)
+                } else {
+                    onBodyTapped?.invoke(id)
+                }
             }
 
             HitTarget.None -> {
                 hitTarget = HitTarget.Body
             }
         }
+    }
+
+    /** 行 id → 展示行（组头 / 单条）；命中与手势都按它路由。 */
+    private fun rowForId(id: String?): CapsuleRow? = if (id == null) null else rows.firstOrNull { it.id == id }
+
+    private fun toggleGroup(packageName: String) {
+        expandedGroups = if (packageName in expandedGroups) {
+            expandedGroups - packageName
+        } else {
+            expandedGroups + packageName
+        }
+        offsetPx = stackMetrics.clamp(offsetPx)
+        view?.let { applyCapsuleGeometry(it) }
+    }
+
+    /** 组头的行级动作（忽略 / 横滑）落到它的每个成员上。 */
+    private fun notifyRowRemoved(id: String?) {
+        val row = rowForId(id) ?: return
+        when (row) {
+            is CapsuleRow.Single -> onSwipedAway?.invoke(row.ballItem.id)
+            is CapsuleRow.Group -> row.members.forEach { onSwipedAway?.invoke(it.id) }
+        }
+    }
+
+    /** 行菜单项数：结果行 = 动作菜单；通知行 = 打开 + 系统动作 + 忽略。 */
+    private fun menuEntryCount(row: CapsuleRow.Single): Int = when (val item = row.ballItem) {
+        is ResultItem -> menuActions(item).size
+        is NotificationItem -> notificationMenuEntries(item).size
+    }
+
+    private fun handleRowMenuTap(item: BallItem, index: Int) {
+        when (item) {
+            is ResultItem -> {
+                val action = menuActions(item).getOrNull(index) ?: return
+                if (action != ResultAction.CLOSE) onResultAction?.invoke(item.id, action)
+            }
+
+            is NotificationItem -> when (val entry = notificationMenuEntries(item).getOrNull(index)) {
+                is RowMenuEntry.Open -> onBodyTapped?.invoke(item.id)
+                is RowMenuEntry.NotifAction -> onNotificationAction?.invoke(item.id, entry.index, entry.reply)
+                is RowMenuEntry.Ignore -> onSwipedAway?.invoke(item.id)
+                null -> Unit
+            }
+        }
+    }
+
+    private sealed interface RowMenuEntry {
+        val icon: LunoIcon
+        val label: String
+
+        data class Open(override val label: String) : RowMenuEntry {
+            override val icon: LunoIcon = LunoIcons.OpenInNew
+        }
+
+        data class NotifAction(
+            val index: Int,
+            override val label: String,
+            val reply: Boolean,
+        ) : RowMenuEntry {
+            override val icon: LunoIcon = if (reply) LunoIcons.Message else LunoIcons.Notifications
+        }
+
+        data class Ignore(override val label: String) : RowMenuEntry {
+            override val icon: LunoIcon = LunoIcons.Block
+        }
+    }
+
+    private fun notificationMenuEntries(item: NotificationItem): List<RowMenuEntry> {
+        val entries = mutableListOf<RowMenuEntry>(
+            RowMenuEntry.Open(context.getString(R.string.notification_menu_open)),
+        )
+        item.actions.take(NotificationMenuActionLimit).forEachIndexed { index, action ->
+            entries += RowMenuEntry.NotifAction(
+                index = index,
+                label = action.title.ifBlank {
+                    context.getString(
+                        if (action.hasRemoteInput) {
+                            R.string.notification_menu_reply
+                        } else {
+                            R.string.notification_menu_action
+                        },
+                    )
+                },
+                reply = action.hasRemoteInput,
+            )
+        }
+        entries += RowMenuEntry.Ignore(context.getString(R.string.result_ignore))
+        return entries
     }
 
     /**
@@ -1699,22 +1872,21 @@ internal class BallCapsuleWindow(
     private fun handleLongPress() {
         // 与主球同档的触觉反馈：长按是动作，不只是一种手势。
         view?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        // 收起圆的长按属于胶囊设置（清空队列 / 无），不是行手势。
+        // 收起圆的长按属于胶囊设置（清空队列 / 管理 / 无），不是行手势。
         if (collapsedVisual) {
             onCollapsedLongPress?.invoke()
             return
         }
-        val id = tappedItemId ?: items.getOrNull(currentIndex)?.id ?: return
-        val item = items.firstOrNull { it.id == id } ?: return
+        val row = rowForId(tappedItemId ?: rows.getOrNull(currentIndex)?.id) ?: return
         when (rowGesturesState.longPress) {
-            CapsuleGestureBehavior.MENU -> if (item is ResultItem) {
-                menuItemId = item.id
+            CapsuleGestureBehavior.MENU -> if (row is CapsuleRow.Single) {
+                menuItemId = row.id
                 copiedItemId = null
             }
 
             CapsuleGestureBehavior.IGNORE_ROW -> {
                 menuItemId = null
-                onSwipedAway?.invoke(item.id)
+                notifyRowRemoved(row.id)
             }
 
             else -> Unit
@@ -1722,7 +1894,7 @@ internal class BallCapsuleWindow(
     }
 
     /** 按下点所在行（滚动偏移换算到行号）。 */
-    private fun rowItem(y: Float): BallItem? = items.getOrNull(stackMetrics.rowAt(y, offsetPx))
+    private fun rowItem(y: Float): CapsuleRow? = rows.getOrNull(stackMetrics.rowAt(y, offsetPx))
 
     /** 按下点相对行的横向范围：行宽贴内容后行不再铺满窗宽，靠球一侧齐平。 */
     private fun rowXRange(v: View, rowWidth: Int): IntRange {
@@ -1738,18 +1910,30 @@ internal class BallCapsuleWindow(
     private fun resolveHitTarget(v: View, x: Float, y: Float): HitTarget {
         // 收起态：行都不可见，整圆都是「长开」按钮。
         if (collapsedVisual) return HitTarget.Body
+        // 管理菜单：整行按动作个数等分，命中直接翻译成菜单下标。
+        if (manageMenuOpen) {
+            val actions = manageActionsSource?.invoke().orEmpty()
+            if (actions.isEmpty()) return HitTarget.None
+            val rowWidth = (rowWidthsPx[ManageMenuRowId] ?: drawnSurfaceW.roundToInt()).coerceAtLeast(1)
+            val range = rowXRange(v, rowWidth)
+            if (x < range.first || x > range.last) return HitTarget.None
+            val index = (((x - range.first) / rowWidth) * actions.size).toInt()
+            return HitTarget.Menu(index.coerceIn(0, actions.size - 1))
+        }
         val row = rowItem(y) ?: return HitTarget.None
         // 行宽用实测值；未收敛（首帧）时回退到「真正画出的画面宽」，而不是 capsuleWidthPx——
         // 后者在结果胶囊是固定公式、可能比实际行宽，会把内容框里的空区算成命中区。
         val rowWidth = (rowWidthsPx[row.id] ?: drawnSurfaceW.roundToInt()).coerceAtLeast(1)
         val range = rowXRange(v, rowWidth)
         if (x < range.first || x > range.last) return HitTarget.None
-        if (row is ResultItem && menuItemId == row.id) {
-            val count = menuActions(row).size.coerceAtLeast(1)
+        if (row !is CapsuleRow.Single) return HitTarget.Body
+        val item = row.item
+        if (menuItemId == row.id) {
+            val count = menuEntryCount(row).coerceAtLeast(1)
             val index = (((x - range.first) / rowWidth) * count).toInt()
             return HitTarget.Menu(index.coerceIn(0, count - 1))
         }
-        if (row is ResultItem && x >= range.last - DensityProvider.dp2px(ActionHitDp)) {
+        if (item is ResultItem && x >= range.last - DensityProvider.dp2px(ActionHitDp)) {
             return HitTarget.Action
         }
         return HitTarget.Body
@@ -1897,7 +2081,7 @@ internal class BallCapsuleWindow(
                     CapsuleGestureBehavior.IGNORE_ROW -> {
                         resetRowDrag()
                         resetDragVisual(v)
-                        swipedId?.let { onSwipedAway?.invoke(it) }
+                        notifyRowRemoved(swipedId)
                     }
 
                     // 无行为 / 未过阈值：窗口与行都缓回原位（不瞬移）。
@@ -2489,6 +2673,7 @@ internal class BallCapsuleWindow(
                     else -> Unit
                 }
             }
+            PilePeek(layers = pilePeekLayers())
             if (badge != null && badge.visible) {
                 // 圆形角标在**远离屏缘**那一侧的上角：右贴边 → 圆的左上，左贴边 → 右上。
                 // 横向不越出窗口（收起态窗口 == 圆），所以贴在内侧弧上而不是往外挂。
@@ -2507,6 +2692,49 @@ internal class BallCapsuleWindow(
         if (badge.showPinOnly) return "📌"
         val count = badge.unpinnedCount + badge.pinnedCount
         return if (count in 1..9) count.toString() else ""
+    }
+
+    /**
+     * 气泡堆叠 peek 层数：0 = 不画。开关按来源读各自的 bubblePile 设置；
+     * 2 条时 1 层、≥3 条 2 层（再多也只是同一张「堆」的暗示）。
+     */
+    private fun pilePeekLayers(): Int {
+        val pile = when (source) {
+            BallSource.NOTIFICATION -> capsuleSettings.notificationCapsule.bubblePile
+            BallSource.RESULT -> capsuleSettings.resultCapsule.bubblePile
+        }
+        if (!pile) return 0
+        return when {
+            rows.size <= 1 -> 0
+            rows.size == 2 -> 1
+            else -> PilePeekMaxLayers
+        }
+    }
+
+    /**
+     * 收起圆的堆叠底片：1–2 道沿屏心方向内移的圆描边，暗示「后面还压着几张」。
+     *
+     * 窗口就是圆本身，底片不能越出圆缘——所以画成**圆内**的偏移同心描边（越靠屏心越淡），
+     * 而不是往外挂的卡片。分组收起时 [rows] 已按组折叠，层数就是可见堆叠深度。
+     */
+    @Composable
+    private fun PilePeek(layers: Int, modifier: Modifier = Modifier) {
+        if (layers <= 0) return
+        val lineColor = MaterialTheme.colorScheme.onSurface
+        Canvas(modifier = modifier.fillMaxSize().clip(CircleShape)) {
+            val r = size.minDimension / 2f
+            val dir = if (sideRight) -1f else 1f
+            val stroke = PeekStrokeWidth.toPx()
+            for (k in 1..layers) {
+                val shift = dir * k * PeekLayerShift.toPx()
+                drawCircle(
+                    color = lineColor.copy(alpha = PeekBaseAlpha - (k - 1) * PeekAlphaStep),
+                    radius = r - k * PeekLayerShift.toPx() - stroke,
+                    center = Offset(size.width / 2f + shift, size.height / 2f),
+                    style = Stroke(stroke),
+                )
+            }
+        }
     }
 
     /** 未读数角标：正圆（直径固定，数字只占一位），无数字时就是一个红点。 */
@@ -2598,7 +2826,11 @@ internal class BallCapsuleWindow(
                                 clipPath(path) { this@drawWithContent.drawContent() }
                             },
                     ) {
-                        CapsuleStack(list = list, rowHeight = rowHeight)
+                        CapsuleStack(
+                            list = list,
+                            rows = if (manageMenuOpen) emptyList() else rows,
+                            rowHeight = rowHeight,
+                        )
                     }
                 }
                 // 收起圆层：贴屏侧齐平、与胶囊锚点同一份坐标（窗口变窄时它不会飘）。
@@ -2630,7 +2862,11 @@ internal class BallCapsuleWindow(
      * [clipToBounds] 裁住滚动溢出，到达动效覆盖层铺满全窗、辉光可越入余量不被裁。
      */
     @Composable
-    private fun CapsuleStack(list: List<BallItem>, rowHeight: androidx.compose.ui.unit.Dp) {
+    private fun CapsuleStack(
+        list: List<BallItem>,
+        rows: List<CapsuleRow>,
+        rowHeight: androidx.compose.ui.unit.Dp,
+    ) {
         val accent = capsuleSettings.colorSpec.toMarkColor()
         val contentColor = if (accent.luminance() > 0.5f) Color.Black else Color.White
         val density = LocalDensity.current
@@ -2746,79 +2982,135 @@ internal class BallCapsuleWindow(
                     horizontalAlignment = if (sideRight) Alignment.End else Alignment.Start,
                     verticalArrangement = Arrangement.spacedBy(RowGapDp.dp),
                 ) {
-                    list.forEach { item ->
-                        // 通知行：文本列宽 = 内容自然宽×1/2（夹最小可读宽与半屏），行宽 = 列宽+图标+间距+内距。
-                        // 结果行：保持「贴内容」夹窗口宽。测量结果按内容缓存（条目少，重组不重复测）；
-                        // key 带 [layoutEpoch]：同朝向改了屏宽后行宽要按新屏宽重算，不能留着旧屏的值。
-                        val notifContentWidth = if (item is NotificationItem) {
-                            remember(item.id, item.title, item.text, layoutEpoch) {
-                                with(density) { notificationContentWidthPx(item).toDp() }
-                            }
-                        } else {
-                            null
-                        }
+                    if (manageMenuOpen) {
+                        val actions = manageActionsSource?.invoke().orEmpty()
                         Row(
                             modifier = Modifier
-                                .then(
-                                    if (notifContentWidth != null) {
-                                        Modifier.width(
-                                            notifContentWidth + iconSize + 8.dp + RowHorizontalPadding * 2,
-                                        )
-                                    } else {
-                                        Modifier.widthIn(max = maxRowWidth)
-                                    },
-                                )
+                                .width(maxRowWidth)
                                 .height(rowHeight)
-                                .onSizeChanged { onRowMeasured(item.id, it.width) }
-                                .graphicsLayer {
-                                    // 横滑只让按下的那颗跟手；其余胶囊原地不动。
-                                    // 视觉位移过阈值后橡皮筋递减并钳在余量内（判定用原始位移）。
-                                    val dragging = item.id == rowDragId
-                                    translationX = if (dragging) rubberBandedRowDx(rowDragDx) else 0f
-                                    alpha = if (dragging) {
-                                        1f - (abs(rowDragDx) / collapseThresholdPx).coerceIn(0f, 1f) * 0.5f
-                                    } else {
-                                        1f
-                                    }
-                                    // 按压反馈也只缩按下的那颗；拖动开始即被清空。
-                                    val scale = if (item.id == pressedRowId) {
-                                        FloatBallDefaults.PressScale
-                                    } else {
-                                        1f
-                                    }
-                                    scaleX = scale
-                                    scaleY = scale
-                                }
+                                .onSizeChanged { onRowMeasured(ManageMenuRowId, it.width) }
                                 .clip(shape)
-                                // 自定义背景色按取色 alpha 等比缩放：不透明默认色 = 历史的 0.88。
                                 .background(accent.copy(alpha = accent.alpha * BubbleBackgroundAlpha))
                                 .border(1.dp, contentColor.copy(alpha = RowBorderAlpha), shape)
                                 .padding(horizontal = RowHorizontalPadding),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (item is ResultItem && menuItemId == item.id) {
-                                // 长按行为 = 操作菜单：行内换成动作行（菜单行撑到行宽上限）。
-                                ResultMenuRow(
-                                    item = item,
-                                    contentColor = contentColor,
-                                    iconSize = iconSize,
-                                )
-                            } else {
-                                when (item) {
-                                    is NotificationItem -> NotificationContent(
-                                        item = item,
-                                        contentColor = contentColor,
-                                        iconSize = iconSize,
-                                        contentWidthDp = notifContentWidth ?: maxRowWidth,
-                                    )
+                            ManageMenuRow(
+                                actions = actions,
+                                contentColor = contentColor,
+                                iconSize = iconSize,
+                            )
+                        }
+                    } else {
+                        rows.forEach { row ->
+                            when (row) {
+                                is CapsuleRow.Group -> {
+                                    Row(
+                                        modifier = Modifier
+                                            .widthIn(max = maxRowWidth)
+                                            .height(rowHeight)
+                                            .onSizeChanged { onRowMeasured(row.id, it.width) }
+                                            .clip(shape)
+                                            .background(accent.copy(alpha = accent.alpha * BubbleBackgroundAlpha))
+                                            .border(1.dp, contentColor.copy(alpha = RowBorderAlpha), shape)
+                                            .padding(horizontal = RowHorizontalPadding),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        GroupContent(
+                                            group = row,
+                                            contentColor = contentColor,
+                                            iconSize = iconSize,
+                                        )
+                                    }
+                                }
 
-                                    is ResultItem -> ResultContent(
-                                        item = item,
-                                        contentColor = contentColor,
-                                        iconSize = iconSize,
-                                        copied = copiedItemId == item.id,
-                                    )
+                                is CapsuleRow.Single -> {
+                                    val item = row.ballItem
+                                    // 通知行：文本列宽 = 内容自然宽×1/2（夹最小可读宽与半屏），行宽 = 列宽+图标+间距+内距。
+                                    // 结果行：保持「贴内容」夹窗口宽。测量结果按内容缓存（条目少，重组不重复测）；
+                                    // key 带 [layoutEpoch]：同朝向改了屏宽后行宽要按新屏宽重算，不能留着旧屏的值。
+                                    val notifContentWidth = if (item is NotificationItem) {
+                                        remember(item.id, item.title, item.text, layoutEpoch) {
+                                            with(density) { notificationContentWidthPx(item).toDp() }
+                                        }
+                                    } else {
+                                        null
+                                    }
+                                    Row(
+                                        modifier = Modifier
+                                            .then(
+                                                if (notifContentWidth != null) {
+                                                    Modifier.width(
+                                                        notifContentWidth + iconSize + 8.dp + RowHorizontalPadding * 2,
+                                                    )
+                                                } else {
+                                                    Modifier.widthIn(max = maxRowWidth)
+                                                },
+                                            )
+                                            .height(rowHeight)
+                                            .onSizeChanged { onRowMeasured(row.id, it.width) }
+                                            .graphicsLayer {
+                                                // 横滑只让按下的那颗跟手；其余胶囊原地不动。
+                                                // 视觉位移过阈值后橡皮筋递减并钳在余量内（判定用原始位移）。
+                                                val dragging = row.id == rowDragId
+                                                translationX = if (dragging) rubberBandedRowDx(rowDragDx) else 0f
+                                                alpha = if (dragging) {
+                                                    1f - (abs(rowDragDx) / collapseThresholdPx).coerceIn(0f, 1f) * 0.5f
+                                                } else {
+                                                    1f
+                                                }
+                                                // 按压反馈也只缩按下的那颗；拖动开始即被清空。
+                                                val scale = if (row.id == pressedRowId) {
+                                                    FloatBallDefaults.PressScale
+                                                } else {
+                                                    1f
+                                                }
+                                                scaleX = scale
+                                                scaleY = scale
+                                            }
+                                            .clip(shape)
+                                            // 自定义背景色按取色 alpha 等比缩放：不透明默认色 = 历史的 0.88。
+                                            .background(accent.copy(alpha = accent.alpha * BubbleBackgroundAlpha))
+                                            .border(1.dp, contentColor.copy(alpha = RowBorderAlpha), shape)
+                                            .padding(horizontal = RowHorizontalPadding),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        when {
+                                            item is ResultItem && menuItemId == row.id -> {
+                                                // 长按行为 = 操作菜单：行内换成动作行（菜单行撑到行宽上限）。
+                                                ResultMenuRow(
+                                                    item = item,
+                                                    contentColor = contentColor,
+                                                    iconSize = iconSize,
+                                                )
+                                            }
+
+                                            item is NotificationItem && menuItemId == row.id -> {
+                                                NotificationMenuRow(
+                                                    item = item,
+                                                    contentColor = contentColor,
+                                                    iconSize = iconSize,
+                                                )
+                                            }
+
+                                            item is NotificationItem -> NotificationContent(
+                                                item = item,
+                                                contentColor = contentColor,
+                                                iconSize = iconSize,
+                                                contentWidthDp = notifContentWidth ?: maxRowWidth,
+                                            )
+
+                                            item is ResultItem -> ResultContent(
+                                                item = item,
+                                                contentColor = contentColor,
+                                                iconSize = iconSize,
+                                                copied = copiedItemId == item.id,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -3290,6 +3582,95 @@ internal class BallCapsuleWindow(
     }
 
     @Composable
+    private fun ManageMenuRow(
+        actions: List<CapsuleMenuAction>,
+        contentColor: Color,
+        iconSize: androidx.compose.ui.unit.Dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (action in actions) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = manageActionIcon(action).vector,
+                        contentDescription = manageActionLabel(action),
+                        tint = contentColor,
+                        modifier = Modifier.size((iconSize.value * 0.8f).dp),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun manageActionIcon(action: CapsuleMenuAction): LunoIcon = when (action) {
+        CapsuleMenuAction.CLEAR_QUEUE -> LunoIcons.ClearAll
+        CapsuleMenuAction.IGNORE_CURRENT -> LunoIcons.Block
+        CapsuleMenuAction.BLOCK_APP -> LunoIcons.NotificationsOff
+        CapsuleMenuAction.APP_NOTIFICATION_SETTINGS -> LunoIcons.NotificationsActive
+        CapsuleMenuAction.OPEN_SETTINGS -> LunoIcons.Settings
+    }
+
+    private fun manageActionLabel(action: CapsuleMenuAction): String = context.getString(
+        when (action) {
+            CapsuleMenuAction.CLEAR_QUEUE -> R.string.float_ball_gesture_clear_queue
+            CapsuleMenuAction.IGNORE_CURRENT -> R.string.capsule_menu_ignore_current
+            CapsuleMenuAction.BLOCK_APP -> R.string.capsule_menu_block_app
+            CapsuleMenuAction.APP_NOTIFICATION_SETTINGS -> R.string.capsule_menu_app_notification_settings
+            CapsuleMenuAction.OPEN_SETTINGS -> R.string.capsule_menu_open_settings
+        },
+    )
+
+    @Composable
+    private fun NotificationMenuRow(
+        item: NotificationItem,
+        contentColor: Color,
+        iconSize: androidx.compose.ui.unit.Dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (entry in notificationMenuEntries(item)) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = entry.icon.vector,
+                        contentDescription = entry.label,
+                        tint = contentColor,
+                        modifier = Modifier.size((iconSize.value * 0.8f).dp),
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun RowScope.GroupContent(
+        group: CapsuleRow.Group,
+        contentColor: Color,
+        iconSize: androidx.compose.ui.unit.Dp,
+    ) {
+        AppIcon(packageName = group.packageName, tint = contentColor, size = iconSize)
+        Text(
+            text = stringResource(R.string.notification_group_count, group.count),
+            color = contentColor,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+            maxLines = 1,
+        )
+    }
+
+    @Composable
     private fun ResultMenuRow(
         item: ResultItem,
         contentColor: Color,
@@ -3542,8 +3923,21 @@ internal class BallCapsuleWindow(
     private companion object {
         const val TAG = LOG_TAG
 
+        /** 通知行菜单最多列几个系统动作（与 [NotificationActionIntents] 缓存上限一致）。 */
+        const val NotificationMenuActionLimit = 3
+
+        /** 管理菜单行的宽度归一口径（与任何队列条目 id 不会冲突）。 */
+        const val ManageMenuRowId = "capsule:manage"
+
         /** 收起圆角标：正圆直径（固定，不随数字变宽——数字只显示 1–9）。 */
         val BadgeDiameter = 16.dp
+
+        /** 收起球堆叠 peek：最多几层、每层内移 / 描边宽、首层透明度与逐层衰减。 */
+        const val PilePeekMaxLayers = 2
+        val PeekLayerShift = 2.5.dp
+        val PeekStrokeWidth = 1.dp
+        const val PeekBaseAlpha = 0.26f
+        const val PeekAlphaStep = 0.09f
 
         /** 键盘让位缓动时长：足够平滑，又不拖泥带水。 */
         const val IME_LIFT_ANIM_MS = 220L

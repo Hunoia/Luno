@@ -292,6 +292,7 @@ fun ResultCapsuleSettingsScreen(
                                 options = listOf(
                                     CapsuleGestureBehavior.NONE,
                                     CapsuleGestureBehavior.CLEAR_QUEUE,
+                                    CapsuleGestureBehavior.MANAGE,
                                 ),
                                 onSelect = { value ->
                                     update {
@@ -352,6 +353,42 @@ fun ResultCapsuleSettingsScreen(
                                 shape = shape,
                             )
                         }
+                    }
+                }
+
+                // 交互：拖拽删除 / 点外部收起 / 气泡堆叠（默认全开；结果胶囊不分组）。
+                item(key = "interaction") {
+                    group(title = stringResource(R.string.float_ball_capsule_interaction)) {
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_drag_to_dismiss),
+                            subtitle = stringResource(R.string.float_ball_capsule_drag_to_dismiss_subtitle),
+                            checked = capsule.dragToDismiss,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(dragToDismiss = checked))
+                                }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_close_outside_tap),
+                            subtitle = stringResource(R.string.float_ball_capsule_close_outside_tap_subtitle),
+                            checked = capsule.closeOnOutsideTap,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(closeOnOutsideTap = checked))
+                                }
+                            },
+                        )
+                        switchRow(
+                            title = stringResource(R.string.float_ball_capsule_bubble_pile),
+                            subtitle = stringResource(R.string.float_ball_capsule_bubble_pile_subtitle),
+                            checked = capsule.bubblePile,
+                            onCheckedChange = { checked ->
+                                update {
+                                    it.copy(resultCapsule = it.resultCapsule.copy(bubblePile = checked))
+                                }
+                            },
+                        )
                     }
                 }
 

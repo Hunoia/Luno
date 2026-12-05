@@ -38,11 +38,17 @@ internal class CapsuleSlot(
     onOpenNotification: (NotificationItem) -> Unit = {},
     /** 点击结果行动作（宿主执行 COPY / OPEN 等）。 */
     onResultAction: (itemId: String, action: ResultAction) -> Unit = { _, _ -> },
+    /** 收起球管理菜单（宿主执行屏蔽 / 打开设置等；清空 / 忽略在槽位内就地结账）。 */
+    onMenuAction: (action: CapsuleMenuAction, item: BallItem?) -> Unit = { _, _ -> },
+    /** 通知行菜单里的系统动作 / 直接回复（宿主经前台跳板发送）。 */
+    onNotificationAction: (item: NotificationItem, actionIndex: Int, reply: Boolean) -> Unit = { _, _, _ -> },
 ) {
     private val onDragFinished = onDragFinished
     private val onArrivalShown = onArrivalShown
     private val onOpenNotification = onOpenNotification
     private val onResultAction = onResultAction
+    private val onMenuAction = onMenuAction
+    private val onNotificationAction = onNotificationAction
 
     var state = BallInboxState()
         private set
@@ -122,12 +128,24 @@ internal class CapsuleSlot(
     fun wire() {
         // 两颗胶囊同构：多行栈；行数与手势行为按各自设置注入（见 [updateWindowSettings]）。
         window.visibleRowsSource = { env.visibleRows }
+        window.manageActionsSource = { manageActions() }
         window.onBodyTapped = { id -> onCapsuleTapped(id) }
         // 收起圆点按 = 长开。**不读 showing**：服务侧记账一旦与画面不同步，
         // 这个门禁就把圆钉死在收起态（“点了不展开”）。showCurrent 本身幂等。
         window.onExpandRequested = { showCurrent() }
         window.onCollapsedLongPress = { onBallLongPressed() }
         window.onResultAction = { id, action -> onResultAction(id, action) }
+        window.onManageAction = { action ->
+            when (action) {
+                CapsuleMenuAction.CLEAR_QUEUE -> clear()
+                CapsuleMenuAction.IGNORE_CURRENT -> state.current?.let { onSwipedAway(it.id) }
+                else -> onMenuAction(action, state.current)
+            }
+        }
+        window.onNotificationAction = { id, index, reply ->
+            val item = state.items.firstOrNull { it.id == id } as? NotificationItem
+            if (item != null) onNotificationAction(item, index, reply)
+        }
         window.onCollapsed = {
             hideCapsule()
             refreshBadge()
@@ -628,11 +646,54 @@ internal class CapsuleSlot(
     }
 
     /**
-     * 收起圆长按（可配，默认无行为）：清空队列后圆随可见性刷新自然消失。
+     * 收起圆长按（可配，默认无行为）：清空队列 / 打开管理菜单。
      * 触觉反馈由 [CapsuleWindow] 的长按接线统一给出（与主球同档）。
      */
     fun onBallLongPressed() {
-        if (env.ballLongPressBehavior == CapsuleGestureBehavior.CLEAR_QUEUE) clear()
+        when (env.ballLongPressBehavior) {
+            CapsuleGestureBehavior.CLEAR_QUEUE -> clear()
+            CapsuleGestureBehavior.MANAGE -> showManageMenu()
+            else -> Unit
+        }
+    }
+
+    /** 当前来源 / 条目下允许的管理动作。没有内容时不给菜单（收起球本就不存在）。 */
+    fun manageActions(): List<CapsuleMenuAction> {
+        val item = state.current ?: return emptyList()
+        val actions = mutableListOf(CapsuleMenuAction.CLEAR_QUEUE, CapsuleMenuAction.IGNORE_CURRENT)
+        if (item is NotificationItem) {
+            actions += CapsuleMenuAction.BLOCK_APP
+            actions += CapsuleMenuAction.APP_NOTIFICATION_SETTINGS
+        } else {
+            actions += CapsuleMenuAction.OPEN_SETTINGS
+        }
+        return actions
+    }
+
+    /** 以管理菜单形态长开（收起球长按 MANAGE）。 */
+    private fun showManageMenu() {
+        if (state.current == null || !allowed) return
+        detachAfterCollapse = false
+        if (!window.showManageMenu()) {
+            showing = false
+            refreshBadge()
+            return
+        }
+        showing = true
+        visible = true
+        host.ensureImeObserver()
+        scheduleAutoHide()
+        scheduleTtl()
+    }
+
+    /** 屏蔽 / 黑名单后把该应用在队列里的通知全部移除。 */
+    fun removeNotificationsOfPackage(packageName: String) {
+        val ids = state.items
+            .filterIsInstance<NotificationItem>()
+            .filter { it.packageName == packageName }
+            .map { it.id }
+        if (ids.isEmpty()) return
+        ids.forEach { removeRow(it) }
     }
 
     fun onSwipedAway(id: String) {

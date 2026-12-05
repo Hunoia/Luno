@@ -52,6 +52,7 @@ internal object PulseRouter {
                 title = pulse.title,
                 text = pulse.text,
                 receivedAtElapsedMs = nowMs,
+                actions = pulse.actions,
             ),
         )
     }

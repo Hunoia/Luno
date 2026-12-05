@@ -14,6 +14,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/**
+ * 收起球长按「管理」菜单里的动作。
+ *
+ * 只描述语义；合法项由槽位按来源 / 当前条目过滤，具体副作用（写配置 / 起 Activity）
+ * 由宿主执行。
+ */
+internal enum class CapsuleMenuAction {
+    CLEAR_QUEUE,
+    IGNORE_CURRENT,
+    BLOCK_APP,
+    APP_NOTIFICATION_SETTINGS,
+    OPEN_SETTINGS,
+}
+
 // ---- 随迁常量 ----
 // 原在 FloatBallService 的 companion 里（私有）。槽位是它们唯一的消费方，跟着槽位走，
 // 服务侧不再需要知道这些数值。
@@ -64,6 +78,14 @@ internal data class CapsuleSlotEnv(
     val sizeDp: Float = 0f,
     val dismissSuppressMs: Long = 0L,
     val dismissSuppressEnabled: Boolean = false,
+    /** 收起球拖到底部删除目标松手时清空队列。 */
+    val dragToDismiss: Boolean = true,
+    /** 展开态点胶囊外空白处收起。 */
+    val closeOnOutsideTap: Boolean = true,
+    /** 收起态多条目时绘制堆叠 peek 底片。 */
+    val bubblePile: Boolean = true,
+    /** 通知按应用分组（结果胶囊恒不分组）。 */
+    val groupByApp: Boolean = true,
 ) {
     companion object {
         /** 未接线 / 测试用的空档读数：全关、无内容。 */
@@ -151,10 +173,37 @@ internal interface CapsuleWindow {
     var onReady: (() -> Unit)?
     var onUnavailable: (() -> Unit)?
 
+    /** 收起球长按「管理」菜单选中一项。 */
+    var onManageAction: ((CapsuleMenuAction) -> Unit)?
+
+    /** 通知行菜单里点了系统通知动作（[actionIndex]）；[reply] = 该动作带 RemoteInput。 */
+    var onNotificationAction: ((String, Int, Boolean) -> Unit)?
+
+    /**
+     * 收起球拖动中：通知宿主显示 / 收起底部删除目标。
+     * [active] = false 表示拖动结束（无论是否命中）。
+     */
+    var onCircleDragState: ((centerX: Float, centerY: Float, active: Boolean) -> Unit)?
+
+    /**
+     * 松手时询问是否落在删除目标上。返回 true = 已消费（宿主负责清队列），
+     * 窗口跳过贴边与落点持久化。
+     */
+    var onDismissDrop: ((centerX: Float, centerY: Float) -> Boolean)?
+
     // ---- 展开 / 收起 ----
 
     /** 展开胶囊；false = 窗口拒绝（挂窗失败等），槽位按「未展开」记账。 */
     fun showCapsule(items: List<BallItem>, index: Int): Boolean
+
+    /**
+     * 以「管理」菜单形态长开：内容替换为一行动作图标（复用形变 / 自动收起）。
+     * 合法项由窗口从 [manageActionsSource] 读。
+     */
+    fun showManageMenu(): Boolean
+
+    /** 当前来源 / 条目下允许的管理动作；窗口打开菜单前读一次。 */
+    var manageActionsSource: (() -> List<CapsuleMenuAction>)?
 
     /** 收起；形变播完（或无事可做）时回调 [onHidden]，槽位在那个回调里结账。 */
     fun hideCapsule(onHidden: (() -> Unit)? = null)

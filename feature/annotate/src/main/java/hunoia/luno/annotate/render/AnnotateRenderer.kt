@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.AnnotationElement
 import hunoia.luno.annotate.model.BackgroundEraseElement
@@ -44,7 +45,6 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
-import androidx.compose.ui.unit.dp
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
@@ -231,8 +231,7 @@ class AnnotateGeometryCache {
     fun blurMask(element: BlurElement, sanitized: BlurElement): AndroidPath = trailMask(blurs, element, sanitized.points, sanitized.width, sanitized.rect)
 
     /** 背景擦除的轨迹 mask（只擦底图）：与马赛克 / 模糊同一套轨迹几何，无选区矩形。 */
-    fun backgroundEraseMask(element: BackgroundEraseElement, sanitized: BackgroundEraseElement): AndroidPath =
-        trailMask(backgroundErasers, element, sanitized.points, sanitized.width, null)
+    fun backgroundEraseMask(element: BackgroundEraseElement, sanitized: BackgroundEraseElement): AndroidPath = trailMask(backgroundErasers, element, sanitized.points, sanitized.width, null)
 
     /**
      * 轨迹 + 选区矩形的并集 mask，按元素对象引用缓存、增量追加轨迹点。

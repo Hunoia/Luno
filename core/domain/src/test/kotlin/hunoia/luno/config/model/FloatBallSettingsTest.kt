@@ -123,16 +123,27 @@ class FloatBallSettingsTest {
 
     @Test
     fun `gesture behaviors normalize to slot-legal defaults`() {
-        // 通知行长按不支持操作菜单；两颗球的球长按都不支持菜单；滑动手势不支持清空队列。
+        // 行长按支持操作菜单（通知行也有系统动作菜单）；两颗球的球长按都不支持菜单；
+        // 滑动手势不支持清空队列。
         val notification =
             NotificationCapsuleSettings(
                 rowLongPress = CapsuleGestureBehavior.MENU,
                 ballLongPress = CapsuleGestureBehavior.MENU,
                 rowSwipeAway = CapsuleGestureBehavior.CLEAR_QUEUE,
             )
-        assertEquals(CapsuleGestureBehavior.NONE, notification.rowLongPressBehavior)
+        assertEquals(CapsuleGestureBehavior.MENU, notification.rowLongPressBehavior)
         assertEquals(CapsuleGestureBehavior.NONE, notification.ballLongPressBehavior)
         assertEquals(CapsuleGestureBehavior.IGNORE_ROW, notification.rowSwipeAwayBehavior)
+
+        // 管理 / 清空队列不属于行级手势：非法组合同样回落默认。
+        assertEquals(
+            CapsuleGestureBehavior.NONE,
+            NotificationCapsuleSettings(rowLongPress = CapsuleGestureBehavior.MANAGE).rowLongPressBehavior,
+        )
+        assertEquals(
+            CapsuleGestureBehavior.MENU,
+            ResultCapsuleSettings(rowLongPress = CapsuleGestureBehavior.CLEAR_QUEUE).rowLongPressBehavior,
+        )
 
         // 结果行长按默认保留操作菜单：合法值原样读出。
         val result = ResultCapsuleSettings()
@@ -142,6 +153,29 @@ class FloatBallSettingsTest {
             ResultCapsuleSettings(rowLongPress = CapsuleGestureBehavior.MENU).rowLongPressBehavior,
         )
         assertEquals(CapsuleGestureBehavior.NONE, ResultCapsuleSettings().ballLongPressBehavior)
+    }
+
+    @Test
+    fun `manage ball long press is legal on both capsules`() {
+        val notification = NotificationCapsuleSettings(ballLongPress = CapsuleGestureBehavior.MANAGE)
+        assertEquals(CapsuleGestureBehavior.MANAGE, notification.ballLongPressBehavior)
+        val result = ResultCapsuleSettings(ballLongPress = CapsuleGestureBehavior.MANAGE)
+        assertEquals(CapsuleGestureBehavior.MANAGE, result.ballLongPressBehavior)
+    }
+
+    @Test
+    fun `interaction switches default on`() {
+        // 拖删 / 点外收起 / 气泡堆叠默认开；分组只存在于通知胶囊，也默认开。
+        val notification = NotificationCapsuleSettings()
+        assertTrue(notification.dragToDismiss)
+        assertTrue(notification.closeOnOutsideTap)
+        assertTrue(notification.bubblePile)
+        assertTrue(notification.groupByApp)
+
+        val result = ResultCapsuleSettings()
+        assertTrue(result.dragToDismiss)
+        assertTrue(result.closeOnOutsideTap)
+        assertTrue(result.bubblePile)
     }
 
     @Test

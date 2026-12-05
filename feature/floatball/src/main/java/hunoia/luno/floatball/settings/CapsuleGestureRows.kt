@@ -36,4 +36,5 @@ internal fun CapsuleGestureBehavior.labelRes(): Int = when (this) {
     CapsuleGestureBehavior.COLLAPSE -> R.string.float_ball_gesture_collapse
     CapsuleGestureBehavior.MENU -> R.string.float_ball_gesture_menu
     CapsuleGestureBehavior.CLEAR_QUEUE -> R.string.float_ball_gesture_clear_queue
+    CapsuleGestureBehavior.MANAGE -> R.string.float_ball_gesture_manage
 }

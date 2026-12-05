@@ -64,6 +64,8 @@ internal fun ballLayoutParams(ballPx: Int) = overlayBaseLayoutParams().apply {
 internal fun capsuleLayoutParams(widthPx: Int, heightPx: Int) = overlayBaseLayoutParams().apply {
     width = widthPx
     height = heightPx
+    // 展开态点胶囊外空白处收起：只收 ACTION_OUTSIDE 事件，不吞触摸（点击照常落到下层应用）。
+    flags = flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 }
 
 /**
