@@ -10,7 +10,7 @@ import hunoia.luno.config.model.notification.PersistentNotificationHidingSetting
 import hunoia.luno.config.model.records.LedgerBudgetSettings
 import kotlinx.serialization.Serializable
 
-/** 主页 tab：启动落点与系统返回键落点；六个一级 tab 都可选。 */
+/** 主页 tab：启动落点与系统返回键落点；七个一级 tab 都可选。 */
 @Serializable
 @Keep
 enum class HomeTab {
@@ -18,6 +18,7 @@ enum class HomeTab {
     Ledger,
     Todos,
     Records,
+    Notes,
     ActionLibrary,
     Settings,
 }

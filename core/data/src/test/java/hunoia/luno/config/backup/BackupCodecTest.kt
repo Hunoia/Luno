@@ -52,6 +52,32 @@ class BackupCodecTest {
     }
 
     @Test
+    fun `notes section decodes with content`() {
+        val decoded =
+            decode(
+                """{"backupFormatVersion":3,"initialSettings":{},"notesConfig":{"notes":[""" +
+                    """{"id":"n1","title":"标题","body":"正文","createdAtMillis":1,"updatedAtMillis":2,"archived":false}]}}""",
+            )
+        assertNotNull(decoded)
+        val notes = decoded!!.backup.notesConfig?.notes
+        assertNotNull("NOTES 段必须解出内容", notes)
+        assertEquals(1, notes!!.size)
+        assertEquals("标题", notes.first().title)
+        assertEquals("正文", notes.first().body)
+        assertEquals(false, notes.first().archived)
+    }
+
+    @Test
+    fun `broken notes section is dropped alone`() {
+        // notesConfig 期望对象，给了数字：只丢 NOTES 段。
+        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"notesConfig":{"notes":123}}""")
+        assertNotNull(decoded)
+        assertNotNull("可读段必须保留", decoded!!.backup.initialSettings)
+        assertNull("坏段必须置空", decoded.backup.notesConfig)
+        assertEquals(setOf(BackupDomain.NOTES), decoded.unreadableDomains)
+    }
+
+    @Test
     fun `malformed root rejects the whole file`() {
         assertNull(decode("not json at all"))
         assertNull(decode("[]"))

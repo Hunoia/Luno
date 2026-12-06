@@ -50,6 +50,9 @@ internal const val CopiedFeedbackMs = 1_500L
 /** 结果项滑掉后的同源重弹抑制窗（ms）。 */
 internal const val ResultDismissSuppressMs = 10_000L
 
+/** settle 任务并发上限：超出时调用方立即结算，不排队。 */
+internal const val SettleJobsMax = 16
+
 /**
  * 槽位这一侧的读数：功能开关、展示门禁、行配置。
  *

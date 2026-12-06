@@ -82,12 +82,19 @@ import hunoia.luno.runtime.floatball.inbox.CapsuleSlotHost
 import hunoia.luno.runtime.floatball.inbox.CoroutineSlotTimers
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
+import hunoia.luno.runtime.floatball.inbox.addedBlockedPackages
+import hunoia.luno.runtime.floatball.inbox.blocklistBlocks
+import hunoia.luno.runtime.floatball.inbox.capsuleEnabled
+import hunoia.luno.runtime.floatball.inbox.capsuleView
 import hunoia.luno.runtime.floatball.inbox.hasBuiltInSceneLink
 import hunoia.luno.runtime.floatball.inbox.hasSceneItems
+import hunoia.luno.runtime.floatball.inbox.normalizeBlockedPackage
+import hunoia.luno.runtime.floatball.inbox.previewCapsuleAlert
 import hunoia.luno.runtime.floatball.inbox.stableHash
 import hunoia.luno.runtime.floatball.inbox.usedSceneRuleUrls
 import hunoia.luno.runtime.floatball.notification.NotificationActionIntents
 import hunoia.luno.runtime.floatball.notification.NotificationContentIntents
+import hunoia.luno.runtime.floatball.notification.NotificationPreMatch
 import hunoia.luno.runtime.floatball.notification.NotificationPulseListener
 import hunoia.luno.runtime.floatball.result.DeliveredResults
 import hunoia.luno.runtime.floatball.result.ResultFactory
@@ -171,6 +178,9 @@ class FloatBallService :
 
     private var settings: FloatBallSettings = FloatBallSettings()
     private var visibilitySettings: ButtonVisibilitySettings = ButtonVisibilitySettings()
+
+    /** 上一次已应用的通知黑名单（null = 首次读取，不视为新增）。用于拉黑时清理存量通知。 */
+    private var lastNotificationBlocklist: Set<String>? = null
 
     /** 应用手势总闸（combine 出来的 gestureEnabled，总闸关则球不出）。 */
     private var gestureEnabledSnapshot = true
@@ -530,89 +540,27 @@ class FloatBallService :
 
     /** 组装槽位设置快照。设置 / 识别规则变化时在 observeSettings 里调用。 */
     private fun buildSlotEnv(source: BallSource): CapsuleSlotEnv {
-        val backgroundSpec = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.backgroundColor
-            BallSource.RESULT -> settings.resultCapsule.backgroundColor
-        }
-        val enabled = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.enabled
-            BallSource.RESULT -> recognition.rules.any { it.enabled && it.isValid }
-        }
-        val followHand = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.followHand
-            BallSource.RESULT -> settings.resultCapsule.followHand
-        }
-        val visibleRows = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.visibleRows
-            BallSource.RESULT -> settings.resultCapsule.visibleRows
-        }
-        val autoHideMs = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.autoHideMs
-            BallSource.RESULT -> settings.resultCapsule.autoHideMs
-        }
-        val rowHeight = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.capsuleRowHeightDp
-            BallSource.RESULT -> settings.resultCapsule.capsuleRowHeightDp
-        }
-        val ballLongPress = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.ballLongPressBehavior
-            BallSource.RESULT -> settings.resultCapsule.ballLongPressBehavior
-        }
-        val rowLongPress = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.rowLongPressBehavior
-            BallSource.RESULT -> settings.resultCapsule.rowLongPressBehavior
-        }
-        val rowSwipeAway = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.rowSwipeAwayBehavior
-            BallSource.RESULT -> settings.resultCapsule.rowSwipeAwayBehavior
-        }
-        val rowSwipeToward = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.rowSwipeTowardBehavior
-            BallSource.RESULT -> settings.resultCapsule.rowSwipeTowardBehavior
-        }
-        val dismissSuppressMs = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.dismissSuppressMs
-            BallSource.RESULT -> 0L
-        }
-        val dismissSuppressEnabled = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.dismissSuppressEnabled
-            BallSource.RESULT -> false
-        }
-        val dragToDismiss = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.dragToDismiss
-            BallSource.RESULT -> settings.resultCapsule.dragToDismiss
-        }
-        val closeOnOutsideTap = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.closeOnOutsideTap
-            BallSource.RESULT -> settings.resultCapsule.closeOnOutsideTap
-        }
-        val bubblePile = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.bubblePile
-            BallSource.RESULT -> settings.resultCapsule.bubblePile
-        }
-        val groupByApp = when (source) {
-            BallSource.NOTIFICATION -> settings.notificationCapsule.groupByApp
-            BallSource.RESULT -> false
-        }
+        val view = settings.capsuleView(source)
+        val enabled = settings.capsuleEnabled(source, recognition.rules.any { it.enabled && it.isValid })
         return CapsuleSlotEnv(
             source = source,
             enabled = enabled,
-            followHandEnabled = followHand,
-            autoHideMs = autoHideMs,
-            visibleRows = visibleRows,
-            windowSettings = settings.withColorSpec(backgroundSpec),
-            rowLongPress = rowLongPress,
-            rowSwipeAway = rowSwipeAway,
-            rowSwipeToward = rowSwipeToward,
-            ballLongPressBehavior = ballLongPress,
-            capsuleRowHeightDp = rowHeight,
+            followHandEnabled = view.followHand,
+            autoHideMs = view.autoHideMs,
+            visibleRows = view.visibleRows,
+            windowSettings = settings.withColorSpec(view.backgroundColor),
+            rowLongPress = view.rowLongPressBehavior,
+            rowSwipeAway = view.rowSwipeAwayBehavior,
+            rowSwipeToward = view.rowSwipeTowardBehavior,
+            ballLongPressBehavior = view.ballLongPressBehavior,
+            capsuleRowHeightDp = view.capsuleRowHeightDp,
             sizeDp = settings.sizeDp,
-            dismissSuppressMs = dismissSuppressMs,
-            dismissSuppressEnabled = dismissSuppressEnabled,
-            dragToDismiss = dragToDismiss,
-            closeOnOutsideTap = closeOnOutsideTap,
-            bubblePile = bubblePile,
-            groupByApp = groupByApp,
+            dismissSuppressMs = view.dismissSuppressMs,
+            dismissSuppressEnabled = view.dismissSuppressEnabled,
+            dragToDismiss = view.dragToDismiss,
+            closeOnOutsideTap = view.closeOnOutsideTap,
+            bubblePile = view.bubblePile,
+            groupByApp = view.groupByApp,
         )
     }
 
@@ -803,6 +751,12 @@ class FloatBallService :
                 .collect { config ->
                     val newSettings = config.action.floatBall
                     settings = newSettings
+                    // 黑名单新增 → 清掉这些应用已在队列 / 屏上的通知（否则拉黑正在弹的 App 看起来无效）。
+                    val blocklist = newSettings.notificationCapsule.blocklist
+                    addedBlockedPackages(lastNotificationBlocklist, blocklist)
+                        .map(::normalizeBlockedPackage)
+                        .forEach(notificationSlot::removeNotificationsOfPackage)
+                    lastNotificationBlocklist = blocklist.toSet()
                     visibilitySettings = config.buttonVisibility
                     recognition = config.action.recognition
                     recognizer = Recognizer.compile(recognition)
@@ -1573,14 +1527,14 @@ class FloatBallService :
         runtimeState = RuntimeStateHub.current(),
     )
 
-    private fun onNotificationArrived(pulse: NotificationPulse) {
+    private suspend fun onNotificationArrived(pulse: NotificationPulse) {
         if (!gestureEnabledSnapshot) return
         // 锁屏期间的新通知：留在系统通知栏，不进胶囊、不隐藏、不参与规则分发（含直执行）。
         if (isScreenLocked()) return
         // 通知胶囊只管「未命中的普通通知」；规则读不读通知是另一个轴（notificationReadEnabled）。
         if (!settings.notificationCapsule.enabled && !recognition.notificationReadEnabled) return
-        // 黑名单同时屏蔽通知胶囊和该应用的规则结果。
-        if (pulse.packageName in settings.notificationCapsule.blocklist) return
+        // 黑名单同时屏蔽通知胶囊和该应用的规则结果（按裸包名匹配，兼容历史 `pkg#uid`）。
+        if (blocklistBlocks(settings.notificationCapsule.blocklist, pulse.packageName)) return
         // 只弹「通知栏里真的能看到」的普通通知；实时通知（媒体 / 进度 / 常驻）不接管：
         // 不进胶囊、也不隐藏，留在系统通知栏。这是固定口径，没有开关。
         val blockedFlags = Notification.FLAG_ONGOING_EVENT or
@@ -1601,28 +1555,30 @@ class FloatBallService :
             )
             return
         }
-        val hidden = hideSystemNotificationEarly(pulse)
-        val settleKey = pulse.key ?: "${pulse.packageName}:${pulse.title}"
-        if (notificationSlot.settleJobs.size >= SETTLE_JOBS_MAX) {
-            Log.w(TAG, "settle jobs overflow, skip settle pkg=${pulse.packageName}")
-            scope.launch { routePulse(pulse, preHidden = hidden) }
-            return
+        // 隐藏判定要读规则命中，但正则扫描不该压主线程：后台算一次，settle 后内容没变就复用。
+        val ruleHide = recognition.hideMatchedNotification
+        val capsuleHide = settings.notificationCapsule.hideSystemNotification &&
+            settings.notificationCapsule.enabled
+        val needMatch = recognition.notificationReadEnabled && (ruleHide || capsuleHide)
+        val preMatch = if (needMatch) {
+            NotificationPreMatch(pulse, recognition, withContext(Dispatchers.Default) { matchNotification(pulse) })
+        } else {
+            null
         }
-        notificationSlot.settleJobs.remove(settleKey)?.cancel()
-        notificationSlot.settleJobs[settleKey] = scope.launch {
-            delay(CAPSULE_SETTLE_MS)
-            notificationSlot.settleJobs.remove(settleKey)
-            if (!gestureEnabledSnapshot) return@launch
+        val hidden = hideSystemNotificationEarly(pulse, matched = preMatch?.items?.isNotEmpty() == true)
+        val settleKey = PulseRouter.notificationKey(pulse)
+        val accepted = notificationSlot.scheduleSettle(settleKey, CAPSULE_SETTLE_MS) {
+            if (!gestureEnabledSnapshot) return@scheduleSettle
             // 结算窗口内屏幕被锁：不进胶囊、不参与规则；前置已藏起的要还原回通知栏。
             if (isScreenLocked()) {
                 if (hidden) restoreHiddenNotification(pulse.key)
-                return@launch
+                return@scheduleSettle
             }
             // 我们自己藏起的那条 isPosted 必然是 false（是我们 cancel 的），
             // 跳过守卫，别把本该显示的胶囊项自己掐了。
             if (!hidden && !NotificationPulseListener.isPosted(pulse.key)) {
                 Log.i(TAG, "capsule skip gone pkg=${pulse.packageName} key=${pulse.key}")
-                return@launch
+                return@scheduleSettle
             }
             // settle 窗口内通知可能被原地改写（发送中 → 已发送）：按最新文案路由，
             // 取不到（自家通知无 key / 监听器未连接）时回退到捕获时的快照。
@@ -1632,7 +1588,11 @@ class FloatBallService :
                 "capsule show pkg=${latest.packageName} flags=0x${latest.flags.toString(16)} " +
                     "imp=${latest.importance}",
             )
-            routePulse(latest, preHidden = hidden)
+            routePulse(latest, preHidden = hidden, preMatch = preMatch)
+        }
+        if (!accepted) {
+            Log.w(TAG, "settle jobs overflow, skip settle pkg=${pulse.packageName}")
+            routePulse(pulse, preHidden = hidden, preMatch = preMatch)
         }
     }
 
@@ -1652,19 +1612,18 @@ class FloatBallService :
      * 隐藏是单向前置动作，settle 只负责取「发送中 → 已发送」的终态文案，两者互不依赖。
      * 藏在 settle 里等于把通知栏里那条白白多留一个 settle 窗。
      */
-    private fun hideSystemNotificationEarly(pulse: NotificationPulse): Boolean {
+    private fun hideSystemNotificationEarly(pulse: NotificationPulse, matched: Boolean): Boolean {
         val ruleHide = recognition.hideMatchedNotification
         val capsuleHide = settings.notificationCapsule.hideSystemNotification &&
             settings.notificationCapsule.enabled
-        // 两个都关时连匹配都不跑，别为没人关心的判定多付一次正则扫描。
+        // 两个都关时连判定都不跑。
         if (!ruleHide && !capsuleHide) return false
-        val matched = matchesRule(pulse)
         val hide = when {
             // 命中规则的那条由规则的开关说了算（直执行档也一起藏，通知栏不留）。
             ruleHide && matched -> true
 
-            // 未命中：交给通知胶囊那只；刚滑掉过的同一条不动。
-            capsuleHide && !matched && !notificationSlot.isDismissed(pulse.key) -> true
+            // 未命中：交给通知胶囊那只；刚滑掉过的同一应用不动。
+            capsuleHide && !matched && !notificationSlot.isDismissed(pulse.packageName) -> true
 
             else -> false
         }
@@ -1672,29 +1631,22 @@ class FloatBallService :
         return hide
     }
 
-    /** 这条通知会不会命中分发规则。纯匹配，不执行动作、不产生任何投递副作用。 */
-    private fun matchesRule(pulse: NotificationPulse): Boolean = recognition.notificationReadEnabled &&
-        ResultFactory.matchNotification(
-            pulse = pulse,
-            recognizer = recognizer,
-            sourceKey = PulseRouter.notificationKey(pulse),
-        ).isNotEmpty()
+    /** 纯匹配：不执行动作、不产生投递副作用。调用方负责切后台线程。 */
+    private fun matchNotification(pulse: NotificationPulse): List<RecognizedItem> = ResultFactory.matchNotification(pulse, recognizer, PulseRouter.notificationKey(pulse))
 
     /**
      * 通知的去路判定在 [PulseRouter]（纯函数、可单测）；这里只负责跑规则（含直执行）、
      * 查抑制表与入队。规则匹配与直执行含后台切线程 / 执行动作，仍留在本方法。
      */
-    private suspend fun routePulse(pulse: NotificationPulse, preHidden: Boolean = false) {
+    private suspend fun routePulse(pulse: NotificationPulse, preHidden: Boolean = false, preMatch: NotificationPreMatch? = null) {
         val key = PulseRouter.notificationKey(pulse)
         val now = SystemClock.elapsedRealtime()
         val delivered = if (recognition.notificationReadEnabled) {
             withContext(Dispatchers.Default) {
+                // settle 后内容没变就复用前置匹配，避免同一条通知扫两遍。
+                val items = preMatch?.takeIf { it.pulse == pulse && it.settings == recognition }?.items ?: matchNotification(pulse)
                 deliverResults(
-                    items = ResultFactory.matchNotification(
-                        pulse = pulse,
-                        recognizer = recognizer,
-                        sourceKey = key,
-                    ),
+                    items = items,
                     sourceKey = key,
                     nowMs = now,
                     settings = recognition,
@@ -1711,6 +1663,7 @@ class FloatBallService :
             matchedRules = delivered.matchedAnything,
             notificationCapsuleEnabled = settings.notificationCapsule.enabled,
             nowMs = now,
+            blocklisted = blocklistBlocks(settings.notificationCapsule.blocklist, pulse.packageName),
         )
         // 「接管」＝有地方替这条通知显示：进通知胶囊，或规则自己那条路（开关开着时）。
         // 都没接管就得还原回通知栏 —— settle 里开关被关、规则开关没开、或这条被滑掉，都不该被吃掉。
@@ -1724,7 +1677,7 @@ class FloatBallService :
                 keepHidden = recognition.hideMatchedNotification
             }
 
-            is PulseRoute.Notification -> if (!notificationSlot.isDismissed(pulse.key)) {
+            is PulseRoute.Notification -> if (!notificationSlot.isDismissed(pulse.packageName)) {
                 notificationSlot.enqueue(route.item, makeCurrent = true)
                 keepHidden = true
             }
@@ -1759,11 +1712,12 @@ class FloatBallService :
 
     private fun onNotificationRemovedFromSystem(pulse: NotificationPulse) {
         if (!gestureEnabledSnapshot) return
-        val key = pulse.key ?: return
+        // 与入队 / settle 同一套 key 派生（无系统 key 时回退 pkg:title），否则摘项会漏。
+        val key = PulseRouter.notificationKey(pulse)
         // 「只显示胶囊」清掉的通知会触发本回调：这是自己的副作用，收件箱项保留（胶囊仍显示）。
         // 真实移除（应用取消、用户清通知）不在集合里，照常同步摘项。
         if (forgetCapsuleHidden(key)) return
-        notificationSlot.settleJobs.remove(key)?.cancel()
+        notificationSlot.cancelSettle(key)
         notificationSlot.removeById("notif:$key")
     }
 
@@ -2965,7 +2919,6 @@ class FloatBallService :
         /** 连续读不到剪贴板时的退避上限：30s 一次足以发现「重新可读」。 */
         private const val CLIP_POLL_MAX_MS = 30_000L
         private const val CAPSULE_SETTLE_MS = 300L
-        private const val SETTLE_JOBS_MAX = 16
         private const val CAPSULE_HIDDEN_MAX = 32
 
         /** 通知点击：跳板回执等待上限；超时按「被系统静默拦掉」走应用启动回退。 */

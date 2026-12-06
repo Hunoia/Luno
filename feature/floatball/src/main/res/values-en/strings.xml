@@ -239,6 +239,15 @@
     <string name="web_card_open_in_browser">Open in browser</string>
     <string name="web_card_copy_page_link">Copy page link</string>
     <string name="web_card_share_page">Share page</string>
+    <string name="web_card_loading">Loading…</string>
+    <string name="web_card_drag">Drag the title bar to move the window</string>
+    <string name="web_card_resize">Drag to resize the window</string>
+    <string name="web_card_move_left">Move window left</string>
+    <string name="web_card_move_right">Move window right</string>
+    <string name="web_card_move_up">Move window up</string>
+    <string name="web_card_move_down">Move window down</string>
+    <string name="web_card_resize_larger">Enlarge window</string>
+    <string name="web_card_resize_smaller">Shrink window</string>
 
     <!-- Arrival alert v3: slots / presets / overrides -->
     <string name="float_ball_alert_preset">Preset</string>

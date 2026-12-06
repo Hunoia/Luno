@@ -129,6 +129,11 @@ fun RecentAppsBlocklistScreen(
     onPick: ((String, Int) -> Unit)? = null,
     /** 单选高亮的用户：非空时只高亮该 userId 那一行（分身感知）。 */
     selectedUserId: Int? = null,
+    /**
+     * 勾选/保存用的键：默认 `pkg#userId`（最近应用黑名单要区分主应用与分身）。
+     * 通知胶囊黑名单传 `{ it.packageName }`——它只认裸包名（分身不区分）。
+     */
+    selectionKey: (AppInfo) -> String = { RecentApp.blockKey(it.packageName, it.userId) },
 ) {
     // 以当前配置为草稿初值；用户改动不写盘，确认时才提交。
     var selected by remember(current) {
@@ -353,10 +358,7 @@ fun RecentAppsBlocklistScreen(
                                         Column {
                                             group {
                                                 section.items.forEach { app ->
-                                                    val blockKey = RecentApp.blockKey(
-                                                        app.packageName,
-                                                        app.userId,
-                                                    )
+                                                    val blockKey = selectionKey(app)
                                                     val iconKey = app.identity
                                                     val icon = appIcons[iconKey]
                                                     val isSelectedRow = if (singleSelect) {

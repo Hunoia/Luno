@@ -210,3 +210,11 @@ internal fun FreezePageImeWhileActive() {
  */
 @Composable
 fun Modifier.pageImePadding(): Modifier = if (ModalImeFreeze.active) this else this.imePadding()
+
+/**
+ * 非 Compose 输入控件（WebView / EditText）收键盘时清焦点：与 [ClearFocusOnImeHidden]
+ * 同一口径，避免宿主各处自己写 `clearFocus()`。只在确认要收起键盘时调用。
+ */
+fun View.clearFocusForIme() {
+    clearFocus()
+}

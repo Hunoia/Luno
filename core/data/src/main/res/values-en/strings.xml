@@ -18,4 +18,5 @@
     <string name="backup_domain_app_control">App freeze</string>
     <string name="backup_domain_trend">Trends</string>
     <string name="backup_domain_ledger">Ledger</string>
+    <string name="backup_domain_notes">Notes</string>
 </resources>

@@ -1,8 +1,6 @@
 package hunoia.luno.core.data.ledger
 
 import android.content.Context
-import androidx.room.Room
-import androidx.room.RoomDatabase.JournalMode
 import androidx.room.withTransaction
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.LedgerDefaults
@@ -95,17 +93,8 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
 
         fun get(context: Context): LedgerRepository = instance ?: synchronized(this) {
             instance ?: run {
-                val db = Room.databaseBuilder(
-                    context.applicationContext,
-                    LedgerDatabase::class.java,
-                    LedgerDatabase.NAME,
-                )
-                    // 开发期重建：schema 变化直接清库，不做历史迁移（计划 §1.3）。
-                    .fallbackToDestructiveMigration(dropAllTables = true)
-                    // 跨进程写入口（AIDL）只在主进程落库；WAL 仍显式打开，给备份/读并发留余量。
-                    .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                    .build()
-                LedgerRepository(db).also { instance = it }
+                // 共享记录数据库（记账 + 笔记）：实例与建库参数在 [LedgerDatabase.get] 收口。
+                LedgerRepository(LedgerDatabase.get(context)).also { instance = it }
             }
         }
     }

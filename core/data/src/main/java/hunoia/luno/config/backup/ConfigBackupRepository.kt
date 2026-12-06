@@ -40,6 +40,11 @@ internal class ConfigBackupRepository(
         hunoia.luno.core.data.ledger.LedgerRepository.get(hunoia.luno.core.AppContext.get())
     }
 
+    /** 笔记域的 Room 仓库：备份链路是它的第二个消费方（第一个是 NotesCenter）。 */
+    private val notesRepository by lazy {
+        hunoia.luno.core.data.notes.NotesRepository.get(hunoia.luno.core.AppContext.get())
+    }
+
     suspend fun snapshotAll(): Backup = coroutineScope {
         val initialDeferred = async { stores._initialSettings.data.first() }
         val advancedDeferred = async { stores._advancedSettings.data.first() }
@@ -59,6 +64,7 @@ internal class ConfigBackupRepository(
         val clipboardHistoryDeferred = async { stores._clipboardHistory.data.first() }
         val appControlDeferred = async { stores._appControlSettings.data.first() }
         val ledgerDeferred = async { ledgerRepository.configOnce() }
+        val notesDeferred = async { notesRepository.configOnce() }
         Backup(
             backupFormatVersion = BackupVersions.FORMAT,
             gestureSchemaVersion = BackupVersions.GESTURE,
@@ -72,6 +78,7 @@ internal class ConfigBackupRepository(
             appControlSchemaVersion = BackupVersions.APP_CONTROL,
             trendSchemaVersion = BackupVersions.TREND,
             ledgerSchemaVersion = BackupVersions.LEDGER,
+            notesSchemaVersion = BackupVersions.NOTES,
             initialSettings = initialDeferred.await(),
             advancedSettings = advancedDeferred.await(),
             gestureSettings = gestureDeferred.await(),
@@ -90,6 +97,7 @@ internal class ConfigBackupRepository(
             clipboardPinned = clipboardHistoryDeferred.await().exportablePinned().ifEmpty { null },
             appControlSettings = appControlDeferred.await(),
             ledgerConfig = ledgerDeferred.await(),
+            notesConfig = notesDeferred.await(),
         )
     }
 
@@ -102,7 +110,7 @@ internal class ConfigBackupRepository(
      * 段自己的读时归一化（搜索引擎去重 / 剪贴板 clamp）在段描述符里完成。
      */
     private suspend fun writeAll(backup: Backup) = coroutineScope {
-        val context = BackupWriteContext(stores, ledgerRepository)
+        val context = BackupWriteContext(stores, ledgerRepository, notesRepository)
         BackupSections.all.forEach { section ->
             launch {
                 try {
@@ -171,5 +179,6 @@ internal class ConfigBackupRepository(
         launch { stores._annotateSettings.updateData { AnnotateSettings() } }
         launch { stores._appControlSettings.updateData { AppControlSettings() } }
         launch { ledgerRepository.resetToSeed() }
+        launch { notesRepository.resetAll() }
     }
 }

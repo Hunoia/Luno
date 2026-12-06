@@ -1,0 +1,57 @@
+package hunoia.luno.records.domain
+
+import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.records.Note
+import hunoia.luno.config.model.records.NoteConfig
+import hunoia.luno.config.model.records.displayTitle
+import hunoia.luno.config.model.records.normalized
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+
+/**
+ * 笔记域门面（笔记 tab / 编辑页 / 记录中心聚合卡的唯一入口）。
+ *
+ * 笔记是应用内数据变更（配置写入），走 domain 门面写回；
+ * 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
+ * 存储与记账共用项目唯一的 Room 库（architecture §11.7）：主进程独占，基础版没有 `:service` 写入方。
+ */
+object NotesCenter {
+
+    /** 域投影：全量笔记（含归档），分区在 [NoteConfig] 里做。 */
+    val config: Flow<NoteConfig> = ConfigProvider.notesRepository.config
+
+    /** 首帧兜底：笔记没有种子，空库就是真实初始态。 */
+    fun latestConfig(): NoteConfig = NoteConfig()
+
+    suspend fun getConfig(): NoteConfig = ConfigProvider.notesRepository.configOnce()
+
+    suspend fun noteById(noteId: String): Note? = getConfig().noteById(noteId)
+
+    /**
+     * 保存一条笔记（[noteId] 为空 = 新建）。返回落库后的笔记；内容全空时不落库，返回 null。
+     *
+     * 时间戳与归一化只在这里做：新建时 `createdAt = updatedAt = now`，
+     * 已有笔记保留 `createdAt`、刷新 `updatedAt`。保存重试（同 id）幂等。
+     */
+    suspend fun saveNote(noteId: String?, title: String, body: String): Note? {
+        val now = System.currentTimeMillis()
+        val current = getConfig()
+        val existing = noteId?.let { current.noteById(it) }
+        val draft = existing?.copy(title = title, body = body, updatedAtMillis = now)
+            ?: Note(
+                id = UUID.randomUUID().toString(),
+                title = title,
+                body = body,
+                createdAtMillis = now,
+                updatedAtMillis = now,
+            )
+        val note = draft.normalized()
+        if (note.body.isEmpty() && note.displayTitle().isEmpty()) return null
+        if (current.withNote(note) == null) return null
+        ConfigProvider.notesRepository.upsert(note)
+        return note
+    }
+
+    /** 归档 / 恢复；找不到时是 no-op（幂等，撤销条重放安全）。 */
+    suspend fun setArchived(noteId: String, archived: Boolean) = ConfigProvider.notesRepository.setArchived(noteId, archived)
+}

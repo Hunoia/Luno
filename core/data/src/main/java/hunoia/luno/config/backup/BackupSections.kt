@@ -18,11 +18,13 @@ import hunoia.luno.config.model.SubGestureSettings
 import hunoia.luno.config.model.mergePinned
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.NoteConfig
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.config.store.SettingsStores
 import hunoia.luno.core.data.ledger.LedgerRepository
+import hunoia.luno.core.data.notes.NotesRepository
 import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.core.domain.JsonSerializer
 import kotlinx.serialization.KSerializer
@@ -68,10 +70,11 @@ internal class BackupSection<T : Any>(
     }
 }
 
-/** 段写入所需的外部依赖：DataStore 与记账的 Room 仓库。 */
+/** 段写入所需的外部依赖：DataStore 与记账 / 笔记的 Room 仓库。 */
 internal class BackupWriteContext(
     val stores: SettingsStores,
     val ledger: LedgerRepository,
+    val notes: NotesRepository,
 )
 
 internal object BackupSections {
@@ -226,6 +229,15 @@ internal object BackupSections {
                 read = { it.ledgerConfig },
                 write = { backup, value -> backup.copy(ledgerConfig = value) },
                 persist = { context, value -> context.ledger.replaceAll(value) },
+            ),
+            // 笔记恢复是 Room 整域覆盖；旧备份没有 NOTES 段 = 保留本机数据。
+            BackupSection(
+                key = "notesConfig",
+                domain = BackupDomain.NOTES,
+                serializer = NoteConfig.serializer(),
+                read = { it.notesConfig },
+                write = { backup, value -> backup.copy(notesConfig = value) },
+                persist = { context, value -> context.notes.replaceAll(value) },
             ),
         )
 

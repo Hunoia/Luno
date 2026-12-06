@@ -25,9 +25,12 @@ class HomeReachabilityTest {
     }
 
     @Test
-    fun `底栏满了六页时全可达`() {
+    fun `底栏满了六页时这六页全可达`() {
+        // 一级页已多于底栏容量（每组 0–3）：满编排覆盖六页，落单页由越界入口或设置页兜底。
         val dock = HomeDockTabs(left = HomeTab.entries.take(3), right = HomeTab.entries.drop(3))
-        assertEquals(HomeTab.entries.toSet(), reachableTabs(dock, OverscrollPageSettings()))
+        val onDock = dock.sanitized().let { (it.left + it.right).toSet() }
+        assertEquals(6, onDock.size)
+        assertEquals(onDock, reachableTabs(dock, OverscrollPageSettings()))
     }
 
     @Test
@@ -154,16 +157,16 @@ class HomeReachabilityTest {
     }
 
     @Test
-    fun `全在底栏时没有无入口页`() {
+    fun `底栏满编排时只有落单的页无入口`() {
         val dock = HomeDockTabs(left = HomeTab.entries.take(3), right = HomeTab.entries.drop(3))
-        assertEquals(emptyList<HomeTab>(), pagesWithoutEntry(dock, OverscrollPageSettings()))
+        assertEquals(listOf(HomeTab.Settings), pagesWithoutEntry(dock, OverscrollPageSettings()))
     }
 
     @Test
     fun `移出底栏且无越界路径的页算无入口`() {
         val dock = dock(HomeTab.Home, HomeTab.Settings, HomeTab.Records)
         assertEquals(
-            listOf(HomeTab.Ledger, HomeTab.Todos, HomeTab.ActionLibrary),
+            listOf(HomeTab.Ledger, HomeTab.Todos, HomeTab.Notes, HomeTab.ActionLibrary),
             pagesWithoutEntry(dock, OverscrollPageSettings()),
         )
     }
@@ -176,7 +179,7 @@ class HomeReachabilityTest {
             OverscrollPageRule(page = HomeTab.Ledger, bottom = HomeTab.Todos),
         )
         assertEquals(
-            listOf(HomeTab.ActionLibrary),
+            listOf(HomeTab.Notes, HomeTab.ActionLibrary),
             pagesWithoutEntry(dock, rules),
         )
     }
@@ -187,7 +190,14 @@ class HomeReachabilityTest {
         // （设置页的入口救不了设置页自己）。
         val dock = dock(HomeTab.Records)
         assertEquals(
-            listOf(HomeTab.Home, HomeTab.Ledger, HomeTab.Todos, HomeTab.ActionLibrary, HomeTab.Settings),
+            listOf(
+                HomeTab.Home,
+                HomeTab.Ledger,
+                HomeTab.Todos,
+                HomeTab.Notes,
+                HomeTab.ActionLibrary,
+                HomeTab.Settings,
+            ),
             pagesWithoutEntry(dock, OverscrollPageSettings()),
         )
     }

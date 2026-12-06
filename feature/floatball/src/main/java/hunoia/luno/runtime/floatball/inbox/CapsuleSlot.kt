@@ -8,8 +8,6 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.runtime.floatball.CapsuleRowGestures
 import hunoia.luno.runtime.floatball.ResultAction
-import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
-import hunoia.luno.runtime.floatball.alert.PlayOutcome
 import hunoia.luno.runtime.floatball.primaryAction
 import hunoia.luno.runtime.floatball.suppression.DismissSuppression
 import kotlinx.coroutines.Job
@@ -26,10 +24,10 @@ import kotlinx.coroutines.delay
  */
 internal class CapsuleSlot(
     val source: BallSource,
-    private val host: CapsuleSlotHost,
+    internal val host: CapsuleSlotHost,
     val window: CapsuleWindow,
-    private val timers: SlotTimers,
-    private val clock: () -> Long = SystemClock::elapsedRealtime,
+    internal val timers: SlotTimers,
+    internal val clock: () -> Long = SystemClock::elapsedRealtime,
     /** 收起球被拖到新位置（宿主持久化）。 */
     onDragFinished: (Float, Float) -> Unit = { _, _ -> },
     /** 胶囊被内容拉起 / 已显示时再次到达（宿主播到达提示）。 */
@@ -70,13 +68,18 @@ internal class CapsuleSlot(
     /** 跟手换边的短重试（形变 / 拖动期间被拒时用）。 */
     var followHandJob: Job? = null
 
-    /** 通知的 300ms settle 任务（规则结果不走 settle）。 */
-    val settleJobs = LinkedHashMap<String, Job>()
+    /** 通知的 300ms settle 任务（规则结果不走 settle）：有界队列，满则立即结算。 */
+    private val settleQueue = SettleQueue(host::launch)
+
+    fun scheduleSettle(key: String, delayMs: Long, block: suspend () -> Unit): Boolean = settleQueue.schedule(key, delayMs, block)
+
+    /** 取消某个 key 的 settle（系统移除通知时用）。 */
+    fun cancelSettle(key: String) = settleQueue.cancel(key)
 
     /** 槽位这一侧的读数：本槽位对应的设置项。宿主在设置变化时 [applySettings]。 */
     private var env = CapsuleSlotEnv.disabled(source)
 
-    /** 通知滑掉后的同 key 重弹抑制（仅通知）：窗口与开关都来自用户设置。 */
+    /** 通知滑掉后的同应用（包名）重弹抑制（仅通知）：窗口与开关都来自用户设置。 */
     val notificationSuppression = DismissSuppression(
         nowMs = SystemClock::uptimeMillis,
         windowMs = {
@@ -272,36 +275,6 @@ internal class CapsuleSlot(
         onArrivalShown(source, wasShowing)
     }
 
-    /**
-     * 试播胶囊层效果（设置页入口）：胶囊未显时插入一条带标记的演示通知拉起——
-     * 走真实展示管线（含展开动画与自动收起），播完移除演示行，不写用户真实队列的
-     * 语义（不走系统侧通知、不动抑制表）。重复试播按 key 去重合并，不堆叠演示行。
-     */
-    fun previewCapsuleAlert(plan: AlertPlayPlan): Boolean {
-        val demo = NotificationItem(
-            notificationKey = PreviewNotificationKey,
-            packageName = host.contextPackageName,
-            title = host.string(hunoia.luno.floatball.R.string.float_ball_capsule_alert_preview_title),
-            text = host.string(hunoia.luno.floatball.R.string.float_ball_capsule_alert_preview_text),
-            receivedAtElapsedMs = clock(),
-        )
-        enqueue(demo, makeCurrent = true, show = false)
-        showIfNeeded()
-        val outcome = host.playAlertPlan(
-            plan = plan,
-            onStarted = {
-                // 播完（含一帧收尾余量）移除演示行；队列因此为空则随 removeById 收起。
-                // 计时挂在真正起播时：排队期间演示行不能被提前摘掉。
-                timers.schedule(plan.durationMillis.toLong() + PreviewCleanupSlackMs) {
-                    removeById(demo.id)
-                }
-            },
-        )
-        val accepted = outcome == PlayOutcome.Played || outcome == PlayOutcome.Queued
-        if (!accepted) removeById(demo.id)
-        return accepted
-    }
-
     /** 当前收件箱里是否已经有这一屏的情景结果项、是否已有内置链接项、已用掉哪些规则链接：
      *  见 BallItem.kt 的 hasSceneItems / hasBuiltInSceneLink / usedSceneRuleUrls。 */
 
@@ -401,7 +374,7 @@ internal class CapsuleSlot(
     }
 
     /** 有内容且允许展示时，保证胶囊处于展示态。 */
-    private fun showIfNeeded() {
+    internal fun showIfNeeded() {
         if (state.current == null || !allowed) return
         showCurrent()
     }
@@ -584,7 +557,8 @@ internal class CapsuleSlot(
         host.refreshWindows()
     }
 
-    fun removeItem(id: String) {
+    fun removeById(id: String) {
+        if (state.items.none { it.id == id }) return
         val change = BallInboxReducer.reduce(
             state,
             BallInboxAction.Remove(id),
@@ -595,11 +569,6 @@ internal class CapsuleSlot(
         refreshBadge()
         if (state.items.isEmpty()) host.refreshWindows()
         scheduleTtl()
-    }
-
-    fun removeById(id: String) {
-        if (state.items.none { it.id == id }) return
-        removeItem(id)
         when {
             state.items.isEmpty() -> hideCapsule()
 
@@ -638,7 +607,9 @@ internal class CapsuleSlot(
     }
 
     fun onCapsuleTapped(id: String) {
-        val item = state.items.firstOrNull { it.id == id } ?: state.current ?: return
+        // 只认仍在队列里的行；拿不到（刚被移除 / 过期）就什么都不做，不回退到当前项——
+        // 否则会打开另一条通知。
+        val item = state.items.firstOrNull { it.id == id } ?: return
         when (item) {
             is NotificationItem -> onOpenNotification(item)
             is ResultItem -> onResultAction(item.id, item.primaryAction())
@@ -686,14 +657,32 @@ internal class CapsuleSlot(
         scheduleTtl()
     }
 
-    /** 屏蔽 / 黑名单后把该应用在队列里的通知全部移除。 */
+    /** 屏蔽 / 黑名单后把该应用在队列里的通知全部移除（一次 reducer / 一次窗口刷新）。 */
     fun removeNotificationsOfPackage(packageName: String) {
         val ids = state.items
             .filterIsInstance<NotificationItem>()
             .filter { it.packageName == packageName }
-            .map { it.id }
+            .mapTo(HashSet()) { it.id }
         if (ids.isEmpty()) return
-        ids.forEach { removeRow(it) }
+        val change = BallInboxReducer.reduce(
+            state,
+            BallInboxAction.RemoveAll(ids),
+            clock(),
+            config,
+        )
+        state = change.state
+        if (showing && state.items.isNotEmpty()) {
+            window.updateItems(state.items, state.currentIndex)
+        }
+        when {
+            state.items.isEmpty() -> {
+                hideCapsule()
+                host.refreshWindows()
+            }
+
+            else -> refreshBadge()
+        }
+        scheduleTtl()
     }
 
     fun onSwipedAway(id: String) {
@@ -708,11 +697,13 @@ internal class CapsuleSlot(
             is NotificationItem -> {
                 // 已「只显示胶囊」藏起的通知，滑掉时 key 早已离集合；再摘一次防竞态。
                 host.forgetCapsuleHidden(item.notificationKey)
+                // 尽力撤销系统通知（监听断开 / 已被隐藏 / 不可清除时失败）。
+                // **抑制与删行不依赖它**：撤销失败也要记账，否则同应用下次通知照样重弹。
                 if (!host.cancelPosted(item.notificationKey)) {
-                    LunoLog.w(LOG_TAG, "capsule cancel failed pkg=${item.packageName}")
-                    return
+                    LunoLog.w(LOG_TAG, "capsule cancel failed (kept suppressed) pkg=${item.packageName}")
                 }
-                notificationSuppression.markDismissed(item.notificationKey)
+                // 同应用（包名）级抑制：滑掉一条后，该应用在窗口内的任何通知都不再重弹。
+                notificationSuppression.markDismissed(item.packageName)
             }
 
             is ResultItem -> resultSuppression.markDismissed(item.sourceKey)
@@ -786,8 +777,7 @@ internal class CapsuleSlot(
     fun destroy() {
         autoHideHandle?.cancel()
         ttlHandle?.cancel()
-        settleJobs.values.forEach { it.cancel() }
-        settleJobs.clear()
+        settleQueue.clear()
         window.detachNow()
     }
 

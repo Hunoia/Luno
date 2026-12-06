@@ -16,5 +16,6 @@
     <string name="backup_domain_clipboard">剪贴板</string>
     <string name="backup_domain_app_control">应用冻结</string>
     <string name="backup_domain_trend">趋势</string>
+    <string name="backup_domain_notes">笔记</string>
     <string name="backup_domain_ledger">记账</string>
 </resources>

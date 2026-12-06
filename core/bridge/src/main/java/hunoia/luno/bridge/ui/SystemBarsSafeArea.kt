@@ -31,3 +31,11 @@ fun WindowManager.systemBarsSafeAreaOrNull(): SystemBarsSafeArea? = runCatching 
 
 /** [systemBarsSafeAreaOrNull] 的非空版本：拿不到按 0 处理（等价于「没有系统栏」）。 */
 fun WindowManager.systemBarsSafeArea(): SystemBarsSafeArea = systemBarsSafeAreaOrNull() ?: SystemBarsSafeArea.None
+
+/**
+ * 读屏幕绝对坐标的 IME 底部高度（px）；没有键盘时为 0，查询失败返回 null（调用方沿用上次值）。
+ * 与 [systemBarsSafeAreaOrNull] 同源 `currentWindowMetrics`，不受窗口位置漂移影响。
+ */
+fun WindowManager.imeBottomOrNull(): Int? = runCatching {
+    currentWindowMetrics.windowInsets.getInsets(WindowInsets.Type.ime()).bottom
+}.getOrNull()

@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.LedgerConfig
+import hunoia.luno.config.model.records.NoteConfig
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.core.data.R
@@ -53,6 +54,9 @@ object BackupVersions {
 
     /** 2：记账域改为账户体系（账户 + 期初余额 + 转账 + 识别来源键）。开发期重建。 */
     const val LEDGER = 2
+
+    /** 1：笔记域（标题 + 正文纯文本，Room 存储，删除走归档）。 */
+    const val NOTES = 1
 }
 
 /**
@@ -75,6 +79,7 @@ enum class BackupDomain(
     APP_CONTROL(R.string.backup_domain_app_control),
     TREND(R.string.backup_domain_trend),
     LEDGER(R.string.backup_domain_ledger),
+    NOTES(R.string.backup_domain_notes),
 }
 
 @Serializable
@@ -93,6 +98,7 @@ data class Backup(
     val appControlSchemaVersion: Int = 1,
     val trendSchemaVersion: Int = 1,
     val ledgerSchemaVersion: Int = 1,
+    val notesSchemaVersion: Int = 1,
     val initialSettings: InitialSettings? = null,
     val advancedSettings: AdvancedSettings? = null,
     val gestureSettings: GestureSettings? = null,
@@ -117,4 +123,6 @@ data class Backup(
     val trendConfig: TrendConfig? = null,
     /** 记账：分类/账户定义 + 条目（Room 存储，§11.5）。 */
     val ledgerConfig: LedgerConfig? = null,
+    /** 笔记：标题 + 正文（Room 存储，§11.7）。 */
+    val notesConfig: NoteConfig? = null,
 )

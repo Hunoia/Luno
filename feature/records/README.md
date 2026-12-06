@@ -1,16 +1,16 @@
-# :feature:records — 待办 / 习惯 / 趋势 / 记账
+# :feature:records — 待办 / 习惯 / 趋势 / 记账 / 笔记
 
-模块契约在 `docs/architecture.md` §11.4（趋势）、§11.5（记账判据）、§11.6（模块归属）与 `docs/ui-guidelines.md` §4.1（待办页例外）、§4.1.1（记录中心硬规则）；本页放记账域的字段、页面与规则细节。
+模块契约在 `docs/architecture.md` §11.4（趋势）、§11.5（记账判据）、§11.6（模块归属）、§11.7（笔记域）与 `docs/ui-guidelines.md` §4.1（待办页例外）、§4.1.1（记录中心硬规则）；本页放记账 / 笔记域的字段、页面与规则细节。
 
 ## 职责
 
-四个记录功能（待办 / 习惯 / 趋势 / 记账）的唯一实现：域门面 + 页面 + 提醒调度 + 记录中心页。存储在 `:core:data`（记账为 Room），**模块自身不持有持久化**。
+五个记录功能（待办 / 习惯 / 趋势 / 记账 / 笔记）的唯一实现：域门面 + 页面 + 提醒调度 + 记录中心页。存储在 `:core:data`（记账 / 笔记为 Room），**模块自身不持有持久化**。
 
 ## 公开入口（规范点名的契约；签名以源码为准）
 
 | 入口 | 作用 |
 |---|---|
-| `TodoCenter` / `HabitCenter` / `LedgerCenter` | 各域门面（记账门面签名不绑定 Room） |
+| `TodoCenter` / `HabitCenter` / `LedgerCenter` / `NotesCenter` | 各域门面（记账 / 笔记门面签名不绑定 Room） |
 | `LedgerStats` / `LedgerConfig` / `LedgerCsv`（纯函数，`:core:domain`） | 统计、配置校验、CSV 编解码 |
 | `LedgerWritePort` | `:service` 写入记账的契约（实现 `LedgerWriteClient` 在 `:core:data`） |
 | `HabitGridGeometry` / `HabitDayVisual` / `HabitHeatmapGeometry` | 习惯点阵 / 热力图几何，面板部件与桌面部件共用 |
@@ -20,13 +20,24 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`MainActivityClassNameTest`。
+`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`NoteConfigTest`、`MainActivityClassNameTest`。
 
 ## 已知债务
 
 - 通用提醒引擎（跨功能闹钟表）未引入；出现**第二个非记录功能需要提醒**时重开评估（architecture §11.6）。
 - 域门面沉入 `:core:data` 或独立契约模块属于后续优化（architecture §7.5）。
 - 记账页 / 记录中心的版式规则目前没有自动门禁（ui-guidelines §4.1.1 标 `[待补门禁]`）。
+
+
+## 笔记（规范判据见 architecture §11.7）
+
+- **形态**：标题 + 正文的纯文本便签；标题可空（列表退到正文首个非空行），正文整体存取，不做分段 / 富文本。
+- **存储**：与记账共用同一个 Room 库（`LedgerDatabase`，schema v3 起含 `notes` 表）。`Note` / `NoteConfig` 在 `:core:domain` 的 `config.model.records`；`NoteEntity` / `NoteDao` / `NotesRepository` 在 `:core:data` 的 `notes/`。**功能模块不持有持久化**。
+- **门面**：`NotesCenter`（`:feature:records` 的 `domain/`）。`saveNote(noteId, title, body)` 负责时间戳（新建 `createdAt = updatedAt = now`）、归一化（trim + 标题 200 / 正文 10 万字上限）与空内容拒写；`setArchived` 幂等。容量闸 `NoteMaxCount = 5000`（含归档）。
+- **删除走归档**：列表行长按 = 归档 + 4s 撤销条；编辑页顶栏 ⋮ 归档（二次确认）。归档页（笔记 tab 顶栏入口）只读列出、逐条恢复；第一版不做批量恢复与物理删除。
+- **页面**：笔记是主页一级 tab（列表按最近更新倒序，空态给「写笔记」，底栏功能球新建）；编辑页是二级整页（大量长文不进弹层），标题 / 正文走 `LunoCardInput`，显式保存走底栏主操作，未保存返回先二次确认。记录中心给只读聚合卡（条数 + 最近更新）。
+- **备份**：`BackupDomain.NOTES`（`notesConfig` 段，上限 32MB）；恢复整域覆盖，缺段保留本机数据，`resetAll` 回空库。恢复链路与记账同型（`BackupSections` 的段描述符，不另写分发）。
+- **识别器**：第一版不接识别写入（记账的 `RecognitionOutput` 不扩展到笔记）；出现「剪贴板 / 通知一键存为笔记」的需求时再开。
 
 ## 记账（原 architecture §11.5）
 

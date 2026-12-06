@@ -1,5 +1,6 @@
 package hunoia.luno.core.data.ledger
 
+import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -7,7 +8,9 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.RoomDatabase.JournalMode
 import androidx.room.Upsert
 import hunoia.luno.config.model.records.LedgerAccountType
 import hunoia.luno.config.model.records.LedgerDefinition
@@ -15,6 +18,8 @@ import hunoia.luno.config.model.records.LedgerDefinitionKind
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.core.data.notes.NoteDao
+import hunoia.luno.core.data.notes.NoteEntity
 import kotlinx.coroutines.flow.Flow
 
 /** 记账条目表。金额以「分」存（Long），日期 epochDay，见 [LedgerEntry]。 */
@@ -156,16 +161,41 @@ interface LedgerDao {
     suspend fun definitionCount(): Int
 }
 
-/** 记账库（schema v2：账户 + 转账 + 识别来源键）。主进程独占；跨进程写入经 AIDL 写入口。 */
+/**
+ * 记录数据库（schema v3：记账 v2 + 笔记 v1）。**项目唯一的 Room 数据库**
+ * （`RecordsStorageBoundaryTest` 守）：记账跨进程写入经 AIDL 写入口，笔记只在主进程读写。
+ */
 @Database(
-    entities = [LedgerEntryEntity::class, LedgerDefinitionEntity::class],
-    version = 2,
+    entities = [LedgerEntryEntity::class, LedgerDefinitionEntity::class, NoteEntity::class],
+    version = 3,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {
     abstract fun ledgerDao(): LedgerDao
 
+    abstract fun noteDao(): NoteDao
+
     companion object {
         const val NAME = "ledger.db"
+
+        @Volatile
+        private var instance: LedgerDatabase? = null
+
+        /** 共享实例：记账仓库 / 笔记仓库 / 备份链路都从这里取同一个库。 */
+        fun get(context: Context): LedgerDatabase = instance ?: synchronized(this) {
+            instance ?: run {
+                val db = Room.databaseBuilder(
+                    context.applicationContext,
+                    LedgerDatabase::class.java,
+                    NAME,
+                )
+                    // 开发期重建：schema 变化直接清库，不做历史迁移（architecture §11.2）。
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    // 跨进程写入口（AIDL）只在主进程落库；WAL 显式打开，给备份/读并发留余量。
+                    .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                    .build()
+                db.also { instance = it }
+            }
+        }
     }
 }

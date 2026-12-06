@@ -240,6 +240,15 @@
     <string name="web_card_open_in_browser">在浏览器中打开</string>
     <string name="web_card_copy_page_link">复制页面链接</string>
     <string name="web_card_share_page">分享页面</string>
+    <string name="web_card_loading">加载中…</string>
+    <string name="web_card_drag">拖动标题栏移动窗口</string>
+    <string name="web_card_resize">拖动调整窗口大小</string>
+    <string name="web_card_move_left">窗口左移</string>
+    <string name="web_card_move_right">窗口右移</string>
+    <string name="web_card_move_up">窗口上移</string>
+    <string name="web_card_move_down">窗口下移</string>
+    <string name="web_card_resize_larger">放大窗口</string>
+    <string name="web_card_resize_smaller">缩小窗口</string>
 
     <!-- 到达提示 v4：预设 / 组合层 / 强度速度 -->
     <string name="float_ball_alert_preset">预设</string>

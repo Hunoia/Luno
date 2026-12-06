@@ -65,4 +65,16 @@ class CapsuleWidthTest {
         assertTrue(surface >= 1)
         assertFits(200, surface)
     }
+
+    @Test
+    fun `notification surface width follows projected rows`() {
+        // 分组折叠：组头窄，窗口收到最长行宽（这里 80 > 球宽 56）。
+        assertEquals(80, CapsuleWidths.notificationSurfaceWidthPx(listOf(80, 80), rowHeightPx = 56))
+        // 展开后成员更宽：跟随最宽行。
+        assertEquals(240, CapsuleWidths.notificationSurfaceWidthPx(listOf(80, 240), rowHeightPx = 56))
+        // 不能比收起圆还窄。
+        assertEquals(56, CapsuleWidths.notificationSurfaceWidthPx(listOf(40, 40), rowHeightPx = 56))
+        // 空行集合：回落到球宽。
+        assertEquals(56, CapsuleWidths.notificationSurfaceWidthPx(emptyList(), rowHeightPx = 56))
+    }
 }

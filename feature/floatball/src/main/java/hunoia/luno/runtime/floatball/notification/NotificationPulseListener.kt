@@ -106,7 +106,7 @@ class NotificationPulseListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         sbn ?: return
         if (isSameApplicationVariant(sbn.packageName, packageName)) return
-        val pulse = sbn.toPulse()
+        val pulse = sbn.toPulse(registerIntents = false)
         updateActiveCache(removeKey = pulse.key)
         // 不在这里清 PI：「只显示胶囊」时系统通知被我们 cancel/snooze 也会走这里，
         // 那是自己的副作用，条目还在胶囊里，点击仍要用这条 PI 直达目标界面。
@@ -238,7 +238,7 @@ class NotificationPulseListener : NotificationListenerService() {
         }
     }
 
-    private fun StatusBarNotification.toPulse(): NotificationPulse {
+    private fun StatusBarNotification.toPulse(registerIntents: Boolean = true): NotificationPulse {
         val extras = notification.extras
         val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
@@ -255,7 +255,7 @@ class NotificationPulseListener : NotificationListenerService() {
                     semanticAction = action.semanticAction,
                 )
             }
-        return NotificationPulse(
+        val pulse = NotificationPulse(
             packageName = packageName.orEmpty(),
             title = title,
             text = text.ifBlank { bigText.orEmpty() },
@@ -268,10 +268,13 @@ class NotificationPulseListener : NotificationListenerService() {
             channelId = notification.channelId,
             category = notification.category,
             actions = actions,
-        ).also { pulse ->
+        )
+        // 移除 / 刷新快照路径只读内容，不把 PendingIntent / 动作重新塞回 LRU。
+        if (registerIntents) {
             NotificationContentIntents.remember(pulse.key, notification.contentIntent)
             NotificationActionIntents.remember(pulse.key, notification.actions)
         }
+        return pulse
     }
 
     companion object {

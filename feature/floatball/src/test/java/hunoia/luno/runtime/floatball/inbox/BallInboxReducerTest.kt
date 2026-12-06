@@ -409,6 +409,91 @@ class BallInboxReducerTest {
     }
 
     @Test
+    fun `trim lowers capacity to the new max`() {
+        val items = (1..6).map { clip("c$it", at = it.toLong()) }
+        val roomy = BallInboxConfig(
+            notificationTtlMs = 2_000L,
+            resultTtlMs = 5_000L,
+            maxItems = 10,
+        )
+        var state = BallInboxState()
+        items.forEachIndexed { index, item ->
+            state = BallInboxReducer.reduce(
+                state = state,
+                action = BallInboxAction.Add(item),
+                nowMs = index + 1L,
+                config = roomy,
+            ).state
+        }
+        val tight = roomy.copy(maxItems = 3)
+
+        val change = BallInboxReducer.reduce(state, BallInboxAction.Trim, nowMs = 6L, config = tight)
+
+        // 6 → 3：一次裁到位，保留最新三条。
+        assertEquals(3, change.state.items.size)
+        assertEquals(listOf(items[5].id, items[4].id, items[3].id), ids(change.state))
+        assertEquals(3, change.removed.size)
+    }
+
+    @Test
+    fun `trim keeps pinned items and stops when only pinned remain`() {
+        val a = clip("a", at = 1)
+        val b = clip("b", at = 2)
+        val c = clip("c", at = 3)
+        val d = clip("d", at = 4)
+        val roomy = BallInboxConfig(
+            notificationTtlMs = 2_000L,
+            resultTtlMs = 5_000L,
+            maxItems = 10,
+        )
+        var state = BallInboxState()
+        listOf(a, b, c, d).forEachIndexed { index, item ->
+            state = BallInboxReducer.reduce(
+                state = state,
+                action = BallInboxAction.Add(item),
+                nowMs = index + 1L,
+                config = roomy,
+            ).state
+        }
+        state = BallInboxReducer.reduce(
+            state = state,
+            action = BallInboxAction.SetPinned(a.id, true),
+            nowMs = 1L,
+            config = roomy,
+        ).state
+
+        val change = BallInboxReducer.reduce(
+            state = state,
+            action = BallInboxAction.Trim,
+            nowMs = 4L,
+            config = roomy.copy(maxItems = 2),
+        )
+
+        // 钉住的 a 不淘汰；裁到上限 2 后停止。
+        assertEquals(listOf(d.id, a.id), ids(change.state))
+        assertEquals(listOf(b.id, c.id), change.removed.map { it.id })
+    }
+
+    @Test
+    fun `removeAll removes a batch and reselects the current item`() {
+        val n1 = notification("n1", at = 1)
+        val c = clip("c", at = 2)
+        val n2 = notification("n2", at = 3)
+
+        var state = BallInboxState()
+        state = add(state, n1, nowMs = 1).state
+        state = add(state, c, nowMs = 2).state
+        state = add(state, n2, nowMs = 3).state
+
+        val change = reduce(state, BallInboxAction.RemoveAll(setOf(n1.id, n2.id)), nowMs = 3)
+
+        assertEquals(listOf(c.id), ids(change.state))
+        assertEquals(c.id, change.state.currentId)
+        assertEquals(setOf(n1.id, n2.id), change.removed.map { it.id }.toSet())
+        assertTrue(change.currentChanged)
+    }
+
+    @Test
     fun `count label follows the current index`() {
         val a = clip("a", at = 1)
         val b = clip("b", at = 2)

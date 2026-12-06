@@ -6,7 +6,7 @@
 
 - 悬浮球、通知 / 结果胶囊（收件箱、槽位状态机、按应用分组投影）、到达提示舞台窗。
 - 效果库：到达提示预设、动作触发动效、锁屏 Cover、触钮滑动指示、调色板；对外 `AlertEffectRequest` 的播放端。
-- 临时悬浮 Surface：剪贴板悬浮窗、当前界面悬浮窗（宿主都是浮球服务）。
+- 临时悬浮 Surface：剪贴板悬浮窗、当前界面悬浮窗、搜索小窗（宿主都是浮球服务）。
 
 ## 公开入口（规范点名的契约；签名以源码为准）
 
@@ -24,13 +24,13 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`CapsuleDismissTargetTest`、`CapsuleRowsTest`、`CapsuleSlotTest`、`OverlayWindowLogLevelGateTest`、`NotificationSinglePortTest`；阴影相关两条为人工项（ui-guidelines §4.6）。
+`CapsuleDismissTargetTest`、`CapsuleRowsTest`、`CapsuleSlotTest`、`CapsuleGeometryTest`、`CapsulePileTest`、`CapsuleRowMenuTest`、`CapsuleGroupsTest`、`CapsuleViewTest`、`NotificationBlocklistTest`、`BlocklistDeltaTest`、`LruSlotsTest`、`WebCardGeometryTest`、`OverlayWindowLogLevelGateTest`、`NotificationSinglePortTest`；阴影相关两条为人工项（ui-guidelines §4.6）。
 
 ## 已知债务
 
 - 巨型文件：先拆**纯几何 / 包络计算**到独立文件并补纯函数测试，再动窗口与服务编排（`docs/archive.md` §1「可复用结论」）。
 - `safeAddView` 偶发 `BadTokenException` 已兜住不崩，但该窗口当轮不会出现（`docs/archive.md` §8）。
-- 胶囊窗口的形变 / 命中 / 姿态规则目前**没有自动门禁**（ui-guidelines §4.6 标 `[待补门禁]`）。
+- 胶囊窗口的**形变 / 命中**规则目前没有自动门禁；收起圆姿态与拖删几何已由 `CapsuleGeometryTest` / `CapsuleDismissTargetTest` 覆盖（ui-guidelines §4.6 标 `[待补门禁]`）。
 
 ## 胶囊窗口与收起圆（原 architecture §7.2 / ui-guidelines §4.6）
 
@@ -39,12 +39,13 @@
 - **隐藏三态**：可见 / 软隐藏 / 摘窗。软隐藏保留窗口、不可见不可点、在途触摸复位，恢复原地亮回；摘窗移除窗口回收资源，恢复走重建。**短 / 长态判据是“谁触发恢复”，不是时长**：预期自动恢复为短态，需用户再次显式为长态。通知 / 结果胶囊的自动收起只是**切回收起圆**（① 这个圆就是胶囊自己的收起态：直径 == 行高的正圆，不是悬浮球；② 胶囊窗口常驻，ComposeView 与 lifecycle owner 全保留，下次展开原地复用，省掉重建与首帧组合）；锁屏 / 面板占用才走软隐藏，只有服务销毁 / 功能关闭**或队列清空**才摘窗——队列空了没有可留的面（收起圆是「胶囊收起后的形态」，不是一颗常驻铃铛，也不是独立于胶囊的第二个对象），收起形变播完再摘，不得抢在形变前 `detachNow`。软隐藏期间不得让在途退场动画或兜底任务把复用的窗口再次按下——恢复时必须撤销它们。
 - **形变不用 `pivot` / `scale`**：展开 / 收起只改窗口几何与相位（见上条），上面那条 pivot 只是按压缩放的正反馈，不要拿它凑形变。
 
-## 临时 Surface：剪贴板悬浮窗 / 当前界面悬浮窗（原 architecture §7.2）
+## 临时 Surface：剪贴板悬浮窗 / 当前界面悬浮窗 / 搜索小窗（原 architecture §7.2）
 
 > 下文是从规范下沉的**原文**（2026-12）：保留事实与原因，非规范；文中的 `§` 指原规范的章节（行首 `<!-- -->` 注释标明来源文档），规范本体以 `docs/architecture.md` / `docs/ui-guidelines.md` 为准。
 
 - **剪贴板悬浮窗**：`grid-panel` 之外的临时 Surface，宿主仍是既有常驻浮球服务（§1.5 第 8 条），不新增进程、不新增注册表。单窗，只由用户显式触发；内容来自剪贴板条目，跨进程只传条目 id，由服务侧解析。窗身拖动 / 捏合缩放 / 边缘停靠都属于用户定位，不走 §7.3 的自动定位与系统栏避让；位置与停靠侧按横竖屏各存一份归一化坐标，停靠时窗口整体移出屏外、只留一段可见（见 ui-guidelines §4.6），因此停靠是唯一允许越过屏界的窗口形态。面板打开时软隐藏、关闭后恢复；息屏 / 锁屏即关闭，解锁不自动恢复；不参与场景显隐，也不写回可见性基线。
 - **当前界面悬浮窗**：同上口径的第二个临时 Surface（宿主同为浮球服务，单窗、用户显式触发、同一套拖动 / 缩放 / 停靠 / 点按动作条手势），与剪贴板悬浮窗互不混用（不进剪贴板语义与历史）。内容由「当前界面」网格部件经 `ActivityFloatDispatch` 钉出，实时读 `ForegroundActivityHub`（a11y `TYPE_WINDOW_STATE_CHANGED` 直出，写入侧过滤自家窗口事件，无轮询）；动作条「复制」写当下完整组件名，「关闭」收窗。位置 / 尺寸 / 停靠侧持久化在 `FloatBallSettings.activityFloat`（横竖屏各一份）；面板软隐藏、息屏 / 锁屏即关不恢复，同剪贴板悬浮窗。
+- **搜索小窗**：引擎「小窗打开」拉起的 WebView overlay（`WebCardWindow` / `WebCardContent`），宿主同为浮球服务。窗口可聚焦（WebView 输入要 IME）+ `FLAG_NOT_TOUCH_MODAL` 卡外穿透；尺寸与归一化位置按横竖屏各存一份（`QuickSearchSettings.webCard`，首次居中，拖动松手 / 缩放结束落库），位置按系统栏安全区夹取，松手时左右边缘 24dp 内轻吸附。键盘弹出时优先上移、放不下才临时压缩高度，收起后恢复稳定 frame；键盘可见期间拖动 / 缩放按键盘上方可用区夹取，缩放只改宽度。旋转 / 折叠会中断进行中的拖动 / 缩放并重新夹取。面板打开软隐藏时 `WebView.onPause()` 并收起键盘，恢复时 `onResume()`，不自动弹键盘；软隐藏期间再次触发搜索会直接恢复。打开 / 恢复 / 关闭走轻微缩放 + 淡入淡出，拖动与缩放手柄有触感；缩放手柄半透明，顶栏与手柄带无障碍描述和自定义移动 / 缩放动作。WebView 渲染进程崩溃时重建实例并从当前 URL 重载。息屏 / 锁屏由宿主关闭，解锁不自动恢复。
 
 ## 剪贴板悬浮窗（原 ui-guidelines §4.6）
 

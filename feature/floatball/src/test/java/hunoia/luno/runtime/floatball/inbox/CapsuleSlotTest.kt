@@ -151,7 +151,8 @@ class CapsuleSlotTest {
 
         override fun ensureImeObserver() {}
         override fun forgetCapsuleHidden(notificationKey: String): Boolean = true
-        override fun cancelPosted(notificationKey: String): Boolean = true
+        var cancelResult = true
+        override fun cancelPosted(notificationKey: String): Boolean = cancelResult
         override fun playAlertPlan(plan: AlertPlayPlan, onStarted: () -> Unit): PlayOutcome {
             onStarted()
             return PlayOutcome.Played
@@ -371,6 +372,32 @@ class CapsuleSlotTest {
 
         s.onSwipedAway(s.state.currentId!!)
 
+        assertTrue(s.state.items.isEmpty())
+    }
+
+    @Test
+    fun `notification swipe away suppresses the whole package`() {
+        val s = slot()
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        s.onSwipedAway(s.state.currentId!!)
+
+        // 同应用（包名）级抑制：同 key / 新 key 都由包名挡住。
+        assertTrue(s.isDismissed("com.test"))
+        assertTrue(s.state.items.isEmpty())
+    }
+
+    @Test
+    fun `notification swipe still suppresses when system cancel fails`() {
+        // 监听断开 / 已隐藏 / 不可清除时 cancelPosted 返回 false：仍然要记账 + 删行，
+        // 否则同应用下次通知照样重弹（“暂停重弹无效”）。
+        val host = FakeHost().apply { cancelResult = false }
+        val s = slot(host = host)
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        s.onSwipedAway(s.state.currentId!!)
+
+        assertTrue(s.isDismissed("com.test"))
         assertTrue(s.state.items.isEmpty())
     }
 

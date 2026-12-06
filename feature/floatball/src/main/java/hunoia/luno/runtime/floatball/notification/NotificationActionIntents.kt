@@ -3,7 +3,6 @@ package hunoia.luno.runtime.floatball.notification
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.RemoteInput
-import java.util.LinkedHashMap
 
 /**
  * 通知快捷动作的 runtime 侧旁路。
@@ -21,8 +20,8 @@ object NotificationActionIntents {
 
     private val lock = Any()
 
-    /** key → (动作下标 → 注册项)；LinkedHashMap 按访问顺序淘汰。 */
-    private val entries = LinkedHashMap<String, List<Registered>>(16, 0.75f, true)
+    /** key → 注册项列表；访问序 LRU，超 [MAX_NOTIFICATIONS] 淘汰最久未用。 */
+    private val entries = LruSlots<List<Registered>>(MAX_NOTIFICATIONS)
 
     /** 一个可发送的通知动作。 */
     data class Registered(
@@ -44,17 +43,12 @@ object NotificationActionIntents {
                     remoteInputs = action.remoteInputs?.toList().orEmpty(),
                 )
             }
-        synchronized(lock) {
-            entries[key] = registered
-            while (entries.size > MAX_NOTIFICATIONS) {
-                entries.remove(entries.keys.first())
-            }
-        }
+        synchronized(lock) { entries.put(key, registered) }
     }
 
     fun get(key: String?, index: Int): Registered? {
         if (key.isNullOrEmpty()) return null
-        return synchronized(lock) { entries[key]?.getOrNull(index) }
+        return synchronized(lock) { entries.get(key)?.getOrNull(index) }
     }
 
     fun clear() {

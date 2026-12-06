@@ -61,4 +61,40 @@ class WebCardSettingsTest {
             )
         assertEquals(valid, valid.coerced())
     }
+
+    @Test
+    fun placement_defaultsToCenter() {
+        val settings = WebCardSettings()
+        assertEquals(0.5f, settings.placement(landscape = false).x, 0f)
+        assertEquals(0.5f, settings.placement(landscape = false).y, 0f)
+        assertEquals(0.5f, settings.placement(landscape = true).x, 0f)
+        assertEquals(0.5f, settings.placement(landscape = true).y, 0f)
+    }
+
+    @Test
+    fun withPlacement_writesOnlyRequestedOrientation() {
+        val base = WebCardSettings()
+        val portrait = base.withPlacement(landscape = false, WebCardPlacement(x = 0.2f, y = 0.8f))
+        assertEquals(0.2f, portrait.portraitPlacement.x, 0f)
+        assertEquals(0.8f, portrait.portraitPlacement.y, 0f)
+        assertEquals(base.landscapePlacement, portrait.landscapePlacement)
+
+        val landscape = base.withPlacement(landscape = true, WebCardPlacement(x = 0.9f, y = 0.1f))
+        assertEquals(base.portraitPlacement, landscape.portraitPlacement)
+        assertEquals(0.9f, landscape.landscapePlacement.x, 0f)
+        assertEquals(0.1f, landscape.landscapePlacement.y, 0f)
+    }
+
+    @Test
+    fun coerced_clampsOutOfRangePlacements() {
+        val coerced =
+            WebCardSettings(
+                portraitPlacement = WebCardPlacement(x = -1f, y = 2f),
+                landscapePlacement = WebCardPlacement(x = 3f, y = -4f),
+            ).coerced()
+        assertEquals(0f, coerced.portraitPlacement.x, 0f)
+        assertEquals(1f, coerced.portraitPlacement.y, 0f)
+        assertEquals(1f, coerced.landscapePlacement.x, 0f)
+        assertEquals(0f, coerced.landscapePlacement.y, 0f)
+    }
 }

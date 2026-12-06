@@ -139,6 +139,7 @@ internal fun Backup.schemaVersionOf(domain: BackupDomain): Int = when (domain) {
     BackupDomain.APP_CONTROL -> appControlSchemaVersion
     BackupDomain.TREND -> trendSchemaVersion
     BackupDomain.LEDGER -> ledgerSchemaVersion
+    BackupDomain.NOTES -> notesSchemaVersion
 }
 
 /** 清空某域的全部内容字段（版本元信息保留不动）。 */
@@ -170,6 +171,8 @@ private fun Backup.withoutDomain(domain: BackupDomain): Backup = when (domain) {
     BackupDomain.TREND -> copy(trendConfig = null)
 
     BackupDomain.LEDGER -> copy(ledgerConfig = null)
+
+    BackupDomain.NOTES -> copy(notesConfig = null)
 }
 
 /** 去掉版本元信息，只留各域内容；用于恢复后的内容比对。 */
@@ -186,6 +189,7 @@ private fun Backup.withoutVersionMetadata(): Backup = copy(
     appControlSchemaVersion = 0,
     trendSchemaVersion = 0,
     ledgerSchemaVersion = 0,
+    notesSchemaVersion = 0,
 )
 
 /** 内置备份域：按语义分组的全部可备份配置。 */
@@ -246,6 +250,12 @@ internal object BuiltinBackupDomains {
             // 记账条目是用户数据，上限比照趋势域（5–20 条/天，多年 ≈ 数 MB JSON）。
             maxExportBytes = 32L * 1024 * 1024,
         ) { it.ledgerConfig == null }
+        register(
+            domain = BackupDomain.NOTES,
+            schemaVersion = BackupVersions.NOTES,
+            // 笔记是用户数据（大量长文），上限比照趋势 / 记账域。
+            maxExportBytes = 32L * 1024 * 1024,
+        ) { it.notesConfig == null }
     }
 
     private fun register(

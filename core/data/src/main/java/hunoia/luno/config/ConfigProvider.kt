@@ -299,6 +299,14 @@ object ConfigProvider {
         hunoia.luno.core.data.ledger.LedgerRepository.get(hunoia.luno.core.AppContext.get())
     }
 
+    // ---------- 笔记域 ----------
+    // 笔记是应用内数据（配置写入语义），走 domain 门面写回（architecture §1.3 / §11.7）。
+    // 存储是独立 Room 库（notes.db）：仓库惰性建库，主进程独占，无跨进程写入。
+
+    val notesRepository: hunoia.luno.core.data.notes.NotesRepository by lazy {
+        hunoia.luno.core.data.notes.NotesRepository.get(hunoia.luno.core.AppContext.get())
+    }
+
     // ---------- 电池历史域 ----------
     // 电量 / 功率采样是设备本地派生数据，不进备份；写入不走 Dispatcher（§1.3）。
 

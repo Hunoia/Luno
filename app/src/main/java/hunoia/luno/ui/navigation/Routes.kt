@@ -170,6 +170,18 @@ data class LedgerAccountDetail(
     val accountId: String,
 )
 
+/** 笔记编辑页；noteId 空 = 新建。 */
+@Keep
+@Serializable
+data class NoteEdit(
+    val noteId: String = "",
+)
+
+/** 归档笔记页：只读列表 + 逐条恢复。 */
+@Keep
+@Serializable
+data object NotesArchive
+
 @Keep
 @Serializable
 data object SearchEngineSettings

@@ -8,6 +8,7 @@ fun HomeTab.toMainTab(): MainTab = when (this) {
     HomeTab.Ledger -> MainTab.Ledger
     HomeTab.Todos -> MainTab.Todos
     HomeTab.Records -> MainTab.Records
+    HomeTab.Notes -> MainTab.Notes
     HomeTab.ActionLibrary -> MainTab.ActionLibrary
     HomeTab.Settings -> MainTab.Settings
 }
@@ -17,6 +18,7 @@ fun MainTab.toHomeTab(): HomeTab = when (this) {
     MainTab.Ledger -> HomeTab.Ledger
     MainTab.Todos -> HomeTab.Todos
     MainTab.Records -> HomeTab.Records
+    MainTab.Notes -> HomeTab.Notes
     MainTab.ActionLibrary -> HomeTab.ActionLibrary
     MainTab.Settings -> HomeTab.Settings
 }

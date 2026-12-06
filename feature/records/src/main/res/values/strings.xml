@@ -442,4 +442,23 @@
         <item>日</item>
     </string-array>
     <string name="grid_panel_habit_missing_reselect">习惯已删除，点击重选</string>
+    <string name="note_title">笔记</string>
+    <string name="note_add">写笔记</string>
+    <string name="note_empty">还没有笔记</string>
+    <string name="note_untitled">无标题</string>
+    <string name="note_save">保存</string>
+    <string name="note_title_hint">标题（可选）</string>
+    <string name="note_body_hint">正文</string>
+    <string name="note_archive">归档</string>
+    <string name="note_unarchive">恢复</string>
+    <string name="note_archive_title">归档笔记</string>
+    <string name="note_archive_empty">没有归档的笔记</string>
+    <string name="note_archived">已归档「%1$s」</string>
+    <string name="note_archive_confirm_title">归档这条笔记？</string>
+    <string name="note_archive_confirm_text">归档后从默认列表隐藏，可在「归档笔记」里恢复。</string>
+    <string name="note_delete_discard_title">放弃本次修改？</string>
+    <string name="note_delete_discard_text">返回后未保存的内容不会保留。</string>
+    <string name="note_discard">放弃</string>
+    <string name="note_latest">最近更新：%1$s</string>
+    <string name="note_count_summary">共 %1$d 条笔记</string>
 </resources>

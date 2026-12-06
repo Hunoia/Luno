@@ -1,10 +1,5 @@
 package hunoia.luno.ui
 
-import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.SizeTransform
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -19,12 +14,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavDeepLink
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -134,6 +125,8 @@ import hunoia.luno.ui.navigation.LocalSubGestures
 import hunoia.luno.ui.navigation.LogSettings
 import hunoia.luno.ui.navigation.MiniWindowAdjust
 import hunoia.luno.ui.navigation.MiniWindowSettings
+import hunoia.luno.ui.navigation.NoteEdit
+import hunoia.luno.ui.navigation.NotesArchive
 import hunoia.luno.ui.navigation.NotificationBlocklist
 import hunoia.luno.ui.navigation.NotificationPresetEditor
 import hunoia.luno.ui.navigation.NotificationSettings
@@ -192,9 +185,7 @@ import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
 import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
 import hunoia.luno.ui.settings.statusbar.StatusBarIconSettingsScreen
 import hunoia.luno.ui.theme.SideGestureTheme
-import hunoia.luno.ui.theme.pageSurfaceColor
 import kotlinx.coroutines.launch
-import kotlin.reflect.KType
 
 @Composable
 fun SideGestureApp(navController: NavHostController = rememberNavController()) {
@@ -404,6 +395,12 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             },
                             onNavToLedgerStats = { month ->
                                 guardedNavigate(hunoia.luno.ui.navigation.LedgerStats(month.toString()))
+                            },
+                            onNavToNoteEdit = { noteId ->
+                                guardedNavigate(NoteEdit(noteId ?: ""))
+                            },
+                            onNavToNotesArchive = {
+                                guardedNavigate(NotesArchive)
                             },
                             onNavToScreenPickSettings = {
                                 guardedNavigate(ScreenPickSettings)
@@ -860,7 +857,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         RecentAppsBlocklistScreen(
                             onBack = { navController.popBackStack() },
                             title = stringResource(R.string.notification_blocklist),
-                            current = actionSettings.floatBall.notificationCapsule.blocklist,
+                            // 裸包名匹配（历史 `pkg#uid` 归一），否则消费方按 packageName 匹配不上。
+                            current = normalizeNotificationBlocklist(actionSettings.floatBall.notificationCapsule.blocklist),
+                            selectionKey = { it.packageName },
                             onSave = { ordered ->
                                 scope.launch {
                                     TuneConfig.updateAction {
@@ -909,6 +908,17 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             onOpenHabit = { habitId -> guardedNavigate(HabitDetail(habitId)) },
                             onNewHabit = { guardedNavigate(HabitEdit("")) },
+                        )
+                    }
+                    myComposable<NoteEdit> {
+                        hunoia.luno.records.note.NoteEditScreen(
+                            noteId = it.toRoute<NoteEdit>().noteId.takeIf { id -> id.isNotBlank() },
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
+                    myComposable<NotesArchive> {
+                        hunoia.luno.records.note.NotesArchiveScreen(
+                            onBack = { navController.popBackStack() },
                         )
                     }
                     myComposable<HabitEdit> {
@@ -1058,69 +1068,5 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                 }
             }
         }
-    }
-}
-
-private inline fun <reified T : Any> NavGraphBuilder.myComposable(
-    typeMap: Map<KType, @JvmSuppressWildcards NavType<*>> = emptyMap(),
-    deepLinks: List<NavDeepLink> = emptyList(),
-    noinline enterTransition: (
-        AnimatedContentTransitionScope<NavBackStackEntry>.() -> @JvmSuppressWildcards
-        EnterTransition?
-    )? =
-        null,
-    noinline exitTransition: (
-        AnimatedContentTransitionScope<NavBackStackEntry>.() -> @JvmSuppressWildcards
-        ExitTransition?
-    )? =
-        null,
-    noinline popEnterTransition: (
-        AnimatedContentTransitionScope<NavBackStackEntry>.() -> @JvmSuppressWildcards
-        EnterTransition?
-    )? =
-        enterTransition,
-    noinline popExitTransition: (
-        AnimatedContentTransitionScope<NavBackStackEntry>.() -> @JvmSuppressWildcards
-        ExitTransition?
-    )? =
-        exitTransition,
-    noinline sizeTransform: (
-        AnimatedContentTransitionScope<NavBackStackEntry>.() -> @JvmSuppressWildcards
-        SizeTransform?
-    )? =
-        null,
-    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
-) {
-    composable<T>(
-        typeMap = typeMap,
-        deepLinks = deepLinks,
-        enterTransition = enterTransition,
-        exitTransition = exitTransition,
-        popEnterTransition = popEnterTransition,
-        popExitTransition = popExitTransition,
-        sizeTransform = sizeTransform,
-    ) { navBackStackEntry ->
-        Surface(color = pageSurfaceColor()) {
-            content(navBackStackEntry)
-        }
-    }
-}
-
-/** 把主题切到某套调色板：库卡片与查看页菜单共用同一份写入。 */
-private suspend fun applyPaletteTheme(paletteId: String) {
-    val current = TuneConfig.latestAdvanced().ui.theme
-    TuneConfig.updateAdvanced { advanced ->
-        advanced.copy(
-            ui = advanced.ui.copy(
-                theme = current.copy(
-                    mode = hunoia.luno.config.model.appearance.ThemeMode.Palette,
-                    paletteId = paletteId,
-                    seedIndex = current.seedIndex.coerceIn(
-                        0,
-                        hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors - 1,
-                    ),
-                ),
-            ),
-        )
     }
 }

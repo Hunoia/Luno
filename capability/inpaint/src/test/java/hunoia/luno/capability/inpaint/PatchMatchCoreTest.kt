@@ -1,12 +1,12 @@
 package hunoia.luno.capability.inpaint
 
-import kotlin.coroutines.cancellation.CancellationException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * [PatchMatchCore] 的纯 JVM 用例：合成图上的洞必须被周围内容合理补齐。

@@ -39,7 +39,11 @@ internal object PulseRouter {
         matchedRules: Boolean,
         notificationCapsuleEnabled: Boolean,
         nowMs: Long,
+        blocklisted: Boolean = false,
     ): PulseRoute = when {
+        // 应用被拉黑：既不进通知胶囊，也不产出该应用的规则结果（与到达路径同一口径）。
+        blocklisted -> PulseRoute.Drop
+
         // 命中过规则就不再进通知胶囊——直执行档虽然不产出条目，也已经「处理过」这条通知。
         matchedRules -> PulseRoute.Result(resultItems)
 

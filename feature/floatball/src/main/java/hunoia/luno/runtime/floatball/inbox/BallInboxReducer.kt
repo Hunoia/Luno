@@ -11,6 +11,9 @@ internal sealed interface BallInboxAction {
 
     data class Remove(val id: String) : BallInboxAction
 
+    /** 批量移除（如拉黑一个应用时清掉它已在队列里的全部通知）；只算一次窗口刷新。 */
+    data class RemoveAll(val ids: Set<String>) : BallInboxAction
+
     data class SetPinned(
         val id: String,
         val pinned: Boolean,
@@ -52,6 +55,7 @@ internal object BallInboxReducer {
     ): BallInboxChange = when (action) {
         is BallInboxAction.Add -> add(state, action, nowMs, config)
         is BallInboxAction.Remove -> remove(state, action.id)
+        is BallInboxAction.RemoveAll -> removeAll(state, action.ids)
         is BallInboxAction.SetPinned -> setPinned(state, action, nowMs, config)
         is BallInboxAction.ClearSource -> clearSource(state, action.source)
         is BallInboxAction.DropScene -> dropScene(state, action.keepScanKey)
@@ -158,6 +162,30 @@ internal object BallInboxReducer {
         return BallInboxChange(
             state = state.copy(items = remaining, currentId = newCurrentId).bump(),
             removed = listOf(item),
+            currentChanged = newCurrentId != state.currentId,
+        )
+    }
+
+    private fun removeAll(state: BallInboxState, ids: Set<String>): BallInboxChange {
+        if (ids.isEmpty()) return BallInboxChange(state)
+        val removed = state.items.filter { it.id in ids }
+        if (removed.isEmpty()) return BallInboxChange(state)
+
+        val remaining = state.items.filterNot { it.id in ids }
+        val currentRemoved = state.currentId != null && state.currentId in ids
+        val newCurrentId = when {
+            !currentRemoved -> state.currentId
+
+            remaining.isEmpty() -> null
+
+            else -> selectAfterRemoval(
+                remaining = remaining,
+                removedIndex = state.items.indexOfFirst { it.id == state.currentId },
+            )
+        }
+        return BallInboxChange(
+            state = state.copy(items = remaining, currentId = newCurrentId).bump(),
+            removed = removed,
             currentChanged = newCurrentId != state.currentId,
         )
     }
@@ -273,7 +301,8 @@ internal object BallInboxReducer {
 
         val removed = mutableListOf<BallItem>()
         var working = state
-        while (working.items.size - removed.size > config.maxItems) {
+        // working 每轮已是裁掉后的列表：不能再减 removed.size（会重复扣减、欠裁）。
+        while (working.items.size > config.maxItems) {
             // 从最旧端找未钉住项淘汰；只剩钉住项时保留超容状态。
             val candidate = working.items.asReversed().firstOrNull { !it.pinned } ?: break
             val index = working.items.indexOfFirst { it.id == candidate.id }

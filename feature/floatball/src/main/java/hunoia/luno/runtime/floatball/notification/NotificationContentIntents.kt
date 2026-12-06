@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.floatball.notification
 
 import android.app.PendingIntent
-import java.util.LinkedHashMap
 
 /**
  * 通知 `PendingIntent` 的 runtime 侧旁路。
@@ -19,7 +18,7 @@ object NotificationContentIntents {
     private const val MAX_ENTRIES = 64
 
     private val lock = Any()
-    private val intents = LinkedHashMap<String, PendingIntent>(16, 0.75f, true)
+    private val intents = LruSlots<PendingIntent>(MAX_ENTRIES)
 
     fun remember(key: String?, intent: PendingIntent?) {
         if (key.isNullOrEmpty()) return
@@ -27,19 +26,14 @@ object NotificationContentIntents {
             if (intent == null) {
                 intents.remove(key)
             } else {
-                intents[key] = intent
-                while (intents.size > MAX_ENTRIES) {
-                    // accessOrder=true：淘汰最久未用的那条。
-                    val eldest = intents.entries.firstOrNull() ?: break
-                    intents.remove(eldest.key)
-                }
+                intents.put(key, intent)
             }
         }
     }
 
     fun get(key: String?): PendingIntent? {
         if (key.isNullOrEmpty()) return null
-        synchronized(lock) { return intents[key] }
+        synchronized(lock) { return intents.get(key) }
     }
 
     /** 监听器真拆解（`onDestroy`）时清空：通知快照已失效，避免 PI 残留累积。 */

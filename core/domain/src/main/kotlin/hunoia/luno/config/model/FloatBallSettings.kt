@@ -277,7 +277,7 @@ data class NotificationCapsuleSettings(
     val visibleRows: Int = FloatBallDefaults.CapsuleVisibleRows,
     /** 收起态行高设置（dp）：胶囊自己的大小，48–72；读请走 [capsuleRowHeightDp]。 */
     val rowHeightDp: Int = FloatBallDefaults.CapsuleRowHeightDp,
-    /** 用户滑掉后，同 key 的通知在 [dismissSuppressMs] 内再次更新也不再弹。 */
+    /** 用户滑掉后，同一应用的通知在 [dismissSuppressMs] 内再次更新也不再弹。 */
     val dismissSuppressEnabled: Boolean = FloatBallDefaults.CapsuleDismissSuppressEnabled,
     /** 抑制重弹的时间窗（ms，设置页滑杆约束）。 */
     val dismissSuppressMs: Long = FloatBallDefaults.CapsuleDismissSuppressMs,

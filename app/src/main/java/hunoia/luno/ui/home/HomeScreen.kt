@@ -91,6 +91,7 @@ enum class MainTab(val icon: LunoIcon) {
     Ledger(LunoIcons.AccountBalanceWallet),
     Todos(LunoIcons.Checklist),
     Records(LunoIcons.Today),
+    Notes(LunoIcons.Description),
     ActionLibrary(LunoIcons.LibraryBooks),
     Settings(LunoIcons.Settings),
     ;
@@ -108,6 +109,7 @@ val MainTab.contentDescriptionRes: Int
         MainTab.Ledger -> hunoia.luno.records.R.string.ledger_title
         MainTab.Todos -> hunoia.luno.records.R.string.todo_list_title
         MainTab.Records -> hunoia.luno.records.R.string.record_center_title
+        MainTab.Notes -> hunoia.luno.records.R.string.note_title
         MainTab.ActionLibrary -> hunoia.luno.actions.R.string.action_library
         MainTab.Settings -> R.string.settings
     }
@@ -189,6 +191,8 @@ fun HomeScreen(
     onNavToLedgerAssets: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
     onNavToLedgerStats: (java.time.YearMonth) -> Unit = {},
+    onNavToNoteEdit: (noteId: String?) -> Unit = {},
+    onNavToNotesArchive: () -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
     vmFactory: (hunoia.luno.facade.Facades) -> HomeVM = { HomeVM(it) },
@@ -213,6 +217,7 @@ fun HomeScreen(
     val libraryListState = rememberLazyListState()
     val ledgerListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
+    val notesListState = rememberLazyListState()
     val recordListState = rememberLazyListState()
     val navigationWindowInsets = WindowInsets.navigationBars.only(
         WindowInsetsSides.Bottom,
@@ -248,6 +253,8 @@ fun HomeScreen(
     var todoAddRequest by rememberSaveable { mutableIntStateOf(0) }
     // 记账页同款：功能球 / 记录中心快记把请求数 +1，记账内容消费后归零。
     var ledgerAddRequest by rememberSaveable { mutableIntStateOf(0) }
+    // 笔记页同款：功能球 / 记录页快记请求 +1，笔记内容消费后归零。
+    var notesAddRequest by rememberSaveable { mutableIntStateOf(0) }
     // 记账顶栏搜索：请求数 +1 展开搜索态；展开时整根顶栏隐藏（内容层接管）。
     var ledgerSearchRequest by rememberSaveable { mutableIntStateOf(0) }
     var ledgerSearchActive by rememberSaveable { mutableStateOf(false) }
@@ -472,6 +479,16 @@ fun HomeScreen(
                         )
                     }
                 }
+                if (mainTab == MainTab.Notes) {
+                    PressIconButton(onClick = onNavToNotesArchive) {
+                        Icon(
+                            imageVector = LunoIcons.History.vector,
+                            contentDescription = stringResource(
+                                hunoia.luno.records.R.string.note_archive_title,
+                            ),
+                        )
+                    }
+                }
                 if (mainTab == MainTab.Ledger) {
                     PressIconButton(onClick = { ledgerSearchRequest++ }) {
                         Icon(
@@ -620,6 +637,12 @@ fun HomeScreen(
                         onClick = { todoAddRequest++ },
                     )
 
+                    MainTab.Notes -> DockFunctionBall(
+                        icon = LunoIcons.Add,
+                        label = stringResource(hunoia.luno.records.R.string.note_add),
+                        onClick = { notesAddRequest++ },
+                    )
+
                     MainTab.Records -> DockFunctionBall(
                         icon = LunoIcons.Add,
                         label = stringResource(hunoia.luno.records.R.string.record_center_add),
@@ -671,6 +694,10 @@ fun HomeScreen(
                                         todoAddRequest++
                                     },
                                     onMetric = { onNavToTrendEdit(null) },
+                                    onNote = {
+                                        selectTab(MainTab.Notes)
+                                        notesAddRequest++
+                                    },
                                 )
 
                                 else -> Unit
@@ -859,12 +886,26 @@ fun HomeScreen(
                             onNewHabit = { onNavToHabitEdit(null) },
                             onNewMetric = { onNavToTrendEdit(null) },
                             onOpenLedger = { selectTab(MainTab.Ledger) },
+                            onOpenNotes = { selectTab(MainTab.Notes) },
                             // 快记：切到记账 tab 并直接弹录入层。
                             onQuickAddLedger = {
                                 selectTab(MainTab.Ledger)
                                 ledgerAddRequest++
                             },
                             state = recordListState,
+                            undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
+                        )
+                    }
+
+                    MainTab.Notes -> {
+                        val navBottom = navigationWindowInsets.asPaddingValues()
+                            .calculateBottomPadding()
+                        hunoia.luno.records.note.NotesTabContent(
+                            addRequest = notesAddRequest,
+                            onAddRequestHandled = { notesAddRequest = 0 },
+                            onNewNote = { onNavToNoteEdit(null) },
+                            onOpenNote = { noteId -> onNavToNoteEdit(noteId) },
+                            state = notesListState,
                             undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
                         )
                     }
@@ -906,61 +947,6 @@ fun HomeScreen(
                     )
                 }
             }
-        }
-    }
-}
-
-/** 底栏功能球：当前页的「添加」动作；没有可添加内容的页面为 null（整颗球隐藏）。 */
-private class DockFunctionBall(
-    val icon: LunoIcon,
-    val label: String,
-    val onClick: () -> Unit,
-)
-
-/** 记录页 + 号：新建习惯 / 待办 / 指标。 */
-@Composable
-private fun RecordAddMenu(
-    state: LunoMenuState,
-    onHabit: () -> Unit,
-    onTodo: () -> Unit,
-    onMetric: () -> Unit,
-) {
-    LunoDropdownMenu(state = state) {
-        LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.habit_add),
-            leadingIcon = { Icon(LunoIcons.AddTask.vector, contentDescription = null) },
-            onClick = onHabit,
-        )
-        LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.todo_add),
-            leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
-            onClick = onTodo,
-        )
-        LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.trend_add),
-            leadingIcon = { Icon(LunoIcons.AddChart.vector, contentDescription = null) },
-            onClick = onMetric,
-        )
-    }
-}
-
-/** 动作库 + 号的类型菜单：LunoDropdownMenu（同规则页优先级菜单风格），锚定 FAB。 */
-@Composable
-private fun LibraryTypeMenu(
-    state: LunoMenuState,
-    onSelect: (String) -> Unit,
-) {
-    val grouped = remember {
-        ActionCatalog.libraryDefinitions()
-            .sortedBy { libraryCategoryOf(it.typeId).ordinal }
-    }
-    LunoDropdownMenu(state = state) {
-        grouped.forEach { def ->
-            LunoDropdownMenuItem(
-                text = def.name,
-                leadingIcon = { Icon(def.icon.vector, contentDescription = null) },
-                onClick = { onSelect(def.typeId) },
-            )
         }
     }
 }

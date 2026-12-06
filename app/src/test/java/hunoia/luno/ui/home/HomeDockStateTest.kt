@@ -26,7 +26,8 @@ class HomeDockStateTest {
             listOf(MainTab.Ledger, MainTab.Todos, MainTab.Records),
             defaultPlan.right,
         )
-        assertTrue(defaultPlan.unassigned.isEmpty())
+        // 一级页已多于底栏容量（两组各 0–3）：笔记通过记录中心 / 底栏编排加入，默认落单。
+        assertEquals(listOf(MainTab.Notes), defaultPlan.unassigned)
     }
 
     @Test

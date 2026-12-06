@@ -72,6 +72,7 @@ import hunoia.luno.records.habit.groupHabitsToday
 import hunoia.luno.records.habit.habitStatusText
 import hunoia.luno.records.habit.toPendingCheck
 import hunoia.luno.records.ledger.LedgerSummarySection
+import hunoia.luno.records.note.NotesSummarySection
 import hunoia.luno.records.todo.TodoCard
 import hunoia.luno.records.todo.TodoEditDialog
 import hunoia.luno.records.todo.TodoUndoBar
@@ -110,15 +111,6 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 
 private const val CenterPreviewCount = 5
-private const val CenterUndoMillis = 4_000L
-
-private enum class CenterUndoKind { Complete }
-
-private class CenterUndo(
-    val text: String,
-    val kind: CenterUndoKind,
-    val onUndo: () -> Unit,
-)
 
 /**
  * 记录中心：替换原趋势 tab 的跨域执行面。
@@ -138,6 +130,7 @@ fun RecordCenterScreen(
     modifier: Modifier = Modifier,
     onOpenLedger: () -> Unit = {},
     onQuickAddLedger: () -> Unit = onOpenLedger,
+    onOpenNotes: () -> Unit = {},
     state: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = ContentBottom,
     undoBarBottomInset: Dp = 12.dp,
@@ -248,6 +241,10 @@ fun RecordCenterScreen(
                         onOpen = onOpenLedger,
                         onQuickAdd = onQuickAddLedger,
                     )
+                }
+                // 笔记聚合卡：条数 + 最近更新；完整列表与编辑在笔记 tab。
+                item(key = "record_notes") {
+                    NotesSummarySection(onOpen = onOpenNotes)
                 }
                 if (habitCount > 0) {
                     item(key = "record_habits") {

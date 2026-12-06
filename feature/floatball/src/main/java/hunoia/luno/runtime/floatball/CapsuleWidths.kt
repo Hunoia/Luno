@@ -1,5 +1,6 @@
 package hunoia.luno.runtime.floatball
 
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -49,6 +50,15 @@ internal object CapsuleWidths {
         val screen = screenWidthPx.coerceAtLeast(1)
         return (surfaceWidthPx + innerMarginPx).coerceIn(1, screen)
     }
+
+    /**
+     * 通知 / 分组胶囊的画面（内容）宽：各行目标宽（整行含图标 / 内距）取最长，
+     * 但不得窄于收起圆直径（短文案比球还小会像「缩了一下」）。
+     *
+     * 分组后 [rowWidthsPx] 传的是**投影行**的目标宽（组头按「N 条」计、展开后含成员），
+     * 因此窗口宽会随分组折叠 / 展开跟着收放，不再停留在折叠前的单条正文宽。
+     */
+    fun notificationSurfaceWidthPx(rowWidthsPx: List<Int>, rowHeightPx: Int): Int = max(rowHeightPx, rowWidthsPx.maxOrNull() ?: 0)
 
     /** 屏缘留白（dp）。 */
     const val EdgeInsetDp = 16f

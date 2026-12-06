@@ -24,6 +24,7 @@ class ConfigBoundaryTest {
             "feature/records/src/main/java/hunoia/luno/records/domain/TodoCenter.kt",
             "feature/records/src/main/java/hunoia/luno/records/domain/TrendCenter.kt",
             "feature/records/src/main/java/hunoia/luno/records/domain/LedgerCenter.kt",
+            "feature/records/src/main/java/hunoia/luno/records/domain/NotesCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/domain/BatteryHistoryCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/PanelResources.kt",
             "feature/records/src/main/java/hunoia/luno/records/reminder/habit/HabitReminderNotifier.kt",

@@ -6,7 +6,9 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -47,7 +49,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -56,6 +64,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
+import hunoia.luno.bridge.ui.hapticMove
+import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.floatball.R
@@ -63,6 +73,7 @@ import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.feedback.LunoLinearProgress
+import hunoia.luno.ui.component.input.clearFocusForIme
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuIconButton
@@ -96,7 +107,11 @@ private val ResizeHandleSize = 36.dp
 @Composable
 internal fun WebCardContent(
     url: String,
+    hidden: Boolean,
+    onMoveStart: () -> Unit,
     onMoveBy: (Float, Float) -> Unit,
+    onMoveEnd: () -> Unit,
+    onResizeStart: () -> Unit,
     onResizeBy: (Float, Float) -> Unit,
     onResizeCommit: () -> Unit,
     onClose: () -> Unit,
@@ -107,6 +122,7 @@ internal fun WebCardContent(
 
     var loadProgress by remember { mutableIntStateOf(0) }
     var pageHost by remember { mutableStateOf("") }
+    var pageTitle by remember { mutableStateOf("") }
     var canGoBack by remember { mutableStateOf(false) }
     var canGoForward by remember { mutableStateOf(false) }
     var menuImageUrl by remember { mutableStateOf<String?>(null) }
@@ -135,7 +151,9 @@ internal fun WebCardContent(
         }
     }
 
-    val webView = remember {
+    // 渲染进程崩溃后重建 WebView：换 key 让 remember 重新创建，旧实例走 DisposableEffect 销毁。
+    var webViewKey by remember { mutableIntStateOf(0) }
+    val webView = remember(webViewKey) {
         WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -163,6 +181,8 @@ internal fun WebCardContent(
                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                     // 新一次主框架加载开始即视为健康；错误态只在 onReceivedError 里重新点亮。
                     loadFailed = false
+                    loadProgress = 0
+                    pageTitle = ""
                 }
 
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -175,10 +195,26 @@ internal fun WebCardContent(
                     canGoBack = view.canGoBack()
                     canGoForward = view.canGoForward()
                 }
+
+                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                    // 渲染进程崩溃 / 被系统回收：吞掉默认杀进程，换新实例从当前 URL 重载。
+                    Log.w(LOG_TAG, "web card render process gone crash=${detail?.didCrash()}")
+                    loadFailed = false
+                    loadProgress = 0
+                    pageTitle = ""
+                    canGoBack = false
+                    canGoForward = false
+                    webViewKey += 1
+                    return true
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView?, newProgress: Int) {
                     loadProgress = newProgress
+                }
+
+                override fun onReceivedTitle(view: WebView?, title: String?) {
+                    pageTitle = title.orEmpty()
                 }
             }
             setDownloadListener { downloadUrl, _, _, mime, _ ->
@@ -224,10 +260,27 @@ internal fun WebCardContent(
             }
         }
     }
-    DisposableEffect(Unit) {
-        onDispose { webView.destroy() }
+    LaunchedEffect(webView, hidden) {
+        if (hidden) {
+            webView.clearFocusForIme()
+            context.getSystemService(InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(webView.windowToken, 0)
+            webView.onPause()
+        } else {
+            webView.onResume()
+        }
     }
-    LaunchedEffect(url) {
+    DisposableEffect(webView) {
+        onDispose {
+            // 渲染进程已崩溃时 destroy / onPause 可能再抛异常；清理失败不应影响换新实例。
+            runCatching {
+                webView.stopLoading()
+                webView.onPause()
+                webView.destroy()
+            }
+        }
+    }
+    LaunchedEffect(webView, url) {
         val target = normalizeOpenAppOrUrl(url) ?: url.toUri()
         webView.loadUrl(target.toString())
     }
@@ -307,6 +360,21 @@ internal fun WebCardContent(
         }.onFailure { showToast(hunoia.luno.core.bridge.R.string.launch_no_handler) }
     }
 
+    val hostView = LocalView.current
+    val dragStep = with(LocalDensity.current) { 24.dp.toPx() }
+    val dragDescription = stringResource(R.string.web_card_drag)
+    val resizeDescription = stringResource(R.string.web_card_resize)
+    val moveLeft = stringResource(R.string.web_card_move_left)
+    val moveRight = stringResource(R.string.web_card_move_right)
+    val moveUp = stringResource(R.string.web_card_move_up)
+    val moveDown = stringResource(R.string.web_card_move_down)
+    val resizeLarger = stringResource(R.string.web_card_resize_larger)
+    val resizeSmaller = stringResource(R.string.web_card_resize_smaller)
+    val loadingLabel = stringResource(R.string.web_card_loading)
+    var resizePressed by remember { mutableStateOf(false) }
+    val barTitle = pageTitle.ifBlank { pageHost }
+        .ifBlank { if (loadProgress in 1..99) loadingLabel else "" }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         shape = LargeShape,
@@ -322,14 +390,63 @@ internal fun WebCardContent(
                     .height(48.dp)
                     // 顶栏即拖柄 = 移动窗口本身。slop 前不消费指针——原地点按钮不受影响；
                     // 过 slop 才消费并转成移窗。
+                    .semantics {
+                        contentDescription = dragDescription
+                        customActions = listOf(
+                            CustomAccessibilityAction(moveLeft) {
+                                onMoveStart()
+                                onMoveBy(-dragStep, 0f)
+                                onMoveEnd()
+                                true
+                            },
+                            CustomAccessibilityAction(moveRight) {
+                                onMoveStart()
+                                onMoveBy(dragStep, 0f)
+                                onMoveEnd()
+                                true
+                            },
+                            CustomAccessibilityAction(moveUp) {
+                                onMoveStart()
+                                onMoveBy(0f, -dragStep)
+                                onMoveEnd()
+                                true
+                            },
+                            CustomAccessibilityAction(moveDown) {
+                                onMoveStart()
+                                onMoveBy(0f, dragStep)
+                                onMoveEnd()
+                                true
+                            },
+                        )
+                    }
                     .pointerInput(Unit) {
-                        detectDragGestures { change, dragAmount ->
-                            change.consume()
-                            onMoveBy(dragAmount.x, dragAmount.y)
-                        }
+                        detectDragGestures(
+                            onDragStart = {
+                                hostView.hapticMove()
+                                onMoveStart()
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                onMoveBy(dragAmount.x, dragAmount.y)
+                            },
+                            onDragEnd = {
+                                onMoveEnd()
+                                hostView.hapticTick()
+                            },
+                            onDragCancel = {
+                                onMoveEnd()
+                                hostView.hapticTick()
+                            },
+                        )
                     }
                     .padding(horizontal = 4.dp),
             ) {
+                Icon(
+                    LunoIcons.DragHandle.vector,
+                    contentDescription = null,
+                    modifier = Modifier.padding(start = 4.dp, end = 2.dp).size(16.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 LunoIconButton(
                     icon = LunoIcons.ArrowBack,
                     contentDescription = stringResource(hunoia.luno.design.R.string.go_back),
@@ -348,7 +465,7 @@ internal fun WebCardContent(
                     onClick = { webView.reload() },
                 )
                 Text(
-                    text = pageHost,
+                    text = barTitle,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp),
@@ -465,18 +582,49 @@ internal fun WebCardContent(
                         .align(Alignment.BottomEnd)
                         .size(ResizeHandleSize)
                         .background(
-                            trackSurfaceColor(),
+                            trackSurfaceColor().copy(alpha = if (resizePressed) 0.95f else 0.5f),
                             CircleShape,
                         )
+                        .semantics {
+                            contentDescription = resizeDescription
+                            customActions = listOf(
+                                CustomAccessibilityAction(resizeLarger) {
+                                    onResizeStart()
+                                    onResizeBy(dragStep, dragStep)
+                                    onResizeCommit()
+                                    true
+                                },
+                                CustomAccessibilityAction(resizeSmaller) {
+                                    onResizeStart()
+                                    onResizeBy(-dragStep, -dragStep)
+                                    onResizeCommit()
+                                    true
+                                },
+                            )
+                        }
                         .pointerInput(Unit) {
                             // 增量改写窗口尺寸：从当前窗口尺寸累加，不重置快照——跳变根因
                             // （onDragStart 用过期闭包快照重置尺寸）从结构上移除。
                             detectDragGestures(
+                                onDragStart = {
+                                    resizePressed = true
+                                    hostView.hapticMove()
+                                    onResizeStart()
+                                },
                                 onDrag = { change, amount ->
                                     change.consume()
                                     onResizeBy(amount.x, amount.y)
                                 },
-                                onDragEnd = { onResizeCommit() },
+                                onDragEnd = {
+                                    resizePressed = false
+                                    hostView.hapticTick()
+                                    onResizeCommit()
+                                },
+                                onDragCancel = {
+                                    resizePressed = false
+                                    hostView.hapticTick()
+                                    onResizeCommit()
+                                },
                             )
                         },
                     contentAlignment = Alignment.Center,
