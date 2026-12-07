@@ -34,6 +34,9 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 
 /**
  * 资产页：净资产 + 按类型分组的账户余额；账户编辑在「分类与账户」页，避免两套表单。
+ *
+ * 两个入口共用本页：记账页左滑的覆盖面板（[LedgerAssetsPanel]，`onBack` = 收面板）
+ * 与未来可能的导航入口——内容只有这一份 Luno 模板实现。
  */
 @Composable
 fun LedgerAssetsScreen(

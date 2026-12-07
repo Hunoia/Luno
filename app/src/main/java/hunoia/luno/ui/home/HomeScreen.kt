@@ -183,8 +183,8 @@ fun HomeScreen(
     onNavToTrendDetail: (metricId: String) -> Unit = {},
     onNavToTrendBatch: () -> Unit = {},
     onNavToTrendCompare: () -> Unit = {},
-    onNavToLedgerAssets: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
+    onNavToLedgerAccountDetail: (accountId: String) -> Unit = {},
     onNavToLedgerStats: (java.time.YearMonth) -> Unit = {},
     onNavToNoteEdit: (noteId: String?) -> Unit = {},
     onNavToNotesArchive: () -> Unit = {},
@@ -262,6 +262,8 @@ fun HomeScreen(
     ) { mutableStateOf<GesturePanelSection?>(GesturePanelSection.TouchButton) }
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
     var showRuntimeSheet by rememberSaveable { mutableStateOf(false) }
+    // 记账资产面板编排器：非 UI 状态（进度/拖动标记在 controller 内部）；面板层走 floatingContent 槽。
+    val ledgerAssetsController = remember { hunoia.luno.records.ledger.LedgerAssetsPanelController() }
     // 上一次的已分配集合：配置页打开时 HomeScreen 可能被销毁，必须 saveable 才能识别
     // 「当前页被移出底栏」；越界滑到未分配页时它不在旧集合里，不会被弹回默认主页。
     var previousAssigned by rememberSaveable(
@@ -408,13 +410,14 @@ fun HomeScreen(
             }
         }
 
-        // 系统返回键：越界滑开的页先回原页；否则非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
+        // 系统返回键：面板开着先关面板；越界滑开的页先回原页；否则非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
         val originForBack = overscrollOrigin
         val homeBackTarget = homeBackTargetTab(
             current = mainTab,
             overlayOpen = colorPickerTarget != null ||
                 uiState.renameDialogTarget != null ||
                 showRuntimeSheet ||
+                ledgerAssetsController.visible ||
                 (mainTab == MainTab.Ledger && ledgerSearchActive),
             homeTab = configuredHomeTab,
             overscrollOrigin = originForBack,
@@ -438,6 +441,7 @@ fun HomeScreen(
             // 首帧兜底：停靠栏实测到之前的近似高度（胶囊 + 内边距 + 底栏留白）。
             bottomBarInitialHeight = DockCapsuleHeight + TileInnerPadding * 2 + BottomBarPadding,
             overscrollOpen = overscrollSpec,
+            floatingContent = { LedgerAssetsFloatingContent(ledgerAssetsController, mainTab == MainTab.Ledger, onNavToLedgerCategories, onNavToLedgerAccountDetail) },
             actions = {
                 // 记录页的「设置」入口：执行面（今天的打卡 / 待办）与设置分开，管理项进二级页
                 // （ui-guidelines §3.1 模板选择：普通设置页用 LunoPage，不塞进行内）。
@@ -837,30 +841,28 @@ fun HomeScreen(
                         }
                     }
 
-                    MainTab.Ledger -> {
+                    MainTab.Ledger -> LedgerTabEntry(
                         // 底栏叠在内容之上：撤销条要让开「导航栏 + 停靠栏」。
-                        val navBottom = navigationWindowInsets.asPaddingValues()
-                            .calculateBottomPadding()
-                        hunoia.luno.records.ledger.LedgerTabContent(
-                            addRequest = ledgerAddRequest,
-                            onAddRequestHandled = { ledgerAddRequest = 0 },
-                            searchRequest = ledgerSearchRequest,
-                            onSearchRequestHandled = { ledgerSearchRequest = 0 },
-                            searchActive = ledgerSearchActive,
-                            onSearchActiveChange = { ledgerSearchActive = it },
-                            onOpenStats = onNavToLedgerStats,
-                            onOpenAssets = onNavToLedgerAssets,
-                            state = ledgerListState,
-                            undoBarBottomInset = navBottom + BottomBarPadding + DockBallSize + DockOverlayGap,
-                        )
-                    }
+                        undoBarBottomInset = navigationWindowInsets.asPaddingValues()
+                            .calculateBottomPadding() + BottomBarPadding + DockBallSize + DockOverlayGap,
+                        panel = ledgerAssetsController,
+                        addRequest = ledgerAddRequest,
+                        onAddRequestHandled = { ledgerAddRequest = 0 },
+                        searchRequest = ledgerSearchRequest,
+                        onSearchRequestHandled = { ledgerSearchRequest = 0 },
+                        searchActive = ledgerSearchActive,
+                        onSearchActiveChange = { ledgerSearchActive = it },
+                        onOpenStats = onNavToLedgerStats,
+                        onOpenAccount = onNavToLedgerAccountDetail,
+                        onManageAccounts = onNavToLedgerCategories,
+                        state = ledgerListState,
+                    )
 
                     MainTab.Todos -> {
                         // 内容画在 Scaffold body 里，底栏是叠在上面的兄弟节点：
                         // 列表底部留白与撤销条都要自己让开「导航栏 + 停靠栏」。
                         // 停靠栏高度恒为 DockBallSize（展开成胶囊也不变）。
-                        val navBottom = navigationWindowInsets.asPaddingValues()
-                            .calculateBottomPadding()
+                        val navBottom = navigationWindowInsets.asPaddingValues().calculateBottomPadding()
                         TodoListContent(
                             addRequest = todoAddRequest,
                             onAddRequestHandled = { todoAddRequest = 0 },
@@ -872,8 +874,7 @@ fun HomeScreen(
                     }
 
                     MainTab.Records -> {
-                        val navBottom = navigationWindowInsets.asPaddingValues()
-                            .calculateBottomPadding()
+                        val navBottom = navigationWindowInsets.asPaddingValues().calculateBottomPadding()
                         RecordCenterScreen(
                             onOpenHabit = onNavToHabitDetail,
                             onOpenMetric = onNavToTrendDetail,
@@ -894,8 +895,7 @@ fun HomeScreen(
                     }
 
                     MainTab.Notes -> {
-                        val navBottom = navigationWindowInsets.asPaddingValues()
-                            .calculateBottomPadding()
+                        val navBottom = navigationWindowInsets.asPaddingValues().calculateBottomPadding()
                         hunoia.luno.records.note.NotesTabContent(
                             addRequest = notesAddRequest,
                             onAddRequestHandled = { notesAddRequest = 0 },

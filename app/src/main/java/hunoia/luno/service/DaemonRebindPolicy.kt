@@ -25,9 +25,8 @@ internal object DaemonRebindPolicy {
         inFlight: Boolean,
         nowMs: Long,
         lastAttemptMs: Long,
-    ): Boolean =
-        !instanceOnline &&
-            hasPermission &&
-            !inFlight &&
-            (lastAttemptMs == 0L || nowMs - lastAttemptMs >= MIN_INTERVAL_MS)
+    ): Boolean = !instanceOnline &&
+        hasPermission &&
+        !inFlight &&
+        (lastAttemptMs == 0L || nowMs - lastAttemptMs >= MIN_INTERVAL_MS)
 }

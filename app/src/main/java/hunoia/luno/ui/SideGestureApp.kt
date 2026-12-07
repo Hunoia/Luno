@@ -295,7 +295,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     popEnterTransition = { pagePopEnter(pageDirection) },
                     popExitTransition = { pagePopExit(pageDirection) },
                 ) {
-                    homeDestination(pageDirection) {
+                    myComposable<Home> {
                         HomeScreen(
                             onNavToGestureButtonSettings = { button ->
                                 guardedNavigate(GestureButtonSettings(button.id))
@@ -388,11 +388,11 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToTrendCompare = {
                                 guardedNavigate(TrendCompare)
                             },
-                            onNavToLedgerAssets = {
-                                guardedNavigate(hunoia.luno.ui.navigation.LedgerAssets)
-                            },
                             onNavToLedgerCategories = {
                                 guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories)
+                            },
+                            onNavToLedgerAccountDetail = { accountId ->
+                                guardedNavigate(hunoia.luno.ui.navigation.LedgerAccountDetail(accountId))
                             },
                             onNavToLedgerStats = { month ->
                                 guardedNavigate(hunoia.luno.ui.navigation.LedgerStats(month.toString()))
@@ -966,15 +966,6 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     }
                     myComposable<TrendCompare> {
                         TrendCompareScreen(onBack = { navController.popBackStack() })
-                    }
-                    myComposable<hunoia.luno.ui.navigation.LedgerAssets> {
-                        hunoia.luno.records.ledger.LedgerAssetsScreen(
-                            onBack = { navController.popBackStack() },
-                            onManageAccounts = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
-                            onOpenAccount = { accountId ->
-                                guardedNavigate(hunoia.luno.ui.navigation.LedgerAccountDetail(accountId))
-                            },
-                        )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerAccountDetail> {
                         hunoia.luno.records.ledger.LedgerAccountDetailScreen(

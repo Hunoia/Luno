@@ -151,11 +151,6 @@ data object TrendBatchRecord
 @Serializable
 data object TrendCompare
 
-/** 资产页：净资产 + 账户余额。 */
-@Keep
-@Serializable
-data object LedgerAssets
-
 /** 记账分类管理：分类（支出 / 收入）与账户三组，删除走归档。 */
 @Keep
 @Serializable

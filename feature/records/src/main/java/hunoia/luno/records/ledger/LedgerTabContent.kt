@@ -2,12 +2,15 @@ package hunoia.luno.records.ledger
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,13 +29,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -56,14 +58,13 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.LedgerSwipeToAssetsThreshold
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.MotionSettle
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.cardSurfaceColor
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -79,7 +80,7 @@ private const val MonthSwipeThresholdPx = 72f
  * 记账一级 tab 的内容：月切换 + 精简汇总 + 按天分组流水。
  *
  * 主页只留执行面：统计明细在 `LedgerStats`，搜索是页内展开态（顶栏由外壳隐藏），
- * 资产入口是页面左滑（卡片自己的横滑仍只负责切月）。
+ * 资产入口是页内全宽覆盖面板（左滑跟手滑入，ui-guidelines §5.1；卡片自己的横滑仍只切月）。
  * 数据走 [LedgerCenter] 门面；统计是 `:core:domain` 纯函数。
  */
 @Composable
@@ -94,7 +95,11 @@ fun LedgerTabContent(
     searchActive: Boolean = false,
     onSearchActiveChange: (Boolean) -> Unit = {},
     onOpenStats: (YearMonth) -> Unit = {},
-    onOpenAssets: () -> Unit = {},
+    /** 面板内点账户行：进账户详情（真二级页，由宿主走导航）。 */
+    onOpenAccount: (String) -> Unit = {},
+    onManageAccounts: () -> Unit = {},
+    /** 资产面板编排器：宿主创建并持有（面板画在 LunoPage 之外的层），这里只驱动。 */
+    panel: LedgerAssetsPanelController,
     state: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = ContentBottom,
     undoBarBottomInset: Dp = 12.dp,
@@ -177,6 +182,16 @@ fun LedgerTabContent(
         }
     }
 
+    // 资产面板（页内覆盖层，不进导航栈）：进度 0..1 跟手驱动，编排收在 controller 里
+    // （宿主创建并传进来，面板层画在 LunoPage 之外，盖过顶栏 / dock）。
+    // 搜索态展开时面板强制归零（两层覆盖不同时在场）。
+    val panelController = panel
+    val density = LocalDensity.current
+    val panelWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    LaunchedEffect(searchActive) {
+        if (searchActive && panelController.progress > 0f) panelController.close(instant = true)
+    }
+
     if (searchActive) {
         BackHandler { closeSearch() }
         LedgerSearchContent(
@@ -203,7 +218,6 @@ fun LedgerTabContent(
             onMonthChange = { month = it },
             onPickMonth = { showMonthPicker = true },
             onOpenStats = { onOpenStats(month) },
-            onOpenAssets = onOpenAssets,
             onEntryClick = { entry ->
                 editingEntry = entry
                 pendingDraft = null
@@ -218,6 +232,9 @@ fun LedgerTabContent(
                     }
                 }
             },
+            // 左滑跟手开面板：拖动逐帧写进度，松手按阈值落位 / 回落。
+            onAssetsDrag = { delta -> panelController.drag(delta, panelWidthPx) },
+            onAssetsSettle = { open -> panelController.settle(open, scope) },
         )
     }
 
@@ -245,7 +262,7 @@ fun LedgerTabContent(
     }
 }
 
-/** 常态主页：汇总卡 + 按天流水 + 撤销条 + 左滑进资产。 */
+/** 常态主页：汇总卡 + 按天流水 + 撤销条 + 左滑跟手进资产面板。 */
 @Composable
 private fun LedgerHomeContent(
     modifier: Modifier,
@@ -260,16 +277,23 @@ private fun LedgerHomeContent(
     onMonthChange: (YearMonth) -> Unit,
     onPickMonth: () -> Unit,
     onOpenStats: () -> Unit,
-    onOpenAssets: () -> Unit,
+    /** 拖动回调：delta 为本帧横移（px，左滑为负）；宿主写进面板进度。 */
+    onAssetsDrag: (Float) -> Unit,
+    /** 松手结算：true = 拖过阈值落位全开，false = 弹回。 */
+    onAssetsSettle: (Boolean) -> Unit,
     onEntryClick: (LedgerEntry) -> Unit,
     onEntryLongClick: (LedgerEntry) -> Unit,
     onUndo: () -> Unit,
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { LedgerSwipeToAssetsThreshold.toPx() }
+    val widthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
     var dragAmount by remember { mutableFloatStateOf(0f) }
     val assetsLabel = stringResource(R.string.ledger_open_assets)
-    val progress = (-dragAmount / thresholdPx).coerceIn(0f, 1f)
+    // 回调用 rememberUpdatedState 包一层：pointerInput 的 key 只放稳定值，
+    // 否则拖动中一次重组（新 lambda 实例）就会重启手势、把进行中的拖动取消掉。
+    val currentDrag by rememberUpdatedState(onAssetsDrag)
+    val currentSettle by rememberUpdatedState(onAssetsSettle)
 
     Box(
         modifier = modifier
@@ -277,17 +301,22 @@ private fun LedgerHomeContent(
             .semantics {
                 customActions = listOf(
                     CustomAccessibilityAction(assetsLabel) {
-                        onOpenAssets()
+                        currentSettle(true)
                         true
                     },
                 )
             }
-            .pointerInput(thresholdPx, onOpenAssets) {
+            .pointerInput(thresholdPx, widthPx) {
+                // 面板开着时它整层在上面、自己接管手势，这里不会收到事件；
+                // 因此无条件挂检测器即可，不需要按面板状态切 key（切 key 会取消进行中的拖动）。
                 detectHorizontalDragGestures(
                     onDragStart = { dragAmount = 0f },
-                    onDragCancel = { dragAmount = 0f },
+                    onDragCancel = {
+                        dragAmount = 0f
+                        currentSettle(false)
+                    },
                     onDragEnd = {
-                        if (dragAmount <= -thresholdPx) onOpenAssets()
+                        currentSettle(dragAmount <= -thresholdPx)
                         dragAmount = 0f
                     },
                     onHorizontalDrag = { change, amount ->
@@ -295,6 +324,7 @@ private fun LedgerHomeContent(
                         if (amount < 0f) {
                             change.consume()
                             dragAmount += amount
+                            currentDrag(amount)
                         }
                     },
                 )
@@ -361,35 +391,6 @@ private fun LedgerHomeContent(
                         }
                     }
                 }
-            }
-        }
-
-        // 左滑提示：跟手浮现，松手达阈值才提交（未达阈值回落）。
-        if (progress > 0.01f) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = PageGutter)
-                    .graphicsLayer {
-                        alpha = progress
-                        translationX = (1f - progress) * 48.dp.toPx()
-                    }
-                    .clip(CapsuleShape)
-                    .background(cardSurfaceColor())
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = LunoIcons.AccountBalanceWallet.vector,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = assetsLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
             }
         }
 
@@ -484,6 +485,72 @@ private fun LedgerSummaryCard(
                     emphasized = true,
                 )
             }
+        }
+    }
+}
+
+/**
+ * 资产面板的编排器：进度跟手写、松手按阈值落位 / 回落（`MotionSettle`）。
+ *
+ * [progress] 是快照状态，面板层与 scrim 读它逐帧重绘；[open] 只是镜像（back / 自愈判断用），
+ * 不驱动进度——真值永远是 [progress]。
+ */
+class LedgerAssetsPanelController {
+    private val progressState = mutableFloatStateOf(0f)
+    private var animJob: kotlinx.coroutines.Job? = null
+
+    /** 当前面板进度 0..1（0 = 全关）。只在 `graphicsLayer` 等绘制期读取，避免逐帧重组。 */
+    val progress: Float get() = progressState.floatValue
+
+    /** 面板层是否在组合里（拉开到首帧后为 true，收回播完才置 false）。 */
+    var visible: Boolean by mutableStateOf(false)
+        private set
+
+    /** 跟手写进度：交付 [delta] px（开=左滑负，关=右滑正）；先停掉在跑的动画。 */
+    fun drag(delta: Float, panelWidthPx: Float) {
+        if (panelWidthPx <= 0f) return
+        cancelAnim()
+        visible = true
+        progressState.floatValue = (progressState.floatValue - delta / panelWidthPx).coerceIn(0f, 1f)
+    }
+
+    /** 松手结算：[open]=true 落位全开，否则收回；拖动标记一并清。 */
+    fun settle(open: Boolean, scope: CoroutineScope) {
+        if (open) visible = true
+        animateTo(if (open) 1f else 0f, scope)
+    }
+
+    /** 程序化关闭（返回键 / scrim 点击 / 搜索态接管）：[instant] 直接归零不播动画。 */
+    fun close(instant: Boolean = false, scope: CoroutineScope? = null) {
+        when {
+            instant || scope == null -> {
+                cancelAnim()
+                progressState.floatValue = 0f
+                visible = false
+            }
+
+            else -> animateTo(0f, scope)
+        }
+    }
+
+    private fun cancelAnim() {
+        animJob?.cancel()
+        animJob = null
+    }
+
+    /** 逐帧 `animate` 写进度（本版 Animatable 没有可用的 cancel，改用 suspend animate）。 */
+    private fun animateTo(target: Float, scope: CoroutineScope) {
+        cancelAnim()
+        animJob = scope.launch {
+            androidx.compose.animation.core.animate(
+                initialValue = progressState.floatValue,
+                targetValue = target,
+                animationSpec = tween(MotionSettle),
+            ) { value, _ ->
+                progressState.floatValue = value
+            }
+            // 播完才收层：target == 0 时整层（含 scrim）退出组合。
+            if (target == 0f) visible = false
         }
     }
 }

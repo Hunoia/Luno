@@ -49,21 +49,6 @@ fun pagePopExit(direction: Float): ExitTransition = slideOutHorizontally(animati
     (full * direction).toInt()
 }
 
-/**
- * 覆盖式二级页 push（ui-guidelines §5.1）：被盖住的页**原地不动**，只让新页整页滑入盖上来。
- *
- * 用于「顺手瞥一眼」的轻入口（当前只有记账左滑进资产）：后撤位会带来「记账页被推走」的
- * 重量感，与左滑的动作意图不符。进场仍用 [pagePushEnter]（同一份 [pageSlideSpec]、同帧
- * 起跑），只有下层从后撤改为原位；pop 用 [pageCoverPopEnter] 严格反向。**覆盖边只有一条**，
- * 新增入口先扩这里并在 §5.1 登记，不得在目的地各自写 `ExitTransition.None`。
- */
-fun pageCoverExit(): ExitTransition = ExitTransition.None
-
-/**
- * 覆盖式二级页 pop：当前页整页滑出（[pagePushEnter] 的逆过程），下层原地待着不回位。
- */
-fun pageCoverPopEnter(): EnterTransition = EnterTransition.None
-
 /** 一级 tab 切换：**整屏慢慢滑过去**（新页全宽滑入、旧页全宽滑出），不做视差、不做淡入淡出。 */
 fun tabSwitchEnter(direction: Float): EnterTransition = slideInHorizontally(tween(MotionTabSwitch, easing = FastOutSlowInEasing)) { full ->
     (full * direction).toInt()
