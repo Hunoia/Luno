@@ -17,11 +17,16 @@ import kotlinx.coroutines.withContext
  *
  * [forceRebind]：token 已在但连接可能已断（进程崩溃后系统未重绑）时，摘除再写回
  * 触发系统重新绑定。仅摘除本服务的 token，其它无障碍组件保留。
+ *
+ * [onWrite]：每写一个值前回调，供调用方记录「这次改动是本进程写的」。守护的
+ * `ContentObserver` 靠它区分自写与外部改动，否则摘除→写回这两次会反过来触发下一次恢复，
+ * 形成重绑循环。
  */
 object EnableAccessibilityUseCase {
     suspend fun enable(
         context: Context,
         forceRebind: Boolean = false,
+        onWrite: ((String) -> Unit)? = null,
     ): Boolean = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
         if (!appContext.hasWriteSecureSettingsPermission()) return@withContext false
@@ -36,6 +41,7 @@ object EnableAccessibilityUseCase {
         if (forceRebind && AccessibilitySettings.tokenContains(current, componentName)) {
             // 崩溃后 token 还在但连接已断：先摘掉再写回，让系统走一遍 unbind → bind。
             val removed = removeToken(current, serviceId)
+            onWrite?.invoke(removed)
             runCatching {
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, removed)
             }
@@ -46,11 +52,13 @@ object EnableAccessibilityUseCase {
                     Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
                 }.getOrNull() ?: ""
             val newValue = if (after.isBlank()) serviceId else "$serviceId:$after"
+            onWrite?.invoke(newValue)
             runCatching {
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, newValue)
             }
         } else if (!AccessibilitySettings.tokenContains(current, componentName)) {
             val newValue = if (current.isBlank()) serviceId else "$serviceId:$current"
+            onWrite?.invoke(newValue)
             runCatching {
                 Settings.Secure.putString(
                     resolver,

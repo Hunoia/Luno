@@ -141,4 +141,25 @@ class NoteConfigTest {
         val longLine = "字".repeat(200)
         assertEquals(80, note(id = "n1", title = "标题", body = longLine).summaryText().length)
     }
+
+    @Test
+    fun `previewText keeps body when title is set`() {
+        assertEquals("第一行\n第二行", note(id = "n1", title = "标题", body = "第一行\n第二行").previewText())
+    }
+
+    @Test
+    fun `previewText skips the first non-empty line used as title`() {
+        assertEquals(
+            "第二行\n\n第四行",
+            note(id = "n1", body = "\n  第一行\n第二行\n\n第四行").previewText(),
+        )
+        assertEquals("", note(id = "n1", body = "只有一行").previewText())
+        assertEquals("", note(id = "n1").previewText())
+    }
+
+    @Test
+    fun `previewText is capped at code points`() {
+        val longBody = "字".repeat(400)
+        assertEquals(240, note(id = "n1", title = "标题", body = longBody).previewText().length)
+    }
 }

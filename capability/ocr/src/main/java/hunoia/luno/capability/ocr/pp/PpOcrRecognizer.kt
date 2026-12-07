@@ -38,15 +38,15 @@ internal data class LineSegment(
  * PP-OCRv6 文本识别（PP-HGNetV2/SVTR + CTC）on LiteRT GPU delegate。
  *
  * line[1,3,48,W] -> logits[1,T,C]（CTC）。v6 用统一的 50 语言字符表（characters.json，
- * 含 blank 在 index 0），单模型覆盖中文 / 日文 / 韩文 / 拉丁等；[dictAssetPath] 为
- * 资产内 JSON 字符串数组，长度必须与模型输出 class 数一致。
+ * 含 blank 在 index 0），单模型覆盖中文 / 日文 / 韩文 / 拉丁等；[dictPath] 为本地 JSON
+ * 字符串数组文件路径，长度必须与模型输出 class 数一致。
  *
  * 输入宽 [inputWidth] 由模型自己读（320 / 640 / 960 三档），切段与字符坐标映射都跟着它走。
  */
 class PpOcrRecognizer(
     private val context: Context,
-    modelAssetPath: String,
-    dictAssetPath: String,
+    modelPath: String,
+    dictPath: String,
 ) : Closeable {
     companion object {
         /** 基准档（模型输入尺寸读不到时的回落值，也是单测的默认参数）。 */
@@ -164,7 +164,7 @@ class PpOcrRecognizer(
         }
     }
 
-    private val rec = PpOcrModelRunner.fromAsset(context, modelAssetPath)
+    private val rec = PpOcrModelRunner.fromFile(context, modelPath)
 
     /** 模型自身的输入尺寸（由 tflite 输入张量读出）。 */
     val inputHeight: Int = rec.inputHeight
@@ -175,11 +175,9 @@ class PpOcrRecognizer(
 
     init {
         val json =
-            context.assets.open(dictAssetPath).bufferedReader().use { reader ->
-                org.json.JSONArray(reader.readText())
-            }
+            java.io.File(dictPath).readText().let { org.json.JSONArray(it) }
         chars = Array(json.length()) { json.getString(it) }
-        require(chars.size > 2) { "字典为空：$dictAssetPath" }
+        require(chars.size > 2) { "字典为空：$dictPath" }
     }
 
     /** crop：H*W*3 行主序 [0,255]。返回解码字符及其 CTC 时间步（切段拼接去重用）。 */

@@ -619,18 +619,38 @@
     <string name="ocr_result_select_word">选择此词</string>
     <string name="ocr_result_unselect_word">取消选择此词</string>
 
-    <!-- ===== OCR 模型（随 APK 打包，资产直载） ===== -->
-    <string name="ocr_model_env_group">运行环境</string>
-    <string name="ocr_model_gpu_supported">GPU 可用（OpenCL / Adreno，运行时加载 fp32 tflite）</string>
-    <string name="ocr_model_gpu_unsupported">此机型无可用 GPU delegate，将回落 CPU 运行（较慢）</string>
+    <!-- ===== OCR 模型（按需下载到私有目录） ===== -->
     <string name="ocr_model_pp_detail">%1$s · %2$s</string>
     <string name="ocr_model_pp_error">不可用</string>
     <string name="ocr_model_pp_failed">不可用：%1$s</string>
-    <string name="ocr_model_pp_group">PP-OCRv6（本地 GPU）</string>
     <string name="ocr_model_pp_ready">已就绪</string>
     <string name="ocr_model_pp_rec">rec %1$s</string>
-    <string name="ocr_model_pp_state">模型状态</string>
-    <string name="ocr_model_soc">SoC</string>
+    <string name="ocr_model_pp_not_downloaded">未下载</string>
+    <string name="ocr_model_pp_downloading">下载中</string>
+    <string name="ocr_model_pp_downloading_progress">下载中 %1$d%%</string>
+
+    <!-- ===== 模型管理页（下载 / 档位 / 删除） ===== -->
+    <string name="model_settings_title">模型管理</string>
+    <string name="model_settings_entry_hint">下载 / 切换识别档位 / 删除 OCR 模型</string>
+    <string name="model_ocr_group">PP-OCRv6（本地识别）</string>
+    <string name="model_cutout_group">主体分割（一键抠图）</string>
+    <string name="model_ocr_state">模型状态</string>
+    <string name="model_cutout_state">模型状态</string>
+    <string name="model_cutout_download_hint">首次使用需下载，约 4.4MB</string>
+    <string name="model_not_downloaded_detail">未下载，点按下载后可用</string>
+    <string name="model_rec_tier">识别档位</string>
+    <string name="model_rec_tier_hint">三档文件大小相近（约 21.5MB），差别在速度与宽行切段；短行用低档更省电，宽行用高档少切段。切换会下载所选档位。</string>
+    <string name="model_rec_320">320（更快，宽行会切段）</string>
+    <string name="model_rec_640">640（推荐）</string>
+    <string name="model_rec_960">960（超宽行）</string>
+    <string name="model_rec_auto">自动 320+640（短行更快，多下载约 21MB）</string>
+    <string name="model_download">下载模型</string>
+    <string name="model_download_hint">首次使用需下载，单档约 34MB，自动档约 56MB</string>
+    <string name="model_downloading">正在下载…</string>
+    <string name="model_downloading_progress">已下载 %1$d%%</string>
+    <string name="model_retry">重试下载</string>
+    <string name="model_delete">删除模型</string>
+    <string name="model_delete_hint">删除后释放磁盘占用，下次使用需重新下载</string>
 
     <!-- ===== 无障碍管理（列出并启停设备上的全部无障碍服务） ===== -->
     <string name="a11y_manager_title">无障碍管理</string>

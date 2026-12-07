@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import hunoia.luno.bridge.system.canDrawOverlays
 import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
@@ -35,12 +34,14 @@ class MainOverlayController(
     /** 挂窗失败后重试用：内容与待执行的重试任务（都只在主线程读写）。 */
     private var pendingContent: (@Composable () -> Unit)? = null
     private var retryRunnable: Runnable? = null
+    private var attachAttempts = 0
     private val handler = Handler(Looper.getMainLooper())
 
     fun replaceContent(content: @Composable () -> Unit) {
         pendingContent = content
         cancelRetry()
-        attach(content, retryOnFailure = true)
+        attachAttempts = 0
+        attach(content)
     }
 
     /**
@@ -48,13 +49,14 @@ class MainOverlayController(
      *
      * 失败几乎都是**预期竞态**（重装后无障碍 token 作废、权限被撤、服务重绑），不是代码缺陷，
      * 所以记 WARN（见 `OverlayWindows.safeAddView`）。但悬浮球有 `refreshWindowsLocked`
-     * 自愈，主 overlay 没有——不重试就永久缺失，面板与指针光标全都出不来。因此在仍有悬浮窗
-     * 权限时补一次延迟重试；权限本身没有就直接放弃，重试也只会再失败一次。
+     * 自愈，主 overlay 没有——不重试就永久缺失，面板与指针光标全都出不来。
+     *
+     * 这里用的是 `TYPE_ACCESSIBILITY_OVERLAY`，token 随无障碍连接失效；`canDrawOverlays()`
+     * 为 false 只说明此刻无障碍不在，不代表用户撤了「显示在其他应用上层」。所以不能像以前
+     * 那样一看到 false 就永久放弃，改为**有界重试**覆盖一次正常的 unbind → bind 窗口；
+     * 中间失败记 DEBUG，最终放弃才记 WARN，避免权限真被撤时刷屏。
      */
-    private fun attach(
-        content: @Composable () -> Unit,
-        retryOnFailure: Boolean,
-    ) {
+    private fun attach(content: @Composable () -> Unit) {
         val wm = host.context.windowManager()
         composeView?.let { host.context.removeWindow(it) }
         composeView = null
@@ -67,22 +69,24 @@ class MainOverlayController(
         }
         if (wm.safeAddView(view, lp)) {
             composeView = view
+            attachAttempts = 0
             return
         }
-        if (!retryOnFailure) {
-            Log.w(LOG_TAG, "main overlay addView failed twice, giving up")
+        if (attachAttempts >= MAX_ATTACH_ATTEMPTS - 1) {
+            Log.w(
+                LOG_TAG,
+                "main overlay addView still failing after $MAX_ATTACH_ATTEMPTS attempts; " +
+                    "TYPE_ACCESSIBILITY_OVERLAY token invalid (service re-binding) or overlay permission revoked",
+            )
             return
         }
-        if (!host.context.canDrawOverlays()) {
-            // 权限已撤：重试没有意义，等用户重新授权后由下次 replaceContent 挂上。
-            Log.w(LOG_TAG, "main overlay addView failed, overlay permission missing")
-            return
-        }
+        Log.d(LOG_TAG, "main overlay addView failed, retry ${attachAttempts + 1}/${MAX_ATTACH_ATTEMPTS - 1}")
+        attachAttempts += 1
         val retry =
             Runnable {
                 retryRunnable = null
                 val latest = pendingContent ?: return@Runnable
-                attach(latest, retryOnFailure = false)
+                attach(latest)
             }
         retryRunnable = retry
         handler.postDelayed(retry, ATTACH_RETRY_DELAY_MS)
@@ -131,7 +135,8 @@ class MainOverlayController(
     }
 
     private companion object {
-        /** 挂窗重试延迟：够覆盖重装 / 服务重绑时 token 作废的窗口期，又不至于让面板长时间缺窗。 */
-        const val ATTACH_RETRY_DELAY_MS = 300L
+        /** 有界重试的上限：约 3 秒，覆盖一次正常的 unbind → bind 窗口。 */
+        const val MAX_ATTACH_ATTEMPTS = 6
+        const val ATTACH_RETRY_DELAY_MS = 500L
     }
 }

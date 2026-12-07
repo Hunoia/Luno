@@ -98,7 +98,26 @@ fun Note.summaryText(): String {
     return bodyLine.capCodePoints(NoteSummaryMaxChars)
 }
 
+/**
+ * 瀑布流卡片正文预览：标题占用的那行不再重复，保留换行，按上限截断。
+ *
+ * 与 [summaryText] 的区别是「多行 + 更宽的上限」：卡片高度靠正文行数错落，
+ * 截断只为防语义树里塞进整篇十万字，不作为版面主约束（UI 另有 `maxLines`）。
+ */
+fun Note.previewText(): String {
+    val source = if (title.isBlank()) {
+        // displayTitle() 用正文首个非空行当标题，预览里跳过同一行。
+        val lines = body.lines()
+        val first = lines.indexOfFirst { it.isNotBlank() }
+        if (first < 0) "" else lines.drop(first + 1).joinToString("\n")
+    } else {
+        body
+    }
+    return source.trim().capCodePoints(NotePreviewMaxChars)
+}
+
 private const val NoteSummaryMaxChars = 80
+private const val NotePreviewMaxChars = 240
 
 private fun String.capCodePoints(max: Int): String {
     if (max <= 0) return ""

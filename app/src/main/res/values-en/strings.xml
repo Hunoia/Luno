@@ -620,18 +620,38 @@
     <string name="ocr_result_select_word">Select this word</string>
     <string name="ocr_result_unselect_word">Deselect this word</string>
 
-    <!-- ===== OCR model (bundled in APK, loaded from assets) ===== -->
-    <string name="ocr_model_env_group">Runtime</string>
-    <string name="ocr_model_gpu_supported">GPU available (OpenCL / Adreno; loads fp32 tflite at runtime)</string>
-    <string name="ocr_model_gpu_unsupported">No GPU delegate on this device; falls back to CPU (slower)</string>
+    <!-- ===== OCR model (downloaded on demand to private storage) ===== -->
     <string name="ocr_model_pp_detail">%1$s · %2$s</string>
     <string name="ocr_model_pp_error">Unavailable</string>
     <string name="ocr_model_pp_failed">Unavailable: %1$s</string>
-    <string name="ocr_model_pp_group">PP-OCRv6 (local GPU)</string>
     <string name="ocr_model_pp_ready">Ready</string>
     <string name="ocr_model_pp_rec">rec %1$s</string>
-    <string name="ocr_model_pp_state">Model state</string>
-    <string name="ocr_model_soc">SoC</string>
+    <string name="ocr_model_pp_not_downloaded">Not downloaded</string>
+    <string name="ocr_model_pp_downloading">Downloading</string>
+    <string name="ocr_model_pp_downloading_progress">Downloading %1$d%%</string>
+
+    <!-- ===== Model management page (download / tier / delete) ===== -->
+    <string name="model_settings_title">Model management</string>
+    <string name="model_settings_entry_hint">Download / switch recognition tier / delete OCR model</string>
+    <string name="model_ocr_group">PP-OCRv6 (on-device)</string>
+    <string name="model_cutout_group">Subject segmentation (one-tap cutout)</string>
+    <string name="model_ocr_state">Model status</string>
+    <string name="model_cutout_state">Model status</string>
+    <string name="model_cutout_download_hint">Required on first use; about 4.4MB</string>
+    <string name="model_not_downloaded_detail">Not downloaded — tap to download</string>
+    <string name="model_rec_tier">Recognition tier</string>
+    <string name="model_rec_tier_hint">All three tiers are similar in size (~21.5MB); they differ in speed and wide-line cutting. Lower tiers use less power on short lines; higher tiers need fewer cuts on wide lines. Switching downloads the selected tier.</string>
+    <string name="model_rec_320">320 (faster, cuts wide lines)</string>
+    <string name="model_rec_640">640 (recommended)</string>
+    <string name="model_rec_960">960 (very wide lines)</string>
+    <string name="model_rec_auto">Auto 320+640 (faster short lines, ~21MB extra)</string>
+    <string name="model_download">Download model</string>
+    <string name="model_download_hint">Required on first use; about 34MB for a single tier, ~56MB for auto</string>
+    <string name="model_downloading">Downloading…</string>
+    <string name="model_downloading_progress">%1$d%% downloaded</string>
+    <string name="model_retry">Retry download</string>
+    <string name="model_delete">Delete model</string>
+    <string name="model_delete_hint">Frees disk space; will need to download again next time</string>
 
     <!-- ===== Accessibility manager (list and toggle all accessibility services) ===== -->
     <string name="a11y_manager_title">Accessibility manager</string>

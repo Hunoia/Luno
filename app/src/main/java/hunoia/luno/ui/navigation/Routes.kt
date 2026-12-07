@@ -12,6 +12,11 @@ data object Home
 @Serializable
 data object ScreenPickSettings
 
+/** 模型管理页：OCR 模型的下载 / 识别档位切换 / 删除。 */
+@Keep
+@Serializable
+data object ModelSettings
+
 @Keep
 @Serializable
 data object RecentAppsBlocklist

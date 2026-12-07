@@ -446,7 +446,6 @@
     <string name="note_add">New note</string>
     <string name="note_empty">No notes yet</string>
     <string name="note_untitled">Untitled</string>
-    <string name="note_save">Save</string>
     <string name="note_title_hint">Title (optional)</string>
     <string name="note_body_hint">Write something…</string>
     <string name="note_archive">Archive</string>
@@ -456,9 +455,6 @@
     <string name="note_archived">Archived “%1$s”</string>
     <string name="note_archive_confirm_title">Archive this note?</string>
     <string name="note_archive_confirm_text">Archived notes are hidden from the list and can be restored from Archived notes.</string>
-    <string name="note_delete_discard_title">Discard changes?</string>
-    <string name="note_delete_discard_text">Unsaved content will be lost when you go back.</string>
-    <string name="note_discard">Discard</string>
     <string name="note_latest">Last updated: %1$s</string>
     <string name="note_count_summary">%1$d notes</string>
 </resources>

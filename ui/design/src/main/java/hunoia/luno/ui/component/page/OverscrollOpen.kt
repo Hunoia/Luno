@@ -2,6 +2,7 @@ package hunoia.luno.ui.component.page
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -182,6 +183,18 @@ private class OverscrollOpenConnection(
 @android.annotation.SuppressLint("ModifierFactoryExtensionFunction")
 fun rememberOverscrollOpen(
     state: LazyListState,
+    spec: OverscrollOpenSpec?,
+    indicator: OverscrollIndicatorState,
+): Modifier {
+    val scrollable = { state.canScrollBackward || state.canScrollForward }
+    return rememberOverscrollOpenModifier(state, spec, indicator, scrollable)
+}
+
+/** [LazyStaggeredGridState] 版：瀑布流页面（`raw { }` + `LazyVerticalStaggeredGrid`）。 */
+@Composable
+@android.annotation.SuppressLint("ModifierFactoryExtensionFunction")
+fun rememberOverscrollOpen(
+    state: LazyStaggeredGridState,
     spec: OverscrollOpenSpec?,
     indicator: OverscrollIndicatorState,
 ): Modifier {

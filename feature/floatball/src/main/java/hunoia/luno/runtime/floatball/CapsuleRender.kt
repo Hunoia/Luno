@@ -162,7 +162,7 @@ internal fun MarqueeText(
     }
 }
 
-/** 结果行：图标 + 标题 + 正文，右侧贴一个动作胶囊（复制成功后换成对勾）。 */
+/** 结果行：单行「图标 + 主文案」，右侧贴一个动作胶囊（复制成功后换成对勾）。 */
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.ResultContent(
     item: ResultItem,
@@ -172,31 +172,20 @@ internal fun androidx.compose.foundation.layout.RowScope.ResultContent(
 ) {
     val context = LocalContext.current
     ResultIcon(context = context, item = item, contentColor = contentColor, size = iconSize)
-    Column(
-        // fill=false：文字短时行贴内容收缩，文字长时吃满剩余空间并省略。
+    // 单行只留最重要的一条信息（应用名 / 金额 / 内容），超宽省略。
+    Text(
+        text = if (copied) {
+            stringResource(R.string.result_copied)
+        } else {
+            resultPrimaryLine(item)
+        },
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Medium,
+        color = contentColor.copy(alpha = if (copied) 1f else 0.98f),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f, fill = false),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(
-            text = resultTitle(item),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = contentColor.copy(alpha = 0.98f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = if (copied) {
-                stringResource(R.string.result_copied)
-            } else {
-                resultBody(item)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = contentColor.copy(alpha = if (copied) 1f else 0.86f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    )
     if (copied) {
         Icon(
             imageVector = LunoIcons.Check.vector,

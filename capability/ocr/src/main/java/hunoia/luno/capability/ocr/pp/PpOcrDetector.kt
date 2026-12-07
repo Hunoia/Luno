@@ -6,12 +6,12 @@ import java.io.Closeable
 /**
  * PP-OCRv6 文本检测（DBNet）on LiteRT GPU delegate。
  *
- * image[1,3,640,640] -> prob map[640*640]（sigmoid 文本区域概率）。模型来自随 APK 打包的
- * 资产（fp32 tflite）；取框（阈值 + 连通域 + unclip）在 CPU，标准 OCR 部署切分。
+ * image[1,3,640,640] -> prob map[640*640]（sigmoid 文本区域概率）。模型来自按需下载到
+ * 私有目录的文件（fp32 tflite）；取框（阈值 + 连通域 + unclip）在 CPU，标准 OCR 部署切分。
  */
 class PpOcrDetector(
     context: Context,
-    modelAssetPath: String,
+    modelPath: String,
 ) : Closeable {
     companion object {
         const val SIZE = 640
@@ -104,7 +104,7 @@ class PpOcrDetector(
         val y1: Int,
     )
 
-    private val det = PpOcrModelRunner.fromAsset(context, modelAssetPath)
+    private val det = PpOcrModelRunner.fromFile(context, modelPath)
 
     /** rgb：SIZE*SIZE*3 行主序 [0,255]。返回 [SIZE*SIZE] 概率图。 */
     fun probMap(rgb: FloatArray): FloatArray {

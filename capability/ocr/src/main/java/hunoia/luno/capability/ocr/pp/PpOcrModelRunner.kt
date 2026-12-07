@@ -14,7 +14,7 @@ import hunoia.luno.core.LunoLog as Log
  * 预分配一组输入 / 输出 buffer，close 时一并释放（[TensorBuffer] 也是 AutoCloseable，
  * 忘关会泄漏 native 内存）。构造是“全有或全无”：某 buffer 分配失败会回滚已建部分。
  *
- * 模型来自随 APK 打包的资产（见 [hunoia.luno.capability.ocr.BundledOcrModel]）：
+ * 模型来自按需下载到应用私有目录的文件（见 [hunoia.luno.capability.ocr.OcrModelStore]）：
  * 原始 fp32 tflite，运行时经 GPU delegate（OpenCL，Adreno）执行，
  * delegate 不可用时回落 CPU（Accelerator.CPU 兜底）。
  */
@@ -67,30 +67,30 @@ class PpOcrModelRunner private constructor(
         private const val INPUT_NAME = "args_0"
 
         /**
-         * 从 APK 资产 [assetPath] 加载模型（原始 fp32 tflite，GPU 优先、CPU 兜底）。
+         * 从已下载到私有目录的模型文件 [modelPath] 加载（原始 fp32 tflite，GPU 优先、CPU 兜底）。
          * GPU 首次加载有设备端编译（warmup），delegate 初始化失败会自动回落 CPU。
          */
-        fun fromAsset(
+        fun fromFile(
             context: Context,
-            assetPath: String,
-        ): PpOcrModelRunner = runCatching { create(context, assetPath) }
+            modelPath: String,
+        ): PpOcrModelRunner = runCatching { create(context, modelPath) }
             .onSuccess {
                 Log.i(
                     LOG_TAG,
-                    "ppocr: $assetPath 已加载（GPU/CPU，输入=${it.inputWidth}x${it.inputHeight}）",
+                    "ppocr: $modelPath 已加载（GPU/CPU，输入=${it.inputWidth}x${it.inputHeight}）",
                 )
-            }.onFailure { Log.w(LOG_TAG, "ppocr: $assetPath 加载失败：${it.message}") }
+            }.onFailure { Log.w(LOG_TAG, "ppocr: $modelPath 加载失败：${it.message}") }
             .getOrThrow()
 
         private fun create(
             context: Context,
-            assetPath: String,
+            modelPath: String,
         ): PpOcrModelRunner {
             var environment: Environment? = null
             try {
                 environment = Environment.create(context.applicationContext)
                 val options = CompiledModel.Options(setOf(Accelerator.GPU, Accelerator.CPU))
-                val model = CompiledModel.create(context.assets, assetPath, options, environment)
+                val model = CompiledModel.create(modelPath, options, environment)
                 return PpOcrModelRunner(model, environment)
             } catch (failure: Throwable) {
                 runCatching { environment?.close() }

@@ -2,6 +2,7 @@ package hunoia.luno.domain
 
 import hunoia.luno.domain.backup.BackupCenter
 import hunoia.luno.domain.clipboard.ClipboardUseCases
+import hunoia.luno.domain.cutout.CutoutModelCenter
 import hunoia.luno.domain.log.LogCenter
 import hunoia.luno.domain.ocr.OcrModelCenter
 import hunoia.luno.domain.recognition.RecognitionSettingsActions
@@ -11,6 +12,7 @@ import hunoia.luno.domain.system.SystemUseCases
 import hunoia.luno.facade.BackupFacade
 import hunoia.luno.facade.ClipFloatFacade
 import hunoia.luno.facade.ClipboardFacade
+import hunoia.luno.facade.CutoutModelFacade
 import hunoia.luno.facade.Facades
 import hunoia.luno.facade.LedgerFacade
 import hunoia.luno.facade.LogFacade
@@ -37,9 +39,13 @@ object AppGraph : Facades {
     override val runtime: RuntimeFacade
         get() = RuntimeActions
 
-    /** OCR 模型管理（PP-OCRv6 GPU 包的导入/删除/状态）。 */
+    /** OCR 模型管理（PP-OCRv6 GPU 包的下载/删除/状态）。 */
     override val ocrModels: OcrModelFacade
         get() = OcrModelCenter
+
+    /** 抠图模型管理（主体分割模型的下载/删除/状态）。 */
+    override val cutoutModels: CutoutModelFacade
+        get() = CutoutModelCenter
 
     /** 运行日志：设置页读取/导出，不暴露文件实现。 */
     override val logs: LogFacade

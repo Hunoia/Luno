@@ -17,7 +17,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import hunoia.luno.R
@@ -125,6 +124,7 @@ import hunoia.luno.ui.navigation.LocalSubGestures
 import hunoia.luno.ui.navigation.LogSettings
 import hunoia.luno.ui.navigation.MiniWindowAdjust
 import hunoia.luno.ui.navigation.MiniWindowSettings
+import hunoia.luno.ui.navigation.ModelSettings
 import hunoia.luno.ui.navigation.NoteEdit
 import hunoia.luno.ui.navigation.NotesArchive
 import hunoia.luno.ui.navigation.NotificationBlocklist
@@ -179,6 +179,7 @@ import hunoia.luno.ui.settings.action.gridpanel.GridPanelEditScreen
 import hunoia.luno.ui.settings.action.panel.ActionPanelEditScreen
 import hunoia.luno.ui.settings.action.panel.ActionPanelListScreen
 import hunoia.luno.ui.settings.backup.AutoBackupSettingsScreen
+import hunoia.luno.ui.settings.model.ModelSettingsScreen
 import hunoia.luno.ui.settings.notification.NotificationPresetEditorScreen
 import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
 import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
@@ -294,7 +295,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                     popEnterTransition = { pagePopEnter(pageDirection) },
                     popExitTransition = { pagePopExit(pageDirection) },
                 ) {
-                    myComposable<Home> {
+                    homeDestination(pageDirection) {
                         HomeScreen(
                             onNavToGestureButtonSettings = { button ->
                                 guardedNavigate(GestureButtonSettings(button.id))
@@ -405,6 +406,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onNavToScreenPickSettings = {
                                 guardedNavigate(ScreenPickSettings)
                             },
+                            onNavToModelSettings = {
+                                guardedNavigate(ModelSettings)
+                            },
                             onNavToActionLibraryEdit = { entryId, typeId ->
                                 guardedNavigate(ActionLibraryEdit(entryId, typeId))
                             },
@@ -441,6 +445,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             onBack = { navController.popBackStack() },
                             onNavToRecognition = { guardedNavigate(RecognitionRules) },
                         )
+                    }
+                    myComposable<ModelSettings> {
+                        ModelSettingsScreen(onBack = { navController.popBackStack() })
                     }
                     myComposable<LogSettings> {
                         LogSettingsScreen(onBack = { navController.popBackStack() })

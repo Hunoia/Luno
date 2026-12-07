@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.runtime.floatball.inbox.CapsuleMenuAction
@@ -89,20 +89,17 @@ internal fun manageActionIcon(action: CapsuleMenuAction): LunoIcon = when (actio
     CapsuleMenuAction.OPEN_SETTINGS -> LunoIcons.Settings
 }
 
-/** 管理菜单项文案（取资源，故走 [LocalContext]）。 */
+/** 管理菜单项文案（取资源，故走 Compose 资源读取）。 */
 @Composable
-internal fun manageActionLabel(action: CapsuleMenuAction): String {
-    val context = LocalContext.current
-    return context.getString(
-        when (action) {
-            CapsuleMenuAction.CLEAR_QUEUE -> R.string.float_ball_gesture_clear_queue
-            CapsuleMenuAction.IGNORE_CURRENT -> R.string.capsule_menu_ignore_current
-            CapsuleMenuAction.BLOCK_APP -> R.string.capsule_menu_block_app
-            CapsuleMenuAction.APP_NOTIFICATION_SETTINGS -> R.string.capsule_menu_app_notification_settings
-            CapsuleMenuAction.OPEN_SETTINGS -> R.string.capsule_menu_open_settings
-        },
-    )
-}
+internal fun manageActionLabel(action: CapsuleMenuAction): String = stringResource(
+    when (action) {
+        CapsuleMenuAction.CLEAR_QUEUE -> R.string.float_ball_gesture_clear_queue
+        CapsuleMenuAction.IGNORE_CURRENT -> R.string.capsule_menu_ignore_current
+        CapsuleMenuAction.BLOCK_APP -> R.string.capsule_menu_block_app
+        CapsuleMenuAction.APP_NOTIFICATION_SETTINGS -> R.string.capsule_menu_app_notification_settings
+        CapsuleMenuAction.OPEN_SETTINGS -> R.string.capsule_menu_open_settings
+    },
+)
 
 /** 结果行动作图标。 */
 internal fun actionIcon(action: ResultAction): LunoIcon = when (action) {
@@ -125,20 +122,53 @@ internal fun actionDescription(action: ResultAction): String = when (action) {
     ResultAction.CLOSE -> stringResource(R.string.result_close)
 }
 
+/**
+ * 结果行单行主文案：只留最重要的一条信息，不再拆「标题 + 正文」两行。
+ *
+ * - 打开应用 / 链接：多条链接只报条数；已解析目标应用显示应用名；否则规则名。
+ * - 记账：账户 / 规则名 + 金额（`¥` 前缀）。
+ * - 动作：规则名（用户给动作起的名）。
+ * - 其余（复制 / 分享）：捕获到的内容本身。
+ */
 @Composable
-internal fun resultTitle(item: ResultItem): String = item.title
-    .ifBlank { stringResource(R.string.result_generic) }
-    .let { title ->
-        // 链接类规则：标题用目标应用名（「发往 小米浏览器」的信息密度比「链接」高）。
-        if (item.urls.isNotEmpty() && item.targetLabel != null) item.targetLabel else title
-    }
+internal fun resultPrimaryLine(item: ResultItem): String = when (item.action) {
+    ResultPrimaryAction.OPEN -> openPrimaryLine(item)
+
+    ResultPrimaryAction.RECORD -> recordPrimaryLine(item)
+
+    ResultPrimaryAction.RUN_ACTION -> item.title.ifBlank { stringResource(R.string.result_generic) }
+
+    ResultPrimaryAction.COPY, ResultPrimaryAction.SHARE ->
+        item.text.ifBlank { item.title.ifBlank { stringResource(R.string.result_generic) } }
+}
 
 @Composable
-internal fun resultBody(item: ResultItem): String {
+private fun openPrimaryLine(item: ResultItem): String {
     if (item.urls.size > 1) {
         return pluralStringResource(R.plurals.result_link_count, item.urls.size, item.urls.size)
     }
-    return item.text
+    // 目标应用异步解析：解析到之前先按规则名占位，applyTarget 回来自动换成应用名。
+    return item.targetLabel?.takeIf { item.urls.isNotEmpty() && it.isNotBlank() }
+        ?: item.title.ifBlank { stringResource(R.string.result_generic) }
+}
+
+@Composable
+private fun recordPrimaryLine(item: ResultItem): String {
+    val spec = (item.recognized?.output as? RecognitionOutput.Ledger)?.spec
+    val amount = if (spec != null && !spec.amountFromCapture) {
+        formatFixedAmount(spec.fixedAmountMinor)
+    } else {
+        item.text.trim()
+    }
+    val label = item.title.ifBlank { stringResource(R.string.result_generic) }
+    return if (amount.isEmpty()) label else "$label ¥$amount"
+}
+
+/** 固定金额档（minor = 分）转展示文本：整元不带小数，否则两位小数。 */
+private fun formatFixedAmount(minor: Long): String {
+    val whole = minor / 100
+    val cents = (minor % 100).toInt()
+    return if (cents == 0) whole.toString() else String.format(java.util.Locale.US, "%d.%02d", whole, cents)
 }
 
 @Composable
@@ -147,9 +177,8 @@ internal fun resultActionLabel(item: ResultItem): String = when (item.action) {
 
     ResultPrimaryAction.SHARE -> stringResource(R.string.result_share)
 
-    ResultPrimaryAction.OPEN -> item.targetLabel?.let {
-        stringResource(R.string.result_open_target, it)
-    } ?: stringResource(R.string.result_open)
+    // 主行已经显示应用名，按钮只留动作本身，避免「应用名 + 打开 应用名」重复。
+    ResultPrimaryAction.OPEN -> stringResource(R.string.result_open)
 
     ResultPrimaryAction.RECORD -> stringResource(R.string.result_record)
 
@@ -193,13 +222,12 @@ internal fun NotificationMenuRow(
     contentColor: Color,
     iconSize: Dp,
 ) {
-    val context = LocalContext.current
     val entries = buildNotificationMenuEntries(
         item = item,
-        openLabel = context.getString(R.string.notification_menu_open),
-        replyLabel = context.getString(R.string.notification_menu_reply),
-        actionLabel = context.getString(R.string.notification_menu_action),
-        ignoreLabel = context.getString(R.string.result_ignore),
+        openLabel = stringResource(R.string.notification_menu_open),
+        replyLabel = stringResource(R.string.notification_menu_reply),
+        actionLabel = stringResource(R.string.notification_menu_action),
+        ignoreLabel = stringResource(R.string.result_ignore),
     )
     Row(
         modifier = Modifier.fillMaxWidth().fillMaxHeight(),

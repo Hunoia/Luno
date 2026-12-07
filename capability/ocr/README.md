@@ -15,14 +15,15 @@ NPU（QNN / HTP）方案因社区反馈 v6 算子覆盖问题弃用，切换为 
 
 ## 实现要点
 
-- 模型**随 APK 打包**：det + rec640 + `characters.json`（约 34MB）落在 `:app` 的
-  `assets/ppocrv6_gpu/`，由 `BundledOcrModel` 列出固定清单，`PpOcrModelRunner` 经
-  `CompiledModel.create(assetManager, …)` 资产直载（tflite 需 `noCompress` 才能 mmap），
-  不落盘、不校验、不联网；模型二进制不入 git，检出后先跑 `./gradlew syncOcrModels`
-  （从 `docs/ppocrv` 同步）。来源与许可（Apache-2.0）见 `assets/ppocrv6_gpu/NOTICE.md`。
-- 单档 rec：内置 640。短行也跑 640 宽（右补白，约 2× 320 档计算量，但 rec 只占管线
-  小头），换取宽行不切段、常驻仅 1 份模型。`RecModelChoice` 按行宽自动选档的逻辑
-  保留，单档时恒选 640。
+- 模型**按需下载**（不再随 APK 打包）：det + 所选 rec + `characters.json`（单档约 34MB）
+  由 `OcrModelStore` 给出文件名 / 下载来源（HuggingFace）/ sha256 / 私有目录路径，
+  `OcrModelDownloader` 首次使用时下载并校验后落到 `filesDir/models/ppocrv6_gpu/`；
+  `PpOcrModelRunner` 经 `CompiledModel.create(filePath, …)` 文件直载。来源与许可（Apache-2.0）
+  见 `assets/ppocrv6_gpu/NOTICE.md`。
+- rec 档位可选：单档 320 / 640 / 960，或「自动 320+640」。三档权重相同、文件都 ≈21.5MB，
+  差别只在速度与宽行切段（`RecModelChoice` 按行宽选「刚好放得下的最小档」）。默认单档 640
+  （宽行不切段、单模型最稳）；选自动档时 `PpOcrEngine` 枚举已下载档位、按行自动切换。
+  管理与下载在「模型管理」设置页（`ModelSettingsScreen`）。
 - 运行时 GPU delegate 优先（`Accelerator.GPU + CPU`）；GPU 首次加载有设备端编译 warmup，
   delegate 不可用自动回落 CPU。
 - 预热必须显式处理 det 与 rec：白图检测不出文字框，只跑 `recognize()` 不会加载 rec。

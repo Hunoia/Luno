@@ -37,7 +37,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaron.compose.component.UDFComponent
 import hunoia.luno.R
 import hunoia.luno.actions.library.ActionLibraryScreen
-import hunoia.luno.actions.library.libraryCategoryOf
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GestureButton
@@ -45,7 +44,6 @@ import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.config.model.SubGesture
 import hunoia.luno.config.model.pagesWithoutEntry
 import hunoia.luno.config.model.sanitized
-import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.domain.system.PermissionStateUseCase
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
@@ -58,9 +56,6 @@ import hunoia.luno.ui.component.HomeDockSide
 import hunoia.luno.ui.component.HomeDockSlot
 import hunoia.luno.ui.component.HomeDockTab
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.menu.LunoDropdownMenu
-import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
-import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoTabPager
@@ -194,6 +189,7 @@ fun HomeScreen(
     onNavToNoteEdit: (noteId: String?) -> Unit = {},
     onNavToNotesArchive: () -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
+    onNavToModelSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
     vmFactory: (hunoia.luno.facade.Facades) -> HomeVM = { HomeVM(it) },
 ) {
@@ -217,7 +213,7 @@ fun HomeScreen(
     val libraryListState = rememberLazyListState()
     val ledgerListState = rememberLazyListState()
     val todoListState = rememberLazyListState()
-    val notesListState = rememberLazyListState()
+    val notesListState = androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState()
     val recordListState = rememberLazyListState()
     val navigationWindowInsets = WindowInsets.navigationBars.only(
         WindowInsetsSides.Bottom,
@@ -938,6 +934,7 @@ fun HomeScreen(
                         onNavToDynamicShortcuts = onNavToDynamicShortcuts,
                         onNavToRecentsGestureSettings = onNavToRecentsGestureSettings,
                         onNavToScreenPickSettings = onNavToScreenPickSettings,
+                        onNavToModelSettings = onNavToModelSettings,
                         onNavToPrivilegedPermissions = onNavToPrivilegedPermissions,
                         onNavToAccessibilityManager = onNavToAccessibilityManager,
                         onNavToPersistentNotificationSettings = onNavToPersistentNotificationSettings,

@@ -11,12 +11,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDeepLink
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.appearance.ThemeMode
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.ui.component.page.pageCoverExit
+import hunoia.luno.ui.component.page.pageCoverPopEnter
+import hunoia.luno.ui.component.page.pagePopEnter
+import hunoia.luno.ui.component.page.pagePushExit
+import hunoia.luno.ui.navigation.Home
+import hunoia.luno.ui.navigation.LedgerAssets
 import hunoia.luno.ui.theme.pageSurfaceColor
 import kotlin.reflect.KType
 
@@ -70,6 +77,35 @@ internal inline fun <reified T : Any> NavGraphBuilder.myComposable(
             content(navBackStackEntry)
         }
     }
+}
+
+/**
+ * 主页目的地：默认 push 转场之上叠加唯一的覆盖边——记账页左滑进资产（ui-guidelines §5.1）。
+ *
+ * 覆盖式转场只按路由分流，不在此写裸 `Transition.None`：原地不动走
+ * [hunoia.luno.ui.component.page.pageCoverExit] / [hunoia.luno.ui.component.page.pageCoverPopEnter]。
+ */
+internal fun NavGraphBuilder.homeDestination(
+    pageDirection: Float,
+    content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    myComposable<Home>(
+        exitTransition = {
+            if (targetState.destination.hasRoute<hunoia.luno.ui.navigation.LedgerAssets>()) {
+                pageCoverExit()
+            } else {
+                pagePushExit(pageDirection)
+            }
+        },
+        popEnterTransition = {
+            if (initialState.destination.hasRoute<hunoia.luno.ui.navigation.LedgerAssets>()) {
+                pageCoverPopEnter()
+            } else {
+                pagePopEnter(pageDirection)
+            }
+        },
+        content = content,
+    )
 }
 
 /** 把主题切到某套调色板：库卡片与查看页菜单共用同一份写入。 */

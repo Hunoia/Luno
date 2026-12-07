@@ -61,6 +61,7 @@ fun ActionSettingsTab(
     onNavToDynamicShortcuts: () -> Unit = {},
     onNavToRecentsGestureSettings: () -> Unit = {},
     onNavToScreenPickSettings: () -> Unit = {},
+    onNavToModelSettings: () -> Unit = {},
     onNavToPrivilegedPermissions: () -> Unit = {},
     onNavToAccessibilityManager: () -> Unit = {},
     onNavToPersistentNotificationSettings: () -> Unit = {},
@@ -314,6 +315,11 @@ fun ActionSettingsTab(
                         stringResource(R.string.screen_pick_settings_disabled)
                     },
                     onClick = onNavToScreenPickSettings,
+                )
+                row(
+                    title = stringResource(R.string.model_settings_title),
+                    subtitle = stringResource(R.string.model_settings_entry_hint),
+                    onClick = onNavToModelSettings,
                 )
                 row(
                     icon = LunoIcons.Crop,

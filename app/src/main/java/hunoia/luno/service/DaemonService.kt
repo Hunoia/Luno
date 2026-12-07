@@ -28,12 +28,15 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 class DaemonService : Service() {
     companion object {
@@ -52,8 +55,16 @@ class DaemonService : Service() {
     private lateinit var prefs: SharedPreferences
     private var contentObserver: ContentObserver? = null
     private var screenReceiver: BroadcastReceiver? = null
+
+    /** 最近一次由本守护写入的值；[selfWrites] 覆盖重绑过程中被覆盖掉的中间值。 */
+    @Volatile
     private var selfWroteValue = ""
+
+    /** 本进程写过的值（尤其是重绑的「摘除」中间值）。观察者据此忽略自写改动。 */
+    private val selfWrites = ConcurrentHashMap.newKeySet<String>()
     private var lastRestoreWriteAtMs = 0L
+    private var rebindJob: Job? = null
+    private var lastRebindAtMs = 0L
     private val serviceClassName = SideGestureService::class.java.name
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -110,7 +121,7 @@ class DaemonService : Service() {
                                 contentResolver,
                                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                             ) ?: ""
-                        if (current == selfWroteValue) return
+                        if (current == selfWroteValue || current in selfWrites) return
                         restoreIfNeeded(serviceComponentName, serviceId)
                     }
                 }
@@ -134,7 +145,7 @@ class DaemonService : Service() {
                                 contentResolver,
                                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
                             ) ?: ""
-                        if (current == selfWroteValue) return
+                        if (current == selfWroteValue || current in selfWrites) return
                         restoreIfNeeded(serviceComponentName, serviceId)
                     }
                 }
@@ -203,6 +214,8 @@ class DaemonService : Service() {
             } else {
                 selfWroteValue = current
             }
+            // 是否重绑由 rebindIfInstanceGone 自己单飞 + 冷却；这里不占用回写节流，
+            // 否则 token 被外部摘除后会被无谓地拖到下一个触发点。
             rebindIfInstanceGone()
             return
         }
@@ -226,20 +239,59 @@ class DaemonService : Service() {
      *
      * 单纯「补一遍 token」不产生任何变化，系统不会重绑——被划掉（force-stop）后正是这个状态。
      * 判据用 `SideGestureService.current`：本服务与它同进程（`:service`），是该进程内的权威信号。
-     * 节流由 [restoreIfNeeded] 的 [RESTORE_WRITE_MIN_INTERVAL_MS] 兜住（防「重绑 → 再断」秒级循环）。
+     *
+     * 重绑本身是异步的（写两次设置 + 系统 bind），所以不能「发起后马上再判」：用
+     * [DaemonRebindPolicy] 做单飞 + 冷却，写入值经 `onWrite` 记入 [selfWrites]，避免守护
+     * 把自己的写入当成外部改动再次触发。日志也只以「实例是否真的回来」为准，而不是写入成功。
      */
     private fun rebindIfInstanceGone() {
-        if (SideGestureService.current != null) return
-        if (!hasWriteSecureSettings()) return
+        if (SideGestureService.current != null) {
+            // 实例回来了：清掉冷却与自写记录，下次掉线可以立即重绑。
+            lastRebindAtMs = 0L
+            selfWrites.clear()
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (!DaemonRebindPolicy.shouldRebind(
+                instanceOnline = false,
+                hasPermission = hasWriteSecureSettings(),
+                inFlight = rebindJob?.isActive == true,
+                nowMs = now,
+                lastAttemptMs = lastRebindAtMs,
+            )
+        ) {
+            return
+        }
+        lastRebindAtMs = now
+        lastRestoreWriteAtMs = now
         hunoia.luno.core.LunoLog
             .i(LOG_TAG, "rebindIfInstanceGone: token present but instance gone")
-        scope.launch {
-            val ok =
+        rebindJob = scope.launch {
+            val writeOk =
                 hunoia.luno.domain.system.EnableAccessibilityUseCase
-                    .enable(this@DaemonService, forceRebind = true)
-            hunoia.luno.core.LunoLog
-                .w(LOG_TAG, "rebindIfInstanceGone: rebind=$ok")
+                    .enable(this@DaemonService, forceRebind = true) { written ->
+                        selfWrites.add(written)
+                    }
+            val recovered = writeOk && awaitInstance(DaemonRebindPolicy.RECOVERY_WAIT_MS)
+            if (recovered) {
+                selfWrites.clear()
+                hunoia.luno.core.LunoLog
+                    .i(LOG_TAG, "rebindIfInstanceGone: recovered")
+            } else {
+                hunoia.luno.core.LunoLog
+                    .w(LOG_TAG, "rebindIfInstanceGone: still gone (write=$writeOk)")
+            }
         }
+    }
+
+    /** 等待无障碍实例上线；系统 bind 是异步的，写入成功不代表实例已经可用。 */
+    private suspend fun awaitInstance(timeoutMs: Long): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (SideGestureService.current != null) return true
+            delay(100)
+        }
+        return SideGestureService.current != null
     }
 
     private fun startForegroundNotification(notificationManager: NotificationManager) {

@@ -166,8 +166,7 @@ class LiteRtCutoutEngine private constructor(
                 environment = Environment.create(context.applicationContext)
                 val options = CompiledModel.Options(setOf(Accelerator.GPU, Accelerator.CPU))
                 val model = CompiledModel.create(
-                    context.assets,
-                    BundledCutoutModel.assetPath(),
+                    CutoutModelStore.modelFile(context).absolutePath,
                     options,
                     environment,
                 )

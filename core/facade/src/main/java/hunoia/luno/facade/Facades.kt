@@ -10,6 +10,7 @@ interface Facades {
     val system: SystemFacade
     val runtime: RuntimeFacade
     val ocrModels: OcrModelFacade
+    val cutoutModels: CutoutModelFacade
     val logs: LogFacade
     val backup: BackupFacade
     val recognitionSettings: RecognitionSettingsFacade

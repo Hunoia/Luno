@@ -85,8 +85,6 @@ android {
     androidResources {
         // 只声明实际发布的中英文资源；新增语言时同步补目录与过滤项。
         localeFilters += listOf("en", "zh-rCN")
-        // OCR tflite 必须未压缩：LiteRT 从 assets mmap 加载，压缩资产无法直接映射。
-        noCompress += "**/*.tflite"
     }
     testOptions {
         // UiFrameworkTest 用 -PlunoUpdateUiBaseline=true 重新生成 UI 框架门禁基线。
@@ -118,50 +116,6 @@ android {
             excludes += "/nlp/chinese_ts_char.txt"
         }
     }
-}
-
-// PP-OCRv6 模型资产：源在 docs/ppocrv（模型不入 git），检出后先跑 syncOcrModels 再构建。
-val syncOcrModels by tasks.registering(Copy::class) {
-    val src = rootProject.file("docs/ppocrv")
-    val files =
-        listOf(
-            "ppocrv6_small_det_640_fp32.tflite",
-            "ppocrv6_small_rec_640_fp32.tflite",
-            "characters.json",
-        )
-    doFirst {
-        require(files.all { src.resolve(it).isFile }) {
-            "OCR 模型源缺失：$src（模型不入 git，检出后先跑 scripts/fetch-models.sh 再构建）"
-        }
-    }
-    from(src) { include(files) }
-    into(layout.projectDirectory.dir("src/main/assets/ppocrv6_gpu"))
-}
-// merge{Debug,Release}Assets 在配置期之后才创建，用 configureEach 延迟挂依赖。
-tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(syncOcrModels)
-}
-
-// spotless 的 `**/*.kt` 输入按模块目录整体跟踪，Gradle 会把 syncOcrModels 拷进
-// assets/ 的产物判成 spotlessKotlin 的隐式依赖并校验失败（.tflite/.json 本不在
-// spotless 的 .kt/.kts 目标里）。声明先后即可消除：同一 build 里先同步模型再跑 spotless。
-tasks.matching { it.name.startsWith("spotless") }.configureEach {
-    mustRunAfter(syncOcrModels)
-}
-
-// 主体分割模型（一键抠图）：源在 docs/cutout（模型不入 git）。缺失则跳过，不阻塞构建
-// （此时 :capability:cutout 报告不可用，UI 隐藏「一键抠图」入口）。
-val syncCutoutModels by tasks.registering(Copy::class) {
-    val src = rootProject.file("docs/cutout")
-    from(src) { include("*.tflite") }
-    into(layout.projectDirectory.dir("src/main/assets/cutout"))
-    onlyIf { src.isDirectory }
-}
-tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(syncCutoutModels)
-}
-tasks.matching { it.name.startsWith("spotless") }.configureEach {
-    mustRunAfter(syncCutoutModels)
 }
 
 // kotlin-android-extensions-runtime:1.3.72 仍被某传递依赖拖入（配 exclude 前不下载，缓存里看不到），

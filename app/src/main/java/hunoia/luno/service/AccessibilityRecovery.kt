@@ -83,13 +83,14 @@ object AccessibilityRecovery {
             }
             // 用 Shizuku 授予的 WRITE_SECURE_SETTINGS 把 token 补回（Reattach），或摘除再写回
             // （ForceRebind）让系统走一遍 unbind → bind，免去用户手动重开开关。
-            val ok =
+            val writeOk =
                 EnableAccessibilityUseCase
                     .enable(app, forceRebind = action == RecoveryAction.ForceRebind)
+            // writeOk 只代表 Settings 写入成功；实例是否回来由下一次进程内检查确认。
             Log.w(
                 TAG,
                 "recovery: process=$processName action=$action token=$tokenPresent " +
-                    "instance=$instanceOnline ok=$ok",
+                    "instance=$instanceOnline writeOk=$writeOk",
             )
         }
     }

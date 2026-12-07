@@ -23,7 +23,6 @@
     <string name="result_copy">Copy</string>
     <string name="result_copied">Copied</string>
     <string name="result_open">Open</string>
-    <string name="result_open_target">Open %1$s</string>
     <string name="result_share">Share</string>
     <string name="result_record">Record</string>
     <string name="result_recorded">Recorded</string>

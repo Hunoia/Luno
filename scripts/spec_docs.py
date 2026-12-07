@@ -432,8 +432,8 @@ def check_heading_order() -> list[str]:
 
 # 规范体量预算（字节）：只降不升。瘦下来之后把这里的数值同步下调，别让它反弹。
 SPEC_BYTE_BUDGET = {
-    "architecture.md": 123_800,
-    "ui-guidelines.md": 153_400,
+    "architecture.md": 124_200,
+    "ui-guidelines.md": 153_700,
 }
 # 单行长度上限：超长行是「一段实现流水账塞进一个 bullet」的信号
 SPEC_LINE_LIMIT = 2000

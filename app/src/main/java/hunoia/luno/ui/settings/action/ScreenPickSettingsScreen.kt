@@ -22,12 +22,9 @@ import hunoia.luno.config.model.GlobalGestureSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.PortalReleaseMode
 import hunoia.luno.config.model.ScreenPickSettings
-import hunoia.luno.core.formatByteSize
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
-import hunoia.luno.facade.OcrModelState
-import hunoia.luno.facade.PpModelUiState
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.AnchoredDialog
@@ -49,7 +46,6 @@ fun ScreenPickSettingsScreen(
 ) {
     val facades = LocalFacades.current
     val scope = rememberCoroutineScope()
-    val ocrModels by facades.ocrModels.state.collectAsStateWithLifecycle()
     // 识屏取字参数（二维码 / 松手去向）在识别器门面：模型在 :core:domain 的 ScreenPickSettings。
     val screenPick by facades.recognitionSettings.screenPickSettings
         .collectAsStateWithLifecycle(initialValue = GestureConfig.latestInitial().screenPick)
@@ -167,33 +163,6 @@ fun ScreenPickSettingsScreen(
                     },
                 )
             }
-            section(title = stringResource(R.string.ocr_model_env_group)) {
-                row(
-                    title = ocrModels.socModel.ifBlank { stringResource(R.string.ocr_model_soc) },
-                    subtitle = stringResource(
-                        if (ocrModels.gpuSupported) {
-                            R.string.ocr_model_gpu_supported
-                        } else {
-                            R.string.ocr_model_gpu_unsupported
-                        },
-                    ),
-                )
-            }
-            section(
-                title = stringResource(R.string.ocr_model_pp_group),
-                badgeText = ppBadge(ocrModels.pp),
-                badgeError = ocrModels.pp.state is OcrModelState.Failed,
-            ) {
-                row(
-                    title = stringResource(R.string.ocr_model_pp_state),
-                    subtitle = ppDetail(ocrModels.pp),
-                    subtitleColor = if (ocrModels.pp.state is OcrModelState.Failed) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
         }
     }
 
@@ -229,35 +198,6 @@ fun ScreenPickSettingsScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ppBadge(pp: PpModelUiState): String? = when (pp.state) {
-    is OcrModelState.Ready -> stringResource(R.string.ocr_model_pp_ready)
-    is OcrModelState.Failed -> stringResource(R.string.ocr_model_pp_error)
-}
-
-@Composable
-private fun ppDetail(pp: PpModelUiState): String {
-    val base = when (val state = pp.state) {
-        is OcrModelState.Ready -> stringResource(R.string.ocr_model_pp_ready)
-        is OcrModelState.Failed -> stringResource(R.string.ocr_model_pp_failed, state.message)
-    }
-    val meta = buildList {
-        pp.recWidths.takeIf { it.isNotEmpty() }?.let {
-            add(stringResource(R.string.ocr_model_pp_rec, it.joinToString("/")))
-        }
-        pp.sizeBytes?.let { add(formatByteSize(it, fractionDigits = 0)) }
-    }
-    return if (meta.isEmpty()) {
-        base
-    } else {
-        stringResource(
-            R.string.ocr_model_pp_detail,
-            base,
-            meta.joinToString(" · "),
-        )
     }
 }
 

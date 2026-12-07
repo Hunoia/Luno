@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -133,6 +134,9 @@ fun <T> FloatingTabRow(
     }
 
     var currentIndex by remember { mutableIntStateOf(selectedIndex()) }
+    // 没有选中项时（selectedIndex 返回 -1，如「当前面板不在底栏成员里」），pill 必须隐藏；
+    // 但拖动过程中即使还没落定也要显示 pill 跟手，所以单独记一个拖动标记。
+    var dragging by remember { mutableStateOf(false) }
     val selectedIndexUpdated by rememberUpdatedState(selectedIndex)
     val onSelectedUpdated by rememberUpdatedState(onSelected)
 
@@ -157,9 +161,11 @@ fun <T> FloatingTabRow(
                 position.x in 0f..(tabWidthPxState.value * tabsCount)
             },
             onDragStarted = { position ->
+                dragging = true
                 updateValue(indexAt(position.x).toFloat())
             },
             onDragStopped = {
+                dragging = false
                 val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                 if (currentIndex != targetIndex) {
                     currentIndex = targetIndex
@@ -171,6 +177,7 @@ fun <T> FloatingTabRow(
                 }
             },
             onDragCancelled = {
+                dragging = false
                 updateValue(currentIndex.toFloat())
                 if (rubberBand) {
                     animationScope.launch { rubberBandOffset.animateTo(0f, spring(1f, 300f, 0.5f)) }
@@ -198,7 +205,10 @@ fun <T> FloatingTabRow(
         snapshotFlow { selectedIndexUpdated() }.collectLatest { index ->
             if (currentIndex != index) {
                 currentIndex = index
-                dampedDragAnimation.animateToValue(index.toFloat())
+                // -1 = 无选中：只更新 currentIndex 让 pill 隐藏，不要把动画值夹到第一个 tab。
+                if (index >= 0) {
+                    dampedDragAnimation.animateToValue(index.toFloat())
+                }
             }
         }
     }
@@ -266,9 +276,11 @@ fun <T> FloatingTabRow(
         )
 
         // 滑动指示 pill：跟随拖拽值滑动，按压时放大 + 速度倾斜。
+        // 无选中项且不在拖动时整体透明：否则 pill 会停在第一个 tab，被误读成「选了第一个」。
         Box(
             modifier = Modifier
                 .graphicsLayer {
+                    alpha = if (currentIndex >= 0 || dragging) 1f else 0f
                     val progressOffset = dampedDragAnimation.value * tabWidthPx
                     translationX = if (isLtr) progressOffset else -progressOffset
                     scaleX = dampedDragAnimation.scaleX

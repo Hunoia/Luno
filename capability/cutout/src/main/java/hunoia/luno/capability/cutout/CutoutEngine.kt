@@ -30,7 +30,7 @@ data class CutoutMask(val alpha: Bitmap) {
  * 契约只暴露纯数据（[CutoutMask]），不泄漏 LiteRT 类型；换后端时调用方不改。
  */
 interface CutoutEngine {
-    /** 模型是否可用（模型随包内置且加载成功）。false 时 [segment] 恒返回 null，UI 应隐藏入口。 */
+    /** 模型是否可用（模型已下载且加载成功）。false 时 [segment] 恒返回 null，UI 应隐藏入口。 */
     val isAvailable: Boolean
 
     /** 分割 [bitmap] 的主体，返回前景 alpha 掩码；失败返回 null。 */
@@ -57,14 +57,19 @@ object CutoutEngineProvider {
     @Volatile
     private var instance: CutoutEngine? = null
 
-    /** 轻量可用性判断（只探测模型资产，不加载模型），供 UI 决定是否显示入口。 */
-    fun isAvailable(context: Context): Boolean = BundledCutoutModel.isPresent(context)
+    /** 轻量可用性判断（只探测本地模型文件，不加载模型），供 UI 决定是否显示入口。 */
+    fun isAvailable(context: Context): Boolean = CutoutModelStore.isPresent(context)
 
     fun get(context: Context): CutoutEngine = instance ?: synchronized(this) {
         instance ?: create(context.applicationContext).also { instance = it }
     }
 
-    private fun create(context: Context): CutoutEngine = if (BundledCutoutModel.isPresent(context)) {
+    /** 模型下载完成后调用：丢弃旧的 Unavailable 单例，下次 [get] 重新加载。 */
+    fun invalidate() {
+        synchronized(this) { instance = null }
+    }
+
+    private fun create(context: Context): CutoutEngine = if (CutoutModelStore.isPresent(context)) {
         LiteRtCutoutEngine.createOrNull(context) ?: UnavailableCutoutEngine
     } else {
         UnavailableCutoutEngine

@@ -89,9 +89,10 @@ val MiniWindowWidth = 200.dp
  * 记账页「左滑进入资产」的提交距离：卡片外区域横向拖过这么远，松手才进资产页。
  *
  * 与月汇总卡自己的「横滑切月」（同一次拖动的方向相反语义）分开：卡片消费掉的手势不会
- * 传到这里，所以两者不冲突。这个值只负责「确认不是手滑」。
+ * 传到这里，所以两者不冲突。这个值只负责「确认不是手滑」；覆盖式转场（§5.1）后动作
+ * 可逆性好，留一半余量就够。
  */
-val LedgerSwipeToAssetsThreshold = 120.dp
+val LedgerSwipeToAssetsThreshold = 64.dp
 
 // Shape primitives
 val ShapeExtraSmall = 4.dp

@@ -69,8 +69,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -2762,7 +2762,7 @@ internal class BallCapsuleWindow(
         // 通知行宽度联动窗口宽：最长通知行 = 内容自然宽×1/2（夹最小可读宽与半屏上限），
         // 窗口加宽到能容纳；结果行保持「贴内容」不受影响。测量用 TextMeasurer（无约束）。
         val textMeasurer = rememberTextMeasurer()
-        val context = LocalContext.current
+        val resources = LocalResources.current
         val notifFallbackTitle = stringResource(R.string.smart_ball_notification)
         val titleStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
         val bodyStyle = MaterialTheme.typography.bodySmall
@@ -2800,7 +2800,7 @@ internal class BallCapsuleWindow(
 
         // 分组行头宽度：应用图标 + 「N 条」计数 + 间距 + 内距（与 [GroupContent] 排版同源）。
         fun groupHeaderWidthPx(group: CapsuleRow.Group): Int {
-            val countText = context.resources.getQuantityString(
+            val countText = resources.getQuantityString(
                 R.plurals.notification_group_count,
                 group.count,
                 group.count,

@@ -27,7 +27,7 @@ import hunoia.luno.core.LunoLog as Log
  * PP-OCRv6（LiteRT / Google AI Edge）本地离线识别实现。
  *
  * 管线移植自 google-ai-edge/litert-samples 的 `PpocrImageEngine`：检测（DBNet）+ 逐行
- * 识别（CTC）。模型为**随 APK 打包的资产**（原始 fp32 tflite，见 [BundledOcrModel]），
+ * 识别（CTC）。模型为**按需下载到私有目录的文件**（原始 fp32 tflite，见 [OcrModelStore]），
  * 运行时经 GPU delegate（OpenCL，Adreno）执行、失败降级 CPU（见 `PpOcrModelRunner`），
  * 完全离线。
  *
@@ -86,8 +86,8 @@ class PpOcrEngine(
         mutex.withLock {
             scheduleIdleRelease()
             if (bitmap.isRecycled) return@withContext OcrResult.Empty
-            if (!BundledOcrModel.isPresent(appContext)) {
-                Log.w(LOG_TAG, "ppocr: 模型资产缺失，返回空结果")
+            if (!OcrModelStore.isReady(appContext)) {
+                Log.w(LOG_TAG, "ppocr: 模型未下载，返回空结果")
                 return@withContext OcrResult.Empty
             }
             val script = scripts.firstOrNull() ?: OcrScript.Chinese
@@ -219,8 +219,8 @@ class PpOcrEngine(
     private fun warmLocked(force: Boolean) {
         scheduleIdleRelease()
         if (warmed && !force) return
-        if (!BundledOcrModel.isPresent(appContext)) {
-            Log.i(LOG_TAG, "ppocr: 预热跳过（模型资产缺失）")
+        if (!OcrModelStore.isReady(appContext)) {
+            Log.i(LOG_TAG, "ppocr: 预热跳过（模型未下载）")
             return
         }
         val totalStart = System.nanoTime()
@@ -293,13 +293,13 @@ class PpOcrEngine(
         cachedRecFiles = null
     }
 
-    private fun openDetector(): PpOcrDetector = PpOcrDetector(appContext, BundledOcrModel.detAssetPath())
+    private fun openDetector(): PpOcrDetector = PpOcrDetector(appContext, OcrModelStore.detFile(appContext).absolutePath)
 
-    /** 打包的 rec 档位（宽度 → 资产路径），按宽度升序；缓存到下次 reload。 */
+    /** 已下载的 rec 档位（宽度 → 文件路径），按宽度升序；缓存到下次 reload。 */
     private fun recModelFiles(): List<Pair<Int, String>> {
         cachedRecFiles?.let { return it }
-        return BundledOcrModel.REC_WIDTHS
-            .map { it to BundledOcrModel.recAssetPath(it) }
+        return OcrModelStore.downloadedRecWidths(appContext)
+            .map { it to OcrModelStore.recFile(appContext, it).absolutePath }
             .sortedBy { it.first }
             .also { cachedRecFiles = it }
     }
@@ -350,10 +350,10 @@ class PpOcrEngine(
         return openRecognizer(assetPath).also { recognizers[width] = it }
     }
 
-    private fun openRecognizer(assetPath: String): PpOcrRecognizer = PpOcrRecognizer(
+    private fun openRecognizer(modelPath: String): PpOcrRecognizer = PpOcrRecognizer(
         context = appContext,
-        modelAssetPath = assetPath,
-        dictAssetPath = BundledOcrModel.dictAssetPath(),
+        modelPath = modelPath,
+        dictPath = OcrModelStore.dictFile(appContext).absolutePath,
     )
 
     /** 把输入位图等比铺进 [PpOcrDetector.SIZE]×[PpOcrDetector.SIZE]，白底居中（letterbox）。 */

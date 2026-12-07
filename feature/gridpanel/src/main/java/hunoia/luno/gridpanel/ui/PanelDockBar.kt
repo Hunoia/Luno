@@ -159,7 +159,9 @@ fun PanelDockLayer(
     val listState = rememberLazyListState()
     val scrollable = placement.needsScroll
     val view = LocalView.current
-    val selectedIndex = entries.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
+    // 当前面板不在底栏成员里时没有任何 tab 该被选中：用 -1 表示「无选中」。
+    // 不能 coerceAtLeast(0) —— 否则会把第一个 tab 误标成「当前面板」。
+    val selectedIndex = entries.indexOfFirst { it.id == selectedId }
     // 命中矩形自己留一份：hiddenForDrag 翻回 false 时 onGloballyPositioned 不一定再发，
     // 不能只靠它把矩形还给根层，否则恢复后点底栏会被当成点空白。
     var windowBounds by remember { mutableStateOf<Rect?>(null) }

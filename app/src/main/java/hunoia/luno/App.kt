@@ -331,8 +331,11 @@ class App :
         hunoia.luno.runtime.recognition.RecognitionHosts.install(
             hunoia.luno.recognition.AppRecognitionHost(applicationContext),
         )
-        // OCR 模型随 APK 打包（资产直载）；init 只探测内置包大小填充设置页展示态。
+        // OCR 模型按需下载到私有目录；init 只探测本地是否就绪并填充设置页展示态。
         hunoia.luno.domain.ocr.OcrModelCenter
+            .init(applicationContext)
+        // 抠图模型同样按需下载；init 探测本地是否就绪。
+        hunoia.luno.domain.cutout.CutoutModelCenter
             .init(applicationContext)
 
         // 启动能力库的协作者注入（architecture §9.4）：能力库自己不认识配置流与查询层。
