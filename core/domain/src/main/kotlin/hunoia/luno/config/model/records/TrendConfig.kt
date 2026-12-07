@@ -19,9 +19,6 @@ const val TrendMaxMeasuredFields = 4
 /** 一个指标最多几个派生字段。 */
 const val TrendMaxDerivedFields = 2
 
-/** 一个指标字段总数上限（测量 + 派生）。 */
-const val TrendMaxFields = TrendMaxMeasuredFields + TrendMaxDerivedFields
-
 /** 每条记录备注长度上限。 */
 const val TrendMaxNoteLength = 500
 

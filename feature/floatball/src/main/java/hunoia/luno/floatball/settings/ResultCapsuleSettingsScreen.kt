@@ -69,6 +69,9 @@ fun ResultCapsuleSettingsScreen(
     var localRowHeight by remember(capsule.rowHeightDp) {
         mutableFloatStateOf(capsule.rowHeightDp.toFloat())
     }
+    var localOpacity by remember(capsule.opacityPercent) {
+        mutableFloatStateOf(capsule.opacityPercent.toFloat())
+    }
 
     var overlayGranted by remember { mutableStateOf(context.canDrawOverlays()) }
     // 结果球自己的图标：选图 → 裁剪 → 落盘，不跟随主球。
@@ -379,16 +382,6 @@ fun ResultCapsuleSettingsScreen(
                                 }
                             },
                         )
-                        switchRow(
-                            title = stringResource(R.string.float_ball_capsule_bubble_pile),
-                            subtitle = stringResource(R.string.float_ball_capsule_bubble_pile_subtitle),
-                            checked = capsule.bubblePile,
-                            onCheckedChange = { checked ->
-                                update {
-                                    it.copy(resultCapsule = it.resultCapsule.copy(bubblePile = checked))
-                                }
-                            },
-                        )
                     }
                 }
 
@@ -410,6 +403,19 @@ fun ResultCapsuleSettingsScreen(
                             defaultColor = MaterialTheme.colorScheme.primary,
                             onBallClick = { showBallColorPicker = true },
                             onBackgroundClick = { showBackgroundColorPicker = true },
+                        )
+                        CapsuleOpacityRow(
+                            percent = localOpacity,
+                            onPercentChange = { value -> localOpacity = value },
+                            onPercentChangeFinished = {
+                                update {
+                                    it.copy(
+                                        resultCapsule = it.resultCapsule.copy(
+                                            opacityPercent = localOpacity.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
                         )
                     }
                 }

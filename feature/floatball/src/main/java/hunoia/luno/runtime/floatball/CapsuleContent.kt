@@ -171,23 +171,6 @@ private fun formatFixedAmount(minor: Long): String {
     return if (cents == 0) whole.toString() else String.format(java.util.Locale.US, "%d.%02d", whole, cents)
 }
 
-@Composable
-internal fun resultActionLabel(item: ResultItem): String = when (item.action) {
-    ResultPrimaryAction.COPY -> stringResource(R.string.result_copy)
-
-    ResultPrimaryAction.SHARE -> stringResource(R.string.result_share)
-
-    // 主行已经显示应用名，按钮只留动作本身，避免「应用名 + 打开 应用名」重复。
-    ResultPrimaryAction.OPEN -> stringResource(R.string.result_open)
-
-    ResultPrimaryAction.RECORD -> stringResource(R.string.result_record)
-
-    // 动作输出：按规则名当按钮标题（用户配的动作自己起过名字）。
-    ResultPrimaryAction.RUN_ACTION ->
-        item.title
-            .ifBlank { stringResource(R.string.result_generic) }
-}
-
 /** 管理菜单行：把动作均分成一行图标按钮。 */
 @Composable
 internal fun ManageMenuRow(

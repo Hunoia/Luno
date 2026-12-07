@@ -30,7 +30,6 @@ class CapsuleViewTest {
             idleDimDelayMs = 7_000L,
             dragToDismiss = false,
             closeOnOutsideTap = false,
-            bubblePile = false,
             groupByApp = false,
             ballLongPress = CapsuleGestureBehavior.CLEAR_QUEUE,
             rowLongPress = CapsuleGestureBehavior.IGNORE_ROW,
@@ -39,6 +38,8 @@ class CapsuleViewTest {
             dismissSuppressEnabled = true,
             dismissSuppressMs = 9_000L,
             backgroundColor = ColorSpec.Unset,
+            ballColor = ColorSpec.Unset,
+            opacityPercent = 42,
         ),
         resultCapsule = ResultCapsuleSettings(
             followHand = false,
@@ -48,11 +49,11 @@ class CapsuleViewTest {
             idleDimDelayMs = 0L,
             dragToDismiss = true,
             closeOnOutsideTap = true,
-            bubblePile = true,
             ballLongPress = CapsuleGestureBehavior.NONE,
             rowLongPress = CapsuleGestureBehavior.MENU,
             rowSwipeAway = CapsuleGestureBehavior.IGNORE_ROW,
             rowSwipeToward = CapsuleGestureBehavior.COLLAPSE,
+            opacityPercent = 77,
         ),
         notificationBallPosition = CapsuleBallPosition(portrait = FloatBallPosition(x = 0.3f)),
         resultBallPosition = CapsuleBallPosition(landscape = FloatBallPosition(x = 0.7f)),
@@ -69,7 +70,6 @@ class CapsuleViewTest {
         assertEquals(7_000L, view.idleDimDelayMs)
         assertFalse(view.dragToDismiss)
         assertFalse(view.closeOnOutsideTap)
-        assertFalse(view.bubblePile)
         assertFalse(view.groupByApp)
         assertEquals(CapsuleGestureBehavior.CLEAR_QUEUE, view.ballLongPressBehavior)
         assertEquals(CapsuleGestureBehavior.IGNORE_ROW, view.rowLongPressBehavior)
@@ -77,6 +77,8 @@ class CapsuleViewTest {
         assertEquals(CapsuleGestureBehavior.NONE, view.rowSwipeTowardBehavior)
         assertEquals(9_000L, view.dismissSuppressMs)
         assertTrue(view.dismissSuppressEnabled)
+        // 球色与底色不透明度按来源各读各的。
+        assertEquals(42, view.opacityPercent)
     }
 
     @Test
@@ -90,11 +92,12 @@ class CapsuleViewTest {
         assertEquals(0L, view.idleDimDelayMs)
         assertTrue(view.dragToDismiss)
         assertTrue(view.closeOnOutsideTap)
-        assertTrue(view.bubblePile)
         // 结果胶囊没有「按应用分组」与「滑掉抑制」：无论如何都收敛到 false / 0。
         assertFalse(view.groupByApp)
         assertEquals(0L, view.dismissSuppressMs)
         assertFalse(view.dismissSuppressEnabled)
+        // 底色不透明度各源独立：结果胶囊读自己的 77，不跟通知胶囊的 42。
+        assertEquals(77, view.opacityPercent)
     }
 
     @Test

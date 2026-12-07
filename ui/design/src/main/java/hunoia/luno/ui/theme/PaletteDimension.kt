@@ -22,8 +22,7 @@ val PaletteColorGap = 2.dp
  */
 val PaletteDotTouchSize = 36.dp
 
-/** 调色板编辑页的可视化色块边长与圆角条高度。同为固定尺寸色块语义，不随字体缩放。 */
-val PaletteSwatchSize = 48.dp
+/** 调色板编辑页的圆角条高度。同为固定尺寸色块语义，不随字体缩放。 */
 val PaletteStripHeight = 32.dp
 
 /** 调色板库大卡上方的完整色带高度。 */
@@ -39,6 +38,3 @@ val PaletteHexLabelHeight = 16.dp
 val PalettePagerDotTouchSize = 36.dp
 val PalettePagerDotSelectedSize = 16.dp
 val PalettePagerDotSize = 10.dp
-
-/** 查看页彩虹模式的竖向采样色带高度。 */
-val PaletteRainbowStripHeight = 120.dp

@@ -3,26 +3,6 @@ package hunoia.luno.config.model.records
 import java.time.ZoneId
 import kotlin.math.sqrt
 
-/** 对比图的单日值：按本地日期取当天最后一条。 */
-data class TrendDailyValue(val day: Long, val value: Double)
-
-/** 归一化后的对比序列；key 由 UI 生成（metricId + fieldId）。 */
-data class TrendCompareSeries(
-    val key: String,
-    val label: String,
-    val samples: List<TrendSample>,
-    val normalized: List<TrendSample>,
-    val sampleCount: Int,
-)
-
-/** 两条序列的 Pearson 相关系数与成对样本数。 */
-data class TrendCorrelation(
-    val keyA: String,
-    val keyB: String,
-    val r: Double?,
-    val n: Int,
-)
-
 /** 按本地日期取当天最后一条；输入按时间升序。 */
 fun dailyLastValues(
     samples: List<TrendSample>,

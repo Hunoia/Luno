@@ -262,6 +262,8 @@ data class NotificationCapsuleSettings(
     val ballColor: ColorSpec = ColorSpec.Unset,
     /** 胶囊背景色；[ColorSpec.isUnset] 时跟随主题主色（不随悬浮球）。 */
     val backgroundColor: ColorSpec = ColorSpec.Unset,
+    /** 胶囊底色不透明度（百分数，0–100）：只调**底色** alpha；语义见 [FloatBallDefaults.CapsuleOpacityPercent]。 */
+    val opacityPercent: Int = FloatBallDefaults.CapsuleOpacityPercent,
     /** 通知球静置多久后变暗并半出屏；0 = 关闭（默认，保持内容球常亮）。 */
     val idleDimDelayMs: Long = FloatBallDefaults.CapsuleIdleDimDelayMs,
     /** 弹出后多少 ms 自动收起（3–10s，设置页滑杆约束）。 */
@@ -300,8 +302,6 @@ data class NotificationCapsuleSettings(
     val dragToDismiss: Boolean = FloatBallDefaults.CapsuleDragToDismiss,
     /** 展开态点胶囊外空白处收起（默认开）。 */
     val closeOnOutsideTap: Boolean = FloatBallDefaults.CapsuleCloseOnOutsideTap,
-    /** 收起态多条目时绘制堆叠 peek 底片（默认开）。 */
-    val bubblePile: Boolean = FloatBallDefaults.CapsuleBubblePile,
     /** 通知按应用分组：同包多条折叠成一簇（默认开；结果胶囊不分组）。 */
     val groupByApp: Boolean = FloatBallDefaults.CapsuleGroupByApp,
 ) {
@@ -397,6 +397,8 @@ data class ResultCapsuleSettings(
     val ballColor: ColorSpec = ColorSpec.Unset,
     /** 胶囊背景色；[ColorSpec.isUnset] 时跟随主题主色（不随悬浮球）。 */
     val backgroundColor: ColorSpec = ColorSpec.Unset,
+    /** 胶囊底色不透明度（百分数，0–100）：只调**底色** alpha；语义见 [FloatBallDefaults.CapsuleOpacityPercent]。 */
+    val opacityPercent: Int = FloatBallDefaults.CapsuleOpacityPercent,
     /** 结果球静置多久后变暗并半出屏；0 = 关闭（默认，保持内容球常亮）。 */
     val idleDimDelayMs: Long = FloatBallDefaults.CapsuleIdleDimDelayMs,
     // 情景识别的开关与名单已搬到 [RecognitionSettings]（它是识别器的第五个输入源，
@@ -422,8 +424,6 @@ data class ResultCapsuleSettings(
     val dragToDismiss: Boolean = FloatBallDefaults.CapsuleDragToDismiss,
     /** 展开态点胶囊外空白处收起（默认开）。 */
     val closeOnOutsideTap: Boolean = FloatBallDefaults.CapsuleCloseOnOutsideTap,
-    /** 收起态多条目时绘制堆叠 peek 底片（默认开）。 */
-    val bubblePile: Boolean = FloatBallDefaults.CapsuleBubblePile,
 ) {
 
     /** 生效行高（dp）：夹在 48–72。 */
@@ -539,11 +539,20 @@ object FloatBallDefaults {
     const val CapsuleAutoHideMsMin = 3_000L
     const val CapsuleAutoHideMsMax = 10_000L
 
-    /** 胶囊交互（阶段 1 / 3）：拖动关闭、点外部收起、气泡堆叠、按应用分组默认都开。 */
+    /** 胶囊交互（阶段 1 / 3）：拖动关闭、点外部收起、按应用分组默认都开。 */
     const val CapsuleDragToDismiss = true
     const val CapsuleCloseOnOutsideTap = true
-    const val CapsuleBubblePile = true
     const val CapsuleGroupByApp = true
+
+    /**
+     * 胶囊底色不透明度默认值与滑杆上下限（百分数）。
+     *
+     * 只调**底色**的 alpha，文字 / 图标不跟着变淡；收起圆 / 行底色 / 形变面三处共用同一系数
+     * （渲染端走 `CapsuleSurface.surfaceAlpha`）。
+     */
+    const val CapsuleOpacityPercent = 88
+    const val CapsuleOpacityPercentMin = 0
+    const val CapsuleOpacityPercentMax = 100
 
     /** 通知胶囊：滑掉后的重弹抑制开关、时间窗默认值与滑杆上下限（ms）。 */
     const val CapsuleDismissSuppressEnabled = true
@@ -652,11 +661,6 @@ object FloatBallDefaults {
     const val AlertParticlesVariance = 30
     const val AlertParticlesVarianceMin = 0
     const val AlertParticlesVarianceMax = 100
-
-    /** 到达提示·球光环：扩散行程默认值与滑杆上下限（球径 %）。 */
-    const val AlertRingTravel = 95
-    const val AlertRingTravelMin = 40
-    const val AlertRingTravelMax = 200
 
     /** 到达提示·球光环：描边宽度（dp）、每循环环数默认值与滑杆上下限。 */
     const val AlertRingStrokeWidthDp = 3

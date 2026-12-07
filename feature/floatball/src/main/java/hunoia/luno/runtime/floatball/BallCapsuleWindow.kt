@@ -17,7 +17,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1714,17 +1713,6 @@ internal class BallCapsuleWindow(
                 }
             }
 
-            HitTarget.Action -> {
-                hitTarget = HitTarget.Body
-                val row = rowForId(tappedItemId)
-                if (row is CapsuleRow.Single && row.ballItem is ResultItem) {
-                    onResultAction?.invoke(row.ballItem.id, row.ballItem.primaryAction())
-                } else {
-                    val id = currentTapId() ?: return
-                    onBodyTapped?.invoke(id)
-                }
-            }
-
             HitTarget.Body -> {
                 if (menuItemId != null) {
                     menuItemId = null
@@ -1860,15 +1848,12 @@ internal class BallCapsuleWindow(
         val range = rowXRange(v, rowWidth)
         if (x < range.first || x > range.last) return HitTarget.None
         if (row !is CapsuleRow.Single) return HitTarget.Body
-        val item = row.item
         if (menuItemId == row.id) {
             val count = menuEntryCount(row).coerceAtLeast(1)
             val index = (((x - range.first) / rowWidth) * count).toInt()
             return HitTarget.Menu(index.coerceIn(0, count - 1))
         }
-        if (item is ResultItem && x >= range.last - DensityProvider.dp2px(ActionHitDp)) {
-            return HitTarget.Action
-        }
+        // 行内不再有独立的动作区：整行点按就是主动作（长按出操作菜单）。
         return HitTarget.Body
     }
 
@@ -2560,30 +2545,28 @@ internal class BallCapsuleWindow(
      * 收起态圆面：胶囊自己的「按钮」形态——底色圆 + 图标 + 未读数。
      *
      * 不读悬浮球的设置（自定义图标 / 判定区 / 静置），那是另一个对象。
+     *
+     * **圆面不画描边**：层级只靠底色与底下应用区分（规范 §4.6：窗口 == 内容时不得加阴影）。
      */
     @Composable
     private fun CollapsedCircle(sizeDp: Dp, modifier: Modifier = Modifier) {
-        val accent = capsuleSettings.colorSpec.toMarkColor()
+        val accent = capsuleBallColor()
+        val alpha = CapsuleSurface.surfaceAlpha(accent.alpha, capsuleOpacityPercent())
         val badge = collapsedBadgeState
         Box(modifier = modifier.size(sizeDp), contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    // 圆面的形与**内容**（图标 / 描边）都用胶囊角色：1:1 时它是连续曲率的圆面，
+                    // 圆面的形与**内容**（图标 / 裁切）都用胶囊角色：1:1 时它是连续曲率的圆面，
                     // 与形变面的 [CapsuleShape] 同一条曲线。混用 `CircleShape` 会让里面的
                     // 正圆比外面方一点，收起态看着就是“壳是 squircle、心是圆”。
                     .background(
                         Brush.radialGradient(
                             listOf(
-                                lerp(accent.copy(alpha = 0.98f), Color.White, 0.16f),
-                                accent.copy(alpha = 0.92f),
+                                lerp(accent.copy(alpha = alpha), Color.White, 0.16f),
+                                accent.copy(alpha = alpha),
                             ),
                         ),
-                        CapsuleShape,
-                    )
-                    .border(
-                        2.dp,
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
                         CapsuleShape,
                     ),
                 contentAlignment = Alignment.Center,
@@ -2614,7 +2597,6 @@ internal class BallCapsuleWindow(
                     else -> Unit
                 }
             }
-            PilePeek(layers = pilePeekLayers(), sideRight = sideRight)
             if (badge != null && badge.visible) {
                 // 圆形角标在**远离屏缘**那一侧的上角：右贴边 → 圆的左上，左贴边 → 右上。
                 // 横向不越出窗口（收起态窗口 == 圆），所以贴在内侧弧上而不是往外挂。
@@ -2629,15 +2611,28 @@ internal class BallCapsuleWindow(
     }
 
     /**
-     * 气泡堆叠 peek 层数：0 = 不画。开关按来源读各自的 bubblePile 设置；
-     * 层数按**条目数**（而非投影行数）算——分组把同应用多条折叠成 1 组时，
-     * 收起球仍要提示「队列里还有更多条目」。
+     * 胶囊底色（行底色 / 形变面）：读本来源的「胶囊背景色」。
+     *
+     * 与「球颜色」[capsuleBallColor] 分开：球是收起态的圆，胶囊是展开后的行，
+     * 两个设置项各管各的（都未设置时跟随主题主色）。
      */
-    private fun pilePeekLayers(): Int = pilePeekLayerCount(items.size, capsuleSettings.capsuleView(source).bubblePile)
+    @Composable
+    private fun capsuleBackgroundColor(): Color = capsuleSettings.capsuleView(source).backgroundColor.toMarkColor()
 
-    /** 行底色：极淡竖向渐变（顶部略提亮），给平铺胶囊一点体积感。 */
+    /** 收起圆底色：读本来源的「球颜色」。 */
+    @Composable
+    private fun capsuleBallColor(): Color = capsuleSettings.capsuleView(source).ballColor.toMarkColor()
+
+    /** 本来源的底色不透明度（百分数，0–100）。 */
+    private fun capsuleOpacityPercent(): Int = capsuleSettings.capsuleView(source).opacityPercent
+
+    /**
+     * 行底色：极淡竖向渐变（顶部略提亮），给平铺胶囊一点体积感。
+     *
+     * alpha 走 [CapsuleSurface]：底色不透明度只调底色，文字 / 图标不受影响。
+     */
     private fun rowSurfaceBrush(accent: Color): Brush {
-        val base = accent.copy(alpha = accent.alpha * BubbleBackgroundAlpha)
+        val base = accent.copy(alpha = CapsuleSurface.surfaceAlpha(accent.alpha, capsuleOpacityPercent()))
         val top = lerp(base, Color.White, 0.12f)
         return Brush.verticalGradient(listOf(top, base))
     }
@@ -2661,15 +2656,13 @@ internal class BallCapsuleWindow(
             // 列表空了（收起途中被清队列）也不要整窗变空：至少把球面继续画在球矩形上。
             val hasContent = list.isNotEmpty() && rowHeightPx > 0
             val rowHeight = with(density) { rowHeightPx.toDp() }
-            val accent = capsuleSettings.colorSpec.toMarkColor()
-            val contentColor = if (accent.luminance() > 0.5f) Color.Black else Color.White
-            val surfaceColor = accent.copy(alpha = accent.alpha * BubbleBackgroundAlpha)
-            val borderColor = contentColor.copy(alpha = RowBorderAlpha)
+            val accent = capsuleBackgroundColor()
+            val surfaceColor = accent.copy(alpha = CapsuleSurface.surfaceAlpha(accent.alpha, capsuleOpacityPercent()))
             Box(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (hasContent) {
-                    // 形变面：球面与胶囊行的底色 / 描边同源，淡出后由行自己接管（单行时两者重合）。
+                    // 形变面：球面与胶囊行的底色同源，淡出后由行自己接管（单行时两者重合）。
                     // 矩形取**已提交**的画面矩形：它永远落在窗口里。
                     Canvas(modifier = Modifier.matchParentSize()) {
                         val phase = morphPhase
@@ -2678,11 +2671,6 @@ internal class BallCapsuleWindow(
                         if (fade <= 0f) return@Canvas
                         val path = capsulePath(surfaceRectInWindow(), this) ?: return@Canvas
                         drawPath(path, surfaceColor.copy(alpha = surfaceColor.alpha * fade))
-                        drawPath(
-                            path = path,
-                            color = borderColor.copy(alpha = borderColor.alpha * fade),
-                            style = Stroke(1.dp.toPx()),
-                        )
                     }
                     Box(
                         modifier = Modifier
@@ -2750,7 +2738,7 @@ internal class BallCapsuleWindow(
         rows: List<CapsuleRow>,
         rowHeight: androidx.compose.ui.unit.Dp,
     ) {
-        val accent = capsuleSettings.colorSpec.toMarkColor()
+        val accent = capsuleBackgroundColor()
         val contentColor = if (accent.luminance() > 0.5f) Color.Black else Color.White
         val density = LocalDensity.current
         val iconSize = with(density) {
@@ -2889,7 +2877,6 @@ internal class BallCapsuleWindow(
                                 .onSizeChanged { onRowMeasured(ManageMenuRowId, it.width) }
                                 .clip(shape)
                                 .background(rowSurfaceBrush(accent))
-                                .border(1.dp, contentColor.copy(alpha = RowBorderAlpha), shape)
                                 .padding(horizontal = RowHorizontalPadding),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2911,7 +2898,6 @@ internal class BallCapsuleWindow(
                                             .onSizeChanged { onRowMeasured(row.id, it.width) }
                                             .clip(shape)
                                             .background(rowSurfaceBrush(accent))
-                                            .border(1.dp, contentColor.copy(alpha = RowBorderAlpha), shape)
                                             .padding(horizontal = RowHorizontalPadding),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -2971,7 +2957,6 @@ internal class BallCapsuleWindow(
                                             .clip(shape)
                                             // 自定义背景色按取色 alpha 等比缩放：不透明默认色 = 历史的 0.88。
                                             .background(rowSurfaceBrush(accent))
-                                            .border(1.dp, contentColor.copy(alpha = RowBorderAlpha), shape)
                                             .padding(horizontal = RowHorizontalPadding),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -3134,7 +3119,7 @@ internal class BallCapsuleWindow(
                         PulseTuning.BoostMax,
                     )
                     val breathe = sin(PI.toFloat() * t)
-                    val peak = (RowBorderAlpha + boost * breathe).coerceAtMost(1f) * envelope
+                    val peak = (AlertStrokeBaseAlpha + boost * breathe).coerceAtMost(1f) * envelope
                     val corePx = pulse.strokeWidthDp.dp.toPx()
                     val glow = listOf(
                         PulseTuning.GlowWidthScale2 to PulseTuning.GlowAlphaFraction2,
@@ -3264,7 +3249,7 @@ internal class BallCapsuleWindow(
                     )
                     val angle = PI.toFloat() * t * (flip.degrees / 180f)
                     val scaleX = abs(cos(angle)).coerceAtLeast(0.05f)
-                    val alpha = (RowBorderAlpha + boost * sin(PI.toFloat() * t))
+                    val alpha = (AlertStrokeBaseAlpha + boost * sin(PI.toFloat() * t))
                         .coerceAtMost(1f) * envelope
                     val strokeW = flip.strokeWidthDp.dp.toPx()
                     for (index in 0 until rowCount) {
@@ -3308,7 +3293,6 @@ internal class BallCapsuleWindow(
         /** 行外空白：点按不触发动作（拖动仍整窗有效）。 */
         data object None : HitTarget
         data object Body : HitTarget
-        data object Action : HitTarget
         data class Menu(val index: Int) : HitTarget
     }
 
@@ -3423,14 +3407,16 @@ internal class BallCapsuleWindow(
         /** 收起动画的兜底回调比动画本身晚多久触发，留给动画结束回调先到。 */
         const val CollapseFallbackGraceMs = 120L
 
-        const val ActionHitDp = 72f
         const val CollapseThresholdDp = 48f
         const val CollapseFollowRatio = 0.22f
         const val FlingVelocityPxPerSec = 900f
-        const val BubbleBackgroundAlpha = 0.88f
 
-        /** 常驻胶囊描边的基线透明度：本体脉冲在其上叠加呼吸增量。 */
-        const val RowBorderAlpha = 0.22f
+        /**
+         * 到达提示「胶囊」层的描边基线透明度：本体脉冲在其上叠加呼吸增量。
+         *
+         * 与胶囊自身的底色无关（胶囊本体**不画描边**，层级只靠底色区分）。
+         */
+        const val AlertStrokeBaseAlpha = 0.22f
 
         /** 辉光余量（dp）：脉冲 / 流光描边越出轮廓的空间，上下各留；贴屏侧不留。 */
         const val GlowMarginDp = 12f

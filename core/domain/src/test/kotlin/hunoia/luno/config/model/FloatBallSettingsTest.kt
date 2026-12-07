@@ -165,17 +165,22 @@ class FloatBallSettingsTest {
 
     @Test
     fun `interaction switches default on`() {
-        // 拖删 / 点外收起 / 气泡堆叠默认开；分组只存在于通知胶囊，也默认开。
+        // 拖删 / 点外收起默认开；分组只存在于通知胶囊，也默认开。
         val notification = NotificationCapsuleSettings()
         assertTrue(notification.dragToDismiss)
         assertTrue(notification.closeOnOutsideTap)
-        assertTrue(notification.bubblePile)
         assertTrue(notification.groupByApp)
 
         val result = ResultCapsuleSettings()
         assertTrue(result.dragToDismiss)
         assertTrue(result.closeOnOutsideTap)
-        assertTrue(result.bubblePile)
+    }
+
+    @Test
+    fun `capsule surface opacity defaults to 88 percent on both sources`() {
+        // 底色不透明度：收起圆 / 行底色 / 形变面同源一个系数，默认 88%。
+        assertEquals(88, NotificationCapsuleSettings().opacityPercent)
+        assertEquals(88, ResultCapsuleSettings().opacityPercent)
     }
 
     @Test

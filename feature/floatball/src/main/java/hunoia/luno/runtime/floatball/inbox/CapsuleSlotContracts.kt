@@ -69,7 +69,7 @@ internal data class CapsuleSlotEnv(
     val followHandEnabled: Boolean = false,
     val autoHideMs: Long = 0L,
     val visibleRows: Int = 1,
-    /** 已合成本槽位行色的窗口设置：`settings.withColorSpec(...)`。 */
+    /** 下发给窗口的设置快照（颜色按来源由窗口自己读 `capsuleView(source)`）。 */
     val windowSettings: FloatBallSettings = FloatBallSettings(),
     val rowLongPress: CapsuleGestureBehavior = CapsuleGestureBehavior.NONE,
     val rowSwipeAway: CapsuleGestureBehavior = CapsuleGestureBehavior.NONE,
@@ -85,8 +85,6 @@ internal data class CapsuleSlotEnv(
     val dragToDismiss: Boolean = true,
     /** 展开态点胶囊外空白处收起。 */
     val closeOnOutsideTap: Boolean = true,
-    /** 收起态多条目时绘制堆叠 peek 底片。 */
-    val bubblePile: Boolean = true,
     /** 通知按应用分组（结果胶囊恒不分组）。 */
     val groupByApp: Boolean = true,
 ) {

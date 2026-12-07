@@ -73,8 +73,6 @@
         <item quantity="one">%1$d 个应用</item>
         <item quantity="other">%1$d 个应用</item>
     </plurals>
-    <string name="float_ball_capsule_alert_palette">调色板</string>
-    <string name="float_ball_capsule_alert_palette_none">跟随动效颜色</string>
     <string name="float_ball_capsule_alert_palette_manage">调色板</string>
     <string name="float_ball_capsule_alert_palette_new">新建调色板</string>
     <string name="float_ball_capsule_alert_palette_default_name">新调色板</string>
@@ -151,6 +149,7 @@
 
     <string name="float_ball_capsule_ball_color">球颜色</string>
     <string name="float_ball_capsule_background_color">胶囊背景色</string>
+    <string name="float_ball_capsule_opacity">底色不透明度</string>
     <string name="float_ball_capsule_color_default">默认主色</string>
     <string name="float_ball_capsule_color_custom">自定义</string>
 
@@ -181,8 +180,6 @@
     <string name="float_ball_capsule_drag_to_dismiss_subtitle">按住收起球拖到屏幕底部松手，清空该胶囊队列</string>
     <string name="float_ball_capsule_close_outside_tap">点外部收起</string>
     <string name="float_ball_capsule_close_outside_tap_subtitle">展开时点胶囊以外的空白处即收起</string>
-    <string name="float_ball_capsule_bubble_pile">气泡堆叠</string>
-    <string name="float_ball_capsule_bubble_pile_subtitle">收起球上显示堆叠底片，提示队列里还有更多条目</string>
     <string name="float_ball_capsule_group_by_app">按应用分组</string>
     <string name="float_ball_capsule_group_by_app_subtitle">同一应用的多条通知折叠成一组，点组头展开</string>
 

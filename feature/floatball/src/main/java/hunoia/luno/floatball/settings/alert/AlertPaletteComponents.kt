@@ -61,7 +61,6 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.CapsuleShape
@@ -554,32 +553,6 @@ internal fun PaletteSwatchGrid(
 
 /** 拖拽中的稳定条目：uid = 落盘下标（重复 ARGB 也能区分）。 */
 private class PaletteSwatchItem(val uid: Int, val argb: Int)
-
-/**
- * 分类设置页的「调色板」行：缩略预览（无调色板 = 单色回退）+ 当前名 + 点进选择页。
- */
-@Composable
-internal fun AlertPaletteSettingsRow(
-    palette: AlertPalette?,
-    fallbackColor: Color,
-    shape: androidx.compose.ui.graphics.Shape,
-    onClick: () -> Unit,
-) {
-    LunoSettingsRow(
-        title = stringResource(R.string.float_ball_capsule_alert_palette),
-        subtitle = palette?.name
-            ?: stringResource(R.string.float_ball_capsule_alert_palette_none),
-        shape = shape,
-        leading = {
-            if (palette != null) {
-                PalettePreview(palette)
-            } else {
-                SingleColorDot(fallbackColor)
-            }
-        },
-        onClick = onClick,
-    )
-}
 
 /** 文本色：按背景亮度选黑 / 白（查看页 / 导出卡共用口径）。 */
 internal fun contentColorFor(argb: Int): Color = if (relativeLuminance(argb) > 0.55) Color(0xFF111111) else Color(0xFFF5F5F5)

@@ -72,10 +72,3 @@ interface AlertEffectHandle {
 
     fun cancel()
 }
-
-/** 播放器：`play` 返回 null = 被并发策略拒绝或不可用（原因由实现记日志）。 */
-interface AlertEffectPlayer {
-    fun play(request: AlertEffectRequest): AlertEffectHandle?
-
-    fun cancel(requestId: String)
-}

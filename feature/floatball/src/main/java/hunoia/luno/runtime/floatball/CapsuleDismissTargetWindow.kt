@@ -41,11 +41,10 @@ import kotlin.math.roundToInt
  * 触摸全部穿透（`FLAG_NOT_TOUCHABLE`）：球心命中判定由 [CapsuleDismissTarget] 纯几何做，
  * 窗口只负责画目标与命中态（放大 + 提亮 + 轻震）。
  *
- * 不读悬浮球 / 胶囊任何状态；色取胶囊自己的背景色 [ColorSpec]。
+ * 不读悬浮球 / 胶囊任何状态；色取**被拖那颗球**的球色（[ColorSpec]），随拖动来源变化。
  */
 internal class CapsuleDismissTargetWindow(
     private val context: Context,
-    private val colorSpec: ColorSpec,
 ) {
 
     private val wm: WindowManager get() = context.windowManager()
@@ -54,6 +53,9 @@ internal class CapsuleDismissTargetWindow(
 
     /** 目标是否处于命中态：画满亮色 + 放大。 */
     private val armed = mutableStateOf(false)
+
+    /** 当前拖动来源的球色：拖动开始时下发。 */
+    private val colorSpec = mutableStateOf(ColorSpec.Unset)
 
     val isShowing: Boolean get() = root != null
 
@@ -78,11 +80,12 @@ internal class CapsuleDismissTargetWindow(
     }
 
     /** 拖动中：active=true 保持窗口挂着并刷新命中态；false = 摘窗。 */
-    fun onDrag(centerX: Float, centerY: Float, active: Boolean) {
+    fun onDrag(centerX: Float, centerY: Float, active: Boolean, ballColor: ColorSpec) {
         if (!active) {
             hide()
             return
         }
+        colorSpec.value = ballColor
         show()
         updateArmed(centerX, centerY)
     }
@@ -142,7 +145,7 @@ internal class CapsuleDismissTargetWindow(
 
     @Composable
     private fun Content(armed: Boolean) {
-        val accent = colorSpec.toMarkColor()
+        val accent = colorSpec.value.toMarkColor()
         val sizeDp = CapsuleDismissTarget.SIZE_DP.dp
         val scale = if (armed) ArmedScale else 1f
         Box(modifier = Modifier.fillMaxSize()) {

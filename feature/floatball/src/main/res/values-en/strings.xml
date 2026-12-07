@@ -66,8 +66,6 @@
     <string name="float_ball_capsule_drag_to_dismiss_subtitle">Hold the collapsed ball, drag to the bottom of the screen and release to clear this capsule\'s queue</string>
     <string name="float_ball_capsule_close_outside_tap">Tap outside to collapse</string>
     <string name="float_ball_capsule_close_outside_tap_subtitle">While expanded, tapping any blank area outside the capsule collapses it</string>
-    <string name="float_ball_capsule_bubble_pile">Bubble pile</string>
-    <string name="float_ball_capsule_bubble_pile_subtitle">Show stacked layers on the collapsed ball to hint at more queued items</string>
     <string name="float_ball_capsule_group_by_app">Group by app</string>
     <string name="float_ball_capsule_group_by_app_subtitle">Fold multiple notifications from one app into a group; tap the header to expand</string>
     <string name="float_ball_capsule_blocklist">Notification blocklist</string>
@@ -83,8 +81,6 @@
     <string name="float_ball_capsule_alert_group">Arrival alert</string>
     <string name="float_ball_capsule_alert_preview_title">Preview demo</string>
     <string name="float_ball_capsule_alert_preview_text">Arrival alert demo notification</string>
-    <string name="float_ball_capsule_alert_palette">Palette</string>
-    <string name="float_ball_capsule_alert_palette_none">Follow effect color</string>
     <string name="float_ball_capsule_alert_palette_manage">Palettes</string>
     <string name="float_ball_capsule_alert_palette_new">New palette</string>
     <string name="float_ball_capsule_alert_palette_default_name">New palette</string>
@@ -173,6 +169,7 @@
 
     <string name="float_ball_capsule_ball_color">Ball color</string>
     <string name="float_ball_capsule_background_color">Capsule background</string>
+    <string name="float_ball_capsule_opacity">Surface opacity</string>
     <string name="float_ball_capsule_color_default">Default primary</string>
     <string name="float_ball_capsule_color_custom">Custom</string>
 

@@ -335,7 +335,7 @@ class FloatBallService :
 
     /** 收起球「拖到底部删除」目标窗：拖动期间挂出，松手即摘。 */
     private val dismissTarget by lazy {
-        CapsuleDismissTargetWindow(this, settings.notificationCapsule.backgroundColor)
+        CapsuleDismissTargetWindow(this)
     }
 
     /** 外部效果请求 id：只用于取消匹配（播放中不排队、不打断由并发策略决定）。 */
@@ -526,7 +526,9 @@ class FloatBallService :
         )
         window.onCircleDragState = { x, y, active ->
             // 只在功能开启时挂目标；关闭即摘（可能拖到一半被设置翻掉）。
-            dismissTarget.onDrag(x, y, active && window.dragToDismissEnabled())
+            // 目标色取被拖那颗球的球色（通知 / 结果各自独立）。
+            val ballColor = settings.capsuleView(source).ballColor
+            dismissTarget.onDrag(x, y, active && window.dragToDismissEnabled(), ballColor)
         }
         window.onDismissDrop = { x, y ->
             val hit = dismissTarget.onDrop(x, y)
@@ -548,7 +550,9 @@ class FloatBallService :
             followHandEnabled = view.followHand,
             autoHideMs = view.autoHideMs,
             visibleRows = view.visibleRows,
-            windowSettings = settings.withColorSpec(view.backgroundColor),
+            // 颜色不走这里：窗口按来源读 `capsuleView(source)` 的「球颜色 / 胶囊背景色」，
+            // 两套设置各自独立（合成进 colorSpec 会把球色覆盖掉）。
+            windowSettings = settings,
             rowLongPress = view.rowLongPressBehavior,
             rowSwipeAway = view.rowSwipeAwayBehavior,
             rowSwipeToward = view.rowSwipeTowardBehavior,
@@ -559,7 +563,6 @@ class FloatBallService :
             dismissSuppressEnabled = view.dismissSuppressEnabled,
             dragToDismiss = view.dragToDismiss,
             closeOnOutsideTap = view.closeOnOutsideTap,
-            bubblePile = view.bubblePile,
             groupByApp = view.groupByApp,
         )
     }
@@ -3077,16 +3080,6 @@ class FloatBallService :
         }
     }
 }
-
-/**
- * 胶囊独立颜色合成：无条件覆写颜色三字段——[spec] 未设置（isUnset）时渲染端
- * `toMarkColor` 回落主题主色，即「默认主色，不随悬浮球」的确认口径。
- */
-private fun FloatBallSettings.withColorSpec(spec: ColorSpec): FloatBallSettings = copy(
-    color = spec.customColor,
-    colorSource = spec.source,
-    colorThemeKey = spec.themeKey,
-)
 
 private data class FloatBallRuntimeConfig(
     val action: ActionSettings,

@@ -118,22 +118,6 @@ fun trendFieldStats(
     )
 }
 
-/** 便捷入口：一个指标的所有字段统计。 */
-fun trendMetricStats(
-    metric: TrendMetric,
-    entries: List<TrendEntry>,
-    todayEpochDay: Long,
-    zone: ZoneId = ZoneId.systemDefault(),
-): Map<String, TrendFieldStats> = metric.fields.associate { field ->
-    field.id to trendFieldStats(
-        samples = metric.samplesFor(entries, field),
-        target = field.target,
-        direction = field.goalDirection,
-        todayEpochDay = todayEpochDay,
-        zone = zone,
-    )
-}
-
 /** 本地日期（epochDay）；趋势图与「当天是否已记录」判断共用。 */
 fun epochDayOf(
     atMillis: Long,

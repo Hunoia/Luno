@@ -114,33 +114,6 @@ internal fun postMeasureLpOriginY(
 }
 
 /**
- * 球态几何一次写完：宽高 + 屏幕坐标同一次 `updateViewLayout`。
- *
- * 拆成两次（先尺寸、后位置）时，只要有一次 relayout 落到别的帧，球就会带着旧 frame
- * 露一帧——收起 / 展开切态时的「位置跳动」就是这条。胶囊几何早就是一次写完
- * （`BallCapsuleWindow.applyCapsuleGeometry`），球态不能例外。
- */
-internal fun writeBallRect(
-    view: View,
-    wm: WindowManager,
-    screenX: Float,
-    screenDisplayY: Float,
-    lpOriginY: Int,
-    ballPx: Int,
-) {
-    val lp = view.layoutParams as? WindowManager.LayoutParams ?: return
-    val nextX = screenX.roundToInt()
-    val nextY = (screenDisplayY - lpOriginY).roundToInt().coerceAtLeast(0)
-    val size = ballPx.coerceAtLeast(1)
-    if (lp.width == size && lp.height == size && lp.x == nextX && lp.y == nextY) return
-    lp.width = size
-    lp.height = size
-    lp.x = nextX
-    lp.y = nextY
-    wm.safeUpdateViewLayout(view, lp)
-}
-
-/**
  * 球窗坐标落 LP（只写位置，尺寸不动）：`screenX` / `screenDisplayY` 是屏幕空间的球顶
  * 位置（显示 y 已含键盘让位），LP y = 屏幕值 − [lpOriginY]，不越 LP 原点；不变更不写窗。
  *

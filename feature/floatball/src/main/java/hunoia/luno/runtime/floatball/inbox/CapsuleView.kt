@@ -19,6 +19,7 @@ import hunoia.luno.config.model.FloatBallSettings
 internal data class CapsuleView(
     val source: BallSource,
     val backgroundColor: ColorSpec,
+    val ballColor: ColorSpec,
     val followHand: Boolean,
     val visibleRows: Int,
     val autoHideMs: Long,
@@ -26,8 +27,9 @@ internal data class CapsuleView(
     val idleDimDelayMs: Long,
     val dragToDismiss: Boolean,
     val closeOnOutsideTap: Boolean,
-    val bubblePile: Boolean,
     val groupByApp: Boolean,
+    /** 底色不透明度（百分数，0–100）；只调底色 alpha，文字 / 图标不跟随。 */
+    val opacityPercent: Int,
     val ballLongPressBehavior: CapsuleGestureBehavior,
     val rowLongPressBehavior: CapsuleGestureBehavior,
     val rowSwipeAwayBehavior: CapsuleGestureBehavior,
@@ -42,6 +44,7 @@ internal fun FloatBallSettings.capsuleView(source: BallSource): CapsuleView = wh
         CapsuleView(
             source = source,
             backgroundColor = backgroundColor,
+            ballColor = ballColor,
             followHand = followHand,
             visibleRows = visibleRows,
             autoHideMs = autoHideMs,
@@ -49,8 +52,8 @@ internal fun FloatBallSettings.capsuleView(source: BallSource): CapsuleView = wh
             idleDimDelayMs = idleDimDelayMs,
             dragToDismiss = dragToDismiss,
             closeOnOutsideTap = closeOnOutsideTap,
-            bubblePile = bubblePile,
             groupByApp = groupByApp,
+            opacityPercent = opacityPercent,
             ballLongPressBehavior = ballLongPressBehavior,
             rowLongPressBehavior = rowLongPressBehavior,
             rowSwipeAwayBehavior = rowSwipeAwayBehavior,
@@ -64,6 +67,7 @@ internal fun FloatBallSettings.capsuleView(source: BallSource): CapsuleView = wh
         CapsuleView(
             source = source,
             backgroundColor = backgroundColor,
+            ballColor = ballColor,
             followHand = followHand,
             visibleRows = visibleRows,
             autoHideMs = autoHideMs,
@@ -71,9 +75,9 @@ internal fun FloatBallSettings.capsuleView(source: BallSource): CapsuleView = wh
             idleDimDelayMs = idleDimDelayMs,
             dragToDismiss = dragToDismiss,
             closeOnOutsideTap = closeOnOutsideTap,
-            bubblePile = bubblePile,
             // 结果胶囊没有「按应用分组」，恒不分组。
             groupByApp = false,
+            opacityPercent = opacityPercent,
             ballLongPressBehavior = ballLongPressBehavior,
             rowLongPressBehavior = rowLongPressBehavior,
             rowSwipeAwayBehavior = rowSwipeAwayBehavior,

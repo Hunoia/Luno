@@ -6,29 +6,21 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -50,8 +42,6 @@ import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.alert.AlertPaletteColors
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
-import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.CapsuleShape
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -162,7 +152,12 @@ internal fun MarqueeText(
     }
 }
 
-/** 结果行：单行「图标 + 主文案」，右侧贴一个动作胶囊（复制成功后换成对勾）。 */
+/**
+ * 结果行：单行「图标 + 主文案」。
+ *
+ * **行内不再有动作胶囊**：右侧动作区被移除，行内只留主要内容。
+ * 执行动作走两条路：点整行 = 主动作（复制 / 打开），长按 = 操作菜单（全部动作）。
+ */
 @Composable
 internal fun androidx.compose.foundation.layout.RowScope.ResultContent(
     item: ResultItem,
@@ -173,6 +168,7 @@ internal fun androidx.compose.foundation.layout.RowScope.ResultContent(
     val context = LocalContext.current
     ResultIcon(context = context, item = item, contentColor = contentColor, size = iconSize)
     // 单行只留最重要的一条信息（应用名 / 金额 / 内容），超宽省略。
+    // 复制成功后文案换成「已复制」——不再画对勾图标（行内只留主要内容）。
     Text(
         text = if (copied) {
             stringResource(R.string.result_copied)
@@ -186,25 +182,6 @@ internal fun androidx.compose.foundation.layout.RowScope.ResultContent(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f, fill = false),
     )
-    if (copied) {
-        Icon(
-            imageVector = LunoIcons.Check.vector,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(16.dp),
-        )
-    } else {
-        Text(
-            text = resultActionLabel(item),
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor.copy(alpha = 0.98f),
-            maxLines = 1,
-            modifier = Modifier
-                .clip(CapsuleShape)
-                .background(contentColor.copy(alpha = 0.18f))
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-    }
 }
 
 /** 应用分组行：应用图标 + 「N 条」计数。 */
@@ -223,22 +200,6 @@ internal fun androidx.compose.foundation.layout.RowScope.GroupContent(
         maxLines = 1,
     )
 }
-
-/**
- * 收起球「气泡堆叠」peek 层数：0 = 不画。
- *
- * 按**条目数**而非投影行数计：分组把同应用多条折叠成一行组头时，收起球仍要提示
- * 「队列里还有更多条目」。[itemCount] 是队列条目总数，[enabled] 是 bubblePile 开关。
- */
-internal fun pilePeekLayerCount(itemCount: Int, enabled: Boolean): Int = when {
-    !enabled -> 0
-    itemCount <= 1 -> 0
-    itemCount == 2 -> 1
-    else -> PilePeekMaxLayers
-}
-
-/** peek 底片最多画几层（再多也只是同一张「堆」的暗示）。 */
-internal const val PilePeekMaxLayers = 2
 
 /**
  * 沿路径绘制一段「带峰值」的扫光：按 [slices] 取子路径，颜色按中点周长位置采样，
@@ -279,35 +240,3 @@ internal fun DrawScope.drawPerimeterBand(
         )
     }
 }
-
-/**
- * 收起圆的堆叠底片：1–2 道沿屏心方向内移的圆描边，暗示「后面还压着几张」。
- *
- * 窗口就是圆本身，底片不越出圆缘——画成**圆内**的偏移同心描边（越靠屏心越淡）。
- * [layers] 由 [pilePeekLayerCount] 按队列条目数给出，[sideRight] 决定内移方向。
- */
-@Composable
-internal fun PilePeek(layers: Int, sideRight: Boolean, modifier: Modifier = Modifier) {
-    if (layers <= 0) return
-    val lineColor = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier = modifier.fillMaxSize().clip(CircleShape)) {
-        val r = size.minDimension / 2f
-        val dir = if (sideRight) -1f else 1f
-        val stroke = PilePeekStrokeWidth.toPx()
-        for (k in 1..layers) {
-            val shift = dir * k * PilePeekLayerShift.toPx()
-            drawCircle(
-                color = lineColor.copy(alpha = PilePeekBaseAlpha - (k - 1) * PilePeekAlphaStep),
-                radius = r - k * PilePeekLayerShift.toPx() - stroke,
-                center = Offset(size.width / 2f + shift, size.height / 2f),
-                style = Stroke(stroke),
-            )
-        }
-    }
-}
-
-/** 收起球堆叠 peek：每层内移 / 描边宽、首层透明度与逐层衰减。 */
-private val PilePeekLayerShift = 2.5.dp
-private val PilePeekStrokeWidth = 1.dp
-private const val PilePeekBaseAlpha = 0.26f
-private const val PilePeekAlphaStep = 0.09f

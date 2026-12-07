@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.floatball.R
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.icon.LunoIcons
@@ -64,6 +65,27 @@ private fun ColorSwatch(color: androidx.compose.ui.graphics.Color) {
         modifier = Modifier
             .size(MarkColorSize)
             .background(color = color, shape = CircleShape),
+    )
+}
+
+/**
+ * 胶囊底色不透明度行：两颗胶囊共用（同一语义组件只留一份）。
+ *
+ * 只调**底色**的 alpha（收起圆 / 行底色 / 形变面同源），文字与图标不跟着变淡。
+ */
+@Composable
+internal fun LunoGroupScope.CapsuleOpacityRow(
+    percent: Float,
+    onPercentChange: (Float) -> Unit,
+    onPercentChangeFinished: () -> Unit,
+) {
+    sliderRow(
+        value = percent,
+        onValueChange = onPercentChange,
+        onValueChangeFinished = onPercentChangeFinished,
+        text = stringResource(R.string.float_ball_capsule_opacity),
+        valueDisplay = { "${it.toInt()}%" },
+        valueRange = FloatBallDefaults.CapsuleOpacityPercentMin.toFloat()..FloatBallDefaults.CapsuleOpacityPercentMax.toFloat(),
     )
 }
 

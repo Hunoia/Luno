@@ -14,8 +14,8 @@ core/domain/src/main/kotlin/hunoia/luno/config/model/notification/NotificationDi
 feature/annotate/src/main/java/hunoia/luno/annotate/render/AnnotateRenderer.kt|972
 feature/clipboard/src/main/java/hunoia/luno/clipboard/ClipboardScreen.kt|1413
 feature/floatball/src/main/java/hunoia/luno/floatball/settings/alert/AlertLayerEditorScreen.kt|2139
-feature/floatball/src/main/java/hunoia/luno/runtime/floatball/BallCapsuleWindow.kt|3508
-feature/floatball/src/main/java/hunoia/luno/runtime/floatball/FloatBallService.kt|3095
+feature/floatball/src/main/java/hunoia/luno/runtime/floatball/BallCapsuleWindow.kt|3494
+feature/floatball/src/main/java/hunoia/luno/runtime/floatball/FloatBallService.kt|3088
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/FloatBallWindow.kt|1087
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/alert/AlertEffects.kt|2000
 feature/gesture/src/main/java/hunoia/luno/gesture/settings/global/GlobalGestureZoneEditor.kt|966

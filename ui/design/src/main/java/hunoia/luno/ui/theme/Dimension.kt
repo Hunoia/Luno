@@ -98,7 +98,6 @@ val LedgerSwipeToAssetsThreshold = 64.dp
 val ShapeExtraSmall = 4.dp
 val TileInnerPadding = ShapeExtraSmall
 val ShapeSmall = 8.dp
-val ShapeMedium = 12.dp
 val ShapeLarge = 16.dp
 val ShapeExtraLarge = 32.dp
 
@@ -162,9 +161,6 @@ val OcrChipMinHeight = 32.dp
 // Row icon badge
 val RowIconBadgeSize = 32.dp
 val RowIconBadgeIconSize = 20.dp
-
-/** 主页运行状态卡的图标徽章圆底直径（内嵌 [RowIconSize] 图标）。 */
-val StatusBadgeSize = 40.dp
 
 /** 状态卡徽章大号直径（A 方案大胆英雄用；内嵌图标随尺寸缩放）。 */
 val StatusBadgeLargeSize = 56.dp

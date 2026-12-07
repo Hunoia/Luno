@@ -91,6 +91,9 @@ fun NotificationCapsuleSettingsScreen(
     var localRowHeight by remember(capsule.rowHeightDp) {
         mutableFloatStateOf(capsule.rowHeightDp.toFloat())
     }
+    var localOpacity by remember(capsule.opacityPercent) {
+        mutableFloatStateOf(capsule.opacityPercent.toFloat())
+    }
 
     var overlayGranted by remember { mutableStateOf(context.canDrawOverlays()) }
     // 通知球自己的图标：未设置时仍显示通知应用图标 / 铃铛，不再继承主球。
@@ -250,6 +253,19 @@ fun NotificationCapsuleSettingsScreen(
                             defaultColor = MaterialTheme.colorScheme.primary,
                             onBallClick = { showBallColorPicker = true },
                             onBackgroundClick = { showBackgroundColorPicker = true },
+                        )
+                        CapsuleOpacityRow(
+                            percent = localOpacity,
+                            onPercentChange = { value -> localOpacity = value },
+                            onPercentChangeFinished = {
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            opacityPercent = localOpacity.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
                         )
                     }
                 }
@@ -548,16 +564,6 @@ fun NotificationCapsuleSettingsScreen(
                                             closeOnOutsideTap = checked,
                                         ),
                                     )
-                                }
-                            },
-                        )
-                        switchRow(
-                            title = stringResource(R.string.float_ball_capsule_bubble_pile),
-                            subtitle = stringResource(R.string.float_ball_capsule_bubble_pile_subtitle),
-                            checked = capsule.bubblePile,
-                            onCheckedChange = { checked ->
-                                update {
-                                    it.copy(notificationCapsule = it.notificationCapsule.copy(bubblePile = checked))
                                 }
                             },
                         )
