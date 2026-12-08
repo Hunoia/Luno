@@ -8,7 +8,6 @@ import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -42,6 +42,7 @@ import kotlin.math.roundToInt
  * 窗口只负责画目标与命中态（放大 + 提亮 + 轻震）。
  *
  * 不读悬浮球 / 胶囊任何状态；色取**被拖那颗球**的球色（[ColorSpec]），随拖动来源变化。
+ * **不画描边**：与胶囊本体同一口径，层级只靠底色区分（ui-guidelines §4.6）。
  */
 internal class CapsuleDismissTargetWindow(
     private val context: Context,
@@ -146,6 +147,8 @@ internal class CapsuleDismissTargetWindow(
     @Composable
     private fun Content(armed: Boolean) {
         val accent = colorSpec.value.toMarkColor()
+        // X 的颜色按球色亮度取黑 / 白：球色是浅色时白 X 会看不见（与胶囊行同一口径）。
+        val contentColor = if (accent.luminance() > 0.5f) Color.Black else Color.White
         val sizeDp = CapsuleDismissTarget.SIZE_DP.dp
         val scale = if (armed) ArmedScale else 1f
         Box(modifier = Modifier.fillMaxSize()) {
@@ -168,17 +171,18 @@ internal class CapsuleDismissTargetWindow(
                     }
                     .size(sizeDp)
                     .scale(scale)
+                    // 不画描边：层级只靠底色区分（§4.6）。底色 alpha 不跟胶囊的不透明度设置——
+                    // 这是拖动期间的功能性提示，设成 0% 时也必须看得见。
                     .background(
                         if (armed) accent.copy(alpha = 0.95f) else accent.copy(alpha = 0.72f),
                         CircleShape,
-                    )
-                    .border(2.dp, Color.White.copy(alpha = 0.85f), CircleShape),
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = LunoIcons.Close.vector,
                     contentDescription = stringResource(hunoia.luno.floatball.R.string.capsule_dismiss_target),
-                    tint = Color.White.copy(alpha = 0.95f),
+                    tint = contentColor.copy(alpha = 0.95f),
                     modifier = Modifier.size(28.dp),
                 )
             }

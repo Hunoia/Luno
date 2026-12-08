@@ -481,10 +481,38 @@ class LucidePack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "account_balance" to PathSpec(
+                listOf(
+                    "M10 18v-7",
+                    "M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z",
+                    "M14 18v-7",
+                    "M18 18v-7",
+                    "M3 22h18",
+                    "M6 18v-7",
+                ),
+                mirror = false,
+            ),
             "account_balance_wallet" to PathSpec(
                 listOf(
                     "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1",
                     "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4",
+                ),
+                mirror = false,
+            ),
+            "attach_money" to PathSpec(
+                listOf(
+                    "M2.0,12.0 a10.0,10.0 0 1,0 20.0,0 a10.0,10.0 0 1,0 -20.0,0",
+                    "M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8",
+                    "M12 18V6",
+                ),
+                mirror = false,
+            ),
+            "currency_exchange" to PathSpec(
+                listOf(
+                    "M8 3 4 7l4 4",
+                    "M4 7h16",
+                    "m16 21 4-4-4-4",
+                    "M20 17H4",
                 ),
                 mirror = false,
             ),
@@ -502,6 +530,14 @@ class LucidePack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "local_atm" to PathSpec(
+                listOf(
+                    "M4.0,6.0 h16.0 a2.0,2.0 0 0 1 2.0,2.0 v8.0 a2.0,2.0 0 0 1 -2.0,2.0 h-16.0 a2.0,2.0 0 0 1 -2.0,-2.0 v-8.0 a2.0,2.0 0 0 1 2.0,-2.0 z",
+                    "M10.0,12.0 a2.0,2.0 0 1,0 4.0,0 a2.0,2.0 0 1,0 -4.0,0",
+                    "M6 12h.01M18 12h.01",
+                ),
+                mirror = false,
+            ),
             "local_hospital" to PathSpec(
                 listOf(
                     "M4 9a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h4a1 1 0 0 1 1 1v4a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2v-4a1 1 0 0 1 1-1h4a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-4a1 1 0 0 1-1-1V4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4a1 1 0 0 1-1 1z",
@@ -516,12 +552,30 @@ class LucidePack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "receipt_long" to PathSpec(
+                listOf(
+                    "M12 17V7",
+                    "M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8",
+                    "M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z",
+                ),
+                mirror = true,
+            ),
             "redeem" to PathSpec(
                 listOf(
                     "M12 7v14",
                     "M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8",
                     "M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5",
                     "M4.0,7.0 h16.0 a1.0,1.0 0 0 1 1.0,1.0 v2.0 a1.0,1.0 0 0 1 -1.0,1.0 h-16.0 a1.0,1.0 0 0 1 -1.0,-1.0 v-2.0 a1.0,1.0 0 0 1 1.0,-1.0 z",
+                ),
+                mirror = false,
+            ),
+            "request_quote" to PathSpec(
+                listOf(
+                    "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+                    "M14 2v5a1 1 0 0 0 1 1h5",
+                    "M10 9H8",
+                    "M16 13H8",
+                    "M16 17H8",
                 ),
                 mirror = false,
             ),

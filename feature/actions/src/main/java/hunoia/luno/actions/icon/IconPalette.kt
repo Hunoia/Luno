@@ -140,6 +140,12 @@ object IconPalette {
         IconPaletteGroup(
             "记账",
             listOf(
+                PaletteIcon(LunoIcons.AccountBalance, "银行"),
+                PaletteIcon(LunoIcons.LocalAtm, "ATM"),
+                PaletteIcon(LunoIcons.AttachMoney, "现金"),
+                PaletteIcon(LunoIcons.CurrencyExchange, "汇率"),
+                PaletteIcon(LunoIcons.ReceiptLong, "账单"),
+                PaletteIcon(LunoIcons.RequestQuote, "贷款"),
                 PaletteIcon(LunoIcons.Restaurant, "餐饮"),
                 PaletteIcon(LunoIcons.DirectionsBus, "交通"),
                 PaletteIcon(LunoIcons.ShoppingBag, "购物"),

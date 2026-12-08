@@ -476,10 +476,37 @@ class TablerPack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "account_balance" to PathSpec(
+                listOf(
+                    "M3 21l18 0",
+                    "M3 10l18 0",
+                    "M5 6l7 -3l7 3",
+                    "M4 10l0 11",
+                    "M20 10l0 11",
+                    "M8 14l0 3",
+                    "M12 14l0 3",
+                    "M16 14l0 3",
+                ),
+                mirror = false,
+            ),
             "account_balance_wallet" to PathSpec(
                 listOf(
                     "M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12",
                     "M20 12v4h-4a2 2 0 0 1 0 -4h4",
+                ),
+                mirror = false,
+            ),
+            "attach_money" to PathSpec(
+                listOf(
+                    "M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2",
+                    "M12 3v3m0 12v3",
+                ),
+                mirror = false,
+            ),
+            "currency_exchange" to PathSpec(
+                listOf(
+                    "M7 10h14l-4 -4",
+                    "M17 14h-14l4 4",
                 ),
                 mirror = false,
             ),
@@ -492,6 +519,15 @@ class TablerPack(override val id: IconPackId, private val strokeWeight: Float) :
                     "M2 10l15 0",
                     "M7 5l0 5",
                     "M12 5l0 5",
+                ),
+                mirror = false,
+            ),
+            "local_atm" to PathSpec(
+                listOf(
+                    "M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0",
+                    "M3 8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -8",
+                    "M18 12h.01",
+                    "M6 12h.01",
                 ),
                 mirror = false,
             ),
@@ -509,12 +545,28 @@ class TablerPack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "receipt_long" to PathSpec(
+                listOf(
+                    "M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2m4 -14h6m-6 4h6m-2 4h2",
+                ),
+                mirror = true,
+            ),
             "redeem" to PathSpec(
                 listOf(
                     "M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1l0 -2",
                     "M12 8l0 13",
                     "M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7",
                     "M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5",
+                ),
+                mirror = false,
+            ),
+            "request_quote" to PathSpec(
+                listOf(
+                    "M14 3v4a1 1 0 0 0 1 1h4",
+                    "M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2",
+                    "M9 7l1 0",
+                    "M9 13l6 0",
+                    "M13 17l2 0",
                 ),
                 mirror = false,
             ),

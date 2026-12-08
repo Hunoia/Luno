@@ -9,10 +9,12 @@
 事实源：
     icon-packs/map/<pack>.json        LunoIcon.id → 上游 svg 文件名（替代映射写在这里）
     icon-packs/<pack>/*.svg           用到的 SVG（进仓，离线可复现）
+    icon-packs/brands/brands.json     记账品牌图标 → svg + 许可来源（Arcticons / Simple Icons）
     ui/design/.../ui/icon/LunoIcons.kt   语义图标全集（id 从这里读）
 
 输出：
     ui/design/src/main/java/hunoia/luno/ui/icon/generated/<Pack>Pack.kt
+    ui/design/src/main/java/hunoia/luno/ui/icon/generated/BankLogos*.kt
 
 只依赖标准库。SVG 解析限定两库的形态：24×24 viewBox、stroke 线稿、`<path>` / `<circle>` /
 `<rect>` / `<line>` / `<polyline>` / `<polygon>` / `<ellipse>`，其它元素直接报错（不静默丢图）。
@@ -51,6 +53,18 @@ UPSTREAM = {
 }
 
 GENERATED_HEADER = "// 由 scripts/gen-icon-pack.py 生成，勿手改。改映射表或 SVG 源后重新生成。"
+BRAND_SOURCES = {
+    "arcticons": {
+        "file": "BankLogosArcticons.kt",
+        "license": "CC BY-SA 4.0",
+        "notice": "Arcticons 部分为 CC BY-SA 4.0 衍生作品，按同许可分发；来源与署名见 icon-packs/brands/ATTRIBUTION.md。",
+    },
+    "simpleicons": {
+        "file": "BankLogosSimple.kt",
+        "license": "CC0 1.0",
+        "notice": "Simple Icons 部分为 CC0 1.0；来源见 icon-packs/brands/ATTRIBUTION.md。",
+    },
+}
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 # LunoIcon.id → 上游名的推导：只对 lucide 做（kebab）；tabler 的替代多，全部显式写在映射表。
@@ -143,7 +157,8 @@ def shape_to_path(el: ET.Element) -> str:
     if tag == "line":
         return f"M{a['x1']},{a['y1']} L{a['x2']},{a['y2']}"
     if tag in ("polyline", "polygon"):
-        pts = [p for p in re.split(r"\s+", a["points"].strip()) if p]
+        nums = re.findall(r"-?\d+(?:\.\d+)?", a["points"])
+        pts = [f"{nums[i]},{nums[i + 1]}" for i in range(0, len(nums) - 1, 2)]
         d = "M" + " L".join(pts)
         return d + (" z" if tag == "polygon" else "")
     raise ValueError(f"不支持的 SVG 元素 <{tag}>")
@@ -170,6 +185,38 @@ def parse_svg(text: str) -> tuple[list[str], dict]:
         "linejoin": root.get("stroke-linejoin", "round"),
     }
     return paths, style
+
+
+def parse_brand_svg(text: str, viewport: int) -> list[str]:
+    """品牌 SVG：递归收集几何元素，忽略 defs / title / 样式。
+
+    只支持仓内实际的元素（path / circle / rect / line / polyline / polygon / ellipse）；
+    遇到 transform / clipPath / use / text 直接报错，不静默丢图。
+    """
+    root = ET.fromstring(text)
+    box = root.get("viewBox")
+    if box != f"0 0 {viewport} {viewport}":
+        raise ValueError(f"viewBox 不是 {viewport}x{viewport}: {box}")
+    paths: list[str] = []
+    skipped = {"title", "desc", "metadata", "defs", "style"}
+
+    def walk(el: ET.Element) -> None:
+        tag = el.tag.removeprefix(SVG_NS)
+        if tag in skipped:
+            return
+        if tag in ("path", "circle", "rect", "line", "polyline", "polygon", "ellipse"):
+            paths.append(shape_to_path(el))
+            return
+        if tag in ("g", "svg"):
+            for child in el:
+                walk(child)
+            return
+        raise ValueError(f"品牌 SVG 含不支持的元素 <{tag}>")
+
+    walk(root)
+    if not paths:
+        raise ValueError("品牌 SVG 没有可绘制的 path")
+    return paths
 
 
 def kotlin_str(s: str) -> str:
@@ -270,6 +317,88 @@ def normalize_d(d: str) -> str:
     return d
 
 
+def load_brands() -> dict[str, dict[str, dict]]:
+    path = ICON_PACKS / "brands" / "brands.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data.pop("_comment", None)
+    unknown = set(data) - set(BRAND_SOURCES)
+    if unknown:
+        sys.exit(f"{path} 有未知来源: {sorted(unknown)}")
+    seen: set[str] = set()
+    for source, specs in data.items():
+        if not specs:
+            sys.exit(f"{path} 的 {source} 为空")
+        for key, spec in specs.items():
+            if not re.fullmatch(r"[a-z][a-z0-9_]*", key):
+                sys.exit(f"{path} 的 key 不合 snake_case: {key}")
+            if key in seen:
+                sys.exit(f"{path} 的 key 重复: {key}")
+            seen.add(key)
+            for field in ("label", "file", "viewBox", "render"):
+                if field not in spec:
+                    sys.exit(f"{path} 的 {key} 缺字段 {field}")
+            if spec["render"] not in ("stroke", "fill"):
+                sys.exit(f"{path} 的 {key} render 只能是 stroke / fill")
+            if not (ICON_PACKS / "brands" / spec["file"]).is_file():
+                sys.exit(f"{path} 的 {key} 缺 SVG: {spec['file']}")
+    return data
+
+
+def gen_brand_kotlin(source: str, specs: dict[str, dict]) -> str:
+    meta = BRAND_SOURCES[source]
+    lines = [
+        "package hunoia.luno.ui.icon",
+        "",
+        GENERATED_HEADER,
+        f"// 源: icon-packs/brands/brands.json；许可详见 icon-packs/brands/ATTRIBUTION.md。",
+        f"// {meta['notice']}",
+        "",
+        f"object {meta['file'].removesuffix('.kt')} {{",
+        "    val all: List<BrandIcon> = listOf(",
+    ]
+    for key, spec in specs.items():
+        viewport = int(spec["viewBox"])
+        svg = (ICON_PACKS / "brands" / spec["file"]).read_text(encoding="utf-8")
+        paths = parse_brand_svg(svg, viewport)
+        lines += [
+            "        BrandIcon(",
+            f"            key = {kotlin_str(key)},",
+            f"            label = {kotlin_str(spec['label'])},",
+            "            vector = buildBrandVector(",
+            f"                name = {kotlin_str(key)},",
+            f"                viewport = {viewport}f,",
+            f"                strokeWidth = {f'{viewport / 12}f' if spec['render'] == 'stroke' else 'null'},",
+            "                paths = listOf(",
+        ]
+        for p in paths:
+            lines.append(f"                    {kotlin_str(normalize_d(p))},")
+        lines += [
+            "                ),",
+            "            ),",
+            "        ),",
+        ]
+    lines += ["    )", "}", ""]
+    return "\n".join(lines)
+
+
+def generate_brands(check: bool) -> int:
+    data = load_brands()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    status = 0
+    for source, specs in data.items():
+        target = OUT_DIR / BRAND_SOURCES[source]["file"]
+        code = gen_brand_kotlin(source, specs)
+        if check:
+            current = target.read_text(encoding="utf-8") if target.exists() else ""
+            if current != code:
+                print(f"[check] {target.relative_to(ROOT)} 与生成结果不一致，请重新运行 gen-icon-pack.py", file=sys.stderr)
+                status = 1
+        else:
+            target.write_text(code, encoding="utf-8")
+            print(f"[gen] {target.relative_to(ROOT)}  ({len(specs)} brands)")
+    return status
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pack", choices=sorted(UPSTREAM), help="只处理这一个包")
@@ -300,6 +429,7 @@ def main() -> int:
             print(f"[gen] {target.relative_to(ROOT)}  ({len(ids)} icons)")
     if versions:
         print(f"[update] {versions}")
+    status |= generate_brands(args.check)
     return status
 
 

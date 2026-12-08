@@ -191,5 +191,11 @@
   "account_balance_wallet": "wallet",
   "credit_card": "credit-card",
   "sports_esports": "device-gamepad",
-  "cleaning_services": "spray-can"
+  "cleaning_services": "spray-can",
+  "account_balance": "building-bank",
+  "attach_money": "currency-dollar",
+  "currency_exchange": "arrows-exchange",
+  "local_atm": "cash-banknote",
+  "receipt_long": "receipt",
+  "request_quote": "file-invoice"
 }

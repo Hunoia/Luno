@@ -341,7 +341,6 @@
     <string name="ledger_accounts_title">账户</string>
     <string name="ledger_add_category">新建分类</string>
     <string name="ledger_add_account">新建账户</string>
-    <string name="ledger_edit_definition">编辑</string>
     <string name="ledger_archived_section">已归档</string>
     <string name="ledger_unarchive">恢复</string>
     <string name="ledger_definition_name">名称</string>

@@ -37,7 +37,6 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.CapsuleShape
@@ -262,7 +261,7 @@ internal fun LedgerBudgetBlock(
 internal data class LedgerShareRowData(
     val key: String,
     val name: String,
-    val icon: LunoIcon,
+    val icon: Any,
     val amountMinor: Long,
     val fraction: Float,
 )
@@ -323,7 +322,7 @@ internal fun ledgerShareColor(index: Int): Color {
 internal fun LedgerShareRow(
     shape: Shape,
     name: String,
-    icon: LunoIcon,
+    icon: Any,
     amountMinor: Long,
     fraction: Float,
     barColor: Color,

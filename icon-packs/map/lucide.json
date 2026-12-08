@@ -191,5 +191,11 @@
   "account_balance_wallet": "wallet",
   "credit_card": "credit-card",
   "sports_esports": "gamepad-2",
-  "cleaning_services": "spray-can"
+  "cleaning_services": "spray-can",
+  "account_balance": "landmark",
+  "attach_money": "circle-dollar-sign",
+  "currency_exchange": "arrow-left-right",
+  "local_atm": "banknote",
+  "receipt_long": "receipt",
+  "request_quote": "file-text"
 }

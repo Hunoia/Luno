@@ -55,6 +55,7 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.SheetDetent
 import hunoia.luno.ui.component.sheet.TextInputDialog
+import hunoia.luno.ui.icon.BankLogos
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
@@ -621,8 +622,9 @@ private fun LedgerChip(
     }
 }
 
-/** 记账图标解析：iconKey 查 `IconPalette`；空或查不到回退默认（账户 / 分类）。 */
-fun ledgerIcon(definition: LedgerDefinition): LunoIcon = hunoia.luno.actions.icon.IconPalette.byKey(definition.iconKey)
+/** 记账图标解析：品牌 logo > iconKey 查 `IconPalette` > 空或查不到回退默认（账户 / 分类）。 */
+fun ledgerIcon(definition: LedgerDefinition): Any = BankLogos.byKey(definition.iconKey)?.vector
+    ?: hunoia.luno.actions.icon.IconPalette.byKey(definition.iconKey)
     ?: if (definition.isAccount) LunoIcons.AccountBalanceWallet else LunoIcons.Category
 
 private fun LedgerEntryError.messageRes(): Int = when (this) {

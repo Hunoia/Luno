@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,11 +26,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.actions.R
 import hunoia.luno.actions.icon.IconPalette
+import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.sheet.TextInputDialog
+import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.PageMatchIconSize
+import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SmallShape
 
 /** 图标区单选项：key 为 null 表示「默认」图标。icon 是 [LunoIcon] 或品牌 logo `ImageVector`（不归包管）。 */
@@ -38,11 +47,24 @@ private data class IconChoiceItem(
 )
 
 /**
- * 更换图标弹窗：预设图标两排横滚（纯图标，无文字）+ 底部自定义文字/表情输入。
+ * 额外前置图标（品牌 logo 等，不归 [IconPalette]）。
  *
- * - 点选图标只高亮，需点「确认」才生效并关闭（与输入共用确认）。
- * - 选中图标时输入框清空（`initialValue` 联动重置），二者互斥：确认时输入非空优先走自定义，
- *   否则走选中图标，都没有则 `null`（默认）。
+ * 只由调用方传入；[IconPickerContent] 本身不带品牌图，避免 action library / 通知等
+ * 也拿到银行 key。
+ */
+@Immutable
+data class PaletteExtraIcon(
+    val key: String,
+    val label: String,
+    val icon: Any,
+)
+
+/**
+ * 更换图标弹层：底部 sheet，预设图标两排横滚（纯图标，无文字）+ 自定义文字/表情输入。
+ *
+ * - 点选图标只高亮，顶部 ✓ 才生效并关闭（与输入共用确认）。
+ * - 选中图标时输入框清空，二者互斥：确认时输入非空优先走自定义，否则走选中图标，
+ *   都没有则 `null`（默认）。
  * - 当前为自定义文字时输入框回填、图标区无选中。
  * - 预设图标随当前图标包切换（[LunoIcon.vector] 读 [hunoia.luno.ui.icon.LocalIconPack]）。
  */
@@ -58,47 +80,100 @@ fun IconPickerSheet(
     var selectedKey by remember(currentKey) {
         mutableStateOf(if (isCustomText) null else currentKey)
     }
-    val customText = if (isCustomText) currentKey.orEmpty() else ""
+    var customText by remember(currentKey) {
+        mutableStateOf(if (isCustomText) currentKey.orEmpty() else "")
+    }
 
-    TextInputDialog(
-        title = "",
-        label = stringResource(R.string.action_library_icon_custom),
-        // 选中图标时清空输入框：TextInputDialog 的 rememberSaveable 以 initialValue 为 key，
-        // 值变化即重置文本。选图标切回「图标模式」，输入框不再残留旧文字。
-        initialValue = if (selectedKey != null) "" else customText,
+    fun submit() {
+        // 输入非空优先（自定义文字）；否则选中图标；都无 → 默认。
+        onPick(customText.trim().takeIf { it.isNotEmpty() } ?: selectedKey)
+    }
+
+    LunoSheet(
         onDismissRequest = onDismissRequest,
-        onConfirm = { text ->
-            // 输入非空优先（自定义文字）；否则选中图标；都无 → 默认。
-            onPick(text.trim().takeIf { it.isNotEmpty() } ?: selectedKey)
-        },
-        content = {
-            IconPaletteStrip(
-                selectedKey = selectedKey,
-                defaultIcon = defaultIcon,
-                onSelect = { selectedKey = it },
+        title = stringResource(R.string.action_library_icon_title),
+        actions = {
+            LunoIconButton(
+                icon = LunoIcons.Check,
+                contentDescription = stringResource(hunoia.luno.design.R.string.confirm),
+                onClick = { submit() },
             )
         },
-    )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(top = SheetContentTopPadding, bottom = PageGutter),
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+        ) {
+            IconPickerContent(
+                selectedKey = selectedKey,
+                defaultIcon = defaultIcon,
+                onSelect = {
+                    selectedKey = it
+                    customText = ""
+                },
+                customText = customText,
+                onCustomTextChange = { customText = it },
+                allowCustomText = true,
+            )
+        }
+    }
 }
 
 /**
- * 图标选择区（单一实现）：默认项 + [IconPalette] 全集，两排横滚，纯图标无文字，选中高亮。
+ * 图标选择内容（单一实现）：默认项 + 可选品牌前置项 + [IconPalette] 全集，两排横滚，
+ * 纯图标无文字，选中高亮；可选自定义文字输入。
  *
- * - [IconPickerSheet] 用它做弹窗内容；不能嵌弹层的场景（如名字输入弹窗内）直接内联同一份。
+ * - [IconPickerSheet] 用它做 sheet 内容；记账编辑表单直接内联同一份（不另开弹层）。
  * - `key` 为 null 表示「默认」图标；[defaultIcon] 是 [LunoIcon] 或品牌 logo `ImageVector`。
  */
 @Composable
-fun IconPaletteStrip(
+fun IconPickerContent(
     selectedKey: String?,
     defaultIcon: Any,
     onSelect: (String?) -> Unit,
+    /** 品牌 logo 等额外前置项；为空时与旧行为一致。 */
+    leadingIcons: List<PaletteExtraIcon> = emptyList(),
+    customText: String = "",
+    onCustomTextChange: (String) -> Unit = {},
+    allowCustomText: Boolean = false,
+) {
+    IconPaletteStrip(
+        selectedKey = selectedKey,
+        defaultIcon = defaultIcon,
+        onSelect = onSelect,
+        leadingIcons = leadingIcons,
+    )
+    if (allowCustomText) {
+        LunoDialogField(
+            value = customText,
+            onValueChange = onCustomTextChange,
+            label = stringResource(R.string.action_library_icon_custom),
+            singleLine = true,
+        )
+    }
+}
+
+/**
+ * 默认项 + [IconPalette] 全集 + [leadingIcons]，两排横滚，纯图标无文字，选中高亮。
+ * 只由 [IconPickerContent] 调用，页面不要另写一份图标网格。
+ */
+@Composable
+private fun IconPaletteStrip(
+    selectedKey: String?,
+    defaultIcon: Any,
+    onSelect: (String?) -> Unit,
+    leadingIcons: List<PaletteExtraIcon> = emptyList(),
 ) {
     // 默认图标 label 只在组合期读一次，不进 remember（stringResource 需组合上下文）。
     val defaultLabel = stringResource(R.string.action_library_icon_default)
-    val icons = remember(defaultIcon, defaultLabel) {
+    val icons = remember(defaultIcon, defaultLabel, leadingIcons) {
         listOf(
             IconChoiceItem(null, defaultIcon, defaultLabel),
-        ) + IconPalette.all.map { IconChoiceItem(it.key, it.icon, it.label) }
+        ) + leadingIcons.map { IconChoiceItem(it.key, it.icon, it.label) } +
+            IconPalette.all.map { IconChoiceItem(it.key, it.icon, it.label) }
     }
     IconStrip(
         icons = icons,

@@ -95,11 +95,17 @@ object LunoIcons {
     val Lightbulb = LunoIcon("lightbulb")
 
     // 记账语义（种子分类 / 支付方式）：snake_case 是 Material 名，映射表见 icon-packs/map/。
+    val AccountBalance = LunoIcon("account_balance")
     val AccountBalanceWallet = LunoIcon("account_balance_wallet")
+    val AttachMoney = LunoIcon("attach_money")
+    val CurrencyExchange = LunoIcon("currency_exchange")
     val DirectionsBus = LunoIcon("directions_bus")
+    val LocalAtm = LunoIcon("local_atm")
     val LocalHospital = LunoIcon("local_hospital")
     val Payments = LunoIcon("payments")
+    val ReceiptLong = LunoIcon("receipt_long", autoMirrored = true)
     val Redeem = LunoIcon("redeem")
+    val RequestQuote = LunoIcon("request_quote")
     val Restaurant = LunoIcon("restaurant")
     val Savings = LunoIcon("savings")
     val School = LunoIcon("school")
@@ -260,7 +266,8 @@ object LunoIcons {
                 Person, QrCode, Rectangle, Repeat, ScreenLockPortrait, ScreenRotation, Screenshot, Settings, Shield,
                 Shuffle, Speed, Star, StarBorder, Straighten, Swipe, Terminal, TextFields, Timer, Today, TouchApp,
                 Tune, VerifiedUser, Widgets, Window,
-                AccountBalanceWallet, DirectionsBus, LocalHospital, Payments, Redeem, Restaurant, Savings, School,
+                AccountBalance, AccountBalanceWallet, AttachMoney, CurrencyExchange, DirectionsBus, LocalAtm,
+                LocalHospital, Payments, ReceiptLong, Redeem, RequestQuote, Restaurant, Savings, School,
                 ShoppingBag, SportsEsports,
                 ArrowBack, ArrowDownward, ArrowForward, ArrowOutward, ArrowUpward, ChevronRight, CompareArrows, ExpandLess,
                 ExpandMore, Home, SwapHoriz,

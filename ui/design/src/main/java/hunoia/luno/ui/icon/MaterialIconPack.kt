@@ -966,7 +966,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "school" to Icons.Filled.School,
         "shopping_bag" to Icons.Filled.ShoppingBag,
         "sports_esports" to Icons.Filled.SportsEsports,
-    )
+    ).plus(MaterialIconPackExtra.filled)
     private val outlined: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Outlined.AcUnit,
         "accessibility" to Icons.Outlined.Accessibility,
@@ -1158,7 +1158,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "school" to Icons.Outlined.School,
         "shopping_bag" to Icons.Outlined.ShoppingBag,
         "sports_esports" to Icons.Outlined.SportsEsports,
-    )
+    ).plus(MaterialIconPackExtra.outlined)
     private val rounded: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Rounded.AcUnit,
         "accessibility" to Icons.Rounded.Accessibility,
@@ -1350,7 +1350,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "school" to Icons.Rounded.School,
         "shopping_bag" to Icons.Rounded.ShoppingBag,
         "sports_esports" to Icons.Rounded.SportsEsports,
-    )
+    ).plus(MaterialIconPackExtra.rounded)
     private val sharp: Map<String, ImageVector> = hashMapOf(
         "ac_unit" to Icons.Sharp.AcUnit,
         "accessibility" to Icons.Sharp.Accessibility,
@@ -1542,7 +1542,7 @@ class MaterialIconPack(override val id: IconPackId, private val style: MaterialS
         "school" to Icons.Sharp.School,
         "shopping_bag" to Icons.Sharp.ShoppingBag,
         "sports_esports" to Icons.Sharp.SportsEsports,
-    )
+    ).plus(MaterialIconPackExtra.sharp)
 }
 
 enum class MaterialStyle { Filled, Outlined, Rounded, Sharp }

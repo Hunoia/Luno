@@ -100,17 +100,6 @@ fun GridPanelEditScreen(
             )
         },
         dialogs = {
-            if (showIconPicker) {
-                IconPickerSheet(
-                    onDismissRequest = { showIconPicker = false },
-                    currentKey = current.icon,
-                    defaultIcon = LunoIcons.GridView,
-                    onPick = { key ->
-                        showIconPicker = false
-                        update { it.copy(icon = key) }
-                    },
-                )
-            }
             if (showDeleteConfirm) {
                 // 引用数在弹窗打开时现查：引用可能刚在别的页面改过。
                 var referenceCount by remember { mutableIntStateOf(0) }
@@ -140,6 +129,19 @@ fun GridPanelEditScreen(
                             hunoia.luno.gridpanel.PanelResources.cleanup()
                             onBack()
                         }
+                    },
+                )
+            }
+        },
+        sheets = {
+            if (showIconPicker) {
+                IconPickerSheet(
+                    onDismissRequest = { showIconPicker = false },
+                    currentKey = current.icon,
+                    defaultIcon = LunoIcons.GridView,
+                    onPick = { key ->
+                        showIconPicker = false
+                        update { it.copy(icon = key) }
                     },
                 )
             }

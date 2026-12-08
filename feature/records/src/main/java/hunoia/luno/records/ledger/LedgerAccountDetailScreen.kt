@@ -108,7 +108,6 @@ fun LedgerAccountDetailScreen(
 
     if (showEdit && account != null) {
         LedgerDefinitionDialog(
-            title = stringResource(R.string.ledger_edit_account),
             initialName = account.name,
             initialIconKey = account.iconKey,
             defaultIcon = LunoIcons.AccountBalanceWallet,

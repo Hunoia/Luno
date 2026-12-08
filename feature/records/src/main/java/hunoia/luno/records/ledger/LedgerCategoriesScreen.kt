@@ -275,14 +275,6 @@ fun LedgerCategoriesScreen(
     if (editorTarget != null || createKind != null) {
         val isAccount = editorTarget?.isAccount == true || createKind == LedgerDefinitionKind.ACCOUNT
         LedgerDefinitionDialog(
-            title = stringResource(
-                when {
-                    editorTarget != null && editorTarget.isAccount -> R.string.ledger_edit_account
-                    editorTarget != null -> R.string.ledger_edit_definition
-                    createKind == LedgerDefinitionKind.ACCOUNT -> R.string.ledger_add_account
-                    else -> R.string.ledger_add_category
-                },
-            ),
             initialName = editorTarget?.name.orEmpty(),
             initialIconKey = editorTarget?.iconKey.orEmpty(),
             defaultIcon = when {

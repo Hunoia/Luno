@@ -14,8 +14,11 @@ icon-packs/
   map/tabler.json    LunoIcon.id → @tabler/icons outline 图标名
   lucide/*.svg       用到的 Lucide SVG（进仓，离线可复现）
   tabler/*.svg       用到的 Tabler outline SVG
+  brands/            记账账户品牌图标（Arcticons / Simple Icons）
   <pack>.version     当前上游版本号
 ```
+
+`brands/` 单独一套：key 以 `bank_` / `pay_` 开头，不进 `LunoIcons` 与图标包，只由记账账户选择器使用；生成物为 `generated/BankLogosArcticons.kt` / `BankLogosSimple.kt`，来源、固定提交与许可见 `brands/ATTRIBUTION.md`。
 
 ## 当前版本与许可
 
@@ -23,6 +26,8 @@ icon-packs/
 |---|---|---|---|
 | Lucide | npm `lucide-static` | 1.84.0 | ISC |
 | Tabler | npm `@tabler/icons`（icons/outline） | 3.53.0 | MIT |
+| Arcticons（brands） | GitHub `Arcticons-Team/Arcticons` | commit `9eaf5af2` | CC BY-SA 4.0 |
+| Simple Icons（brands） | npm `simple-icons` | 16.40.0 | CC0 1.0 |
 
 ## 命令
 

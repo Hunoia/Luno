@@ -15,7 +15,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +51,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -65,7 +63,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
@@ -92,7 +89,6 @@ import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.FloatBallPosition
 import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.alert.AlertEnvelopeShare
 import hunoia.luno.runtime.floatball.alert.AlertLayerPlan
@@ -117,8 +113,6 @@ import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
 import hunoia.luno.runtime.floatball.inbox.capsuleBallPosition
 import hunoia.luno.runtime.floatball.inbox.capsuleView
-import hunoia.luno.ui.component.TextIconGlyph
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.MotionPress
@@ -776,11 +770,6 @@ internal class BallCapsuleWindow(
     }
 
     private fun dp(value: Int): Int = DensityProvider.dp2px(value)
-
-    /** 视觉尺寸夹到 [FloatBallDefaults.MinSizeDp]..[FloatBallDefaults.MaxSizeDp]。 */
-    private fun sizePx(settings: FloatBallSettings): Int = DensityProvider.dp2px(
-        settings.sizeDp.coerceIn(FloatBallDefaults.MinSizeDp, FloatBallDefaults.MaxSizeDp),
-    )
 
     private val wm: WindowManager get() = context.windowManager()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -1598,14 +1587,6 @@ internal class BallCapsuleWindow(
     private fun resetRowDrag() {
         rowDragId = null
         rowDragDx = 0f
-    }
-
-    /** 行回弹动画还在跑就取消（列表重置 / 新手势接管前）。 */
-    private fun cancelRowRebound() {
-        rowReboundAnimator?.let {
-            rowReboundAnimator = null
-            it.cancel()
-        }
     }
 
     /** 列表变化后清掉已不存在的按压 / 横滑行与行宽记录，避免状态指向幽灵条目。 */
@@ -2542,72 +2523,22 @@ internal class BallCapsuleWindow(
     }
 
     /**
-     * 收起态圆面：胶囊自己的「按钮」形态——底色圆 + 图标 + 未读数。
+     * 收起态圆面：读窗口状态后交给 [CapsuleCollapsedCircle]（纯参数驱动，已拆出）。
      *
      * 不读悬浮球的设置（自定义图标 / 判定区 / 静置），那是另一个对象。
-     *
-     * **圆面不画描边**：层级只靠底色与底下应用区分（规范 §4.6：窗口 == 内容时不得加阴影）。
      */
     @Composable
     private fun CollapsedCircle(sizeDp: Dp, modifier: Modifier = Modifier) {
         val accent = capsuleBallColor()
-        val alpha = CapsuleSurface.surfaceAlpha(accent.alpha, capsuleOpacityPercent())
-        val badge = collapsedBadgeState
-        Box(modifier = modifier.size(sizeDp), contentAlignment = Alignment.Center) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    // 圆面的形与**内容**（图标 / 裁切）都用胶囊角色：1:1 时它是连续曲率的圆面，
-                    // 与形变面的 [CapsuleShape] 同一条曲线。混用 `CircleShape` 会让里面的
-                    // 正圆比外面方一点，收起态看着就是“壳是 squircle、心是圆”。
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                lerp(accent.copy(alpha = alpha), Color.White, 0.16f),
-                                accent.copy(alpha = alpha),
-                            ),
-                        ),
-                        CapsuleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (val icon = fixedIconState) {
-                    is LunoIcon -> Image(
-                        imageVector = icon.vector,
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
-                        modifier = Modifier.size(sizeDp / 2),
-                    )
-
-                    is ImageBitmap -> Image(
-                        bitmap = icon,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CapsuleShape),
-                    )
-
-                    is TextIcon -> TextIconGlyph(
-                        text = icon.text,
-                        size = sizeDp / 2,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-
-                    else -> Unit
-                }
-            }
-            if (badge != null && badge.visible) {
-                // 圆形角标在**远离屏缘**那一侧的上角：右贴边 → 圆的左上，左贴边 → 右上。
-                // 横向不越出窗口（收起态窗口 == 圆），所以贴在内侧弧上而不是往外挂。
-                CountBadge(
-                    label = badgeLabel(badge),
-                    modifier = Modifier
-                        .align(if (sideRight) Alignment.TopStart else Alignment.TopEnd)
-                        .offset(x = if (sideRight) 2.dp else (-2).dp, y = 2.dp),
-                )
-            }
-        }
+        CapsuleCollapsedCircle(
+            sizeDp = sizeDp,
+            icon = fixedIconState,
+            badge = collapsedBadgeState,
+            accent = accent,
+            alpha = CapsuleSurface.surfaceAlpha(accent.alpha, capsuleOpacityPercent()),
+            sideRight = sideRight,
+            modifier = modifier,
+        )
     }
 
     /**
@@ -2666,8 +2597,14 @@ internal class BallCapsuleWindow(
                     // 矩形取**已提交**的画面矩形：它永远落在窗口里。
                     Canvas(modifier = Modifier.matchParentSize()) {
                         val phase = morphPhase
-                        val fade = 1f - ((phase - SurfaceFadeStart) / (1f - SurfaceFadeStart))
+                        var fade = 1f - ((phase - SurfaceFadeStart) / (1f - SurfaceFadeStart))
                             .coerceIn(0f, 1f)
+                        // 收起圆显示应用图标（位图）时不垫底色，形变面在收起态也要让位：
+                        // 否则表面从图标的透明四角漏出一圈底色。表面 fade 乘上与球淡出
+                        // 相反的交接系数——相位 0 全隐、球淡出区间同步淡入，交接无跳变。
+                        if (fixedIconState is ImageBitmap) {
+                            fade *= (phase / BallFadeEnd).coerceIn(0f, 1f)
+                        }
                         if (fade <= 0f) return@Canvas
                         val path = capsulePath(surfaceRectInWindow(), this) ?: return@Canvas
                         drawPath(path, surfaceColor.copy(alpha = surfaceColor.alpha * fade))
@@ -3379,9 +3316,6 @@ internal class BallCapsuleWindow(
         const val BallFadeEnd = 0.35f
 
         /** 堆叠模式单行高上限的历史常量已废除：行高就是收起圆直径，不再夹取。 */
-
-        /** 滚动松手后的惯性投影时长（秒）：速度 × 时长 ≈ 还会滑多远。 */
-        const val FlingProjectionSec = 0.12f
 
         /** 滚动栈：行内横向留白、胶囊间距、右缘滚动条与隐藏延时。 */
         val RowHorizontalPadding = 10.dp

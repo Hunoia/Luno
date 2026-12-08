@@ -1,0 +1,17 @@
+{
+  "_comment": "记账账户可选品牌图标。key 落盘为 iconKey；不进 LunoIcons / 图标包，渲染走 BankLogos。source 决定生成文件与许可：arcticons=CC BY-SA 4.0，simpleicons=CC0 1.0。",
+  "arcticons": {
+    "bank_icbc": { "label": "工商银行", "file": "arcticons_icbc.svg", "viewBox": 48, "render": "stroke" },
+    "bank_abc": { "label": "农业银行", "file": "arcticons_agricultural_bank_of_china.svg", "viewBox": 48, "render": "stroke" },
+    "bank_boc": { "label": "中国银行", "file": "arcticons_boc.svg", "viewBox": 48, "render": "stroke" },
+    "bank_ccb": { "label": "建设银行", "file": "arcticons_china_construction_bank.svg", "viewBox": 48, "render": "stroke" },
+    "bank_cmb": { "label": "招商银行", "file": "arcticons_china_merchants_bank.svg", "viewBox": 48, "render": "stroke" },
+    "pay_unionpay": { "label": "云闪付", "file": "arcticons_unionpay_app.svg", "viewBox": 48, "render": "stroke" }
+  },
+  "simpleicons": {
+    "pay_visa": { "label": "Visa", "file": "simpleicons_visa.svg", "viewBox": 24, "render": "fill" },
+    "pay_mastercard": { "label": "万事达", "file": "simpleicons_mastercard.svg", "viewBox": 24, "render": "fill" },
+    "pay_alipay": { "label": "支付宝", "file": "simpleicons_alipay.svg", "viewBox": 24, "render": "fill" },
+    "pay_wechat": { "label": "微信支付", "file": "simpleicons_wechat.svg", "viewBox": 24, "render": "fill" }
+  }
+}

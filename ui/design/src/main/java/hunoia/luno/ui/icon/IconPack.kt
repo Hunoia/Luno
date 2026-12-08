@@ -65,3 +65,15 @@ val LocalIconPack = staticCompositionLocalOf<IconPackId> { IconPackId.Material }
 @Composable
 @ReadOnlyComposable
 fun rememberIconVector(icon: LunoIcon): ImageVector = IconPacks.resolve(LocalIconPack.current, icon)
+
+/**
+ * 品牌 logo / 语义图标混用时的统一入口：品牌 [ImageVector] 原样返回，[LunoIcon] 走当前图标包解析。
+ * 记账账户把银行 logo 的 key 落盘成 iconKey，渲染侧由 `BankLogos` 还原成 [ImageVector] 后走这里。
+ */
+@Composable
+@ReadOnlyComposable
+fun rememberIconVector(icon: Any): ImageVector = when (icon) {
+    is LunoIcon -> rememberIconVector(icon)
+    is ImageVector -> icon
+    else -> error("不支持的图标类型: ${icon::class}")
+}

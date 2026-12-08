@@ -278,17 +278,6 @@ fun RecognitionRuleEditScreen(
             }
         },
         dialogs = {
-            if (showIconPicker) {
-                IconPickerSheet(
-                    onDismissRequest = { showIconPicker = false },
-                    onPick = { key ->
-                        showIconPicker = false
-                        directPromptIcon = key
-                    },
-                    currentKey = directPromptIcon,
-                    defaultIcon = LunoIcons.Mark,
-                )
-            }
             if (showDeleteConfirm) {
                 ConfirmDialog(
                     onDismissRequest = { showDeleteConfirm = false },
@@ -319,6 +308,17 @@ fun RecognitionRuleEditScreen(
             }
         },
         sheets = {
+            if (showIconPicker) {
+                IconPickerSheet(
+                    onDismissRequest = { showIconPicker = false },
+                    onPick = { key ->
+                        showIconPicker = false
+                        directPromptIcon = key
+                    },
+                    currentKey = directPromptIcon,
+                    defaultIcon = LunoIcons.Mark,
+                )
+            }
             if (showAppPicker) {
                 val picker = appPicker
                 val linkMatch = match as? RecognitionMatch.Link
