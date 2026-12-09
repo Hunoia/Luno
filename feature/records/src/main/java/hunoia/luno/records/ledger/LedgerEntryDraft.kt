@@ -24,7 +24,6 @@ enum class LedgerAmountKey {
     D8,
     D9,
     Dot,
-    DoubleZero,
     Backspace,
     Clear,
     Plus,
@@ -134,7 +133,6 @@ private fun pressAmount(text: String, key: LedgerAmountKey): String = when (key)
     LedgerAmountKey.Plus -> appendOperator(text, '+')
     LedgerAmountKey.Minus -> appendOperator(text, '-')
     LedgerAmountKey.Dot -> appendDot(text)
-    LedgerAmountKey.DoubleZero -> appendOperandDigit(appendOperandDigit(text, '0'), '0')
     else -> appendOperandDigit(text, digitOf(key))
 }
 
@@ -218,6 +216,22 @@ fun evaluateAmountMinor(expression: String): Long? {
     if (!flush()) return null
     val cents = total.movePointRight(2).setScale(0, RoundingMode.HALF_UP)
     return if (cents.signum() > 0) runCatching { cents.longValueExact() }.getOrNull() else null
+}
+
+/**
+ * 金额大号显示：
+ *
+ * - 纯数字 / 带小数点：显示输入原文（`12`、`12.3`、`12.`），退格不会回落 `0.00`；
+ * - 表达式：显示计算结果（未完成表达式如 `12+` 显示原文）；
+ * - 空输入：显示占位 `0.00`。
+ */
+fun amountDisplayText(amountText: String): String {
+    val hasExpr = amountText.any { it == '+' || it == '-' }
+    return when {
+        hasExpr -> evaluateAmountMinor(amountText)?.let { formatMinorAmount(it) } ?: amountText
+        amountText.isEmpty() -> "0.00"
+        else -> amountText
+    }
 }
 
 private fun digitOf(key: LedgerAmountKey): Char = when (key) {

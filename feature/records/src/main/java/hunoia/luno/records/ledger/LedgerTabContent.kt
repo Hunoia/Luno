@@ -1,12 +1,7 @@
 package hunoia.luno.records.ledger
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +45,7 @@ import hunoia.luno.config.model.records.ledgerMonthRange
 import hunoia.luno.config.model.records.monthSummary
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
-import hunoia.luno.records.todo.TodoUndoBar
+import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
@@ -62,13 +57,10 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSettle
 import hunoia.luno.ui.theme.PageGutter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
-
-private const val UndoBarMillis = 4_000L
 
 /** 汇总卡横滑切月的提交阈值（px，沿用既有手感）。 */
 private const val MonthSwipeThresholdPx = 72f
@@ -94,7 +86,6 @@ fun LedgerTabContent(
     onOpenStats: (YearMonth) -> Unit = {},
     /** 面板内点账户行：进账户详情（真二级页，由宿主走导航）。 */
     onOpenAccount: (String) -> Unit = {},
-    onManageAccounts: () -> Unit = {},
     /** 资产面板编排器：宿主创建并持有（面板画在 LunoPage 之外的层），这里只驱动。 */
     panel: LedgerAssetsPanelController,
     state: LazyListState = rememberLazyListState(),
@@ -117,7 +108,7 @@ fun LedgerTabContent(
     var showEntrySheet by remember { mutableStateOf(false) }
     var pendingDraft by remember { mutableStateOf<LedgerEntryDraft?>(null) }
     var editingEntry by remember { mutableStateOf<LedgerEntry?>(null) }
-    var undo by remember { mutableStateOf<Pair<String, LedgerEntry>?>(null) }
+    val undo = rememberLedgerUndoState()
     var showMonthPicker by remember { mutableStateOf(false) }
 
     fun closeSearch() {
@@ -153,13 +144,6 @@ fun LedgerTabContent(
         showEntrySheet = true
     }
 
-    // 撤销计时归页面：同一键的新动作会重置 LaunchedEffect 重新计时。
-    LaunchedEffect(undo) {
-        val action = undo ?: return@LaunchedEffect
-        delay(UndoBarMillis)
-        if (undo === action) undo = null
-    }
-
     val summary = remember(config, month) { config.monthSummary(month) }
     val entriesByDay = remember(config, month) {
         val range = ledgerMonthRange(month)
@@ -175,7 +159,14 @@ fun LedgerTabContent(
     fun deleteWithUndo(entry: LedgerEntry) {
         scope.launch {
             LedgerCenter.deleteEntry(entry.id)
-            undo = entry.id to entry
+            undo.offer(entry)
+        }
+    }
+
+    fun undoDelete(entry: LedgerEntry) {
+        scope.launch {
+            LedgerCenter.addEntry(entry)
+            if (undo.pending === entry) undo.consume()
         }
     }
 
@@ -189,49 +180,51 @@ fun LedgerTabContent(
         if (searchActive && panelController.progress > 0f) panelController.close(instant = true)
     }
 
-    if (searchActive) {
-        BackHandler { closeSearch() }
-        LedgerSearchContent(
-            month = month,
-            modifier = modifier,
-            onDismiss = ::closeSearch,
-            onEditEntry = { entry ->
-                editingEntry = entry
-                pendingDraft = null
-                showEntrySheet = true
-            },
-        )
-    } else {
-        LedgerHomeContent(
-            modifier = modifier,
-            state = state,
-            config = config,
-            month = month,
-            summary = summary,
-            entriesByDay = entriesByDay,
-            bottomContentPadding = bottomContentPadding,
-            undoBarBottomInset = undoBarBottomInset,
-            undo = undo,
-            onMonthChange = { month = it },
-            onPickMonth = { showMonthPicker = true },
-            onOpenStats = { onOpenStats(month) },
-            onEntryClick = { entry ->
-                editingEntry = entry
-                pendingDraft = null
-                showEntrySheet = true
-            },
-            onEntryLongClick = ::deleteWithUndo,
-            onUndo = {
-                undo?.let { (_, entry) ->
-                    scope.launch {
-                        LedgerCenter.addEntry(entry)
-                        if (undo?.first == entry.id) undo = null
-                    }
-                }
-            },
-            // 左滑跟手开面板：拖动逐帧写进度，松手按阈值落位 / 回落。
-            onAssetsDrag = { delta -> panelController.drag(delta, panelWidthPx) },
-            onAssetsSettle = { open -> panelController.settle(open, scope) },
+    // 主页与搜索共用同一条删除撤销：底栏（dock）始终在场，撤销条让开同一段底部高度。
+    Box(modifier = modifier.fillMaxSize()) {
+        if (searchActive) {
+            BackHandler { closeSearch() }
+            LedgerSearchContent(
+                modifier = Modifier.fillMaxSize(),
+                onDismiss = ::closeSearch,
+                onEditEntry = { entry ->
+                    editingEntry = entry
+                    pendingDraft = null
+                    showEntrySheet = true
+                },
+                onDeleteEntry = ::deleteWithUndo,
+            )
+        } else {
+            LedgerHomeContent(
+                modifier = Modifier.fillMaxSize(),
+                state = state,
+                config = config,
+                month = month,
+                summary = summary,
+                entriesByDay = entriesByDay,
+                bottomContentPadding = bottomContentPadding,
+                onMonthChange = { month = it },
+                onPickMonth = { showMonthPicker = true },
+                onOpenStats = { onOpenStats(month) },
+                onEntryClick = { entry ->
+                    editingEntry = entry
+                    pendingDraft = null
+                    showEntrySheet = true
+                },
+                onEntryLongClick = ::deleteWithUndo,
+                onOpenSearch = { onSearchActiveChange(true) },
+                // 左滑跟手开面板：拖动逐帧写进度，松手按阈值落位 / 回落。
+                onAssetsDrag = { delta -> panelController.drag(delta, panelWidthPx) },
+                onAssetsSettle = { open -> panelController.settle(open, scope) },
+            )
+        }
+        LedgerUndoHost(
+            state = undo,
+            onUndo = ::undoDelete,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = PageGutter, end = PageGutter, bottom = undoBarBottomInset),
         )
     }
 
@@ -269,8 +262,6 @@ private fun LedgerHomeContent(
     summary: hunoia.luno.config.model.records.LedgerMonthSummary,
     entriesByDay: Map<Long, List<LedgerEntry>>,
     bottomContentPadding: Dp,
-    undoBarBottomInset: Dp,
-    undo: Pair<String, LedgerEntry>?,
     onMonthChange: (YearMonth) -> Unit,
     onPickMonth: () -> Unit,
     onOpenStats: () -> Unit,
@@ -280,7 +271,7 @@ private fun LedgerHomeContent(
     onAssetsSettle: (Boolean) -> Unit,
     onEntryClick: (LedgerEntry) -> Unit,
     onEntryLongClick: (LedgerEntry) -> Unit,
-    onUndo: () -> Unit,
+    onOpenSearch: () -> Unit,
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { LedgerSwipeToAssetsThreshold.toPx() }
@@ -348,7 +339,14 @@ private fun LedgerHomeContent(
             }
             if (entriesByDay.isEmpty()) {
                 block(key = "ledger_empty") {
-                    EmptyState(message = stringResource(R.string.ledger_entries_empty))
+                    EmptyState(
+                        message = stringResource(R.string.ledger_entries_empty),
+                        action = {
+                            PressTextButton(onClick = onOpenSearch) {
+                                Text(stringResource(R.string.ledger_empty_search))
+                            }
+                        },
+                    )
                 }
             } else {
                 entriesByDay.forEach { (day, dayEntries) ->
@@ -388,25 +386,6 @@ private fun LedgerHomeContent(
                         }
                     }
                 }
-            }
-        }
-
-        // 撤销条：浮在内容层上方（LunoPage 之外），底部让位由宿主传入。
-        AnimatedVisibility(
-            visible = undo != null,
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = PageGutter, end = PageGutter, bottom = undoBarBottomInset),
-        ) {
-            if (undo != null) {
-                TodoUndoBar(
-                    message = stringResource(R.string.ledger_deleted),
-                    onUndo = onUndo,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }

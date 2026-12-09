@@ -12,7 +12,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -22,27 +25,32 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.LedgerAccountType
 import hunoia.luno.config.model.records.LedgerDefinition
+import hunoia.luno.config.model.records.LedgerDefinitionKind
+import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
+import kotlinx.coroutines.launch
 
 /**
- * 资产页：净资产 + 按类型分组的账户余额；账户编辑在「分类与账户」页，避免两套表单。
+ * 资产页：净资产 + 按类型分组的账户余额；**账户管理在本页**。
  *
+ * 底栏「新建账户」；点账户行进账户详情（编辑 / 调整余额 / 归档）；归档账户行可就地恢复。
  * 两个入口共用本页：记账页左滑的覆盖面板（[LedgerAssetsPanel]，`onBack` = 收面板）
  * 与未来可能的导航入口——内容只有这一份 Luno 模板实现。
  */
 @Composable
 fun LedgerAssetsScreen(
     onBack: () -> Unit,
-    onManageAccounts: () -> Unit,
     onOpenAccount: (String) -> Unit = {},
 ) {
+    val scope = rememberCoroutineScope()
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
         initialValue = LedgerCenter.latestLedgerConfig(),
     )
@@ -50,15 +58,17 @@ fun LedgerAssetsScreen(
     val accounts = config.accounts()
     val active = accounts.filterNot { it.archived }
     val archived = accounts.filter { it.archived }
+    var creating by remember { mutableStateOf(false) }
 
     LunoPage(
         title = stringResource(R.string.ledger_assets_title),
         onBack = onBack,
-        actions = {
-            PressIconButton(onClick = onManageAccounts) {
-                Icon(
-                    imageVector = LunoIcons.Category.vector,
-                    contentDescription = stringResource(R.string.ledger_manage_accounts),
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = { creating = true },
+                    icon = LunoIcons.Add,
+                    contentDescription = stringResource(R.string.ledger_add_account),
                 )
             }
         },
@@ -94,6 +104,9 @@ fun LedgerAssetsScreen(
                                 account = account,
                                 balanceMinor = balances[account.id] ?: account.openingBalanceMinor,
                                 archived = true,
+                                onRestore = {
+                                    scope.launch { LedgerCenter.restoreDefinition(account.id) }
+                                },
                             )
                         }
                     }
@@ -107,6 +120,34 @@ fun LedgerAssetsScreen(
                 }
             }
         }
+    }
+
+    if (creating) {
+        LedgerDefinitionDialog(
+            initialName = "",
+            initialIconKey = "",
+            defaultIcon = LunoIcons.AccountBalanceWallet,
+            isAccount = true,
+            showDirection = false,
+            initialDirection = LedgerDirection.EXPENSE,
+            initialAccountType = LedgerAccountType.CASH,
+            initialOpeningBalanceMinor = 0L,
+            onDismissRequest = { creating = false },
+            onConfirm = { name, iconKey, accountType, opening, _ ->
+                scope.launch {
+                    LedgerCenter.upsertDefinition(
+                        LedgerDefinition(
+                            kind = LedgerDefinitionKind.ACCOUNT,
+                            name = name,
+                            iconKey = iconKey,
+                            accountType = accountType,
+                            openingBalanceMinor = opening,
+                        ),
+                    )
+                }
+                creating = false
+            },
+        )
     }
 }
 
@@ -144,6 +185,7 @@ private fun AccountBalanceRow(
     balanceMinor: Long,
     archived: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onRestore: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = account.accountType ?: LedgerAccountType.OTHER
@@ -186,6 +228,16 @@ private fun AccountBalanceRow(
                 style = MaterialTheme.typography.titleSmall,
                 color = if (due) scheme.error else scheme.onSurface,
             )
+            if (archived && onRestore != null) {
+                Text(
+                    text = stringResource(R.string.ledger_unarchive),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.primary,
+                    modifier = Modifier
+                        .pressClickable(onClick = onRestore)
+                        .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                )
+            }
         }
     }
 }

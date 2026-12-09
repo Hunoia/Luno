@@ -34,7 +34,6 @@ import hunoia.luno.ui.theme.LedgerSwipeToAssetsThreshold
 @Composable
 fun LedgerAssetsOverlay(
     controller: LedgerAssetsPanelController,
-    onManageAccounts: () -> Unit,
     onOpenAccount: (String) -> Unit,
 ) {
     if (!controller.visible) return
@@ -52,7 +51,6 @@ fun LedgerAssetsOverlay(
         onDrag = { delta -> controller.drag(delta, panelWidthPx) },
         onSettle = { closed -> controller.settle(!closed, scope) },
         onClose = { controller.close(scope = scope) },
-        onManageAccounts = onManageAccounts,
         onOpenAccount = onOpenAccount,
     )
 }
@@ -67,7 +65,7 @@ fun LedgerAssetsOverlay(
  *   底栏让位全走模板，覆盖层不自带第二份内容实现。面板全开盖住旧页后自己是当前屏，
  *   页面 haze source 自洽（§1 第 7 条）。
  * - **关闭**：面板内右滑跟手收回 / 点顶栏返回 / 点 scrim / 系统返回键（`BackHandler`）。
- * - 账户编辑在「分类与账户」页；面板内点账户行进账户详情（真二级页，走导航）。
+ * - 账户管理都在资产页：顶栏 `+` 新建、点行进详情编辑 / 调整 / 归档、归档行就地恢复。
  *
  * @param progress 面板进度 0..1（0 = 全关，1 = 全开）；只应在绘制期读取。
  * @param onDrag 关闭手势的本帧横移回调（px，右滑为正）；宿主写回进度。
@@ -79,7 +77,6 @@ fun LedgerAssetsPanel(
     onDrag: (Float) -> Unit,
     onSettle: (Boolean) -> Unit,
     onClose: () -> Unit,
-    onManageAccounts: () -> Unit,
     onOpenAccount: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -123,7 +120,6 @@ fun LedgerAssetsPanel(
     ) {
         LedgerAssetsScreen(
             onBack = onClose,
-            onManageAccounts = onManageAccounts,
             onOpenAccount = onOpenAccount,
         )
     }

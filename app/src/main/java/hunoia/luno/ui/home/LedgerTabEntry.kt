@@ -27,7 +27,6 @@ internal fun LedgerTabEntry(
     onSearchActiveChange: (Boolean) -> Unit,
     onOpenStats: (YearMonth) -> Unit,
     onOpenAccount: (String) -> Unit,
-    onManageAccounts: () -> Unit,
     state: LazyListState,
     undoBarBottomInset: Dp,
 ) = LedgerTabContent(
@@ -41,7 +40,6 @@ internal fun LedgerTabEntry(
     onSearchActiveChange = onSearchActiveChange,
     onOpenStats = onOpenStats,
     onOpenAccount = onOpenAccount,
-    onManageAccounts = onManageAccounts,
     state = state,
     undoBarBottomInset = undoBarBottomInset,
 )
@@ -54,7 +52,6 @@ internal fun LedgerTabEntry(
 internal fun LedgerAssetsFloatingContent(
     controller: LedgerAssetsPanelController,
     tabActive: Boolean,
-    onManageAccounts: () -> Unit,
     onOpenAccount: (String) -> Unit,
 ) {
     LaunchedEffect(tabActive) {
@@ -62,7 +59,6 @@ internal fun LedgerAssetsFloatingContent(
     }
     hunoia.luno.records.ledger.LedgerAssetsOverlay(
         controller = controller,
-        onManageAccounts = onManageAccounts,
         onOpenAccount = onOpenAccount,
     )
 }

@@ -4,13 +4,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -45,36 +42,35 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
+import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.page.LunoPageRaw
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
-import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.SegmentedGap
-import hunoia.luno.ui.theme.appHazeSource
 import java.time.LocalDate
-import java.time.YearMonth
 
 /**
  * 记账页内搜索态：固定搜索胶囊 + 筛选行 + 按天结果。
  *
  * 顶栏由外壳整根隐藏，本内容自己从状态栏下方开始；筛选与匹配是 `:core:domain`
- * 的 [searchEntries]，可跨月查。退出走胶囊取消 / 系统返回（由宿主接 BackHandler）。
+ * 的 [searchEntries]，**始终跨月**（「全部记录」口径）。退出走胶囊取消 / 系统返回。
+ *
+ * 结果列表与首页同一套 Luno 组卡：按天 `section`，行首 / 中 / 尾圆角与分块都由
+ * `LunoPageList` 计算，不再手写「每行一张全圆角卡」。
  */
 @Composable
 internal fun LedgerSearchContent(
-    month: YearMonth,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
     onEditEntry: (LedgerEntry) -> Unit,
+    onDeleteEntry: (LedgerEntry) -> Unit,
 ) {
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
         initialValue = LedgerCenter.latestLedgerConfig(),
     )
     var query by rememberSaveable { mutableStateOf("") }
     var scope by rememberSaveable { mutableStateOf(LedgerSearchScope.ALL) }
-    var thisMonthOnly by rememberSaveable { mutableStateOf(true) }
     var categoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var accountId by rememberSaveable { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
@@ -83,7 +79,6 @@ internal fun LedgerSearchContent(
     val filter = LedgerSearchFilter(
         query = query,
         scope = scope,
-        month = if (thisMonthOnly) month else null,
         categoryId = categoryId,
         accountId = accountId,
     )
@@ -103,7 +98,6 @@ internal fun LedgerSearchContent(
     }
 
     LunoPageRaw(modifier = modifier.fillMaxSize()) { env ->
-        val hazeState = env.hazeState
         // 键盘收起后统一清焦点，本内容不自己 clearFocus。
         hunoia.luno.ui.component.input.ClearFocusOnImeHidden()
         Column(
@@ -139,19 +133,6 @@ internal fun LedgerSearchContent(
                         label = { Text(scopeLabel(option)) },
                     )
                 }
-                PressFilterChip(
-                    selected = thisMonthOnly,
-                    onClick = { thisMonthOnly = !thisMonthOnly },
-                    label = {
-                        Text(
-                            if (thisMonthOnly) {
-                                stringResource(R.string.ledger_filter_this_month)
-                            } else {
-                                stringResource(R.string.ledger_filter_all_months)
-                            },
-                        )
-                    },
-                )
                 FilterMenuChip(
                     label = categoryId?.let { id -> categoryOptions.firstOrNull { it.id == id }?.name }
                         ?: stringResource(R.string.ledger_filter_category),
@@ -190,43 +171,31 @@ internal fun LedgerSearchContent(
             if (results.isEmpty()) {
                 EmptyState(message = stringResource(R.string.ledger_search_empty))
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (hazeState != null) {
-                                Modifier.appHazeSource(hazeState)
-                            } else {
-                                Modifier
-                            },
-                        ),
+                // 搜索胶囊 / 筛选 / 计数固定，结果列表自己滚动；topPadding = 0 避免重复让状态栏。
+                LunoPageList(
+                    modifier = Modifier.weight(1f),
                     state = listState,
-                    contentPadding = PaddingValues(
-                        start = PageGutter,
-                        end = PageGutter,
-                        top = 4.dp,
-                        bottom = env.bottomPadding + ContentBottom,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(SegmentedGap),
+                    topPadding = 0.dp,
+                    bottomContentPadding = ContentBottom,
                 ) {
+                    val currentYear = LocalDate.now().year
                     resultsByDay.forEach { (day, dayEntries) ->
-                        item(key = "search-day-$day") {
-                            Text(
-                                text = formatDayHeader(LocalDate.ofEpochDay(day)),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                            )
-                        }
-                        items(dayEntries, key = { it.id }) { entry ->
-                            LedgerEntryRow(
-                                shape = LargeShape,
-                                entry = entry,
-                                config = config,
-                                onClick = { onEditEntry(entry) },
-                                // 搜索结果只保留「点按编辑」；删除仍在记账主页做，避免搜索态再挂撤销条。
-                                onLongClick = { onEditEntry(entry) },
-                            )
+                        val date = LocalDate.ofEpochDay(day)
+                        section(
+                            key = "search-day-$day",
+                            title = formatDayHeader(date, withYear = date.year != currentYear),
+                        ) {
+                            dayEntries.forEach { entry ->
+                                item(key = "search-entry-${entry.id}") { shape ->
+                                    LedgerEntryRow(
+                                        shape = shape,
+                                        entry = entry,
+                                        config = config,
+                                        onClick = { onEditEntry(entry) },
+                                        onLongClick = { onDeleteEntry(entry) },
+                                    )
+                                }
+                            }
                         }
                     }
                 }

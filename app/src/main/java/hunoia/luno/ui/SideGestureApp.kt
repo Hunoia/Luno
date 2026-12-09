@@ -987,7 +987,6 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         hunoia.luno.records.ledger.LedgerAccountDetailScreen(
                             accountId = it.toRoute<hunoia.luno.ui.navigation.LedgerAccountDetail>().accountId,
                             onBack = { navController.popBackStack() },
-                            onManageAccounts = { guardedNavigate(hunoia.luno.ui.navigation.LedgerCategories) },
                         )
                     }
                     myComposable<hunoia.luno.ui.navigation.LedgerStats> {

@@ -115,17 +115,9 @@ fun LedgerEntrySheet(
     // 余额调整的预留分类只服务「调整余额」写入，不在手工录入网格里出现（分类管理页仍可见）。
     val categories = config.categoriesByRecency(draft.direction)
         .filterNot { hunoia.luno.config.model.records.LedgerAdjustmentCategories.isAdjustmentCategory(it.id) }
-    // 常用备注标签：取最近有备注的条目，去重取前 6，点一下填入备注。
-    val recentNoteTags = remember(config) {
-        config.entries
-            .sortedByDescending { it.createdAtMillis }
-            .map { it.note.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(6)
-    }
 
-    fun submit() {
+    /** 落库；[afterSave] 在写入完成后执行（关闭弹层 / 清空表单）。 */
+    fun save(afterSave: () -> Unit) {
         val error = draft.validate(config)
         if (error != null) {
             errorRes = error.messageRes()
@@ -136,16 +128,18 @@ fun LedgerEntrySheet(
                 id = editing?.id ?: java.util.UUID.randomUUID().toString(),
                 createdAtMillis = editing?.createdAtMillis ?: System.currentTimeMillis(),
             )
-            if (editing == null) {
-                LedgerCenter.addEntry(entry)
-                // 「再记一笔」：保留方向 / 分类 / 账户 / 日期，只清金额表达式与备注。
-                draft = draft.copy(amountText = "", note = "")
-                errorRes = null
-            } else {
-                LedgerCenter.updateEntry(entry)
-                onDismissRequest()
-            }
+            if (editing == null) LedgerCenter.addEntry(entry) else LedgerCenter.updateEntry(entry)
+            afterSave()
         }
+    }
+
+    /** 「完成」：保存并关闭。 */
+    fun submit() = save { onDismissRequest() }
+
+    /** 「再记」：保存后留在弹层，保留方向 / 分类 / 账户 / 日期，只清金额与备注。 */
+    fun submitAndAgain() = save {
+        draft = draft.copy(amountText = "", note = "")
+        errorRes = null
     }
 
     LunoSheet(
@@ -256,23 +250,6 @@ fun LedgerEntrySheet(
                     NoteChip(note = draft.note, onClick = { showNoteEditor = true })
                 }
 
-                if (recentNoteTags.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        recentNoteTags.forEach { tag ->
-                            LedgerChip(
-                                label = tag,
-                                icon = LunoIcons.Edit,
-                                onClick = { draft = draft.copy(note = tag) },
-                            )
-                        }
-                    }
-                }
-
                 errorRes?.let { res ->
                     Text(
                         text = stringResource(res),
@@ -288,6 +265,9 @@ fun LedgerEntrySheet(
                         errorRes = null
                     },
                     onDone = { submit() },
+                    onAgain = { submitAndAgain() },
+                    // 编辑已有记录没有「再记下半笔」的语义，禁用避免误触。
+                    againEnabled = editing == null,
                 )
             }
         }
@@ -495,8 +475,7 @@ private fun AmountAndNoteRow(
         direction == LedgerDirection.INCOME -> ledgerIncomeColor()
         else -> ledgerExpenseColor()
     }
-    val resultMinor = evaluateAmountMinor(amountText)
-    val resultText = resultMinor?.let { formatMinorAmount(it) } ?: "0.00"
+    val resultText = amountDisplayText(amountText)
     val hasExpr = amountText.any { it == '+' || it == '-' }
     Column(modifier = Modifier.fillMaxWidth()) {
         if (hasExpr) {

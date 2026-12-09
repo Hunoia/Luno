@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -99,16 +100,24 @@ internal fun ledgerIncomeColor(): Color = MaterialTheme.colorScheme.tertiary
 @Composable
 fun monthTitle(month: YearMonth): String = stringResource(R.string.ledger_month_title, month.year, month.monthValue)
 
-/** 日期分组头（@Composable：「今天」需要 stringResource，星期取当前 locale）。 */
+/**
+ * 日期分组头（@Composable：「今天」需要 stringResource，星期取当前 locale）。
+ *
+ * [withYear] 为 true 且不是今天时改用带年份的资源；搜索跨月，跨年同一天靠它区分。
+ */
 @Composable
-fun formatDayHeader(date: LocalDate): String {
+fun formatDayHeader(date: LocalDate, withYear: Boolean = false): String {
     if (date == LocalDate.now()) return stringResource(R.string.ledger_today)
     // 走 LocalLocale（可观察）而不是 Locale.getDefault()：切系统语言时分组头跟着重排。
     val weekday = date.dayOfWeek.getDisplayName(
         java.time.format.TextStyle.SHORT,
         LocalLocale.current.platformLocale,
     )
-    return stringResource(R.string.ledger_day_header, date.monthValue, date.dayOfMonth, weekday)
+    return if (withYear) {
+        stringResource(R.string.ledger_day_header_year, date.year, date.monthValue, date.dayOfMonth, weekday)
+    } else {
+        stringResource(R.string.ledger_day_header, date.monthValue, date.dayOfMonth, weekday)
+    }
 }
 
 /** 日期短标签（录入页 chip）：「11月30日」/「Nov 30」。 */
@@ -163,7 +172,7 @@ internal fun LedgerMonthHeader(
     }
 }
 
-/** 三联金额（支出 / 收入 / 结余）。 */
+/** 三联金额（支出 / 收入 / 结余）：三格同字号，主次只靠颜色 / 字重区分。 */
 @Composable
 internal fun LedgerAmount(
     label: String,
@@ -173,11 +182,14 @@ internal fun LedgerAmount(
     color: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val valueStyle = MaterialTheme.typography.titleMedium.let {
+        if (emphasized) it.copy(fontWeight = FontWeight.SemiBold) else it
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         Text(
             text = formatMinorAmount(minor),
-            style = (if (emphasized) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium).tnum(),
+            style = valueStyle.tnum(),
             color = when {
                 minor < 0 -> scheme.error
                 color != null -> color
@@ -381,7 +393,7 @@ internal fun LedgerShareRow(
 /**
  * 一条流水：分类/转账图标 + 两行摘要 + 金额。点按编辑，长按删除。
  *
- * 标题 = 分类名 / 「转账」；副行 = 账户 · 备注（转账为「转出 → 转入 · 备注」）。
+ * 标题 = 分类名 / 「转账」；副行 = 备注（左）+ 账户（右，转账为「转出 → 转入」）。
  * 金额与标题同行右对齐，避免所有信息挤在一行。
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -402,21 +414,15 @@ internal fun LedgerEntryRow(
     } else {
         category?.name ?: stringResource(R.string.ledger_category)
     }
-    val subtitle = if (entry.isTransfer) {
+    val note = entry.note.takeIf { it.isNotBlank() }
+    val accountText = if (entry.isTransfer) {
         buildString {
             append(account?.name ?: stringResource(R.string.ledger_account))
             append(" → ")
             append(transferTo?.name ?: stringResource(R.string.ledger_account))
-            entry.note.takeIf { it.isNotBlank() }?.let { append(" · ").append(it) }
         }
     } else {
-        buildString {
-            account?.name?.let { append(it) }
-            entry.note.takeIf { it.isNotBlank() }?.let {
-                if (isNotEmpty()) append(" · ")
-                append(it)
-            }
-        }
+        account?.name.orEmpty()
     }
     LunoGroupItem(shape = shape) {
         Row(
@@ -472,14 +478,30 @@ internal fun LedgerEntryRow(
                         maxLines = 1,
                     )
                 }
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (note != null || accountText.isNotBlank()) {
+                    // 备注靠左、账户靠右：两个等宽槽位，账户永远贴右边，备注长了在自己半格里省略。
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = note.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = accountText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

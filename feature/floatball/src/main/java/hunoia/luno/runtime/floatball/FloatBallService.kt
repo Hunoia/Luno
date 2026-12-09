@@ -2052,6 +2052,8 @@ class FloatBallService :
         scope.launch {
             val contentIntent = NotificationContentIntents.get(item.notificationKey)
             if (contentIntent != null) {
+                // HyperOS 会按 freeform 历史把冷启动目标再放成小窗；发送前摘掉这条推荐依据。
+                FreeformHistory.suppress(this@FloatBallService, item.packageName)
                 val settled = CompletableDeferred<Boolean>()
                 val started = NotificationOpenActivity.start(
                     context = this@FloatBallService,
@@ -2110,6 +2112,8 @@ class FloatBallService :
             return
         }
         scope.launch {
+            // 系统动作也可能冷启动目标；同样先摘掉 freeform 推荐历史。
+            FreeformHistory.suppress(this@FloatBallService, item.packageName)
             val ok: Boolean
             if (reply && registered.hasRemoteInput) {
                 val settled = CompletableDeferred<Boolean>()

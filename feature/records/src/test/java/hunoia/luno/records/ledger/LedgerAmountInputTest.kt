@@ -21,9 +21,6 @@ class LedgerAmountInputTest {
     fun `leading zeros collapse`() {
         assertEquals("0", type(LedgerAmountKey.D0))
         assertEquals("5", type(LedgerAmountKey.D0, LedgerAmountKey.D5))
-        // 空态按 00 仍是一位 0，之后续写不再出现「005」。
-        assertEquals("0", type(LedgerAmountKey.DoubleZero))
-        assertEquals("5", type(LedgerAmountKey.DoubleZero, LedgerAmountKey.D5))
     }
 
     @Test
@@ -58,20 +55,6 @@ class LedgerAmountInputTest {
         var draft = LedgerEntryDraft()
         repeat(12) { draft = draft.press(LedgerAmountKey.D9) }
         assertEquals("999999999", draft.amountText)
-    }
-
-    @Test
-    fun `double zero appends two digits and respects decimals`() {
-        assertEquals("500", type(LedgerAmountKey.D5, LedgerAmountKey.DoubleZero))
-        assertEquals(
-            "5.00",
-            type(LedgerAmountKey.D5, LedgerAmountKey.Dot, LedgerAmountKey.DoubleZero),
-        )
-        // 已有一位小数时 00 只补到两位
-        assertEquals(
-            "5.10",
-            type(LedgerAmountKey.D5, LedgerAmountKey.Dot, LedgerAmountKey.D1, LedgerAmountKey.DoubleZero),
-        )
     }
 
     @Test
@@ -151,5 +134,17 @@ class LedgerAmountInputTest {
         assertEquals(1500L, LedgerEntryDraft(amountText = "10+5").amountMinor())
         assertEquals(true, LedgerEntryDraft(amountText = "10+5").hasExpression())
         assertEquals(false, LedgerEntryDraft(amountText = "10").hasExpression())
+    }
+
+    @Test
+    fun `amount display keeps raw input and never falls back to zero`() {
+        // 纯输入显示原文，退格到小数 / 空输入都不回落 0.00。
+        assertEquals("12", amountDisplayText("12"))
+        assertEquals("12.3", amountDisplayText("12.3"))
+        assertEquals("12.", amountDisplayText("12."))
+        assertEquals("0.00", amountDisplayText(""))
+        // 表达式完成后显示结果，未完成显示原文。
+        assertEquals("15.00", amountDisplayText("10+5"))
+        assertEquals("12+", amountDisplayText("12+"))
     }
 }

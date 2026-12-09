@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -264,6 +265,9 @@ fun HomeScreen(
     var showRuntimeSheet by rememberSaveable { mutableStateOf(false) }
     // 记账资产面板编排器：非 UI 状态（进度/拖动标记在 controller 内部）；面板层走 floatingContent 槽。
     val ledgerAssetsController = remember { hunoia.luno.records.ledger.LedgerAssetsPanelController() }
+    // 记账页顶栏 ⋮ 的导入 / 导出会话（SAF 启动器 + 导入预览）；弹层挂在下面的 dialogs 槽。
+    val ledgerDataTransfer = hunoia.luno.records.ledger.rememberLedgerDataTransfer()
+    val scope = rememberCoroutineScope()
     // 上一次的已分配集合：配置页打开时 HomeScreen 可能被销毁，必须 saveable 才能识别
     // 「当前页被移出底栏」；越界滑到未分配页时它不在旧集合里，不会被弹回默认主页。
     var previousAssigned by rememberSaveable(
@@ -441,7 +445,7 @@ fun HomeScreen(
             // 首帧兜底：停靠栏实测到之前的近似高度（胶囊 + 内边距 + 底栏留白）。
             bottomBarInitialHeight = DockCapsuleHeight + TileInnerPadding * 2 + BottomBarPadding,
             overscrollOpen = overscrollSpec,
-            floatingContent = { LedgerAssetsFloatingContent(ledgerAssetsController, mainTab == MainTab.Ledger, onNavToLedgerCategories, onNavToLedgerAccountDetail) },
+            floatingContent = { LedgerAssetsFloatingContent(ledgerAssetsController, mainTab == MainTab.Ledger, onNavToLedgerAccountDetail) },
             actions = {
                 // 记录页的「设置」入口：执行面（今天的打卡 / 待办）与设置分开，管理项进二级页
                 // （ui-guidelines §3.1 模板选择：普通设置页用 LunoPage，不塞进行内）。
@@ -490,20 +494,12 @@ fun HomeScreen(
                     }
                 }
                 if (mainTab == MainTab.Ledger) {
-                    PressIconButton(onClick = { ledgerSearchRequest++ }) {
-                        Icon(
-                            imageVector = LunoIcons.Search.vector,
-                            contentDescription = stringResource(hunoia.luno.records.R.string.ledger_search_hint),
-                        )
-                    }
-                    PressIconButton(onClick = onNavToLedgerCategories) {
-                        Icon(
-                            imageVector = LunoIcons.Category.vector,
-                            contentDescription = stringResource(
-                                hunoia.luno.records.R.string.ledger_categories_title,
-                            ),
-                        )
-                    }
+                    LedgerTopBarActions(
+                        onSearch = { ledgerSearchRequest++ },
+                        onCategories = onNavToLedgerCategories,
+                        onOpenAssets = { ledgerAssetsController.settle(open = true, scope) },
+                        dataTransfer = ledgerDataTransfer,
+                    )
                 }
             },
             sheets = {
@@ -557,6 +553,7 @@ fun HomeScreen(
                     onDismissRequest = { vm.hideRenameDialog() },
                     onConfirm = { target, name -> vm.doRename(target, name) },
                 )
+                hunoia.luno.records.ledger.LedgerDataTransferDialogs(ledgerDataTransfer)
             },
             bottomBar = { hazeState ->
                 val libraryTypeMenu = rememberLunoMenuState()
@@ -854,7 +851,6 @@ fun HomeScreen(
                         onSearchActiveChange = { ledgerSearchActive = it },
                         onOpenStats = onNavToLedgerStats,
                         onOpenAccount = onNavToLedgerAccountDetail,
-                        onManageAccounts = onNavToLedgerCategories,
                         state = ledgerListState,
                     )
 

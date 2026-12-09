@@ -1,8 +1,7 @@
 package hunoia.luno.records.ledger
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,10 +21,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,21 +39,24 @@ import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.upsertDefinition
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.sheet.ConfirmDialog
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.icon.rememberIconVector
-import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /**
- * 分类与账户管理：支出 / 收入 / 账户三组；行点按进编辑弹窗，长按归档。
- * 账户编辑额外带类型与期初余额；最后一个可用账户禁止归档。
+ * 分类管理：支出 / 收入两组网格 + 归档恢复。
+ *
+ * 网格点按编辑、长按归档；大字号降为 3 列避免名字被裁。新建分类走底部动作栏。
+ *
+ * **只管分类**：账户的增删改在资产页（新建）与账户详情（编辑 / 归档），导入导出在记账页
+ * 顶栏 `⋮`。三处各管一件事，不再挤在同一个管理页里。
  */
 @Composable
 fun LedgerCategoriesScreen(
@@ -61,72 +66,29 @@ fun LedgerCategoriesScreen(
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
         initialValue = LedgerCenter.latestLedgerConfig(),
     )
-    // editing = null（新建）/ definition（编辑）；kind 决定新建哪类。
+    // editing = 已有分类；creating = 新建分类（方向可在弹层里切）。
     var editing by remember { mutableStateOf<LedgerDefinition?>(null) }
-    var creatingKind by remember { mutableStateOf<LedgerDefinitionKind?>(null) }
+    var creating by remember { mutableStateOf(false) }
     var creatingDirection by remember { mutableStateOf(LedgerDirection.EXPENSE) }
 
     val expenseCats = config.definitions
-        .filter { it.isCategory && it.direction == LedgerDirection.EXPENSE }
+        .filter { it.isCategory && it.direction == LedgerDirection.EXPENSE && !it.archived }
         .sortedBy { it.sortOrder }
     val incomeCats = config.definitions
-        .filter { it.isCategory && it.direction == LedgerDirection.INCOME }
+        .filter { it.isCategory && it.direction == LedgerDirection.INCOME && !it.archived }
         .sortedBy { it.sortOrder }
-    val accounts = config.activeAccounts()
-    val balances = remember(config) { config.accountBalances() }
-    val archived = config.definitions.filter { it.archived }
+    val archived = config.definitions.filter { it.isCategory && it.archived }.sortedBy { it.sortOrder }
     val usage = remember(config) { config.entries.groupBy { it.categoryId }.mapValues { it.value.size } }
+    val archivedTemplate = stringResource(R.string.ledger_category_archived)
 
-    // ---------- 账单导入 / 导出（CSV，SAF 免权限） ----------
-    val context = LocalContext.current
-    // 文案走 stringResource（配置感知）；协程里不调 context.getString（lint 会拦）。
-    val exportDoneText = stringResource(R.string.ledger_export_done)
-    val exportFailedText = stringResource(R.string.ledger_export_failed)
-    val importFailedText = stringResource(R.string.ledger_import_failed)
-    val importDoneTemplate = stringResource(R.string.ledger_import_done)
-    var importPlan by remember { mutableStateOf<LedgerImportPlan?>(null) }
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        if (uri != null) {
-            val text = encodeLedgerCsv(config)
-            val ok = runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                    ?: error("open output failed")
-            }.isSuccess
-            showToast(if (ok) exportDoneText else exportFailedText)
-        }
-    }
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent(),
-    ) { uri ->
-        if (uri != null) {
-            val text = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-            }.getOrNull()
-            if (text == null) {
-                showToast(importFailedText)
-            } else {
-                importPlan = parseLedgerCsv(text, config)
-            }
-        }
-    }
-
-    fun save(
-        name: String,
-        iconKey: String,
-        accountType: LedgerAccountType?,
-        openingBalanceMinor: Long,
-        direction: LedgerDirection,
-    ) {
+    fun save(name: String, iconKey: String, direction: LedgerDirection) {
         val target = editing
-        val isAccount = target?.isAccount == true || creatingKind == LedgerDefinitionKind.ACCOUNT
         // 有记录的分类改方向会让旧记录与分类方向对不上（validateEntry 拒绝），只允许空分类改。
-        val keepDirection = isAccount || (target != null && (usage[target.id] ?: 0) > 0)
+        val keepDirection = target != null && (usage[target.id] ?: 0) > 0
         val base = target ?: LedgerDefinition(
-            kind = creatingKind ?: LedgerDefinitionKind.CATEGORY,
+            kind = LedgerDefinitionKind.CATEGORY,
             name = name,
-            direction = direction.takeUnless { isAccount },
+            direction = direction,
         )
         scope.launch {
             LedgerCenter.upsertDefinition(
@@ -134,89 +96,58 @@ fun LedgerCategoriesScreen(
                     name = name,
                     iconKey = iconKey,
                     direction = if (keepDirection) base.direction else direction,
-                    accountType = accountType,
-                    openingBalanceMinor = openingBalanceMinor,
                 ),
             )
         }
     }
 
     fun archive(definition: LedgerDefinition) {
-        if (definition.isAccount && config.activeAccounts().size <= 1) {
-            showToast(R.string.ledger_archive_last_account)
-            return
-        }
         scope.launch { LedgerCenter.archiveDefinition(definition.id) }
+        showToast(String.format(java.util.Locale.ROOT, archivedTemplate, definition.name))
     }
 
     LunoPage(
         title = stringResource(R.string.ledger_categories_title),
         onBack = onBack,
-        actions = {
-            PressIconButton(
-                onClick = {
-                    creatingKind = LedgerDefinitionKind.CATEGORY
-                    creatingDirection = LedgerDirection.EXPENSE
-                },
-            ) {
-                Icon(
-                    imageVector = LunoIcons.Add.vector,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = {
+                        creating = true
+                        creatingDirection = LedgerDirection.EXPENSE
+                    },
+                    icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.ledger_add_category),
-                )
-            }
-            PressIconButton(onClick = { creatingKind = LedgerDefinitionKind.ACCOUNT }) {
-                Icon(
-                    imageVector = LunoIcons.AccountBalanceWallet.vector,
-                    contentDescription = stringResource(R.string.ledger_add_account),
                 )
             }
         },
     ) {
         list {
-            section(title = stringResource(R.string.ledger_categories_expense)) {
-                expenseCats.forEach { definition ->
-                    item(key = "cat-${definition.id}") { shape ->
-                        DefinitionRow(
-                            shape = shape,
-                            definition = definition,
-                            subtitle = usage[definition.id]?.takeIf { it > 0 }?.let {
-                                pluralStringResource(R.plurals.ledger_usage_count, it, it)
-                            },
-                            onClick = { editing = definition },
-                            onLongClick = { archive(definition) },
-                        )
-                    }
+            if (expenseCats.isEmpty() && incomeCats.isEmpty()) {
+                block(key = "categories-empty") {
+                    EmptyState(message = stringResource(R.string.ledger_categories_empty))
                 }
             }
-            section(title = stringResource(R.string.ledger_categories_income)) {
-                incomeCats.forEach { definition ->
-                    item(key = "cati-${definition.id}") { shape ->
-                        DefinitionRow(
-                            shape = shape,
-                            definition = definition,
-                            subtitle = usage[definition.id]?.takeIf { it > 0 }?.let {
-                                pluralStringResource(R.plurals.ledger_usage_count, it, it)
-                            },
-                            onClick = { editing = definition },
-                            onLongClick = { archive(definition) },
-                        )
-                    }
+            if (expenseCats.isNotEmpty()) {
+                block(key = "cat-expense") {
+                    CategoryGroup(
+                        title = stringResource(R.string.ledger_categories_expense),
+                        categories = expenseCats,
+                        usage = usage,
+                        onEdit = { editing = it },
+                        onArchive = ::archive,
+                    )
                 }
             }
-            section(title = stringResource(R.string.ledger_accounts_title)) {
-                accounts.forEach { definition ->
-                    item(key = "acc-${definition.id}") { shape ->
-                        DefinitionRow(
-                            shape = shape,
-                            definition = definition,
-                            subtitle = accountSubtitle(
-                                definition = definition,
-                                balanceMinor = balances[definition.id] ?: definition.openingBalanceMinor,
-                            ),
-                            onClick = { editing = definition },
-                            onLongClick = { archive(definition) },
-                        )
-                    }
+            if (incomeCats.isNotEmpty()) {
+                block(key = "cat-income") {
+                    CategoryGroup(
+                        title = stringResource(R.string.ledger_categories_income),
+                        categories = incomeCats,
+                        usage = usage,
+                        onEdit = { editing = it },
+                        onArchive = ::archive,
+                    )
                 }
             }
             if (archived.isNotEmpty()) {
@@ -226,15 +157,8 @@ fun LedgerCategoriesScreen(
                             DefinitionRow(
                                 shape = shape,
                                 definition = definition,
-                                subtitle = if (definition.isAccount) {
-                                    accountSubtitle(
-                                        definition = definition,
-                                        balanceMinor = balances[definition.id] ?: definition.openingBalanceMinor,
-                                    )
-                                } else {
-                                    usage[definition.id]?.takeIf { it > 0 }?.let {
-                                        pluralStringResource(R.plurals.ledger_usage_count, it, it)
-                                    }
+                                subtitle = usage[definition.id]?.takeIf { it > 0 }?.let {
+                                    pluralStringResource(R.plurals.ledger_usage_count, it, it)
                                 },
                                 archived = true,
                                 onClick = {},
@@ -247,90 +171,119 @@ fun LedgerCategoriesScreen(
                     }
                 }
             }
-            section(title = stringResource(R.string.ledger_data_section)) {
-                item(key = "ledger-import") { shape ->
-                    LedgerDataRow(
-                        shape = shape,
-                        icon = LunoIcons.FileOpen,
-                        title = stringResource(R.string.ledger_import),
-                        subtitle = stringResource(R.string.ledger_import_desc),
-                        onClick = { importLauncher.launch("*/*") },
-                    )
-                }
-                item(key = "ledger-export") { shape ->
-                    LedgerDataRow(
-                        shape = shape,
-                        icon = LunoIcons.FileDownload,
-                        title = stringResource(R.string.ledger_export),
-                        subtitle = stringResource(R.string.ledger_export_desc),
-                        onClick = { exportLauncher.launch("luno_ledger_${LocalDate.now()}.csv") },
-                    )
-                }
-            }
         }
     }
 
     val editorTarget = editing
-    val createKind = creatingKind
-    if (editorTarget != null || createKind != null) {
-        val isAccount = editorTarget?.isAccount == true || createKind == LedgerDefinitionKind.ACCOUNT
+    if (editorTarget != null || creating) {
         LedgerDefinitionDialog(
             initialName = editorTarget?.name.orEmpty(),
             initialIconKey = editorTarget?.iconKey.orEmpty(),
-            defaultIcon = when {
-                isAccount -> LunoIcons.AccountBalanceWallet
-                editorTarget?.direction == LedgerDirection.INCOME -> LunoIcons.Savings
-                else -> LunoIcons.Category
-            },
-            isAccount = isAccount,
+            defaultIcon = if (editorTarget?.direction == LedgerDirection.INCOME) LunoIcons.Savings else LunoIcons.Category,
+            isAccount = false,
             // 有记录的分类不让改方向：旧记录会与分类方向对不上（validateEntry 拒绝）。
-            showDirection = !isAccount && (editorTarget == null || (usage[editorTarget.id] ?: 0) == 0),
+            showDirection = editorTarget == null || (usage[editorTarget.id] ?: 0) == 0,
             initialDirection = editorTarget?.direction ?: creatingDirection,
-            initialAccountType = editorTarget?.accountType ?: LedgerAccountType.CASH,
-            initialOpeningBalanceMinor = editorTarget?.openingBalanceMinor ?: 0L,
+            initialAccountType = LedgerAccountType.CASH,
+            initialOpeningBalanceMinor = 0L,
             onDismissRequest = {
                 editing = null
-                creatingKind = null
+                creating = false
             },
-            onConfirm = { name, iconKey, accountType, opening, direction ->
-                save(name, iconKey, accountType, opening, direction)
+            onConfirm = { name, iconKey, _, _, direction ->
+                save(name, iconKey, direction)
                 editing = null
-                creatingKind = null
-            },
-        )
-    }
-
-    importPlan?.let { plan ->
-        val importedCount = plan.entries.size
-        val skippedCount = plan.skippedRows
-        val newCategoryCount = plan.newDefinitions.count { it.isCategory }
-        val newAccountCount = plan.newDefinitions.count { it.isAccount }
-        ConfirmDialog(
-            title = stringResource(R.string.ledger_import_confirm_title),
-            text = pluralStringResource(
-                R.plurals.ledger_import_confirm_text,
-                importedCount,
-                importedCount,
-                skippedCount,
-                newCategoryCount,
-                newAccountCount,
-            ),
-            confirmLabel = stringResource(R.string.ledger_import_confirm_action),
-            onDismissRequest = { importPlan = null },
-            onConfirm = {
-                val doneMessage = String.format(java.util.Locale.ROOT, importDoneTemplate, importedCount, skippedCount)
-                scope.launch {
-                    plan.newDefinitions.forEach { LedgerCenter.upsertDefinition(it) }
-                    plan.entries.forEach { LedgerCenter.addEntry(it) }
-                    importPlan = null
-                    showToast(doneMessage)
-                }
+                creating = false
             },
         )
     }
 }
 
-/** 一条定义行：图标 + 名字 + 副标题；点按编辑、长按归档；归档行给「恢复」。 */
+/** 一组分类：标题 + 网格（正常 4 列，大字号 3 列）。 */
+@Composable
+private fun CategoryGroup(
+    title: String,
+    categories: List<LedgerDefinition>,
+    usage: Map<String, Int>,
+    onEdit: (LedgerDefinition) -> Unit,
+    onArchive: (LedgerDefinition) -> Unit,
+) {
+    val columns = if (LocalDensity.current.fontScale >= 1.3f) 3 else 4
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .semantics { heading() }
+                .padding(top = 4.dp, bottom = 4.dp),
+        )
+        categories.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                row.forEach { definition ->
+                    CategoryCell(
+                        modifier = Modifier.weight(1f),
+                        definition = definition,
+                        usage = usage[definition.id] ?: 0,
+                        onClick = { onEdit(definition) },
+                        onLongClick = { onArchive(definition) },
+                    )
+                }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+/** 一个分类格：图标 + 名称（+ 使用数）；点按编辑、长按归档。 */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CategoryCell(
+    modifier: Modifier,
+    definition: LedgerDefinition,
+    usage: Int,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = modifier
+            .clip(SmallShape)
+            .background(cardSurfaceColor())
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val render = ledgerIconRender(ledgerIcon(definition))
+        Icon(
+            imageVector = render.vector,
+            contentDescription = null,
+            tint = render.tint(scheme.onSurfaceVariant),
+        )
+        Text(
+            text = definition.name,
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (usage > 0) {
+            Text(
+                text = pluralStringResource(R.plurals.ledger_usage_count, usage, usage),
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** 一条归档分类行：图标 + 名字 + 使用数 + 「恢复」。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DefinitionRow(
@@ -385,51 +338,6 @@ private fun DefinitionRow(
                         modifier = Modifier.pressClickable(onClick = restore).padding(8.dp),
                     )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun accountSubtitle(definition: LedgerDefinition, balanceMinor: Long): String {
-    val type = accountTypeLabel(definition.accountType ?: LedgerAccountType.OTHER)
-    return if (definition.accountType == LedgerAccountType.CREDIT && balanceMinor < 0) {
-        "$type · " + stringResource(R.string.ledger_credit_due, formatMinorAmount(-balanceMinor))
-    } else {
-        "$type · " + formatMinorAmount(balanceMinor)
-    }
-}
-
-/** 「数据」区的一行：图标 + 标题 + 副标题，点按触发导入 / 导出。 */
-@Composable
-private fun LedgerDataRow(
-    shape: Shape,
-    icon: LunoIcon,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    LunoGroupItem(shape = shape) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pressClickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = rememberIconVector(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

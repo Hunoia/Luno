@@ -135,6 +135,8 @@ class LedgerSearchTest {
         assertEquals(listOf("lunch"), config.searchEntries(LedgerSearchFilter(query = "12.34")).map { it.id })
         // 分值整数也命中。
         assertEquals(listOf("lunch"), config.searchEntries(LedgerSearchFilter(query = "1234")).map { it.id })
+        // 列表展示带千分位：按展示形态输入也要命中（工资 6000.00 → 6,000.00）。
+        assertEquals(listOf("wage-entry"), config.searchEntries(LedgerSearchFilter(query = "6,000.00")).map { it.id })
     }
 
     @Test

@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.floatball
 
 import android.app.Activity
-import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -58,21 +57,18 @@ class NotificationOpenActivity : Activity() {
         finish()
     }
 
-    @Suppress("DEPRECATION")
     private fun sendPendingIntent(pendingIntent: PendingIntent): Boolean = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // 显式授权「PendingIntent 触发的后台 Activity 启动」：跳板是透明、noHistory 的，
-            // 系统不保证把它当作前台发送方；不授权时部分目标会被静默丢弃。
-            val options = ActivityOptions.makeBasic()
-                .setPendingIntentBackgroundActivityStartMode(
-                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
-                )
-                .toBundle()
-            pendingIntent.send(this, 0, null, null, null, null, options)
-        } else {
-            // 前台 Activity 发送不受后台启动限制；无需 ActivityOptions。
-            pendingIntent.send(this, 0, null)
-        }
+        // 显式传 options 授权「PendingIntent 触发的后台 Activity 启动」：跳板是透明、noHistory 的，
+        // 系统不保证把它当作前台发送方；不授权时部分目标会被静默丢弃。
+        pendingIntent.send(
+            this,
+            0,
+            null,
+            null,
+            null,
+            null,
+            NotificationOpenLaunch.pendingIntentOptions(),
+        )
     }.isSuccess
 
     companion object {
@@ -98,7 +94,10 @@ class NotificationOpenActivity : Activity() {
                 )
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             }
-            return runCatching { context.startActivity(intent) }.isSuccess
+            // 跳板同样按全屏启动：避免它先被 ROM 塞进 freeform，目标页再继承小窗。
+            return runCatching {
+                context.startActivity(intent, NotificationOpenLaunch.trampolineOptions())
+            }.isSuccess
         }
     }
 }

@@ -31,8 +31,9 @@ import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 
 /**
- * 记一笔的自绘数字键盘：4x4，右列 ⌫ + 「完成」竖跨 3 行。
+ * 记一笔的自绘数字键盘：4x4。
  *
+ * 左三列：`1 2 3` / `4 5 6` / `7 8 9` / `再记 0 .`；右列：`⌫` / `+` / `−` / `完成`。
  * 不弹系统 IME；金额由 [LedgerEntryDraft.press] 纯 reducer 维护。
  * 长按 ⌫ 清空（与输入法习惯一致）。
  *
@@ -45,6 +46,8 @@ fun LedgerAmountPad(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     doneEnabled: Boolean = true,
+    onAgain: () -> Unit = {},
+    againEnabled: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
     val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
@@ -80,9 +83,20 @@ fun LedgerAmountPad(
                 DigitKey("9", LedgerAmountKey.D9, press)
             }
             KeyRow {
-                DigitKey(".", LedgerAmountKey.Dot, press, description = stringResource(R.string.ledger_key_dot))
+                PadKey(
+                    label = stringResource(R.string.ledger_again),
+                    description = stringResource(R.string.ledger_again),
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onAgain()
+                    },
+                    enabled = againEnabled,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
                 DigitKey("0", LedgerAmountKey.D0, press)
-                DigitKey("00", LedgerAmountKey.DoubleZero, press, description = stringResource(R.string.ledger_key_double_zero))
+                DigitKey(".", LedgerAmountKey.Dot, press, description = stringResource(R.string.ledger_key_dot))
             }
         }
         Column(
@@ -197,7 +211,9 @@ private fun PadKey(
         Text(
             text = label,
             style = if (primary) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-            color = if (primary) scheme.onPrimaryContainer else scheme.onSurface,
+            // 禁用键（编辑态不可用的「再记」）降透明度，别让人以为按了没反应。
+            color = (if (primary) scheme.onPrimaryContainer else scheme.onSurface)
+                .copy(alpha = if (enabled) 1f else 0.38f),
             textAlign = TextAlign.Center,
             maxLines = 1,
         )

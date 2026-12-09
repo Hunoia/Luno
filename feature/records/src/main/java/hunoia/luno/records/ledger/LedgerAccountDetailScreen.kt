@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,38 +26,45 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.LedgerAccountType
 import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.LedgerEntryKind
 import hunoia.luno.config.model.records.accountMonthTotals
 import hunoia.luno.config.model.records.entriesOfAccount
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.menu.LunoDropdownMenu
+import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
+import hunoia.luno.ui.component.menu.LunoMenuIconButton
+import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageListScope
-import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.TextInputDialog
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.PageGutter
 import kotlinx.coroutines.launch
 import java.time.YearMonth
+import kotlin.math.abs
 
 /**
- * 账户详情：当前余额 + 本月收支 / 转入转出 + 该账户全部流水 + 编辑 / 调整余额。
+ * 账户详情：当前余额 + 本月收支 / 转入转出 + 该账户全部流水。
  *
  * 期初余额不在这里改：余额变化统一走「调整余额」（生成一条普通收支），
  * 这样账户余额与月收支 / 占比 / 预算永远同一口径。
+ *
+ * 顶栏 `⋮` 收账户管理：编辑 / 调整余额 / 归档（归档二次确认；最后一个可用账户会被拦下）。
+ * 流水与本页其他行一致：点按编辑，长按删除并给 4 秒撤销。
  */
 @Composable
 fun LedgerAccountDetailScreen(
     accountId: String,
     onBack: () -> Unit,
-    onManageAccounts: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val config by LedgerCenter.config.collectAsStateWithLifecycle(
@@ -65,7 +73,10 @@ fun LedgerAccountDetailScreen(
     val account = config.accountById(accountId)
     var showEdit by remember { mutableStateOf(false) }
     var showAdjust by remember { mutableStateOf(false) }
+    var showArchiveConfirm by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<LedgerEntry?>(null) }
+    val undo = rememberLedgerUndoState()
+    val menuState = rememberLunoMenuState()
     val adjustmentCategoryName = stringResource(R.string.ledger_adjustment_category)
     val invalidBalanceText = stringResource(R.string.ledger_adjust_invalid)
 
@@ -80,14 +91,80 @@ fun LedgerAccountDetailScreen(
     val entries = remember(config, accountId) { config.entriesOfAccount(accountId) }
     val entriesByDay = remember(entries) { entries.groupBy { it.occurredEpochDay } }
 
+    fun deleteWithUndo(entry: LedgerEntry) {
+        scope.launch {
+            LedgerCenter.deleteEntry(entry.id)
+            undo.offer(entry)
+        }
+    }
+
     LunoPage(
         title = account?.name ?: stringResource(R.string.ledger_asset_account),
         onBack = onBack,
         actions = {
-            PressIconButton(onClick = onManageAccounts) {
-                Icon(
-                    imageVector = LunoIcons.Category.vector,
-                    contentDescription = stringResource(R.string.ledger_manage_accounts),
+            if (account != null) {
+                LunoMenuIconButton(
+                    state = menuState,
+                    icon = LunoIcons.MoreVert,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
+                )
+                LunoDropdownMenu(state = menuState) {
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.ledger_edit_account),
+                        leadingIcon = { Icon(LunoIcons.Edit.vector, contentDescription = null) },
+                        onClick = { showEdit = true },
+                    )
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.ledger_adjust_balance),
+                        leadingIcon = { Icon(LunoIcons.Tune.vector, contentDescription = null) },
+                        onClick = { showAdjust = true },
+                    )
+                    LunoDropdownMenuItem(
+                        text = stringResource(R.string.ledger_archive_account),
+                        isError = true,
+                        onClick = {
+                            if (config.activeAccounts().size <= 1) {
+                                showToast(R.string.ledger_archive_last_account)
+                            } else {
+                                showArchiveConfirm = true
+                            }
+                        },
+                    )
+                }
+            }
+        },
+        floatingContent = {
+            LedgerUndoHost(
+                state = undo,
+                onUndo = { entry ->
+                    scope.launch {
+                        LedgerCenter.addEntry(entry)
+                        if (undo.pending === entry) undo.consume()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = PageGutter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 12.dp),
+            )
+        },
+        dialogs = {
+            if (showArchiveConfirm && account != null) {
+                ConfirmDialog(
+                    title = stringResource(R.string.ledger_archive_account),
+                    text = stringResource(R.string.ledger_archive_account_text),
+                    confirmLabel = stringResource(R.string.ledger_archive),
+                    destructive = true,
+                    onDismissRequest = { showArchiveConfirm = false },
+                    onConfirm = {
+                        showArchiveConfirm = false
+                        scope.launch {
+                            LedgerCenter.archiveDefinition(account.id)
+                            onBack()
+                        }
+                    },
                 )
             }
         },
@@ -99,9 +176,8 @@ fun LedgerAccountDetailScreen(
                 monthTotals = monthTotals,
                 entriesByDay = entriesByDay,
                 config = config,
-                onEdit = { showEdit = true },
-                onAdjust = { showAdjust = true },
                 onEntryClick = { editingEntry = it },
+                onEntryLongClick = ::deleteWithUndo,
             )
         }
     }
@@ -174,14 +250,13 @@ private fun LunoPageListScope.AccountDetailBody(
     monthTotals: hunoia.luno.config.model.records.LedgerAccountMonthTotals,
     entriesByDay: Map<Long, List<LedgerEntry>>,
     config: hunoia.luno.config.model.records.LedgerConfig,
-    onEdit: () -> Unit,
-    onAdjust: () -> Unit,
     onEntryClick: (LedgerEntry) -> Unit,
+    onEntryLongClick: (LedgerEntry) -> Unit,
 ) {
     if (account == null) {
         block(key = "account-missing") {
             hunoia.luno.ui.component.feedback.EmptyState(
-                message = stringResource(R.string.ledger_assets_empty),
+                message = stringResource(R.string.ledger_account_missing),
             )
         }
         return
@@ -192,24 +267,6 @@ private fun LunoPageListScope.AccountDetailBody(
         }
         item(key = "account-month") { shape ->
             AccountMonthCard(shape = shape, totals = monthTotals)
-        }
-        item(key = "account-edit") { shape ->
-            AccountActionRow(
-                shape = shape,
-                icon = LunoIcons.Edit,
-                title = stringResource(R.string.ledger_edit_account),
-                subtitle = stringResource(R.string.ledger_edit_account_desc),
-                onClick = onEdit,
-            )
-        }
-        item(key = "account-adjust") { shape ->
-            AccountActionRow(
-                shape = shape,
-                icon = LunoIcons.Tune,
-                title = stringResource(R.string.ledger_adjust_balance),
-                subtitle = stringResource(R.string.ledger_adjust_balance_hint),
-                onClick = onAdjust,
-            )
         }
     }
     if (entriesByDay.isEmpty()) {
@@ -222,7 +279,29 @@ private fun LunoPageListScope.AccountDetailBody(
         entriesByDay.entries.forEach { group ->
             val day = LedgerMinor(group.key)
             val dayEntries = group.value
-            section(title = formatDayHeader(java.time.LocalDate.ofEpochDay(day.value))) {
+            val dayNet = dayEntries.sumOf { entry ->
+                when {
+                    entry.kind == LedgerEntryKind.TRANSFER -> 0L
+                    entry.direction == LedgerDirection.INCOME -> entry.amountMinor
+                    else -> -entry.amountMinor
+                }
+            }
+            section(
+                title = formatDayHeader(java.time.LocalDate.ofEpochDay(day.value)),
+                titleTrailing = {
+                    if (dayNet != 0L) {
+                        Text(
+                            text = (if (dayNet > 0) "+" else "−") + formatMinorAmount(abs(dayNet)),
+                            style = MaterialTheme.typography.labelSmall.tnum(),
+                            color = if (dayNet > 0) {
+                                ledgerIncomeColor()
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                },
+            ) {
                 dayEntries.forEach { entry ->
                     item(key = "acc-entry-${entry.id}") { shape ->
                         LedgerEntryRow(
@@ -230,7 +309,7 @@ private fun LunoPageListScope.AccountDetailBody(
                             entry = entry,
                             config = config,
                             onClick = { onEntryClick(entry) },
-                            onLongClick = { onEntryClick(entry) },
+                            onLongClick = { onEntryLongClick(entry) },
                         )
                     }
                 }
@@ -333,42 +412,6 @@ private fun AccountMonthCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountActionRow(
-    shape: Shape,
-    icon: LunoIcon,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    LunoGroupItem(shape = shape) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .pressClickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = rememberIconVector(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = title, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
