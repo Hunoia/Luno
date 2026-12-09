@@ -40,6 +40,7 @@ class CapsuleViewTest {
             backgroundColor = ColorSpec.Unset,
             ballColor = ColorSpec.Unset,
             opacityPercent = 42,
+            maxWidthDp = 320,
         ),
         resultCapsule = ResultCapsuleSettings(
             followHand = false,
@@ -54,6 +55,7 @@ class CapsuleViewTest {
             rowSwipeAway = CapsuleGestureBehavior.IGNORE_ROW,
             rowSwipeToward = CapsuleGestureBehavior.COLLAPSE,
             opacityPercent = 77,
+            maxWidthDp = 180,
         ),
         notificationBallPosition = CapsuleBallPosition(portrait = FloatBallPosition(x = 0.3f)),
         resultBallPosition = CapsuleBallPosition(landscape = FloatBallPosition(x = 0.7f)),
@@ -77,8 +79,9 @@ class CapsuleViewTest {
         assertEquals(CapsuleGestureBehavior.NONE, view.rowSwipeTowardBehavior)
         assertEquals(9_000L, view.dismissSuppressMs)
         assertTrue(view.dismissSuppressEnabled)
-        // 球色与底色不透明度按来源各读各的。
+        // 球色、底色不透明度、最大宽度按来源各读各的。
         assertEquals(42, view.opacityPercent)
+        assertEquals(320, view.maxWidthDp)
     }
 
     @Test
@@ -96,8 +99,9 @@ class CapsuleViewTest {
         assertFalse(view.groupByApp)
         assertEquals(0L, view.dismissSuppressMs)
         assertFalse(view.dismissSuppressEnabled)
-        // 底色不透明度各源独立：结果胶囊读自己的 77，不跟通知胶囊的 42。
+        // 底色不透明度与最大宽度各源独立：结果胶囊读自己的 77 / 180，不跟通知胶囊。
         assertEquals(77, view.opacityPercent)
+        assertEquals(180, view.maxWidthDp)
     }
 
     @Test
@@ -106,6 +110,16 @@ class CapsuleViewTest {
         assertTrue(s.capsuleEnabled(BallSource.NOTIFICATION, hasEnabledRules = false))
         assertTrue(s.capsuleEnabled(BallSource.RESULT, hasEnabledRules = true))
         assertFalse(s.capsuleEnabled(BallSource.RESULT, hasEnabledRules = false))
+    }
+
+    @Test
+    fun maxWidthIsClamped() {
+        // 手改数据 / 旧备份越界：读时夹到 140–400dp。
+        val s = settings()
+        val wide = s.copy(notificationCapsule = s.notificationCapsule.copy(maxWidthDp = 999))
+        val narrow = s.copy(resultCapsule = s.resultCapsule.copy(maxWidthDp = 1))
+        assertEquals(400, wide.capsuleView(BallSource.NOTIFICATION).maxWidthDp)
+        assertEquals(140, narrow.capsuleView(BallSource.RESULT).maxWidthDp)
     }
 
     @Test

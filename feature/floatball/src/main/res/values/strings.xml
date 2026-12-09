@@ -150,6 +150,7 @@
     <string name="float_ball_capsule_ball_color">球颜色</string>
     <string name="float_ball_capsule_background_color">胶囊背景色</string>
     <string name="float_ball_capsule_opacity">底色不透明度</string>
+    <string name="float_ball_capsule_max_width">最大宽度</string>
     <string name="float_ball_capsule_color_default">默认主色</string>
     <string name="float_ball_capsule_color_custom">自定义</string>
 

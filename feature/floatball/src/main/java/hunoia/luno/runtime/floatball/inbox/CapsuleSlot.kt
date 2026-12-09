@@ -61,6 +61,9 @@ internal class CapsuleSlot(
     var visible = false
         private set
 
+    /** 面板 / 界面级软隐藏位（[reconcile] 下发）：期间到达只入队、不展开。 */
+    private var hostHidden = false
+
     private var bubblePressed = false
     private var autoHideHandle: SlotTimerHandle? = null
     private var ttlHandle: SlotTimerHandle? = null
@@ -373,9 +376,10 @@ internal class CapsuleSlot(
         return change
     }
 
-    /** 有内容且允许展示时，保证胶囊处于展示态。 */
+    /** 有内容且允许展示时保证处于展示态；软隐藏 / 锁屏期间到达只入队 + 刷徽标，不展开。 */
     internal fun showIfNeeded() {
         if (state.current == null || !allowed) return
+        if (hostHidden || host.isScreenLocked()) return refreshBadge()
         showCurrent()
     }
 
@@ -419,10 +423,19 @@ internal class CapsuleSlot(
     /**
      * 把窗口 / 胶囊对齐到「现在该是什么样」。
      *
-     * 三层判断顺序固定：窗口该不该在（开关 / 权限 / 场景）→ 是不是软隐藏（面板）→
-     * 是不是该展开（有内容）。内容清空只切回球态，窗口留着承载徽标。
+     * 判断顺序固定：临时让位（面板 / 界面级隐藏 / 锁屏）→ 窗口该不该在（开关 / 权限 / 场景）→
+     * 是不是该展开（有内容）。临时让位必须在前（allowed 把面板 / 锁屏也算不允许）。
      */
     fun reconcile(globalHidden: Boolean) {
+        hostHidden = globalHidden
+        // 面板 / 界面级隐藏 / 锁屏是**临时让位**：必须先于 allowed 判定处理——allowed 把面板 / 锁屏
+        // 也算「不允许」（transientOverlayAllowed），先判会直接摘窗，关面板后 showCurrent 又把新窗展开。
+        if (globalHidden || host.isScreenLocked()) {
+            detachAfterCollapse = false
+            hideCapsule()
+            if (globalHidden) window.setPanelHidden(true)
+            return
+        }
         if (!allowed) {
             // 窗口不该在：先收起，形变播完再摘窗（立即 detach 会把收起动画掐掉）。
             detachAfterCollapse = true
@@ -430,12 +443,6 @@ internal class CapsuleSlot(
             return
         }
         detachAfterCollapse = false
-        if (globalHidden) {
-            // 面板 / 界面级隐藏：收起胶囊 + 软隐藏，关面板原地恢复。
-            hideCapsule()
-            window.setPanelHidden(true)
-            return
-        }
         window.setPanelHidden(false)
         if (!visible) {
             // 没有窗口：有内容就让 showCapsule 建窗并展开，没内容就什么都不做。

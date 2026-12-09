@@ -256,10 +256,11 @@ private fun AccountBalanceCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val render = ledgerIconRender(ledgerIcon(account))
                 Icon(
-                    imageVector = rememberIconVector(ledgerIcon(account)),
+                    imageVector = render.vector,
                     contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
+                    tint = render.tint(scheme.onSurfaceVariant),
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(

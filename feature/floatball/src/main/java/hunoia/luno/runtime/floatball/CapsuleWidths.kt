@@ -11,7 +11,8 @@ import kotlin.math.roundToInt
  * **必须先扣掉这份余量和一条屏缘留白**：否则内容按「屏宽 × 比例」算完，窗口再叠加余量，
  * 窗口就会越出屏幕（贴边侧内容被裁、另一侧的透明像素仍在吃触摸）。
  *
- * 半屏比例 / 250dp 这类内容上限都保留，只是多了「屏宽 − 余量 − 留白」这条硬上限；
+ * 半屏比例那类硬编码上限已改成**用户可调的最大宽度**（dp，按来源各一份）：内容短仍贴内容，
+ * 超过上限才省略 / 滚动；上限本身仍受「屏宽 − 余量 − 留白」这条硬上限夹取。
  * 窗口宽最后还要在 [BallCapsuleWindow.applyCapsuleGeometry] 末端再夹一次，兜住
  * 旧屏宽遗留、相位中间值与 ROM 上报偏差。
  */
@@ -24,26 +25,16 @@ internal object CapsuleWidths {
     fun maxSurfaceWidthPx(screenWidthPx: Int, centerMarginPx: Int, edgeInsetPx: Int): Int = (screenWidthPx - centerMarginPx - edgeInsetPx).coerceAtLeast(1)
 
     /**
-     * 内容宽上限 = min(绝对上限, 屏宽 × 比例, 屏宽 − 中侧余量 − 留白)。
+     * 内容宽上限 = min(用户设置的**最大宽度**, 屏宽 − 中侧余量 − 屏缘留白)。
      *
-     * @param absoluteCapPx dp 主导的绝对上限（如通知行 250dp / 结果胶囊 180dp）
-     * @param widthRatio   窄屏兜底比例（如通知行 0.6 / 结果胶囊 0.48）
+     * 用户上限是「上限」不是固定宽：内容短就贴内容，超过才省略 / 滚动；窄屏由硬上限兜底。
      */
-    fun surfaceCapPx(
+    fun cappedSurfaceWidthPx(
         screenWidthPx: Int,
         centerMarginPx: Int,
         edgeInsetPx: Int,
-        absoluteCapPx: Int,
-        widthRatio: Float,
-    ): Int {
-        val screen = screenWidthPx.coerceAtLeast(1)
-        val ratioCapPx = (screen * widthRatio).roundToInt()
-        return minOf(
-            absoluteCapPx,
-            ratioCapPx,
-            maxSurfaceWidthPx(screen, centerMarginPx, edgeInsetPx),
-        ).coerceAtLeast(1)
-    }
+        capPx: Int,
+    ): Int = minOf(capPx, maxSurfaceWidthPx(screenWidthPx, centerMarginPx, edgeInsetPx)).coerceAtLeast(1)
 
     /** 窗口宽 = 画面 + 中侧余量，末端硬夹在屏宽内。返回 > 0。 */
     fun windowWidthPx(surfaceWidthPx: Int, innerMarginPx: Int, screenWidthPx: Int): Int {

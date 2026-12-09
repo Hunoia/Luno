@@ -53,6 +53,7 @@ internal object PulseRouter {
             NotificationItem(
                 notificationKey = notificationKey(pulse),
                 packageName = pulse.packageName,
+                userId = pulse.userId,
                 title = pulse.title,
                 text = pulse.text,
                 receivedAtElapsedMs = nowMs,

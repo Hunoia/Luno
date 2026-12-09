@@ -340,7 +340,7 @@ fun AppControlScreen(
     if (showPicker && appPicker != null) {
         appPicker(
             AppPickerRequest(
-                selectedPackageNames = state.apps.filter { it.inOneKey }.map { it.packageName },
+                selectedPackageNames = state.oneKeyPackageNames.toList(),
                 selectedUserId = null,
                 confirmOnSelect = false,
                 onDismiss = { showPicker = false },

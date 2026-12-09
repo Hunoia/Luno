@@ -20,6 +20,8 @@ data class NotificationActionInfo(
  */
 data class NotificationPulse(
     val packageName: String,
+    /** 通知来源用户 id（工作资料 / 分身）；0 = 主用户。回退启动应用时要带上它。 */
+    val userId: Int = 0,
     val title: String,
     val text: String,
     /** 展开后的长文本；验证码经常只出现在这里。 */

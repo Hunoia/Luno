@@ -338,10 +338,11 @@ internal fun LedgerShareRow(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val render = ledgerIconRender(icon)
                 Icon(
-                    imageVector = rememberIconVector(icon),
+                    imageVector = render.vector,
                     contentDescription = null,
-                    tint = scheme.onSurfaceVariant,
+                    tint = render.tint(scheme.onSurfaceVariant),
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -425,13 +426,20 @@ internal fun LedgerEntryRow(
                 .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = rememberIconVector(
-                    if (entry.isTransfer) LunoIcons.SwapHoriz else category?.let { ledgerIcon(it) } ?: LunoIcons.Category,
-                ),
-                contentDescription = null,
-                tint = scheme.onSurfaceVariant,
-            )
+            if (entry.isTransfer) {
+                Icon(
+                    imageVector = rememberIconVector(LunoIcons.SwapHoriz),
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                )
+            } else {
+                val render = category?.let { ledgerIconRender(ledgerIcon(it)) } ?: ledgerIconRender(LunoIcons.Category)
+                Icon(
+                    imageVector = render.vector,
+                    contentDescription = null,
+                    tint = render.tint(scheme.onSurfaceVariant),
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(
                 modifier = Modifier.weight(1f),

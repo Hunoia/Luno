@@ -9,16 +9,17 @@ import kotlin.math.roundToInt
  * 胶囊窗口宽度的唯一口径：窗口宽 = 画面宽 + 中侧余量，任何上限都必须把余量和
  * 屏缘留白先扣掉，窗口才不越出屏幕（见 [CapsuleWidths]）。
  *
- * 覆盖通知行（0.6 × 屏宽 / 250dp）、结果胶囊（0.48 × 屏宽 / 180dp，内容驱动兜底）与
- * 同朝向折叠 / 分屏 / 改显示大小后旧宽值落在新屏上这三种来源。
+ * 内容上限已改成**用户可调的最大宽度**（dp，按来源各一份，默认同值）：内容短仍贴内容，
+ * 超过上限才省略 / 滚动；上限本身仍受「屏宽 − 余量 − 留白」硬夹。覆盖用户上限生效、
+ * 硬上限优先、同朝向折叠 / 分屏 / 改显示大小后旧宽值落在新屏上这几种来源。
  */
 class CapsuleWidthTest {
 
     private val density = 3.4f
     private val centerMargin = 16 * density.roundToInt() // 中侧余量 = 辉光出血（不撑横滑橡皮筋）
     private val edgeInset = CapsuleWidths.edgeInsetPx(density)
-    private val notifAbsCap = 250 * density.roundToInt()
-    private val resultAbsCap = 180 * density.roundToInt()
+    private val userCap = 250 * density.roundToInt()
+    private val narrowCap = 140 * density.roundToInt()
 
     private fun assertFits(screen: Int, surface: Int) {
         val window = CapsuleWidths.windowWidthPx(surface, centerMargin, screen)
@@ -27,28 +28,38 @@ class CapsuleWidthTest {
     }
 
     @Test
-    fun `notification row never exceeds screen`() {
-        for (screen in 600..1440 step 60) {
-            val surface = CapsuleWidths.surfaceCapPx(screen, centerMargin, edgeInset, notifAbsCap, 0.6f)
-            assertTrue("surface=$surface screen=$screen", surface <= CapsuleWidths.maxSurfaceWidthPx(screen, centerMargin, edgeInset))
+    fun `user cap applies when it fits on screen`() {
+        // 宽屏：用户上限（250dp）小于硬上限，按用户值封顶。
+        val surface = CapsuleWidths.cappedSurfaceWidthPx(1200, centerMargin, edgeInset, userCap)
+        assertEquals(userCap, surface)
+        assertFits(1200, surface)
+    }
+
+    @Test
+    fun `screen hard bound wins over user cap`() {
+        // 窄屏：硬上限（屏宽 − 余量 − 留白）小于用户上限，必须按硬上限收窄。
+        for (screen in 480..900 step 60) {
+            val surface = CapsuleWidths.cappedSurfaceWidthPx(screen, centerMargin, edgeInset, userCap)
+            val hard = CapsuleWidths.maxSurfaceWidthPx(screen, centerMargin, edgeInset)
+            assertTrue("surface=$surface hard=$hard screen=$screen", surface <= hard)
             assertFits(screen, surface)
         }
     }
 
     @Test
-    fun `result capsule never exceeds screen`() {
-        for (screen in 600..1440 step 60) {
-            val surface = CapsuleWidths.surfaceCapPx(screen, centerMargin, edgeInset, resultAbsCap, 0.48f)
-            assertFits(screen, surface)
-        }
+    fun `smaller user cap narrows the capsule`() {
+        // 用户调小（140dp）时按用户值走，不被硬上限抬高。
+        val surface = CapsuleWidths.cappedSurfaceWidthPx(1200, centerMargin, edgeInset, narrowCap)
+        assertEquals(narrowCap, surface)
     }
 
     @Test
     fun `same-orientation display shrink clamps to new screen`() {
-        // 旧屏 1200px 按通知上限算出 720px 内容宽，折叠到 600px 后必须重算且不越屏。
-        val oldSurface = CapsuleWidths.surfaceCapPx(1200, centerMargin, edgeInset, notifAbsCap, 0.6f)
+        // 旧屏 1200px 按用户上限算出 850px 内容宽，折叠到 600px 后必须重算且不越屏。
+        val oldSurface = CapsuleWidths.cappedSurfaceWidthPx(1200, centerMargin, edgeInset, userCap)
         assertFits(1200, oldSurface)
-        val newSurface = CapsuleWidths.surfaceCapPx(600, centerMargin, edgeInset, notifAbsCap, 0.6f)
+        val newSurface = CapsuleWidths.cappedSurfaceWidthPx(600, centerMargin, edgeInset, userCap)
+        assertTrue("newSurface=$newSurface", newSurface <= oldSurface)
         assertFits(600, newSurface)
     }
 
@@ -61,7 +72,7 @@ class CapsuleWidthTest {
 
     @Test
     fun `degenerate tiny screen stays positive`() {
-        val surface = CapsuleWidths.surfaceCapPx(200, centerMargin, edgeInset, notifAbsCap, 0.6f)
+        val surface = CapsuleWidths.cappedSurfaceWidthPx(200, centerMargin, edgeInset, userCap)
         assertTrue(surface >= 1)
         assertFits(200, surface)
     }

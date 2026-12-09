@@ -2144,30 +2144,24 @@ internal class BallCapsuleWindow(
 
     // ---- 定位 ----
 
-    /** 画面（内容）宽的硬上限：窗口再叠加中侧余量也不越屏（见 [CapsuleWidths]）。 */
-    private val maxSurfaceWidthPx: Int
-        get() = CapsuleWidths.maxSurfaceWidthPx(
+    /** 本来源的生效最大宽度（px）：用户设置的「最大宽度」与「不越屏」硬上限取小。 */
+    private val maxContentWidthPx: Int
+        get() = CapsuleWidths.cappedSurfaceWidthPx(
             screenWidthPx = screenWidthPx,
             centerMarginPx = centerMarginPx,
             edgeInsetPx = CapsuleWidths.edgeInsetPx(DensityProvider.density),
+            capPx = DensityProvider.dp2px(capsuleSettings.capsuleView(source).maxWidthDp.toFloat()),
         )
 
     private fun fixedCapsuleWidth(): Int {
         // 结果胶囊按实测行宽收敛：行已量出时窗口宽 = 最长行宽（贴内容），不再用固定公式
-        // 把窗口撑到 48% 屏宽、留出一片空的、可触摸的窗口区（点空白也触发胶囊）。
-        // 兜底下限还是球宽，上限是「窗口不越屏」的余量口径（[CapsuleWidths]）。
+        // 把窗口撑到固定比例、留出一片空的、可触摸的窗口区（点空白也触发胶囊）。
+        // 兜底下限还是球宽，上限是用户设的最大宽度与「窗口不越屏」硬上限取小（[CapsuleWidths]）。
         val contentDriven = rowWidthsPx.values.maxOrNull()
         if (contentDriven != null) {
-            return contentDriven.coerceIn(rowHeightPx, maxSurfaceWidthPx)
+            return contentDriven.coerceIn(rowHeightPx, maxContentWidthPx)
         }
-        val cap = CapsuleWidths.surfaceCapPx(
-            screenWidthPx = screenWidthPx,
-            centerMarginPx = centerMarginPx,
-            edgeInsetPx = CapsuleWidths.edgeInsetPx(DensityProvider.density),
-            absoluteCapPx = DensityProvider.dp2px(MaxWidthDp),
-            widthRatio = WidthRatio,
-        )
-        return max(rowHeightPx, cap).coerceAtMost(maxSurfaceWidthPx)
+        return max(rowHeightPx, maxContentWidthPx)
     }
 
     /**
@@ -2707,16 +2701,10 @@ internal class BallCapsuleWindow(
             }
             val contentW = max(titleW, bodyW)
             // 行宽上限按**整行**（文本列+图标+间距+内距）计：文本列上限再扣掉装饰宽，
-            // 避免「文本列 + 图标/内距」实际超过行宽上限（dp 封顶，窄屏按比例兜底）。
+            // 避免「文本列 + 图标/内距」实际超过行宽上限（用户设的最大宽度，窄屏按硬上限兜底）。
             // 上限还要扣掉中侧余量与屏缘留白：行宽 + 余量不得越屏（[CapsuleWidths]）。
             val rowDecoration = iconPx + rowGapPx + rowPadPx * 2
-            val maxRowPx = CapsuleWidths.surfaceCapPx(
-                screenWidthPx = DensityProvider.screenWidthPx,
-                centerMarginPx = centerMarginPx,
-                edgeInsetPx = CapsuleWidths.edgeInsetPx(DensityProvider.density),
-                absoluteCapPx = DensityProvider.dp2px(MaxWidthCapDp),
-                widthRatio = NarrowWidthRatio,
-            )
+            val maxRowPx = maxContentWidthPx
             val maxContentPx = maxRowPx - rowDecoration
             // 按实际内容宽：内容宽 ≤ 上限 → 全显贴内容（正文不滚）；
             // 内容宽 > 上限 → 文本列封顶上限，正文由 MarqueeText 自动滚动看全文。
@@ -2759,11 +2747,11 @@ internal class BallCapsuleWindow(
 
                 rows.isEmpty() && list.isNotEmpty() -> null
 
-                else -> rowWidthsPx.values.maxOrNull()?.coerceIn(rowHeightPx, maxSurfaceWidthPx)
+                else -> rowWidthsPx.values.maxOrNull()?.coerceIn(rowHeightPx, maxContentWidthPx)
                     ?: fixedCapsuleWidth()
             }
             if (desired != null) {
-                val capped = desired.coerceIn(1, maxSurfaceWidthPx)
+                val capped = desired.coerceIn(1, maxContentWidthPx)
                 if (capped != capsuleWidthPx) {
                     capsuleWidthPx = capped
                     // 宽变了必须连 x 一起重写（贴屏侧那条边由宽反推）。
@@ -3325,18 +3313,6 @@ internal class BallCapsuleWindow(
         const val ScrollThumbMinDp = 16f
         const val ScrollThumbAlpha = 0.3f
         const val ScrollThumbHideMs = 600L
-
-        const val MaxWidthDp = 180f
-        const val WidthRatio = 0.48f
-
-        /**
-         * 通知行宽上限（整行含图标/内距；内容宽超上限时文本列封顶、正文自动滚动）。
-         * dp 主导：横竖屏 / 平板都封在同一条绝对宽度上，比例只作窄屏（< 屏宽/比例处）兜底防溢出。
-         */
-        const val MaxWidthCapDp = 250f
-
-        /** 窄屏兜底比例：屏宽 × 该值小于 [MaxWidthCapDp] 时（小屏竖屏）按它封顶。 */
-        const val NarrowWidthRatio = 0.6f
 
         /** 收起动画的兜底回调比动画本身晚多久触发，留给动画结束回调先到。 */
         const val CollapseFallbackGraceMs = 120L

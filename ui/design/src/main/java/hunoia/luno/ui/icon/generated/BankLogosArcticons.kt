@@ -9,6 +9,8 @@ object BankLogosArcticons {
         BrandIcon(
             key = "bank_icbc",
             label = "工商银行",
+            hex = "C7000B",
+            ownColors = false,
             vector = buildBrandVector(
                 name = "bank_icbc",
                 viewport = 48f,
@@ -22,6 +24,8 @@ object BankLogosArcticons {
         BrandIcon(
             key = "bank_abc",
             label = "农业银行",
+            hex = "009B4C",
+            ownColors = false,
             vector = buildBrandVector(
                 name = "bank_abc",
                 viewport = 48f,
@@ -40,6 +44,8 @@ object BankLogosArcticons {
         BrandIcon(
             key = "bank_boc",
             label = "中国银行",
+            hex = "C7000B",
+            ownColors = false,
             vector = buildBrandVector(
                 name = "bank_boc",
                 viewport = 48f,
@@ -55,6 +61,8 @@ object BankLogosArcticons {
         BrandIcon(
             key = "bank_ccb",
             label = "建设银行",
+            hex = "0066B3",
+            ownColors = false,
             vector = buildBrandVector(
                 name = "bank_ccb",
                 viewport = 48f,
@@ -68,6 +76,8 @@ object BankLogosArcticons {
         BrandIcon(
             key = "bank_cmb",
             label = "招商银行",
+            hex = "CC0000",
+            ownColors = false,
             vector = buildBrandVector(
                 name = "bank_cmb",
                 viewport = 48f,
@@ -90,6 +100,8 @@ object BankLogosArcticons {
         BrandIcon(
             key = "pay_unionpay",
             label = "云闪付",
+            hex = "E21836",
+            ownColors = false,
             vector = buildBrandVector(
                 name = "pay_unionpay",
                 viewport = 48f,

@@ -29,7 +29,6 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.CardInnerSpacing
 
 /**
@@ -157,10 +156,11 @@ private fun AccountBalanceRow(
                 .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val render = ledgerIconRender(ledgerIcon(account))
             Icon(
-                imageVector = rememberIconVector(ledgerIcon(account)),
+                imageVector = render.vector,
                 contentDescription = null,
-                tint = if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant,
+                tint = render.tint(if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant),
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

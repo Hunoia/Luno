@@ -7,4 +7,4 @@ package hunoia.luno.ui
  * 同应用不同 userId 归一后会重复，这里一并去重。放在 UI 层是因为设置页只负责展示 /
  * 回写裸包名，运行时的匹配归一在 `:feature:floatball` 的 `normalizeBlockedPackage`。
  */
-internal fun normalizeNotificationBlocklist(entries: List<String>): List<String> = entries.map { it.substringBeforeLast('#') }.distinct()
+internal fun normalizeNotificationBlocklist(entries: List<String>): List<String> = entries.map { hunoia.luno.core.domain.barePackageName(it) }.distinct()

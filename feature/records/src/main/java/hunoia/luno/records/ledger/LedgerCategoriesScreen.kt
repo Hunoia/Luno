@@ -351,10 +351,11 @@ private fun DefinitionRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val render = ledgerIconRender(ledgerIcon(definition))
             Icon(
-                imageVector = rememberIconVector(ledgerIcon(definition)),
+                imageVector = render.vector,
                 contentDescription = null,
-                tint = if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant,
+                tint = render.tint(if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant),
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

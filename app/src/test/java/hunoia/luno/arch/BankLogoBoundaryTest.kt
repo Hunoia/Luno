@@ -53,12 +53,42 @@ class BankLogoBoundaryTest {
     }
 
     @Test
+    fun `brand color rules`() {
+        val data = kotlinx.serialization.json.Json
+            .parseToJsonElement(Files.readString(brandsPath))
+            .jsonObject
+        for ((source, specs) in data) {
+            if (source == "_comment") continue
+            for ((key, spec) in specs.jsonObject) {
+                val hex = spec.jsonObject["hex"]?.jsonPrimitive?.content
+                when (source) {
+                    // Simple Icons 是单色图标库：必须有官方单色 hex。
+                    "simpleicons" -> assertTrue(
+                        "$key 缺官方品牌色 hex",
+                        hex != null && hex.matches(Regex("[0-9A-Fa-f]{6}")),
+                    )
+
+                    // official 多色：颜色写在 SVG fill，json 不允许再给 hex。
+                    "official" -> assertTrue("$key（official）颜色必须写在 SVG fill，不允许 hex", hex == null)
+
+                    // Arcticons 线稿：hex 可选（近似品牌色），有就必须合法。
+                    else -> assertTrue(
+                        "$key（$source）的 hex 不合法",
+                        hex == null || hex.matches(Regex("[0-9A-Fa-f]{6}")),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun `every brand has svg and generated entry`() {
         val brandsDir = repo.resolve("icon-packs/brands")
         val generated = repo.resolve("ui/design/src/main/java/hunoia/luno/ui/icon/generated")
         val sources = mapOf(
             "arcticons" to "BankLogosArcticons.kt",
             "simpleicons" to "BankLogosSimple.kt",
+            "official" to "BankLogosOfficial.kt",
         )
         for ((source, specs) in brandSources()) {
             val generatedFile = generated.resolve(sources.getValue(source))

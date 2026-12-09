@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId = "hunoia.luno"
         targetSdk = 36
-        versionCode = 10613
-        versionName = "1.6.13"
+        versionCode = 10700
+        versionName = "1.7.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

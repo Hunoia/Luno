@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +58,7 @@ import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.SheetDetent
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.BankLogos
+import hunoia.luno.ui.icon.BrandIcon
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
@@ -401,11 +404,13 @@ private fun AccountRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = rememberIconVector(account?.let { ledgerIcon(it) } ?: LunoIcons.AccountBalanceWallet),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ledgerIconRender(account?.let { ledgerIcon(it) } ?: LunoIcons.AccountBalanceWallet).let { render ->
+                Icon(
+                    imageVector = render.vector,
+                    contentDescription = null,
+                    tint = render.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                )
+            }
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
@@ -455,11 +460,13 @@ private fun CategoryGrid(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(
-                            imageVector = rememberIconVector(ledgerIcon(definition)),
-                            contentDescription = null,
-                            tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-                        )
+                        ledgerIconRender(ledgerIcon(definition)).let { render ->
+                            Icon(
+                                imageVector = render.vector,
+                                contentDescription = null,
+                                tint = render.tint(if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant),
+                            )
+                        }
                         Text(
                             text = definition.name,
                             style = MaterialTheme.typography.labelMedium,
@@ -623,9 +630,37 @@ private fun LedgerChip(
 }
 
 /** 记账图标解析：品牌 logo > iconKey 查 `IconPalette` > 空或查不到回退默认（账户 / 分类）。 */
-fun ledgerIcon(definition: LedgerDefinition): Any = BankLogos.byKey(definition.iconKey)?.vector
+fun ledgerIcon(definition: LedgerDefinition): Any = BankLogos.byKey(definition.iconKey)
     ?: hunoia.luno.actions.icon.IconPalette.byKey(definition.iconKey)
     ?: if (definition.isAccount) LunoIcons.AccountBalanceWallet else LunoIcons.Category
+
+/** 归一化的记账图标渲染参数：矢量 + 着色策略。 */
+internal data class LedgerIconRender(
+    val vector: ImageVector,
+    /** 单色品牌色（Simple Icons / Arcticons 线稿）；null = 无品牌色。 */
+    val brandTint: Color? = null,
+    /** 矢量自带多色（官方标识）：渲染必须用 `Color.Unspecified`，不能再 tint。 */
+    val useOwnColors: Boolean = false,
+) {
+    /** 渲染 tint：多色 → Unspecified；有品牌色 → 品牌色；否则用调用方给的主题色。 */
+    fun tint(theme: Color): Color = when {
+        useOwnColors -> Color.Unspecified
+        brandTint != null -> brandTint
+        else -> theme
+    }
+}
+
+/** 渲染统一入口：`ledgerIcon` 的结果 → [LedgerIconRender]，选择器 / 列表共用。 */
+@Composable
+internal fun ledgerIconRender(icon: Any): LedgerIconRender = when (icon) {
+    is BrandIcon -> LedgerIconRender(
+        vector = icon.vector,
+        brandTint = icon.color,
+        useOwnColors = icon.ownColors,
+    )
+
+    else -> LedgerIconRender(rememberIconVector(icon))
+}
 
 private fun LedgerEntryError.messageRes(): Int = when (this) {
     LedgerEntryError.AMOUNT_INVALID -> R.string.ledger_amount_invalid

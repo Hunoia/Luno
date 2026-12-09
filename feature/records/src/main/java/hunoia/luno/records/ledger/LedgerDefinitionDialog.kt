@@ -54,8 +54,8 @@ import hunoia.luno.ui.theme.cardSurfaceColor
  * 分类管理页与账户详情页共用一份。账户详情编辑隐藏期初余额：余额变化统一走「调整余额」，
  * 避免同一个数出现两条修改路径（期初余额仍可在分类与账户页改）。
  *
- * 底部 sheet 不显示标题（延续“标题去掉”），保存走顶部 ✓；图标区复用 [IconPickerContent]，
- * 不另开第二层图标弹窗。
+ * 底部 sheet 不显示标题（延续“标题去掉”），保存走顶部 ✓；表单字段在上、图标网格（含品牌行）
+ * 在下，复用 [IconPickerContent]——输入框同时过滤图标 / 充当文字候选，不另开第二层弹窗。
  */
 @Composable
 internal fun LedgerDefinitionDialog(
@@ -88,7 +88,8 @@ internal fun LedgerDefinitionDialog(
     val directionMenu = rememberLunoMenuState()
     // 品牌 logo 只给账户（分类选银行 logo 不成立）；key 落盘，渲染由 ledgerIcon 解析。
     val brandIcons = remember {
-        BankLogos.all.map { PaletteExtraIcon(it.key, it.label, it.vector) }
+        // 传整个 BrandIcon：IconChoice 读取它自带的官方品牌色（Simple Icons hex）。
+        BankLogos.all.map { PaletteExtraIcon(it.key, it.label, it) }
     }
     val canSave = name.isNotBlank()
 
@@ -123,12 +124,6 @@ internal fun LedgerDefinitionDialog(
                 .padding(top = SheetContentTopPadding, bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
-            IconPickerContent(
-                selectedKey = iconKey.takeIf { it.isNotBlank() },
-                defaultIcon = defaultIcon,
-                onSelect = { iconKey = it.orEmpty() },
-                leadingIcons = if (isAccount) brandIcons else emptyList(),
-            )
             LunoDialogField(
                 value = name,
                 onValueChange = { name = it },
@@ -167,6 +162,12 @@ internal fun LedgerDefinitionDialog(
                     )
                 }
             }
+            IconPickerContent(
+                selectedKey = iconKey.takeIf { it.isNotBlank() },
+                defaultIcon = defaultIcon,
+                onSelect = { iconKey = it.orEmpty() },
+                leadingIcons = if (isAccount) brandIcons else emptyList(),
+            )
         }
     }
 }

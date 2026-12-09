@@ -89,6 +89,27 @@ internal fun LunoGroupScope.CapsuleOpacityRow(
     )
 }
 
+/**
+ * 胶囊最大宽度行：两颗胶囊共用（同一语义组件只留一份）。
+ *
+ * 语义是**上限**不是固定宽：内容短就贴内容，超过上限才省略 / 滚动；上限仍受屏宽硬夹。
+ */
+@Composable
+internal fun LunoGroupScope.CapsuleMaxWidthRow(
+    widthDp: Float,
+    onWidthChange: (Float) -> Unit,
+    onWidthChangeFinished: () -> Unit,
+) {
+    sliderRow(
+        value = widthDp,
+        onValueChange = onWidthChange,
+        onValueChangeFinished = onWidthChangeFinished,
+        text = stringResource(R.string.float_ball_capsule_max_width),
+        valueDisplay = { "${it.toInt()} dp" },
+        valueRange = FloatBallDefaults.CapsuleMaxWidthDpMin.toFloat()..FloatBallDefaults.CapsuleMaxWidthDpMax.toFloat(),
+    )
+}
+
 /** 当前生效色：未设置（默认主色）→ [defaultColor]，否则自定义 / 主题色。 */
 @Composable
 private fun ColorSpec.effectiveColor(defaultColor: androidx.compose.ui.graphics.Color) = if (isUnset) defaultColor else toMarkColor()

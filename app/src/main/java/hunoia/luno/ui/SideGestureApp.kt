@@ -24,6 +24,8 @@ import hunoia.luno.actions.library.ActionLibraryEditScreen
 import hunoia.luno.actions.shortcut.DynamicShortcutsScreen
 import hunoia.luno.appcontrol.AppControlScreen
 import hunoia.luno.clipboard.ClipboardScreen
+import hunoia.luno.core.domain.RecentApp
+import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
@@ -496,6 +498,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                                 singleSelect = singleSelect,
                                 onPick = if (singleSelect) request.onSelect else null,
                                 selectedUserId = if (singleSelect) request.selectedUserId else null,
+                                // 选择器回传的是「应用」而非「实例」：多选消费方（冻结名单 / 触钮显隐）
+                                // 都按裸包名匹配，不能把 `pkg#userId` 当成包名存下去。
+                                selectionKey = { it.packageName },
                             )
                         }
                     }
@@ -538,6 +543,9 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         RecentAppsBlocklistScreen(
                             onBack = { navController.popBackStack() },
                             current = actionSettings.recentAppsBlocklist,
+                            // 只有这里要区分主应用 / 分身：历史按 `pkg#userId` 存，消费方
+                            // `PreviousAppTracker` 也按 blockKey 匹配。
+                            selectionKey = { RecentApp.blockKey(it.packageName, it.userId) },
                             onSave = { ordered ->
                                 scope.launch {
                                     TuneConfig.updateAction { it.copy(recentAppsBlocklist = ordered) }
@@ -789,7 +797,11 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                             title = stringResource(
                                 hunoia.luno.floatball.R.string.float_ball_capsule_alert_blocklist,
                             ),
-                            current = actionSettings.floatBall.notificationCapsule.alert.appBlocklist,
+                            // 动效黑名单按裸包名匹配（AlertPolicy）；历史 `pkg#uid` 归一后展示。
+                            current = actionSettings.floatBall.notificationCapsule.alert.appBlocklist
+                                .map(::barePackageName)
+                                .distinct(),
+                            selectionKey = { it.packageName },
                             onSave = { ordered ->
                                 scope.launch {
                                     TuneConfig.updateAction {
@@ -820,7 +832,11 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         RecentAppsBlocklistScreen(
                             onBack = { navController.popBackStack() },
                             title = stringResource(hunoia.luno.link.R.string.recognition_scene_list),
-                            current = actionSettings.recognition.scenePackages,
+                            // 情景名单按裸包名匹配（SceneScanGate）；历史 `pkg#uid` 归一后展示。
+                            current = actionSettings.recognition.scenePackages
+                                .map(::barePackageName)
+                                .distinct(),
+                            selectionKey = { it.packageName },
                             onSave = { ordered ->
                                 scope.launch {
                                     TuneConfig.updateAction {

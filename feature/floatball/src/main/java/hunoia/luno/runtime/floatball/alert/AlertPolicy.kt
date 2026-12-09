@@ -20,6 +20,7 @@ import hunoia.luno.config.model.alert.RingStyle
 import hunoia.luno.config.model.alert.WashRadial
 import hunoia.luno.config.model.alert.WashRing
 import hunoia.luno.config.model.alert.WashShape
+import hunoia.luno.core.domain.barePackageName
 
 /**
  * 渲染层的绘制器（**不落盘**）：Edge / Ring / Capsule / Wash / Particles / Reveal
@@ -206,12 +207,15 @@ fun shouldPlay(
     env: AlertEnvironment,
     packageName: String? = null,
 ): Boolean {
-    if (packageName != null && packageName in alert.appBlocklist) return false
+    if (packageName != null && alertBlocks(alert, packageName)) return false
     if (!env.screenOn) return false
     if (env.keyguardLocked) return false
     if (env.dndActive) return false
     return true
 }
+
+/** 动效黑名单是否挡住这个包：按裸包名匹配，兼容历史 `pkg#userId`。 */
+fun alertBlocks(alert: NotificationAlertSettings, packageName: String): Boolean = alert.appBlocklist.any { barePackageName(it) == packageName }
 
 /** 这份计划是否依赖胶囊的存在性：胶囊层要画在胶囊窗上；球锚定的环需要胶囊矩形。 */
 fun needsCapsule(plan: AlertPlayPlan): Boolean = plan.layers.any { layer ->

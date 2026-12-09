@@ -25,6 +25,7 @@ import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.core.TouchButtonSideEvent
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
+import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.domain.withoutVariantKey
 import hunoia.luno.gesture.touchsource.GlobalGestureRuntime
 import hunoia.luno.gesture.touchsource.TakeoverPlan
@@ -258,8 +259,8 @@ class GestureCoordinator(
             interactive = !locked,
             launcher = eventPackage?.let(host::isLauncherPackage) ?: host.nowInLauncher(),
             hasRules = hasRules,
-            // 黑/白名单只拦自动扫描。
-            sceneBlocklist = recognition.scenePackages.toSet(),
+            // 黑/白名单只拦自动扫描；按裸包名匹配，兼容历史 `pkg#uid`。
+            sceneBlocklist = recognition.scenePackages.mapTo(mutableSetOf(), ::barePackageName),
             sceneAllowlist = recognition.sceneListMode == hunoia.luno.config.model.recognition.SceneListMode.Allowlist,
         )
     }

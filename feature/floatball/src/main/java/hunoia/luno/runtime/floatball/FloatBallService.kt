@@ -68,6 +68,7 @@ import hunoia.luno.runtime.floatball.alert.AlertEnvironment
 import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
 import hunoia.luno.runtime.floatball.alert.AlertStageWindow
 import hunoia.luno.runtime.floatball.alert.PlayOutcome
+import hunoia.luno.runtime.floatball.alert.alertBlocks
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.CoverPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
@@ -989,7 +990,7 @@ class FloatBallService :
             Log.i(
                 TAG,
                 "capsule alert skip screenOn=${env.screenOn} locked=${env.keyguardLocked} " +
-                    "dnd=${env.dndActive} blocked=${pkg != null && pkg in alert.appBlocklist}",
+                    "dnd=${env.dndActive} blocked=${pkg != null && alertBlocks(alert, pkg)}",
             )
             return
         }
@@ -2078,7 +2079,10 @@ class FloatBallService :
     /** PI 缺失 / 发送失败 / 跳板被拦：走现有应用启动回退（失败保留条目与胶囊）。 */
     private fun launchAppFallback(item: NotificationItem) {
         SurfaceDispatch.dispatch(
-            action = AppLaunchAction.stored(packageName = item.packageName),
+            action = AppLaunchAction.stored(
+                packageName = item.packageName,
+                userId = item.userId,
+            ),
             origin = hunoia.luno.core.domain.DispatchOrigin.PANEL,
             idempotencyKey = "inbox.notification:${item.id}",
         ) { launched ->

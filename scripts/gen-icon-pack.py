@@ -64,6 +64,11 @@ BRAND_SOURCES = {
         "license": "CC0 1.0",
         "notice": "Simple Icons 部分为 CC0 1.0；来源见 icon-packs/brands/ATTRIBUTION.md。",
     },
+    "official": {
+        "file": "BankLogosOfficial.kt",
+        "license": "官方多色标识（商标归权利人）",
+        "notice": "官方多色标识：颜色取品牌规范并烘焙进矢量；商标归各自权利人，仅用于识别。见 icon-packs/brands/ATTRIBUTION.md。",
+    },
 }
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
@@ -187,8 +192,11 @@ def parse_svg(text: str) -> tuple[list[str], dict]:
     return paths, style
 
 
-def parse_brand_svg(text: str, viewport: int) -> list[str]:
+def parse_brand_svg(text: str, viewport: int) -> list[tuple[str, str | None]]:
     """品牌 SVG：递归收集几何元素，忽略 defs / title / 样式。
+
+    返回 (path d, fill) 列表；fill 只在元素显式写了 `fill="#RRGGBB"` 时非空
+    （Simple Icons 单色源没有 fill，官方多色标识每条 path 自带 fill）。
 
     只支持仓内实际的元素（path / circle / rect / line / polyline / polygon / ellipse）；
     遇到 transform / clipPath / use / text 直接报错，不静默丢图。
@@ -197,15 +205,23 @@ def parse_brand_svg(text: str, viewport: int) -> list[str]:
     box = root.get("viewBox")
     if box != f"0 0 {viewport} {viewport}":
         raise ValueError(f"viewBox 不是 {viewport}x{viewport}: {box}")
-    paths: list[str] = []
+    shapes: list[tuple[str, str | None]] = []
     skipped = {"title", "desc", "metadata", "defs", "style"}
+
+    def fill_of(el: ET.Element) -> str | None:
+        fill = el.get("fill")
+        if fill is None or fill in ("none", "currentColor"):
+            return None
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", fill):
+            raise ValueError(f"品牌 SVG 的 fill 只支持 #RRGGBB: {fill}")
+        return fill
 
     def walk(el: ET.Element) -> None:
         tag = el.tag.removeprefix(SVG_NS)
         if tag in skipped:
             return
         if tag in ("path", "circle", "rect", "line", "polyline", "polygon", "ellipse"):
-            paths.append(shape_to_path(el))
+            shapes.append((shape_to_path(el), fill_of(el)))
             return
         if tag in ("g", "svg"):
             for child in el:
@@ -214,9 +230,9 @@ def parse_brand_svg(text: str, viewport: int) -> list[str]:
         raise ValueError(f"品牌 SVG 含不支持的元素 <{tag}>")
 
     walk(root)
-    if not paths:
+    if not shapes:
         raise ValueError("品牌 SVG 没有可绘制的 path")
-    return paths
+    return shapes
 
 
 def kotlin_str(s: str) -> str:
@@ -341,7 +357,23 @@ def load_brands() -> dict[str, dict[str, dict]]:
                 sys.exit(f"{path} 的 {key} render 只能是 stroke / fill")
             if not (ICON_PACKS / "brands" / spec["file"]).is_file():
                 sys.exit(f"{path} 的 {key} 缺 SVG: {spec['file']}")
+            # 颜色规则：Simple Icons 必须带官方单色 hex；Arcticons 线稿可选近似品牌色；
+            # official 多色标识颜色写在 SVG 的 fill 里，json 不允许再给 hex。
+            hex_value = spec.get("hex")
+            if source == "simpleicons":
+                if not isinstance(hex_value, str) or not re.fullmatch(r"[0-9A-Fa-f]{6}", hex_value):
+                    sys.exit(f"{path} 的 {key} 缺合法 hex（6 位十六进制）")
+            elif source == "official":
+                if "hex" in spec:
+                    sys.exit(f"{path} 的 {key} 不允许 hex（official 的颜色写在 SVG fill）")
+            elif "hex" in spec:
+                if not isinstance(hex_value, str) or not re.fullmatch(r"[0-9A-Fa-f]{6}", hex_value):
+                    sys.exit(f"{path} 的 {key} 的 hex 不是 6 位十六进制")
     return data
+
+
+def path_label(source: str, key: str) -> str:
+    return f"icon-packs/brands/brands.json 的 {source}.{key}"
 
 
 def gen_brand_kotlin(source: str, specs: dict[str, dict]) -> str:
@@ -359,11 +391,23 @@ def gen_brand_kotlin(source: str, specs: dict[str, dict]) -> str:
     for key, spec in specs.items():
         viewport = int(spec["viewBox"])
         svg = (ICON_PACKS / "brands" / spec["file"]).read_text(encoding="utf-8")
-        paths = parse_brand_svg(svg, viewport)
+        shapes = parse_brand_svg(svg, viewport)
+        paths = [d for d, _ in shapes]
+        fills = [fill for _, fill in shapes if fill]
+        has_own = len(fills) > 0
+        if source == "official":
+            if len(fills) != len(paths):
+                sys.exit(f"{path_label(source, key)} 每条 path 都必须写 fill（official 多色标识）")
+        elif has_own:
+            sys.exit(f"{path_label(source, key)} 不允许按 path 上色（只有 official 段支持多色）")
+        colors = [fill.lstrip('#').upper() for fill in fills] if has_own else None
+        hex_value = spec.get("hex")
         lines += [
             "        BrandIcon(",
             f"            key = {kotlin_str(key)},",
             f"            label = {kotlin_str(spec['label'])},",
+            f"            hex = {kotlin_str(hex_value) if hex_value else 'null'},",
+            f"            ownColors = {'true' if has_own else 'false'},",
             "            vector = buildBrandVector(",
             f"                name = {kotlin_str(key)},",
             f"                viewport = {viewport}f,",
@@ -372,8 +416,13 @@ def gen_brand_kotlin(source: str, specs: dict[str, dict]) -> str:
         ]
         for p in paths:
             lines.append(f"                    {kotlin_str(normalize_d(p))},")
+        lines.append("                ),")
+        if colors:
+            lines.append("                colors = listOf(")
+            for c in colors:
+                lines.append(f"                    {kotlin_str(c)},")
+            lines.append("                ),")
         lines += [
-            "                ),",
             "            ),",
             "        ),",
         ]

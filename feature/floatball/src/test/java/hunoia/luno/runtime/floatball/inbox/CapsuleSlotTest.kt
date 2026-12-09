@@ -350,6 +350,98 @@ class CapsuleSlotTest {
         assertEquals(0, w.detachCalls)
     }
 
+    @Test
+    fun `panel hidden soft-hides even when transient overlay is disallowed`() {
+        val w = FakeWindow()
+        val host = FakeHost()
+        val s = slot(window = w, host = host)
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        // 真实服务里 panelHidden 让 transientOverlayAllowed() 同时变 false：
+        // 软隐藏必须先于 allowed 判定，否则会摘窗，关面板后 showCurrent 又展开。
+        host.transientAllowed = false
+        s.reconcile(globalHidden = true)
+        assertEquals(0, w.detachCalls)
+        assertTrue(s.visible)
+        assertFalse(s.showing)
+
+        host.transientAllowed = true
+        s.reconcile(globalHidden = false)
+        assertEquals(0, w.detachCalls)
+        assertEquals(1, w.showCalls)
+        assertFalse(s.showing)
+    }
+
+    @Test
+    fun `screen locked reconcile soft-hides instead of detaching`() {
+        val w = FakeWindow()
+        val host = FakeHost()
+        val s = slot(window = w, host = host)
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        host.screenLocked = true
+        host.transientAllowed = false
+        s.reconcile(globalHidden = false)
+        assertEquals(0, w.detachCalls)
+        assertTrue(s.visible)
+
+        host.screenLocked = false
+        host.transientAllowed = true
+        s.reconcile(globalHidden = false)
+        assertEquals(0, w.detachCalls)
+        assertEquals(1, w.showCalls)
+        assertFalse(s.showing)
+    }
+
+    @Test
+    fun `arrival while panel hidden only enqueues, restore keeps collapsed`() {
+        val w = FakeWindow()
+        val s = slot(window = w)
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+        assertEquals(1, w.showCalls)
+
+        s.reconcile(globalHidden = true)
+        assertFalse(s.showing)
+
+        // 隐藏期间到达：只入队 + 刷徽标，不得把软隐藏的窗口展开。
+        s.enqueue(notification("b", at = 1), makeCurrent = true)
+        assertEquals(1, w.showCalls)
+        assertFalse(s.showing)
+        assertEquals("notif:b", s.state.currentId)
+
+        // 关面板原地恢复：停在隐藏前的收起态，不补一次展开。
+        s.reconcile(globalHidden = false)
+        assertEquals(1, w.showCalls)
+        assertFalse(s.showing)
+        assertTrue(s.visible)
+    }
+
+    @Test
+    fun `result arrival while panel hidden does not expand`() {
+        val w = FakeWindow()
+        val s = slot(source = BallSource.RESULT, window = w)
+        s.enqueue(result("a", at = 0), makeCurrent = true)
+        val before = w.showCalls
+
+        s.reconcile(globalHidden = true)
+        s.enqueueAll(listOf(result("b", at = 1)), makeCurrent = true)
+
+        assertEquals(before, w.showCalls)
+        assertFalse(s.showing)
+    }
+
+    @Test
+    fun `arrival while screen locked does not expand`() {
+        val w = FakeWindow()
+        val host = FakeHost().apply { screenLocked = true }
+        val s = slot(window = w, host = host)
+
+        s.enqueue(notification("a", at = 0), makeCurrent = true)
+
+        assertEquals(0, w.showCalls)
+        assertFalse(s.showing)
+    }
+
     // ---- 滑掉抑制 ----
 
     @Test

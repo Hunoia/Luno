@@ -20,3 +20,12 @@ data class RecentApp(
         ): String = "$packageName#$userId"
     }
 }
+
+/**
+ * 把 `pkg#userId` 形式的持久化键归一成裸包名；无 `#` 时原样返回。
+ *
+ * 只有「最近应用黑名单」需要区分主应用 / 分身（用 [RecentApp.blockKey]）；其余按应用
+ * 匹配的配置（一键冻结名单 / 通知与动效黑名单 / 情景识别名单）一律用裸包名。
+ * Android 包名不含 `#`，所以按最后一个 `#` 截断是安全的，也能兼容历史脏数据。
+ */
+fun barePackageName(entry: String): String = entry.substringBeforeLast('#')

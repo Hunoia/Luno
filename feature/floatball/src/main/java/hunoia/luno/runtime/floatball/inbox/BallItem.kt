@@ -39,6 +39,8 @@ internal sealed interface BallItem {
 internal data class NotificationItem(
     val notificationKey: String,
     val packageName: String,
+    /** 通知来源用户 id（工作资料 / 分身）；0 = 主用户。回退启动应用时要带上它。 */
+    val userId: Int = 0,
     override val title: String,
     override val text: String,
     override val receivedAtElapsedMs: Long,

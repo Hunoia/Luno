@@ -8,7 +8,7 @@ package hunoia.luno.runtime.floatball.inbox
  */
 
 /** 把黑名单条目归一成裸包名：`com.a#0` → `com.a`（无 `#` 时原样返回）。 */
-internal fun normalizeBlockedPackage(entry: String): String = entry.substringBeforeLast('#')
+internal fun normalizeBlockedPackage(entry: String): String = hunoia.luno.core.domain.barePackageName(entry)
 
 /** 该包是否被黑名单挡住：任一条目归一后等于 [packageName]。 */
 internal fun blocklistBlocks(blocklist: Collection<String>, packageName: String): Boolean = blocklist.any { normalizeBlockedPackage(it) == packageName }

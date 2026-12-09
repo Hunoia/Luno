@@ -72,6 +72,9 @@ fun ResultCapsuleSettingsScreen(
     var localOpacity by remember(capsule.opacityPercent) {
         mutableFloatStateOf(capsule.opacityPercent.toFloat())
     }
+    var localMaxWidth by remember(capsule.maxWidthDp) {
+        mutableFloatStateOf(capsule.maxWidthDp.toFloat())
+    }
 
     var overlayGranted by remember { mutableStateOf(context.canDrawOverlays()) }
     // 结果球自己的图标：选图 → 裁剪 → 落盘，不跟随主球。
@@ -412,6 +415,19 @@ fun ResultCapsuleSettingsScreen(
                                     it.copy(
                                         resultCapsule = it.resultCapsule.copy(
                                             opacityPercent = localOpacity.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        CapsuleMaxWidthRow(
+                            widthDp = localMaxWidth,
+                            onWidthChange = { value -> localMaxWidth = value },
+                            onWidthChangeFinished = {
+                                update {
+                                    it.copy(
+                                        resultCapsule = it.resultCapsule.copy(
+                                            maxWidthDp = localMaxWidth.toInt(),
                                         ),
                                     )
                                 }

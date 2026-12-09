@@ -30,6 +30,8 @@ internal data class CapsuleView(
     val groupByApp: Boolean,
     /** 底色不透明度（百分数，0–100）；只调底色 alpha，文字 / 图标不跟随。 */
     val opacityPercent: Int,
+    /** 最大宽度（dp，140–400）：内容仍贴内容，超上限走省略 / 滚动。 */
+    val maxWidthDp: Int,
     val ballLongPressBehavior: CapsuleGestureBehavior,
     val rowLongPressBehavior: CapsuleGestureBehavior,
     val rowSwipeAwayBehavior: CapsuleGestureBehavior,
@@ -54,6 +56,7 @@ internal fun FloatBallSettings.capsuleView(source: BallSource): CapsuleView = wh
             closeOnOutsideTap = closeOnOutsideTap,
             groupByApp = groupByApp,
             opacityPercent = opacityPercent,
+            maxWidthDp = capsuleMaxWidthDp,
             ballLongPressBehavior = ballLongPressBehavior,
             rowLongPressBehavior = rowLongPressBehavior,
             rowSwipeAwayBehavior = rowSwipeAwayBehavior,
@@ -78,6 +81,7 @@ internal fun FloatBallSettings.capsuleView(source: BallSource): CapsuleView = wh
             // 结果胶囊没有「按应用分组」，恒不分组。
             groupByApp = false,
             opacityPercent = opacityPercent,
+            maxWidthDp = capsuleMaxWidthDp,
             ballLongPressBehavior = ballLongPressBehavior,
             rowLongPressBehavior = rowLongPressBehavior,
             rowSwipeAwayBehavior = rowSwipeAwayBehavior,

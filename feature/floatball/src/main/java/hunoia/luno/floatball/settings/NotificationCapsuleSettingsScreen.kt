@@ -94,6 +94,9 @@ fun NotificationCapsuleSettingsScreen(
     var localOpacity by remember(capsule.opacityPercent) {
         mutableFloatStateOf(capsule.opacityPercent.toFloat())
     }
+    var localMaxWidth by remember(capsule.maxWidthDp) {
+        mutableFloatStateOf(capsule.maxWidthDp.toFloat())
+    }
 
     var overlayGranted by remember { mutableStateOf(context.canDrawOverlays()) }
     // 通知球自己的图标：未设置时仍显示通知应用图标 / 铃铛，不再继承主球。
@@ -262,6 +265,19 @@ fun NotificationCapsuleSettingsScreen(
                                     it.copy(
                                         notificationCapsule = it.notificationCapsule.copy(
                                             opacityPercent = localOpacity.toInt(),
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                        CapsuleMaxWidthRow(
+                            widthDp = localMaxWidth,
+                            onWidthChange = { value -> localMaxWidth = value },
+                            onWidthChangeFinished = {
+                                update {
+                                    it.copy(
+                                        notificationCapsule = it.notificationCapsule.copy(
+                                            maxWidthDp = localMaxWidth.toInt(),
                                         ),
                                     )
                                 }

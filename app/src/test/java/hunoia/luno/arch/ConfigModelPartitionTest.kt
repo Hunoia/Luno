@@ -23,6 +23,8 @@ class ConfigModelPartitionTest {
             "AppDrawerWidgetParams.kt",
             "BuiltinPaletteCatalog.kt",
             "ButtonVisibility.kt",
+            // FloatBallSettings 聚合根下的胶囊子记录（通知 / 结果 / 到达提示），与聚合根同包。
+            "CapsuleSettings.kt",
             "ClipFloatSettings.kt",
             "ClipboardHistory.kt",
             "ClipboardSettings.kt",

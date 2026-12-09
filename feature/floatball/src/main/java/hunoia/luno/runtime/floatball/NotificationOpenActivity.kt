@@ -1,6 +1,7 @@
 package hunoia.luno.runtime.floatball
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -17,22 +18,26 @@ import hunoia.luno.core.LunoLog as Log
  *
  * 通知胶囊在 `:service`（overlay 窗口），直接 `pi.send()` 属于后台 Activity 启动，
  * Android 14+ 的后台启动限制会**静默**拦截——表现是「点了没反应、条目还消失」。
- * 这个 Activity 只是把 `PendingIntent` 带到前台一次：`onCreate` 里发送、立刻 `finish`，
- * 全程无界面、无动画。失败经 [EXTRA_RESULT_RECEIVER] 回传，由服务走应用启动回退。
+ * 这个 Activity 只是把 `PendingIntent` 带到前台一次：进入 resumed（窗口真正可见）后发送、
+ * 立刻 `finish`，全程无界面、无动画。失败经 [EXTRA_RESULT_RECEIVER] 回传，由服务走应用启动回退。
+ *
+ * 发送放在 [onResume] 而不是 [onCreate]：`send` 成功只代表 PendingIntent 被受理，跨应用
+ * Activity 的真正启动仍要看发送时本应用是否在前台；在 `onCreate` 里发送并立即 `finish`
+ * 会让跳板从未进入 resumed，部分应用的目标页因此被判成后台启动而丢弃。
  *
  * 进程跟 `:service`（见 manifest）：胶囊只可能在服务活着时出现，跳板跟着服务走，
  * 避免主进程冷启动的几百毫秒延迟。
  */
 class NotificationOpenActivity : Activity() {
 
+    private var pendingIntent: PendingIntent? = null
+    private var resultReceiver: ResultReceiver? = null
+    private var dispatched = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val pendingIntent = intent?.getParcelableExtra(EXTRA_PENDING_INTENT, PendingIntent::class.java)
-        val receiver = intent?.getParcelableExtra(EXTRA_RESULT_RECEIVER, ResultReceiver::class.java)
-        val ok = pendingIntent != null && sendPendingIntent(pendingIntent)
-        Log.i(LOG_TAG, "NotificationOpenActivity send ok=$ok hasPi=${pendingIntent != null}")
-        receiver?.send(if (ok) RESULT_OK else RESULT_FAILED, null)
-        finish()
+        pendingIntent = intent?.getParcelableExtra(EXTRA_PENDING_INTENT, PendingIntent::class.java)
+        resultReceiver = intent?.getParcelableExtra(EXTRA_RESULT_RECEIVER, ResultReceiver::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
@@ -42,10 +47,32 @@ class NotificationOpenActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (dispatched) return
+        dispatched = true
+        val pi = pendingIntent
+        val ok = pi != null && sendPendingIntent(pi)
+        Log.i(LOG_TAG, "NotificationOpenActivity send ok=$ok hasPi=${pi != null}")
+        resultReceiver?.send(if (ok) RESULT_OK else RESULT_FAILED, null)
+        finish()
+    }
+
+    @Suppress("DEPRECATION")
     private fun sendPendingIntent(pendingIntent: PendingIntent): Boolean = runCatching {
-        // 前台 Activity 发送不受后台启动限制；无需 ActivityOptions（显式 BAL 模式
-        // 在新 SDK 已废弃），直接送就是系统点通知的同一条路径。
-        pendingIntent.send(this, 0, null)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // 显式授权「PendingIntent 触发的后台 Activity 启动」：跳板是透明、noHistory 的，
+            // 系统不保证把它当作前台发送方；不授权时部分目标会被静默丢弃。
+            val options = ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+                )
+                .toBundle()
+            pendingIntent.send(this, 0, null, null, null, null, options)
+        } else {
+            // 前台 Activity 发送不受后台启动限制；无需 ActivityOptions。
+            pendingIntent.send(this, 0, null)
+        }
     }.isSuccess
 
     companion object {

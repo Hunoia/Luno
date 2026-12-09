@@ -257,6 +257,7 @@ class NotificationPulseListener : NotificationListenerService() {
             }
         val pulse = NotificationPulse(
             packageName = packageName.orEmpty(),
+            userId = runCatching { user.hashCode() }.getOrDefault(0),
             title = title,
             text = text.ifBlank { bigText.orEmpty() },
             bigText = bigText,
