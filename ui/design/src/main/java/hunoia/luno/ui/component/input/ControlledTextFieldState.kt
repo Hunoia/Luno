@@ -20,6 +20,10 @@ import androidx.compose.ui.text.TextRange
  * [insertRequest] 非空时在**当前光标 / 选区**插入一次文本（占位下拉用），
  * 插入后回调 [onInsertRequestConsumed]；调用方负责把请求状态清空。
  *
+ * [insertWrapsSelection] 为 true 时把 [insertRequest] 当对称标记（如 `**`）：有选区就前后各插一次、
+ * 选中内容原样保留；无选区就插入一对标记并把光标放在中间。笔记的格式菜单用这条路径，
+ * 模板占位仍走原来的替换语义。
+ *
  * 外部值若做了归一化（过滤 / 大写），等长时保住光标位置，长度变化（过滤掉字符）才放到末尾。
  */
 @Composable
@@ -28,6 +32,7 @@ fun rememberControlledTextFieldState(
     onValueChange: (String) -> Unit,
     insertRequest: String? = null,
     onInsertRequestConsumed: () -> Unit = {},
+    insertWrapsSelection: Boolean = false,
 ): TextFieldState {
     val state = rememberTextFieldState(value)
     val latestValue by rememberUpdatedState(value)
@@ -50,9 +55,20 @@ fun rememberControlledTextFieldState(
             state.edit { selection = TextRange(caret.coerceIn(0, value.length)) }
         }
     }
-    LaunchedEffect(insertRequest) {
+    LaunchedEffect(insertRequest, insertWrapsSelection) {
         if (insertRequest.isNullOrEmpty()) return@LaunchedEffect
-        state.edit { replace(selection.min, selection.max, insertRequest) }
+        if (insertWrapsSelection) {
+            state.edit {
+                val min = selection.min
+                val max = selection.max
+                // 先补后半段，再补前半段：前半段插入不会影响已算好的后半段下标。
+                replace(max, max, insertRequest)
+                replace(min, min, insertRequest)
+                selection = TextRange(min + insertRequest.length, max + insertRequest.length)
+            }
+        } else {
+            state.edit { replace(selection.min, selection.max, insertRequest) }
+        }
         latestConsumed()
     }
     return state

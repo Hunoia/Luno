@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -515,6 +517,15 @@ fun LunoCardInput(
     /** 非空时在光标 / 选区插入一次文本（占位下拉）。 */
     insertRequest: String? = null,
     onInsertRequestConsumed: () -> Unit = {},
+    /** 选中文字时把 [insertRequest] 当对称标记包裹选区（笔记的粗体 / 斜体等）。 */
+    insertWrapsSelection: Boolean = false,
+    /** 输入正文样式；默认 titleMedium，长文编辑（笔记）传 bodyLarge 降低字重。 */
+    textStyle: TextStyle = MaterialTheme.typography.titleMedium,
+    /**
+     * 显示层变换（不写回文本）：笔记的 Markdown 语法着色 / 标记隐藏走这一口，
+     * 不新建第二套输入框（ui-guidelines §1 第 1 条）。
+     */
+    outputTransformation: OutputTransformation? = null,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     // 禁用态与行组件同口径（0.38 透明度），避免看起来还能输入。
@@ -523,7 +534,13 @@ fun LunoCardInput(
         isError -> colorScheme.error
         else -> colorScheme.onSurface
     }
-    val fieldState = rememberControlledTextFieldState(value, onValueChange, insertRequest, onInsertRequestConsumed)
+    val fieldState = rememberControlledTextFieldState(
+        value = value,
+        onValueChange = onValueChange,
+        insertRequest = insertRequest,
+        onInsertRequestConsumed = onInsertRequestConsumed,
+        insertWrapsSelection = insertWrapsSelection,
+    )
     LunoGroupItem(shape = shape, modifier = modifier) {
         Column(
             modifier = Modifier
@@ -546,9 +563,7 @@ fun LunoCardInput(
                     state = fieldState,
                     modifier = Modifier.weight(1f),
                     enabled = enabled,
-                    textStyle = MaterialTheme.typography.titleMedium.copy(
-                        color = valueColor,
-                    ),
+                    textStyle = textStyle.copy(color = valueColor),
                     cursorBrush = lunoCursorBrush(),
                     lineLimits = if (singleLine) {
                         TextFieldLineLimits.SingleLine
@@ -556,12 +571,13 @@ fun LunoCardInput(
                         TextFieldLineLimits.MultiLine(minHeightInLines = minLines)
                     },
                     keyboardOptions = keyboardOptions,
+                    outputTransformation = outputTransformation,
                     decorator = TextFieldDecorator { innerField ->
                         Box(Modifier.fillMaxWidth()) {
                             if (value.isEmpty() && placeholder.isNotEmpty()) {
                                 Text(
                                     text = placeholder,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = textStyle,
                                     color = colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,

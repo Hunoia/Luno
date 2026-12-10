@@ -22,6 +22,8 @@ hiddenapibypass = "6.2"
 litert = "2.3.2"
 orgJson = "20260814"
 zxing = "3.5.4"
+# 笔记 Markdown 解析：纯 JVM，渲染仍由 records 按项目 token 自绘。
+commonmark = "0.30.0"
 coil = "3.6.3"
 navigationCompose = "2.10.2"
 activityCompose = "1.13.0"
@@ -112,6 +114,13 @@ org-json = { module = "org.json:json", version.ref = "orgJson" }
 
 # 二维码/条形码识别（纯本地，无 GMS）。
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+
+# Markdown 解析（笔记正文）：core + GFM 表格 / 删除线 / 任务列表 / 裸链接。
+commonmark = { group = "org.commonmark", name = "commonmark", version.ref = "commonmark" }
+commonmark-ext-gfm-tables = { group = "org.commonmark", name = "commonmark-ext-gfm-tables", version.ref = "commonmark" }
+commonmark-ext-gfm-strikethrough = { group = "org.commonmark", name = "commonmark-ext-gfm-strikethrough", version.ref = "commonmark" }
+commonmark-ext-task-list-items = { group = "org.commonmark", name = "commonmark-ext-task-list-items", version.ref = "commonmark" }
+commonmark-ext-autolink = { group = "org.commonmark", name = "commonmark-ext-autolink", version.ref = "commonmark" }
 
 # build-logic 的 convention plugin 需要 AGP 本体（不只是 plugin marker）
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }

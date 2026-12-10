@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.Note
-import hunoia.luno.config.model.records.displayTitle
-import hunoia.luno.config.model.records.previewText
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.NotesCenter
+import hunoia.luno.records.note.markdown.listPreview
+import hunoia.luno.records.note.markdown.listTitle
 import hunoia.luno.records.todo.TodoUndoBar
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
@@ -170,7 +170,7 @@ fun NotesTabContent(
                                 untitled = untitled,
                                 onOpen = { onOpenNote(note.id) },
                                 onArchive = {
-                                    archiveWithUndo(note, note.displayTitle().ifEmpty { untitled })
+                                    archiveWithUndo(note, note.listTitle().ifEmpty { untitled })
                                 },
                             )
                         }
@@ -218,8 +218,8 @@ private fun NoteCard(
     onArchive: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val title = note.displayTitle().ifEmpty { untitled }
-    val preview = note.previewText()
+    val title = note.listTitle().ifEmpty { untitled }
+    val preview = note.listPreview()
     LunoGroupItem(shape = LargeShape) {
         Column(
             modifier = Modifier

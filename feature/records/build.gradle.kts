@@ -31,5 +31,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.coroutines.core)
+    // 笔记正文的 Markdown 解析；渲染在 note/markdown/ 里按项目 token 自绘。
+    implementation(libs.commonmark)
+    implementation(libs.commonmark.ext.gfm.tables)
+    implementation(libs.commonmark.ext.gfm.strikethrough)
+    implementation(libs.commonmark.ext.task.list.items)
+    implementation(libs.commonmark.ext.autolink)
     testImplementation(libs.junit)
 }

@@ -451,6 +451,30 @@
         <item>日</item>
     </string-array>
     <string name="grid_panel_habit_missing_reselect">习惯已删除，点击重选</string>
+    <string name="note_mode_source">源码</string>
+    <string name="note_mode_live">实时预览</string>
+    <string name="note_mode_reading">阅读</string>
+    <string name="note_mode_edit">编辑</string>
+    <string name="note_format">格式</string>
+    <string name="note_format_heading">标题</string>
+    <string name="note_format_bold">粗体</string>
+    <string name="note_format_italic">斜体</string>
+    <string name="note_format_strike">删除线</string>
+    <string name="note_format_list">列表</string>
+    <string name="note_format_task">任务</string>
+    <string name="note_format_quote">引用</string>
+    <string name="note_format_code">行内代码</string>
+    <string name="note_format_code_block">代码块</string>
+    <string name="note_format_link">链接</string>
+    <string name="note_format_divider">分隔线</string>
+    <string name="note_format_insert_heading">## 标题</string>
+    <string name="note_format_insert_list">"- "</string>
+    <string name="note_format_insert_task">"- [ ] "</string>
+    <string name="note_format_insert_quote">"&gt; "</string>
+    <string name="note_format_insert_code_block">```\n\n```</string>
+    <string name="note_format_insert_link">[链接](https://)</string>
+    <string name="note_format_insert_divider">---</string>
+    <string name="note_reading_empty">空白笔记</string>
     <string name="note_title">笔记</string>
     <string name="note_add">写笔记</string>
     <string name="note_empty">还没有笔记</string>

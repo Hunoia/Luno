@@ -453,6 +453,30 @@
         <item>Sun</item>
     </string-array>
     <string name="grid_panel_habit_missing_reselect">Habit deleted, tap to reselect</string>
+    <string name="note_mode_source">Source</string>
+    <string name="note_mode_live">Live preview</string>
+    <string name="note_mode_reading">Reading</string>
+    <string name="note_mode_edit">Edit</string>
+    <string name="note_format">Format</string>
+    <string name="note_format_heading">Heading</string>
+    <string name="note_format_bold">Bold</string>
+    <string name="note_format_italic">Italic</string>
+    <string name="note_format_strike">Strikethrough</string>
+    <string name="note_format_list">List</string>
+    <string name="note_format_task">Task</string>
+    <string name="note_format_quote">Quote</string>
+    <string name="note_format_code">Inline code</string>
+    <string name="note_format_code_block">Code block</string>
+    <string name="note_format_link">Link</string>
+    <string name="note_format_divider">Divider</string>
+    <string name="note_format_insert_heading">## Heading</string>
+    <string name="note_format_insert_list">"- "</string>
+    <string name="note_format_insert_task">"- [ ] "</string>
+    <string name="note_format_insert_quote">"&gt; "</string>
+    <string name="note_format_insert_code_block">```\n\n```</string>
+    <string name="note_format_insert_link">[link](https://)</string>
+    <string name="note_format_insert_divider">---</string>
+    <string name="note_reading_empty">Blank note</string>
     <string name="note_title">Notes</string>
     <string name="note_add">New note</string>
     <string name="note_empty">No notes yet</string>

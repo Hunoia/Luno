@@ -16,7 +16,7 @@ const val NoteMaxBodyLength = 100_000
 const val NoteMaxCount = 5_000
 
 /**
- * 一条笔记：纯文本（标题可空，正文即内容）。
+ * 一条笔记：Markdown 源码（标题可空，正文即内容；渲染在 `:feature:records`，存储仍是整段文本）。
  *
  * - [createdAtMillis] / [updatedAtMillis] 是录入与最近一次保存的时刻；列表按后者倒序。
  * - 删除走归档（[archived]），不物理删，归档项从默认列表隐藏、可在归档页恢复。
@@ -81,43 +81,6 @@ fun Note.normalized(): Note = copy(
     title = title.trim().capCodePoints(NoteMaxTitleLength),
     body = body.trim().capCodePoints(NoteMaxBodyLength),
 )
-
-/** 列表行标题：标题为空时退到正文首个非空行，仍为空给空串（调用方给「无标题」文案）。 */
-fun Note.displayTitle(): String {
-    title.trim().takeIf { it.isNotEmpty() }?.let { return it }
-    return body.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
-}
-
-/** 列表行摘要：正文里第一个非空行（标题占用的那行除外），单行截断。 */
-fun Note.summaryText(): String {
-    val titleLine = displayTitle()
-    val bodyLine = body.lineSequence()
-        .map { it.trim() }
-        .firstOrNull { it.isNotEmpty() && it != titleLine }
-        .orEmpty()
-    return bodyLine.capCodePoints(NoteSummaryMaxChars)
-}
-
-/**
- * 瀑布流卡片正文预览：标题占用的那行不再重复，保留换行，按上限截断。
- *
- * 与 [summaryText] 的区别是「多行 + 更宽的上限」：卡片高度靠正文行数错落，
- * 截断只为防语义树里塞进整篇十万字，不作为版面主约束（UI 另有 `maxLines`）。
- */
-fun Note.previewText(): String {
-    val source = if (title.isBlank()) {
-        // displayTitle() 用正文首个非空行当标题，预览里跳过同一行。
-        val lines = body.lines()
-        val first = lines.indexOfFirst { it.isNotBlank() }
-        if (first < 0) "" else lines.drop(first + 1).joinToString("\n")
-    } else {
-        body
-    }
-    return source.trim().capCodePoints(NotePreviewMaxChars)
-}
-
-private const val NoteSummaryMaxChars = 80
-private const val NotePreviewMaxChars = 240
 
 private fun String.capCodePoints(max: Int): String {
     if (max <= 0) return ""

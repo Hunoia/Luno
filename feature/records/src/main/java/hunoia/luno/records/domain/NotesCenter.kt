@@ -3,7 +3,6 @@ package hunoia.luno.records.domain
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.records.Note
 import hunoia.luno.config.model.records.NoteConfig
-import hunoia.luno.config.model.records.displayTitle
 import hunoia.luno.config.model.records.normalized
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -46,7 +45,8 @@ object NotesCenter {
                 updatedAtMillis = now,
             )
         val note = draft.normalized()
-        if (note.body.isEmpty() && note.displayTitle().isEmpty()) return null
+        // 标题 / 正文都归一化为空才拒写；Markdown 标记本身（如 `#`）算有内容。
+        if (note.body.isEmpty() && note.title.isEmpty()) return null
         if (current.withNote(note) == null) return null
         ConfigProvider.notesRepository.upsert(note)
         return note

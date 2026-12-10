@@ -43,8 +43,6 @@ class NoteConfigTest {
         val normalized = note(id = "n1", title = "  \t ", body = "\n\n  \t\n").normalized()
         assertEquals("", normalized.title)
         assertEquals("", normalized.body)
-        assertEquals("", normalized.displayTitle())
-        assertEquals("", normalized.summaryText())
     }
 
     @Test
@@ -118,48 +116,5 @@ class NoteConfigTest {
         assertEquals(true, archived.notes.first().archived)
         assertEquals(false, archived.withArchived("n1", archived = false).notes.first().archived)
         assertSame(config, config.withArchived("missing", archived = true))
-    }
-
-    // ---------- 展示 ----------
-
-    @Test
-    fun `displayTitle falls back to first non-empty body line`() {
-        assertEquals("标题", note(id = "n1", title = "标题", body = "正文").displayTitle())
-        assertEquals("正文首行", note(id = "n1", body = "\n  \n正文首行\n第二行").displayTitle())
-        assertEquals("", note(id = "n1").displayTitle())
-    }
-
-    @Test
-    fun `summaryText skips the line already used as title`() {
-        assertEquals("第二行", note(id = "n1", body = "第一行\n第二行").summaryText())
-        assertEquals("正文行", note(id = "n1", title = "标题", body = "正文行").summaryText())
-        assertEquals("", note(id = "n1", title = "标题").summaryText())
-    }
-
-    @Test
-    fun `summaryText is capped to one readable line`() {
-        val longLine = "字".repeat(200)
-        assertEquals(80, note(id = "n1", title = "标题", body = longLine).summaryText().length)
-    }
-
-    @Test
-    fun `previewText keeps body when title is set`() {
-        assertEquals("第一行\n第二行", note(id = "n1", title = "标题", body = "第一行\n第二行").previewText())
-    }
-
-    @Test
-    fun `previewText skips the first non-empty line used as title`() {
-        assertEquals(
-            "第二行\n\n第四行",
-            note(id = "n1", body = "\n  第一行\n第二行\n\n第四行").previewText(),
-        )
-        assertEquals("", note(id = "n1", body = "只有一行").previewText())
-        assertEquals("", note(id = "n1").previewText())
-    }
-
-    @Test
-    fun `previewText is capped at code points`() {
-        val longBody = "字".repeat(400)
-        assertEquals(240, note(id = "n1", title = "标题", body = longBody).previewText().length)
     }
 }
