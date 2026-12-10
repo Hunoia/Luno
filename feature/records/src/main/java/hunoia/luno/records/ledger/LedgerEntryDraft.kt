@@ -5,6 +5,7 @@ import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerEntryError
 import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.config.model.records.LedgerEntryPrefill
 import hunoia.luno.config.model.records.LedgerMaxNoteLength
 import hunoia.luno.config.model.records.validateEntry
 import java.math.BigDecimal
@@ -93,6 +94,16 @@ data class LedgerEntryDraft(
             transferAccountId = entry.transferAccountId.orEmpty(),
             note = entry.note,
             occurredEpochDay = entry.occurredEpochDay,
+        )
+
+        /** 「打开记一笔」预填：金额为空时保持输入框空白，不伪造 0.00。 */
+        fun fromPrefill(prefill: LedgerEntryPrefill): LedgerEntryDraft = LedgerEntryDraft(
+            direction = prefill.direction,
+            amountText = prefill.amountMinor?.let(::formatAmountInput).orEmpty(),
+            categoryId = prefill.categoryId,
+            accountId = prefill.accountId,
+            note = prefill.note,
+            occurredEpochDay = prefill.occurredEpochDay.takeIf { it > 0 } ?: LocalDate.now().toEpochDay(),
         )
     }
 }

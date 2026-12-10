@@ -103,8 +103,9 @@ fun LedgerTabContent(
             restore = { YearMonth.parse(it) },
         ),
     ) { mutableStateOf(YearMonth.from(LocalDate.now())) }
-    // 「自动记账失败 → 手动记一笔」：页面自己消费收件箱，失败重试不依赖组装根传参。
-    val inboxEntry by LedgerDraftInbox.entry.collectAsStateWithLifecycle()
+    // 「自动记账失败 → 手动记一笔」/「打开记一笔」：页面自己消费收件箱，
+    // 失败重试与预填录入不依赖组装根传参。
+    val inboxRequest by LedgerDraftInbox.request.collectAsStateWithLifecycle()
     var showEntrySheet by remember { mutableStateOf(false) }
     var pendingDraft by remember { mutableStateOf<LedgerEntryDraft?>(null) }
     var editingEntry by remember { mutableStateOf<LedgerEntry?>(null) }
@@ -136,11 +137,14 @@ fun LedgerTabContent(
         }
     }
 
-    LaunchedEffect(inboxEntry) {
-        val entry = inboxEntry ?: return@LaunchedEffect
+    LaunchedEffect(inboxRequest) {
+        val request = inboxRequest ?: return@LaunchedEffect
         LedgerDraftInbox.consume()
         editingEntry = null
-        pendingDraft = LedgerEntryDraft.fromEntry(entry)
+        pendingDraft = when (request) {
+            is LedgerDraftRequest.Retry -> LedgerEntryDraft.fromEntry(request.entry)
+            is LedgerDraftRequest.Open -> LedgerEntryDraft.fromPrefill(request.prefill)
+        }
         showEntrySheet = true
     }
 

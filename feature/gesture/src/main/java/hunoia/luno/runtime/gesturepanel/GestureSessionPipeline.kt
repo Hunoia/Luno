@@ -217,7 +217,7 @@ class GestureSessionPipeline(
         }
         if (pointer.isActive) {
             // 指针会话吞掉整段拖动：光标映射，不参与手势识别。
-            pointer.onDrag(dragAmount)
+            pointer.onDrag(dragAmount, SystemClock.uptimeMillis())
             return
         }
         if (volumeScrubState.isActive) {

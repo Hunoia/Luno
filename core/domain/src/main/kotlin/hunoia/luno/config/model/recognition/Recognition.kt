@@ -295,6 +295,25 @@ enum class LedgerDelivery {
 }
 
 /**
+ * 胶囊点击 / 通知确认后的行为。
+ *
+ * 只对 [LedgerDelivery.Capsule] 与 [LedgerDelivery.NotifyConfirm] 有意义：
+ * 这两种方式都先给用户看结果，再由用户点一下决定怎么落地。
+ */
+@Serializable
+@Keep
+enum class LedgerTapAction {
+    /** 直接写入；写入所需的金额 / 分类 / 账户必须在规则里齐备。 */
+    Write,
+
+    /**
+     * 打开「记一笔」录入页：命中值能解析出的金额、分类、账户、备注做预填，
+     * 缺的部分由用户在页面里补。规则本身不要求金额 / 分类 / 账户。
+     */
+    OpenEntry,
+}
+
+/**
  * 记账输出规格。
  *
  * [noteTemplate] 支持 `{text}`（原始输入文本）、`{value}`（捕获值）、`{rule}`（规则名）。
@@ -313,13 +332,29 @@ data class RecognitionLedgerSpec(
     val fixedAmountMinor: Long = 0,
     val noteTemplate: String = "{text}",
     val delivery: LedgerDelivery = LedgerDelivery.Capsule,
+    /**
+     * 胶囊点击 / 通知确认后的行为。默认直接写入；选 [LedgerTapAction.OpenEntry]
+     * 时打开「记一笔」录入页，金额 / 分类 / 账户都可以留到页面里再补。
+     */
+    val tapAction: LedgerTapAction = LedgerTapAction.Write,
     val notifyOnWrite: Boolean = false,
     val notifySpec: RecognitionNotifySpec = RecognitionNotifySpec(),
 ) {
+    /** 这条规则是否会真正落库；打开录入页的路径不落库，只要求规则能匹配。 */
+    val writesEntry: Boolean
+        get() = when (delivery) {
+            LedgerDelivery.Direct -> true
+
+            LedgerDelivery.Capsule, LedgerDelivery.NotifyConfirm ->
+                tapAction == LedgerTapAction.Write
+        }
+
     val isValid: Boolean
-        get() = categoryId.isNotBlank() &&
-            accountId.isNotBlank() &&
-            (amountFromCapture || fixedAmountMinor > 0)
+        get() = !writesEntry || (
+            categoryId.isNotBlank() &&
+                accountId.isNotBlank() &&
+                (amountFromCapture || fixedAmountMinor > 0)
+            )
 }
 
 /**

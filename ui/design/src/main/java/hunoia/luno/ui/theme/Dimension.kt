@@ -174,6 +174,9 @@ val FeatureCardWidth = 152.dp
 /** 功能卡片顶部预览带高度（色带 / 渐变 / 图标底）。 */
 val FeatureCardPreviewHeight = 72.dp
 
+/** 指针光标设置页预览卡高度：容纳最大光标（64dp）、箭头长度、拖尾与点击涟漪的扩散半径。 */
+val PointerPreviewHeight = 180.dp
+
 /** 功能横向列表缘头箭头胶囊边长。 */
 val FeatureScrollHintSize = 32.dp
 
@@ -358,6 +361,9 @@ val CanvasThumbRadius = 10.dp
 /** 画布拖拽把手的热区半径（大于可视半径，手指好命中；角度盘与取色器共用）。 */
 val CanvasHitRadius = 26.dp
 val CanvasStrokeWidth = 2.dp
+
+/** 细边框 / 颜色圆点的描边宽度。 */
+val HairlineBorderWidth = 1.dp
 
 /** 透明度/明度滑块的触达高度（轨道可视高度更小，整行是热区）。 */
 val HueBarTouchHeight = 32.dp

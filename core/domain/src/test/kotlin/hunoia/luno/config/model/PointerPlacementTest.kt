@@ -87,7 +87,7 @@ class PointerPlacementTest {
             GestureSettings
                 .Pointer(followOffsetYRatio = 0.5f)
                 .followPoint(500f, 1900f, width, height)
-        assertEquals(2000f, offBottom.y, 0.001f)
+        assertEquals(1999f, offBottom.y, 0.001f)
     }
 
     @Test
@@ -101,12 +101,19 @@ class PointerPlacementTest {
             )
         val initial = weird.initialPoint(width, height)
         assertEquals(0f, initial.x, 0.001f)
-        assertEquals(2000f, initial.y, 0.001f)
+        assertEquals(1999f, initial.y, 0.001f)
 
         // 偏移上限 100%：左下的 Y 翻转后在屏内。
         val point = weird.followPoint(300f, 1500f, width, height)
-        assertEquals(1000f, point.x, 0.001f)
+        assertEquals(999f, point.x, 0.001f)
         assertEquals(0f, point.y, 0.001f)
+    }
+
+    @Test
+    fun `clamp keeps the click inside the screen`() {
+        val point = clampPointerPoint(1000f, 2000f, width, height)
+        assertEquals(999f, point.x, 0.001f)
+        assertEquals(1999f, point.y, 0.001f)
     }
 
     @Test

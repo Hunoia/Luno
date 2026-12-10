@@ -299,6 +299,12 @@ data class CometIndicator(
     val tailHeightPercent: Float = 1f,
 )
 
+/** 指针光标样式：圆环（默认）/ 圆环+点 / 准星 / 圆点 / 箭头。 */
+enum class PointerCursorStyle { RING, RING_DOT, CROSSHAIR, DOT, ARROW }
+
+/** 指针拖尾形态：丝带（默认）/ 光晕 / 圆点。 */
+enum class PointerTrailStyle { RIBBON, GLOW, DOTS }
+
 @Serializable
 @Keep
 data class GestureSettings(
@@ -312,7 +318,8 @@ data class GestureSettings(
     val swipeIndicator: SwipeIndicator = SwipeIndicator(),
 ) {
     /**
-     * 指针（光标）手感与外观：移动映射（灵敏度/加速）、起始位置与绘制（大小/透明度）。
+     * 指针（光标）手感与外观：移动映射（灵敏度/加速）、起始位置、光标绘制（样式/大小/透明度/颜色/描边）
+     * 与拖尾（开关/形态/长度/粗细/透明度/颜色）。
      *
      * - [initialXRatio]/[initialYRatio]：不跟随时的初始落点，屏幕归一化比例。
      * - [followTrigger]：有触发点时从触点附近出现；抬手触发的入口用 overlay 首次点击。
@@ -331,7 +338,21 @@ data class GestureSettings(
         val initialYRatio: Float = GestureSettingsDefaults.PointerInitialYRatio,
         val followOffsetXRatio: Float = GestureSettingsDefaults.PointerFollowOffsetXRatio,
         val followOffsetYRatio: Float = GestureSettingsDefaults.PointerFollowOffsetYRatio,
+        /** 光标绘制样式；默认圆环，旧配置与旧备份缺省即按此值。 */
+        val cursorStyle: PointerCursorStyle = PointerCursorStyle.RING,
         val cursorSizeDp: Int = GestureSettingsDefaults.PointerCursorSizeDp,
         val cursorAlpha: Float = GestureSettingsDefaults.PointerCursorAlpha,
+        /** 光标颜色；未设置 = 跟随主题主色。 */
+        val cursorColor: ColorSpec = ColorSpec.Unset,
+        /** 高对比描边：在白色描边外再加一层深色外沿，亮色背景上仍能看清。 */
+        val cursorContrast: Boolean = GestureSettingsDefaults.PointerCursorContrast,
+        val trailEnabled: Boolean = GestureSettingsDefaults.PointerTrailEnabled,
+        val trailStyle: PointerTrailStyle = PointerTrailStyle.RIBBON,
+        /** 拖尾长度倍率：在「随光标尺寸推导的基准长度」上缩放。 */
+        val trailLengthScale: Float = GestureSettingsDefaults.PointerTrailLengthScale,
+        val trailWidthScale: Float = GestureSettingsDefaults.PointerTrailWidthScale,
+        val trailAlpha: Float = GestureSettingsDefaults.PointerTrailAlpha,
+        /** 拖尾颜色跟随光标；关闭时回退主题主色。 */
+        val trailFollowCursorColor: Boolean = GestureSettingsDefaults.PointerTrailFollowCursorColor,
     )
 }

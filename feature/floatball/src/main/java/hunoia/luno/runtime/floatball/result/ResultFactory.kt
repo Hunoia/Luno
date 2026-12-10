@@ -174,5 +174,5 @@ internal fun RecognizedItem.asShareOutcome(): RecognizedItem = copy(output = Rec
 /** 复制类输出（`Copy` / `CopyAndClear`）都应按「已复制」反馈。 */
 internal fun RecognizedItem.isCopyOutcome(): Boolean = builtin == RecognitionBuiltin.Copy || builtin == RecognitionBuiltin.CopyAndClear
 
-/** 记账输出：胶囊点「记一笔」成功后给一条落地提示。 */
-internal fun RecognizedItem.isRecordOutcome(): Boolean = output is RecognitionOutput.Ledger
+/** 记账输出：只有真正写入时才给「已记账」提示；打开录入页不算。 */
+internal fun RecognizedItem.isRecordOutcome(): Boolean = (output as? RecognitionOutput.Ledger)?.spec?.writesEntry == true

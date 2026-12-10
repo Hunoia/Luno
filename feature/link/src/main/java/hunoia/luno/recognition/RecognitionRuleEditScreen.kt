@@ -32,6 +32,7 @@ import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationMode
 import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.LinkMatchType
 import hunoia.luno.config.model.recognition.LinkMissMode
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
@@ -737,30 +738,50 @@ fun RecognitionRuleEditScreen(
                             )
                             dropdownRow(
                                 title = stringResource(R.string.ledger_rule_category),
-                                subtitle = if (categoryMissing) {
-                                    stringResource(R.string.ledger_rule_definition_missing)
-                                } else {
-                                    null
+                                subtitle = when {
+                                    categoryMissing -> stringResource(R.string.ledger_rule_definition_missing)
+
+                                    spec.categoryId.isBlank() && spec.writesEntry ->
+                                        stringResource(R.string.ledger_rule_category_required)
+
+                                    else -> null
                                 },
-                                options = categories.map { it.name }
-                                    .ifEmpty { listOf(stringResource(R.string.ledger_rule_no_category)) },
-                                selectedIndex = categories.indexOfFirst { it.id == spec.categoryId }.coerceAtLeast(0),
+                                options = listOf(stringResource(R.string.ledger_rule_unspecified)) +
+                                    categories.map { it.name },
+                                selectedIndex = categories.indexOfFirst { it.id == spec.categoryId }
+                                    .takeIf { it >= 0 }
+                                    ?.plus(1)
+                                    ?: 0,
                                 onSelect = { index ->
-                                    categories.getOrNull(index)?.let { update(spec.copy(categoryId = it.id)) }
+                                    if (index == 0) {
+                                        update(spec.copy(categoryId = ""))
+                                    } else {
+                                        categories.getOrNull(index - 1)?.let { update(spec.copy(categoryId = it.id)) }
+                                    }
                                 },
                             )
                             dropdownRow(
                                 title = stringResource(R.string.ledger_rule_account),
-                                subtitle = if (accountMissing) {
-                                    stringResource(R.string.ledger_rule_definition_missing)
-                                } else {
-                                    null
+                                subtitle = when {
+                                    accountMissing -> stringResource(R.string.ledger_rule_definition_missing)
+
+                                    spec.accountId.isBlank() && spec.writesEntry ->
+                                        stringResource(R.string.ledger_rule_account_required)
+
+                                    else -> null
                                 },
-                                options = accounts.map { it.name }
-                                    .ifEmpty { listOf(stringResource(R.string.ledger_rule_no_account)) },
-                                selectedIndex = accounts.indexOfFirst { it.id == spec.accountId }.coerceAtLeast(0),
+                                options = listOf(stringResource(R.string.ledger_rule_unspecified)) +
+                                    accounts.map { it.name },
+                                selectedIndex = accounts.indexOfFirst { it.id == spec.accountId }
+                                    .takeIf { it >= 0 }
+                                    ?.plus(1)
+                                    ?: 0,
                                 onSelect = { index ->
-                                    accounts.getOrNull(index)?.let { update(spec.copy(accountId = it.id)) }
+                                    if (index == 0) {
+                                        update(spec.copy(accountId = ""))
+                                    } else {
+                                        accounts.getOrNull(index - 1)?.let { update(spec.copy(accountId = it.id)) }
+                                    }
                                 },
                             )
                             dropdownRow(
@@ -776,17 +797,52 @@ fun RecognitionRuleEditScreen(
                                     LedgerDelivery.NotifyConfirm -> 2
                                 },
                                 onSelect = { index ->
+                                    val delivery = when (index) {
+                                        0 -> LedgerDelivery.Direct
+                                        1 -> LedgerDelivery.Capsule
+                                        else -> LedgerDelivery.NotifyConfirm
+                                    }
                                     update(
                                         spec.copy(
-                                            delivery = when (index) {
-                                                0 -> LedgerDelivery.Direct
-                                                1 -> LedgerDelivery.Capsule
-                                                else -> LedgerDelivery.NotifyConfirm
+                                            delivery = delivery,
+                                            // 直接写入没有点击动作，归一为 Write。
+                                            tapAction = if (delivery == LedgerDelivery.Direct) {
+                                                LedgerTapAction.Write
+                                            } else {
+                                                spec.tapAction
                                             },
                                         ),
                                     )
                                 },
                             )
+                            if (spec.delivery != LedgerDelivery.Direct) {
+                                dropdownRow(
+                                    title = stringResource(
+                                        if (spec.delivery == LedgerDelivery.NotifyConfirm) {
+                                            R.string.ledger_rule_confirm_action
+                                        } else {
+                                            R.string.ledger_rule_tap_action
+                                        },
+                                    ),
+                                    subtitle = stringResource(R.string.ledger_rule_tap_action_hint),
+                                    options = listOf(
+                                        stringResource(R.string.ledger_rule_action_write),
+                                        stringResource(R.string.ledger_rule_action_open_entry),
+                                    ),
+                                    selectedIndex = if (spec.tapAction == LedgerTapAction.OpenEntry) 1 else 0,
+                                    onSelect = { index ->
+                                        update(
+                                            spec.copy(
+                                                tapAction = if (index == 1) {
+                                                    LedgerTapAction.OpenEntry
+                                                } else {
+                                                    LedgerTapAction.Write
+                                                },
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                             if (spec.delivery == LedgerDelivery.Direct) {
                                 dropdownRow(
                                     title = stringResource(R.string.ledger_rule_notify_on_write),
@@ -806,7 +862,13 @@ fun RecognitionRuleEditScreen(
                             )
                             item { shape ->
                                 RecognitionHintRow(
-                                    text = stringResource(R.string.ledger_rule_amount_hint),
+                                    text = stringResource(
+                                        if (spec.writesEntry) {
+                                            R.string.ledger_rule_amount_hint
+                                        } else {
+                                            R.string.ledger_rule_amount_hint_open
+                                        },
+                                    ),
                                     shape = shape,
                                 )
                             }
@@ -831,10 +893,16 @@ fun RecognitionRuleEditScreen(
                             if (testText.isNotBlank()) {
                                 item { shape ->
                                     RecognitionHintRow(
-                                        text = if (preview != null) {
-                                            stringResource(R.string.ledger_rule_test_ok, preview / 100, preview % 100)
-                                        } else {
-                                            stringResource(R.string.ledger_rule_test_failed)
+                                        text = when {
+                                            preview != null -> stringResource(
+                                                R.string.ledger_rule_test_ok,
+                                                preview / 100,
+                                                preview % 100,
+                                            )
+
+                                            spec.writesEntry -> stringResource(R.string.ledger_rule_test_failed)
+
+                                            else -> stringResource(R.string.ledger_rule_test_open)
                                         },
                                         shape = shape,
                                     )

@@ -8,6 +8,7 @@ import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerEntryError
+import hunoia.luno.config.model.records.LedgerEntryPrefill
 import hunoia.luno.config.model.records.LedgerRecognitionReject
 import hunoia.luno.config.model.records.LedgerWritePorts
 import hunoia.luno.config.model.records.LedgerWriteResult
@@ -37,6 +38,7 @@ internal object LedgerNotifier {
     const val EXTRA_ENTRY_ID = "hunoia.luno.extra.LEDGER_ENTRY_ID"
     const val EXTRA_NOTIFICATION_ID = "hunoia.luno.extra.LEDGER_NOTIFICATION_ID"
     const val EXTRA_DRAFT_JSON = LedgerNotificationExtras.EXTRA_DRAFT_JSON
+    const val EXTRA_OPEN_ENTRY_JSON = LedgerNotificationExtras.EXTRA_OPEN_ENTRY_JSON
 
     private val notifier: LunoNotifier by lazy { LunoNotifier.get(hunoia.luno.core.AppContext.get()) }
 
@@ -71,6 +73,63 @@ internal object LedgerNotifier {
                     key = "confirm",
                     title = context.getString(R.string.ledger_notify_confirm_action),
                     target = NotificationActionTarget.Broadcast(confirmIntent.toUri(Intent.URI_INTENT_SCHEME)),
+                    collapseOnClick = true,
+                ),
+                NotificationActionSpec(
+                    key = "ignore",
+                    title = context.getString(R.string.ledger_notify_ignore),
+                    target = NotificationActionTarget.Dismiss,
+                ),
+            ),
+        )
+        return notifier.post(notification).delivered
+    }
+
+    /**
+     * 「打开记一笔」：把预填载荷交给主进程录入页（金额可空）。
+     *
+     * 由胶囊点击 / 通知确认按钮调用。返回 false = 入口解析不到（桌面图标被隐藏等）。
+     */
+    fun openEntry(
+        context: Context,
+        prefill: LedgerEntryPrefill,
+    ): Boolean {
+        val prefillJson = runCatching { JsonSerializer.encodeToString(prefill) }.getOrNull() ?: return false
+        val intent = openLedgerIntent(context, prefillJson = prefillJson) ?: return false
+        return runCatching { context.startActivity(intent) }.isSuccess
+    }
+
+    /** 通知确认 + 打开录入页：确认按钮直接拉起录入页，不写库。 */
+    suspend fun postConfirmOpenEntry(
+        context: Context,
+        prefill: LedgerEntryPrefill,
+        spec: RecognitionLedgerSpec,
+    ): Boolean {
+        val id = notificationId(prefill, "open")
+        val prefillJson = runCatching { JsonSerializer.encodeToString(prefill) }.getOrNull() ?: return false
+        val openIntent = openLedgerIntent(context, prefillJson = prefillJson) ?: return false
+        val amount = prefill.amountMinor?.let(::amountText)
+        val notification = NotificationSpec(
+            kind = NotificationKind.RECOGNITION,
+            notificationId = id,
+            content = NotificationContent(
+                title = spec.notifySpec.title.ifBlank { context.getString(R.string.ledger_notify_confirm_title) },
+                text = spec.notifySpec.text.ifBlank { summary(context, prefill) },
+                capsuleText = spec.notifySpec.capsuleText.ifBlank {
+                    amount ?: context.getString(R.string.ledger_notify_open_entry)
+                },
+                placeholders = mapOf("value" to amount.orEmpty()),
+            ),
+            ongoing = false,
+            islandOngoing = true,
+            autoCancel = true,
+            presetIdOverride = spec.notifySpec.presetId,
+            category = NotificationCategory.STATUS,
+            actions = listOf(
+                NotificationActionSpec(
+                    key = "open",
+                    title = context.getString(R.string.ledger_notify_open_entry),
+                    target = NotificationActionTarget.Activity(openIntent.toUri(Intent.URI_INTENT_SCHEME)),
                     collapseOnClick = true,
                 ),
                 NotificationActionSpec(
@@ -174,21 +233,35 @@ internal object LedgerNotifier {
         return notifier.post(notification).delivered
     }
 
-    private fun openLedgerIntent(context: Context, draftJson: String?): Intent? {
+    private fun openLedgerIntent(
+        context: Context,
+        draftJson: String? = null,
+        prefillJson: String? = null,
+    ): Intent? {
         // 显式组件 + 包名限定：桌面图标隐藏（alias 全禁用）时 getLaunchIntent 拿不到入口，
         // 而隐式 Action 会给已导出的 MainActivity 多开一个外部可构造的入口。
         val launch = Intent()
             .setClassName(context.packageName, LedgerNotificationExtras.MAIN_ACTIVITY_CLASS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         draftJson?.let { launch.putExtra(EXTRA_DRAFT_JSON, it) }
+        prefillJson?.let { launch.putExtra(EXTRA_OPEN_ENTRY_JSON, it) }
         return launch.takeIf { it.resolveActivity(context.packageManager) != null }
     }
 
     private fun notificationId(entry: LedgerEntry, suffix: String): Int = ("ledger:${entry.id}:$suffix").hashCode() and 0x7FFFFFFF
 
+    private fun notificationId(prefill: LedgerEntryPrefill, suffix: String): Int = ("ledger-open:${prefill.direction}:${prefill.note}:${prefill.amountMinor}:$suffix").hashCode() and 0x7FFFFFFF
+
     private fun summary(context: Context, entry: LedgerEntry): String {
         val note = entry.note.take(40).ifBlank { context.getString(R.string.ledger_notify_unnamed) }
         return "${amountText(entry.amountMinor)} · $note"
+    }
+
+    private fun summary(context: Context, prefill: LedgerEntryPrefill): String {
+        val amount = prefill.amountMinor?.let(::amountText)
+            ?: context.getString(R.string.ledger_notify_amount_unknown)
+        val note = prefill.note.take(40).ifBlank { context.getString(R.string.ledger_notify_unnamed) }
+        return "$amount · $note"
     }
 
     private fun amountText(minor: Long): String = String.format(java.util.Locale.ROOT, "%d.%02d", minor / 100, minor % 100)

@@ -247,7 +247,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
         }
         // 自动记账失败 → 通知「手动记一笔」：草稿走 records 的进程内收件箱；
         // 记账已是一级 tab，切回去由 tab 内容消费草稿并弹录入层。
-        val pendingLedgerDraft by hunoia.luno.records.ledger.LedgerDraftInbox.entry
+        val pendingLedgerDraft by hunoia.luno.records.ledger.LedgerDraftInbox.request
             .collectAsStateWithLifecycle()
         LaunchedEffect(pendingLedgerDraft) {
             if (pendingLedgerDraft == null) return@LaunchedEffect

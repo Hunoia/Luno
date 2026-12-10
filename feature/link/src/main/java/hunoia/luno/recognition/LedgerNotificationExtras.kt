@@ -5,6 +5,9 @@ object LedgerNotificationExtras {
     /** 失败通知「手动记一笔」携带的 LedgerEntry JSON（接收方转成 LedgerEntryDraft）。 */
     const val EXTRA_DRAFT_JSON = "hunoia.luno.extra.LEDGER_DRAFT_JSON"
 
+    /** 「打开记一笔」携带的 LedgerEntryPrefill JSON（金额可为空）。 */
+    const val EXTRA_OPEN_ENTRY_JSON = "hunoia.luno.extra.LEDGER_OPEN_ENTRY_JSON"
+
     /**
      * 主 Activity 的全限定类名：`feature:link` 不能引用 `:app` 的类，所以用显式组件名拉起。
      *

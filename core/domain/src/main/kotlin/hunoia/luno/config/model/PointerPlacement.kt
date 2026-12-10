@@ -67,15 +67,20 @@ fun GestureSettings.Pointer.followPoint(
     )
 }
 
-/** 光标中心夹进屏幕，不做半径夹取（允许贴边时半颗光标在屏外）。 */
+/**
+ * 光标中心夹进屏幕，不做半径夹取（允许贴边时半颗光标在屏外）。
+ *
+ * 上限取 `宽/高 - 1`：无障碍点击落在 `x == width` 这种屏幕外坐标会被系统忽略，
+ * 贴边时宁可少 1px 也要保证点得出去。
+ */
 fun clampPointerPoint(
     x: Float,
     y: Float,
     screenWidthPx: Int,
     screenHeightPx: Int,
 ): PointerPoint = PointerPoint(
-    x = x.coerceIn(0f, screenWidthPx.toFloat()),
-    y = y.coerceIn(0f, screenHeightPx.toFloat()),
+    x = x.coerceIn(0f, (screenWidthPx - 1).coerceAtLeast(0).toFloat()),
+    y = y.coerceIn(0f, (screenHeightPx - 1).coerceAtLeast(0).toFloat()),
 )
 
 /**

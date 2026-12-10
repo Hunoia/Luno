@@ -3,6 +3,7 @@ package hunoia.luno.runtime.recognition
 import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.config.model.records.LedgerEntryPrefill
 import hunoia.luno.config.model.records.LedgerMaxNoteLength
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -21,7 +22,7 @@ fun RecognizedItem.toLedgerEntry(
     spec: RecognitionLedgerSpec,
     idempotencyKey: String?,
 ): LedgerEntry? {
-    val amountMinor = if (spec.amountFromCapture) parseLedgerAmountMinor(value) else spec.fixedAmountMinor
+    val amountMinor = recognitionAmountMinor(spec, this)
     if (amountMinor == null || amountMinor <= 0L) return null
     val key = idempotencyKey?.takeIf { it.isNotBlank() }
         ?: "rule:$ruleId:text:${sourceText.hashCode()}:value:$value"
@@ -36,6 +37,29 @@ fun RecognizedItem.toLedgerEntry(
         note = resolveLedgerNote(spec.noteTemplate, this),
         sourceKey = key,
     )
+}
+
+/**
+ * 识别结果 → 「打开记一笔」预填载荷。
+ *
+ * 与 [toLedgerEntry] 不同：金额允许缺省，分类 / 账户也允许为空。
+ * 命中值能解析出金额就预填，解析不到就让用户在录入页补。
+ */
+fun RecognizedItem.toLedgerPrefill(spec: RecognitionLedgerSpec): LedgerEntryPrefill = LedgerEntryPrefill(
+    direction = spec.direction,
+    amountMinor = recognitionAmountMinor(spec, this),
+    categoryId = spec.categoryId,
+    accountId = spec.accountId,
+    note = resolveLedgerNote(spec.noteTemplate, this),
+    occurredEpochDay = LocalDate.now().toEpochDay(),
+)
+
+private fun recognitionAmountMinor(
+    spec: RecognitionLedgerSpec,
+    item: RecognizedItem,
+): Long? {
+    val amount = if (spec.amountFromCapture) parseLedgerAmountMinor(item.value) else spec.fixedAmountMinor
+    return amount?.takeIf { it > 0L }
 }
 
 /** 「12.50」/「1,234.5」/「¥12」→ 分；非法或负数返回 null。 */

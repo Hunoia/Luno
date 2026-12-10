@@ -170,6 +170,8 @@
     <string name="ledger_notify_failed_title">自动记账失败</string>
     <string name="ledger_notify_manual">手动记一笔</string>
     <string name="ledger_notify_amount_invalid">金额无法识别</string>
+    <string name="ledger_notify_open_entry">打开记一笔</string>
+    <string name="ledger_notify_amount_unknown">金额待填</string>
     <string name="ledger_fail_category">分类已失效或已归档</string>
     <string name="ledger_fail_account">账户已失效或已归档</string>
     <string name="ledger_fail_transfer">转账账户无效</string>
@@ -186,21 +188,29 @@
     <string name="ledger_rule_category">分类</string>
     <string name="ledger_rule_account">账户</string>
     <string name="ledger_rule_definition_missing">分类或账户已失效，请重新选择</string>
-    <string name="ledger_rule_no_category">没有可用分类</string>
-    <string name="ledger_rule_no_account">没有可用账户</string>
+    <string name="ledger_rule_category_required">直接记账时必须选择分类</string>
+    <string name="ledger_rule_account_required">直接记账时必须选择账户</string>
+    <string name="ledger_rule_unspecified">不指定</string>
     <string name="ledger_rule_delivery">落地方式</string>
     <string name="ledger_rule_delivery_direct">直接写入</string>
     <string name="ledger_rule_delivery_capsule">胶囊确认</string>
     <string name="ledger_rule_delivery_confirm">通知确认</string>
+    <string name="ledger_rule_tap_action">点击后</string>
+    <string name="ledger_rule_confirm_action">确认后</string>
+    <string name="ledger_rule_tap_action_hint">直接记账，或打开录入页补全信息</string>
+    <string name="ledger_rule_action_write">直接记账</string>
+    <string name="ledger_rule_action_open_entry">打开记一笔</string>
     <string name="ledger_rule_notify_on_write">写入后通知</string>
     <string name="ledger_rule_on">开</string>
     <string name="ledger_rule_off">关</string>
     <string name="ledger_rule_note_template">备注模板</string>
     <string name="ledger_rule_amount_hint">金额取正则第 1 个捕获组；请确保捕获到的是金额</string>
+    <string name="ledger_rule_amount_hint_open">金额能解析就预填；解析不到会打开录入页手动填写</string>
     <string name="ledger_rule_test">试匹配</string>
     <string name="ledger_rule_test_placeholder">粘贴一条通知或账单文本</string>
     <string name="ledger_rule_test_ok">解析金额：¥%1$d.%2$02d</string>
     <string name="ledger_rule_test_failed">没有匹配到金额</string>
+    <string name="ledger_rule_test_open">未解析到金额，打开记一笔时填写</string>
     <string name="recognition_notify_preset">通知预设</string>
     <string name="recognition_notify_preset_follow">跟随识别提醒类型</string>
     <string name="recognition_notify_preset_following">跟随识别提醒类型 · %1$s · %2$s</string>
@@ -266,5 +276,6 @@
     <string name="recognition_display_capsule">显示胶囊</string>
     <string name="recognition_display_direct">直接执行</string>
     <string name="recognition_rule_direct_tag"> · 直接执行</string>
+    <string name="recognition_rule_open_entry_tag"> · 打开记一笔</string>
     <string name="recognition_rule_disabled_tag">"已关闭 · "</string>
 </resources>

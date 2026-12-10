@@ -40,6 +40,7 @@ interface PointerOverlayHost :
 class PointerOverlay(private val host: PointerOverlayHost) {
     private var overlayView: View? = null
     private var lastTouch = Offset.Unspecified
+    private var lastTouchTime = 0L
     private var clickPulseKey = 0
 
     fun show(
@@ -65,6 +66,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                             cursorPosition.value = pointerFollowPosition(down, settings)
                         }
                         lastTouch = down
+                        lastTouchTime = event.eventTime
                         true
                     }
 
@@ -73,9 +75,11 @@ class PointerOverlay(private val host: PointerOverlayHost) {
                         val previous = lastTouch
                         val cursor = cursorPosition.value
                         if (previous != Offset.Unspecified && cursor != null) {
-                            cursorPosition.value = movePointerCursor(cursor, current - previous, settings)
+                            val elapsed = (event.eventTime - lastTouchTime).coerceIn(1L, 50L)
+                            cursorPosition.value = movePointerCursor(cursor, current - previous, settings, elapsed)
                         }
                         lastTouch = current
+                        lastTouchTime = event.eventTime
                         true
                     }
 
@@ -124,6 +128,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         val view = overlayView ?: return
         overlayView = null
         lastTouch = Offset.Unspecified
+        lastTouchTime = 0L
         (view.layoutParams as? WindowManager.LayoutParams)?.let { lp ->
             lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             host.context.windowManager().safeUpdateViewLayout(view, lp)
@@ -140,6 +145,7 @@ class PointerOverlay(private val host: PointerOverlayHost) {
         val view = overlayView ?: return
         overlayView = null
         lastTouch = Offset.Unspecified
+        lastTouchTime = 0L
         host.context.removeWindow(view)
     }
 

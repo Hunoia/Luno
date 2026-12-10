@@ -182,6 +182,34 @@ class RecognitionDeliveryTest {
     }
 
     @Test
+    fun `ledger open entry keeps the capsule and confirm routes`() {
+        val capsuleOpen = item(
+            ruleId = "rule-ledger-capsule-open",
+            output = RecognitionOutput.Ledger(
+                hunoia.luno.config.model.recognition.RecognitionLedgerSpec(
+                    delivery = hunoia.luno.config.model.recognition.LedgerDelivery.Capsule,
+                    tapAction = hunoia.luno.config.model.recognition.LedgerTapAction.OpenEntry,
+                ),
+            ),
+        )
+        val confirmOpen = item(
+            ruleId = "rule-ledger-confirm-open",
+            output = RecognitionOutput.Ledger(
+                hunoia.luno.config.model.recognition.RecognitionLedgerSpec(
+                    delivery = hunoia.luno.config.model.recognition.LedgerDelivery.NotifyConfirm,
+                    tapAction = hunoia.luno.config.model.recognition.LedgerTapAction.OpenEntry,
+                ),
+            ),
+        )
+
+        val routed = delivery().route(listOf(capsuleOpen, confirmOpen), "notif", 1_000)
+
+        assertEquals(listOf(capsuleOpen), routed.capsule)
+        assertEquals(listOf(confirmOpen), routed.confirm)
+        assertTrue(routed.direct.isEmpty())
+    }
+
+    @Test
     fun `ledger direct delivery is deduplicated`() {
         val delivery = delivery()
         val ledger = item(

@@ -44,6 +44,14 @@ object GestureSettingsDefaults {
     const val PointerFollowOffsetMaxRatio = 1f
     const val PointerCursorSizeDp = 28
     const val PointerCursorAlpha = 0.9f
+    const val PointerCursorContrast = true
+
+    /** 拖尾：默认开、丝带形态，长度 / 粗细 / 透明度都以 1 为基准倍率。 */
+    const val PointerTrailEnabled = true
+    const val PointerTrailLengthScale = 1f
+    const val PointerTrailWidthScale = 1f
+    const val PointerTrailAlpha = 1f
+    const val PointerTrailFollowCursorColor = true
 
     /** 触钮滑动指示条：默认关；尺寸是外接盒（宽度 = 短边，长度 = 长边）。 */
     const val SwipeIndicatorEnabled = false

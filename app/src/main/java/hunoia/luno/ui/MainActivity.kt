@@ -123,17 +123,30 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 自动记账失败 → 通知「手动记一笔」：把 LedgerEntry JSON 交给 records 的
-     * [hunoia.luno.records.ledger.LedgerDraftInbox]，记账页消费后预填录入弹层。
+     * 自动记账失败 → 通知「手动记一笔」；或识别规则选了「打开记一笔」：
+     * 把草稿 / 预填 JSON 交给 records 的 [hunoia.luno.records.ledger.LedgerDraftInbox]，
+     * 记账页消费后预填录入弹层。
      */
     private fun handleLedgerDraftIntent(intent: Intent?) {
-        val json = intent?.getStringExtra(
+        intent ?: return
+        val draftJson = intent.getStringExtra(
             hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_DRAFT_JSON,
-        ) ?: return
+        )
+        val openEntryJson = intent.getStringExtra(
+            hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_OPEN_ENTRY_JSON,
+        )
         intent.removeExtra(hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_DRAFT_JSON)
-        runCatching {
-            hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.records.LedgerEntry>(json)
-        }.getOrNull()?.let(hunoia.luno.records.ledger.LedgerDraftInbox::request)
+        intent.removeExtra(hunoia.luno.recognition.LedgerNotificationExtras.EXTRA_OPEN_ENTRY_JSON)
+        draftJson?.let { json ->
+            runCatching {
+                hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.records.LedgerEntry>(json)
+            }.getOrNull()?.let(hunoia.luno.records.ledger.LedgerDraftInbox::request)
+        }
+        openEntryJson?.let { json ->
+            runCatching {
+                hunoia.luno.core.domain.JsonSerializer.decodeFromString<hunoia.luno.config.model.records.LedgerEntryPrefill>(json)
+            }.getOrNull()?.let(hunoia.luno.records.ledger.LedgerDraftInbox::request)
+        }
     }
 
     /** 长按桌面图标的「设置」快捷方式：一次性切到设置 tab。 */

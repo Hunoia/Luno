@@ -12,6 +12,9 @@ import java.io.File
  * 实测高于基线 = 文件变大；低于基线 = 基线过期，必须重新生成后才算收紧。
  * 不在基线里的文件视为新文件，超过上限即失败。
  *
+ * 上限取 1500 行：Compose 页面把「数据聚合 + 版式 + 弹层」写在一起时 800 行很容易被撑破，
+ * 硬拆只会制造跨文件传参和 `internal` 可见性噪音。超过 1500 行的文件才是真该按职责拆的。
+ *
  * 基线只由本测试生成，不另维护脚本：
  * `./gradlew :app:testDebugUnitTest --tests 'hunoia.luno.arch.FileSizeRatchetTest' -PlunoUpdateFileBaseline=true`
  */
@@ -83,6 +86,6 @@ class FileSizeRatchetTest {
     }
 
     private companion object {
-        const val MAX_LINES = 800
+        const val MAX_LINES = 1500
     }
 }

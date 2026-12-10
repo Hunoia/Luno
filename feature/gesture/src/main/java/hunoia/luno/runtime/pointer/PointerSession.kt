@@ -30,6 +30,9 @@ class PointerSession(
     var clickPulseKey: Int by mutableIntStateOf(0)
         private set
 
+    /** 上一次拖动事件的单调时间；首帧用 60Hz 参考间隔，避免除零。 */
+    private var lastMoveMs = 0L
+
     fun onSettingsChanged(next: GestureSettings.Pointer) {
         settings = next
     }
@@ -40,13 +43,19 @@ class PointerSession(
         if (!onStart(settings)) return false
         // 按住类触发不抬手：直接用当前手指位作为触发点。
         position = pointerStartPosition(settings, fingerPos)
+        lastMoveMs = 0L
         isActive = true
         return true
     }
 
-    fun onDrag(dragAmount: Offset): Boolean {
+    fun onDrag(
+        dragAmount: Offset,
+        timeMs: Long,
+    ): Boolean {
         if (!isActive) return false
-        position = movePointerCursor(position, dragAmount, settings)
+        val elapsed = if (lastMoveMs == 0L) 16L else (timeMs - lastMoveMs).coerceIn(1L, 50L)
+        lastMoveMs = timeMs
+        position = movePointerCursor(position, dragAmount, settings, elapsed)
         return true
     }
 

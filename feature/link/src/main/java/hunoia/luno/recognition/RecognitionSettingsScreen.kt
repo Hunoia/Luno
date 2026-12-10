@@ -27,6 +27,8 @@ import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.ActionSettings
+import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.LinkMissMode
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.config.model.recognition.RecognitionDefaults
@@ -646,11 +648,19 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
     } else {
         ""
     }
+    val openEntryTag = (rule.output as? RecognitionOutput.Ledger)?.spec?.let { spec ->
+        if (spec.delivery != LedgerDelivery.Direct && spec.tapAction == LedgerTapAction.OpenEntry) {
+            stringResource(R.string.recognition_rule_open_entry_tag)
+        } else {
+            ""
+        }
+    }.orEmpty()
     // 关闭态靠行置灰 + 这条标签表达：置灰读屏听不出，副标题会被一并播报。
     val offTag = if (rule.enabled) "" else stringResource(R.string.recognition_rule_disabled_tag)
     return buildString {
         append(offTag)
         append(summary)
+        append(openEntryTag)
         append(directTag)
         if (link?.resolveShortLink == true) {
             append(stringResource(R.string.recognition_rule_resolve_tag))

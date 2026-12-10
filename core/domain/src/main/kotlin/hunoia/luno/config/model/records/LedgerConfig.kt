@@ -108,6 +108,26 @@ data class LedgerEntry(
     val isTransfer: Boolean get() = kind == LedgerEntryKind.TRANSFER
 }
 
+/**
+ * 「打开记一笔」的预填载荷：金额可以缺省。
+ *
+ * 识别规则命中一条不带金额的收支通知时，只把已知的方向 / 分类 / 账户 / 备注带过去，
+ * 金额由用户进入录入页后补。与 [LedgerEntry] 分开是因为录入页允许未完成的状态，
+ * 而 [LedgerEntry] 是已经校验过的落库条目。
+ */
+@Serializable
+@Keep
+data class LedgerEntryPrefill(
+    val direction: LedgerDirection = LedgerDirection.EXPENSE,
+    /** null = 金额未知，录入页金额留空。 */
+    val amountMinor: Long? = null,
+    val categoryId: String = "",
+    val accountId: String = "",
+    val note: String = "",
+    /** 0 = 使用打开当天的日期。 */
+    val occurredEpochDay: Long = 0L,
+)
+
 /** 记账数据域：定义（分类 + 账户）+ 条目。 */
 @Serializable
 @Keep

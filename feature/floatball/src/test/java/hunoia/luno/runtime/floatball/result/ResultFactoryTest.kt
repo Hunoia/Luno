@@ -1,8 +1,11 @@
 package hunoia.luno.runtime.floatball.result
 
+import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.LinkMatchType
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
 import hunoia.luno.config.model.recognition.RecognitionMatch
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.config.model.recognition.RecognitionRule
@@ -282,5 +285,30 @@ class ResultFactoryTest {
     fun `plain copy is still reported as copied`() {
         assertTrue(item(RecognitionOutput.Builtin(RecognitionBuiltin.Copy)).isCopyOutcome())
         assertFalse(item(RecognitionOutput.Builtin(RecognitionBuiltin.Share)).isCopyOutcome())
+    }
+
+    @Test
+    fun `ledger open entry does not report a written record`() {
+        val open = item(
+            RecognitionOutput.Ledger(
+                RecognitionLedgerSpec(
+                    delivery = LedgerDelivery.Capsule,
+                    tapAction = LedgerTapAction.OpenEntry,
+                ),
+            ),
+        )
+        val write = item(
+            RecognitionOutput.Ledger(
+                RecognitionLedgerSpec(
+                    categoryId = "food",
+                    accountId = "cash",
+                    delivery = LedgerDelivery.Capsule,
+                    tapAction = LedgerTapAction.Write,
+                ),
+            ),
+        )
+
+        assertFalse(open.isRecordOutcome())
+        assertTrue(write.isRecordOutcome())
     }
 }

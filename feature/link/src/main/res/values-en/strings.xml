@@ -170,6 +170,8 @@
     <string name="ledger_notify_failed_title">Auto record failed</string>
     <string name="ledger_notify_manual">Record manually</string>
     <string name="ledger_notify_amount_invalid">Amount not recognized</string>
+    <string name="ledger_notify_open_entry">Open entry</string>
+    <string name="ledger_notify_amount_unknown">Amount pending</string>
     <string name="ledger_fail_category">Category is missing or archived</string>
     <string name="ledger_fail_account">Account is missing or archived</string>
     <string name="ledger_fail_transfer">Transfer account is invalid</string>
@@ -186,21 +188,29 @@
     <string name="ledger_rule_category">Category</string>
     <string name="ledger_rule_account">Account</string>
     <string name="ledger_rule_definition_missing">Category or account is missing; pick again</string>
-    <string name="ledger_rule_no_category">No categories</string>
-    <string name="ledger_rule_no_account">No accounts</string>
+    <string name="ledger_rule_category_required">Direct write requires a category</string>
+    <string name="ledger_rule_account_required">Direct write requires an account</string>
+    <string name="ledger_rule_unspecified">Not specified</string>
     <string name="ledger_rule_delivery">Delivery</string>
     <string name="ledger_rule_delivery_direct">Write directly</string>
     <string name="ledger_rule_delivery_capsule">Capsule confirm</string>
     <string name="ledger_rule_delivery_confirm">Notification confirm</string>
+    <string name="ledger_rule_tap_action">On tap</string>
+    <string name="ledger_rule_confirm_action">On confirm</string>
+    <string name="ledger_rule_tap_action_hint">Write directly, or open the entry page to complete it</string>
+    <string name="ledger_rule_action_write">Write directly</string>
+    <string name="ledger_rule_action_open_entry">Open entry</string>
     <string name="ledger_rule_notify_on_write">Notify after write</string>
     <string name="ledger_rule_on">On</string>
     <string name="ledger_rule_off">Off</string>
     <string name="ledger_rule_note_template">Note template</string>
     <string name="ledger_rule_amount_hint">Amount comes from capture group 1; make sure it captures the amount</string>
+    <string name="ledger_rule_amount_hint_open">Amount is prefilled when parseable; otherwise fill it in the entry page</string>
     <string name="ledger_rule_test">Test match</string>
     <string name="ledger_rule_test_placeholder">Paste a notification or bill text</string>
     <string name="ledger_rule_test_ok">Amount: ¥%1$d.%2$02d</string>
     <string name="ledger_rule_test_failed">No amount matched</string>
+    <string name="ledger_rule_test_open">No amount parsed; fill it in the entry page</string>
     <string name="recognition_notify_preset">Notification preset</string>
     <string name="recognition_notify_preset_follow">Follow recognition alert type</string>
     <string name="recognition_notify_preset_following">Follows recognition alert type · %1$s · %2$s</string>
@@ -264,5 +274,6 @@
     <string name="recognition_display_capsule">Show capsule</string>
     <string name="recognition_display_direct">Run directly</string>
     <string name="recognition_rule_direct_tag"> · runs directly</string>
+    <string name="recognition_rule_open_entry_tag"> · opens entry</string>
     <string name="recognition_rule_disabled_tag">"Off · "</string>
 </resources>

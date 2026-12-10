@@ -3,6 +3,7 @@ package hunoia.luno.runtime.recognition
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.recognition.LedgerDelivery
+import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.LinkMissMode
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
@@ -70,6 +71,16 @@ interface RecognitionHost {
 
     /** 记账「通知确认」：发一条带确认按钮的通知，用户点确认后才写。 */
     suspend fun notifyLedgerConfirm(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean
+
+    /**
+     * 记账「打开记一笔」：把能解析出的方向 / 金额 / 分类 / 账户 / 备注作为预填，
+     * 打开主进程的录入页；不写库，缺的字段由用户补。
+     */
+    suspend fun openLedgerEntry(
         item: RecognizedItem,
         spec: RecognitionLedgerSpec,
         idempotencyKey: String?,
@@ -161,7 +172,9 @@ class RecognitionExecutor(private val host: RecognitionHost) {
 
     /**
      * 记账输出：
-     * - [LedgerDelivery.NotifyConfirm]：只发确认通知，用户点确认后由主进程接收器写入；
+     * - [LedgerDelivery.NotifyConfirm]：只发确认通知，用户点确认后由主进程接收器写入
+     *   （选 [LedgerTapAction.OpenEntry] 时确认按钮改为打开录入页）；
+     * - [LedgerDelivery.Capsule] 且 [LedgerTapAction.OpenEntry]：胶囊点击后打开录入页；
      * - 其余：直接经宿主写入。
      */
     private suspend fun executeLedger(
@@ -170,7 +183,14 @@ class RecognitionExecutor(private val host: RecognitionHost) {
         idempotencyKey: String?,
     ): Boolean = when (spec.delivery) {
         LedgerDelivery.NotifyConfirm -> host.notifyLedgerConfirm(item, spec, idempotencyKey)
-        LedgerDelivery.Direct, LedgerDelivery.Capsule -> host.recordLedger(item, spec, idempotencyKey)
+
+        LedgerDelivery.Direct -> host.recordLedger(item, spec, idempotencyKey)
+
+        LedgerDelivery.Capsule -> if (spec.tapAction == LedgerTapAction.OpenEntry) {
+            host.openLedgerEntry(item, spec, idempotencyKey)
+        } else {
+            host.recordLedger(item, spec, idempotencyKey)
+        }
     }
 
     private fun share(item: RecognizedItem): Boolean {
@@ -313,6 +333,12 @@ object UnknownRecognitionHost : RecognitionHost {
     ): Boolean = false
 
     override suspend fun notifyLedgerConfirm(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean = false
+
+    override suspend fun openLedgerEntry(
         item: RecognizedItem,
         spec: RecognitionLedgerSpec,
         idempotencyKey: String?,

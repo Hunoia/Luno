@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +59,7 @@ import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.HabitTodayDotGap
 import hunoia.luno.ui.theme.HabitTodayDotMarkSize
 import hunoia.luno.ui.theme.HabitTodayDotSize
+import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
@@ -312,7 +314,65 @@ internal fun HabitTodayRow(
                 HabitCheckButton(
                     row = row,
                     onClick = onCheck,
+                    accent = markColor,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * 今日习惯的方形卡（记录中心用）：只留名称 + 色点 + 打卡圆。
+ *
+ * 状态文案、点阵、连击都在详情页看；多次习惯的进度由打卡圆内的弧表示。
+ * 与 [HabitTodayRow] 共用 [HabitCheckButton] 与打卡 / 撤销口径。
+ */
+@Composable
+internal fun HabitTodayTile(
+    row: HabitToday,
+    onOpen: () -> Unit,
+    onCheck: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val markColor = row.habit.colorSpec.toColor()
+    LunoGroupItem(shape = LargeShape, modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinInteractiveSize)
+                .pressClickable(onClick = onOpen)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier =
+                Modifier
+                    .size(MarkColorSize)
+                    .clip(SmallShape)
+                    .background(markColor.copy(alpha = if (row.checkedToday) 0.10f else 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(MarkColorSize / 2)
+                        .clip(CircleShape)
+                        .background(markColor.copy(alpha = if (row.checkedToday) 0.7f else 1f)),
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = row.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (row.checkedToday) scheme.onSurfaceVariant else scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            // 跳过日不画按钮（与今日行同口径：避免一个无效的空圈）。
+            if (row.state != HabitDayState.SKIPPED) {
+                Spacer(Modifier.width(4.dp))
+                HabitCheckButton(row = row, onClick = onCheck, accent = markColor)
             }
         }
     }
@@ -387,16 +447,16 @@ internal fun HabitTodayDots(
 }
 
 /**
- * 打卡按钮：48dp 命中区。已达标 = 实心主色勾（再点 = 撤销今天）；
- * 未达标 = 空心描边（进行中画进度弧）。
+ * 打卡按钮：48dp 命中区。已达标 = 实心勾（再点 = 撤销今天）；
+ * 未达标 = 空心描边（进行中画进度弧）。[accent] 默认主色，习惯页 / 记录中心可传习惯色。
  */
 @Composable
 internal fun HabitCheckButton(
     row: HabitToday,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val scheme = MaterialTheme.colorScheme
     // 比早先的 24dp 放大一圈，勾更醒目；命中区仍是 48dp。
     val circle = 30.dp
     val checkIcon = 13.dp
@@ -412,6 +472,8 @@ internal fun HabitCheckButton(
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
         label = "habitCheck",
     )
+    // 习惯色可能是任意自定义色：按亮度选黑 / 白勾，比固定 onPrimary 稳。
+    val onAccent = if (accent.luminance() > 0.5f) Color.Black else Color.White
     Box(
         modifier = modifier
             .size(MinInteractiveSize)
@@ -440,13 +502,13 @@ internal fun HabitCheckButton(
                     Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .background(scheme.primary),
+                        .background(accent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = LunoIcons.Check.vector,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = onAccent,
                         modifier = Modifier.size(checkIcon),
                     )
                 }
@@ -456,13 +518,13 @@ internal fun HabitCheckButton(
                         .fillMaxSize()
                         .clip(CircleShape)
                         .background(cardSurfaceColor())
-                        .border(2.dp, scheme.primary.copy(alpha = 0.6f), CircleShape),
+                        .border(2.dp, accent.copy(alpha = 0.6f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (row.isPartial) {
                         HabitProgressArc(
                             progress = row.progress,
-                            color = scheme.primary,
+                            color = accent,
                             modifier = Modifier.fillMaxSize(),
                             strokeWidth = 2.dp,
                         )

@@ -21,6 +21,7 @@ class PointerRuntime(
     private val onStateChanged: () -> Unit,
 ) {
     private var overlay: PointerOverlay? = null
+    private val pulseOverlay = PointerPulseOverlay(host, scope)
     var isActive: Boolean = false
         private set
 
@@ -69,6 +70,7 @@ class PointerRuntime(
 
     fun performActionAt(x: Int, y: Int) {
         overlay?.closeImmediately()
+        showPulse(x, y)
         if (!isActive) {
             isActive = true
             onStateChanged()
@@ -77,11 +79,18 @@ class PointerRuntime(
     }
 
     fun performBridgeActionAt(x: Int, y: Int) {
+        showPulse(x, y)
         if (!isActive) {
             isActive = true
             onStateChanged()
         }
         clickAt(x, y)
+    }
+
+    /** 点击前补一次独立脉冲：两条入口都会先拆掉指针窗，涟漪只能靠这个小窗显示。 */
+    private fun showPulse(x: Int, y: Int) {
+        val settings = gestureSettingsProvider()?.pointer ?: GestureSettings.Pointer()
+        pulseOverlay.show(x.toFloat(), y.toFloat(), settings)
     }
 
     private fun clickAt(x: Int, y: Int) {
@@ -97,5 +106,6 @@ class PointerRuntime(
 
     fun onDestroy() {
         overlay?.closeImmediately()
+        pulseOverlay.dismiss()
     }
 }

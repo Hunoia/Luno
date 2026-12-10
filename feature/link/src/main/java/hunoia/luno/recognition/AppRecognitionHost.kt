@@ -2,6 +2,7 @@ package hunoia.luno.recognition
 
 import android.content.Context
 import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
 import hunoia.luno.config.model.recognition.RecognitionNotifySpec
 import hunoia.luno.config.model.recognition.RecognitionSettings
@@ -12,6 +13,7 @@ import hunoia.luno.runtime.recognition.RecognitionExecutor
 import hunoia.luno.runtime.recognition.RecognitionHost
 import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.runtime.recognition.toLedgerEntry
+import hunoia.luno.runtime.recognition.toLedgerPrefill
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,12 +75,15 @@ class AppRecognitionHost(private val context: Context) : RecognitionHost {
         }
     }
 
-    /** 记账「通知确认」：只发确认通知，用户点确认后由主进程接收器写入。 */
+    /** 记账「通知确认」：只发确认通知，用户点确认后由主进程接收器写入；选打开录入时确认按钮改为拉起录入页。 */
     override suspend fun notifyLedgerConfirm(
         item: RecognizedItem,
         spec: RecognitionLedgerSpec,
         idempotencyKey: String?,
     ): Boolean {
+        if (spec.tapAction == LedgerTapAction.OpenEntry) {
+            return LedgerNotifier.postConfirmOpenEntry(context, item.toLedgerPrefill(spec), spec)
+        }
         val entry = item.toLedgerEntry(spec, idempotencyKey)
         if (entry == null) {
             LedgerNotifier.postFailure(context, null, context.getString(hunoia.luno.link.R.string.ledger_notify_amount_invalid))
@@ -86,6 +91,13 @@ class AppRecognitionHost(private val context: Context) : RecognitionHost {
         }
         return LedgerNotifier.postConfirm(context, entry, spec)
     }
+
+    /** 记账「打开记一笔」：胶囊点击后拉起主进程录入页，金额 / 分类 / 账户缺省也可。 */
+    override suspend fun openLedgerEntry(
+        item: RecognizedItem,
+        spec: RecognitionLedgerSpec,
+        idempotencyKey: String?,
+    ): Boolean = LedgerNotifier.openEntry(context, item.toLedgerPrefill(spec))
 
     /** 进程级作用域：延迟清空剪贴板这类小事不该阻塞任何调用方。 */
     override fun scope(): CoroutineScope = processScope

@@ -93,4 +93,35 @@ class LedgerEntryBuilderTest {
         assertEquals(100L, parseLedgerAmountMinor("1元"))
         assertNull(parseLedgerAmountMinor(""))
     }
+
+    @Test
+    fun `prefill keeps parsed amount and blank definitions`() {
+        val prefill = item("12.50", text = "微信支付 12.50 星巴克").toLedgerPrefill(
+            RecognitionLedgerSpec(
+                direction = LedgerDirection.INCOME,
+                categoryId = "",
+                accountId = "",
+                noteTemplate = "{rule} · {text}",
+                delivery = LedgerDelivery.Capsule,
+            ),
+        )
+        assertEquals(1250L, prefill.amountMinor)
+        assertEquals(LedgerDirection.INCOME, prefill.direction)
+        assertEquals("", prefill.categoryId)
+        assertEquals("", prefill.accountId)
+        assertEquals("微信 · 微信支付 12.50 星巴克", prefill.note)
+    }
+
+    @Test
+    fun `prefill leaves amount empty when the capture is not an amount`() {
+        val prefill = item("星巴克").toLedgerPrefill(
+            RecognitionLedgerSpec(
+                direction = LedgerDirection.EXPENSE,
+                noteTemplate = "{value}",
+                delivery = LedgerDelivery.Capsule,
+            ),
+        )
+        assertNull(prefill.amountMinor)
+        assertEquals("星巴克", prefill.note)
+    }
 }

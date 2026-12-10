@@ -28,16 +28,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.HabitStats
 import hunoia.luno.config.model.records.habitDayState
+import hunoia.luno.config.model.records.habitStats
 import hunoia.luno.records.R
+import hunoia.luno.records.RecordStatTileMinHeight
+import hunoia.luno.records.RecordTileGrid
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.ui.component.PressIconButton
@@ -45,6 +51,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
@@ -60,11 +67,13 @@ import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.HabitDayTextAlpha
 import hunoia.luno.ui.theme.HabitDayTextDotGap
 import hunoia.luno.ui.theme.HabitWeekdayAlpha
+import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.roundToInt
 
 /**
  * 习惯详情页：近 30 天补卡 / 改历史 + 近 90 天热力图。
@@ -165,11 +174,38 @@ fun HabitDetailScreen(
             }
         },
     ) {
+        val color = habit.colorSpec.toColor()
+        val checks = config.checks[habit.id].orEmpty()
+        val stats = remember(checks, today, habit.interval) {
+            habitStats(checks = checks, today = today, interval = habit.interval)
+        }
         column(bottomContentPadding = ContentBottom) {
+            block {
+                LunoSectionTitle(stringResource(R.string.habit_stats_title))
+            }
+            block {
+                HabitStatsOverview(stats = stats, modifier = Modifier.fillMaxWidth())
+            }
+            block {
+                HabitWeekdayDistribution(
+                    counts = stats.weekdayCounts,
+                    bestWeekday = stats.bestWeekday,
+                    color = color,
+                )
+            }
+            block {
+                HabitHeatmapCard(
+                    habitId = habit.id,
+                    color = color,
+                    config = config,
+                    today = today,
+                    target = habit.safeDailyTarget,
+                )
+            }
             block {
                 RecentChecksGrid(
                     habitId = habit.id,
-                    color = habit.colorSpec.toColor(),
+                    color = color,
                     config = config,
                     today = today,
                     interval = habit.interval,
@@ -177,14 +213,144 @@ fun HabitDetailScreen(
                     onDayClick = { day, targetChecked -> pendingDay = day to targetChecked },
                 )
             }
-            block {
-                HabitHeatmapCard(
-                    habitId = habit.id,
-                    color = habit.colorSpec.toColor(),
-                    config = config,
-                    today = today,
-                    target = habit.safeDailyTarget,
-                )
+        }
+    }
+}
+
+/**
+ * 统计概览：当前连续 / 最长连续 / 近 90 天完成率 / 近 90 天打卡，2×2 小卡。
+ * 数值只来自 [habitStats] 的纯函数快照。
+ */
+@Composable
+private fun HabitStatsOverview(
+    stats: HabitStats,
+    modifier: Modifier = Modifier,
+) {
+    val percent = stats.completionRate?.let { "${(it * 100).roundToInt()}%" }
+        ?: stringResource(R.string.habit_stat_empty_value)
+    val items = listOf(
+        HabitStatItem(
+            label = stringResource(R.string.habit_stat_current_streak),
+            value = pluralStringResource(R.plurals.habit_stat_days, stats.currentStreak.toInt(), stats.currentStreak),
+        ),
+        HabitStatItem(
+            label = stringResource(R.string.habit_stat_longest_streak),
+            value = pluralStringResource(R.plurals.habit_stat_days, stats.longestStreak.toInt(), stats.longestStreak),
+        ),
+        HabitStatItem(
+            label = stringResource(R.string.habit_stat_completion),
+            value = percent,
+        ),
+        HabitStatItem(
+            label = stringResource(R.string.habit_stat_checks),
+            value = pluralStringResource(R.plurals.habit_stat_times, stats.checkCount, stats.checkCount),
+        ),
+    )
+    RecordTileGrid(
+        items = items,
+        columns = 2,
+        modifier = modifier,
+    ) { item, tileModifier ->
+        HabitStatTile(item = item, modifier = tileModifier.heightIn(min = RecordStatTileMinHeight))
+    }
+}
+
+private data class HabitStatItem(val label: String, val value: String)
+
+@Composable
+private fun HabitStatTile(
+    item: HabitStatItem,
+    modifier: Modifier = Modifier,
+) {
+    LunoGroupItem(shape = LargeShape, modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = item.value,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * 星期分布：一~日 7 根柱，打卡次数按最大值归一化；最高的一天用习惯色实心，其余半透明。
+ * 图形不是唯一载体：整块带一句包含全部次数与星期名的 contentDescription。
+ */
+@Composable
+private fun HabitWeekdayDistribution(
+    counts: List<Int>,
+    bestWeekday: Int?,
+    color: androidx.compose.ui.graphics.Color,
+) {
+    val weekdays = stringArrayResource(R.array.habit_weekdays)
+    val description = weekdays.mapIndexed { index, weekday ->
+        stringResource(R.string.habit_weekday_bar_desc, weekday, counts.getOrElse(index) { 0 })
+    }.joinToString("；")
+    val max = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
+    val maxBarHeight = 32.dp
+    group(title = stringResource(R.string.habit_weekday_distribution)) {
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageGutter, vertical = HabitCalendarPaddingVertical)
+                        .semantics(mergeDescendants = true) { contentDescription = description },
+                    horizontalArrangement = Arrangement.spacedBy(HabitCalendarCellGap),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    weekdays.forEachIndexed { index, weekday ->
+                        val count = counts.getOrElse(index) { 0 }
+                        val best = count > 0 && index == bestWeekday
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = count.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (best) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(maxBarHeight),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height((maxBarHeight * (count.toFloat() / max)).coerceAtLeast(2.dp))
+                                        .clip(SmallShape)
+                                        .background(if (best) color else color.copy(alpha = 0.35f)),
+                                )
+                            }
+                            Text(
+                                text = weekday,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
