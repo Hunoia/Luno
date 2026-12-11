@@ -6,6 +6,8 @@
 # - docs 分支永远 rebase 到最新的 dev（可用 LUNO_DOCS_BASE=main 切换）。
 # - 主 worktree 继续用 dev/main；docs/ 通过软链接指向 docs worktree。
 # - pre-push 只允许 dev/main；pre-merge-commit 拒绝把 docs 合入 dev/main。
+# - dev/main 的 pre-commit 跑全量本地 CI（scripts/ci.sh）；结果按树哈希记录，
+#   pre-push 命中则跳过、未命中再兜底跑一次。
 #
 # - docs 分支永远只有 1 个提交：每次保存用 amend，rebase 只重放 1 个提交。
 #   需要保留历史时打快照 tag（docs/snapshot-<时间>），分支本身不堆提交。
@@ -47,11 +49,18 @@ enable_sparse() {
 }
 
 install_hooks() {
-    local hook_dir
-    hook_dir="$(git -C "$MAIN_ROOT" rev-parse --git-common-dir)/hooks"
+    local hook_dir common_dir
+    # --git-common-dir 可能是相对路径（相对 MAIN_ROOT），不能直接在当前 cwd 用。
+    common_dir="$(git -C "$MAIN_ROOT" rev-parse --git-common-dir)"
+    case "$common_dir" in
+        /*) ;;
+        *) common_dir="$MAIN_ROOT/$common_dir" ;;
+    esac
+    hook_dir="$common_dir/hooks"
     mkdir -p "$hook_dir"
 
-    # pre-commit 同时守两条：main 不许直提；docs 只许走 docs-worktree.sh commit。
+    # pre-commit 守三件事：main 不许直提；docs 只许走 docs-worktree.sh commit；
+    # dev / main 提交前跑全量本地 CI（push 复用结果，见 pre-push）。
     # 原 main 守卫本来就只存在于 .git/hooks 里，由本脚本接管后不再手工维护。
     cat > "$hook_dir/pre-commit" <<'HOOK'
 #!/bin/sh
@@ -64,14 +73,13 @@ install_hooks() {
 branch=$(git branch --show-current 2>/dev/null)
 case "$branch" in
     main)
-        if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
-            exit 0
+        if [ ! -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
+            echo "error: 禁止直接提交到 main 分支" >&2
+            echo "  开发:  git switch dev" >&2
+            echo "  合入:  git switch main && git merge --ff-only dev" >&2
+            echo "  绕过:  git commit --no-verify" >&2
+            exit 1
         fi
-        echo "error: 禁止直接提交到 main 分支" >&2
-        echo "  开发:  git switch dev" >&2
-        echo "  合入:  git switch main && git merge --ff-only dev" >&2
-        echo "  绕过:  git commit --no-verify" >&2
-        exit 1
         ;;
     docs)
         # 单提交约束靠 amend 维持；直接 commit 会堆出第 2 个提交。
@@ -81,13 +89,39 @@ case "$branch" in
         echo "  已有多个提交: scripts/docs-worktree.sh squash" >&2
         exit 1
         ;;
+    dev)
+        ;;
+    *)
+        # 只守 dev / main；其它分支（含 detached HEAD）不跑代码门禁。
+        exit 0
+        ;;
 esac
+
+# 本地 CI：错误在提交创建前暴露，避免 push 时再 amend / rebase。
+# 紧急跳过：SKIP_CI=1 git commit
+if [ "${SKIP_CI:-0}" != "1" ]; then
+    ./scripts/ci.sh || exit 1
+
+    # 工作区 == 暂存区时，CI 结果对应的就是即将提交的树；记录后 pre-push 直接复用。
+    # 有未暂存 / 未跟踪文件时不记，push 前再跑一次兜底，避免测的和提交的不是同一份。
+    git_dir=$(git rev-parse --git-dir)
+    if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+        git write-tree > "$git_dir/luno-ci-tree"
+    else
+        rm -f "$git_dir/luno-ci-tree"
+        echo "notice: 工作区有未提交内容，push 时会再跑一次全量 CI"
+    fi
+else
+    echo "skip: SKIP_CI=1，跳过本地 CI"
+fi
 exit 0
 HOOK
 
     cat > "$hook_dir/pre-push" <<'HOOK'
 #!/bin/sh
 # 本项目只允许 push dev / main；docs 分支永远留在本地。
+head_sha=$(git rev-parse HEAD 2>/dev/null || true)
+reuse_ci=1
 while read -r local_ref local_sha remote_ref remote_sha; do
     case "$local_ref:$remote_ref" in
         refs/heads/dev:refs/heads/dev|refs/heads/main:refs/heads/main)
@@ -99,12 +133,21 @@ while read -r local_ref local_sha remote_ref remote_sha; do
             exit 1
             ;;
     esac
+    # 推的不是当前 HEAD（例如一次推多个分支）时不能复用标记。
+    [ "$local_sha" = "$head_sha" ] || reuse_ci=0
 done
 
-# 本地 CI：远程只做备份，门禁在 push 前跑。
+# 本地 CI：提交前已跑过就复用；否则 push 前兜底跑全量。
 # 紧急跳过：SKIP_CI=1 git push
 if [ "${SKIP_CI:-0}" != "1" ]; then
-    ./scripts/ci.sh || exit 1
+    marker="$(git rev-parse --git-dir)/luno-ci-tree"
+    head_tree=$(git rev-parse 'HEAD^{tree}' 2>/dev/null || true)
+    if [ "$reuse_ci" = "1" ] && [ -f "$marker" ] && [ -n "$head_tree" ] && \
+        [ "$(cat "$marker")" = "$head_tree" ]; then
+        echo "本地 CI 已在提交时通过（$head_tree），跳过"
+    else
+        ./scripts/ci.sh || exit 1
+    fi
 fi
 exit 0
 HOOK

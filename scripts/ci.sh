@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# 本地 CI：远程仓库只做备份，门禁在 push 前跑。
+# 本地 CI：远程仓库只做备份；dev/main 提交前跑全量，push 复用结果（未命中再兜底）。
 #
 # 用法：
 #   scripts/ci.sh              # 全量：构建 + 单测 + 格式 + lint + 未用 import + 文档检查
-#   SKIP_CI=1 git push         # 紧急跳过（不推荐）
+#   SKIP_CI=1 git commit       # 紧急跳过提交时的检查（WIP 检查点）
+#   SKIP_CI=1 git push         # 紧急跳过 push 时的兜底（不推荐）
 #
-# 由 pre-push hook 调用（scripts/docs-worktree.sh hooks 安装）。钩子从普通 shell 起，
-# 没有 JDK / Android SDK，所以脚本自己重入 `nix develop`（见下）——在哪个 shell 里 push 都一样。
+# 由 pre-commit hook 调用（scripts/docs-worktree.sh hooks 安装）；pre-push 在树哈希
+# 未命中时兜底再跑。钩子从普通 shell 起，没有 JDK / Android SDK，所以脚本自己重入
+# `nix develop`（见下）——在哪个 shell 里提交 / push 都一样。
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

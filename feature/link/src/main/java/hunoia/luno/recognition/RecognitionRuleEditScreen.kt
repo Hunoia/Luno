@@ -1381,10 +1381,12 @@ private fun computeRuleTest(
     val link = draft.match as? RecognitionMatch.Link
     val miss = when {
         matches.isNotEmpty() -> null
+
         link != null && LinkUrls.extractUrls(
             testText,
             allowBareDomains = link.allowBareDomains || LinkUrls.allowsBareDomains(source),
         ).isEmpty() -> RuleTestMiss.LinkWithoutUrl
+
         else -> RuleTestMiss.NoMatch
     }
 
