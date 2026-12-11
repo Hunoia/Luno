@@ -103,8 +103,20 @@ data class QuickSearchSettings(
 const val MAX_RECENT_QUERIES = 50
 const val BLANK_RECENT_LIMIT = 3
 
+/** 平铺空态最近应用上限；大卡空态改用卡片统一上限 [CARD_ITEM_LIMIT]。 */
+const val BLANK_RECENT_APP_LIMIT = 5
+
+/** 一张大卡最多展几条：搜索结果卡与空态卡共用，避免两处各定一份。 */
+const val CARD_ITEM_LIMIT = 8
+
 /** 历史只记 trim 后长度达标的：短词（指令缩写/单字）不进历史，展示侧同样过滤。 */
 const val MIN_HISTORY_CHARS = 6
+
+/** 一条 query 是否够格进搜索历史 / 参展：非空白且 trim 后达到 [MIN_HISTORY_CHARS]。 */
+fun String.isSearchHistoryWorthy(): Boolean = isNotBlank() && trim().length >= MIN_HISTORY_CHARS
+
+/** 参展的历史（写入侧与展示侧同一门槛，避免两处各写一遍长度判断）。 */
+fun QuickSearchSettings.visibleHistory(): List<String> = recentQueries.filter { it.isSearchHistoryWorthy() }
 
 /**
  * 搜索框/历史入库上限：MB 级文本进 TextField 会在主线程量数秒（ANR）。

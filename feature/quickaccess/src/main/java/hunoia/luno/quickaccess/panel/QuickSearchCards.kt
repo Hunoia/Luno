@@ -1,45 +1,20 @@
 package hunoia.luno.quickaccess.panel
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.imageLoader
+import hunoia.luno.config.model.CARD_ITEM_LIMIT
 import hunoia.luno.config.model.SRC_ACTION
 import hunoia.luno.config.model.SRC_APP
 import hunoia.luno.config.model.SRC_CALENDAR
@@ -50,32 +25,20 @@ import hunoia.luno.config.model.SRC_FILE
 import hunoia.luno.config.model.SRC_MUSIC
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SOURCE_CALC
 import hunoia.luno.quickaccess.query.SOURCE_ENGINE
 import hunoia.luno.quickaccess.query.SOURCE_URL
 import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchIcon
 import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.ui.component.TextIconGlyph
-import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.icon.SearchIconCache
-import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.SmallShape
-import hunoia.luno.ui.theme.containerShape
 
-/** 卡内条数上限：排序靠前的胜出（Pin 已被置顶排在桶首）。 */
-private const val CardItemLimit = 8
-
-/** 卡片间的纵向间距：比平铺的行间 SegmentedGap 明显大，才读得出"一张卡"。 */
-private val GroupedCardGap = 10.dp
-
-/** 有图标的结果用竖版磁贴（图标上名字下）；其余源与历史用文本胶囊。 */
+/**
+ * 有图标的结果用竖版磁贴（图标上、名字下）；其余源与文本类条目用胶囊 / 底片小卡。
+ * 与 HEAD 的分档一致，只有磁贴改成每卡两行、等高。
+ */
 private val TileSources = setOf(
     SRC_APP,
     SRC_SHORTCUT,
@@ -109,7 +72,7 @@ private fun cardTitle(key: String): String = when (key) {
 /**
  * 分桶：主点击是回填的结果（剪贴类）单独成桶，其余按 source 聚合；
  * 桶序 = 该源在排序结果里的首次出现位置（计算器置头、引擎垫底的排序语义自动保留）。
- * 桶内保持排序序（Pin 已被置顶），截到 [CardItemLimit]。
+ * 桶内保持排序序，截到 [CARD_ITEM_LIMIT]。
  */
 private fun List<SearchResult>.bucketBySource(): List<Pair<String, List<SearchResult>>> {
     val order = mutableListOf<String>()
@@ -121,25 +84,23 @@ private fun List<SearchResult>.bucketBySource(): List<Pair<String, List<SearchRe
             mutableListOf()
         }.add(result)
     }
-    return order.map { key -> key to buckets.getValue(key).take(CardItemLimit) }
+    return order.map { key -> key to buckets.getValue(key).take(CARD_ITEM_LIMIT) }
 }
 
 /**
  * 大卡片风格的搜索结果列表：历史卡贴底（点即回填，优先级不变），随后剪贴卡与各内容源卡，
- * 引擎卡按排序语义自然垫顶。菜单/长按/回填交互与平铺完全同一套回调。
+ * 引擎卡按排序语义自然垫顶。磁贴 / 小卡每卡两行，胶囊单行横滚，都不与外层竖向滚动抢手势。
  */
 @Composable
 internal fun QuickSearchGroupedCards(
     results: List<SearchResult>,
     matches: List<String>,
     queryText: String,
-    menuResult: SearchResult?,
+    menu: QuickSearchMenuState,
     resultPinnedKeys: Set<String>,
-    pinnedSet: Set<String>,
+    pinnedKeys: Set<String>,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult, String) -> Unit,
-    onMenuOpen: (SearchResult) -> Unit,
-    onMenuDismiss: () -> Unit,
     onResultAction: (SearchAction, String) -> Unit,
     onToggleResultPin: (String, String) -> Unit,
     onTogglePin: (String) -> Unit,
@@ -154,7 +115,11 @@ internal fun QuickSearchGroupedCards(
         results.lastOrNull()?.key,
         buckets.size * 31 + matches.size,
     )
-    LaunchedEffect(contentSig) { listState.scrollToItem(0) }
+    LaunchedEffect(contentSig) {
+        // 菜单挂在条目上：结果换了就收掉，避免浮层锚在已消失的条目上。
+        menu.clear()
+        listState.scrollToItem(0)
+    }
     LazyColumn(
         state = listState,
         modifier = modifier
@@ -162,26 +127,25 @@ internal fun QuickSearchGroupedCards(
             .padding(horizontal = PageGutter)
             .listFade(),
         contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(GroupedCardGap, Alignment.Bottom),
+        verticalArrangement = Arrangement.spacedBy(CardGroupGap, Alignment.Bottom),
         reverseLayout = true,
     ) {
         if (matches.isNotEmpty()) {
             item(key = "card-history") {
-                GroupCard(title = stringResource(R.string.search_card_history), icon = LunoIcons.Search) {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        // 与平铺路径同口径带前缀：裸文本做 key 时，历史里出现重复条目会撞 key 崩面板。
-                        itemsIndexed(matches, key = { _, h -> "m#$h" }) { _, h ->
-                            HistoryChip(
-                                text = h,
-                                onClick = {
-                                    onQueryChange(backfillText(h))
-                                },
-                                onLongClick = { onDeleteHistory(h) },
-                            )
-                        }
+                GroupCard(
+                    title = stringResource(R.string.search_card_history),
+                    icon = LunoIcons.Search,
+                ) {
+                    CardRow(
+                        items = matches.take(CARD_ITEM_LIMIT),
+                        key = { _, h -> "h#$h" },
+                    ) { h ->
+                        HistoryMiniCard(
+                            text = h,
+                            menu = menu,
+                            onQueryChange = onQueryChange,
+                            onDeleteHistory = onDeleteHistory,
+                        )
                     }
                 }
             }
@@ -192,13 +156,11 @@ internal fun QuickSearchGroupedCards(
                     source = source,
                     results = items,
                     queryText = queryText,
-                    menuResult = menuResult,
+                    menu = menu,
                     resultPinnedKeys = resultPinnedKeys,
-                    pinnedSet = pinnedSet,
+                    pinnedKeys = pinnedKeys,
                     onQueryChange = onQueryChange,
                     onResultClick = onResultClick,
-                    onMenuOpen = onMenuOpen,
-                    onMenuDismiss = onMenuDismiss,
                     onResultAction = onResultAction,
                     onToggleResultPin = onToggleResultPin,
                     onTogglePin = onTogglePin,
@@ -208,327 +170,88 @@ internal fun QuickSearchGroupedCards(
     }
 }
 
-/** 单张结果卡：按源决定磁贴/胶囊形态；剪贴桶全是回填条目（迷你图钉收进条目尾）。 */
+/** 单张结果卡：剪贴＝底片小卡（三点切固定），磁贴来源＝竖版磁贴，其余＝胶囊。 */
 @Composable
 private fun ResultGroupCard(
     source: String,
     results: List<SearchResult>,
     queryText: String,
-    menuResult: SearchResult?,
+    menu: QuickSearchMenuState,
     resultPinnedKeys: Set<String>,
-    pinnedSet: Set<String>,
+    pinnedKeys: Set<String>,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult, String) -> Unit,
-    onMenuOpen: (SearchResult) -> Unit,
-    onMenuDismiss: () -> Unit,
     onResultAction: (SearchAction, String) -> Unit,
     onToggleResultPin: (String, String) -> Unit,
     onTogglePin: (String) -> Unit,
 ) {
+    // key 只由内容决定、不带 idx（重排时整列 key 失效会全重建闪一下）；重复项由
+    // stableKeys 补 ~n 保唯一，与平铺路径同口径。
+    val keys = remember(results) { stableKeys(results.map { it.key }) }
     GroupCard(title = cardTitle(source), icon = sourceIcon(source)) {
-        // key 只由内容决定、不带 idx（重排时整列 key 失效会全重建闪一下）；重复项由
-        // stableKeys 补 ~n 保唯一，与平铺路径同口径。
-        val keys = remember(results) { stableKeys(results.map { it.key }) }
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            itemsIndexed(results, key = { idx, _ -> keys[idx] }) { _, result ->
+        when {
+            source == SRC_CLIP -> CardRow(
+                items = results,
+                key = { idx, _ -> keys[idx] },
+            ) { result ->
+                val setQuery = (result.primary as? SearchAction.SetQuery)?.text.orEmpty()
+                ClipMiniCard(
+                    result = result,
+                    pinned = setQuery.trim() in pinnedKeys,
+                    queryText = queryText,
+                    resultPinned = result.key in resultPinnedKeys,
+                    menu = menu,
+                    onQueryChange = onQueryChange,
+                    onResultAction = onResultAction,
+                    onToggleResultPin = onToggleResultPin,
+                    onToggleClipPin = { onTogglePin(setQuery) },
+                )
+            }
+
+            source in TileSources -> CardRow(
+                items = results,
+                key = { idx, _ -> keys[idx] },
+            ) { result ->
                 Box {
-                    val setQuery = (result.primary as? SearchAction.SetQuery)?.text
-                    if (setQuery != null) {
-                        ClipChip(
-                            text = setQuery,
-                            pinned = setQuery in pinnedSet,
-                            onTogglePin = { onTogglePin(setQuery) },
-                            onClick = {
-                                onQueryChange(backfillText(setQuery))
-                            },
-                            onLongClick = { onMenuOpen(result) },
-                        )
-                    } else if (source in TileSources) {
-                        ResultTile(
-                            result = result,
-                            onClick = { onResultClick(result, queryText.trim()) },
-                            onLongClick = { onMenuOpen(result) },
-                        )
-                    } else {
-                        ResultChip(
-                            result = result,
-                            onClick = { onResultClick(result, queryText.trim()) },
-                            onLongClick = { onMenuOpen(result) },
-                        )
-                    }
+                    ResultTile(
+                        result = result,
+                        onClick = { onResultClick(result, queryText.trim()) },
+                        onLongClick = { menu.openResult(result) },
+                    )
                     // 长按条目弹的菜单沿用 ResultActionMenu；锚在条目上，内容与平铺一致。
                     ResultActionMenu(
                         result = result,
                         query = queryText.trim(),
                         pinned = result.key in resultPinnedKeys,
-                        expanded = menuResult?.key == result.key,
-                        onDismiss = onMenuDismiss,
+                        expanded = menu.result?.key == result.key,
+                        onDismiss = menu::dismiss,
+                        onAction = onResultAction,
+                        onTogglePin = onToggleResultPin,
+                    )
+                }
+            }
+
+            else -> CardRow(
+                items = results,
+                key = { idx, _ -> keys[idx] },
+            ) { result ->
+                Box {
+                    ResultChip(
+                        result = result,
+                        onClick = { onResultClick(result, queryText.trim()) },
+                        onLongClick = { menu.openResult(result) },
+                    )
+                    ResultActionMenu(
+                        result = result,
+                        query = queryText.trim(),
+                        pinned = result.key in resultPinnedKeys,
+                        expanded = menu.result?.key == result.key,
+                        onDismiss = menu::dismiss,
                         onAction = onResultAction,
                         onTogglePin = onToggleResultPin,
                     )
                 }
             }
         }
-    }
-}
-
-/** 卡片骨架：整块半透明底（透出系统模糊）+ 类目标题行 + 横向内容槽。 */
-@Composable
-private fun GroupCard(
-    title: String,
-    icon: LunoIcon,
-    content: @Composable () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(LargeShape)
-            .background(searchRowContainer()),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(
-                imageVector = icon.vector,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        content()
-    }
-}
-
-/** 历史条目（点击回填、长按删历史）。 */
-@Composable
-private fun HistoryChip(
-    text: String,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clip(containerShape(18.dp))
-            .pressCombinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = LunoIcons.Search.vector,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 160.dp),
-        )
-    }
-}
-
-/** 剪贴条目：点击回填，尾部迷你图钉（卡片化后剪贴行没有行尾按钮，Pin 入口收进这里）。 */
-@Composable
-private fun ClipChip(
-    text: String,
-    pinned: Boolean,
-    onTogglePin: () -> Unit,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clip(containerShape(18.dp))
-            .pressCombinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            imageVector = LunoIcons.ContentPaste.vector,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 140.dp),
-        )
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(containerShape(14.dp))
-                .pressClickable(onClick = onTogglePin),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = LunoIcons.PushPin.vector,
-                contentDescription = stringResource(
-                    if (pinned) R.string.quick_search_unpin else R.string.quick_search_pin,
-                ),
-                modifier = Modifier.size(14.dp),
-                tint = if (pinned) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                },
-            )
-        }
-    }
-}
-
-/** 结果胶囊：图标 + 单行文字（无图标源用占位搜索图标）。 */
-@Composable
-private fun ResultChip(
-    result: SearchResult,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clip(containerShape(18.dp))
-            .pressCombinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        ResultIconView(result = result, size = 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text = result.title,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 180.dp),
-        )
-    }
-}
-
-/** 结果磁贴：图标上、名字下（两行省略），横向滚动的主形态。 */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun ResultTile(
-    result: SearchResult,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .width(72.dp)
-            .pressCombinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        ResultIconView(result = result, size = 40.dp)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = result.title,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            minLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** 结果图标的统一渲染：位图/应用图标（缓存 + Coil 兜底）/请求模型/矢量/文字，与行组件同口径。 */
-@Composable
-private fun ResultIconView(
-    result: SearchResult,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    SearchIconView(icon = result.icon, size = size, modifier = modifier, tint = tint)
-}
-
-/** [SearchIcon] 的渲染本体：行、卡片、引擎条共用，避免三处各写一套。 */
-@Composable
-internal fun SearchIconView(
-    icon: SearchIcon,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    val context = LocalContext.current
-    when (icon) {
-        is SearchIcon.Vector -> Icon(
-            imageVector = icon.icon.vector,
-            contentDescription = null,
-            modifier = modifier.size(size),
-            tint = tint,
-        )
-
-        is SearchIcon.Bitmap -> Image(
-            bitmap = icon.image,
-            contentDescription = null,
-            modifier = modifier.size(size).clip(SmallShape),
-            contentScale = ContentScale.Crop,
-        )
-
-        is SearchIcon.AppIcon -> {
-            val sizePx = with(LocalDensity.current) { size.toPx().toInt() }
-            val cached = icon.bitmap ?: SearchIconCache.get(icon.packageName, sizePx, icon.userId)
-            if (cached != null) {
-                Image(
-                    bitmap = cached,
-                    contentDescription = null,
-                    modifier = modifier.size(size).clip(SmallShape),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                AsyncImage(
-                    model = QuickLaunchFacade.appIconRequest(context, icon.packageName, sizePx, icon.userId),
-                    contentDescription = null,
-                    modifier = modifier.size(size).clip(SmallShape),
-                    imageLoader = context.imageLoader,
-                    contentScale = ContentScale.Crop,
-                )
-            }
-        }
-
-        is SearchIcon.Request -> AsyncImage(
-            model = icon.model,
-            contentDescription = null,
-            modifier = modifier.size(size).clip(SmallShape),
-            imageLoader = context.imageLoader,
-            contentScale = ContentScale.Crop,
-        )
-
-        is SearchIcon.Text -> TextIconGlyph(text = icon.text, size = size, color = tint)
-
-        SearchIcon.None -> Icon(
-            imageVector = LunoIcons.Search.vector,
-            contentDescription = null,
-            modifier = modifier.size(size),
-            tint = tint,
-        )
     }
 }

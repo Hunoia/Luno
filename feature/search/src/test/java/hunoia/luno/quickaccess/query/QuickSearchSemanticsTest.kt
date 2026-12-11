@@ -267,12 +267,12 @@ class QuickSearchSemanticsTest {
     }
 
     @Test
-    fun `clip matches cap at 10 with pinned first`() {
+    fun `clip matches cap at 10 and does not force pinned first`() {
         // 上限 10：15 条全命中只回 10
         val fifteen = (0 until 15).map { "hello$it" }
         assertEquals(10, matchClips(emptyList(), fifteen, "he").size)
-        // 固定源内置顶：同 tier/offset 下固定排前
+        // 固定只是标记：同等匹配下不再抢到历史前面，按标题长度 / 字典序排。
         val pinFirst = matchClips(listOf("hello pinned"), listOf("hello world", "hello there"), "he")
-        assertEquals("hello pinned", pinFirst.first())
+        assertEquals("hello there", pinFirst.first())
     }
 }

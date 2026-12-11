@@ -1,6 +1,5 @@
 package hunoia.luno.quickaccess.panel
 import android.app.Activity
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,17 +33,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.ClipboardHistory
-import hunoia.luno.config.model.MIN_HISTORY_CHARS
+import hunoia.luno.config.model.CARD_ITEM_LIMIT
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.SRC_CLIP
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.allEngines
-import hunoia.luno.config.model.searchPool
 import hunoia.luno.config.model.system.AppUsageStats
+import hunoia.luno.config.model.visibleHistory
 import hunoia.luno.config.model.withUniqueEngineTriggers
+import hunoia.luno.core.domain.ClipPools
 import hunoia.luno.quickaccess.BuildConfig
-import hunoia.luno.quickaccess.query.ClipPools
 import hunoia.luno.quickaccess.query.QuickSearchIndex
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchIcon
@@ -72,12 +70,6 @@ private data class SearchPacket(
     val results: List<SearchResult>,
     val directive: Boolean,
 )
-
-/** 被 ACTION_OUTSIDE 收起的菜单快照：用于吞掉同一次点击里锚点按钮随后触发的重开。 */
-private data class DismissedMenu(val key: String, val at: Long)
-
-/** 覆盖一次按压 down→up 的时长（含慢速点按），又不至于吞掉刻意的再次点击。 */
-private const val MENU_REOPEN_SUPPRESS_MS = 400L
 
 /** 首屏图标预热上限：只解码当前可能露出的前几行，长尾交给列表可见时 Coil 按需加载。 */
 private const val ICON_PREWARM_LIMIT = 24
@@ -183,18 +175,18 @@ internal fun QuickSearchContent(
     val searchSettings by searchSettingsFlow.collectAsState(
         initial = hunoia.luno.domain.search.SearchCenter.latestSearch().withUniqueEngineTriggers(),
     )
-    // 剪贴板池：唯一来源是 ClipboardCenter 历史流；搜索层只吃投影，不再自己存一份。
-    val clipHistoryState by ClipboardCenter.history.collectAsState(initial = ClipboardHistory())
-    val clips = remember(clipHistoryState) {
-        val (pinned, history) = clipHistoryState.searchPool()
-        ClipPools(pinned = pinned, history = history)
-    }
+    // 剪贴板池：唯一来源是 ClipboardCenter 的搜索投影；搜索层只吃结果，不再自己拼历史。
+    val clips by ClipboardCenter.searchTexts.collectAsState(initial = ClipPools())
+    // 空态剪贴：同样只消费 ClipboardCenter 的查询结果（大卡上限 8，平铺再取第一条）。
+    val recentClipsFlow = remember { ClipboardCenter.recentTexts(CARD_ITEM_LIMIT) }
+    val recentClips by recentClipsFlow.collectAsState(initial = emptyList())
     var query by remember { mutableStateOf("") }
     // 带词打开（识屏幽灵卡「搜索」）：预填并触发一次搜索；面板复用时随新词更新。
     LaunchedEffect(initialQuery) {
         if (initialQuery.isNotBlank()) query = initialQuery
     }
-    var menuResult by remember { mutableStateOf<SearchResult?>(null) }
+    // 结果菜单与历史菜单共用同一个槽位：互斥、Back / 键盘 / 退场收口都只在这一处。
+    val menu = remember { QuickSearchMenuState() }
     // 图文双模式「每次询问」的待选动作（引擎条点击时置位）。
     var pendingAsk by remember { mutableStateOf<Pair<SearchAction.AskContent, String>?>(null) }
     val scope = rememberCoroutineScope()
@@ -314,13 +306,11 @@ internal fun QuickSearchContent(
     // 固定切换：写回唯一一份剪贴板历史（固定项不占未固定名额，取消固定回普通历史）。
     val togglePin: (String) -> Unit = { clip ->
         scope.launch {
-            val entry = clipHistoryState.entries.firstOrNull {
-                it.kind == hunoia.luno.config.model.ClipKind.TEXT && it.text.trim() == clip.trim()
-            } ?: return@launch
-            runCatching { ClipboardCenter.setPinned(entry.id, !entry.pinned) }
+            runCatching { ClipboardCenter.togglePinnedText(clip) }
         }
     }
-    val pinnedSet = remember(clips.pinned) { clips.pinned.toSet() }
+    // 固定态匹配统一按 trim 键（与剪贴记录去重口径一致），搜索卡与空态卡共用同一份。
+    val pinnedKeys = remember(clips.pinned) { clips.pinned.map { it.trim() }.toSet() }
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
@@ -329,7 +319,7 @@ internal fun QuickSearchContent(
     }
     LaunchedEffect(closing) {
         if (closing) {
-            menuResult = null
+            menu.clear()
         }
     }
     // 菜单 popup 非 focusable（见 ResultActionMenu）：收不到 back、也不随键盘联动，这两处收口。
@@ -341,18 +331,18 @@ internal fun QuickSearchContent(
     LaunchedEffect(imeInsets, imeDensity) {
         var previousIme = 0
         snapshotFlow { imeInsets.getBottom(imeDensity) }.collect { ime ->
-            if (menuResult != null && ime < previousIme) menuResult = null
+            if (menu.isOpen && ime < previousIme) menu.dismiss()
             previousIme = ime
         }
     }
-    BackHandler(enabled = menuResult != null && !closing) { menuResult = null }
+    BackHandler(enabled = menu.isOpen && !closing) { menu.dismiss() }
     BackHandler(enabled = pendingAsk != null && !closing) { pendingAsk = null }
     // 空态常用应用：放在条件分支外，面板生命周期内只跑一次 —— 写进分支里的话分支一退出
     // 就取消，来回切 query 会反复重启 IO。
     var topUsedApps by remember { mutableStateOf(emptyList<SearchResult>()) }
     LaunchedEffect(usageStats, indexVersion) {
         topUsedApps = withContext(Dispatchers.IO) {
-            index.topUsed(usageStats)
+            index.topUsed(usageStats, limit = CARD_ITEM_LIMIT)
         }
     }
     // 进出场动画状态：进场从 0.92/0 起播到 1，closing 置位后播到 0.95/0。
@@ -378,29 +368,10 @@ internal fun QuickSearchContent(
     }
     // 退场中吞掉行点击：requestClose 幂等但 dispatch 不是，守一层。
     val safeResult: (SearchResult, String) -> Unit = { r, q -> if (!closing) onResult(r, q) }
-    // 菜单 popup 非 focusable 后，锚点按钮上的一次点击 = down 时 ACTION_OUTSIDE 先收菜单、
-    // up 时按钮 onClick 再开菜单，表现为"点三点永远重新打开而不是关闭"。记录刚被外部
-    // 点击收起的 key + 时间戳，窗口期内同 key 的打开请求吞掉（三点即成开关）；换行/长按
-    // 打开不受影响。一次性：任何打开尝试都会消费掉这条记录。
-    var menuDismissal by remember { mutableStateOf<DismissedMenu?>(null) }
-    val safeMenuOpen: (SearchResult) -> Unit = { result ->
-        if (!closing) {
-            val dismissal = menuDismissal
-            val suppress = dismissal != null &&
-                dismissal.key == result.key &&
-                SystemClock.uptimeMillis() - dismissal.at < MENU_REOPEN_SUPPRESS_MS
-            menuDismissal = null
-            if (!suppress) menuResult = result
-        }
-    }
     // 结果菜单动作收口：先收菜单再上抛。
     val handleResultAction: (SearchAction, String) -> Unit = { action, q ->
-        menuResult = null
+        menu.clear()
         onAction(action, q)
-    }
-    val onMenuDismiss: () -> Unit = {
-        menuResult?.let { menuDismissal = DismissedMenu(it.key, SystemClock.uptimeMillis()) }
-        menuResult = null
     }
     // 当前 query 的结果级 Pin key 集：与索引层裁剪同一份口径（pinnedKeyList，含 MAX 截断）。
     val resultPinnedKeys = remember(searchSettings.pinnedResults, query) {
@@ -454,23 +425,21 @@ internal fun QuickSearchContent(
                 val matches = if (packet.directive) {
                     emptyList()
                 } else {
-                    searchSettings.recentQueries.filter {
-                        it.isNotBlank() && it.trim().length >= MIN_HISTORY_CHARS &&
-                            !it.equals(q, ignoreCase = true) && it.contains(q, ignoreCase = true)
+                    // 门槛与写入侧同一份（visibleHistory），这里只管和当前 query 的匹配。
+                    searchSettings.visibleHistory().filter {
+                        !it.equals(q, ignoreCase = true) && it.contains(q, ignoreCase = true)
                     }
                 }
                 QuickSearchSearchList(
                     results = displayResults,
                     matches = matches,
-                    pinnedSet = pinnedSet,
+                    pinnedKeys = pinnedKeys,
                     queryText = query,
-                    menuResult = menuResult,
+                    menu = menu,
                     resultPinnedKeys = resultPinnedKeys,
                     listStyle = searchSettings.listStyle,
                     onQueryChange = { query = it },
                     onResultClick = safeResult,
-                    onMenuOpen = safeMenuOpen,
-                    onMenuDismiss = onMenuDismiss,
                     onResultAction = handleResultAction,
                     onToggleResultPin = onTogglePin,
                     onTogglePin = togglePin,
@@ -483,29 +452,31 @@ internal fun QuickSearchContent(
                 QuickSearchEmptyList(
                     settings = searchSettings,
                     clipboardText = clipboardText,
-                    clips = clips,
+                    recentClips = recentClips,
                     locked = locked,
                     used = topUsedApps,
                     queryText = query,
-                    menuResult = menuResult,
+                    menu = menu,
                     resultPinnedKeys = resultPinnedKeys,
-                    grants = grants,
-                    contactsPerm = contactsPerm,
-                    calendarPerm = calendarPerm,
-                    smsPerm = smsPerm,
-                    callsPerm = callsPerm,
-                    mediaLauncher = mediaLauncher,
-                    permCtx = permCtx,
-                    pinnedSet = pinnedSet,
-                    onQueryChange = { query = it },
-                    onResultClick = safeResult,
-                    onMenuOpen = safeMenuOpen,
-                    onMenuDismiss = onMenuDismiss,
-                    onResultAction = handleResultAction,
-                    onToggleResultPin = onTogglePin,
-                    onTogglePin = togglePin,
-                    onDeleteHistory = deleteHistory,
-                    onOpenAppSettings = onOpenAppSettings,
+                    pinnedKeys = pinnedKeys,
+                    perms = QuickSearchEmptyPerms(
+                        grants = grants,
+                        contacts = contactsPerm,
+                        calendar = calendarPerm,
+                        sms = smsPerm,
+                        calls = callsPerm,
+                        mediaLauncher = mediaLauncher,
+                        ctx = permCtx,
+                        onOpenAppSettings = onOpenAppSettings,
+                    ),
+                    actions = QuickSearchEmptyActions(
+                        onQueryChange = { query = it },
+                        onResultClick = safeResult,
+                        onResultAction = handleResultAction,
+                        onToggleResultPin = onTogglePin,
+                        onTogglePin = togglePin,
+                        onDeleteHistory = deleteHistory,
+                    ),
                     modifier = Modifier.weight(1f),
                 )
             } else if (query.isBlank()) {

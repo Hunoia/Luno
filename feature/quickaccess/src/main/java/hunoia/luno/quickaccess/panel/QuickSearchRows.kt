@@ -8,14 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.core.domain.TextIcon
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchBadge
 import hunoia.luno.quickaccess.query.SearchIcon
@@ -24,7 +21,6 @@ import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.theme.overlayBlurColor
 import androidx.compose.ui.graphics.Color as ComposeColor
 /**
@@ -191,25 +187,6 @@ internal fun ResultRow(
     onLongClick: (() -> Unit)? = null,
     menu: (@Composable () -> Unit)? = null,
 ) {
-    val context = LocalContext.current
-    val sizePx = with(LocalDensity.current) { 24.dp.toPx().toInt() }
-    val icon = result.icon
-    val iconBitmap = when (icon) {
-        is SearchIcon.Bitmap -> icon.image
-        is SearchIcon.AppIcon -> icon.bitmap ?: SearchIconCache.get(icon.packageName, sizePx, icon.userId)
-        else -> null
-    }
-    val iconModel = when {
-        iconBitmap != null -> null
-
-        icon is SearchIcon.AppIcon ->
-            QuickLaunchFacade.appIconRequest(context, icon.packageName, sizePx, icon.userId)
-
-        icon is SearchIcon.Request -> icon.model
-
-        else -> null
-    }
-    val textIcon = (icon as? SearchIcon.Text)?.text?.let(::TextIcon)
     LunoSelectableRow(
         title = result.title,
         subtitle = result.subtitle,
@@ -237,10 +214,20 @@ internal fun ResultRow(
         selected = false,
         onSelectedChange = { onClick() },
         shape = shape,
-        iconModel = iconModel,
-        icon = (icon as? SearchIcon.Vector)?.icon,
-        iconBitmap = iconBitmap,
-        textIcon = textIcon,
+        // 图标解析只有一份：行与卡片都走 SearchIconView（六分支：矢量 / 位图 / 应用图标 / 请求 / 文字 / 无）。
+        // 着色跟行内图标同口径（onSurfaceVariant，与 LunoRowBase 的 iconTint 一致）；
+        // 无图标的结果不占前导位，保持平铺时「文字从头开始」的样子。
+        leading = if (result.icon is SearchIcon.None) {
+            null
+        } else {
+            {
+                SearchIconView(
+                    icon = result.icon,
+                    size = 24.dp,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         containerColor = searchRowContainer(),
         selectedContainerColor = searchRowSelectedContainer(),
         onLongClick = onLongClick,

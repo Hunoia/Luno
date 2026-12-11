@@ -27,6 +27,7 @@
     <string name="search_card_calculator">Calculator</string>
     <string name="search_card_engine">Search engine</string>
     <string name="search_card_history">Search history</string>
+    <string name="search_card_recent_apps">Recent apps</string>
     <string name="search_card_url">Link</string>
     <string name="search_result_pinned">Pinned</string>
     <string name="search_result_unpinned">Unpinned</string>
@@ -152,5 +153,6 @@
     <string name="search_source_group_comms">Communication</string>
     <string name="search_source_group_media">Media &amp; files</string>
     <string name="search_source_group_system">Schedule &amp; system</string>
+    <string name="search_source_media">Media</string>
     <string name="search_source_settings">Sources &amp; triggers</string>
 </resources>

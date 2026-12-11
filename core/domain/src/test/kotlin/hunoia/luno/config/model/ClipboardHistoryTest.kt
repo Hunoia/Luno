@@ -152,7 +152,7 @@ class ClipboardHistoryTest {
     }
 
     @Test
-    fun `pin moves entry to front and unpin keeps it there`() {
+    fun `pin moves entry to front and unpin returns it to time order`() {
         val out =
             ClipboardHistory()
                 .record(text("a"), now = 1_000L)
@@ -164,8 +164,9 @@ class ClipboardHistoryTest {
         assertTrue(pinned.entries.first().pinned)
 
         val unpinned = pinned.setPinned(id, false)
-        assertEquals("a", unpinned.entries.first().text)
-        assertFalse(unpinned.entries.first().pinned)
+        // 取消固定按记录时间插回，不借「置顶/取消固定」把旧条目伪装成最新。
+        assertEquals(listOf("b", "a"), unpinned.entries.map { it.text })
+        assertFalse(unpinned.entries.first { it.text == "a" }.pinned)
     }
 
     @Test
@@ -205,19 +206,6 @@ class ClipboardHistoryTest {
 
         val exported = out.exportableEntries(kind = null)
         assertEquals(listOf("plain", "code"), exported.map { it.text })
-    }
-
-    @Test
-    fun `search pool includes pinned and history text alike`() {
-        val out =
-            ClipboardHistory()
-                .record(text("visible", pinned = true), now = 1L)
-                .record(text("code", pinned = true), now = 2L)
-                .record(text("plain"), now = 3L)
-
-        val (pinned, history) = out.searchPool()
-        assertEquals(listOf("code", "visible"), pinned)
-        assertEquals(listOf("plain"), history)
     }
 
     @Test
@@ -266,5 +254,44 @@ class ClipboardHistoryTest {
             )
         assertEquals(10, merged.entries.size)
         assertEquals("t20", merged.entries.first().text)
+    }
+
+    @Test
+    fun `unpin puts the entry back by record time not at the front`() {
+        val out =
+            ClipboardHistory()
+                .record(text("old"), now = 1L)
+                .record(text("mid"), now = 2L)
+                .record(text("new"), now = 3L)
+
+        val pinned = out.setPinned(out.entries.first { it.text == "old" }.id, pinned = true)
+        assertEquals(listOf("old", "new", "mid"), pinned.entries.map { it.text })
+
+        val unpinned = pinned.setPinned(pinned.entries.first { it.text == "old" }.id, pinned = false)
+        // 取消固定不能把旧条目伪装成最新：未固定段仍按记录时间倒序。
+        assertEquals(listOf("new", "mid", "old"), unpinned.entries.map { it.text })
+        assertTrue(unpinned.entries.none { it.pinned })
+    }
+
+    @Test
+    fun `toggle pinned by text matches trimmed duplicate key`() {
+        val out =
+            ClipboardHistory()
+                .record(text("  abc  "), now = 1L)
+                .record(text("plain"), now = 2L)
+
+        // 记录去重按 trim 全等，切换固定也用同一口径：传 "abc" 能命中 "  abc  "。
+        val pinned = out.togglePinnedByText("abc")
+        assertEquals(listOf("  abc  "), pinned.pinned.map { it.text })
+
+        val unpinned = pinned.togglePinnedByText(" abc ")
+        assertTrue(unpinned.pinned.isEmpty())
+        assertEquals(listOf("plain", "  abc  "), unpinned.entries.map { it.text })
+    }
+
+    @Test
+    fun `toggle pinned by text is a no-op for unknown text`() {
+        val out = ClipboardHistory().record(text("only"), now = 1L)
+        assertEquals(out, out.togglePinnedByText("missing"))
     }
 }

@@ -30,4 +30,12 @@ class AppDetailsMappingTest {
         val action = detailsAction(AppInfo("com.example", "Main", "示例"))
         assertFalse(action.params.containsKey("userId"))
     }
+
+    @Test
+    fun `app details action is discoverable from result`() {
+        val result = AppInfo("com.example", "Main", "示例", userId = 999).toResult(disabled = false)
+        val action = result.appDetailsAction()
+        assertEquals("app.details", (action as SearchAction.Run).action.typeId)
+        assertEquals("999", (action.action).params["userId"]?.jsonPrimitive?.content)
+    }
 }

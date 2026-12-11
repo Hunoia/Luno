@@ -3,6 +3,7 @@ package hunoia.luno.quickaccess.query
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.ClipPools
 
 /**
  * 索引层搜索产出：结果 + 是否命中标识指令（bb 新闻 / sms 138）。
@@ -36,8 +37,6 @@ fun QuickSearchIndex.searchOutcome(
     isActive: () -> Boolean = { true },
 ): SearchResults {
     val outcome = search(query, libraryEntries, usageStats, searchSettings, clips, isActive)
-    return SearchResults(
-        results = outcome.results.applyResultPins(query, searchSettings),
-        directive = outcome.directive,
-    )
+    // 结果级固定只参与 [capHits] 的防截断，不再改变最终顺序：排序完全由索引层给出。
+    return SearchResults(results = outcome.results, directive = outcome.directive)
 }

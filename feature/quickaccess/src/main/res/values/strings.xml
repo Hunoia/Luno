@@ -18,15 +18,16 @@
     <string name="quick_search_grant_media">授予媒体权限</string>
     <string name="quick_search_grant_sms">授予短信权限</string>
     <string name="quick_search_no_handler">没有能打开的应用</string>
-    <string name="quick_search_pin">置顶</string>
+    <string name="quick_search_pin">固定</string>
     <string name="quick_search_start_failed">搜索面板打开失败</string>
-    <string name="quick_search_unpin">取消置顶</string>
+    <string name="quick_search_unpin">取消固定</string>
     <string name="quick_search_voice">语音输入</string>
     <string name="search_action_pin">固定此结果</string>
     <string name="search_action_unpin">取消固定</string>
     <string name="search_card_calculator">计算器</string>
     <string name="search_card_engine">搜索引擎</string>
     <string name="search_card_history">搜索历史</string>
+    <string name="search_card_recent_apps">最近应用</string>
     <string name="search_card_url">链接</string>
     <string name="search_result_pinned">已固定</string>
     <string name="search_result_unpinned">已取消固定</string>
@@ -152,5 +153,6 @@
     <string name="search_source_group_comms">通讯</string>
     <string name="search_source_group_media">媒体与文件</string>
     <string name="search_source_group_system">日程与系统</string>
+    <string name="search_source_media">媒体</string>
     <string name="search_source_settings">内容源与标识</string>
 </resources>

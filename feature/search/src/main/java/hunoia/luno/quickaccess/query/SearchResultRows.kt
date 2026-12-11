@@ -33,7 +33,7 @@ import hunoia.luno.ui.icon.LunoIcons
  * key / 图标 / 动作一次性定死，不再有「原始模型 → 展示模型」的二级 when 桥。
  * 新来源直接构造 [SearchResult]，不必经过这里。
  *
- * key 的派生与旧 `stableId()` 逐字节一致：Pin 键落在用户配置里，改派生等于清空置顶。
+ * key 的派生与旧 `stableId()` 逐字节一致：Pin 键落在用户配置里，改派生等于清空固定。
  */
 
 // ---------- ContentProvider 源的行类型（打分字段在此） ----------
@@ -101,12 +101,15 @@ internal fun libraryResult(
     primary = SearchAction.Run(StoredAction.of("internal.libraryRef", "entryId" to entry.id)),
 )
 
+/** 应用详情动作的 typeId：行菜单动作与长按入口共用一份，避免三处各写一串。 */
+private const val AppDetailsType = "app.details"
+
 /** 应用行：长按恒进应用详情（停用应用也保留该入口）。 */
 internal fun AppInfo.toResult(disabled: Boolean): SearchResult {
     // 分身详情必须带上 userId：系统设置页按 package: 只认主用户实例，
     // 不带 userId 长按分身会打开主应用详情（分身与主应用包名相同）。
     val details = StoredAction.of(
-        "app.details",
+        AppDetailsType,
         "packageName" to packageName,
         "userId" to userId.takeIf { it != 0 }?.toString(),
     )
@@ -134,6 +137,15 @@ internal fun AppInfo.toResult(disabled: Boolean): SearchResult {
     )
 }
 
+/**
+ * 取应用行的「应用详情」动作：空态最近应用长按等无菜单入口直接复用。
+ * 只认 `app.details` 的 Run，分身 userId 已由 [AppInfo.toResult] 带上。
+ */
+fun SearchResult.appDetailsAction(): SearchAction? =
+    actions.firstOrNull {
+        (it.action as? SearchAction.Run)?.action?.typeId == AppDetailsType
+    }?.action
+
 /** 快捷方式行：自带图标（含动态导入的 PNG）；没有文件才回退应用图标。 */
 internal fun LauncherInfo.ShortcutInfo.toResult(): SearchResult {
     val base = "sc#$packageName/$className|${intents.joinToString("\u0001")}"
@@ -158,7 +170,7 @@ internal fun LauncherInfo.ShortcutInfo.toResult(): SearchResult {
             SearchActionItem(
                 SearchActionLabel.Res(R.string.search_action_app_details),
                 SearchAction.Run(
-                    StoredAction.of("app.details", "packageName" to packageName),
+                    StoredAction.of(AppDetailsType, "packageName" to packageName),
                 ),
             ),
         ),

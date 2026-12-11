@@ -27,14 +27,12 @@ import hunoia.luno.ui.theme.SegmentedGap
 internal fun QuickSearchSearchList(
     results: List<SearchResult>,
     matches: List<String>,
-    pinnedSet: Set<String>,
+    pinnedKeys: Set<String>,
     queryText: String,
-    menuResult: SearchResult?,
+    menu: QuickSearchMenuState,
     resultPinnedKeys: Set<String>,
     onQueryChange: (String) -> Unit,
     onResultClick: (SearchResult, String) -> Unit,
-    onMenuOpen: (SearchResult) -> Unit,
-    onMenuDismiss: () -> Unit,
     onResultAction: (SearchAction, String) -> Unit,
     onToggleResultPin: (String, String) -> Unit,
     onTogglePin: (String) -> Unit,
@@ -47,13 +45,11 @@ internal fun QuickSearchSearchList(
             results = results,
             matches = matches,
             queryText = queryText,
-            menuResult = menuResult,
+            menu = menu,
             resultPinnedKeys = resultPinnedKeys,
-            pinnedSet = pinnedSet,
+            pinnedKeys = pinnedKeys,
             onQueryChange = onQueryChange,
             onResultClick = onResultClick,
-            onMenuOpen = onMenuOpen,
-            onMenuDismiss = onMenuDismiss,
             onResultAction = onResultAction,
             onToggleResultPin = onToggleResultPin,
             onTogglePin = onTogglePin,
@@ -71,7 +67,10 @@ internal fun QuickSearchSearchList(
         results.lastOrNull()?.key,
         total * 31 + matches.size,
     )
-    LaunchedEffect(contentSig) { listState.scrollToItem(0) }
+    LaunchedEffect(contentSig) {
+        menu.clear()
+        listState.scrollToItem(0)
+    }
     // key 只由内容决定、不带 idx：带 idx 时重排会让整列 key 失效、全部重建，
     // 打字时肉眼可见闪。重复项由 stableKeys 补 ~n 保唯一。
     val resultKeys = remember(results) { stableKeys(results.map { it.key }) }
@@ -97,13 +96,13 @@ internal fun QuickSearchSearchList(
             val pos = matches.size + index
             val shape = segmentedShape(total - 1 - pos, total)
             val setQuery = (item.primary as? SearchAction.SetQuery)?.text
-            val menu: @Composable () -> Unit = {
+            val menuContent: @Composable () -> Unit = {
                 ResultActionMenu(
                     result = item,
                     query = queryText.trim(),
                     pinned = item.key in resultPinnedKeys,
-                    expanded = menuResult?.key == item.key,
-                    onDismiss = onMenuDismiss,
+                    expanded = menu.result?.key == item.key,
+                    onDismiss = menu::dismiss,
                     onAction = onResultAction,
                     onTogglePin = onToggleResultPin,
                 )
@@ -115,18 +114,18 @@ internal fun QuickSearchSearchList(
                     onClick = {
                         onQueryChange(backfillText(setQuery))
                     },
-                    onLongClick = { onMenuOpen(item) },
-                    pinned = setQuery in pinnedSet,
+                    onLongClick = { menu.openResult(item) },
+                    pinned = setQuery.trim() in pinnedKeys,
                     onTogglePin = { onTogglePin(setQuery) },
-                    menu = menu,
+                    menu = menuContent,
                 )
             } else {
                 ResultRow(
                     result = item,
                     shape = shape,
                     onClick = { onResultClick(item, queryText.trim()) },
-                    onLongClick = { onMenuOpen(item) },
-                    menu = menu,
+                    onLongClick = { menu.openResult(item) },
+                    menu = menuContent,
                 )
             }
         }

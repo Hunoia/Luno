@@ -21,14 +21,19 @@ import hunoia.luno.config.model.clearedKeepingPinned
 import hunoia.luno.config.model.mergeImported
 import hunoia.luno.config.model.remove
 import hunoia.luno.config.model.setPinned
+import hunoia.luno.config.model.togglePinnedByText
 import hunoia.luno.config.model.withMaxEntries
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
+import hunoia.luno.core.domain.ClipPools
 import hunoia.luno.shizuku.ShizukuClipboard
 import hunoia.luno.shizuku.ShizukuManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import hunoia.luno.core.LunoLog as Log
@@ -56,6 +61,24 @@ object ClipboardCenter {
 
     /** 剪贴板设置（记录开关 / 未固定上限）。 */
     val settings: Flow<ClipboardSettings> = ConfigProvider.clipboardSettings
+
+    /**
+     * 搜索池投影：固定文本 + 普通文本历史，均按存储顺序。
+     * 搜索面板只消费这一份，不再从裸 `ClipboardHistory` 自己拼。
+     */
+    val searchTexts: Flow<ClipPools> =
+        history.map { it.searchPool() }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+
+    /**
+     * 最近文本条目（按时间倒序，含固定项）。
+     * 空态剪贴卡只消费这一份；[limit] 由调用方按平铺 / 大卡口径传入。
+     */
+    fun recentTexts(limit: Int): Flow<List<ClipboardEntry>> =
+        history.map { it.recentTextEntries(limit) }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     // ---------- 读 ----------
 
@@ -359,6 +382,14 @@ object ClipboardCenter {
     suspend fun pin(id: String) = setPinned(id, true)
 
     suspend fun unpin(id: String) = setPinned(id, false)
+
+    /**
+     * 按文本切换固定态：搜索面板只传文本，不再自己遍历 `ClipboardHistory` 找 id。
+     * 同文本以 trim 后全等匹配（与记录去重口径一致）；读改写一次原子完成。
+     */
+    suspend fun togglePinnedText(text: String) {
+        ConfigProvider.updateClipboardHistory { it.togglePinnedByText(text) }
+    }
 
     /**
      * 手动添加一条文本记录：默认固定、不受「记录剪贴板」开关影响（显式动作优先于自动捕获）。

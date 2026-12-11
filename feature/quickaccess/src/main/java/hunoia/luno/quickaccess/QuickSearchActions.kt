@@ -17,7 +17,7 @@ import hunoia.luno.bridge.system.normalizeOpenAppOrUrl
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.config.model.MAX_RECENT_QUERIES
-import hunoia.luno.config.model.MIN_HISTORY_CHARS
+import hunoia.luno.config.model.isSearchHistoryWorthy
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.quickaccess.BuildConfig
@@ -170,9 +170,9 @@ fun launchSearchAction(context: Context, action: SearchAction): Boolean = when (
     else -> false
 }
 
-/** 确认搜索记历史：只记 6 字以上、不超 [MAX_QUERY_CHARS] 的，去重 cap 上限，顺手清掉已存短串，供各结果分支共用。 */
+/** 确认搜索记历史：够格（[isSearchHistoryWorthy]）、不超 [MAX_QUERY_CHARS] 的，去重 cap 上限，顺手清掉已存短串，供各结果分支共用。 */
 internal fun QuickSearchActivity.recordQuery(text: String) {
-    if (text.isBlank() || text.trim().length < MIN_HISTORY_CHARS) return
+    if (!text.isSearchHistoryWorthy()) return
     // 超长（粘贴的 MB 级文本）直接丢弃：记进去只会拖慢 DataStore 全文件重写与解析。
     if (text.length > MAX_QUERY_CHARS) return
     lifecycleScope.launch {
@@ -181,7 +181,7 @@ internal fun QuickSearchActivity.recordQuery(text: String) {
                 it.copy(
                     recentQueries = (listOf(text) + it.recentQueries)
                         .distinct()
-                        .filter { q -> q.trim().length >= MIN_HISTORY_CHARS }
+                        .filter { q -> q.isSearchHistoryWorthy() }
                         .take(MAX_RECENT_QUERIES),
                 )
             }

@@ -15,6 +15,7 @@ import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.ClipPools
 import hunoia.luno.search.R
 
 /**
@@ -147,7 +148,7 @@ object SearchSourceRegistry {
             SRC_CLIP,
             R.string.quick_search_clipboard,
             enabled = { it.searchClipboard },
-            match = { c -> c.index.matchClips(c.plan, c.settings, c.clips) },
+            match = { c -> c.index.matchClips(c.plan, c.clips) },
         )
     }
 

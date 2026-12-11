@@ -15,6 +15,7 @@ import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.domain.ClipPools
 import hunoia.luno.search.R
 import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.CancellationException
@@ -171,8 +172,8 @@ data class RankedHit(
 /**
  * 有界取优：未 Pin 的命中按统一排序保留前 [limit] 条，Pin 命中旁路全留。
  * 先用小顶堆筛，避免单字母查询把几千条命中全排一遍。
- * Pin 口径与展示层 [applyResultPins] 一致：都用 [QuickSearchSettings.pinnedKeyList]
- * 截断后的 key，且只对允许 Pin 的结果生效。
+ * 固定口径与展示层一致：都用 [QuickSearchSettings.pinnedKeyList] 截断后的 key，
+ * 且只对允许固定的结果生效。固定只保证不被截断，不参与最终排序。
  */
 fun capHits(
     hits: List<RankedHit>,
@@ -182,7 +183,7 @@ fun capHits(
     if (hits.isEmpty()) return hits
     if (pinnedKeys.isEmpty() && hits.size <= limit) return hits
 
-    fun isPinned(hit: RankedHit) = hit.result.isResultOverrideAllowed() && hit.result.key in pinnedKeys
+    fun isPinned(hit: RankedHit) = hit.result.isPinnable() && hit.result.key in pinnedKeys
 
     val pinned = if (pinnedKeys.isEmpty()) emptyList() else hits.filter(::isPinned)
     val keepLimit = limit.coerceAtLeast(0)
@@ -359,14 +360,11 @@ fun QuickSearchIndex.matchCalls(
     }
 }
 
+/** 剪贴池匹配：开关只在 `SearchSourceRegistry` 的 `enabled` 判一次，这里不再重复判。 */
 fun QuickSearchIndex.matchClips(
     plan: SearchQueryPlan,
-    searchSettings: QuickSearchSettings,
     clips: ClipPools,
-): List<RankedHit> {
-    if (!searchSettings.searchClipboard) return emptyList()
-    return matchClipPool(clips.pinned, clips.history, plan)
-}
+): List<RankedHit> = matchClipPool(clips.pinned, clips.history, plan)
 
 /** 剪贴匹配核心：不依赖索引实例（池=固定+历史），供 matchClips 与单测共用。 */
 fun matchClipPool(
@@ -382,8 +380,8 @@ fun matchClipPool(
     plan: SearchQueryPlan,
 ): List<RankedHit> {
     if (pinned.isEmpty() && history.isEmpty()) return emptyList()
-    // 固定源内置顶：usage=1.0 > 历史的 0.0，同 tier/offset 下固定排前。
-    val pinnedHits = matchEach(pinned, plan, result = { clipResult(it) }, usage = { 1.0 }) { clip ->
+    // 固定只是标记：同等匹配下不再借 usage 抢到历史前面，排序只看匹配度。
+    val pinnedHits = matchEach(pinned, plan, result = { clipResult(it) }) { clip ->
         tierOf(clip.take(64), plan)
     }
     val historyHits = matchEach(history, plan, result = { clipResult(it) }) { clip ->

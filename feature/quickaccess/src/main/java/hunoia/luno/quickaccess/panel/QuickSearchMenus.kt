@@ -7,7 +7,7 @@ import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.quickaccess.query.SearchActionLabel
 import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.quickaccess.query.isResultOverrideAllowed
+import hunoia.luno.quickaccess.query.isPinnable
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
@@ -28,12 +28,23 @@ internal fun ResultActionMenu(
     onDismiss: () -> Unit,
     onAction: (SearchAction, String) -> Unit,
     onTogglePin: (String, String) -> Unit,
+    clipPinned: Boolean? = null,
+    onToggleClipPin: (() -> Unit)? = null,
 ) {
     val items = buildList {
         result.actions.forEach { item ->
             add(MenuActionItem(item.label) { onAction(item.action, query) })
         }
-        if (result.isResultOverrideAllowed() && query.isNotBlank()) {
+        if (clipPinned != null && onToggleClipPin != null) {
+            add(
+                MenuActionItem(
+                    SearchActionLabel.Res(
+                        if (clipPinned) R.string.quick_search_unpin else R.string.quick_search_pin,
+                    ),
+                ) { onToggleClipPin() },
+            )
+        }
+        if (result.isPinnable() && query.isNotBlank()) {
             add(
                 MenuActionItem(
                     SearchActionLabel.Res(
@@ -66,6 +77,29 @@ private data class MenuActionItem(
     val label: SearchActionLabel,
     val onClick: () -> Unit,
 )
+
+/** 历史卡三点菜单：只提供删除，破坏性红色项。 */
+@Composable
+internal fun HistoryActionMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val state = rememberLunoMenuState()
+    LaunchedEffect(expanded) {
+        if (expanded) state.openAt(null) else state.dismiss()
+    }
+    LaunchedEffect(state.isOpen) {
+        if (!state.isOpen && expanded) onDismiss()
+    }
+    LunoDropdownMenu(state = state) {
+        LunoDropdownMenuItem(
+            text = stringResource(hunoia.luno.design.R.string.delete),
+            onClick = onDelete,
+            isError = true,
+        )
+    }
+}
 
 @Composable
 private fun SearchActionLabel.resolve(): String = when (this) {

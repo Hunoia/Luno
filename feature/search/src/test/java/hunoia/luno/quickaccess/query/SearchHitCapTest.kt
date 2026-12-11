@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 结果上限的纯函数行为：只留排序前 N，Pin 旁路保留。 */
+/** 结果上限的纯函数行为：只留排序前 N，固定结果旁路保留但不改顺序。 */
 class SearchHitCapTest {
 
     private fun hit(url: String, tier: Int, offset: Int = 0, usage: Double = 0.0) = RankedHit(urlResultRow("https://$url"), tier, 0, offset, usage)
@@ -44,8 +44,18 @@ class SearchHitCapTest {
     }
 
     @Test
+    fun `pinned hit survives cap but still sorts by rank`() {
+        // 固定只保证不被截断，不改变最终顺序：低档固定仍排在匹配度更高的结果后面。
+        val pinned = appHit("com.pinned", tier = 0, offset = 9)
+        val top = hit("anchor", tier = 2)
+        val capped = capHits(listOf(top, pinned), 1, setOf(pinned.result.key))
+        val sorted = capped.sortedWith(RANK_COMPARATOR)
+        assertEquals(listOf(top.result.key, pinned.result.key), sorted.map { it.result.key })
+    }
+
+    @Test
     fun `non pinnable hit does not bypass cap`() {
-        // URL 行不参与结果级 Pin（与 applyResultPins 同口径），不能借 Pin 键逃过裁剪。
+        // URL 行不参与结果级固定（与 isPinnable 同口径），不能借固定键逃过裁剪。
         val pinned = hit("pinned", tier = 0, offset = 9)
         val hits = listOf(hit("anchor", tier = 2), hit("mid", tier = 1), pinned)
         val capped = capHits(hits, 1, setOf(pinned.result.key))

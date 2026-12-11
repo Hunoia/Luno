@@ -194,13 +194,31 @@ fun ClipboardHistory.clearedKeepingPinned(kind: ClipKind): ClipboardHistory {
     return if (kept.size == entries.size) this else copy(entries = kept)
 }
 
-/** 设置固定态；已是目标态时原样返回（幂等）。固定项同时置顶。 */
+/**
+ * 设置固定态；已是目标态时原样返回（幂等）。
+ *
+ * 固定 → 挪到最前（固定段按最近固定优先）；取消固定 → 按记录时间插回未固定段，
+ * 不能借「取消固定」把一条旧内容伪装成最新。
+ */
 fun ClipboardHistory.setPinned(id: String, pinned: Boolean): ClipboardHistory {
     val target = entries.firstOrNull { it.id == id } ?: return this
     if (target.pinned == pinned) return this
     val next = target.copy(pinned = pinned)
     val rest = entries.filterNot { it.id == id }
-    return copy(entries = listOf(next) + rest)
+    if (pinned) return copy(entries = listOf(next) + rest)
+    val pinnedEntries = rest.filter { it.pinned }
+    val unpinnedEntries = (rest.filterNot { it.pinned } + next).sortedByDescending { it.time }
+    return copy(entries = pinnedEntries + unpinnedEntries)
+}
+
+/**
+ * 按文本切换固定态：同文本以 trim 后全等匹配（与记录去重键同一口径），
+ * 不存在时原样返回。搜索面板只传文本，不再自己遍历历史找 id。
+ */
+fun ClipboardHistory.togglePinnedByText(text: String): ClipboardHistory {
+    val key = text.trim()
+    val target = entries.firstOrNull { it.kind == ClipKind.TEXT && it.text.trim() == key } ?: return this
+    return setPinned(target.id, !target.pinned)
 }
 
 /** 改变容量上限后的即时裁剪（改小上限时立刻生效）。 */
@@ -259,15 +277,4 @@ fun ClipboardHistory.mergeImported(
         )
     }
     return result
-}
-
-/** 搜索池：固定文本与普通文本历史，均按新→旧。 */
-fun ClipboardHistory.searchPool(): Pair<List<String>, List<String>> {
-    val pinnedTexts = pinned
-        .filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
-        .map { it.text }
-    val historyTexts = unpinned
-        .filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
-        .map { it.text }
-    return pinnedTexts to historyTexts
 }
