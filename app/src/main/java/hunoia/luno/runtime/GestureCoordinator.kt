@@ -23,7 +23,6 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.PanelDismissedEvent
 import hunoia.luno.core.PanelShownEvent
 import hunoia.luno.core.TouchButtonSideEvent
-import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.domain.withoutVariantKey
@@ -818,8 +817,23 @@ class GestureCoordinator(
         ButtonRefreshCoordinator(
             runtimeSettingsStore = runtimeSettingsStore,
             buttonWindowController = buttonWindowController,
-            onVisibilityTrigger = { profile, enter, action ->
-                dispatchVisibilityTrigger(profile, enter, action)
+            onVisibilityTrigger = { profile, enter, action, index ->
+                dispatchSceneOutput(
+                    submit = { actionDispatcher.submit(it) },
+                    profile = profile,
+                    enter = enter,
+                    action = action,
+                    keySuffix = "a$index",
+                )
+            },
+            onVisibilityCapsule = { profile, enter, capsule ->
+                dispatchSceneOutput(
+                    submit = { actionDispatcher.submit(it) },
+                    profile = profile,
+                    enter = enter,
+                    action = capsule.toStoredAction(),
+                    keySuffix = "capsule",
+                )
             },
         )
 
@@ -1680,29 +1694,6 @@ class GestureCoordinator(
     private fun buildRuntimeState(): GestureRuntimeState = environmentTracker.buildRuntimeState(
         hiddenGestureButtons = buttonHideRuntime.getSnapshot(),
     )
-
-    /**
-     * 显隐场景触发：进入/退出边缘的动作统一走执行口（architecture §5.3/§5.4）。
-     * 幂等键按「场景 + 方向 + 触发时刻」生成：同一边缘只投递一次，重放窗口内的重复提交
-     * 由执行口去重；边缘本身由 [ButtonRefreshCoordinator] 的差分保证不重复。
-     */
-    private fun dispatchVisibilityTrigger(
-        profile: hunoia.luno.config.model.VisibilityProfile,
-        enter: Boolean,
-        action: StoredAction,
-    ) {
-        val fireMs = SystemClock.uptimeMillis()
-        actionDispatcher.submit(
-            hunoia.luno.execute.ExecuteCall(
-                request =
-                hunoia.luno.core.domain.ActionRequest(
-                    stored = action,
-                    origin = hunoia.luno.core.domain.DispatchOrigin.SCENE,
-                    idempotencyKey = "scene:${profile.id}:${if (enter) "enter" else "exit"}:$fireMs",
-                ),
-            ),
-        )
-    }
 
     private fun refreshGestureButtons(delayMs: Long = 100L) {
         refreshJob?.cancel()

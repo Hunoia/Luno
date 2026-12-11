@@ -1,5 +1,7 @@
 package hunoia.luno.runtime.floatball
 
+import hunoia.luno.core.domain.StoredAction
+
 /**
  * 手势服务向悬浮球下发的进程内同步命令口（同为 `:service` 进程）。
  *
@@ -47,4 +49,10 @@ object FloatBallCommand {
      * 球未运行时为 null，调用方静默跳过（动作照常返回成功）。
      */
     var toggleScreenHide: (() -> Unit)? = null
+
+    /**
+     * 弹出一条结果胶囊（显隐场景的胶囊输出）。文案由调用方（`SurfaceHostBridge`）完成
+     * `{app}` / `{screen}` 替换；返回是否受理（球未运行时为 false）。
+     */
+    var showResultCapsule: ((text: String, clickAction: StoredAction?) -> Boolean)? = null
 }

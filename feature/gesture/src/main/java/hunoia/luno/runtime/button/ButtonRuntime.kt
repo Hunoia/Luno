@@ -4,6 +4,7 @@ import android.os.SystemClock
 import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
@@ -54,11 +55,24 @@ class ButtonHideRuntime(
 class ButtonRefreshCoordinator(
     private val runtimeSettingsStore: SettingsStore,
     private val buttonWindowController: ButtonWindowController,
-    /** 场景触发回调（进入/退出边缘的每个动作一次）；由宿主接统一执行口。 */
-    private val onVisibilityTrigger: (profile: VisibilityProfile, enter: Boolean, action: StoredAction) -> Unit =
+    /**
+     * 场景触发回调（进入/退出边缘的每个动作一次）；由宿主接统一执行口。
+     * [index] 是本次边缘里的输出序号，供宿主生成不互相撞车的幂等键。
+     */
+    private val onVisibilityTrigger: (
+        profile: VisibilityProfile,
+        enter: Boolean,
+        action: StoredAction,
+        index: Int,
+    ) -> Unit = { _, _, _, _ -> },
+    /** 场景胶囊输出（与触发动作共用边缘 / 冷却）；由宿主接统一执行口。 */
+    private val onVisibilityCapsule: (profile: VisibilityProfile, enter: Boolean, capsule: VisibilityCapsule) -> Unit =
         { _, _, _ -> },
 ) {
-    private val triggerRuntime = VisibilityTriggerRuntime(onFire = onVisibilityTrigger)
+    private val triggerRuntime = VisibilityTriggerRuntime(
+        onFire = onVisibilityTrigger,
+        onCapsule = onVisibilityCapsule,
+    )
 
     fun refresh(runtimeState: GestureRuntimeState) {
         RuntimeStateHub.update(runtimeState)
@@ -93,10 +107,13 @@ class ButtonRefreshCoordinator(
  *   窗口内边缘被丢弃）；另有全局地板 [GLOBAL_TRIGGER_MIN_INTERVAL_MS]——地板未过时
  *   本次边缘**推迟**（保留上次基线，下次刷新重算），只降速、不消灭配置成环。
  * - 与显隐的「最后命中生效」无关：每条场景独立检测自己的边缘。
+ * - 场景的胶囊输出与触发动作共用同一条边缘与冷却窗口；只有胶囊、没有动作的场景照常触发。
  */
 class VisibilityTriggerRuntime(
     private val nowMs: () -> Long = SystemClock::uptimeMillis,
-    private val onFire: (profile: VisibilityProfile, enter: Boolean, action: StoredAction) -> Unit,
+    private val onFire: (profile: VisibilityProfile, enter: Boolean, action: StoredAction, index: Int) -> Unit,
+    private val onCapsule: (profile: VisibilityProfile, enter: Boolean, capsule: VisibilityCapsule) -> Unit =
+        { _, _, _ -> },
 ) {
     private var lastProfiles: List<VisibilityProfile>? = null
     private var lastMatched: Set<String>? = null
@@ -134,13 +151,16 @@ class VisibilityTriggerRuntime(
         fun tryFire(id: String, enter: Boolean) {
             val profile = profiles.firstOrNull { it.id == id } ?: return
             val actions = if (enter) profile.enterActions else profile.exitActions
-            if (actions.isEmpty()) return
+            val capsule = profile.capsuleFor(enter)
+            if (actions.isEmpty() && capsule == null) return
             val cooldownMs = profile.cooldownSeconds.coerceAtLeast(0) * 1000L
             val lastFire = lastFireMs[profile.id]
             if (lastFire != null && now - lastFire < cooldownMs) return
             lastFireMs[profile.id] = now
             fired = true
-            actions.forEach { onFire(profile, enter, it) }
+            // index 只用于幂等键去重（同一边缘可能一次提交多条输出）；动作先跑，胶囊后弹。
+            actions.forEachIndexed { index, action -> onFire(profile, enter, action, index) }
+            capsule?.let { onCapsule(profile, enter, it) }
         }
         (matched - previous).forEach { tryFire(it, enter = true) }
         (previous - matched).forEach { tryFire(it, enter = false) }

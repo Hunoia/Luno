@@ -3,6 +3,7 @@ package hunoia.luno.runtime.button
 import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
@@ -48,6 +49,20 @@ class ButtonVisibilityPolicyTest {
         ),
         runtimeState = state,
     )
+
+    @Test
+    fun capsuleOutputs_doNotAffectVisibility() {
+        val policy = policy(
+            listOf(
+                VisibilityProfile(
+                    id = "p",
+                    enterCapsule = VisibilityCapsule(text = "hi"),
+                    exitCapsule = VisibilityCapsule(text = "bye"),
+                ),
+            ),
+        )
+        assertTrue(policy.shouldShow(button1))
+    }
 
     @Test
     fun noProfiles_keepsButtonVisible() {

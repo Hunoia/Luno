@@ -75,10 +75,9 @@ object ClipboardCenter {
      * 最近文本条目（按时间倒序，含固定项）。
      * 空态剪贴卡只消费这一份；[limit] 由调用方按平铺 / 大卡口径传入。
      */
-    fun recentTexts(limit: Int): Flow<List<ClipboardEntry>> =
-        history.map { it.recentTextEntries(limit) }
-            .distinctUntilChanged()
-            .flowOn(Dispatchers.Default)
+    fun recentTexts(limit: Int): Flow<List<ClipboardEntry>> = history.map { it.recentTextEntries(limit) }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
 
     // ---------- 读 ----------
 

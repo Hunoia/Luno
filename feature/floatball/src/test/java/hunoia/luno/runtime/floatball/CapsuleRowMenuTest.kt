@@ -1,6 +1,8 @@
 package hunoia.luno.runtime.floatball
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.core.domain.NotificationActionInfo
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
@@ -80,6 +82,28 @@ class CapsuleRowMenuTest {
     }
 
     @Test
+    fun popupItemMenuOnlyIgnoreAndClose() {
+        val item = ResultItem(
+            sourceKey = "popup",
+            title = "t",
+            text = "b",
+            receivedAtElapsedMs = 0L,
+            ruleId = Action.ShowResultCapsule.TYPE_ID,
+            action = ResultPrimaryAction.RUN_ACTION,
+            clickAction = StoredAction.of("accessibility.back"),
+        )
+        assertEquals(
+            listOf(ResultAction.IGNORE, ResultAction.CLOSE),
+            resultMenuActions(item),
+        )
+        // 没有点击动作的展示型胶囊也只给忽略 / 关闭。
+        assertEquals(
+            listOf(ResultAction.IGNORE, ResultAction.CLOSE),
+            resultMenuActions(item.copy(clickAction = null)),
+        )
+    }
+
+    @Test
     fun resultOpenPrimaryComesFirst() {
         val item = ResultItem(
             sourceKey = "s",
@@ -91,6 +115,21 @@ class CapsuleRowMenuTest {
         )
         assertEquals(
             listOf(ResultAction.OPEN, ResultAction.COPY, ResultAction.IGNORE, ResultAction.CLOSE),
+            resultMenuActions(item),
+        )
+    }
+
+    @Test
+    fun resultInsertPrimaryComesFirst() {
+        val item = ResultItem(
+            sourceKey = "s",
+            title = "验证码",
+            text = "123456",
+            receivedAtElapsedMs = 0L,
+            action = ResultPrimaryAction.INSERT,
+        )
+        assertEquals(
+            listOf(ResultAction.INSERT, ResultAction.COPY, ResultAction.IGNORE, ResultAction.CLOSE),
             resultMenuActions(item),
         )
     }

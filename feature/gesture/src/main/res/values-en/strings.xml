@@ -216,4 +216,17 @@
     <string name="button_visibility_trigger_cooldown_off">No cooldown</string>
     <string name="button_visibility_trigger_cooldown_seconds">%1$d s</string>
     <string name="button_visibility_effect_none">Keep visibility</string>
+    <string name="button_visibility_capsule_group">Popup capsule</string>
+    <string name="button_visibility_capsule_enter">On enter</string>
+    <string name="button_visibility_capsule_exit">On exit</string>
+    <string name="button_visibility_capsule_off">Not configured</string>
+    <string name="button_visibility_capsule_enabled">Enabled</string>
+    <string name="button_visibility_capsule_text">Text</string>
+    <string name="button_visibility_capsule_text_hint">Supports {app} / {screen}</string>
+    <string name="button_visibility_capsule_text_required">Enter capsule text first</string>
+    <string name="button_visibility_capsule_click_action">Click action</string>
+    <string name="button_visibility_capsule_click_none">Not set</string>
+    <string name="button_visibility_capsule_click_clear">Clear click action</string>
+    <string name="button_visibility_capsule_summary">Capsule</string>
+    <string name="button_visibility_screen_unknown">Unknown screen</string>
 </resources>

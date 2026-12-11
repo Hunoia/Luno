@@ -2,6 +2,7 @@ package hunoia.luno.action.definitions
 
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
+import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.ui.icon.LunoIcons
 
@@ -88,6 +89,20 @@ internal object AccessibilityActionGroup : ActionGroup {
             icon = LunoIcons.DocumentScanner,
         ),
         ActionDefinition(
+            Action.InputText.TYPE_ID,
+            "输入文本",
+            ActionCategory.UI,
+            Capability.Accessibility,
+            parameters = listOf(
+                ParameterDefinition.Text(
+                    key = "text",
+                    label = "文本",
+                    twoRow = true,
+                ),
+            ),
+            icon = LunoIcons.Keyboard,
+        ),
+        ActionDefinition(
             "accessibility.splitScreen",
             "分屏",
             ActionCategory.UI,
@@ -139,6 +154,7 @@ internal object AccessibilityActionGroup : ActionGroup {
         ActionMappingRegistry.register("accessibility.scrollToBottom") { Action.ScrollToBottom }
         ActionMappingRegistry.register("accessibility.screenshot") { Action.Screenshot }
         ActionMappingRegistry.register("accessibility.screenPick") { Action.ScreenPick }
+        ActionMappingRegistry.register(Action.InputText.TYPE_ID) { p -> Action.InputText(p.str("text")) }
         // 旧配置兼容：独立识链接页已并入识屏幽灵卡（长按含 URL 的文本时出现「打开链接」）。
         ActionMappingRegistry.register("accessibility.screenLinks") { Action.ScreenPick }
         ActionMappingRegistry.register("accessibility.splitScreen") { Action.SplitScreen }

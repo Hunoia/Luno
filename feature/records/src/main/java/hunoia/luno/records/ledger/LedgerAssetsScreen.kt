@@ -34,6 +34,7 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import kotlinx.coroutines.launch
@@ -41,7 +42,8 @@ import kotlinx.coroutines.launch
 /**
  * 资产页：净资产 + 按类型分组的账户余额；**账户管理在本页**。
  *
- * 底栏「新建账户」；点账户行进账户详情（编辑 / 调整余额 / 归档）；归档账户行可就地恢复。
+ * 底栏「新建账户」；点账户行进账户详情（编辑 / 调整余额 / 归档）；归档账户行可就地恢复或删除
+ * （删除只移除账户定义，流水保留）。
  * 两个入口共用本页：记账页左滑的覆盖面板（[LedgerAssetsPanel]，`onBack` = 收面板）
  * 与未来可能的导航入口——内容只有这一份 Luno 模板实现。
  */
@@ -59,6 +61,7 @@ fun LedgerAssetsScreen(
     val active = accounts.filterNot { it.archived }
     val archived = accounts.filter { it.archived }
     var creating by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<LedgerDefinition?>(null) }
 
     LunoPage(
         title = stringResource(R.string.ledger_assets_title),
@@ -69,6 +72,21 @@ fun LedgerAssetsScreen(
                     onClick = { creating = true },
                     icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.ledger_add_account),
+                )
+            }
+        },
+        dialogs = {
+            deleting?.let { account ->
+                ConfirmDialog(
+                    title = stringResource(R.string.ledger_delete_account),
+                    text = stringResource(R.string.ledger_delete_account_text),
+                    confirmLabel = stringResource(hunoia.luno.design.R.string.delete),
+                    destructive = true,
+                    onDismissRequest = { deleting = null },
+                    onConfirm = {
+                        deleting = null
+                        scope.launch { LedgerCenter.deleteArchivedAccount(account.id) }
+                    },
                 )
             }
         },
@@ -107,6 +125,7 @@ fun LedgerAssetsScreen(
                                 onRestore = {
                                     scope.launch { LedgerCenter.restoreDefinition(account.id) }
                                 },
+                                onDelete = { deleting = account },
                             )
                         }
                     }
@@ -186,6 +205,7 @@ private fun AccountBalanceRow(
     archived: Boolean = false,
     onClick: (() -> Unit)? = null,
     onRestore: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = account.accountType ?: LedgerAccountType.OTHER
@@ -235,6 +255,16 @@ private fun AccountBalanceRow(
                     color = scheme.primary,
                     modifier = Modifier
                         .pressClickable(onClick = onRestore)
+                        .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                )
+            }
+            if (archived && onDelete != null) {
+                Text(
+                    text = stringResource(hunoia.luno.design.R.string.delete),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.error,
+                    modifier = Modifier
+                        .pressClickable(onClick = onDelete)
                         .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                 )
             }

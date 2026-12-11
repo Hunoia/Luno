@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.action.model.Action
 import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.actions.library.IconPickerSheet
 import hunoia.luno.bridge.ui.showToast
@@ -52,7 +53,9 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.link.Links
 import hunoia.luno.link.R
+import hunoia.luno.runtime.recognition.LinkUrls
 import hunoia.luno.runtime.recognition.RecognitionInput
+import hunoia.luno.runtime.recognition.RecognizedItem
 import hunoia.luno.runtime.recognition.Recognizer
 import hunoia.luno.runtime.recognition.parseLedgerAmountMinor
 import hunoia.luno.ui.component.IconRasterizer
@@ -116,6 +119,13 @@ fun RecognitionRuleEditScreen(
     val addMode = ruleId.isBlank()
     var snapshot by remember(ruleId) { mutableStateOf<RecognitionRule?>(null) }
     var missing by remember(ruleId) { mutableStateOf(false) }
+
+    /**
+     * 完整规则表：编辑页测试要按真实优先级跑整张表，而不是只跑当前草稿。
+     * 走快照流而不是再存一份 remember 状态，避免页面状态继续发散。
+     */
+    val actionSettings by facade.actionSettings.collectAsStateWithLifecycle(initialValue = null)
+    val allRules = actionSettings?.recognition?.rules.orEmpty()
 
     /** 全局浏览器偏好：不传的话「自动」解析可能与实际分发不一致。 */
     var browserPackage by remember(ruleId) { mutableStateOf("") }
@@ -519,6 +529,7 @@ fun RecognitionRuleEditScreen(
                         R.string.recognition_output_copy_and_clear,
                         R.string.recognition_output_open_link,
                         R.string.recognition_output_share,
+                        R.string.recognition_output_input_text,
                         R.string.recognition_output_action,
                         R.string.recognition_output_notify,
                         R.string.recognition_output_ledger,
@@ -534,14 +545,15 @@ fun RecognitionRuleEditScreen(
                                 RecognitionBuiltin.Share -> 3
                             }
 
-                            is RecognitionOutput.Action -> 4
+                            is RecognitionOutput.Action ->
+                                if (o.action.typeId == Action.InputText.TYPE_ID) 4 else 5
 
-                            is RecognitionOutput.Notify -> 5
+                            is RecognitionOutput.Notify -> 6
 
-                            is RecognitionOutput.Ledger -> 6
+                            is RecognitionOutput.Ledger -> 7
                         },
                         onSelect = { index ->
-                            if (index == 6) {
+                            if (index == 7) {
                                 // 切到记账：正则匹配是金额来源；默认只开通知/剪贴板，
                                 // 情景识别误记风险高，必须用户显式勾选。
                                 if (match !is RecognitionMatch.Text) {
@@ -568,10 +580,25 @@ fun RecognitionRuleEditScreen(
 
                                     3 -> RecognitionOutput.Builtin(RecognitionBuiltin.Share)
 
-                                    4 -> (output as? RecognitionOutput.Action)
+                                    // 「输入到输入框」= 动作库的 accessibility.inputText，参数取原样捕获值。
+                                    4 -> if ((output as? RecognitionOutput.Action)
+                                            ?.action?.typeId == Action.InputText.TYPE_ID
+                                    ) {
+                                        output
+                                    } else {
+                                        RecognitionOutput.Action(
+                                            StoredAction.of(
+                                                Action.InputText.TYPE_ID,
+                                                "text" to "%q",
+                                            ),
+                                        )
+                                    }
+
+                                    5 -> (output as? RecognitionOutput.Action)
+                                        ?.takeIf { it.action.typeId != Action.InputText.TYPE_ID }
                                         ?: RecognitionOutput.Action(StoredAction(typeId = ""))
 
-                                    5 -> (output as? RecognitionOutput.Notify)
+                                    6 -> (output as? RecognitionOutput.Notify)
                                         ?: RecognitionOutput.Notify()
 
                                     else -> output
@@ -858,7 +885,7 @@ fun RecognitionRuleEditScreen(
                                 label = stringResource(R.string.ledger_rule_note_template),
                                 value = spec.noteTemplate,
                                 onValueChange = { update(spec.copy(noteTemplate = it)) },
-                                placeholder = "{text} / {value} / {rule}",
+                                placeholder = "{text} / {value} / {rule} / {1}…{9}",
                             )
                             item { shape ->
                                 RecognitionHintRow(
@@ -911,26 +938,37 @@ fun RecognitionRuleEditScreen(
                         }
 
                         is RecognitionOutput.Action -> {
-                            val actionLabel = if (o.action.typeId.isBlank()) {
-                                stringResource(R.string.recognition_rule_action_none)
+                            // 「输入到输入框」是动作的语义化快捷项：只展示说明，不再让用户改动作，
+                            // 想换动作就选上面的「执行动作」。
+                            if (o.action.typeId == Action.InputText.TYPE_ID) {
+                                item { shape ->
+                                    RecognitionHintRow(
+                                        text = stringResource(R.string.recognition_output_input_text_hint),
+                                        shape = shape,
+                                    )
+                                }
                             } else {
-                                // 用动作库的显示名（含库引用 / 面板名解析），不露 typeId 给用户看。
-                                hunoia.luno.ui.component.actionText(o.action)
-                            }
-                            row(
-                                title = stringResource(R.string.recognition_rule_action_pick),
-                                subtitle = actionLabel,
-                                enabled = actionPicker != null,
-                                onClick = {
-                                    val token = actionPicker?.invoke(context)
-                                    if (token != null) pickedToken = token
-                                },
-                            )
-                            item { shape ->
-                                RecognitionHintRow(
-                                    text = stringResource(R.string.recognition_output_action_hint),
-                                    shape = shape,
+                                val actionLabel = if (o.action.typeId.isBlank()) {
+                                    stringResource(R.string.recognition_rule_action_none)
+                                } else {
+                                    // 用动作库的显示名（含库引用 / 面板名解析），不露 typeId 给用户看。
+                                    hunoia.luno.ui.component.actionText(o.action)
+                                }
+                                row(
+                                    title = stringResource(R.string.recognition_rule_action_pick),
+                                    subtitle = actionLabel,
+                                    enabled = actionPicker != null,
+                                    onClick = {
+                                        val token = actionPicker?.invoke(context)
+                                        if (token != null) pickedToken = token
+                                    },
                                 )
+                                item { shape ->
+                                    RecognitionHintRow(
+                                        text = stringResource(R.string.recognition_output_action_hint),
+                                        shape = shape,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1169,32 +1207,72 @@ fun RecognitionRuleEditScreen(
                             shape = shape,
                         )
                     }
-                    val hit = remember(testText, draft) {
-                        if (testText.isBlank() || !draft.isValid) {
-                            null
-                        } else {
-                            val source = draft.sources.firstOrNull() ?: RecognitionSource.Clipboard
-                            Recognizer
-                                .compile(RecognitionSettings(rules = listOf(draft)))
-                                .match(RecognitionInput(source, testText))
-                                .firstOrNull()
-                        }
+                    val outcome = remember(testText, draft, allRules, regexError) {
+                        computeRuleTest(testText, draft, allRules, regexError)
                     }
-                    if (testText.isNotBlank()) {
-                        item { shape ->
-                            RecognitionHintRow(
-                                text = if (hit == null) {
-                                    stringResource(R.string.recognition_rule_test_miss)
-                                } else {
-                                    stringResource(
+                    if (outcome != null) {
+                        if (outcome.draftDisabled) {
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(R.string.recognition_rule_test_disabled),
+                                    shape = shape,
+                                )
+                            }
+                        }
+                        outcome.miss?.let { miss ->
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(miss.labelRes()),
+                                    shape = shape,
+                                )
+                            }
+                        }
+                        outcome.matches.take(RuleTestMaxMatches).forEachIndexed { index, hit ->
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(
                                         R.string.recognition_rule_test_hit,
-                                        hit.ruleName.ifBlank { draft.match.pattern },
+                                        hit.ruleName.ifBlank { hit.ruleId },
                                         hit.value,
+                                    ),
+                                    shape = shape,
+                                    highlight = index == 0,
+                                )
+                            }
+                            if (hit.groups.size > 1) {
+                                item { shape ->
+                                    RecognitionHintRow(
+                                        text = stringResource(
+                                            R.string.recognition_rule_test_groups,
+                                            hit.groups.mapIndexed { groupIndex, value ->
+                                                "{${groupIndex + 1}}=$value"
+                                            }.joinToString(" · "),
+                                        ),
+                                        shape = shape,
                                     )
-                                },
-                                shape = shape,
-                                highlight = hit != null,
-                            )
+                                }
+                            }
+                        }
+                        val hidden = outcome.matches.size - RuleTestMaxMatches
+                        if (hidden > 0) {
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(R.string.recognition_rule_test_more, hidden),
+                                    shape = shape,
+                                )
+                            }
+                        }
+                        outcome.disabledPreview?.let { preview ->
+                            item { shape ->
+                                RecognitionHintRow(
+                                    text = stringResource(
+                                        R.string.recognition_rule_test_disabled_preview,
+                                        preview.ruleName.ifBlank { preview.ruleId },
+                                        preview.value,
+                                    ),
+                                    shape = shape,
+                                )
+                            }
                         }
                     }
                 }
@@ -1241,6 +1319,90 @@ private fun TextAction(text: String, enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .let { if (enabled) it.clickable(onClick = onClick) else it }
             .padding(vertical = 4.dp),
+    )
+}
+
+/** 编辑页测试最多列出的命中条数；超出时提示还有多少条。 */
+private const val RuleTestMaxMatches = 5
+
+private enum class RuleTestMiss {
+    NoSources,
+    InvalidRegex,
+    InvalidOutput,
+    NoMatch,
+    LinkWithoutUrl,
+}
+
+private fun RuleTestMiss.labelRes(): Int = when (this) {
+    RuleTestMiss.NoSources -> R.string.recognition_rule_test_no_sources
+    RuleTestMiss.InvalidRegex -> R.string.recognition_rule_test_invalid_regex
+    RuleTestMiss.InvalidOutput -> R.string.recognition_rule_test_invalid_output
+    RuleTestMiss.NoMatch -> R.string.recognition_rule_test_miss
+    RuleTestMiss.LinkWithoutUrl -> R.string.recognition_rule_test_link_no_url
+}
+
+private data class RuleTestOutcome(
+    val matches: List<RecognizedItem> = emptyList(),
+    val miss: RuleTestMiss? = null,
+    val draftDisabled: Boolean = false,
+    val disabledPreview: RecognizedItem? = null,
+)
+
+/**
+ * 编辑页「测试匹配」：按真实规则表（含当前草稿）跑一遍，返回**所有**命中。
+ *
+ * 与生产同一条 `Recognizer`：禁用规则照常被跳过；草稿关闭时额外跑一次“若启用”预览，
+ * 避免用户为了验证正则先打开开关。原因（未选来源 / 正则非法 / 输出不完整）单独返回，
+ * 不再把所有失败都归成“未命中”。
+ */
+private fun computeRuleTest(
+    testText: String,
+    draft: RecognitionRule,
+    allRules: List<RecognitionRule>,
+    regexError: Boolean,
+): RuleTestOutcome? {
+    if (testText.isBlank()) return null
+    if (regexError) return RuleTestOutcome(miss = RuleTestMiss.InvalidRegex)
+    if (draft.sources.isEmpty()) return RuleTestOutcome(miss = RuleTestMiss.NoSources)
+    if (!draft.match.isValid) return RuleTestOutcome(miss = RuleTestMiss.InvalidRegex)
+    if (!draft.output.isValid) return RuleTestOutcome(miss = RuleTestMiss.InvalidOutput)
+
+    val source = draft.sources.firstOrNull() ?: RecognitionSource.Clipboard
+    val rules = if (allRules.any { it.id == draft.id }) {
+        allRules.map { if (it.id == draft.id) draft else it }
+    } else {
+        allRules + draft
+    }
+    val matches = runCatching {
+        Recognizer.compile(RecognitionSettings(rules = rules))
+            .match(RecognitionInput(source, testText))
+    }.getOrDefault(emptyList())
+
+    val link = draft.match as? RecognitionMatch.Link
+    val miss = when {
+        matches.isNotEmpty() -> null
+        link != null && LinkUrls.extractUrls(
+            testText,
+            allowBareDomains = link.allowBareDomains || LinkUrls.allowsBareDomains(source),
+        ).isEmpty() -> RuleTestMiss.LinkWithoutUrl
+        else -> RuleTestMiss.NoMatch
+    }
+
+    val disabledPreview = if (!draft.enabled) {
+        runCatching {
+            Recognizer.compile(RecognitionSettings(rules = listOf(draft.copy(enabled = true))))
+                .match(RecognitionInput(source, testText))
+                .firstOrNull()
+        }.getOrNull()
+    } else {
+        null
+    }
+
+    return RuleTestOutcome(
+        matches = matches,
+        miss = miss,
+        draftDisabled = !draft.enabled,
+        disabledPreview = disabledPreview,
     )
 }
 

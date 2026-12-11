@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.action.model.Action
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
@@ -633,7 +634,11 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
             RecognitionBuiltin.Share -> stringResource(R.string.recognition_output_share)
         }
 
-        is RecognitionOutput.Action -> stringResource(R.string.recognition_output_action)
+        is RecognitionOutput.Action -> if (o.action.typeId == Action.InputText.TYPE_ID) {
+            stringResource(R.string.recognition_output_input_text)
+        } else {
+            stringResource(R.string.recognition_output_action)
+        }
 
         is RecognitionOutput.Notify -> stringResource(R.string.recognition_output_notify)
 

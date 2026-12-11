@@ -1,5 +1,6 @@
 package hunoia.luno.runtime.recognition
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.core.domain.StoredAction
@@ -55,6 +56,22 @@ class RecognitionActionsTest {
         )
         assertEquals(
             listOf(RecognitionAction.Run, RecognitionAction.Copy, RecognitionAction.Share, RecognitionAction.Open),
+            actionsOf(output, listOf("https://a.com")),
+        )
+    }
+
+    @Test
+    fun `input text action derives insert plus copy`() {
+        val output = RecognitionOutput.Action(
+            StoredAction.of(Action.InputText.TYPE_ID, "text" to "%q"),
+        )
+        assertEquals(
+            listOf(RecognitionAction.Insert, RecognitionAction.Copy),
+            actionsOf(output, emptyList()),
+        )
+        // 输入动作不提供分享 / 打开，即使捕获值里带链接。
+        assertEquals(
+            listOf(RecognitionAction.Insert, RecognitionAction.Copy),
             actionsOf(output, listOf("https://a.com")),
         )
     }

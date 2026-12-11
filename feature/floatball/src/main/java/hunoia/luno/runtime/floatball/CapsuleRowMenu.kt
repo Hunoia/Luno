@@ -1,7 +1,9 @@
 package hunoia.luno.runtime.floatball
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
+import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
 import hunoia.luno.runtime.floatball.notification.NotificationActionIntents
 import hunoia.luno.runtime.recognition.RecognitionAction
 import hunoia.luno.ui.icon.LunoIcon
@@ -71,6 +73,10 @@ internal fun buildNotificationMenuEntries(
  * 顺序固定（主张作在前 → 复制 → 分享 → 打开 → 忽略 → 关闭），与识屏工具条的建议槽同源。
  */
 internal fun resultMenuActions(item: ResultItem): List<ResultAction> {
+    // 场景胶囊：点整行就是执行配置动作（或收起），菜单只留「忽略 / 关闭」，不派生识别动作。
+    if (item.ruleId == Action.ShowResultCapsule.TYPE_ID) {
+        return listOf(ResultAction.IGNORE, ResultAction.CLOSE)
+    }
     val derived = item.recognized?.actions.orEmpty()
     val actions = mutableListOf<ResultAction>()
     // 主张作（点卡片正面执行的那个）永远排第一，用户已经习惯了它的位置。
@@ -79,10 +85,14 @@ internal fun resultMenuActions(item: ResultItem): List<ResultAction> {
         ResultAction.OPEN -> if (item.urls.isNotEmpty()) actions += ResultAction.OPEN
         ResultAction.SHARE -> actions += ResultAction.SHARE
         ResultAction.RECORD -> actions += ResultAction.RECORD
+        ResultAction.INSERT -> actions += ResultAction.INSERT
         else -> Unit
     }
     if (RecognitionAction.Record in derived && ResultAction.RECORD !in actions) {
         actions += ResultAction.RECORD
+    }
+    if (RecognitionAction.Insert in derived && ResultAction.INSERT !in actions) {
+        actions += ResultAction.INSERT
     }
     if (RecognitionAction.Copy in derived && ResultAction.COPY !in actions) {
         actions += ResultAction.COPY
@@ -97,4 +107,31 @@ internal fun resultMenuActions(item: ResultItem): List<ResultAction> {
     actions += ResultAction.IGNORE
     actions += ResultAction.CLOSE
     return actions
+}
+
+/** 结果胶囊的动作。 */
+internal enum class ResultAction {
+    OPEN,
+    COPY,
+    SHARE,
+    RECORD,
+    INSERT,
+    IGNORE,
+    CLOSE,
+}
+
+/** 结果项的主动作：由规则动作决定；创建阶段已把无链接的 OPEN 降级为 COPY。 */
+internal fun ResultItem.primaryAction(): ResultAction = when (action) {
+    ResultPrimaryAction.COPY -> ResultAction.COPY
+
+    ResultPrimaryAction.OPEN -> ResultAction.OPEN
+
+    ResultPrimaryAction.SHARE -> ResultAction.SHARE
+
+    // 动作输出复用 OPEN 的点击通路：具体跑哪个动作由执行口按 ruleId 取规则决定。
+    ResultPrimaryAction.RUN_ACTION -> ResultAction.OPEN
+
+    ResultPrimaryAction.RECORD -> ResultAction.RECORD
+
+    ResultPrimaryAction.INSERT -> ResultAction.INSERT
 }

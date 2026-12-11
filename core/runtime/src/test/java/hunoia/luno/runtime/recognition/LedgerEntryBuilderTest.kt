@@ -12,13 +12,18 @@ import org.junit.Test
 
 class LedgerEntryBuilderTest {
 
-    private fun item(value: String, text: String = "微信支付 12.50 星巴克") = RecognizedItem(
+    private fun item(
+        value: String,
+        text: String = "微信支付 12.50 星巴克",
+        groups: List<String> = emptyList(),
+    ) = RecognizedItem(
         ruleId = "rule-1",
         ruleName = "微信",
         value = value,
         urls = emptyList(),
         output = RecognitionOutput.Ledger(),
         sourceText = text,
+        groups = groups,
     )
 
     private fun spec(
@@ -84,6 +89,15 @@ class LedgerEntryBuilderTest {
     fun `blank template falls back to captured value`() {
         val entry = item("12.50").toLedgerEntry(spec(noteTemplate = ""), idempotencyKey = "k7")
         assertEquals("12.50", entry!!.note)
+    }
+
+    @Test
+    fun `note template resolves capture group placeholders`() {
+        val entry = item("12.50", groups = listOf("12.50", "星巴克")).toLedgerEntry(
+            spec(noteTemplate = "{1} @ {2}"),
+            idempotencyKey = "k8",
+        )
+        assertEquals("12.50 @ 星巴克", entry!!.note)
     }
 
     @Test

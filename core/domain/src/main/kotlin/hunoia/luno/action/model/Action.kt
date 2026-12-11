@@ -4,6 +4,7 @@ import hunoia.luno.core.domain.AudioStream
 import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.QuickToggleKind
 import hunoia.luno.core.domain.SettingsPage
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.VolumeDirection
 
 /**
@@ -165,6 +166,20 @@ sealed interface Action {
         override val typeId: String = "accessibility.screenPick"
     }
 
+    /**
+     * 输入文本：把 [text] 写进当前焦点输入框（有选区则替换选区），不经过剪贴板。
+     *
+     * 目标只支持粘贴（WebView / 自定义编辑器）时才退回「写剪贴板 + ACTION_PASTE」；
+     * 没有可写入的输入框返回失败，由调用方提示。
+     */
+    data class InputText(val text: String) : Action {
+        override val typeId: String = TYPE_ID
+
+        companion object {
+            const val TYPE_ID = "accessibility.inputText"
+        }
+    }
+
     /** 屏幕标注：触发后截屏，进入冻结底图的浮层标注（可穿透）。 */
     data object ScreenAnnotate : Action {
         override val typeId: String = "screen.annotate"
@@ -243,6 +258,25 @@ sealed interface Action {
     data object HideFloatBall : Action {
         override val typeId: String = "internal.hideFloatBall"
     }
+
+    /**
+     * 弹出结果胶囊：显隐场景的进入 / 退出胶囊输出，也供其它动作槽复用。
+     *
+     * [text] 已由执行侧替换 `{app}` / `{screen}`；[clickAction] 是胶囊行的点击动作，
+     * 为空 = 点行收起胶囊。动作本身只负责把条目送进结果胶囊队列，不直接执行
+     * [clickAction]——点击仍经统一执行口。
+     */
+    data class ShowResultCapsule(
+        val text: String = "",
+        val clickAction: StoredAction? = null,
+    ) : Action {
+        override val typeId: String = TYPE_ID
+
+        companion object {
+            const val TYPE_ID = "internal.popResultCapsule"
+        }
+    }
+
     data class VolumeScrub(
         /** 每档位移阈值（dp）；null = 未指定，由实现侧用配置默认值。本层不持默认值。 */
         val stepThresholdDp: Int? = null,

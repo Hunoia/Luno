@@ -34,7 +34,6 @@ import hunoia.luno.config.model.alert.AlertPlaybackPolicy
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.config.model.alert.CoverPreset
 import hunoia.luno.config.model.notification.NotificationIds
-import hunoia.luno.config.model.recognition.RecognitionDisplay
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.config.model.withAnchorY
@@ -98,12 +97,9 @@ import hunoia.luno.runtime.floatball.notification.NotificationContentIntents
 import hunoia.luno.runtime.floatball.notification.NotificationPreMatch
 import hunoia.luno.runtime.floatball.notification.NotificationPulseListener
 import hunoia.luno.runtime.floatball.result.DeliveredResults
+import hunoia.luno.runtime.floatball.result.ResultActionRunner
 import hunoia.luno.runtime.floatball.result.ResultFactory
-import hunoia.luno.runtime.floatball.result.asCopyOutcome
-import hunoia.luno.runtime.floatball.result.asShareOutcome
 import hunoia.luno.runtime.floatball.result.deliverResults
-import hunoia.luno.runtime.floatball.result.isCopyOutcome
-import hunoia.luno.runtime.floatball.result.isRecordOutcome
 import hunoia.luno.runtime.floatball.routing.PulseRoute
 import hunoia.luno.runtime.floatball.routing.PulseRouter
 import hunoia.luno.runtime.notification.NotificationPulseHub
@@ -189,6 +185,7 @@ class FloatBallService :
     private lateinit var ballWindow: FloatBallWindow
     private lateinit var notificationSlot: CapsuleSlot
     private lateinit var resultSlot: CapsuleSlot
+    private lateinit var resultActionRunner: ResultActionRunner
 
     /** 剪贴板悬浮窗：单窗，显示新条目即替换内容；关闭后置空。 */
     private var clipFloat: ClipFloatWindow? = null
@@ -411,6 +408,13 @@ class FloatBallService :
         }
         notificationSlot = buildCapsuleSlot(BallSource.NOTIFICATION)
         resultSlot = buildCapsuleSlot(BallSource.RESULT)
+        resultActionRunner = ResultActionRunner(
+            resultSlot = resultSlot,
+            scope = scope,
+            recognition = { recognition },
+            recognitionExecutor = { recognitionExecutor },
+        )
+        FloatBallCommand.showResultCapsule = resultActionRunner::showCapsule
         startInForeground()
 
         broadcastObserver = BroadcastObserver(
@@ -521,7 +525,8 @@ class FloatBallService :
             onDragFinished = { x, y -> persistBallPosition(source, x, y) },
             onArrivalShown = { src, wasShowing -> onCapsuleArrivalShown(src, wasShowing) },
             onOpenNotification = { item -> openNotificationItem(item) },
-            onResultAction = { itemId, action -> onResultAction(itemId, action) },
+            onResultAction = { itemId, action -> resultActionRunner.onAction(itemId, action) },
+            onRunCapsuleAction = { itemId, action -> resultActionRunner.runCapsuleAction(itemId, action) },
             onMenuAction = { action, item -> onCapsuleMenuAction(source, action, item) },
             onNotificationAction = { item, index, reply -> onNotificationAction(item, index, reply) },
         )
@@ -544,7 +549,9 @@ class FloatBallService :
     /** 组装槽位设置快照。设置 / 识别规则变化时在 observeSettings 里调用。 */
     private fun buildSlotEnv(source: BallSource): CapsuleSlotEnv {
         val view = settings.capsuleView(source)
-        val enabled = settings.capsuleEnabled(source, recognition.rules.any { it.enabled && it.isValid })
+        // 结果胶囊没有自己的开关：有启用中的识别规则，或场景里配了胶囊输出，就允许出窗。
+        val hasRecognitionRules = recognition.rules.any { it.enabled && it.isValid }
+        val enabled = settings.capsuleEnabled(source, hasRecognitionRules || hasSceneCapsule(visibilitySettings))
         return CapsuleSlotEnv(
             source = source,
             enabled = enabled,
@@ -608,7 +615,8 @@ class FloatBallService :
             if (gestureEnabledSnapshot &&
                 (
                     settings.enabled || settings.notificationCapsule.enabled ||
-                        needsHostForRecognition || clipFloat?.isShowing() == true ||
+                        needsHostForRecognition(recognition) || hasSceneCapsule(visibilitySettings) ||
+                        clipFloat?.isShowing() == true ||
                         clipFloatPending || activityFloat?.isShowing() == true ||
                         activityFloatPending || webCard?.isShowing() == true || webCardPending
                     )
@@ -719,6 +727,7 @@ class FloatBallService :
         Events.unsubscribe(ScreenSceneEvent::class, sceneSubscriber)
         FloatBallCommand.requestFollowHandSwap = null
         FloatBallCommand.toggleScreenHide = null
+        FloatBallCommand.showResultCapsule = null
         FloatBallCommand.playActionAlert = null
         FloatBallCommand.playLockMoment = null
         FloatBallCommand.playTouchMoment = null
@@ -791,27 +800,15 @@ class FloatBallService :
      * 如果只挂「球 / 胶囊开关」，会出现「规则明明启用但服务已退出 → 什么都不发生」。
      * 纯胶囊档规则不计：没有窗口也没有自动落地，留着宿主只是空转。
      */
-    private fun shouldStopSelf(): Boolean = (
-        !gestureEnabledSnapshot ||
-            (
-                !settings.enabled && !settings.notificationCapsule.enabled &&
-                    !needsHostForRecognition
-                )
-        ) &&
-        clipFloat?.isShowing() != true && !clipFloatPending &&
-        activityFloat?.isShowing() != true && !activityFloatPending &&
-        webCard?.isShowing() != true && !webCardPending
-
-    /** 是否有「必须由本服务执行」的规则：直执行档且至少有一个来源在读。 */
-    private val needsHostForRecognition: Boolean
-        get() = recognition.let { settings ->
-            val readsAnySource = settings.notificationReadEnabled ||
-                settings.clipboardReadEnabled ||
-                settings.sceneEnabled
-            readsAnySource && settings.rules.any {
-                it.enabled && it.isValid && it.effectiveDisplay == RecognitionDisplay.Direct
-            }
-        }
+    private fun shouldStopSelf(): Boolean = shouldStopFloatBallService(
+        gestureEnabled = gestureEnabledSnapshot,
+        settings = settings,
+        recognition = recognition,
+        visibility = visibilitySettings,
+        overlayPending = clipFloat?.isShowing() == true || clipFloatPending ||
+            activityFloat?.isShowing() == true || activityFloatPending ||
+            webCard?.isShowing() == true || webCardPending,
+    )
 
     /** refreshWindows 重入保护。 */
     private var refreshingWindows = false
@@ -1991,59 +1988,6 @@ class FloatBallService :
         else -> CLIP_POLL_MAX_MS
     }
 
-    // ---- 结果动作 ----
-
-    private fun onResultAction(itemId: String, action: ResultAction) {
-        val item = resultSlot.state.items.firstOrNull { it.id == itemId } as? ResultItem
-            ?: return
-        when (action) {
-            ResultAction.CLOSE -> Unit
-
-            ResultAction.IGNORE -> resultSlot.removeRow(itemId)
-
-            ResultAction.COPY -> runResult(item) { it.asCopyOutcome() }
-
-            ResultAction.SHARE -> runResult(item) { it.asShareOutcome() }
-
-            // OPEN / RECORD：直接跑规则声明的输出（动作 / 记账输出也走这里）。
-            ResultAction.OPEN, ResultAction.RECORD -> runResult(item) { it }
-        }
-    }
-
-    /**
-     * 胶囊动作统一入口：把条目还原成识别结果，交给 [RecognitionExecutor] 落地。
-     *
-     * 这里不判规则、不判链接、不写链接回退——那些都是识别器与执行口的职责，
-     * 胶囊只负责「用户点了哪个动作」。
-     */
-    private fun runResult(item: ResultItem, transform: (RecognizedItem) -> RecognizedItem) {
-        if (item.recognized == null) return
-        scope.launch {
-            val recognized = transform(item.recognized)
-            val ok = recognitionExecutor.execute(
-                item = recognized,
-                settings = recognition,
-                label = item.title.ifBlank { null },
-                idempotencyKey = "capsule:${item.id}",
-            )
-            if (ok) {
-                resultSlot.removeRow(item.id)
-                if (recognized.isCopyOutcome()) {
-                    resultSlot.onCopied(item)
-                    showToast(hunoia.luno.design.R.string.copied)
-                } else if (recognized.isRecordOutcome()) {
-                    showToast(hunoia.luno.floatball.R.string.result_recorded)
-                }
-            } else {
-                Log.w(TAG, "result action failed rule=${item.ruleId}")
-                if (recognized.isCopyOutcome()) {
-                    showToast(hunoia.luno.floatball.R.string.clip_float_copy_failed)
-                }
-                resultSlot.showCurrent()
-            }
-        }
-    }
-
     // ---- 通知点按 ----
 
     private fun openNotificationItem(item: NotificationItem) {
@@ -2602,7 +2546,7 @@ class FloatBallService :
             if (activityFloat?.isShowing() == true || activityFloatPending) return@launch
             if (webCard?.isShowing() == true || webCardPending) return@launch
             if (!settings.enabled && !settings.notificationCapsule.enabled &&
-                !needsHostForRecognition
+                !needsHostForRecognition(recognition) && !hasSceneCapsule(visibilitySettings)
             ) {
                 stopSelf()
             }

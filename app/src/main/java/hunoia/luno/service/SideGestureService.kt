@@ -474,6 +474,21 @@ class SideGestureService :
         hunoia.luno.runtime.surface.GestureCommand.forwardPanelTap = { action, x, y, colorSpec, foregroundHint ->
             forwardBallTap(action, x, y, colorSpec, foregroundHint)
         }
+        // 结果胶囊点击：走手势容器的执行口（无障碍执行器只在它那里），并回真实成败。
+        hunoia.luno.runtime.surface.GestureCommand.dispatchCapsuleAction = { action, key, onSettled ->
+            if (::gestureCoordinator.isInitialized) {
+                gestureCoordinator.dispatchAction(
+                    action = action,
+                    idempotencyKey = key,
+                    origin = hunoia.luno.core.domain.DispatchOrigin.CAPSULE,
+                    onSettled = { _, result ->
+                        onSettled(result is hunoia.luno.core.domain.ActionResult.Success)
+                    },
+                )
+            } else {
+                onSettled(false)
+            }
+        }
         // 网格面板是全屏浮层，挂上之后无障碍 `windows` 会变空；面板 show() 时先快照一次。
         hunoia.luno.runtime.surface.GestureCommand.snapshotForegroundApp = { getCurrentAppForWindow() }
         hunoia.luno.runtime.surface.GestureCommand.insertText = { text, x, y -> insertTextAt(text, x, y) }
@@ -635,6 +650,8 @@ class SideGestureService :
         ClipboardCapture.stop()
         disabledPackageEnabler.release()
         if (::gestureCoordinator.isInitialized) gestureCoordinator.onDestroy()
+        // 胶囊点击命令持在本服务里；服务销毁后球侧回落进程级 Surface 执行口，避免打到死实例。
+        hunoia.luno.runtime.surface.GestureCommand.dispatchCapsuleAction = null
         runtimePanelOverlay.close()
         // 拾取窗持有全局面板事件订阅，必须显式退订。
         screenPickOverlay.release()

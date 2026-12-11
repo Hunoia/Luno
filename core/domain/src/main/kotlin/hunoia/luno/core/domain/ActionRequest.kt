@@ -40,5 +40,8 @@ enum class DispatchOrigin {
 
     /** 显隐场景的进入/退出边缘触发（architecture §5.3）。 */
     SCENE,
+
+    /** 结果胶囊条目的点击动作（场景胶囊）。 */
+    CAPSULE,
     UNKNOWN,
 }

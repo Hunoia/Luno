@@ -46,6 +46,20 @@ object GestureCommand {
     /** 在屏幕坐标处注入文本（剪贴板部件拖入输入框）。 */
     var insertText: (suspend (text: String, x: Int, y: Int) -> TextInsertResult)? = null
 
+    /**
+     * 结果胶囊行的点击动作：经手势容器的执行口（带无障碍执行器），返回真实成败。
+     *
+     * 悬浮球 / 结果胶囊独立于无障碍服务存在，但 `accessibility.*` 类动作只有手势容器
+     * 的 Dispatcher 能执行；服务未运行时调用方回落到进程级 Surface 执行口。
+     */
+    var dispatchCapsuleAction: (
+        (
+            action: StoredAction,
+            idempotencyKey: String,
+            onSettled: (Boolean) -> Unit,
+        ) -> Unit
+    )? = null
+
     /** 在无障碍焦点输入框里注入文本（悬浮窗「输入到输入框」）。 */
     var insertTextFocused: (suspend (text: String) -> TextInsertResult)? = null
 

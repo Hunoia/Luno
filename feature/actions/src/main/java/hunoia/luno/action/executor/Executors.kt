@@ -10,6 +10,7 @@ import hunoia.luno.actions.R
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
+import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.shizuku.ShizukuFacade
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -37,6 +38,7 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
         "accessibility.scrollForward", "accessibility.scrollBackward",
         "accessibility.scrollToTop", "accessibility.scrollToBottom",
         "accessibility.screenshot", "accessibility.screenPick",
+        "accessibility.inputText",
         "screen.annotate",
         "accessibility.splitScreen",
         "accessibility.powerButton", "accessibility.notificationPanel",
@@ -99,6 +101,20 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
                     context.surfaces.showScreenPick()
                 }
                 if (shown) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
+            }
+
+            is Action.InputText -> when (controller.insertText(action.text)) {
+                TextInsertResult.Inserted,
+                TextInsertResult.InsertedViaClipboard,
+                -> ActionResult.Success()
+
+                // 没有输入框是最常见的失败：给用户一句能看懂的提示，别只报「执行失败」。
+                TextInsertResult.NoTarget -> ActionResult.Failed(
+                    ActionFailure.ExecutionFailed,
+                    context.environment.appContext.getString(R.string.input_text_no_target),
+                )
+
+                TextInsertResult.Failed -> ActionResult.Failed(ActionFailure.ExecutionFailed)
             }
 
             is Action.ScreenAnnotate -> {
@@ -219,6 +235,7 @@ class InternalExecutors : ActionExecutor {
     override val supportedTypes: Set<String> = setOf(
         Action.NONE_TYPE_ID, "internal.subGesture",
         "internal.hideTriggerButton", "internal.hideFloatBall",
+        Action.ShowResultCapsule.TYPE_ID,
         "internal.quickSearch", "internal.gridPanel",
         "internal.volumeScrub",
         "internal.pointer",
@@ -240,6 +257,14 @@ class InternalExecutors : ActionExecutor {
         is Action.HideFloatBall -> {
             // toggle：隐藏中再触发 = 恢复。球未运行时命令未注册，静默成功。
             context.surfaces.toggleFloatBallHide()
+            ActionResult.Success()
+        }
+
+        is Action.ShowResultCapsule -> {
+            // 球未运行 / 无悬浮窗权限时只记未送达；场景动作不弹失败提示（同 HideFloatBall 口径）。
+            if (action.text.isNotBlank()) {
+                context.surfaces.showResultCapsule(action.text, action.clickAction)
+            }
             ActionResult.Success()
         }
 

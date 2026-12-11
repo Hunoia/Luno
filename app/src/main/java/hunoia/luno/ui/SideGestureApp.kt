@@ -29,6 +29,7 @@ import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.facade.LocalFacades
 import hunoia.luno.floatball.settings.FloatBallEditScreen
 import hunoia.luno.floatball.settings.NotificationCapsuleSettingsScreen
 import hunoia.luno.floatball.settings.ResultCapsuleSettingsScreen
@@ -437,9 +438,24 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         )
                     }
                     myComposable<ActionSelect> {
+                        val target = it.toRoute<ActionSelect>()
+                        // 「只挑一个动作」且指定了回传键：把结果写进调用方 entry 的
+                        // savedStateHandle（主进程内），由 ConsumePickedAction 回页消费。
+                        if (target.pickActionToken.isNotBlank() && target.pickActionResultKey.isNotBlank()) {
+                            hunoia.luno.core.Events.SubscribeEvent(
+                                hunoia.luno.core.ActionPickedEvent::class,
+                            ) { event ->
+                                if (event.token == target.pickActionToken) {
+                                    navController.previousBackStackEntry?.savedStateHandle?.set(
+                                        target.pickActionResultKey,
+                                        hunoia.luno.core.domain.JsonSerializer.encodeToString(event.action),
+                                    )
+                                }
+                            }
+                        }
                         ActionSelectContent(
                             onDismissRequest = { navController.popBackStack() },
-                            actionSelect = it.toRoute(),
+                            actionSelect = target,
                         )
                     }
                     myComposable<ScreenPickSettings> {
@@ -859,6 +875,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                         )
                     }
                     myComposable<ButtonVisibilityEdit> {
+                        val facades = LocalFacades.current
                         ButtonVisibilityEditScreen(
                             profileId = it.toRoute<ButtonVisibilityEdit>().profileId,
                             onBack = { navController.popBackStack() },
@@ -870,6 +887,18 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                                         visibilityEnter = enter,
                                     ),
                                 )
+                            },
+                            onPickCapsuleAction = { _, token, resultKey ->
+                                guardedNavigate(
+                                    ActionSelect(
+                                        pickActionToken = token,
+                                        pickActionResultKey = resultKey,
+                                    ),
+                                )
+                            },
+                            onSaved = { hasCapsule ->
+                                // 结果胶囊的宿主是浮球服务：只配了场景胶囊、球/通知胶囊都没开时也要拉起。
+                                if (hasCapsule) facades.system.refreshFloatBall(context)
                             },
                         )
                     }

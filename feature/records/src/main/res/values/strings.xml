@@ -398,6 +398,8 @@
     <string name="ledger_archive_account">归档账户</string>
     <string name="ledger_archive_account_text">归档后不再出现在记账选择器，旧记录与统计保留。</string>
     <string name="ledger_archive">归档</string>
+    <string name="ledger_delete_account">删除账户</string>
+    <string name="ledger_delete_account_text">删除后账户不再显示，已记流水保留。</string>
     <string name="ledger_edit_account">编辑账户</string>
     <string name="ledger_key_plus">加号</string>
     <string name="ledger_key_minus">减号</string>

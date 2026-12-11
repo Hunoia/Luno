@@ -3,6 +3,7 @@
     <string name="action_panel_missing">Panel no longer exists; go back and re-add</string>
     <string name="grid_panel_add_item">Add panel item</string>
     <string name="grid_panel_need_overlay_permission">Opening the panel needs "Display over other apps"; opening settings</string>
+    <string name="grid_panel_open_failed">Couldn\'t open the panel</string>
     <string name="single_panel_function">Function</string>
     <string name="single_panel_function_missing">Function unavailable</string>
     <string name="single_panel_mode_single">Single function</string>

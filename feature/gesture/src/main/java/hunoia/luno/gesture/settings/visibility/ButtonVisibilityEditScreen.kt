@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GlobalGestureZone
+import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
@@ -50,6 +51,7 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.navigation.ConsumeAppPickerResult
+import hunoia.luno.ui.navigation.ConsumePickedAction
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
@@ -65,6 +67,13 @@ fun ButtonVisibilityEditScreen(
     appPicker: AppPickerSlot? = null,
     /** 挑选触发动作：先落盘草稿再导航，调用方起动作选择页（visibilityProfile 槽）。 */
     onPickTriggerAction: (profileId: String, enter: Boolean) -> Unit = { _, _ -> },
+    /**
+     * 挑选胶囊的点击动作：按「只挑一个动作」起选择页，结果写在调用方 entry 的
+     * [resultKey] 上，回页由 [ConsumePickedAction] 消费。
+     */
+    onPickCapsuleAction: (enter: Boolean, token: String, resultKey: String) -> Unit = { _, _, _ -> },
+    /** 保存后通知宿主：只有配了胶囊时才需要拉起结果胶囊的常驻宿主。 */
+    onSaved: (hasCapsule: Boolean) -> Unit = {},
 ) {
     val initial by GestureConfig.initial.collectAsStateWithLifecycle(initialValue = GestureConfig.latestInitial())
     val buttons by GestureConfig.buttons.collectAsStateWithLifecycle(initialValue = GestureConfig.latestButtons())
@@ -97,6 +106,9 @@ fun ButtonVisibilityEditScreen(
     var showTargetPicker by remember { mutableStateOf(false) }
     var showCooldownPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    // 胶囊 sheet 跨「挑点击动作」的选择页存活：回来时自动重开。一个状态表达两个方向，
+    // 既省状态数（StateScatter 门禁）也不会同时开两个 sheet。
+    var capsuleSheet by rememberSaveable { mutableStateOf<CapsuleSheetTarget?>(null) }
 
     LaunchedEffect(activeId, initial.buttonVisibility.profiles, persisted) {
         if (loaded) return@LaunchedEffect
@@ -143,6 +155,27 @@ fun ButtonVisibilityEditScreen(
         draft = current.copy(packageNames = result.packageNames.toSet())
     }
 
+    // 胶囊点击动作回传：选择页是独立路由，结果写在当前 entry 的 savedStateHandle，
+    // 回页消费一次；sheet 用 rememberSaveable，回来时自动重开。
+    ConsumePickedAction(CAPSULE_ACTION_RESULT_ENTER) { action ->
+        draft = current.copy(enterCapsule = current.enterCapsule?.copy(clickAction = action))
+    }
+    ConsumePickedAction(CAPSULE_ACTION_RESULT_EXIT) { action ->
+        draft = current.copy(exitCapsule = current.exitCapsule?.copy(clickAction = action))
+    }
+
+    fun pickCapsuleAction(enter: Boolean) {
+        onPickCapsuleAction(
+            enter,
+            UUID.randomUUID().toString(),
+            if (enter) CAPSULE_ACTION_RESULT_ENTER else CAPSULE_ACTION_RESULT_EXIT,
+        )
+    }
+
+    // 启用了胶囊就必须有文案：结果胶囊行只显示一行，空文案等于弹了个空白条。
+    val capsuleValid = listOfNotNull(current.enterCapsule, current.exitCapsule)
+        .all { it.text.isNotBlank() }
+
     /** 落盘当前草稿后执行 [onDone]；添加触发动作前也走这里，保证选择页写回能找到场景。 */
     fun persistDraft(onDone: () -> Unit) {
         val profile = current
@@ -163,7 +196,11 @@ fun ButtonVisibilityEditScreen(
     }
 
     fun save() {
-        persistDraft { onBack() }
+        val hasCapsule = current.enterCapsule != null || current.exitCapsule != null
+        persistDraft {
+            onSaved(hasCapsule)
+            onBack()
+        }
     }
 
     fun delete() {
@@ -210,6 +247,7 @@ fun ButtonVisibilityEditScreen(
             LunoIconButton(
                 icon = LunoIcons.Check,
                 contentDescription = stringResource(hunoia.luno.design.R.string.save),
+                enabled = capsuleValid,
                 onClick = { save() },
             )
         },
@@ -343,6 +381,27 @@ fun ButtonVisibilityEditScreen(
                     }
                 }
             }
+            when (capsuleSheet) {
+                CapsuleSheetTarget.ENTER -> VisibilityCapsuleSheet(
+                    title = stringResource(R.string.button_visibility_capsule_enter),
+                    capsule = current.enterCapsule,
+                    actionLibraryEntries = librarySettings.entries,
+                    onChange = { capsule -> draft = current.copy(enterCapsule = capsule) },
+                    onPickClickAction = { pickCapsuleAction(enter = true) },
+                    onDismissRequest = { capsuleSheet = null },
+                )
+
+                CapsuleSheetTarget.EXIT -> VisibilityCapsuleSheet(
+                    title = stringResource(R.string.button_visibility_capsule_exit),
+                    capsule = current.exitCapsule,
+                    actionLibraryEntries = librarySettings.entries,
+                    onChange = { capsule -> draft = current.copy(exitCapsule = capsule) },
+                    onPickClickAction = { pickCapsuleAction(enter = false) },
+                    onDismissRequest = { capsuleSheet = null },
+                )
+
+                null -> Unit
+            }
         },
     ) {
         list(state = rememberLazyListState()) {
@@ -390,6 +449,22 @@ fun ButtonVisibilityEditScreen(
                             title = stringResource(R.string.button_visibility_target),
                             subtitle = ButtonVisibilityText.targetSummary(current),
                             onClick = { showTargetPicker = true },
+                        )
+                    }
+                }
+                item(key = "capsule") {
+                    group(title = stringResource(R.string.button_visibility_capsule_group)) {
+                        row(
+                            icon = LunoIcons.Lightbulb,
+                            title = stringResource(R.string.button_visibility_capsule_enter),
+                            subtitle = capsuleSummary(current.enterCapsule),
+                            onClick = { capsuleSheet = CapsuleSheetTarget.ENTER },
+                        )
+                        row(
+                            icon = LunoIcons.Lightbulb,
+                            title = stringResource(R.string.button_visibility_capsule_exit),
+                            subtitle = capsuleSummary(current.exitCapsule),
+                            onClick = { capsuleSheet = CapsuleSheetTarget.EXIT },
                         )
                     }
                 }
@@ -462,6 +537,13 @@ private fun TriggerActionsGroup(
             onClick = onAdd,
         )
     }
+}
+
+@Composable
+private fun capsuleSummary(capsule: VisibilityCapsule?): String = when {
+    capsule == null -> stringResource(R.string.button_visibility_capsule_off)
+    capsule.text.isBlank() -> stringResource(R.string.button_visibility_capsule_off)
+    else -> capsule.text
 }
 
 @Composable
@@ -571,6 +653,13 @@ private fun TargetPickerSheet(
         }
     }
 }
+
+/** 胶囊 sheet 当前编辑方向；null = 未打开。 */
+private enum class CapsuleSheetTarget { ENTER, EXIT }
+
+/** 胶囊点击动作回传的 SavedStateHandle 键：进入 / 退出各用各的，避免串写。 */
+private const val CAPSULE_ACTION_RESULT_ENTER = "capsule_action_result_enter"
+private const val CAPSULE_ACTION_RESULT_EXIT = "capsule_action_result_exit"
 
 // 草稿的 rememberSaveable Saver：应用选择器是独立导航路由（统一页面切换动画），
 // push 时本页组合被销毁，草稿靠它跨销毁存活；回页后经 ConsumeAppPickerResult 还原。

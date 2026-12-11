@@ -3,6 +3,7 @@ package hunoia.luno.runtime.floatball.inbox
 import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.FloatBallSettings
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.floatball.BubbleAnchor
 import hunoia.luno.runtime.floatball.CapsuleRowGestures
 import hunoia.luno.runtime.floatball.ResultAction
@@ -233,12 +234,14 @@ class CapsuleSlotTest {
         host: FakeHost = FakeHost(),
         timers: FakeTimers = FakeTimers(),
         now: Long = 0L,
+        onRunCapsuleAction: (String, StoredAction) -> Unit = { _, _ -> },
     ) = CapsuleSlot(
         source = source,
         host = host,
         window = window,
         timers = timers,
         clock = { now },
+        onRunCapsuleAction = onRunCapsuleAction,
     ).apply {
         applySettings(env())
         wire()
@@ -443,6 +446,30 @@ class CapsuleSlotTest {
     }
 
     // ---- 滑掉抑制 ----
+
+    @Test
+    fun `popup row click dispatches configured action`() {
+        val w = FakeWindow()
+        var clicked: Pair<String, StoredAction>? = null
+        val s = slot(
+            source = BallSource.RESULT,
+            window = w,
+            onRunCapsuleAction = { id, action -> clicked = id to action },
+        )
+        val item = ResultItem(
+            sourceKey = "popup",
+            title = "hi",
+            text = "hi",
+            receivedAtElapsedMs = 0,
+            clickAction = StoredAction.of("accessibility.back"),
+        )
+        s.enqueue(item, makeCurrent = true)
+
+        w.onBodyTapped?.invoke(item.id)
+
+        assertEquals(item.id, clicked?.first)
+        assertEquals("accessibility.back", clicked?.second?.typeId)
+    }
 
     @Test
     fun `swiped away suppresses same key for result`() {

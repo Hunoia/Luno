@@ -11,12 +11,14 @@ class RecognitionTemplateTest {
         value: String = "123456",
         ruleName: String = "取件码",
         urls: List<String> = emptyList(),
+        groups: List<String> = emptyList(),
     ) = RecognizedItem(
         ruleId = "r1",
         ruleName = ruleName,
         value = value,
         urls = urls,
         output = RecognitionOutput.Builtin(RecognitionBuiltin.Copy),
+        groups = groups,
     )
 
     @Test
@@ -39,5 +41,16 @@ class RecognitionTemplateTest {
         val text = resolveRecognitionTemplate("{rule}|{unknown}", item(ruleName = ""))
 
         assertEquals("r1|", text)
+    }
+
+    @Test
+    fun `capture group placeholders resolve by index`() {
+        val text = resolveRecognitionTemplate(
+            "{value} @ {2}号柜 / {3}",
+            item(value = "98911448", groups = listOf("98911448", "2")),
+        )
+
+        // 不存在的 {3} 按既有口径隐藏；整体会 trim 掉尾随空格。
+        assertEquals("98911448 @ 2号柜 /", text)
     }
 }

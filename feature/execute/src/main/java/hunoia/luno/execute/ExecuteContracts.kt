@@ -64,6 +64,15 @@ interface SurfaceHost {
     /** 界面级临时隐藏悬浮球（toggle）：再次触发立即恢复；前台离开 / 锁屏由球服务随运行态清。 */
     fun toggleFloatBallHide()
 
+    /**
+     * 弹出结果胶囊（场景胶囊输出）：文案已带 `{app}` / `{screen}`，由实现侧替换；
+     * [clickAction] 是胶囊行的点击动作，仍走统一执行口。默认空实现 = 不支持（测试 / 精简宿主）。
+     */
+    suspend fun showResultCapsule(
+        text: String,
+        clickAction: StoredAction? = null,
+    ): Boolean = false
+
     /** 切到最近访问的非黑名单应用。 */
     suspend fun previousApp()
 

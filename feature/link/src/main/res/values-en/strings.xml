@@ -117,9 +117,11 @@
     <string name="recognition_output_open_link">Open link</string>
     <string name="recognition_output_share">Share</string>
     <string name="recognition_output_action">Run action</string>
+    <string name="recognition_output_input_text">Type into input field</string>
     <string name="recognition_output_copy_hint">Copies to the clipboard and records it in the app history</string>
     <string name="recognition_output_open_link_hint">Multiple links open a picker; misses follow the global fallback</string>
-    <string name="recognition_output_action_hint" formatted="false">Value placeholders: %s encoded / %q raw / {url} {host}</string>
+    <string name="recognition_output_action_hint" formatted="false">Value placeholders: %s encoded / %q raw / {url} {host} / {1}…{9} nth capture group</string>
+    <string name="recognition_output_input_text_hint">Writes the captured value into the focused input field (replacing any selection) without using the clipboard; fails with a hint when no input field is focused</string>
     <string name="recognition_rule_action_pick">Choose action</string>
     <string name="recognition_rule_action_none">No action selected</string>
 
@@ -150,6 +152,14 @@
     <string name="recognition_rule_test_hint">Paste text to see which rule catches it</string>
     <string name="recognition_rule_test_hit">Matched "%1$s" → %2$s</string>
     <string name="recognition_rule_test_miss">No rule matched</string>
+    <string name="recognition_rule_test_groups">Capture groups: %1$s</string>
+    <string name="recognition_rule_test_more">%1$d more matches not shown</string>
+    <string name="recognition_rule_test_disabled">Current rule is disabled and was not tested</string>
+    <string name="recognition_rule_test_disabled_preview">If enabled, it would match "%1$s" → %2$s</string>
+    <string name="recognition_rule_test_no_sources">Current rule has no sources selected</string>
+    <string name="recognition_rule_test_invalid_regex">Invalid regex</string>
+    <string name="recognition_rule_test_invalid_output">Output is not configured</string>
+    <string name="recognition_rule_test_link_no_url">No link in the text to match</string>
 <string name="link_dispatch_pick_app_title">Choose how to open</string>
 <string name="link_dispatch_pick_app_empty">No app found that can open this link</string>
 <string name="link_dispatch_share_action">Send with system share sheet</string>
@@ -230,6 +240,11 @@
     <string name="recognition_placeholder_value">Matched content</string>
     <string name="recognition_placeholder_rule">Rule name</string>
     <string name="recognition_placeholder_host">Link host</string>
+    <string name="recognition_placeholder_group_1">Capture group 1</string>
+    <string name="recognition_placeholder_group_2">Capture group 2</string>
+    <string name="recognition_placeholder_group_3">Capture group 3</string>
+    <string name="recognition_placeholder_group_4">Capture group 4</string>
+    <string name="recognition_placeholder_group_5">Capture group 5</string>
     <string name="recognition_notify_hint">Live needs Android 16+ with permission and Super Island needs Xiaomi with access; otherwise it falls back to a standard notification. The notification has a single Done button that dismisses it</string>
     <string name="recognition_copy_clear_delay">Clear clipboard after copying</string>
     <string name="recognition_copy_clear_delay_hint">Only applies to &quot;copy then clear&quot; outputs; history stays in the app</string>

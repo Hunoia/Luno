@@ -6,10 +6,12 @@ import hunoia.luno.config.model.recognition.RecognitionLedgerSpec
 import hunoia.luno.config.model.recognition.RecognitionNotifySpec
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.config.model.recognition.RecognitionSettings
+import hunoia.luno.core.domain.StoredAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -109,5 +111,26 @@ class RecognitionExecutorTest {
     @Test
     fun `direct always records`() {
         assertEquals("record", execute(item(LedgerDelivery.Direct, LedgerTapAction.OpenEntry)))
+    }
+
+    @Test
+    fun `action params replace capture group placeholders`() {
+        val recognized = RecognizedItem(
+            ruleId = "rule",
+            ruleName = "取件码",
+            value = "98911448",
+            urls = emptyList(),
+            output = RecognitionOutput.Builtin(hunoia.luno.config.model.recognition.RecognitionBuiltin.Copy),
+            groups = listOf("98911448", "2"),
+        )
+        val filled = StoredAction.of(
+            "noop",
+            "text" to "取件码 {1} / {2}号柜 / {value} / {3}",
+        ).fillRecognition(recognized)
+
+        assertEquals(
+            "取件码 98911448 / 2号柜 / 98911448 / {3}",
+            filled.params["text"]!!.jsonPrimitive.content,
+        )
     }
 }

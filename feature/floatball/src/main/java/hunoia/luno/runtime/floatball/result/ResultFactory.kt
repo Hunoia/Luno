@@ -1,9 +1,11 @@
 package hunoia.luno.runtime.floatball.result
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.domain.NotificationPulse
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
 import hunoia.luno.runtime.recognition.CompiledRecognizer
@@ -126,6 +128,28 @@ internal object ResultFactory {
         )
     }
 
+    /**
+     * 场景胶囊条目：文案 + 可选点击动作。
+     *
+     * 不经过识别器（它没有输入文本）；[clickAction] 非空时点整行执行它，为空时点行收起。
+     * [sourceKey] 由调用方保证唯一：每条弹窗都是新行，不参与「同源重弹抑制」。
+     */
+    fun popupItem(
+        text: String,
+        clickAction: StoredAction?,
+        sourceKey: String,
+        nowMs: Long,
+    ): ResultItem = ResultItem(
+        sourceKey = sourceKey,
+        title = text,
+        text = text,
+        receivedAtElapsedMs = nowMs,
+        ruleId = Action.ShowResultCapsule.TYPE_ID,
+        action = ResultPrimaryAction.RUN_ACTION,
+        fromCapture = false,
+        clickAction = clickAction,
+    )
+
     private fun primaryActionOf(item: RecognizedItem): ResultPrimaryAction = when (val output = item.output) {
         is RecognitionOutput.Builtin -> when (output.kind) {
             RecognitionBuiltin.Copy, RecognitionBuiltin.CopyAndClear ->
@@ -137,8 +161,14 @@ internal object ResultFactory {
         }
 
         // 动作 / 通知输出：主动作就是「跑这条规则」，执行细节交给 RecognitionExecutor。
-        is RecognitionOutput.Action, is RecognitionOutput.Notify ->
+        // 「输入文本」动作例外：它有自己的主语义（输入），胶囊显示输入而不是泛化的打开。
+        is RecognitionOutput.Action -> if (output.action.typeId == Action.InputText.TYPE_ID) {
+            ResultPrimaryAction.INSERT
+        } else {
             ResultPrimaryAction.RUN_ACTION
+        }
+
+        is RecognitionOutput.Notify -> ResultPrimaryAction.RUN_ACTION
 
         is RecognitionOutput.Ledger -> ResultPrimaryAction.RECORD
     }

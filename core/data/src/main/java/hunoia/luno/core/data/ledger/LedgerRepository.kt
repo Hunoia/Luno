@@ -6,6 +6,7 @@ import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.LedgerDefaults
 import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.config.model.records.LedgerEntry
+import hunoia.luno.config.model.records.deleteArchivedAccount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -86,6 +87,19 @@ class LedgerRepository private constructor(private val db: LedgerDatabase) {
     suspend fun upsertDefinition(definition: LedgerDefinition) = dao.upsertDefinition(definition.toEntity())
 
     suspend fun setDefinitionArchived(definitionId: String, archived: Boolean) = dao.setDefinitionArchived(definitionId, archived)
+
+    /**
+     * 删除已归档账户：先走域纯函数判据（只删归档账户），再删定义行；流水不碰。
+     *
+     * 判据与 [hunoia.luno.config.model.records.LedgerConfig.deleteArchivedAccount] 单源，
+     * 避免仓储层自己再写一遍「账户 + 归档」条件。
+     */
+    suspend fun deleteArchivedAccount(definitionId: String) {
+        val before = LedgerConfig(definitions = dao.allDefinitionsOnce().map { it.toModel() })
+        val after = before.deleteArchivedAccount(definitionId)
+        if (after.definitions.size == before.definitions.size) return
+        dao.deleteDefinition(definitionId)
+    }
 
     companion object {
         @Volatile

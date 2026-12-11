@@ -26,6 +26,7 @@
     <string name="result_share">Share</string>
     <string name="result_record">Record</string>
     <string name="result_recorded">Recorded</string>
+    <string name="result_insert">Type</string>
     <string name="result_ignore">Ignore</string>
     <string name="result_close">Close</string>
     <plurals name="result_link_count">

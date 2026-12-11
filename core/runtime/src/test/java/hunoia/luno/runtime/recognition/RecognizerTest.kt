@@ -88,6 +88,44 @@ class RecognizerTest {
     }
 
     @Test
+    fun `text rule keeps every capture group while value stays group one`() {
+        val items = compiled(
+            textRule(
+                pattern = "(?is)(?:取件码|取货码|提货码|取餐码|取件号)\\D{0,15}" +
+                    "([0-9A-Za-z][0-9A-Za-z-]{2,15}).*?([0-9A-Z]+)号柜",
+            ),
+        ).match(
+            RecognitionInput(
+                RecognitionSource.Clipboard,
+                "【丰巢】凭取件码98911448至江湾绿苑大门口内超市东侧丰巢柜2号柜取件。",
+            ),
+        )
+
+        assertEquals(1, items.size)
+        assertEquals("98911448", items.single().value)
+        assertEquals(listOf("98911448", "2"), items.single().groups)
+    }
+
+    @Test
+    fun `text rule without groups leaves the group list empty`() {
+        val items = compiled(textRule(pattern = "验证码\\s*\\d{6}"))
+            .match(RecognitionInput(RecognitionSource.Clipboard, "验证码 123456"))
+
+        assertEquals(1, items.size)
+        assertEquals("验证码 123456", items.single().value)
+        assertTrue(items.single().groups.isEmpty())
+    }
+
+    @Test
+    fun `empty first group still skips the hit`() {
+        // 第 1 组是主值；它为空时不能拿第 2 组顶替，否则规则语义会悄悄漂移。
+        val items = compiled(textRule(pattern = "验证码\\s*(\\d+)?\\s*(备用)?"))
+            .match(RecognitionInput(RecognitionSource.Clipboard, "验证码 备用"))
+
+        assertTrue(items.isEmpty())
+    }
+
+    @Test
     fun `text rule without a group takes the whole match`() {
         val items = compiled(textRule(pattern = "订单\\d{6}"))
             .match(RecognitionInput(RecognitionSource.Clipboard, "您的订单123456已发货"))

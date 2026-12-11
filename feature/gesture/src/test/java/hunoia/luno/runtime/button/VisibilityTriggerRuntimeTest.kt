@@ -1,5 +1,6 @@
 package hunoia.luno.runtime.button
 
+import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.GestureRuntimeState
@@ -17,10 +18,18 @@ class VisibilityTriggerRuntimeTest {
     private data class Fire(val profileId: String, val enter: Boolean, val typeId: String)
 
     private val fires = mutableListOf<Fire>()
+    private val capsuleFires = mutableListOf<Fire>()
+    private val actionIndexes = mutableListOf<Int>()
 
     private fun runtime() = VisibilityTriggerRuntime(
         nowMs = { now },
-        onFire = { profile, enter, action -> fires.add(Fire(profile.id, enter, action.typeId)) },
+        onFire = { profile, enter, action, index ->
+            actionIndexes += index
+            fires.add(Fire(profile.id, enter, action.typeId))
+        },
+        onCapsule = { profile, enter, capsule ->
+            capsuleFires.add(Fire(profile.id, enter, capsule.text))
+        },
     )
 
     private fun state(packageName: String = "com.example") = GestureRuntimeState(
@@ -37,6 +46,8 @@ class VisibilityTriggerRuntimeTest {
         packageName: String = "com.example",
         enter: List<StoredAction> = emptyList(),
         exit: List<StoredAction> = emptyList(),
+        enterCapsule: VisibilityCapsule? = null,
+        exitCapsule: VisibilityCapsule? = null,
         cooldownSeconds: Int = 0,
         enabled: Boolean = true,
     ) = VisibilityProfile(
@@ -44,6 +55,8 @@ class VisibilityTriggerRuntimeTest {
         packageNames = setOf(packageName),
         enterActions = enter,
         exitActions = exit,
+        enterCapsule = enterCapsule,
+        exitCapsule = exitCapsule,
         cooldownSeconds = cooldownSeconds,
         enabled = enabled,
     )
@@ -165,5 +178,60 @@ class VisibilityTriggerRuntimeTest {
         rt.onRefresh(true, listOf(p), state())
         rt.onRefresh(true, listOf(p), state(packageName = "com.other"))
         assertEquals(emptyList<Fire>(), fires)
+    }
+
+    @Test
+    fun enterCapsule_firesEvenWithoutActions() {
+        val rt = runtime()
+        val p = profile(enterCapsule = VisibilityCapsule(text = "hi"))
+        rt.onRefresh(true, listOf(p), state(packageName = "com.other"))
+        rt.onRefresh(true, listOf(p), state())
+        assertEquals(listOf(Fire("p", true, "hi")), capsuleFires)
+        assertEquals(emptyList<Fire>(), fires)
+    }
+
+    @Test
+    fun exitCapsule_firesOnExit() {
+        val rt = runtime()
+        val p = profile(exitCapsule = VisibilityCapsule(text = "bye"))
+        rt.onRefresh(true, listOf(p), state())
+        rt.onRefresh(true, listOf(p), state(packageName = "com.other"))
+        assertEquals(listOf(Fire("p", false, "bye")), capsuleFires)
+    }
+
+    @Test
+    fun capsuleAndActionsShareCooldown() {
+        now = 10_000L
+        val rt = runtime()
+        val p = profile(
+            enter = listOf(StoredAction.of("a")),
+            enterCapsule = VisibilityCapsule(text = "hi"),
+            cooldownSeconds = 10,
+        )
+        rt.onRefresh(true, listOf(p), state(packageName = "com.other"))
+        rt.onRefresh(true, listOf(p), state()) // 进入：动作 + 胶囊各一次
+        now = 12_000L
+        rt.onRefresh(true, listOf(p), state(packageName = "com.other"))
+        now = 13_000L
+        rt.onRefresh(true, listOf(p), state()) // 冷却窗内：动作与胶囊都不再触发
+        assertEquals(1, fires.size)
+        assertEquals(1, capsuleFires.size)
+    }
+
+    @Test
+    fun actionOutputsCarryDistinctIndexesInOrder() {
+        val rt = runtime()
+        val p = profile(enter = listOf(StoredAction.of("a"), StoredAction.of("b"), StoredAction.of("c")))
+        rt.onRefresh(true, listOf(p), state(packageName = "com.other"))
+        rt.onRefresh(true, listOf(p), state())
+        assertEquals(listOf(0, 1, 2), actionIndexes)
+    }
+
+    @Test
+    fun capsuleOnlyBaseline_doesNotFire() {
+        val rt = runtime()
+        val p = profile(enterCapsule = VisibilityCapsule(text = "hi"))
+        rt.onRefresh(true, listOf(p), state())
+        assertEquals(emptyList<Fire>(), capsuleFires)
     }
 }

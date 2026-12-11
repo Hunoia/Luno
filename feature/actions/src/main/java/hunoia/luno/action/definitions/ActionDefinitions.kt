@@ -33,6 +33,8 @@ object ActionDefinitions {
         Action.NONE_TYPE_ID,
         "internal.subGesture",
         ACTION_PANEL_TYPE_ID,
+        // 场景胶囊输出由显隐编辑页生成；选择页/动作库没有它的编辑器，不裸列。
+        Action.ShowResultCapsule.TYPE_ID,
         "app.launchShortcut",
         // 应用详情只服务快速搜索长按入口，不在库/选择页开放新建
         "app.details",

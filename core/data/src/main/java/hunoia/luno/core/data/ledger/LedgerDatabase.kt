@@ -38,7 +38,7 @@ data class LedgerEntryEntity(
     val sourceKey: String?,
 )
 
-/** 分类 / 账户定义表（同形态共表，kind 区分）。删除走归档，不物理删。 */
+/** 分类 / 账户定义表（同形态共表，kind 区分）。常规删除走归档；已归档账户可删除定义，流水保留。 */
 @Entity(tableName = "ledger_definitions")
 data class LedgerDefinitionEntity(
     @PrimaryKey val id: String,
@@ -153,6 +153,10 @@ interface LedgerDao {
 
     @Query("UPDATE ledger_definitions SET archived = :archived WHERE id = :definitionId")
     suspend fun setDefinitionArchived(definitionId: String, archived: Boolean)
+
+    /** 物理删除定义：只允许已归档行（账户删除入口在资产页，分类不走这里）。 */
+    @Query("DELETE FROM ledger_definitions WHERE id = :definitionId AND archived = 1")
+    suspend fun deleteDefinition(definitionId: String)
 
     @Query("DELETE FROM ledger_definitions")
     suspend fun clearDefinitions()

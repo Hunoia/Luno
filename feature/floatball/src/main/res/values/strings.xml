@@ -26,6 +26,7 @@
     <string name="result_share">分享</string>
     <string name="result_record">记一笔</string>
     <string name="result_recorded">已记账</string>
+    <string name="result_insert">输入</string>
     <string name="result_ignore">忽略</string>
     <string name="result_close">关闭</string>
     <plurals name="result_link_count">

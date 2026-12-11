@@ -1,11 +1,13 @@
 package hunoia.luno.runtime.floatball.inbox
 
 import android.os.SystemClock
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.config.model.FloatBallDefaults
 import hunoia.luno.config.model.VisibilityTargets
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.floatball.CapsuleRowGestures
 import hunoia.luno.runtime.floatball.ResultAction
 import hunoia.luno.runtime.floatball.primaryAction
@@ -36,6 +38,8 @@ internal class CapsuleSlot(
     onOpenNotification: (NotificationItem) -> Unit = {},
     /** 点击结果行动作（宿主执行 COPY / OPEN 等）。 */
     onResultAction: (itemId: String, action: ResultAction) -> Unit = { _, _ -> },
+    /** 点击场景胶囊行：宿主把配置动作提交统一执行口。 */
+    onRunCapsuleAction: (itemId: String, action: StoredAction) -> Unit = { _, _ -> },
     /** 收起球管理菜单（宿主执行屏蔽 / 打开设置等；清空 / 忽略在槽位内就地结账）。 */
     onMenuAction: (action: CapsuleMenuAction, item: BallItem?) -> Unit = { _, _ -> },
     /** 通知行菜单里的系统动作 / 直接回复（宿主经前台跳板发送）。 */
@@ -45,6 +49,7 @@ internal class CapsuleSlot(
     private val onArrivalShown = onArrivalShown
     private val onOpenNotification = onOpenNotification
     private val onResultAction = onResultAction
+    private val onRunCapsuleAction = onRunCapsuleAction
     private val onMenuAction = onMenuAction
     private val onNotificationAction = onNotificationAction
 
@@ -619,7 +624,12 @@ internal class CapsuleSlot(
         val item = state.items.firstOrNull { it.id == id } ?: return
         when (item) {
             is NotificationItem -> onOpenNotification(item)
-            is ResultItem -> onResultAction(item.id, item.primaryAction())
+
+            is ResultItem -> when {
+                item.clickAction != null -> onRunCapsuleAction(item.id, item.clickAction)
+                item.ruleId == Action.ShowResultCapsule.TYPE_ID -> hideCapsule()
+                else -> onResultAction(item.id, item.primaryAction())
+            }
         }
     }
 

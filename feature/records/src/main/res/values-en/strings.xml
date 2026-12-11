@@ -400,6 +400,8 @@
     <string name="ledger_archive_account">Archive account</string>
     <string name="ledger_archive_account_text">Archived accounts leave the pickers; existing entries and stats stay.</string>
     <string name="ledger_archive">Archive</string>
+    <string name="ledger_delete_account">Delete account</string>
+    <string name="ledger_delete_account_text">The account disappears; existing entries stay.</string>
     <string name="ledger_edit_account">Edit account</string>
     <string name="ledger_key_plus">Plus</string>
     <string name="ledger_key_minus">Minus</string>

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hunoia.luno.action.model.Action
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.floatball.R
@@ -107,6 +108,7 @@ internal fun actionIcon(action: ResultAction): LunoIcon = when (action) {
     ResultAction.COPY -> LunoIcons.ContentCopy
     ResultAction.SHARE -> LunoIcons.Share
     ResultAction.RECORD -> LunoIcons.Payments
+    ResultAction.INSERT -> LunoIcons.Keyboard
     ResultAction.IGNORE -> LunoIcons.Block
     ResultAction.CLOSE -> LunoIcons.Close
 }
@@ -118,6 +120,7 @@ internal fun actionDescription(action: ResultAction): String = when (action) {
     ResultAction.COPY -> stringResource(R.string.result_copy)
     ResultAction.SHARE -> stringResource(R.string.result_share)
     ResultAction.RECORD -> stringResource(R.string.result_record)
+    ResultAction.INSERT -> stringResource(R.string.result_insert)
     ResultAction.IGNORE -> stringResource(R.string.result_ignore)
     ResultAction.CLOSE -> stringResource(R.string.result_close)
 }
@@ -128,6 +131,7 @@ internal fun actionDescription(action: ResultAction): String = when (action) {
  * - 打开应用 / 链接：多条链接只报条数；已解析目标应用显示应用名；否则规则名。
  * - 记账：账户 / 规则名 + 金额（`¥` 前缀）。
  * - 动作：规则名（用户给动作起的名）。
+ * - 输入：要写入输入框的值。
  * - 其余（复制 / 分享）：捕获到的内容本身。
  */
 @Composable
@@ -138,8 +142,11 @@ internal fun resultPrimaryLine(item: ResultItem): String = when (item.action) {
 
     ResultPrimaryAction.RUN_ACTION -> item.title.ifBlank { stringResource(R.string.result_generic) }
 
-    ResultPrimaryAction.COPY, ResultPrimaryAction.SHARE ->
-        item.text.ifBlank { item.title.ifBlank { stringResource(R.string.result_generic) } }
+    // 输入：把要写入输入框的值直接摆出来（与复制同口径），一眼能核对。
+    ResultPrimaryAction.INSERT,
+    ResultPrimaryAction.COPY,
+    ResultPrimaryAction.SHARE,
+    -> item.text.ifBlank { item.title.ifBlank { stringResource(R.string.result_generic) } }
 }
 
 @Composable
@@ -273,6 +280,7 @@ internal fun ResultIcon(
     } else {
         Icon(
             imageVector = when {
+                item.ruleId == Action.ShowResultCapsule.TYPE_ID -> LunoIcons.Lightbulb.vector
                 item.fromCapture -> LunoIcons.Lock.vector
                 item.urls.isNotEmpty() -> LunoIcons.Link.vector
                 else -> LunoIcons.ContentCopy.vector

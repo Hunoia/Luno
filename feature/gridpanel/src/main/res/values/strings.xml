@@ -3,6 +3,7 @@
     <string name="action_panel_missing">面板已不存在，请返回重新添加</string>
     <string name="grid_panel_add_item">添加面板项</string>
     <string name="grid_panel_need_overlay_permission">打开面板需要「显示在其他应用上层」权限，正在前往设置</string>
+    <string name="grid_panel_open_failed">打开面板失败</string>
     <string name="single_panel_function">功能</string>
     <string name="single_panel_function_missing">功能已失效</string>
     <string name="single_panel_mode_single">单功能</string>

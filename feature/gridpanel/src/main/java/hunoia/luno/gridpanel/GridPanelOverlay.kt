@@ -66,6 +66,13 @@ object GridPanelOverlay : OverlayPanelHost(
 
     private const val TAG = LOG_TAG
 
+    /** 挂窗失败后的补挂次数 / 间隔：覆盖 app-op 与窗口侧的短暂竞态，全部失败才引导授权。 */
+    private const val MAX_ATTACH_RETRIES = 2
+    private const val ATTACH_RETRY_DELAY_MS = 200L
+
+    private var attachRetries = 0
+    private var attachRetryRunnable: Runnable? = null
+
     // 组合消费的状态：重复 show 原位换面板/锚点。
     private var panelIdState by mutableStateOf("")
 
@@ -160,14 +167,21 @@ object GridPanelOverlay : OverlayPanelHost(
             mainHandler.post { show(panelId, anchorX, anchorY) }
             return
         }
-        // 锁屏不开面板：TYPE_APPLICATION_OVERLAY 会被 keyguard 盖住，
-        // 开了也只会在解锁后突然冒出；锁屏触发一律拒绝。
-        if (isKeyguardLocked()) return
-        // 没有悬浮窗权限时 attach 会静默失败；先给引导，避免「点了没反应」。
+        // 用户新一次触发：作废上一轮补挂，重新计数。
+        resetAttachRetry()
+        showNow(panelId, anchorX, anchorY)
+    }
+
+    /** [show] 的主线程实现；挂窗补挂走这里（不重置重试计数）。 */
+    private fun showNow(panelId: String, anchorX: Int, anchorY: Int) {
+        // 锁屏 / 息屏不开面板：TYPE_APPLICATION_OVERLAY 会被 keyguard 盖住，
+        // 开了也只会在解锁后突然冒出；重试晚到屏幕已灭时同样要停（见 onAddViewFailed）。
+        if (isKeyguardLocked() || !isScreenInteractive()) return
+        // canDrawOverlays 是 AppOps 查询，不充「能否挂窗」的事实源：HyperOS 等 ROM 会在
+        // 权限已授时偶发返回 false（同口径见 MainOverlayController 的有界重试）。这里只记
+        // 日志、照常 attach；真挂不上由 onAddViewFailed 兜底引导，避免误跳设置页。
         if (!context.canDrawOverlays()) {
-            showToastLong(R.string.grid_panel_need_overlay_permission)
-            context.gotoOverlaySettings()
-            return
+            Log.w(TAG, "grid overlay show: canDrawOverlays=false, attaching anyway panel=$panelId")
         }
         // 新一次展示不复用上一轮部件点击留下的拉起候选。
         if (!shownEventPosted) PanelAppWidgetHostView.clearTapCandidate()
@@ -201,7 +215,12 @@ object GridPanelOverlay : OverlayPanelHost(
         }
         // 挂窗失败（悬浮窗权限被撤 / ROM 拒绝）：不要发 Shown —— 否则 FloatBallService
         // 的 panelCount 会 +1 而永远等不到配对的 Dismissed，球被永久隐藏。
-        if (!windowReady || view == null) return
+        // attach() 失败时自己会走 onAddViewFailed；已有窗口复挂失败在这里补同一条收口。
+        if (!windowReady || view == null) {
+            if (current != null) onAddViewFailed()
+            return
+        }
+        resetAttachRetry()
         // 第三方部件点击命中 Activity 型 PendingIntent 时，抬手就让面板开始退场，
         // 不再等 MIUI 延迟数百毫秒的前台窗口事件。
         PanelAppWidgetHostView.setLaunchCloseListener { closeForLaunch() }
@@ -210,6 +229,41 @@ object GridPanelOverlay : OverlayPanelHost(
             shownEventPosted = true
             Events.post(PanelShownEvent())
         }
+    }
+
+    /**
+     * 挂窗失败才是「打不开」的事实源：先有界补挂，仍失败再判权限。
+     * 权限查询为 false 才引导去授权；为 true 说明是 ROM 拒绝窗口，不误跳设置页。
+     */
+    override fun onAddViewFailed() {
+        if (attachRetries < MAX_ATTACH_RETRIES) {
+            attachRetries += 1
+            Log.w(TAG, "grid overlay addView failed, retry $attachRetries/$MAX_ATTACH_RETRIES")
+            val retry =
+                Runnable {
+                    attachRetryRunnable = null
+                    showNow(panelIdState, anchorXState, anchorYState)
+                }
+            attachRetryRunnable = retry
+            mainHandler.postDelayed(retry, ATTACH_RETRY_DELAY_MS)
+            return
+        }
+        resetAttachRetry()
+        val granted = context.canDrawOverlays()
+        Log.w(TAG, "grid overlay addView failed after retries, canDrawOverlays=$granted")
+        if (granted) {
+            // 权限在、窗口仍被 ROM 拒绝：给出失败反馈，但不要把用户送去已经开着的权限页。
+            showToastLong(R.string.grid_panel_open_failed)
+        } else {
+            showToastLong(R.string.grid_panel_need_overlay_permission)
+            context.gotoOverlaySettings()
+        }
+    }
+
+    private fun resetAttachRetry() {
+        attachRetryRunnable?.let(mainHandler::removeCallbacks)
+        attachRetryRunnable = null
+        attachRetries = 0
     }
 
     /** 编辑态让位：窗口隐身但保留（组合与 surface 都在，选择页叠在其上）。
@@ -284,6 +338,7 @@ object GridPanelOverlay : OverlayPanelHost(
 
     override fun teardownExtra() {
         Events.unsubscribe(ActionSelectClosedEvent::class, closedSubscriber)
+        resetAttachRetry()
         backHandler = null
         setEditMode(false, "teardown")
     }
@@ -320,6 +375,11 @@ object GridPanelOverlay : OverlayPanelHost(
     private fun isKeyguardLocked(): Boolean = runCatching {
         context.getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true
     }.getOrDefault(false)
+
+    /** 息屏判定：查询失败按「亮着」处理，不让一次异常把正常触发也吞掉。 */
+    private fun isScreenInteractive(): Boolean = runCatching {
+        context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+    }.getOrDefault(true)
 
     @Composable
     override fun PanelContent() {

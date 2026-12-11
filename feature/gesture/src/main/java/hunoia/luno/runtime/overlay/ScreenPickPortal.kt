@@ -246,6 +246,7 @@ private fun PortalSlot.Suggestion.iconOf(): LunoIcon = when (suggested.actions.f
     RecognitionAction.Open -> LunoIcons.OpenInNew
     RecognitionAction.Share -> LunoIcons.Share
     RecognitionAction.Run -> LunoIcons.Android
+    RecognitionAction.Insert -> LunoIcons.Keyboard
     RecognitionAction.Notify -> LunoIcons.Notifications
     RecognitionAction.Record -> LunoIcons.Payments
     null -> LunoIcons.OpenInNew

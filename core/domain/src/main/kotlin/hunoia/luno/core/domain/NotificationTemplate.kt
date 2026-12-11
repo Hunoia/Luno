@@ -11,8 +11,8 @@ package hunoia.luno.core.domain
  */
 object NotificationTemplate {
 
-    /** 占位 token：`{name}` / `{value}` / `{count}` 这类字母开头、字母数字下划线组成。 */
-    private val TOKEN = Regex("""\{([A-Za-z][A-Za-z0-9_]*)\}""")
+    /** 占位 token：`{name}` / `{value}` / `{count}` / `{1}` 这类字母或数字开头的 token。 */
+    private val TOKEN = Regex("""\{([A-Za-z0-9][A-Za-z0-9_]*)\}""")
 
     /**
      * 渲染 [template]；模板为空（或渲染后为空）时用 [fallback]。

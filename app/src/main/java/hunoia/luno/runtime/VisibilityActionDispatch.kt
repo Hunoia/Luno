@@ -1,0 +1,36 @@
+package hunoia.luno.runtime
+
+import android.os.SystemClock
+import hunoia.luno.config.model.VisibilityProfile
+import hunoia.luno.core.domain.ActionRequest
+import hunoia.luno.core.domain.DispatchOrigin
+import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.execute.ExecuteCall
+
+/**
+ * 显隐场景边缘输出 → 统一执行口的触发侧入口（动作与胶囊共用）。
+ *
+ * 幂等键 = 场景 + 方向 + 触发时刻 + 输出标识。同一边缘一次可能提交多条输出，
+ * 标识（`a0` / `a1` / `capsule`）保证它们不互相撞键；同一条输出重放仍复用原意图语义。
+ *
+ * 放在独立文件：`GestureCoordinator` 有文件体量棘轮，且这里就是架构 §1.3 允许的
+ * 「触发侧产出意图」构造点，`ActionBoundaryTest` 白名单随之登记。
+ */
+internal fun dispatchSceneOutput(
+    submit: (ExecuteCall) -> Unit,
+    profile: VisibilityProfile,
+    enter: Boolean,
+    action: StoredAction,
+    keySuffix: String,
+) {
+    val fireMs = SystemClock.uptimeMillis()
+    submit(
+        ExecuteCall(
+            request = ActionRequest(
+                stored = action,
+                origin = DispatchOrigin.SCENE,
+                idempotencyKey = "scene:${profile.id}:${if (enter) "enter" else "exit"}:$fireMs:$keySuffix",
+            ),
+        ),
+    )
+}

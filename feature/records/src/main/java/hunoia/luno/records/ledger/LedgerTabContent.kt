@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -474,16 +475,23 @@ private fun LedgerSummaryCard(
  *
  * [progress] 是快照状态，面板层与 scrim 读它逐帧重绘；[open] 只是镜像（back / 自愈判断用），
  * 不驱动进度——真值永远是 [progress]。
+ *
+ * 账户详情是导航栈里的二级页：进详情时 Home 的组合被销毁，返回时若编排器只靠普通
+ * `remember` 会重建成「已关闭」，面板就丢了。所以暴露 [Saver]，由宿主用
+ * `rememberSaveable` 持有（见 `HomeScreen`），返回 / 旋转都按原进度恢复。
  */
-class LedgerAssetsPanelController {
-    private val progressState = mutableFloatStateOf(0f)
+class LedgerAssetsPanelController(
+    initialProgress: Float = 0f,
+    initiallyVisible: Boolean = false,
+) {
+    private val progressState = mutableFloatStateOf(initialProgress)
     private var animJob: kotlinx.coroutines.Job? = null
 
     /** 当前面板进度 0..1（0 = 全关）。只在 `graphicsLayer` 等绘制期读取，避免逐帧重组。 */
     val progress: Float get() = progressState.floatValue
 
     /** 面板层是否在组合里（拉开到首帧后为 true，收回播完才置 false）。 */
-    var visible: Boolean by mutableStateOf(false)
+    var visible: Boolean by mutableStateOf(initiallyVisible)
         private set
 
     /** 跟手写进度：交付 [delta] px（开=左滑负，关=右滑正）；先停掉在跑的动画。 */
@@ -532,5 +540,18 @@ class LedgerAssetsPanelController {
             // 播完才收层：target == 0 时整层（含 scrim）退出组合。
             if (target == 0f) visible = false
         }
+    }
+
+    companion object {
+        /** 跨导航 / 配置变更保存开合状态：面板回到原进度，动画 job 不跨进程保存。 */
+        val Saver = listSaver<LedgerAssetsPanelController, Any>(
+            save = { listOf(it.visible, it.progress) },
+            restore = {
+                LedgerAssetsPanelController(
+                    initialProgress = it[1] as Float,
+                    initiallyVisible = it[0] as Boolean,
+                )
+            },
+        )
     }
 }

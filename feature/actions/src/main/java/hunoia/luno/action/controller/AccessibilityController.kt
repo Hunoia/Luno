@@ -11,6 +11,7 @@ import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
 import android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN
 import hunoia.luno.bridge.system.Accessibility
+import hunoia.luno.core.domain.TextInsertResult
 
 class AccessibilityController(private val service: AccessibilityService) {
 
@@ -25,6 +26,9 @@ class AccessibilityController(private val service: AccessibilityService) {
     fun quickPanel(): Boolean = service.performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
 
     fun click(x: Int, y: Int): Boolean = Accessibility.click(service, x, y)
+
+    /** 把文本写进当前焦点输入框（有选区则替换选区），不经过剪贴板。 */
+    fun insertText(text: String): TextInsertResult = TextInserter.insertFocused(service, text)
 
     fun scrollToTop(): Boolean = Accessibility.fastVerticalScroll(service, toTop = true)
 

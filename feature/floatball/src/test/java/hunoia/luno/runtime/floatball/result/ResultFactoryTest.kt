@@ -1,5 +1,6 @@
 package hunoia.luno.runtime.floatball.result
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.recognition.LedgerDelivery
 import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.LinkMatchType
@@ -12,6 +13,7 @@ import hunoia.luno.config.model.recognition.RecognitionRule
 import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.domain.NotificationPulse
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.floatball.inbox.ResultItem
 import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
 import hunoia.luno.runtime.recognition.CompiledRecognizer
@@ -265,6 +267,27 @@ class ResultFactoryTest {
     )
 
     @Test
+    fun `input text action projects an insert primary action`() {
+        val result = ResultFactory.toResultItem(
+            item = RecognizedItem(
+                ruleId = "code",
+                ruleName = "验证码",
+                value = "123456",
+                urls = emptyList(),
+                output = RecognitionOutput.Action(
+                    StoredAction.of(Action.InputText.TYPE_ID, "text" to "%q"),
+                ),
+            ),
+            sourceKey = "k1",
+            nowMs = 1_000,
+            sceneKey = null,
+        )
+
+        assertEquals(ResultPrimaryAction.INSERT, result.action)
+        assertEquals("123456", result.text)
+    }
+
+    @Test
     fun `capsule copy keeps copy-and-clear so the delayed clear still runs`() {
         val source = item(RecognitionOutput.Builtin(RecognitionBuiltin.CopyAndClear))
         val copied = source.asCopyOutcome()
@@ -310,5 +333,20 @@ class ResultFactoryTest {
 
         assertFalse(open.isRecordOutcome())
         assertTrue(write.isRecordOutcome())
+    }
+
+    @Test
+    fun `popup item keeps click action and shows as run action`() {
+        val item = ResultFactory.popupItem(
+            text = "欢迎回到 B站",
+            clickAction = StoredAction.of("accessibility.back"),
+            sourceKey = "popup:1",
+            nowMs = 100L,
+        )
+
+        assertEquals("欢迎回到 B站", item.text)
+        assertEquals(Action.ShowResultCapsule.TYPE_ID, item.ruleId)
+        assertEquals(ResultPrimaryAction.RUN_ACTION, item.action)
+        assertEquals("accessibility.back", item.clickAction?.typeId)
     }
 }

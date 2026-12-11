@@ -66,11 +66,12 @@ internal object RecognitionNotifier {
                     title = title,
                     text = text,
                     capsuleText = capsule,
-                    placeholders = mapOf(
-                        "value" to item.value,
-                        "rule" to ruleName,
-                        "host" to host,
-                    ),
+                    placeholders = buildMap {
+                        put("value", item.value)
+                        put("rule", ruleName)
+                        put("host", host)
+                        item.groups.forEachIndexed { index, group -> put("${index + 1}", group) }
+                    },
                 ),
                 ongoing = false,
                 islandOngoing = true,

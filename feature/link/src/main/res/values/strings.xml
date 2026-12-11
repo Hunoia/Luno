@@ -117,9 +117,11 @@
     <string name="recognition_output_open_link">打开链接</string>
     <string name="recognition_output_share">分享</string>
     <string name="recognition_output_action">执行动作</string>
+    <string name="recognition_output_input_text">输入到输入框</string>
     <string name="recognition_output_copy_hint">复制到剪贴板并记入应用内历史</string>
     <string name="recognition_output_open_link_hint">多链接进选择页；未命中按全局策略回退</string>
-    <string name="recognition_output_action_hint" formatted="false">捕获值可填进参数：%s 已编码 / %q 原样 / {url} {host}</string>
+    <string name="recognition_output_action_hint" formatted="false">捕获值可填进参数：%s 已编码 / %q 原样 / {url} {host} / {1}…{9} 第 n 个捕获组</string>
+    <string name="recognition_output_input_text_hint">把捕获值写进当前焦点输入框（有选区则替换），不经过剪贴板；没有输入框时提示失败</string>
     <string name="recognition_rule_action_pick">选择动作</string>
     <string name="recognition_rule_action_none">未选择动作</string>
 
@@ -150,6 +152,14 @@
     <string name="recognition_rule_test_hint">粘贴一段文本，看会被哪条规则接手</string>
     <string name="recognition_rule_test_hit">命中「%1$s」→ %2$s</string>
     <string name="recognition_rule_test_miss">未命中任何规则</string>
+    <string name="recognition_rule_test_groups">捕获组：%1$s</string>
+    <string name="recognition_rule_test_more">还有 %1$d 条命中未显示</string>
+    <string name="recognition_rule_test_disabled">当前规则已关闭，未参与测试</string>
+    <string name="recognition_rule_test_disabled_preview">若启用将命中「%1$s」→ %2$s</string>
+    <string name="recognition_rule_test_no_sources">当前规则未选择来源</string>
+    <string name="recognition_rule_test_invalid_regex">正则有误</string>
+    <string name="recognition_rule_test_invalid_output">输出未配置完整</string>
+    <string name="recognition_rule_test_link_no_url">文本里没有可匹配的链接</string>
 <string name="link_dispatch_pick_app_title">选择打开方式</string>
 <string name="link_dispatch_pick_app_empty">没有找到能打开该链接的应用</string>
 <string name="link_dispatch_share_action">用系统分享面板发送</string>
@@ -230,6 +240,11 @@
     <string name="recognition_placeholder_value">命中内容</string>
     <string name="recognition_placeholder_rule">规则名</string>
     <string name="recognition_placeholder_host">链接域名</string>
+    <string name="recognition_placeholder_group_1">捕获组 1</string>
+    <string name="recognition_placeholder_group_2">捕获组 2</string>
+    <string name="recognition_placeholder_group_3">捕获组 3</string>
+    <string name="recognition_placeholder_group_4">捕获组 4</string>
+    <string name="recognition_placeholder_group_5">捕获组 5</string>
     <string name="recognition_notify_hint">实时需 Android 16+ 且授权、超级岛需小米且已授权，否则自动降级为普通通知；通知上只有「完成」按钮，点它收起</string>
     <string name="recognition_copy_clear_delay">复制后清除剪贴板</string>
     <string name="recognition_copy_clear_delay_hint">只清「复制并清除」这类输出写入的内容；历史仍保留在应用内</string>

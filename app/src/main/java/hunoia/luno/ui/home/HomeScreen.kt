@@ -264,7 +264,10 @@ fun HomeScreen(
     var colorPickerTarget by remember { mutableStateOf<Any?>(null) }
     var showRuntimeSheet by rememberSaveable { mutableStateOf(false) }
     // 记账资产面板编排器：非 UI 状态（进度/拖动标记在 controller 内部）；面板层走 floatingContent 槽。
-    val ledgerAssetsController = remember { hunoia.luno.records.ledger.LedgerAssetsPanelController() }
+    // 必须 saveable：点账户进详情会销毁 Home 组合，普通 remember 返回时面板已关（落回记账主页）。
+    val ledgerAssetsController = rememberSaveable(
+        saver = hunoia.luno.records.ledger.LedgerAssetsPanelController.Saver,
+    ) { hunoia.luno.records.ledger.LedgerAssetsPanelController() }
     // 记账页顶栏 ⋮ 的导入 / 导出会话（SAF 启动器 + 导入预览）；弹层挂在下面的 dialogs 槽。
     val ledgerDataTransfer = hunoia.luno.records.ledger.rememberLedgerDataTransfer()
     val scope = rememberCoroutineScope()

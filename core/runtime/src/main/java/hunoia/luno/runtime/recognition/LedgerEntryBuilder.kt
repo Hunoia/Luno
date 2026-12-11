@@ -14,7 +14,8 @@ import java.util.UUID
  * 识别结果 → 记账条目。
  *
  * 金额默认取正则捕获值（[RecognitionLedgerSpec.amountFromCapture]），非法 / 非正数返回 null；
- * 备注模板支持 `{text}`（原始输入）、`{value}`（捕获值）、`{rule}`（规则名）。
+ * 备注模板支持 `{text}`（原始输入）、`{value}`（捕获值）、`{rule}`（规则名）与
+ * `{1}`…`{9}`（第 n 个捕获组）。
  *
  * id 由 [idempotencyKey] 确定性派生：同一条通知 / 同一段剪贴板反复命中不会重复记账。
  */
@@ -81,10 +82,12 @@ fun parseLedgerAmountMinor(raw: String): Long? {
 /** 备注模板解析；换行压成空格，超长截断。模板为空时回退捕获值。 */
 fun resolveLedgerNote(template: String, item: RecognizedItem): String {
     val text = item.sourceText.replace('\n', ' ').trim()
-    val resolved = template
+    var resolved = template
         .replace("{text}", text)
         .replace("{value}", item.value)
         .replace("{rule}", item.ruleName)
+    item.groups.forEachIndexed { index, group -> resolved = resolved.replace("{${index + 1}}", group) }
+    resolved = resolved
         .replace('\n', ' ')
         .trim()
         .ifEmpty { item.value }

@@ -89,4 +89,7 @@ object LedgerCenter {
 
     /** 恢复归档。 */
     suspend fun restoreDefinition(definitionId: String) = ConfigProvider.ledgerRepository.setDefinitionArchived(definitionId, false)
+
+    /** 删除已归档账户：定义消失，流水保留为孤儿引用（不显示账户，余额 / 净资产跳过）。 */
+    suspend fun deleteArchivedAccount(definitionId: String) = ConfigProvider.ledgerRepository.deleteArchivedAccount(definitionId)
 }

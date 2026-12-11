@@ -117,6 +117,31 @@ class LedgerConfigTest {
     }
 
     @Test
+    fun `delete archived account keeps entries and drops it from balances`() {
+        val day = LocalDate.of(2026, 11, 15).toEpochDay()
+        var config = LedgerConfig(
+            definitions = listOf(
+                category("food"),
+                account("cash", opening = 1_000),
+                account("old", opening = 500, archived = true),
+            ),
+            entries = listOf(
+                entry("e1", LedgerDirection.EXPENSE, 200, "food", day, accountId = "cash"),
+                entry("e2", LedgerDirection.EXPENSE, 300, "food", day, accountId = "old"),
+            ),
+        )
+        assertEquals(1_000 + 500 - 200 - 300, config.netWorthMinor())
+        config = config.deleteArchivedAccount("old")
+        assertNull(config.accountById("old"))
+        // 流水原样保留，只是余额 / 净资产跳过孤儿 id。
+        assertEquals(2, config.entries.size)
+        assertEquals(1_000 - 200, config.netWorthMinor())
+        // 未归档账户与分类不参与删除。
+        assertEquals(config, config.deleteArchivedAccount("cash"))
+        assertEquals(config, config.deleteArchivedAccount("food"))
+    }
+
+    @Test
     fun `entry mutation helpers`() {
         val day = LocalDate.of(2026, 11, 2).toEpochDay()
         var config = LedgerConfig(

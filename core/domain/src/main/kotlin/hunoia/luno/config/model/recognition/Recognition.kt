@@ -169,7 +169,12 @@ sealed interface RecognitionMatch {
     @Serializable
     @Keep
     data class Text(
-        /** Kotlin/Java 正则；第 1 个捕获组为正文，无捕获组取整段。 */
+        /**
+         * Kotlin/Java 正则；第 1 个捕获组为正文，无捕获组取整段。
+         *
+         * 其余捕获组会随结果保留，供模板占位 `{2}`…`{9}` 使用；主值 / 复制 / 打开 /
+         * 记账金额仍只看第 1 组。
+         */
         override val pattern: String = "",
     ) : RecognitionMatch {
         override val isValid: Boolean get() = pattern.isNotBlank()

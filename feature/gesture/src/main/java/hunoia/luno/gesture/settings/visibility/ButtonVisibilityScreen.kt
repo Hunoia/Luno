@@ -163,7 +163,12 @@ internal object ButtonVisibilityText {
         } else {
             ""
         }
-        return "$apps · $screens · $action · $target$trigger"
+        val capsule = if (profile.enterCapsule != null || profile.exitCapsule != null) {
+            " · " + stringResource(R.string.button_visibility_capsule_summary)
+        } else {
+            ""
+        }
+        return "$apps · $screens · $action · $target$trigger$capsule"
     }
 
     /** 作用对象摘要：设置列表与编辑页共用，避免两处拼装分叉。 */

@@ -52,7 +52,7 @@ enum class LedgerEntryKind {
  * 分类或账户的定义（同形态共模型，[kind] 区分）。
  *
  * 删除走**归档**：`archived = true` 后不再出现在选择器，旧记录与统计原样保留引用，
- * 不物理删除。[direction] 只对分类有意义（收入 / 支出分列）；
+ * 不物理删除；已归档账户可再删除定义（流水保留为孤儿引用）。[direction] 只对分类有意义（收入 / 支出分列）；
  * [accountType] / [openingBalanceMinor] 只对账户有意义。
  */
 @Serializable
@@ -245,6 +245,17 @@ fun LedgerConfig.restoreDefinition(definitionId: String): LedgerConfig = copy(
         if (it.id == definitionId) it.copy(archived = false) else it
     },
 )
+
+/**
+ * 删除已归档账户：定义消失，流水保留为孤儿引用（余额 / 净资产跳过，统计按条目照常）。
+ *
+ * 只允许账户、且必须已归档；未归档账户与分类一律原样返回（分类仍只能归档 / 恢复）。
+ */
+fun LedgerConfig.deleteArchivedAccount(definitionId: String): LedgerConfig {
+    val target = definitions.firstOrNull { it.id == definitionId } ?: return this
+    if (!target.isAccount || !target.archived) return this
+    return copy(definitions = definitions.filterNot { it.id == definitionId })
+}
 
 /** 新增 / 覆盖定义：同 id 覆盖，新 id 追加（未显式给 sortOrder 时排到末尾）。 */
 fun LedgerConfig.upsertDefinition(definition: LedgerDefinition): LedgerConfig {

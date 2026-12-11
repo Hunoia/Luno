@@ -14,5 +14,15 @@ object RecognitionNotificationPlaceholders {
         NotificationPlaceholder("value", R.string.recognition_placeholder_value),
         NotificationPlaceholder("rule", R.string.recognition_placeholder_rule),
         NotificationPlaceholder("host", R.string.recognition_placeholder_host),
-    )
+    ) + (1..5).map { index ->
+        NotificationPlaceholder("$index", groupLabelRes(index))
+    }
+
+    private fun groupLabelRes(index: Int): Int = when (index) {
+        1 -> R.string.recognition_placeholder_group_1
+        2 -> R.string.recognition_placeholder_group_2
+        3 -> R.string.recognition_placeholder_group_3
+        4 -> R.string.recognition_placeholder_group_4
+        else -> R.string.recognition_placeholder_group_5
+    }
 }

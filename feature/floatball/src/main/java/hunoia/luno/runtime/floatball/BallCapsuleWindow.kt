@@ -110,7 +110,6 @@ import hunoia.luno.runtime.floatball.inbox.CapsuleRows
 import hunoia.luno.runtime.floatball.inbox.CapsuleWindow
 import hunoia.luno.runtime.floatball.inbox.NotificationItem
 import hunoia.luno.runtime.floatball.inbox.ResultItem
-import hunoia.luno.runtime.floatball.inbox.ResultPrimaryAction
 import hunoia.luno.runtime.floatball.inbox.capsuleBallPosition
 import hunoia.luno.runtime.floatball.inbox.capsuleView
 import hunoia.luno.ui.theme.CapsuleShape
@@ -3378,27 +3377,3 @@ internal data class CapsuleRowGestures(
     val swipeAway: CapsuleGestureBehavior = CapsuleGestureBehavior.IGNORE_ROW,
     val swipeToward: CapsuleGestureBehavior = CapsuleGestureBehavior.COLLAPSE,
 )
-
-/** 结果胶囊的动作。 */
-internal enum class ResultAction {
-    OPEN,
-    COPY,
-    SHARE,
-    RECORD,
-    IGNORE,
-    CLOSE,
-}
-
-/** 结果项的主动作：由规则动作决定；创建阶段已把无链接的 OPEN 降级为 COPY。 */
-internal fun ResultItem.primaryAction(): ResultAction = when (action) {
-    ResultPrimaryAction.COPY -> ResultAction.COPY
-
-    ResultPrimaryAction.OPEN -> ResultAction.OPEN
-
-    ResultPrimaryAction.SHARE -> ResultAction.SHARE
-
-    // 动作输出复用 OPEN 的点击通路：具体跑哪个动作由执行口按 ruleId 取规则决定。
-    ResultPrimaryAction.RUN_ACTION -> ResultAction.OPEN
-
-    ResultPrimaryAction.RECORD -> ResultAction.RECORD
-}

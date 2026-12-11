@@ -170,6 +170,15 @@ class ActionMapperTest {
     }
 
     @Test
+    fun `input text maps the text parameter`() {
+        val action = ActionMapper.fromStored(
+            StoredAction.of(Action.InputText.TYPE_ID, "text" to "123456"),
+        ) as Action.InputText
+
+        assertEquals("123456", action.text)
+    }
+
+    @Test
     fun `extras object with non primitive value falls back to empty string`() {
         val action = ActionMapper.fromStored(
             StoredAction(

@@ -32,10 +32,9 @@ internal fun ClipboardHistory.searchPool(): ClipPools {
  * 空态剪贴只消费这一份：固定只是标记，不改变展示顺序；图片与空白文本不参与。
  * 显式按 [ClipboardEntry.time] 降序，避免依赖 `entries` 的存储顺序。
  */
-internal fun ClipboardHistory.recentTextEntries(limit: Int): List<ClipboardEntry> =
-    entries
-        .asSequence()
-        .filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
-        .sortedByDescending { it.time }
-        .take(limit.coerceAtLeast(0))
-        .toList()
+internal fun ClipboardHistory.recentTextEntries(limit: Int): List<ClipboardEntry> = entries
+    .asSequence()
+    .filter { it.kind == ClipKind.TEXT && it.text.isNotBlank() }
+    .sortedByDescending { it.time }
+    .take(limit.coerceAtLeast(0))
+    .toList()

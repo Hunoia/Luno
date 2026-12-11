@@ -55,10 +55,10 @@ class ClipboardTextProjectionTest {
         val legacy =
             ClipboardHistory(
                 entries =
-                    listOf(
-                        ClipboardEntry(kind = ClipKind.TEXT, text = "a", time = 0L),
-                        ClipboardEntry(kind = ClipKind.TEXT, text = "b", time = 0L),
-                    ),
+                listOf(
+                    ClipboardEntry(kind = ClipKind.TEXT, text = "a", time = 0L),
+                    ClipboardEntry(kind = ClipKind.TEXT, text = "b", time = 0L),
+                ),
             )
         assertEquals(listOf("a", "b"), legacy.recentTextEntries(2).map { it.text })
     }

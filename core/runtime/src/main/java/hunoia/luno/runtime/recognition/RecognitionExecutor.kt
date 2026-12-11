@@ -270,6 +270,8 @@ fun hunoia.luno.core.domain.StoredAction.fillRecognition(item: RecognizedItem): 
         put("{url}", item.urls.firstOrNull().orEmpty())
         put("{host}", item.urls.firstOrNull()?.let { LinkUrls.hostOf(it) }.orEmpty())
         put("{rule}", item.ruleId)
+        // 多捕获组：{1} 与 {value} 等价，{2}…{9} 取后续组；不存在的组保留原样。
+        item.groups.forEachIndexed { index, group -> put("{${index + 1}}", group) }
     }
     return copy(params = params.fillRecognition(values) as JsonObject)
 }

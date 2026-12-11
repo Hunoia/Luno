@@ -1,6 +1,7 @@
 package hunoia.luno.runtime.floatball.inbox
 
 import hunoia.luno.config.model.recognition.RecognitionDefaults
+import hunoia.luno.core.domain.StoredAction
 import java.security.MessageDigest
 
 /**
@@ -68,6 +69,7 @@ internal enum class ResultPrimaryAction {
     SHARE,
     RUN_ACTION,
     RECORD,
+    INSERT,
 }
 
 /**
@@ -98,6 +100,11 @@ internal data class ResultItem(
      * 胶囊不再自己把动作枚举翻译成链接分支。null = 旧路径 / 无规则项。
      */
     val recognized: hunoia.luno.runtime.recognition.RecognizedItem? = null,
+    /**
+     * 场景胶囊条目的点击动作；非 null 时点整行执行它（不再走识别结果主张作）。
+     * 为空 = 只展示，点行收起胶囊。
+     */
+    val clickAction: StoredAction? = null,
     val targetPackage: String? = null,
     val targetLabel: String? = null,
     override val pinned: Boolean = false,

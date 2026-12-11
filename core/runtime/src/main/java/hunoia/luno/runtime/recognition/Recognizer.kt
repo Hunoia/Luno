@@ -1,5 +1,6 @@
 package hunoia.luno.runtime.recognition
 
+import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.recognition.LedgerDelivery
 import hunoia.luno.config.model.recognition.RecognitionBuiltin
 import hunoia.luno.config.model.recognition.RecognitionDisplay
@@ -36,6 +37,13 @@ data class RecognizedItem(
     val display: RecognitionDisplay = RecognitionDisplay.Capsule,
     /** 命中时的原始输入文本；记账备注模板 `{text}` 用。只在进程内流转，不落盘。 */
     val sourceText: String = "",
+    /**
+     * 正则的全部捕获组（第 1..n 组，已 trim）；无捕获组时为空。
+     *
+     * [value] 恒为第 1 组（无捕获组时整段匹配），其余组只供模板占位 `{2}`…`{9}`
+     * 与编辑页测试展示使用，不改变复制 / 打开 / 记账金额的既有口径。
+     */
+    val groups: List<String> = emptyList(),
 ) {
     /**
      * 这条结果会不会自己落地（true = 不进胶囊，命中即执行）。
@@ -70,6 +78,7 @@ data class RecognizedItem(
  * - [RecognitionBuiltin.OpenLink] → 打开（值不是链接时执行口自己降级为复制，动作集照旧给复制）；
  * - [RecognitionBuiltin.Share] → 分享 + 复制（分享之外总得能复制）；
  * - 动作输出 → 跑动作 + 复制 + 分享；链接可分享/可打开时再补上；
+ *   动作本身是「输入文本」时改为 输入 + 复制（不再给分享 / 打开：那是另一种语义）；
  * - 通知输出 → 发通知 + 复制（用户常想先把值拿走再关通知）。
  */
 fun actionsOf(output: RecognitionOutput, urls: List<String>): List<RecognitionAction> {
@@ -91,10 +100,17 @@ fun actionsOf(output: RecognitionOutput, urls: List<String>): List<RecognitionAc
         }
 
         is RecognitionOutput.Action -> {
-            out += RecognitionAction.Run
-            out += RecognitionAction.Copy
-            out += RecognitionAction.Share
-            if (urls.isNotEmpty()) out += RecognitionAction.Open
+            // 「输入文本」是动作库里的一种具体动作：识别结果把它投影成 Insert 主行动作，
+            // 让胶囊 / 识屏显示「输入」而不是泛化的「打开 / 跑动作」。
+            if (output.action.typeId == Action.InputText.TYPE_ID) {
+                out += RecognitionAction.Insert
+                out += RecognitionAction.Copy
+            } else {
+                out += RecognitionAction.Run
+                out += RecognitionAction.Copy
+                out += RecognitionAction.Share
+                if (urls.isNotEmpty()) out += RecognitionAction.Open
+            }
         }
 
         is RecognitionOutput.Notify -> {
@@ -128,6 +144,9 @@ enum class RecognitionAction {
 
     /** 跑规则声明的动作。 */
     Run,
+
+    /** 把捕获值输入当前焦点输入框（动作输出为「输入文本」时出现）。 */
+    Insert,
 
     /** 发通知（标准 / 实时 / 超级岛，方式跟随通用通知设置）。 */
     Notify,
@@ -164,14 +183,15 @@ class CompiledRecognizer internal constructor(
                 is RecognitionMatch.Text -> {
                     val regex = compiled.regex ?: continue
                     val hit = runCatching { regex.find(scan) }.getOrNull() ?: continue
-                    val value = if (hit.groups.size > 1) {
-                        hit.groups[1]?.value
+                    val groups = if (hit.groups.size > 1) {
+                        hit.groups.drop(1).map { it?.value?.trim().orEmpty() }
                     } else {
-                        hit.value
-                    }?.trim().orEmpty()
+                        emptyList()
+                    }
+                    val value = groups.firstOrNull() ?: hit.value.trim()
                     if (value.isEmpty()) continue
                     consumedUrls += LinkUrls.extractUrls(value)
-                    out += itemOf(rule, value, LinkUrls.extractUrls(value), scan)
+                    out += itemOf(rule, value, LinkUrls.extractUrls(value), scan, groups)
                 }
 
                 is RecognitionMatch.Link -> {
@@ -198,6 +218,7 @@ class CompiledRecognizer internal constructor(
         value: String,
         urls: List<String>,
         sourceText: String,
+        groups: List<String> = emptyList(),
     ): RecognizedItem = RecognizedItem(
         ruleId = rule.id,
         ruleName = rule.name.trim(),
@@ -207,6 +228,7 @@ class CompiledRecognizer internal constructor(
         display = rule.effectiveDisplay,
         // 只有记账输出需要原始文本（备注模板）；其余结果不保留整段剪贴板 / 通知正文。
         sourceText = if (rule.output is RecognitionOutput.Ledger) sourceText else "",
+        groups = groups,
     )
 
     internal data class CompiledRule(

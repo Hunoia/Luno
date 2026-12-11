@@ -75,6 +75,20 @@ class LedgerAssetsPanelGateTest {
     }
 
     @Test
+    fun `面板状态跨二级页保留`() {
+        val home = codeOf("app/src/main/java/hunoia/luno/ui/home/HomeScreen.kt")
+        assertTrue(
+            "HomeScreen 没有用 rememberSaveable + Controller.Saver 持有面板状态：进账户详情再返回会丢面板、落回记账主页",
+            home.contains("rememberSaveable(") && home.contains("LedgerAssetsPanelController.Saver"),
+        )
+        val controller = codeOf(tabContentFile)
+        assertTrue(
+            "$tabContentFile 的 LedgerAssetsPanelController 没有暴露 Saver：返回 / 旋转无法恢复开合进度",
+            controller.contains("val Saver"),
+        )
+    }
+
+    @Test
     fun `资产入口不进导航栈`() {
         val offenders = productionFiles
             .filter { it.repoPath() != "app/src/main/java/hunoia/luno/ui/navigation/Routes.kt" }

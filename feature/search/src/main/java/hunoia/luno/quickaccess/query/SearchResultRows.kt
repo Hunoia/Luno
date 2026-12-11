@@ -141,10 +141,9 @@ internal fun AppInfo.toResult(disabled: Boolean): SearchResult {
  * 取应用行的「应用详情」动作：空态最近应用长按等无菜单入口直接复用。
  * 只认 `app.details` 的 Run，分身 userId 已由 [AppInfo.toResult] 带上。
  */
-fun SearchResult.appDetailsAction(): SearchAction? =
-    actions.firstOrNull {
-        (it.action as? SearchAction.Run)?.action?.typeId == AppDetailsType
-    }?.action
+fun SearchResult.appDetailsAction(): SearchAction? = actions.firstOrNull {
+    (it.action as? SearchAction.Run)?.action?.typeId == AppDetailsType
+}?.action
 
 /** 快捷方式行：自带图标（含动态导入的 PNG）；没有文件才回退应用图标。 */
 internal fun LauncherInfo.ShortcutInfo.toResult(): SearchResult {

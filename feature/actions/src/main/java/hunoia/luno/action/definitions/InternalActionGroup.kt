@@ -10,6 +10,8 @@ import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
+import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -82,6 +84,19 @@ internal object InternalActionGroup : ActionGroup {
             Capability.None,
             icon = LunoIcons.VisibilityOff,
         ),
+        // 场景的胶囊输出：由显隐编辑页生成，不进选择页 / 动作库（见 dynamicEntryTypeIds）。
+        // 参数在这里只为执行口做 Schema 声明；编辑入口在场景的「弹出胶囊」组。
+        ActionDefinition(
+            Action.ShowResultCapsule.TYPE_ID,
+            "弹出结果胶囊",
+            ActionCategory.VISIBILITY,
+            Capability.None,
+            parameters = listOf(
+                ParameterDefinition.Text("text", "文案", required = false),
+                ParameterDefinition.Text("clickAction", "点击动作", required = false, twoRow = true),
+            ),
+            icon = LunoIcons.Lightbulb,
+        ),
         ActionDefinition(
             "internal.quickSearch",
             "快速搜索",
@@ -141,6 +156,14 @@ internal object InternalActionGroup : ActionGroup {
         ActionMappingRegistry.register("internal.subGesture") { Action.SubGesture }
         ActionMappingRegistry.register("internal.hideTriggerButton") { Action.HideTriggerButton }
         ActionMappingRegistry.register("internal.hideFloatBall") { Action.HideFloatBall }
+        ActionMappingRegistry.register(Action.ShowResultCapsule.TYPE_ID) { p ->
+            Action.ShowResultCapsule(
+                text = p.str("text"),
+                clickAction = p.str("clickAction").takeIf { it.isNotBlank() }?.let { json ->
+                    runCatching { JsonSerializer.decodeFromString<StoredAction>(json) }.getOrNull()
+                },
+            )
+        }
         ActionMappingRegistry.register("internal.gridPanel") { p ->
             Action.GridPanel(p.str(GRID_PANEL_PARAM_PANEL_ID))
         }
