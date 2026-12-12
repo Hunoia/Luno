@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -15,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.TrendMetric
@@ -24,11 +22,13 @@ import hunoia.luno.config.model.records.trendEntry
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.TrendCenter
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import kotlinx.coroutines.launch
@@ -98,11 +98,12 @@ fun TrendBatchRecordScreen(
     LunoPage(
         title = stringResource(R.string.trend_batch_title),
         onBack = onBack,
-        groupActions = false,
         actions = {
-            PressTextButton(onClick = ::save) {
-                Text(stringResource(R.string.trend_save))
-            }
+            LunoIconButton(
+                icon = LunoIcons.Check,
+                contentDescription = stringResource(R.string.trend_save),
+                onClick = ::save,
+            )
         },
     ) {
         column(bottomContentPadding = ContentBottom) {
@@ -130,7 +131,7 @@ fun TrendBatchRecordScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = PageGutter, vertical = 12.dp),
+                                    .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                                 verticalArrangement = Arrangement.spacedBy(ListSpacing),
                             ) {
                                 BatchMetricInputs(

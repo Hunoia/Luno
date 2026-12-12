@@ -32,6 +32,23 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.roundToInt
 
+/** 分布条自绘几何：只在本文件使用，集中声明避免调用点散落裸 dp（ui-guidelines §1.2 自绘区）。 */
+private val BandVerticalPadding = 8.dp
+private val BandRowGap = 4.dp
+private val BandHeaderGap = 8.dp
+private val BandTrackHeight = 22.dp
+private val BandTrackHorizontalPadding = 8.dp
+private val BandTrackStroke = 3.dp
+private val BandAverageTickHalf = 4.dp
+private val BandAverageTickStroke = 1.5.dp
+private val BandTargetTickHalf = 7.dp
+private val BandTargetTickStroke = 2.dp
+private val BandTargetDash = 3.dp
+private val BandLatestGlowRadius = 6.dp
+private val BandLatestDotRadius = 3.dp
+private val BandGoalRingSize = 20.dp
+private val BandGoalRingStroke = 2.5.dp
+
 /**
  * 一个字段的分布条：`最小值端 ── 均值刻度 ── 最大值端`，最新值用点标出，目标用短刻线。
  *
@@ -86,12 +103,12 @@ fun TrendFieldBandRow(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = PageGutter, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = PageGutter, vertical = BandVerticalPadding),
+        verticalArrangement = Arrangement.spacedBy(BandRowGap),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(BandHeaderGap),
         ) {
             Text(
                 text = name,
@@ -127,8 +144,8 @@ fun TrendFieldBandRow(
             Canvas(
                 modifier = Modifier
                     .weight(1f)
-                    .height(22.dp)
-                    .padding(horizontal = 8.dp)
+                    .height(BandTrackHeight)
+                    .padding(horizontal = BandTrackHorizontalPadding)
                     .semantics { contentDescription = description },
             ) {
                 val y = size.height / 2f
@@ -136,35 +153,35 @@ fun TrendFieldBandRow(
                     color = track,
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
-                    strokeWidth = 3.dp.toPx(),
+                    strokeWidth = BandTrackStroke.toPx(),
                     cap = StrokeCap.Round,
                 )
                 val averageX = geometry.average * size.width
                 drawLine(
                     color = marker.copy(alpha = 0.45f),
-                    start = Offset(averageX, y - 4.dp.toPx()),
-                    end = Offset(averageX, y + 4.dp.toPx()),
-                    strokeWidth = 1.5.dp.toPx(),
+                    start = Offset(averageX, y - BandAverageTickHalf.toPx()),
+                    end = Offset(averageX, y + BandAverageTickHalf.toPx()),
+                    strokeWidth = BandAverageTickStroke.toPx(),
                 )
                 geometry.target?.let { fraction ->
                     val targetX = fraction * size.width
                     drawLine(
                         color = color.copy(alpha = 0.8f),
-                        start = Offset(targetX, y - 7.dp.toPx()),
-                        end = Offset(targetX, y + 7.dp.toPx()),
-                        strokeWidth = 2.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
+                        start = Offset(targetX, y - BandTargetTickHalf.toPx()),
+                        end = Offset(targetX, y + BandTargetTickHalf.toPx()),
+                        strokeWidth = BandTargetTickStroke.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(BandTargetDash.toPx(), BandTargetDash.toPx())),
                     )
                 }
                 val latestX = geometry.latest * size.width
                 drawCircle(
                     color = color.copy(alpha = 0.22f),
-                    radius = 6.dp.toPx(),
+                    radius = BandLatestGlowRadius.toPx(),
                     center = Offset(latestX, y),
                 )
                 drawCircle(
                     color = color,
-                    radius = 3.dp.toPx(),
+                    radius = BandLatestDotRadius.toPx(),
                     center = Offset(latestX, y),
                 )
             }
@@ -187,10 +204,10 @@ private fun GoalRing(
     val track = trackSurfaceColor()
     Canvas(
         modifier = Modifier
-            .size(20.dp)
+            .size(BandGoalRingSize)
             .semantics { contentDescription = description },
     ) {
-        val stroke = 2.5.dp.toPx()
+        val stroke = BandGoalRingStroke.toPx()
         val radius = (size.minDimension - stroke) / 2f
         drawCircle(
             color = track,

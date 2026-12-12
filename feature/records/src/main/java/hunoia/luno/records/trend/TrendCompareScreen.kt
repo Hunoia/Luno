@@ -49,11 +49,24 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.trackSurfaceColor
 import java.time.ZoneId
+
+/** 对比页自绘区的固定几何：图例点、折线高度与相关性分歧条。 */
+private val CompareChartHeight = 240.dp
+private val CompareLegendDotSize = 8.dp
+private val CompareLegendGap = 4.dp
+private val CompareLineGap = 2.dp
+private val CompareBarHeight = 16.dp
+private val CompareBarRowPadding = 6.dp
+private val CompareTrackStroke = 3.dp
+private val CompareMarkerStroke = 1.dp
+private val CompareMarkerHalf = 4.dp
+private val CompareDotRadius = 4.dp
 
 private data class CompareKey(val metricId: String, val fieldId: String)
 
@@ -136,7 +149,7 @@ fun TrendCompareScreen(
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = PageGutter, vertical = 12.dp),
+                                .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                             horizontalArrangement = Arrangement.spacedBy(ListSpacing),
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
@@ -169,7 +182,7 @@ fun TrendCompareScreen(
                         FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = PageGutter, vertical = 12.dp),
+                                .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                             horizontalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
                             TrendRange.entries.forEach { item ->
@@ -194,7 +207,7 @@ fun TrendCompareScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = PageGutter, vertical = 12.dp),
+                                    .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                                 verticalArrangement = Arrangement.spacedBy(ListSpacing),
                             ) {
                                 TrendSeriesChart(
@@ -204,7 +217,7 @@ fun TrendCompareScreen(
                                     range = range,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(240.dp),
+                                        .height(CompareChartHeight),
                                 )
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
@@ -215,11 +228,11 @@ fun TrendCompareScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Box(
                                                 Modifier
-                                                    .size(8.dp)
+                                                    .size(CompareLegendDotSize)
                                                     .clip(CircleShape)
                                                     .background(item.color),
                                             )
-                                            Spacer(Modifier.width(4.dp))
+                                            Spacer(Modifier.width(CompareLegendGap))
                                             Text(
                                                 text = item.label,
                                                 style = MaterialTheme.typography.labelSmall,
@@ -242,8 +255,8 @@ fun TrendCompareScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = PageGutter, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
+                                    verticalArrangement = Arrangement.spacedBy(CompareLineGap),
                                 ) {
                                     CorrelationAxis()
                                     correlations.forEach { (label, result) ->
@@ -306,8 +319,8 @@ private fun CorrelationBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(vertical = CompareBarRowPadding),
+        verticalArrangement = Arrangement.spacedBy(CompareLineGap),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -327,7 +340,7 @@ private fun CorrelationBar(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(16.dp)
+                .height(CompareBarHeight)
                 .semantics { contentDescription = description },
         ) {
             val y = size.height / 2f
@@ -335,15 +348,15 @@ private fun CorrelationBar(
                 color = track,
                 start = Offset(0f, y),
                 end = Offset(size.width, y),
-                strokeWidth = 3.dp.toPx(),
+                strokeWidth = CompareTrackStroke.toPx(),
                 cap = StrokeCap.Round,
             )
             val center = size.width / 2f
             drawLine(
                 color = marker.copy(alpha = 0.5f),
-                start = Offset(center, y - 4.dp.toPx()),
-                end = Offset(center, y + 4.dp.toPx()),
-                strokeWidth = 1.dp.toPx(),
+                start = Offset(center, y - CompareMarkerHalf.toPx()),
+                end = Offset(center, y + CompareMarkerHalf.toPx()),
+                strokeWidth = CompareMarkerStroke.toPx(),
             )
             if (fraction != null) {
                 val x = fraction * size.width
@@ -351,12 +364,12 @@ private fun CorrelationBar(
                     color = color,
                     start = Offset(center, y),
                     end = Offset(x, y),
-                    strokeWidth = 3.dp.toPx(),
+                    strokeWidth = CompareTrackStroke.toPx(),
                     cap = StrokeCap.Round,
                 )
                 drawCircle(
                     color = color,
-                    radius = 4.dp.toPx(),
+                    radius = CompareDotRadius.toPx(),
                     center = Offset(x, y),
                 )
             }

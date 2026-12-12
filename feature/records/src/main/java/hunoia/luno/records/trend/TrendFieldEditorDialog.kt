@@ -25,14 +25,16 @@ import hunoia.luno.config.model.records.TrendFormulaIssue
 import hunoia.luno.config.model.records.TrendGoalDirection
 import hunoia.luno.config.model.records.checkTrendFormula
 import hunoia.luno.records.R
-import hunoia.luno.ui.component.LunoSwitch
-import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.LunoDialogField
-import hunoia.luno.ui.component.row.LunoCardInput
+import hunoia.luno.ui.component.row.LunoDropdownRow
+import hunoia.luno.ui.component.row.LunoSwitchRow
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.SmallShape
 
 /**
  * 单个字段的编辑弹窗：名称、目标/方向、显示开关；派生字段再加公式与字段选择器。
@@ -74,13 +76,33 @@ fun TrendFieldEditorDialog(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
-            Text(
-                text = stringResource(
-                    if (field.isDerived) R.string.trend_field_edit_derived else R.string.trend_field_edit_measured,
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (field.isDerived) R.string.trend_field_edit_derived else R.string.trend_field_edit_measured,
+                    ),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                onMoveUp?.let { move ->
+                    LunoIconButton(
+                        icon = LunoIcons.ArrowUpward,
+                        contentDescription = stringResource(R.string.trend_field_move_up),
+                        onClick = move,
+                    )
+                }
+                onMoveDown?.let { move ->
+                    LunoIconButton(
+                        icon = LunoIcons.ArrowDownward,
+                        contentDescription = stringResource(R.string.trend_field_move_down),
+                        onClick = move,
+                    )
+                }
+            }
             LunoDialogField(
                 value = name,
                 onValueChange = { name = it },
@@ -88,37 +110,41 @@ fun TrendFieldEditorDialog(
                 placeholder = stringResource(R.string.trend_field_name_hint),
             )
             if (field.isDerived) {
-                LunoCardInput(
+                LunoDialogField(
                     value = formula,
                     onValueChange = { formula = it },
                     label = stringResource(R.string.trend_field_formula),
                     placeholder = "{f1}-{f2}",
-                    supportingText = when (formulaIssue) {
-                        null -> stringResource(R.string.trend_field_formula_note)
-                        TrendFormulaIssue.SYNTAX -> stringResource(R.string.trend_edit_formula_syntax)
-                        TrendFormulaIssue.UNKNOWN_FIELD -> stringResource(R.string.trend_edit_formula_placeholder)
-                    },
                     isError = formulaIssue != null,
                     singleLine = false,
                     minLines = 2,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+                )
+                Text(
+                    text = when (formulaIssue) {
+                        null -> stringResource(R.string.trend_field_formula_note)
+                        TrendFormulaIssue.SYNTAX -> stringResource(R.string.trend_edit_formula_syntax)
+                        TrendFormulaIssue.UNKNOWN_FIELD -> stringResource(R.string.trend_edit_formula_placeholder)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (formulaIssue != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(ListSpacing),
                     verticalArrangement = Arrangement.spacedBy(ListSpacing),
                 ) {
                     measuredFields.forEachIndexed { index, measured ->
-                        PressFilterChip(
-                            selected = false,
-                            onClick = { formula = formula + "{${measured.id}}" },
-                            label = {
-                                Text(
-                                    measured.name.trim().ifEmpty {
-                                        stringResource(R.string.trend_slot_value, index + 1)
-                                    },
-                                )
-                            },
-                        )
+                        PressTextButton(onClick = { formula = formula + "{${measured.id}}" }) {
+                            Text(
+                                measured.name.trim().ifEmpty {
+                                    stringResource(R.string.trend_slot_value, index + 1)
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -130,78 +156,40 @@ fun TrendFieldEditorDialog(
                 isError = targetInvalid,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                verticalArrangement = Arrangement.spacedBy(ListSpacing),
-            ) {
-                TrendGoalDirection.entries.forEach { item ->
-                    PressFilterChip(
-                        selected = direction == item,
-                        onClick = { direction = item },
-                        label = { Text(trendGoalLabel(item)) },
-                    )
-                }
-            }
-            Row(
+            val directionOptions = TrendGoalDirection.entries.map { trendGoalLabel(it) }
+            LunoDropdownRow(
+                title = stringResource(R.string.trend_field_goal),
+                options = directionOptions,
+                selectedIndex = TrendGoalDirection.entries.indexOf(direction),
+                onSelect = { direction = TrendGoalDirection.entries[it] },
+                shape = SmallShape,
+            )
+            LunoSwitchRow(
+                title = stringResource(R.string.trend_field_visible),
+                checked = visible,
+                onCheckedChange = { visible = it },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.trend_field_visible),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                LunoSwitch(checked = visible, onCheckedChange = { visible = it })
-            }
-        }
-        if (onMoveUp != null || onMoveDown != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                onMoveUp?.let { move ->
-                    PressTextButton(onClick = move) {
-                        Text(stringResource(R.string.trend_field_move_up))
-                    }
-                }
-                onMoveDown?.let { move ->
-                    PressTextButton(onClick = move) {
-                        Text(stringResource(R.string.trend_field_move_down))
-                    }
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PressTextButton(onClick = dismiss) {
-                Text(stringResource(hunoia.luno.design.R.string.cancel))
-            }
-            SheetActionButtons(
-                onDismiss = dismiss,
-                onConfirm = {
-                    if (formulaIssue == null && !targetInvalid) {
-                        onSave(
-                            field.copy(
-                                name = name.trim(),
-                                formula = if (field.isDerived) formula.trim() else "",
-                                target = target,
-                                goalDirection = direction,
-                                visible = visible,
-                            ),
-                        )
-                        dismiss()
-                    }
-                },
-                confirmLabel = stringResource(R.string.trend_save),
-                confirmEnabled = formulaIssue == null && !targetInvalid,
-                modifier = Modifier.weight(1f),
+                shape = SmallShape,
             )
         }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                if (formulaIssue == null && !targetInvalid) {
+                    onSave(
+                        field.copy(
+                            name = name.trim(),
+                            formula = if (field.isDerived) formula.trim() else "",
+                            target = target,
+                            goalDirection = direction,
+                            visible = visible,
+                        ),
+                    )
+                    dismiss()
+                }
+            },
+            confirmLabel = stringResource(R.string.trend_save),
+            confirmEnabled = formulaIssue == null && !targetInvalid,
+        )
     }
 }

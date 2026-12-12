@@ -8,10 +8,17 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import hunoia.luno.ui.theme.LargeShape
@@ -67,7 +74,13 @@ fun LunoDialogField(
     )
 }
 
-/** 纯文本版本（不需要光标 / 组合态时用）。 */
+/**
+ * 纯文本版本（不需要回填光标 / 选区 / 组合态时用）。
+ *
+ * 内部保留 [TextFieldValue]：每帧用 `TextFieldValue(value)` 重建会把 selection 重置到
+ * 开头，导致输入倒序（先打 1、再打 2 显示成 21）。外部值变化时按
+ * [syncTextFieldValue] 的口径回写；用户输入只上报文本，不改外部契约。
+ */
 @Composable
 fun LunoDialogField(
     value: String,
@@ -83,9 +96,22 @@ fun LunoDialogField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val latestExternalValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+
+    // 外部值（代码回填 / 长度截断）变化时回写；文本相同则什么都不做，保住光标与组合态。
+    // 同时观察本地文本：父级把输入裁短后可能写回同一个值，只盯 `value` 不会触发回写。
+    LaunchedEffect(value, fieldValue.text) {
+        fieldValue = syncTextFieldValue(fieldValue, value)
+    }
+
     LunoDialogField(
-        value = TextFieldValue(value),
-        onValueChange = { onValueChange(it.text) },
+        value = fieldValue,
+        onValueChange = { next ->
+            fieldValue = next
+            if (next.text != latestExternalValue) latestOnValueChange(next.text)
+        },
         modifier = modifier,
         label = label,
         placeholder = placeholder,
@@ -97,6 +123,26 @@ fun LunoDialogField(
         keyboardActions = keyboardActions,
         trailing = trailing,
     )
+}
+
+/**
+ * 外部字符串 → 当前 [TextFieldValue] 的回写规则。
+ *
+ * - 文本相同：原样返回，绝不动 selection / composition；
+ * - 长度相同（大小写 / 过滤后等长归一化）：保留原光标位置（夹到新长度内）；
+ * - 长度变化：光标放到末尾，与旧的 `value` 重载口径一致。
+ */
+internal fun syncTextFieldValue(current: TextFieldValue, externalText: String): TextFieldValue {
+    if (current.text == externalText) return current
+    val selection = if (current.text.length == externalText.length) {
+        TextRange(
+            start = current.selection.start.coerceIn(0, externalText.length),
+            end = current.selection.end.coerceIn(0, externalText.length),
+        )
+    } else {
+        TextRange(externalText.length)
+    }
+    return TextFieldValue(text = externalText, selection = selection)
 }
 
 /**

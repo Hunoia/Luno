@@ -66,7 +66,9 @@ import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
@@ -78,6 +80,19 @@ private const val TrendRecordPageSize = 200
 
 /** 记录表的时间列宽：补录空心态 + 时刻，表头与数据行共用。 */
 private val TrendRecordTimeColumn = 64.dp
+
+/** 分析卡折线高度：详情页固定视口，图表自己按宽度算比例。 */
+private val TrendAnalysisChartHeight = 200.dp
+
+/** 图例色点 / 补录空心点：图例点按是详情页记录在案的交互（archive §21）。 */
+private val TrendLegendDotSize = 8.dp
+private val TrendLegendRowGap = 4.dp
+private val TrendBackfillDotSize = 6.dp
+private val TrendBackfillStroke = 1.dp
+
+/** 记录表的行内微间距与表头底距；不参与页面级 ListSpacing。 */
+private val TrendRecordLineGap = 2.dp
+private val TrendRecordHeaderGap = 4.dp
 
 /**
  * 趋势详情：一张分析卡（最新值 + 范围 chip + 图例 + 折线）+ 每个字段的分布条 + 记录表。
@@ -285,7 +300,7 @@ fun TrendDetailScreen(
                                         text = stringResource(R.string.trend_detail_no_entries),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = PageGutter, vertical = 12.dp),
+                                        modifier = Modifier.padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                                     )
                                 }
                             }
@@ -315,7 +330,7 @@ fun TrendDetailScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = PageGutter, vertical = 8.dp),
+                                    .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 PressTextButton(onClick = { recordLimit += TrendRecordPageSize }) {
@@ -352,12 +367,12 @@ private fun TrendAnalysisGroup(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = PageGutter, vertical = 12.dp),
+                        .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                     verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                 ) {
                     Row(
                         verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                     ) {
                         Text(
                             text = primaryStats?.latest?.let { formatTrendValue(it, metric.safeDecimals) + metric.unit } ?: "—",
@@ -408,13 +423,13 @@ private fun TrendAnalysisGroup(
                     if (metric.fields.size > 1) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(TrendLegendRowGap),
                         ) {
                             metric.fields.forEachIndexed { index, field ->
                                 val visible = field.id in visibleFieldIds
                                 Row(
                                     modifier = Modifier
-                                        .heightIn(min = 32.dp)
+                                        .heightIn(min = MinInteractiveSize)
                                         .pressClickable(
                                             role = Role.Checkbox,
                                             onClickLabel = if (visible) hiddenLabel else shownLabel,
@@ -423,13 +438,13 @@ private fun TrendAnalysisGroup(
                                         .semantics {
                                             stateDescription = if (visible) shownLabel else hiddenLabel
                                         }
-                                        .padding(vertical = 4.dp),
+                                        .padding(vertical = TrendLegendRowGap),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(TrendLegendRowGap),
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(8.dp)
+                                            .size(TrendLegendDotSize)
                                             .clip(CircleShape)
                                             .background(
                                                 fieldColors.getValue(field.id).copy(alpha = if (visible) 1f else 0.3f),
@@ -455,7 +470,7 @@ private fun TrendAnalysisGroup(
                         onShowAll = { TrendViewState.selectRange(TrendRange.ALL) },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp),
+                            .height(TrendAnalysisChartHeight),
                     )
                 }
             }
@@ -470,7 +485,11 @@ private fun TrendRecordHeader(metric: TrendMetric) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = PageGutter + TrendRecordTimeColumn, end = PageGutter, bottom = 4.dp),
+            .padding(
+                start = PageGutter + TrendRecordTimeColumn,
+                end = PageGutter,
+                bottom = TrendRecordHeaderGap,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         metric.fields.forEach { field ->
@@ -501,25 +520,25 @@ private fun TrendRecordRow(
         modifier = Modifier
             .fillMaxWidth()
             .pressClickable(onClick = onClick)
-            .padding(horizontal = PageGutter, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
+        verticalArrangement = Arrangement.spacedBy(TrendRecordLineGap),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(
                 modifier = Modifier.width(TrendRecordTimeColumn),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(TrendLegendRowGap),
             ) {
                 if (entry.isBackfilled) {
                     Canvas(
                         modifier = Modifier
-                            .size(6.dp)
+                            .size(TrendBackfillDotSize)
                             .semantics { contentDescription = backfillLabel },
                     ) {
                         drawCircle(
                             color = backfillColor,
                             radius = size.minDimension / 2f,
-                            style = Stroke(width = 1.dp.toPx()),
+                            style = Stroke(width = TrendBackfillStroke.toPx()),
                         )
                     }
                 }

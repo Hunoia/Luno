@@ -1,8 +1,5 @@
 package hunoia.luno.records.trend
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -17,15 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.records.TrendBackfillThresholdMillis
-import hunoia.luno.config.model.records.TrendMaxNoteLength
 import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.records.R
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
-import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
-import hunoia.luno.ui.theme.ListSpacing
 
 /**
  * 快速记录：字段输入 + 可选备注 + 记录时间。
@@ -69,32 +62,12 @@ fun TrendRecordDialog(
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            PressTextButton(onClick = { showTimePicker = true }) {
-                Text(
-                    text = stringResource(R.string.trend_record_time_value, trendDateTimeLabel(atMillis)),
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (backfilled) {
-                Text(
-                    text = stringResource(R.string.trend_backfilled),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-        }
-        if (future) {
-            Text(
-                text = stringResource(R.string.trend_record_future_time),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        TrendRecordTimeRow(
+            atMillis = atMillis,
+            backfilled = backfilled,
+            onPickTime = { showTimePicker = true },
+        )
+        TrendFutureTimeWarning(show = future)
         TrendReadingsForm(
             metric = metric,
             texts = texts,
@@ -107,14 +80,7 @@ fun TrendRecordDialog(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
         )
-        LunoDialogField(
-            value = note,
-            onValueChange = { note = it.take(TrendMaxNoteLength) },
-            label = stringResource(R.string.trend_record_note),
-            placeholder = stringResource(R.string.trend_record_note_hint),
-            singleLine = false,
-            minLines = 2,
-        )
+        TrendNoteField(note = note, onNoteChange = { note = it })
         SheetActionButtons(
             onDismiss = dismiss,
             onConfirm = ::submitAndClose,

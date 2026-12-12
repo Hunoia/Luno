@@ -1,15 +1,9 @@
 package hunoia.luno.records.trend
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,11 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ColorSource
@@ -40,11 +32,9 @@ import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.config.model.records.checkTrendFormula
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TrendCenter
-import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.TopBarActionGroup
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
@@ -52,11 +42,14 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.BadgeIconSize
 import hunoia.luno.ui.theme.ContentBottom
-import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
@@ -201,27 +194,29 @@ private fun TrendEditForm(
     }
 
     val editingField = editingFieldId?.let { id -> fields.firstOrNull { it.id == id } }
+    val decimalOptions = (0..TrendMaxDecimals).map { digits ->
+        stringResource(R.string.trend_edit_decimals_value, digits)
+    }
 
     LunoPage(
         title = stringResource(
             if (metric == null) R.string.trend_create_title else R.string.trend_edit_title,
         ),
         onBack = onBack,
-        groupActions = false,
         actions = {
             if (metric != null) {
-                TopBarActionGroup {
-                    PressIconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(
-                            imageVector = LunoIcons.Delete.vector,
-                            contentDescription = stringResource(R.string.trend_delete),
-                        )
-                    }
-                }
+                LunoIconButton(
+                    icon = LunoIcons.Delete,
+                    contentDescription = stringResource(R.string.trend_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = { showDeleteConfirm = true },
+                )
             }
-            PressTextButton(onClick = ::save) {
-                Text(stringResource(R.string.trend_save))
-            }
+            LunoIconButton(
+                icon = LunoIcons.Check,
+                contentDescription = stringResource(R.string.trend_save),
+                onClick = ::save,
+            )
         },
         dialogs = {
             if (showDeleteConfirm && metric != null) {
@@ -292,8 +287,6 @@ private fun TrendEditForm(
                     onValueChange = { name = it },
                     placeholder = stringResource(R.string.trend_edit_name_hint),
                 )
-            }
-            section {
                 inputRow(
                     label = stringResource(R.string.trend_edit_unit),
                     value = unit,
@@ -303,26 +296,13 @@ private fun TrendEditForm(
                     subtitleMaxLines = 2,
                 )
             }
-            section(title = stringResource(R.string.trend_edit_decimals)) {
-                item { shape ->
-                    LunoGroupItem(shape = shape) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = PageGutter, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                        ) {
-                            (0..TrendMaxDecimals).forEach { digits ->
-                                PressFilterChip(
-                                    selected = decimals == digits,
-                                    onClick = { decimals = digits },
-                                    label = { Text(stringResource(R.string.trend_edit_decimals_value, digits)) },
-                                )
-                            }
-                        }
-                    }
-                }
+            section {
+                dropdownRow(
+                    title = stringResource(R.string.trend_edit_decimals),
+                    options = decimalOptions,
+                    selectedIndex = decimals,
+                    onSelect = { decimals = it },
+                )
             }
             section(title = stringResource(R.string.trend_edit_fields)) {
                 fields.forEachIndexed { index, field ->
@@ -347,7 +327,7 @@ private fun TrendEditForm(
                         leading = {
                             Box(
                                 Modifier
-                                    .size(16.dp)
+                                    .size(BadgeIconSize)
                                     .clip(CircleShape)
                                     .background(
                                         if (field.isDerived) {
@@ -390,7 +370,7 @@ private fun TrendEditForm(
                     leading = {
                         Box(
                             Modifier
-                                .size(22.dp)
+                                .size(MarkColorSize)
                                 .clip(CircleShape)
                                 .background(colorSpec.toColor()),
                         )
@@ -420,7 +400,10 @@ private fun TrendEditForm(
                                 text = stringResource(R.string.trend_edit_reminder_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = PageGutter, vertical = 12.dp),
+                                modifier = Modifier.padding(
+                                    horizontal = PageGutter,
+                                    vertical = ListItemVerticalPadding,
+                                ),
                             )
                         }
                     }
@@ -481,23 +464,12 @@ private fun TrendTimePickerDialog(
             color = MaterialTheme.colorScheme.onSurface,
         )
         LunoTimePicker(state = state)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.weight(1f))
-            PressTextButton(onClick = dismiss) {
-                Text(stringResource(hunoia.luno.design.R.string.cancel))
-            }
-            PressTextButton(
-                onClick = {
-                    onConfirm(state.hour, state.minute)
-                    dismiss()
-                },
-            ) {
-                Text(stringResource(hunoia.luno.design.R.string.confirm))
-            }
-        }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onConfirm(state.hour, state.minute)
+                dismiss()
+            },
+        )
     }
 }

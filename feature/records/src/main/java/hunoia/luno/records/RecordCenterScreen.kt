@@ -110,6 +110,20 @@ import java.time.format.TextStyle
 
 private const val CenterPreviewCount = 5
 
+/** 趋势卡自绘元素：主色点、今日记录状态点与全宽 sparkline。 */
+private val TrendCardVerticalPadding = 10.dp
+private val TrendCardSpacing = 4.dp
+private val TrendCardDotSize = 9.dp
+private val TrendCardSmallDotSize = 6.dp
+private val TrendCardStatusDotSize = 10.dp
+private val TrendCardDotGap = 6.dp
+private val TrendCardInlineGap = 4.dp
+private val TrendCardStatusStroke = 1.dp
+private val TrendCardStatusRingStroke = 1.5.dp
+private val TrendSparklineHeight = 84.dp
+private val TrendLegendGap = 10.dp
+private val TrendLegendDotGap = 3.dp
+
 /**
  * 记录中心：替换原趋势 tab 的跨域执行面。
  *
@@ -710,17 +724,17 @@ private fun TrendMetricCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .pressClickable(onClick = onOpen)
-                .padding(horizontal = PageGutter, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = PageGutter, vertical = TrendCardVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(TrendCardSpacing),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .size(9.dp)
+                        .size(TrendCardDotSize)
                         .clip(CircleShape)
                         .background(color),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(TrendCardDotGap))
                 Text(
                     text = metric.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -732,26 +746,26 @@ private fun TrendMetricCard(
                 if (!recordedToday) {
                     Canvas(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(TrendCardStatusDotSize)
                             .semantics { contentDescription = unrecordedLabel },
                     ) {
                         drawCircle(
                             color = tertiary,
-                            radius = size.minDimension / 2f - 1.dp.toPx(),
-                            style = Stroke(width = 1.5.dp.toPx()),
+                            radius = size.minDimension / 2f - TrendCardStatusStroke.toPx(),
+                            style = Stroke(width = TrendCardStatusRingStroke.toPx()),
                         )
                     }
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(TrendCardInlineGap))
                 } else {
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(TrendCardInlineGap))
                     Canvas(
                         modifier = Modifier
-                            .size(6.dp)
+                            .size(TrendCardSmallDotSize)
                             .semantics { contentDescription = recordedLabel },
                     ) {
                         drawCircle(color = color, radius = size.minDimension / 2f)
                     }
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(TrendCardInlineGap))
                 }
                 PressIconButton(onClick = onRecord) {
                     Icon(
@@ -763,7 +777,7 @@ private fun TrendMetricCard(
             }
             Row(
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(TrendCardDotGap),
             ) {
                 Text(
                     text = latestText,
@@ -787,24 +801,24 @@ private fun TrendMetricCard(
                     unit = metric.unit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(84.dp),
+                        .height(TrendSparklineHeight),
                     contentDescription = sparklineDescription,
                 )
             }
             if (metric.fields.size > 1) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(TrendLegendGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     metric.fields.filter { it.id != primary?.id }.take(4).forEach { field ->
                         val index = metric.fields.indexOf(field)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(TrendLegendDotGap),
                         ) {
                             Box(
                                 Modifier
-                                    .size(6.dp)
+                                    .size(TrendCardSmallDotSize)
                                     .clip(CircleShape)
                                     .background(trendSeriesColor(color, index, metric.fields.size, dark)),
                             )

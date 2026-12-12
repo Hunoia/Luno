@@ -254,6 +254,7 @@
     <string name="trend_field_formula">Formula</string>
     <string name="trend_field_formula_note">Insert references like {f1} below; + - * / and parentheses are supported</string>
     <string name="trend_field_target">Target</string>
+    <string name="trend_field_goal">Goal direction</string>
     <string name="trend_field_visible">Show in chart</string>
     <string name="trend_field_keep_one">Keep at least one measured field</string>
     <string name="trend_field_too_many">Too many fields</string>

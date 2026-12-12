@@ -2,9 +2,6 @@ package hunoia.luno.records.trend
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
@@ -16,10 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.records.R
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.sheet.AnchoredDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.theme.ListSpacing
 import java.time.Instant
 import java.time.LocalDate
@@ -64,32 +61,21 @@ fun TrendDateTimePickerDialog(
             DatePicker(state = dateState, showModeToggle = false)
             LunoTimePicker(state = timeState)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.weight(1f))
-            PressTextButton(onClick = dismiss) {
-                Text(stringResource(hunoia.luno.design.R.string.cancel))
-            }
-            PressTextButton(
-                onClick = {
-                    val selected = dateState.selectedDateMillis
-                        ?: initial.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                    val date = Instant.ofEpochMilli(selected).atZone(ZoneOffset.UTC).toLocalDate()
-                    val millis = date
-                        .atTime(timeState.hour, timeState.minute)
-                        .atZone(zone)
-                        .toInstant()
-                        .toEpochMilli()
-                    onConfirm(millis)
-                    dismiss()
-                },
-            ) {
-                Text(stringResource(hunoia.luno.design.R.string.confirm))
-            }
-        }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                val selected = dateState.selectedDateMillis
+                    ?: initial.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                val date = Instant.ofEpochMilli(selected).atZone(ZoneOffset.UTC).toLocalDate()
+                val millis = date
+                    .atTime(timeState.hour, timeState.minute)
+                    .atZone(zone)
+                    .toInstant()
+                    .toEpochMilli()
+                onConfirm(millis)
+                dismiss()
+            },
+        )
     }
 }
 

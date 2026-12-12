@@ -252,6 +252,7 @@
     <string name="trend_field_formula">公式</string>
     <string name="trend_field_formula_note">用下方字段插入 {f1} 这类引用，支持 + - * / 与括号</string>
     <string name="trend_field_target">目标</string>
+    <string name="trend_field_goal">目标方向</string>
     <string name="trend_field_visible">在图表中显示</string>
     <string name="trend_field_keep_one">至少保留一个测量字段</string>
     <string name="trend_field_too_many">字段数量超出上限</string>

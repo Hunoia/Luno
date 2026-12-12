@@ -50,6 +50,26 @@ import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.abs
 
+/** 折线图自绘几何：集中声明，避免 Canvas 调用点散落裸 dp（ui-guidelines §1.2 自绘区）。 */
+private val ChartAxisLabelGap = 4.dp
+private val ChartGridStroke = 1.dp
+private val ChartDashLong = 8.dp
+private val ChartDashShort = 6.dp
+private val ChartTargetDash = 5.dp
+private val ChartTargetGap = 4.dp
+private val ChartLineStroke = 2.dp
+private val ChartPointRadius = 3.dp
+private val ChartPointRingStroke = 1.5.dp
+private val ChartPointCoreRadius = 1.1.dp
+private val ChartLastGlowRadius = 6.dp
+private val ChartLastDotRadius = 3.4.dp
+private val ChartAxisTopGap = 2.dp
+private val ChartLabelGap = 2.dp
+private val ChartReadoutGap = 8.dp
+private val ChartReadoutDotRadius = 5.dp
+private val ChartSinglePointRadius = 2.dp
+private val ChartTooltipGap = 10.dp
+
 /** 一条折线：一个字段的样本 + 颜色 + 可选目标。 */
 data class TrendSeries(
     val samples: List<TrendSample>,
@@ -153,7 +173,7 @@ fun TrendSeriesChart(
             layout.axisTicks.map { tick -> measurer.measure(tick.label, axisStyle) }
         }
         val xLabelHeight = xTickLayouts.maxOfOrNull { it.size.height }?.toFloat() ?: 0f
-        val bottomInset = xLabelHeight + with(LocalDensity.current) { 4.dp.toPx() }
+        val bottomInset = xLabelHeight + with(LocalDensity.current) { ChartAxisLabelGap.toPx() }
         val colors = series.map { it.color }
         val lineColor = colors.firstOrNull() ?: onSurfaceVariant
         val drawFill = series.size == 1
@@ -225,7 +245,7 @@ fun TrendSeriesChart(
                     color = onSurfaceVariant.copy(alpha = 0.10f),
                     start = Offset(plotLeft, y),
                     end = Offset(plotRight, y),
-                    strokeWidth = 1.dp.toPx(),
+                    strokeWidth = ChartGridStroke.toPx(),
                 )
                 val labelX = (plotLeft - labelGap - textLayout.size.width).coerceAtLeast(0f)
                 val labelY = (y - textLayout.size.height / 2f)
@@ -241,7 +261,7 @@ fun TrendSeriesChart(
                     color = onSurfaceVariant.copy(alpha = 0.28f),
                     start = Offset(plotLeft, zeroY),
                     end = Offset(plotRight, zeroY),
-                    strokeWidth = 1.dp.toPx(),
+                    strokeWidth = ChartGridStroke.toPx(),
                 )
             }
 
@@ -254,8 +274,8 @@ fun TrendSeriesChart(
                     color = color.copy(alpha = 0.55f),
                     start = Offset(plotLeft, targetY),
                     end = Offset(plotRight, targetY),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+                    strokeWidth = ChartGridStroke.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(ChartDashLong.toPx(), ChartDashShort.toPx())),
                 )
                 drawTargetLabel(
                     label = targetLabels.getOrNull(index).orEmpty(),
@@ -281,8 +301,8 @@ fun TrendSeriesChart(
                         color = color.copy(alpha = 0.35f),
                         start = Offset(plotLeft, only.y),
                         end = Offset(plotRight, only.y),
-                        strokeWidth = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+                        strokeWidth = ChartGridStroke.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(ChartTargetDash.toPx(), ChartTargetGap.toPx())),
                     )
                 } else {
                     val linePath = Path().apply {
@@ -309,7 +329,7 @@ fun TrendSeriesChart(
                         path = linePath,
                         color = color,
                         style = Stroke(
-                            width = 2.dp.toPx(),
+                            width = ChartLineStroke.toPx(),
                             cap = StrokeCap.Round,
                             join = StrokeJoin.Round,
                         ),
@@ -326,23 +346,23 @@ fun TrendSeriesChart(
                         // 补录：空心点，和当场记录区分。
                         drawCircle(
                             color = color,
-                            radius = 3.dp.toPx(),
+                            radius = ChartPointRadius.toPx(),
                             center = center,
-                            style = Stroke(width = 1.5.dp.toPx()),
+                            style = Stroke(width = ChartPointRingStroke.toPx()),
                         )
                     } else {
-                        drawCircle(color = color, radius = 3.dp.toPx(), center = center)
+                        drawCircle(color = color, radius = ChartPointRadius.toPx(), center = center)
                         drawCircle(
                             color = Color.White.copy(alpha = 0.85f),
-                            radius = 1.1.dp.toPx(),
+                            radius = ChartPointCoreRadius.toPx(),
                             center = center,
                         )
                     }
                 }
                 // 末点额外强调：外圈用系列色，内圈用画布底色。
                 val last = offsets.last()
-                drawCircle(color = color.copy(alpha = 0.25f), radius = 6.dp.toPx(), center = last)
-                drawCircle(color = color, radius = 3.4.dp.toPx(), center = last)
+                drawCircle(color = color.copy(alpha = 0.25f), radius = ChartLastGlowRadius.toPx(), center = last)
+                drawCircle(color = color, radius = ChartLastDotRadius.toPx(), center = last)
             }
 
             // X 轴标签：按实测高度贴底，居中夹在绘图区内。
@@ -352,7 +372,7 @@ fun TrendSeriesChart(
                     .coerceIn(plotLeft, (plotRight - textLayout.size.width).coerceAtLeast(plotLeft))
                 drawText(
                     textLayoutResult = textLayout,
-                    topLeft = Offset(x, plotBottom + 2.dp.toPx()),
+                    topLeft = Offset(x, plotBottom + ChartAxisTopGap.toPx()),
                 )
             }
 
@@ -368,7 +388,7 @@ fun TrendSeriesChart(
                     val anchorY = lastPoint.fractionY * plotHeight
                     val x = (anchorX - textLayout.size.width)
                         .coerceIn(plotLeft, (plotRight - textLayout.size.width).coerceAtLeast(plotLeft))
-                    val y = (anchorY - textLayout.size.height - 8.dp.toPx())
+                    val y = (anchorY - textLayout.size.height - ChartReadoutGap.toPx())
                         .coerceIn(0f, (plotHeight - textLayout.size.height).coerceAtLeast(0f))
                     drawText(textLayoutResult = textLayout, topLeft = Offset(x, y))
                 }
@@ -385,7 +405,7 @@ fun TrendSeriesChart(
                         color = onSurfaceVariant.copy(alpha = 0.55f),
                         start = Offset(x, 0f),
                         end = Offset(x, plotBottom),
-                        strokeWidth = 1.dp.toPx(),
+                        strokeWidth = ChartGridStroke.toPx(),
                     )
                     // 同一时刻的其他系列也一起标出来（多字段记录共用同一个时间戳）。
                     layout.series.forEachIndexed { index, seriesData ->
@@ -395,12 +415,12 @@ fun TrendSeriesChart(
                         val color = colors.getOrElse(index) { lineColor }
                         drawCircle(
                             color = chipColor,
-                            radius = 5.dp.toPx(),
+                            radius = ChartReadoutDotRadius.toPx(),
                             center = Offset(plotLeft + point.fractionX * plotWidth, point.fractionY * plotHeight),
                         )
                         drawCircle(
                             color = color,
-                            radius = 3.dp.toPx(),
+                            radius = ChartPointRadius.toPx(),
                             center = Offset(plotLeft + point.fractionX * plotWidth, point.fractionY * plotHeight),
                         )
                     }
@@ -464,13 +484,13 @@ fun TrendMiniChart(
                     path = path,
                     color = color,
                     style = Stroke(
-                        width = 1.5.dp.toPx(),
+                        width = ChartPointRingStroke.toPx(),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round,
                     ),
                 )
             }
-            drawCircle(color = color, radius = 2.dp.toPx(), center = offsets.last())
+            drawCircle(color = color, radius = ChartSinglePointRadius.toPx(), center = offsets.last())
         }
     }
 }
@@ -546,7 +566,7 @@ fun TrendSparkline(
                     path = line,
                     color = color,
                     style = Stroke(
-                        width = 2.dp.toPx(),
+                        width = ChartLineStroke.toPx(),
                         cap = StrokeCap.Round,
                         join = StrokeJoin.Round,
                     ),
@@ -558,8 +578,8 @@ fun TrendSparkline(
                     color = color.copy(alpha = 0.35f),
                     start = Offset(0f, only.y),
                     end = Offset(size.width, only.y),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())),
+                    strokeWidth = ChartGridStroke.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(ChartTargetDash.toPx(), ChartTargetGap.toPx())),
                 )
             }
             if (target != null) {
@@ -568,18 +588,18 @@ fun TrendSparkline(
                     color = color.copy(alpha = 0.5f),
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())),
+                    strokeWidth = ChartGridStroke.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(ChartDashLong.toPx(), ChartDashShort.toPx())),
                 )
                 targetTextLayout?.let { textLayout ->
                     val x = (size.width - textLayout.size.width).coerceAtLeast(0f)
-                    val labelY = (y - textLayout.size.height - 2.dp.toPx()).coerceAtLeast(0f)
+                    val labelY = (y - textLayout.size.height - ChartLabelGap.toPx()).coerceAtLeast(0f)
                     drawText(textLayoutResult = textLayout, topLeft = Offset(x, labelY))
                 }
             }
             val last = offsets.last()
-            drawCircle(color = color.copy(alpha = 0.22f), radius = 6.dp.toPx(), center = last)
-            drawCircle(color = color, radius = 3.4.dp.toPx(), center = last)
+            drawCircle(color = color.copy(alpha = 0.22f), radius = ChartLastGlowRadius.toPx(), center = last)
+            drawCircle(color = color, radius = ChartLastDotRadius.toPx(), center = last)
         }
     }
 }
@@ -611,7 +631,7 @@ private fun DrawScope.drawTargetLabel(
 ) {
     val layout = measurer.measure(label, style)
     val x = (plotRight - layout.size.width).coerceAtLeast(plotLeft)
-    val y = (targetY - layout.size.height - 2.dp.toPx()).coerceIn(barTop, targetY)
+    val y = (targetY - layout.size.height - ChartLabelGap.toPx()).coerceIn(barTop, targetY)
     drawText(textLayoutResult = layout, topLeft = Offset(x, y))
 }
 
@@ -637,8 +657,8 @@ private fun DrawScope.drawScrubReadout(
     val width = maxOf(subLayout.size.width, bodyLayout.size.width).toFloat() + padding * 2
     val height = subLayout.size.height + bodyLayout.size.height + gap + padding * 2
     val x = (anchorX - width / 2f).coerceIn(plotLeft, (plotRight - width).coerceAtLeast(plotLeft))
-    val above = anchorY - height - 10.dp.toPx()
-    val y = if (above >= 0f) above else (anchorY + 10.dp.toPx()).coerceAtMost(plotHeight - height)
+    val above = anchorY - height - ChartTooltipGap.toPx()
+    val y = if (above >= 0f) above else (anchorY + ChartTooltipGap.toPx()).coerceAtMost(plotHeight - height)
     drawRoundRect(
         color = background,
         topLeft = Offset(x, y),
