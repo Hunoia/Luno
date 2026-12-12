@@ -13,6 +13,7 @@
 | 入口 | 作用 |
 |---|---|
 | `ButtonVisibilityPolicy.shouldShow` / `shouldShowSurface` | 触钮 / 悬浮球显隐判定的唯一判定点（architecture §5.1） |
+| `activeSceneCapsules` / `SceneCapsuleText` | 场景「条件胶囊」的求值（命中集合的持续态投影）与 `{app}/{screen}` 渲染；消费方是浮球服务 |
 | `GlobalGestureRuntime` / `GlobalGestureTrigger.consumeTouch` | 识别区全屏手势与「触发接管触摸」开关 |
 | `SubGestureState` | 子手势会话（停留判定自带一份，独立于触钮 `GestureStrategy`） |
 | `A11yTextSnapshotReader` | 识屏取词与情景识别共用的读屏能力 |
@@ -23,7 +24,7 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`GestureStrategyRegistryTest`、`SubGestureHoldTriggerTest`、`TouchInterruptionSequenceTest`、`TakeoverPlanTest`、`GlobalGestureRuntimeTest`、`GlobalGestureKindActionShapeTest`、`SceneScanLedgerTest`、`SceneUrlMatchTest`、`RecognizerTest`、`RecognitionActionsTest`、`PortalLayoutTest`、`EdgeBarLayoutTest`。
+`GestureStrategyRegistryTest`、`SubGestureHoldTriggerTest`、`TouchInterruptionSequenceTest`、`TakeoverPlanTest`、`GlobalGestureRuntimeTest`、`GlobalGestureKindActionShapeTest`、`SceneScanLedgerTest`、`SceneUrlMatchTest`、`SceneCapsuleTest`、`RecognizerTest`、`RecognitionActionsTest`、`PortalLayoutTest`、`EdgeBarLayoutTest`。
 
 ## 已知债务
 

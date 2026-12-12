@@ -81,6 +81,21 @@ fun StoredAction.gridPanelId(): String? {
     return (params[GRID_PANEL_PARAM_PANEL_ID] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 }
 
+/** 输入文本的取值来源（`accessibility.inputText` 的 `source` 参数）。 */
+const val INPUT_TEXT_PARAM_SOURCE = "source"
+
+/** 输入文本的来源；缺省 / 未知一律固定文本（识别规则的捕获值动作不带该键）。 */
+fun StoredAction.inputTextSource(): InputTextSource? {
+    if (typeId != hunoia.luno.action.model.Action.InputText.TYPE_ID) return null
+    return InputTextSource.fromId((params[INPUT_TEXT_PARAM_SOURCE] as? JsonPrimitive)?.contentOrNull)
+}
+
+/**
+ * 识别规则「输入到输入框」的捕获值动作：`accessibility.inputText` 且来源是固定文本。
+ * 库条目里的动态来源（剪贴板 / 时间等）语义不同，规则编辑与展示要分开。
+ */
+fun StoredAction.isCapturedInputText(): Boolean = inputTextSource() == InputTextSource.TEXT
+
 fun StoredAction.launchPackageName(): String? {
     if (typeId != AppLaunchAction.TYPE_ID) return null
     return (params["packageName"] as? JsonPrimitive)?.contentOrNull

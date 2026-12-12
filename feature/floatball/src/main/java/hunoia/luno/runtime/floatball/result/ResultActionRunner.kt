@@ -85,6 +85,26 @@ internal class ResultActionRunner(
     }
 
     /**
+     * 条件胶囊（收起圆）点按：提交配置动作，不回收任何行。
+     *
+     * 与 [runCapsuleAction] 同一条执行口（手势容器优先，回落进程级 Surface），区别只在于
+     * 条件胶囊不是队列里的一行，执行成功也不删行。
+     */
+    fun runSceneCapsuleAction(action: StoredAction) {
+        val key = "scene-capsule:${UUID.randomUUID()}"
+        val gestureDispatch = GestureCommand.dispatchCapsuleAction
+        if (gestureDispatch != null) {
+            gestureDispatch(action, key) { }
+        } else {
+            SurfaceDispatch.dispatch(
+                action = action,
+                origin = DispatchOrigin.CAPSULE,
+                idempotencyKey = key,
+            ) { }
+        }
+    }
+
+    /**
      * 胶囊动作统一入口：把条目还原成识别结果，交给 [RecognitionExecutor] 落地。
      *
      * 这里不判规则、不判链接、不写链接回退——那些都是识别器与执行口的职责，

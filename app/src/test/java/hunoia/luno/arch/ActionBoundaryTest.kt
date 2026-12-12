@@ -24,7 +24,7 @@ class ActionBoundaryTest {
             "core/domain/src/main/kotlin/hunoia/luno/core/domain/ActionRequest.kt",
             // 手势触发侧：手势判定后产出请求
             "app/src/main/java/hunoia/luno/runtime/GestureCoordinator.kt",
-            // 显隐场景触发侧：进入/退出边缘的动作与胶囊输出（触发侧产出意图）
+            // 显隐场景触发侧：进入/退出边缘的动作（触发侧产出意图；条件胶囊是显示态，不在此）
             "app/src/main/java/hunoia/luno/runtime/VisibilityActionDispatch.kt",
             // Surface 已持有明确 StoredAction：直接产出请求
             "core/runtime/src/main/java/hunoia/luno/runtime/surface/SurfaceDispatch.kt",

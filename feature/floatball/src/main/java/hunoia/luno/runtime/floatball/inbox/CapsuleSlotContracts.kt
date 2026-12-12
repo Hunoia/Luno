@@ -3,6 +3,7 @@ package hunoia.luno.runtime.floatball.inbox
 import hunoia.luno.config.model.CapsuleGestureBehavior
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.FloatBallSettings
+import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.runtime.floatball.BubbleAnchor
 import hunoia.luno.runtime.floatball.CapsuleRowGestures
 import hunoia.luno.runtime.floatball.ResultAction
@@ -136,6 +137,9 @@ internal interface CapsuleSlotHost {
 
     /** 显隐场景是否放行这个目标。 */
     fun sceneAllows(targetId: String): Boolean
+
+    /** 点按条件胶囊（收起圆）触发的配置动作，提交统一执行口；不回收任何行。 */
+    fun runSceneCapsuleAction(action: StoredAction)
 
     fun refreshWindows()
 

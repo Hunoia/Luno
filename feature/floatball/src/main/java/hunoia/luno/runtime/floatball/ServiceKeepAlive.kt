@@ -35,5 +35,5 @@ internal fun needsHostForRecognition(settings: RecognitionSettings): Boolean {
     }
 }
 
-/** 是否有启用中的场景配了结果胶囊输出。 */
-internal fun hasSceneCapsule(visibility: ButtonVisibilitySettings): Boolean = visibility.profiles.any { it.enabled && (it.enterCapsule != null || it.exitCapsule != null) }
+/** 是否有启用中的场景配了条件胶囊。 */
+internal fun hasSceneCapsule(visibility: ButtonVisibilitySettings): Boolean = visibility.profiles.any { it.enabled && it.capsule != null }

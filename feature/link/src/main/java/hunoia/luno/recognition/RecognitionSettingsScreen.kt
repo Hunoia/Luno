@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.action.model.Action
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
@@ -40,6 +39,7 @@ import hunoia.luno.config.model.recognition.RecognitionRule
 import hunoia.luno.config.model.recognition.RecognitionSettings
 import hunoia.luno.config.model.recognition.SceneListMode
 import hunoia.luno.core.domain.JsonSerializer
+import hunoia.luno.core.domain.isCapturedInputText
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.link.LinkPresets
 import hunoia.luno.link.LinkTarget
@@ -634,7 +634,7 @@ internal fun recognitionRuleSummary(rule: RecognitionRule, targetLabel: String?)
             RecognitionBuiltin.Share -> stringResource(R.string.recognition_output_share)
         }
 
-        is RecognitionOutput.Action -> if (o.action.typeId == Action.InputText.TYPE_ID) {
+        is RecognitionOutput.Action -> if (o.action.isCapturedInputText()) {
             stringResource(R.string.recognition_output_input_text)
         } else {
             stringResource(R.string.recognition_output_action)

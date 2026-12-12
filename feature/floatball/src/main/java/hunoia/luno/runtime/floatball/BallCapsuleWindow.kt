@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -2788,6 +2789,11 @@ internal class BallCapsuleWindow(
             ) {
                 Column(
                     modifier = Modifier
+                        // 视口高度只裁窗口，不参与内容测量：Column 给未加权子项的 main axis max
+                        // 是「剩余空间」，同屏条数之外的行会被夹成 0 高（行是固定 rowHeight），
+                        // offset 只改放置不改测量，于是滚到哪都只有前几条可见。unbounded 让内容
+                        // 按全部条目测量，溢出交给外层 clipToBounds；Top 对齐保证溢出后顶行仍在 0。
+                        .wrapContentHeight(align = Alignment.Top, unbounded = true)
                         .offset { IntOffset(0, offsetPx.roundToInt()) },
                     horizontalAlignment = if (sideRight) Alignment.End else Alignment.Start,
                     verticalArrangement = Arrangement.spacedBy(RowGapDp.dp),

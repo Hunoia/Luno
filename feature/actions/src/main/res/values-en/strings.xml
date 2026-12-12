@@ -10,6 +10,10 @@
     <string name="random_name_generate_failed">Generation failed</string>
     <string name="random_name_copy_failed">Copy failed</string>
     <string name="clipboard_no_text_or_image">Clipboard has no recognizable text or image</string>
+    <string name="input_text_empty">The text to insert is empty; fill it in the action first</string>
+    <string name="input_text_clipboard_empty">Clipboard has no text to insert</string>
+    <string name="input_text_unavailable">Accessibility service unavailable; cannot insert text</string>
+    <string name="shell_insert_no_output">Command produced no output; nothing inserted</string>
     <string name="input_text_no_target">No input field to type into</string>
     <string name="action_shell_clipboard_label">Shell output</string>
     <string name="action_library_missing">Action library entry removed</string>
@@ -58,6 +62,7 @@
     <string name="action_category_sub_gesture">Sub-gestures</string>
     <string name="action_library_category_app">Apps</string>
     <string name="action_library_category_link">Links</string>
+    <string name="action_library_category_text">Text</string>
     <string name="action_library_category_custom">Custom commands</string>
     <string name="action_library">Action library</string>
     <string name="action_deep_links">External calls</string>

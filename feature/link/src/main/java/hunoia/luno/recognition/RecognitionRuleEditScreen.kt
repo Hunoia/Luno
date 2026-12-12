@@ -49,6 +49,7 @@ import hunoia.luno.config.model.recognition.upsertRule
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.domain.isCapturedInputText
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.link.Links
@@ -546,7 +547,7 @@ fun RecognitionRuleEditScreen(
                             }
 
                             is RecognitionOutput.Action ->
-                                if (o.action.typeId == Action.InputText.TYPE_ID) 4 else 5
+                                if (o.action.isCapturedInputText()) 4 else 5
 
                             is RecognitionOutput.Notify -> 6
 
@@ -580,9 +581,9 @@ fun RecognitionRuleEditScreen(
 
                                     3 -> RecognitionOutput.Builtin(RecognitionBuiltin.Share)
 
-                                    // 「输入到输入框」= 动作库的 accessibility.inputText，参数取原样捕获值。
+                                    // 「输入到输入框」= accessibility.inputText 的捕获值形态；库条目里的输入文本走「执行动作」。
                                     4 -> if ((output as? RecognitionOutput.Action)
-                                            ?.action?.typeId == Action.InputText.TYPE_ID
+                                            ?.action?.isCapturedInputText() == true
                                     ) {
                                         output
                                     } else {
@@ -595,7 +596,7 @@ fun RecognitionRuleEditScreen(
                                     }
 
                                     5 -> (output as? RecognitionOutput.Action)
-                                        ?.takeIf { it.action.typeId != Action.InputText.TYPE_ID }
+                                        ?.takeIf { !it.action.isCapturedInputText() }
                                         ?: RecognitionOutput.Action(StoredAction(typeId = ""))
 
                                     6 -> (output as? RecognitionOutput.Notify)
@@ -940,7 +941,7 @@ fun RecognitionRuleEditScreen(
                         is RecognitionOutput.Action -> {
                             // 「输入到输入框」是动作的语义化快捷项：只展示说明，不再让用户改动作，
                             // 想换动作就选上面的「执行动作」。
-                            if (o.action.typeId == Action.InputText.TYPE_ID) {
+                            if (o.action.isCapturedInputText()) {
                                 item { shape ->
                                     RecognitionHintRow(
                                         text = stringResource(R.string.recognition_output_input_text_hint),

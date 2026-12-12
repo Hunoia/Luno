@@ -33,6 +33,7 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.component.row.LunoCardInput
+import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoInputRow
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -158,6 +159,18 @@ fun ParameterEditor(
                 modifier = modifier.fillMaxWidth(),
                 enabled = enabled,
                 subtitleColor = if (missing && enabled) errorColor else hintColor,
+            )
+        }
+
+        is ParameterDefinition.Choice -> {
+            val value = currentParams[definition.key]?.scalarText() ?: definition.defaultValue.orEmpty()
+            val index = definition.options.indexOfFirst { it.value == value }.coerceAtLeast(0)
+            LunoDropdownRow(
+                title = definition.label,
+                options = definition.options.map { it.label },
+                selectedIndex = index,
+                onSelect = { picked -> onParamChange(definition.key, definition.options[picked].value) },
+                shape = shape,
             )
         }
 

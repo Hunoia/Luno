@@ -27,7 +27,7 @@ import hunoia.luno.action.definitions.ActionDefinition
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.actions.library.LibraryCategory
 import hunoia.luno.actions.library.displayNameRes
-import hunoia.luno.actions.library.libraryCategoryOf
+import hunoia.luno.actions.library.libraryCategoryOfOrNull
 import hunoia.luno.config.model.alert.ActionAlertSettings
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPreset
@@ -338,7 +338,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                         }
                         LibraryCategory.entries.forEach { category ->
                             val categoryEntries = filtered.filter {
-                                runCatching { libraryCategoryOf(it.typeId) }.getOrNull() == category
+                                libraryCategoryOfOrNull(it.typeId) == category
                             }
                             if (categoryEntries.isEmpty()) return@forEach
                             chunkedGroup(

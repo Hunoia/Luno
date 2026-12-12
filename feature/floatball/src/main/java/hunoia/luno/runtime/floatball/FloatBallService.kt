@@ -187,6 +187,9 @@ class FloatBallService :
     private lateinit var resultSlot: CapsuleSlot
     private lateinit var resultActionRunner: ResultActionRunner
 
+    /** 条件胶囊：命中场景的收起态指示（复用结果胶囊窗口的位置）。 */
+    private val sceneCapsulePresenter by lazy { SceneCapsulePresenter(this) { resultSlot } }
+
     /** 剪贴板悬浮窗：单窗，显示新条目即替换内容；关闭后置空。 */
     private var clipFloat: ClipFloatWindow? = null
 
@@ -547,33 +550,7 @@ class FloatBallService :
     }
 
     /** 组装槽位设置快照。设置 / 识别规则变化时在 observeSettings 里调用。 */
-    private fun buildSlotEnv(source: BallSource): CapsuleSlotEnv {
-        val view = settings.capsuleView(source)
-        // 结果胶囊没有自己的开关：有启用中的识别规则，或场景里配了胶囊输出，就允许出窗。
-        val hasRecognitionRules = recognition.rules.any { it.enabled && it.isValid }
-        val enabled = settings.capsuleEnabled(source, hasRecognitionRules || hasSceneCapsule(visibilitySettings))
-        return CapsuleSlotEnv(
-            source = source,
-            enabled = enabled,
-            followHandEnabled = view.followHand,
-            autoHideMs = view.autoHideMs,
-            visibleRows = view.visibleRows,
-            // 颜色不走这里：窗口按来源读 `capsuleView(source)` 的「球颜色 / 胶囊背景色」，
-            // 两套设置各自独立（合成进 colorSpec 会把球色覆盖掉）。
-            windowSettings = settings,
-            rowLongPress = view.rowLongPressBehavior,
-            rowSwipeAway = view.rowSwipeAwayBehavior,
-            rowSwipeToward = view.rowSwipeTowardBehavior,
-            ballLongPressBehavior = view.ballLongPressBehavior,
-            capsuleRowHeightDp = view.capsuleRowHeightDp,
-            sizeDp = settings.sizeDp,
-            dismissSuppressMs = view.dismissSuppressMs,
-            dismissSuppressEnabled = view.dismissSuppressEnabled,
-            dragToDismiss = view.dragToDismiss,
-            closeOnOutsideTap = view.closeOnOutsideTap,
-            groupByApp = view.groupByApp,
-        )
-    }
+    private fun buildSlotEnv(source: BallSource): CapsuleSlotEnv = buildCapsuleSlotEnv(source, settings, recognition, visibilitySettings)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // 进入 onStartCommand 即 intent 已送达；此后才允许自停判定（observeSettings 首帧
@@ -897,6 +874,7 @@ class FloatBallService :
         }
 
         // 界面级隐藏只作用于球本体：通知 / 结果胶囊不随它收起。
+        sceneCapsulePresenter.refresh(gestureEnabledSnapshot, visibilitySettings, RuntimeStateHub.current())
         refreshSlotWindows(panelHidden || softHidden)
     }
 
@@ -1527,6 +1505,10 @@ class FloatBallService :
         visibility = visibilitySettings,
         runtimeState = RuntimeStateHub.current(),
     )
+
+    override fun runSceneCapsuleAction(action: StoredAction) {
+        resultActionRunner.runSceneCapsuleAction(action)
+    }
 
     private suspend fun onNotificationArrived(pulse: NotificationPulse) {
         if (!gestureEnabledSnapshot) return

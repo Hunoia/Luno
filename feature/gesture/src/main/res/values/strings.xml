@@ -148,9 +148,8 @@
     <string name="button_visibility_target_only">仅选中的元素</string>
     <string name="button_visibility_visible">显隐效果</string>
     <string name="button_visibility_effect_none">不改显隐</string>
-    <string name="button_visibility_capsule_group">弹出胶囊</string>
-    <string name="button_visibility_capsule_enter">进入时弹出</string>
-    <string name="button_visibility_capsule_exit">退出时弹出</string>
+    <string name="button_visibility_capsule_group">条件胶囊</string>
+    <string name="button_visibility_capsule_display">条件期间显示</string>
     <string name="button_visibility_capsule_off">未配置</string>
     <string name="button_visibility_capsule_enabled">启用</string>
     <string name="button_visibility_capsule_text">文案</string>

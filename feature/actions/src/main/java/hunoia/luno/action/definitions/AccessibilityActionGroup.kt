@@ -4,7 +4,11 @@ import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.domain.INPUT_TEXT_PARAM_SOURCE
+import hunoia.luno.core.domain.InputTextSource
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** 无障碍能力类动作。 */
 internal object AccessibilityActionGroup : ActionGroup {
@@ -91,13 +95,27 @@ internal object AccessibilityActionGroup : ActionGroup {
         ActionDefinition(
             Action.InputText.TYPE_ID,
             "输入文本",
-            ActionCategory.UI,
+            ActionCategory.TEXT,
             Capability.Accessibility,
             parameters = listOf(
-                ParameterDefinition.Text(
+                // 来源必填（默认固定文本）：选择页只放全可选动作，带必填参数的只能从动作库新建。
+                ParameterDefinition.Choice(
+                    key = INPUT_TEXT_PARAM_SOURCE,
+                    label = "来源",
+                    options = InputTextSource.entries.map { source ->
+                        ParameterDefinition.Choice.Option(source.id, source.label())
+                    },
+                    required = true,
+                    defaultValue = InputTextSource.TEXT.id,
+                ),
+                ParameterDefinition.TextLarge(
                     key = "text",
-                    label = "文本",
-                    twoRow = true,
+                    label = "文本内容",
+                    required = true,
+                    visibleWhen = { params ->
+                        InputTextSource.fromId((params[INPUT_TEXT_PARAM_SOURCE] as? JsonPrimitive)?.contentOrNull) ==
+                            InputTextSource.TEXT
+                    },
                 ),
             ),
             icon = LunoIcons.Keyboard,
@@ -154,7 +172,12 @@ internal object AccessibilityActionGroup : ActionGroup {
         ActionMappingRegistry.register("accessibility.scrollToBottom") { Action.ScrollToBottom }
         ActionMappingRegistry.register("accessibility.screenshot") { Action.Screenshot }
         ActionMappingRegistry.register("accessibility.screenPick") { Action.ScreenPick }
-        ActionMappingRegistry.register(Action.InputText.TYPE_ID) { p -> Action.InputText(p.str("text")) }
+        ActionMappingRegistry.register(Action.InputText.TYPE_ID) { p ->
+            Action.InputText(
+                text = p.str("text"),
+                source = InputTextSource.fromId(p.str(INPUT_TEXT_PARAM_SOURCE)),
+            )
+        }
         // 旧配置兼容：独立识链接页已并入识屏幽灵卡（长按含 URL 的文本时出现「打开链接」）。
         ActionMappingRegistry.register("accessibility.screenLinks") { Action.ScreenPick }
         ActionMappingRegistry.register("accessibility.splitScreen") { Action.SplitScreen }
@@ -163,4 +186,13 @@ internal object AccessibilityActionGroup : ActionGroup {
         ActionMappingRegistry.register("accessibility.quickPanel") { Action.QuickPanel }
         ActionMappingRegistry.register("accessibility.lockScreen") { Action.LockScreen }
     }
+}
+
+/** 来源下拉的展示文案：枚举新增项时编译期就会提醒补文案。 */
+private fun InputTextSource.label(): String = when (this) {
+    InputTextSource.TEXT -> "固定文本"
+    InputTextSource.CLIPBOARD -> "剪贴板"
+    InputTextSource.TIME -> "当前时间"
+    InputTextSource.DATE -> "当前日期"
+    InputTextSource.DATETIME -> "日期时间"
 }

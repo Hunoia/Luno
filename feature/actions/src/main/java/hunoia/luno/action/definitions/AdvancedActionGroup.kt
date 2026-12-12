@@ -19,6 +19,7 @@ internal object AdvancedActionGroup : ActionGroup {
             listOf(
                 ParameterDefinition.TextLarge("command", "Shell 命令"),
                 ParameterDefinition.Bool("copyOutput", "复制输出到剪贴板", "false"),
+                ParameterDefinition.Bool("insertOutput", "插入到输入框", "false"),
                 ParameterDefinition.Bool("showToast", "显示结果", "false"),
             ),
             icon = LunoIcons.Terminal,
@@ -31,6 +32,7 @@ internal object AdvancedActionGroup : ActionGroup {
                 p.str("command"),
                 p.bool("showToast"),
                 p.bool("copyOutput"),
+                p.bool("insertOutput"),
             )
         }
     }

@@ -69,6 +69,19 @@ internal class CapsuleSlot(
     /** 面板 / 界面级软隐藏位（[reconcile] 下发）：期间到达只入队、不展开。 */
     private var hostHidden = false
 
+    /**
+     * 条件期间显示的收起态胶囊（结果槽专用；独立于收件箱，故不参与 TTL / 自动收起）。
+     *
+     * [activeSceneCapsules] = 当前应显示的集合；[dismissedSceneCapsules] = 本次条件期内
+     * 被用户手动关掉的场景 id（离开该场景时清除，于是"下次进入再显示"）。
+     */
+    private var activeSceneCapsules: List<SceneCapsuleSpec> = emptyList()
+    private val dismissedSceneCapsules = mutableSetOf<String>()
+
+    /** 仍在显示范围内的场景胶囊（排除已手动关闭的）。 */
+    private val visibleSceneCapsules: List<SceneCapsuleSpec>
+        get() = activeSceneCapsules.filter { it.profileId !in dismissedSceneCapsules }
+
     private var bubblePressed = false
     private var autoHideHandle: SlotTimerHandle? = null
     private var ttlHandle: SlotTimerHandle? = null
@@ -133,6 +146,16 @@ internal class CapsuleSlot(
             host.sceneAllows(visibilityTarget)
 
     /**
+     * 条件胶囊的放行位：**不看** `sceneAllows(RESULT_CAPSULE)`。
+     *
+     * 条件胶囊是场景自己的显式输出，一条「在 X 隐藏触钮」的 `visible=false` 场景（mode ALL）
+     * 会同时把结果胶囊目标算成隐藏，从而把这条胶囊一并吃掉。它是指示器不是收件箱结果，
+     * 所以这里只保留通用的临时让位门控（面板 / 软隐藏 / 前台），不受显隐求值影响。
+     */
+    private val sceneCapsuleAllowed: Boolean
+        get() = enabled && host.transientOverlayAllowed() && !host.isSoftHidden()
+
+    /**
      * 接线窗口回调。窗口由宿主构造后传入（它是 Android 实体），
      * 回调只回到本槽位与宿主——槽位不认识 Service。
      */
@@ -141,9 +164,10 @@ internal class CapsuleSlot(
         window.visibleRowsSource = { env.visibleRows }
         window.manageActionsSource = { manageActions() }
         window.onBodyTapped = { id -> onCapsuleTapped(id) }
-        // 收起圆点按 = 长开。**不读 showing**：服务侧记账一旦与画面不同步，
+        // 收起圆点按：默认长开。**不读 showing**：服务侧记账一旦与画面不同步，
         // 这个门禁就把圆钉死在收起态（“点了不展开”）。showCurrent 本身幂等。
-        window.onExpandRequested = { showCurrent() }
+        // 只有【仅条件胶囊】时改为直接执行配置动作（不展开）。
+        window.onExpandRequested = { onCollapsedTapRequested() }
         window.onCollapsedLongPress = { onBallLongPressed() }
         window.onResultAction = { id, action -> onResultAction(id, action) }
         window.onManageAction = { action ->
@@ -441,27 +465,95 @@ internal class CapsuleSlot(
             if (globalHidden) window.setPanelHidden(true)
             return
         }
+        detachAfterCollapse = false
+        window.setPanelHidden(false)
+        val hasNormal = state.items.isNotEmpty()
+        // 只有条件胶囊、没有普通结果：占位成收起圆（不展开）。放行位不受场景显隐影响，
+        // 所以要在通用 `allowed` 判定之前处理——否则「在 X 隐藏触钮」的场景会把自家胶囊吃掉。
+        if (!hasNormal && visibleSceneCapsules.isNotEmpty()) {
+            if (sceneCapsuleAllowed) {
+                showSceneCapsuleCollapsed()
+            } else {
+                detachAfterCollapse = true
+                hideCapsule()
+            }
+            return
+        }
         if (!allowed) {
             // 窗口不该在：先收起，形变播完再摘窗（立即 detach 会把收起动画掐掉）。
             detachAfterCollapse = true
             hideCapsule()
             return
         }
-        detachAfterCollapse = false
-        window.setPanelHidden(false)
         if (!visible) {
             // 没有窗口：有内容就让 showCapsule 建窗并展开，没内容就什么都不做。
-            if (state.items.isNotEmpty()) showCurrent()
+            if (hasNormal) showCurrent()
             return
         }
         // 内容空了：**没有球可留**。先播收起形变，形变播完再摘窗——常显一颗铃铛球
         // 是上一版读错了「自动收起只是切回球态」（那句话说的是队列还有内容、被自动收起）。
-        if (state.items.isEmpty()) {
+        if (!hasNormal) {
             detachAfterCollapse = true
             hideCapsule()
         } else {
             refreshBadge()
         }
+    }
+
+    /**
+     * 条件胶囊的展示：只在没有普通结果时占位成一个收起圆（不展开）。
+     *
+     * 用「建窗后立刻收起」而不是新增窗口 API：showCapsule 从相位 0 起手，紧接着
+     * hideCapsule 的目标也是 0，形变是 0→0 的瞬时结账，不会先长开再收。收起态不渲染行，
+     * 所以那条占位项不会露出任何内容。
+     */
+    private fun showSceneCapsuleCollapsed() {
+        detachAfterCollapse = false
+        if (showing) {
+            // 普通结果刚清空：先把展开态收回去，下一次刷新停在收起圆。
+            hideCapsule()
+            return
+        }
+        if (!visible) {
+            if (!window.showCapsule(listOf(sceneIndicatorItem), 0)) {
+                visible = false
+                refreshBadge()
+                return
+            }
+            window.hideCapsule()
+            visible = true
+            host.ensureImeObserver()
+        }
+        refreshBadge()
+    }
+
+    /** 收起圆点按：仅条件胶囊时直接执行动作；否则保持原「点一下长开」。 */
+    private fun onCollapsedTapRequested() {
+        if (state.items.isEmpty() && visibleSceneCapsules.isNotEmpty()) {
+            visibleSceneCapsules.firstOrNull { it.clickAction != null }
+                ?.clickAction
+                ?.let(host::runSceneCapsuleAction)
+            return
+        }
+        showCurrent()
+    }
+
+    /**
+     * 下发当前条件应显示的胶囊集合（服务在每次窗口刷新前调用）。
+     *
+     * 条件集合变化时：离开的场景清掉「本次已手动关闭」标记，下次再进入重新出现；
+     * 仍在集合里的保持关闭状态（"下次进入再显示"）。
+     */
+    fun syncSceneCapsules(next: List<SceneCapsuleSpec>) {
+        if (next == activeSceneCapsules) return
+        dismissedSceneCapsules.retainAll(next.mapTo(HashSet()) { it.profileId })
+        activeSceneCapsules = next
+        refreshBadge()
+    }
+
+    /** 手动关掉当前条件胶囊（清空 / 拖删）：本次条件期内不再显示，离开该场景后恢复。 */
+    private fun dismissVisibleSceneCapsules() {
+        dismissedSceneCapsules += visibleSceneCapsules.map { it.profileId }
     }
 
     /** 收起收尾重入闩：prune() 在队列清空时会再调 hideCapsule()，没有它就会自递归。 */
@@ -511,13 +603,20 @@ internal class CapsuleSlot(
      * 圆就既不能展开也看不到未读数。现在收起圆只在相位 0 可见，展开态它自己就隐了。
      */
     fun refreshBadge() {
-        window.setCollapsedBadge(state.badge.takeIf { it.visible })
+        val badge = when {
+            state.items.isNotEmpty() -> state.badge.takeIf { it.visible }
+            visibleSceneCapsules.isNotEmpty() -> BadgeState(unpinnedCount = visibleSceneCapsules.size, pinnedCount = 0)
+            else -> null
+        }
+        window.setCollapsedBadge(badge)
         // 通知球球面跟队列最新一条：所有队列变更最终都会走到这里。
         refreshNotificationIcon()
     }
 
     fun scheduleAutoHide() {
         autoHideHandle?.cancel()
+        // 条件胶囊是常驻指示，不参与自动收起（收起 = 它本来就该有的形态，没必要再排一次）。
+        if (state.items.isEmpty()) return
         autoHideHandle = timers.schedule(
             env.autoHideMs.coerceIn(
                 FloatBallDefaults.CapsuleAutoHideMsMin,
@@ -557,13 +656,18 @@ internal class CapsuleSlot(
     }
 
     fun clear() {
-        if (state.items.isEmpty()) return
-        state = BallInboxReducer.reduce(
-            state,
-            BallInboxAction.ClearSource(source),
-            clock(),
-            config,
-        ).state
+        val hasInbox = state.items.isNotEmpty()
+        val hasScene = visibleSceneCapsules.isNotEmpty()
+        if (!hasInbox && !hasScene) return
+        if (hasInbox) {
+            state = BallInboxReducer.reduce(
+                state,
+                BallInboxAction.ClearSource(source),
+                clock(),
+                config,
+            ).state
+        }
+        if (hasScene) dismissVisibleSceneCapsules()
         hideCapsule()
         refreshBadge()
         host.refreshWindows()
@@ -808,3 +912,27 @@ internal class CapsuleSlot(
         window.detachNow()
     }
 }
+
+/**
+ * 一条「条件期间显示」的收起态胶囊（文案已渲染）。
+ *
+ * 不进收件箱：只是收起圆的内容来源，因此不参与 TTL / 容量 / 自动收起。
+ */
+internal data class SceneCapsuleSpec(
+    val profileId: String,
+    val text: String,
+    val clickAction: StoredAction?,
+)
+
+/**
+ * 收起圆的占位项：满足 `showCapsule` 的非空要求，收起态不渲染行，故不会露出内容。
+ * 稳定 id 避免每次刷新触发窗口内容替换。复用 [ResultItem] 以不进任何 `when (BallItem)`
+ * 的分支（条件胶囊不是收件箱条目，永远不会以行出现）。
+ */
+private val sceneIndicatorItem = ResultItem(
+    sourceKey = "scene-capsule-indicator",
+    title = "",
+    text = "",
+    receivedAtElapsedMs = 0L,
+    ruleId = Action.ShowResultCapsule.TYPE_ID,
+)

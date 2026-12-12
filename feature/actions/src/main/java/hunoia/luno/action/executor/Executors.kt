@@ -10,11 +10,14 @@ import hunoia.luno.actions.R
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
+import hunoia.luno.core.domain.InputTextSource
 import hunoia.luno.core.domain.TextInsertResult
+import hunoia.luno.core.domain.resolve
 import hunoia.luno.shizuku.ShizukuFacade
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.time.LocalDateTime
 import kotlin.coroutines.resume
 
 /** 注入触点前隐藏触钮的时长：要盖住整段注入（tap 100ms）之后再让触钮回来。 */
@@ -103,18 +106,40 @@ class AccessibilityExecutors(private val controller: AccessibilityController) : 
                 if (shown) ActionResult.Success() else ActionResult.Failed(ActionFailure.ExecutionFailed)
             }
 
-            is Action.InputText -> when (controller.insertText(action.text)) {
-                TextInsertResult.Inserted,
-                TextInsertResult.InsertedViaClipboard,
-                -> ActionResult.Success()
+            is Action.InputText -> {
+                // 剪贴板来源现读（与「分享剪贴板文本」同一条路）；其余来源不碰系统。
+                val clipboard = if (action.source == InputTextSource.CLIPBOARD) {
+                    (ClipboardCenter.read() as? hunoia.luno.bridge.system.ClipboardContent.Text)?.text
+                } else {
+                    null
+                }
+                val text = action.source.resolve(action.text, clipboard, LocalDateTime.now())
+                if (text == null) {
+                    ActionResult.Failed(
+                        ActionFailure.ExecutionFailed,
+                        context.environment.appContext.getString(
+                            if (action.source == InputTextSource.CLIPBOARD) {
+                                R.string.input_text_clipboard_empty
+                            } else {
+                                R.string.input_text_empty
+                            },
+                        ),
+                    )
+                } else {
+                    when (controller.insertText(text)) {
+                        TextInsertResult.Inserted,
+                        TextInsertResult.InsertedViaClipboard,
+                        -> ActionResult.Success()
 
-                // 没有输入框是最常见的失败：给用户一句能看懂的提示，别只报「执行失败」。
-                TextInsertResult.NoTarget -> ActionResult.Failed(
-                    ActionFailure.ExecutionFailed,
-                    context.environment.appContext.getString(R.string.input_text_no_target),
-                )
+                        // 没有输入框是最常见的失败：给用户一句能看懂的提示，别只报「执行失败」。
+                        TextInsertResult.NoTarget -> ActionResult.Failed(
+                            ActionFailure.ExecutionFailed,
+                            context.environment.appContext.getString(R.string.input_text_no_target),
+                        )
 
-                TextInsertResult.Failed -> ActionResult.Failed(ActionFailure.ExecutionFailed)
+                        TextInsertResult.Failed -> ActionResult.Failed(ActionFailure.ExecutionFailed)
+                    }
+                }
             }
 
             is Action.ScreenAnnotate -> {
@@ -316,7 +341,15 @@ class InternalExecutors : ActionExecutor {
     }
 }
 
-class ShellExecutor : ActionExecutor {
+/**
+ * 自定义命令：跑 shell，按开关复制输出 / 提示结果 / **把输出插入焦点输入框**。
+ *
+ * [insertText] 是可选的插入端口：只有带无障碍服务的手势宿主能注入；主进程
+ * （Surface 直派发）没有无障碍服务，插入开关在那里明确失败而不是静默不做事。
+ */
+class ShellExecutor(
+    private val insertText: ((String) -> TextInsertResult)? = null,
+) : ActionExecutor {
 
     override val supportedTypes: Set<String> = setOf("shell.custom")
 
@@ -339,7 +372,31 @@ class ShellExecutor : ActionExecutor {
             } else {
                 null
             }
-            if (result.isSuccess) ActionResult.Success(message) else ActionResult.Failed(ActionFailure.ExecutionFailed, message)
+            if (!result.isSuccess) return ActionResult.Failed(ActionFailure.ExecutionFailed, message)
+            if (!action.insertOutput) return ActionResult.Success(message)
+            val output = result.stdout.trimEnd()
+            if (output.isBlank()) {
+                return ActionResult.Failed(
+                    ActionFailure.ExecutionFailed,
+                    context.environment.appContext.getString(R.string.shell_insert_no_output),
+                )
+            }
+            val inserter = insertText ?: return ActionResult.Failed(
+                ActionFailure.ExecutionFailed,
+                context.environment.appContext.getString(R.string.input_text_unavailable),
+            )
+            when (inserter(output)) {
+                TextInsertResult.Inserted,
+                TextInsertResult.InsertedViaClipboard,
+                -> ActionResult.Success(message)
+
+                TextInsertResult.NoTarget -> ActionResult.Failed(
+                    ActionFailure.ExecutionFailed,
+                    context.environment.appContext.getString(R.string.input_text_no_target),
+                )
+
+                TextInsertResult.Failed -> ActionResult.Failed(ActionFailure.ExecutionFailed)
+            }
         }
 
         else -> ActionResult.Failed(ActionFailure.Unsupported)

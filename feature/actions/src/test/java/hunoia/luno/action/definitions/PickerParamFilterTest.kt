@@ -25,11 +25,20 @@ class PickerParamFilterTest {
     }
 
     @Test
+    fun `输入文本只从动作库新建`() {
+        // 来源是必填参数（默认固定文本）：选择页不裸列，避免选出一个没配来源的空动作；
+        // 库新建页能填完整参数，建好再以库条目引用。
+        val inputText = hunoia.luno.action.model.Action.InputText.TYPE_ID
+        assertTrue("$inputText 必须能从动作库新建", inputText in libraryTypeIds)
+        assertTrue("$inputText 不能在选择页裸列", inputText !in pickerTypeIds)
+    }
+
+    @Test
     fun `带必填参数的动作必须能从动作库新建`() {
         val freeForm = ActionDefinitions.libraryDefinitions()
             .filter { def -> def.parameters.any { it.required } }
             .map { it.typeId }
-        // 现在只有三个：启动应用 / 应用详情 / 自定义命令。数字变化说明定义表动了，回头确认口径。
+        // 当前是：启动应用 / 应用详情 / 输入文本 / 自定义命令。数字变化说明定义表动了，回头确认口径。
         assertTrue("带必填参数的动作应可从库新建，实际：$freeForm", freeForm.isNotEmpty())
         freeForm.forEach { typeId ->
             assertTrue("$typeId 必须在库新建列表里", typeId in libraryTypeIds)

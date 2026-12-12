@@ -15,7 +15,8 @@ import org.junit.Test
  * 2. 被删掉的两个硬编码 alpha 常量（胶囊底色 / 胶囊描边）不得复活；
  * 3. 底色 alpha 必须走 [CapsuleSurface] 的单一入口，不再有各自的字面量；
  * 4. 结果行只显示主要内容：不再有行尾动作胶囊的文案映射，也不画对勾徽标；
- * 5. 应用图标（位图）不垫底色：收起圆不铺底色、形变面在收起态让位。
+ * 5. 应用图标（位图）不垫底色：收起圆不铺底色、形变面在收起态让位；
+ * 6. 滚动栈内容按**全部条目**测量：视口只负责裁剪，同屏条数不得把队列里多出来的行压成 0 高。
  *
  * 到达提示动效的 Canvas 描边（描边呼吸 / 扫光）**不是** chrome 描边：
  * 它是用户选的动效形态，画在胶囊轮廓上，由预设参数驱动，不在本门禁范围。
@@ -126,6 +127,31 @@ class CapsuleChromeGateTest {
             buildList {
                 if ("resultActionLabel" in text) add("CapsuleRender.kt 仍渲染行尾动作胶囊文案（resultActionLabel）")
                 if ("LunoIcons.Check" in text) add("CapsuleRender.kt 仍画复制成功对勾徽标（LunoIcons.Check）")
+            }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
+    @Test
+    fun `滚动栈内容按全部条目测量`() {
+        // 视口高 = 同屏条数，内容 = 队列全部条目。Column 在有界高度里按「剩余空间」给子项
+        // max，超出的行会被固定行高夹成 0，offset 又只改放置不改测量 —— 滚动就只剩同屏
+        // 条数可见。判据：滚动栈的 Column 必须以 unbounded 测量（Top 对齐），视口仍靠
+        // clipToBounds 裁剪；删掉 unbounded 等于把队列压回同屏条数。
+        val window =
+            productionFiles.firstOrNull {
+                it.repoPath() == "feature/floatball/src/main/java/hunoia/luno/runtime/floatball/BallCapsuleWindow.kt"
+            }
+        assertTrue("找不到 BallCapsuleWindow.kt，门禁失效", window != null)
+        // 折叠空白：modifier 链换行 / 缩进变化不该让门禁漏检。
+        val text = window!!.codeText().replace(Regex("\\s+"), " ")
+        val problems =
+            buildList {
+                if ("wrapContentHeight(align = Alignment.Top, unbounded = true)" !in text) {
+                    add("滚动栈 Column 没有以 unbounded 测量（同屏条数会把队列里多出来的行压成 0 高）")
+                }
+                if ("clipToBounds()" !in text) {
+                    add("滚动栈视口没有 clipToBounds（滚动溢出会画到窗口余量外）")
+                }
             }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }

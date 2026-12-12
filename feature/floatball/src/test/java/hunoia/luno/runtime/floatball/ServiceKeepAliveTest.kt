@@ -37,7 +37,7 @@ class ServiceKeepAliveTest {
             profiles = listOf(
                 VisibilityProfile(
                     id = "scene",
-                    enterCapsule = VisibilityCapsule(text = "hi"),
+                    capsule = VisibilityCapsule(text = "hi"),
                 ),
             ),
         )
@@ -56,7 +56,7 @@ class ServiceKeepAliveTest {
                 VisibilityProfile(
                     id = "scene",
                     enabled = false,
-                    enterCapsule = VisibilityCapsule(text = "hi"),
+                    capsule = VisibilityCapsule(text = "hi"),
                 ),
             ),
         )

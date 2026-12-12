@@ -166,7 +166,10 @@ data class NewEditDraft(
     val isValid: Boolean
         get() = typeId.isNotBlank() &&
             name.isNotBlank() &&
-            definition?.parameters?.all { p -> !p.required || paramText(p).isNotBlank() } == true
+            definition?.parameters?.all { p ->
+                // 条件参数只在对应来源下必填：剪贴板来源不要求「文本内容」。
+                !p.required || p.visibleWhen?.invoke(params) == false || paramText(p).isNotBlank()
+            } == true
 
     private fun paramText(p: ParameterDefinition): String = params[p.key]?.scalarText() ?: p.defaultValue ?: ""
 }

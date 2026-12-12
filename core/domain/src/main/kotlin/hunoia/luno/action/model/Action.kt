@@ -1,6 +1,7 @@
 package hunoia.luno.action.model
 
 import hunoia.luno.core.domain.AudioStream
+import hunoia.luno.core.domain.InputTextSource
 import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.QuickToggleKind
 import hunoia.luno.core.domain.SettingsPage
@@ -167,12 +168,18 @@ sealed interface Action {
     }
 
     /**
-     * 输入文本：把 [text] 写进当前焦点输入框（有选区则替换选区），不经过剪贴板。
+     * 输入文本：把文本写进当前焦点输入框（有选区则替换选区），不经过剪贴板。
+     *
+     * [source] 决定取值：固定文本（[text]，库条目里直接填）、剪贴板、当前时间 / 日期 /
+     * 日期时间。识别规则「输入到输入框」只带 `text`（捕获值），source 缺省即固定文本。
      *
      * 目标只支持粘贴（WebView / 自定义编辑器）时才退回「写剪贴板 + ACTION_PASTE」；
      * 没有可写入的输入框返回失败，由调用方提示。
      */
-    data class InputText(val text: String) : Action {
+    data class InputText(
+        val text: String = "",
+        val source: InputTextSource = InputTextSource.TEXT,
+    ) : Action {
         override val typeId: String = TYPE_ID
 
         companion object {
@@ -220,6 +227,8 @@ sealed interface Action {
         val command: String,
         val showToast: Boolean = false,
         val copyOutput: Boolean = false,
+        /** 命令成功后把 stdout 插入当前焦点输入框（与复制 / 提示可同时开）。 */
+        val insertOutput: Boolean = false,
     ) : Action {
         override val typeId: String = "shell.custom"
     }

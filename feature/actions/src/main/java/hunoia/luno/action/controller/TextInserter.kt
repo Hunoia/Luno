@@ -24,10 +24,13 @@ import hunoia.luno.core.LunoLog as Log
  * 而网格面板是一整块全屏可触摸浮窗（不这么做就接不到卡片外的触摸），drop 会被
  * 它自己吞掉。所以输入只能走无障碍节点。
  *
- * 两个容易踩的点：
+ * 三个容易踩的点：
  * - **不能只信 `rootInActiveWindow`**：面板自己可获焦，active window 就是面板窗口，
  *   它下面的焦点查询永远落到本应用（结果是「明明有输入框却报告找不到」）。
  *   必须在应用窗口列表里逐窗查 `findFocus(FOCUS_INPUT)`。
+ * - **排除的是 overlay，不是「本应用」**：面板 / 悬浮球 / 悬浮卡 / 小窗都是
+ *   `TYPE_APPLICATION_OVERLAY` / `TYPE_ACCESSIBILITY_OVERLAY`，靠窗口类型就能排掉。
+ *   按包名跳过会把 Luno 自己的 Activity 一起排掉，Luno 内「拖到输入框」整条失效。
  * - **焦点切换是异步的**：`ACTION_FOCUS` 发出后立刻写文本，目标往往还没拿到焦点。
  *   先等一拍再写。
  */
@@ -73,6 +76,21 @@ object TextInserter {
         }
         return false
     }
+
+    /**
+     * 能否作为输入定位窗口（纯函数，单测钉住）：只认**应用窗口**。
+     *
+     * 不看包名：Luno 自己的 Activity 也是合法输入目标（管理页搜索框 / OCR 编辑框 /
+     * 自家弹层）。面板、悬浮球、悬浮卡、小窗都是 overlay 类型，由类型本身排除。
+     */
+    internal fun isInputLocatableWindow(windowType: Int): Boolean = windowType == AccessibilityWindowInfo.TYPE_APPLICATION
+
+    /** 可承载输入框的应用窗口（顺序沿用 `windows`，与各查找入口的反向遍历一致）。 */
+    private fun applicationWindows(service: AccessibilityService): List<AccessibilityWindowInfo> = runCatching { service.windows }
+        .getOrNull()
+        .orEmpty()
+        .filterNotNull()
+        .filter { isInputLocatableWindow(it.type) }
 
     fun insertAt(service: AccessibilityService, text: String, x: Int, y: Int): TextInsertResult {
         if (text.isEmpty()) return TextInsertResult.Failed
@@ -160,17 +178,12 @@ object TextInserter {
     }
 
     /**
-     * 落点下最深的输入节点。只看**应用窗口**（悬浮窗是 TYPE_APPLICATION_OVERLAY，
-     * 不属于应用窗口），并跳过本应用自己的窗口（面板里的 Compose 也会报节点）。
+     * 落点下最深的输入节点。只看**应用窗口**（悬浮窗是 overlay 类型，不属于应用窗口）；
+     * 本应用自己的 Activity 同样是应用窗口，照常参与（见 [isInputLocatableWindow]）。
      */
     internal fun editableNodeAt(service: AccessibilityService, x: Int, y: Int): AccessibilityNodeInfo? {
-        val windows = runCatching { service.windows }.getOrNull().orEmpty()
-        val ownPackage = service.packageName
-        for (index in windows.indices.reversed()) {
-            val window = windows[index] ?: continue
-            if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+        for (window in applicationWindows(service).asReversed()) {
             val root = runCatching { window.root }.getOrNull() ?: continue
-            if (root.packageName?.toString() == ownPackage) continue
             deepestInputContaining(root, x, y)?.let { return it }
         }
         return null
@@ -181,13 +194,9 @@ object TextInserter {
      * 就用它（常见于只有一个搜索框的应用）。多于一个就不猜，避免往错的地方写。
      */
     internal fun singleInputInTopWindow(service: AccessibilityService): AccessibilityNodeInfo? {
-        val windows = runCatching { service.windows }.getOrNull().orEmpty()
-        val ownPackage = service.packageName
-        val root = windows.asReversed().firstNotNullOfOrNull { window ->
-            if (window?.type != AccessibilityWindowInfo.TYPE_APPLICATION) return@firstNotNullOfOrNull null
-            val r = runCatching { window.root }.getOrNull() ?: return@firstNotNullOfOrNull null
-            if (r.packageName?.toString() == ownPackage) null else r
-        } ?: return null
+        val root = applicationWindows(service).asReversed()
+            .firstNotNullOfOrNull { window -> runCatching { window.root }.getOrNull() }
+            ?: return null
         val found = ArrayList<AccessibilityNodeInfo>()
         val queue = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
         while (queue.isNotEmpty() && found.size < 2) {
@@ -210,11 +219,14 @@ object TextInserter {
 
     /**
      * 当前激活窗口（`rootInActiveWindow`）里的输入框：面板关掉后它通常就是目标应用。
-     * 仍然跳过本应用窗口（面板残留/下次打开时）。
+     *
+     * 不用包名判断：面板 / 悬浮球等自家 overlay 被顶成活动窗口时，
+     * `rootInActiveWindow` 的 `windowId` 不在应用窗口集合里，据此排除；
+     * Luno 自己的 Activity 成为活动窗口时照常参与。
      */
     internal fun activeRootInput(service: AccessibilityService, x: Int, y: Int): AccessibilityNodeInfo? {
         val root = runCatching { service.rootInActiveWindow }.getOrNull() ?: return null
-        if (root.packageName?.toString() == service.packageName) return null
+        if (applicationWindows(service).none { it.id == root.windowId }) return null
         return deepestInputContaining(root, x, y)
             ?: runCatching { root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }
                 .getOrNull()
@@ -226,13 +238,8 @@ object TextInserter {
      * `service.rootInActiveWindow` 会被本面板自己的窗口顶掉，不能直接用。
      */
     internal fun focusedInput(service: AccessibilityService): AccessibilityNodeInfo? {
-        val windows = runCatching { service.windows }.getOrNull().orEmpty()
-        val ownPackage = service.packageName
-        for (index in windows.indices.reversed()) {
-            val window = windows[index] ?: continue
-            if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+        for (window in applicationWindows(service).asReversed()) {
             val root = runCatching { window.root }.getOrNull() ?: continue
-            if (root.packageName?.toString() == ownPackage) continue
             val focused = runCatching {
                 root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             }.getOrNull() ?: continue

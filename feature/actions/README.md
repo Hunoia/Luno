@@ -5,7 +5,7 @@
 ## 职责
 
 - 动作的展示 / 编辑器投影（`ActionDefinition`，由 `ActionMetadata` 派生）、动作库页、内置动作的定义与执行体。
-- `accessibility.inputText`（输入文本）：把参数写进当前焦点输入框（有选区则替换），复用 `TextInserter`，不经过剪贴板；识别规则的「输入到输入框」输出也复用这条动作，不另建内置输出。
+- `accessibility.inputText`（输入文本）：把文本写进当前焦点输入框（有选区则替换），复用 `TextInserter`，不经过剪贴板。来源是动作参数：固定文本（直接填 `text`）/ 剪贴板 / 当前时间 / 当前日期 / 日期时间（`InputTextSource`）。来源必填，所以该类型只从**动作库**新建（选择页不裸列），建好再以库条目引用；识别规则「输入到输入框」只写 `text` 捕获值，来源缺省即固定文本。
 - 动作索引（`ActionSearchSource` 的实现）、动态快捷方式（`actions/shortcut`）。
 - 图标选择（`IconPalette` / `IconPickerSheet`）：被 `records` 复用，不另起一套。
 
@@ -22,7 +22,7 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`ActionBoundaryTest`、`ExecutionSinglePortTest`、`PickerParamFilterTest`、`LauncherIconSwitcherTest`、`PresetImportGateTest`。
+`ActionBoundaryTest`、`ExecutionSinglePortTest`、`PickerParamFilterTest`、`InputTextDefinitionTest`、`LibraryCategoryTest`、`LauncherIconSwitcherTest`、`PresetImportGateTest`。
 
 ## 已知债务
 

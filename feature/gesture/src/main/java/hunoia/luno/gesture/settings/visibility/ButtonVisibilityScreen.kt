@@ -163,7 +163,7 @@ internal object ButtonVisibilityText {
         } else {
             ""
         }
-        val capsule = if (profile.enterCapsule != null || profile.exitCapsule != null) {
+        val capsule = if (profile.capsule != null) {
             " · " + stringResource(R.string.button_visibility_capsule_summary)
         } else {
             ""

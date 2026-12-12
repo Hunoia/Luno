@@ -93,6 +93,20 @@ class ActionMapperTest {
         assertEquals("id", action.command)
         assertTrue(action.copyOutput)
         assertFalse(action.showToast)
+        assertFalse(action.insertOutput)
+    }
+
+    @Test
+    fun `shell custom maps insert output`() {
+        val action = ActionMapper.fromStored(
+            StoredAction.of(
+                "shell.custom",
+                "command" to "id",
+                "insertOutput" to "true",
+            ),
+        ) as Action.CustomCommand
+
+        assertTrue(action.insertOutput)
     }
 
     @Test
@@ -176,6 +190,30 @@ class ActionMapperTest {
         ) as Action.InputText
 
         assertEquals("123456", action.text)
+        // 缺省来源 = 固定文本：识别规则的捕获值动作不带 source。
+        assertEquals(hunoia.luno.core.domain.InputTextSource.TEXT, action.source)
+    }
+
+    @Test
+    fun `input text maps the dynamic source`() {
+        val action = ActionMapper.fromStored(
+            StoredAction.of(
+                Action.InputText.TYPE_ID,
+                "source" to hunoia.luno.core.domain.InputTextSource.CLIPBOARD.id,
+            ),
+        ) as Action.InputText
+
+        assertEquals(hunoia.luno.core.domain.InputTextSource.CLIPBOARD, action.source)
+        assertEquals("", action.text)
+    }
+
+    @Test
+    fun `input text falls back to fixed text on unknown source`() {
+        val action = ActionMapper.fromStored(
+            StoredAction.of(Action.InputText.TYPE_ID, "source" to "nope"),
+        ) as Action.InputText
+
+        assertEquals(hunoia.luno.core.domain.InputTextSource.TEXT, action.source)
     }
 
     @Test

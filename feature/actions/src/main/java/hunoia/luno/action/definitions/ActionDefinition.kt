@@ -4,6 +4,7 @@ import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -13,6 +14,12 @@ sealed interface ParameterDefinition {
     val label: String
     val required: Boolean
     val defaultValue: String?
+
+    /**
+     * 依赖其它参数的显隐判据：返回 false 时编辑器不显示该行，也不参与必填校验。
+     * 只用于「同一动作的不同来源」这类互斥参数（如输入文本的固定文本内容）。
+     */
+    val visibleWhen: ((Map<String, JsonElement>) -> Boolean)? get() = null
 
     data class Text(
         override val key: String,
@@ -72,8 +79,29 @@ sealed interface ParameterDefinition {
         override val key: String,
         override val label: String,
         override val required: Boolean = true,
+        override val visibleWhen: ((Map<String, JsonElement>) -> Boolean)? = null,
     ) : ParameterDefinition {
         override val defaultValue: String? = null
+    }
+
+    /**
+     * 单选参数（枚举型）：值落盘成选项的 [Option.value]，展示用 [Option.label]。
+     * 与动作变体的区别：变体是「同一动作的预设组合」，这里是动作真正的一个参数。
+     */
+    data class Choice(
+        override val key: String,
+        override val label: String,
+        val options: List<Option>,
+        override val required: Boolean = true,
+        override val defaultValue: String? = null,
+    ) : ParameterDefinition {
+        data class Option(
+            val value: String,
+            val label: String,
+        )
+
+        /** 选项值 → 展示文案；未知值原样返回。 */
+        fun labelOf(value: String): String = options.firstOrNull { it.value == value }?.label ?: value
     }
 }
 
@@ -133,7 +161,9 @@ data class ActionDefinition(
     private val requiredTextKeyCache by lazy {
         parameters.mapNotNull { param ->
             val isText = param is ParameterDefinition.Text || param is ParameterDefinition.TextLarge
-            if (isText && param.required) param.key else null
+            // 条件参数（visibleWhen）的必填只在对应来源下成立：执行口没有参数上下文，
+            // 静态必填会把「剪贴板来源、文本留空」的合法动作判成参数无效。
+            if (isText && param.required && param.visibleWhen == null) param.key else null
         }.toSet()
     }
 

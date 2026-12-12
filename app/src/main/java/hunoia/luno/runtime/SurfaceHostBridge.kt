@@ -6,7 +6,6 @@ import android.net.Uri
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.AppLauncher
-import hunoia.luno.core.domain.CapsuleText
 import hunoia.luno.core.domain.LaunchSpec
 import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.StoredAction
@@ -14,7 +13,6 @@ import hunoia.luno.execute.SurfaceHost
 import hunoia.luno.runtime.floatball.FloatBallCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import hunoia.luno.gesture.R as GestureR
 
 /**
  * 双执行上下文共用的 SurfaceHost 转发基座。
@@ -40,48 +38,11 @@ internal abstract class SurfaceHostBridge(
     ): Boolean {
         if (text.isBlank()) return false
         val state = RuntimeStateHub.current()
-        val rendered = CapsuleText.render(
-            template = text,
-            app = capsuleAppLabel(state),
-            screen = capsuleScreenLabel(state),
-        )
+        // 取标签可能查 PackageManager：放到 IO，占位渲染与条件胶囊共用同一份口径。
+        val rendered = withContext(Dispatchers.IO) {
+            hunoia.luno.runtime.button.SceneCapsuleText.render(context, state, text)
+        }
         return FloatBallCommand.showResultCapsule?.invoke(rendered, clickAction) == true
-    }
-
-    /** `{app}`：弹出时刻的前台应用名；桌面 / 锁屏 / 熄屏回落界面名。 */
-    private suspend fun capsuleAppLabel(state: GestureRuntimeState?): String {
-        if (state?.isScreenOff == true) return context.getString(GestureR.string.button_visibility_screen_screen_off)
-        if (state?.isNowInLockScreenPage == true) return context.getString(GestureR.string.button_visibility_screen_lock)
-        val packageName = state?.currentPackageName.orEmpty()
-        if (packageName.isBlank() || state?.isInLauncher == true) {
-            return context.getString(GestureR.string.button_visibility_screen_launcher)
-        }
-        return withContext(Dispatchers.IO) {
-            runCatching {
-                val pm = context.packageManager
-                pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
-            }.getOrDefault(packageName)
-        }
-    }
-
-    /** `{screen}`：熄屏 / 锁屏单独成词；其余按「键盘 · 桌面 · 横竖屏」拼一条。 */
-    private fun capsuleScreenLabel(state: GestureRuntimeState?): String {
-        if (state == null) return context.getString(GestureR.string.button_visibility_screen_unknown)
-        if (state.isScreenOff) return context.getString(GestureR.string.button_visibility_screen_screen_off)
-        if (state.isNowInLockScreenPage) return context.getString(GestureR.string.button_visibility_screen_lock)
-        return buildList {
-            if (state.isKeyboardInputActive) add(context.getString(GestureR.string.button_visibility_screen_keyboard))
-            if (state.isInLauncher) add(context.getString(GestureR.string.button_visibility_screen_launcher))
-            add(
-                context.getString(
-                    if (state.isLandscape) {
-                        GestureR.string.button_visibility_screen_landscape
-                    } else {
-                        GestureR.string.button_visibility_screen_portrait
-                    },
-                ),
-            )
-        }.joinToString(" · ")
     }
 
     /** 锁屏动画：配置关 / 播不出时立即返回；上限由 AlertMoments 兜底。 */

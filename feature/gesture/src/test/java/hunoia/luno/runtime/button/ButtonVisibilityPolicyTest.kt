@@ -56,8 +56,7 @@ class ButtonVisibilityPolicyTest {
             listOf(
                 VisibilityProfile(
                     id = "p",
-                    enterCapsule = VisibilityCapsule(text = "hi"),
-                    exitCapsule = VisibilityCapsule(text = "bye"),
+                    capsule = VisibilityCapsule(text = "hi"),
                 ),
             ),
         )

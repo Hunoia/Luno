@@ -20,6 +20,13 @@ class ActionLibraryVM : ViewModel() {
     val uiState: StateFlow<NewLibraryUiState> = _uiState
 
     init {
+        // 旧配置里可能有已移出库新建的类型：先摘掉，否则分类排序会抛错；
+        // 引用一并清掉，不留「看不见也删不掉」的僵尸条目。
+        viewModelScope.launch {
+            ActionLibrary.getSettings().entries
+                .filter { libraryCategoryOfOrNull(it.typeId) == null }
+                .forEach { ActionLibrary.removeEntry(it.id) }
+        }
         viewModelScope.launch {
             combine(
                 ActionLibrary.settings,
@@ -29,7 +36,7 @@ class ActionLibraryVM : ViewModel() {
                 TuneConfig.action,
             ) { newSettings, buttons, subGestures, globalGesture, actionSettings ->
                 NewLibraryUiState(
-                    entries = newSettings.entries,
+                    entries = newSettings.entries.filter { libraryCategoryOfOrNull(it.typeId) != null },
                     referenceCounts = LibraryReferences.count(
                         action = actionSettings,
                         buttons = buttons,

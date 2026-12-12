@@ -71,7 +71,7 @@ fun ButtonVisibilityEditScreen(
      * 挑选胶囊的点击动作：按「只挑一个动作」起选择页，结果写在调用方 entry 的
      * [resultKey] 上，回页由 [ConsumePickedAction] 消费。
      */
-    onPickCapsuleAction: (enter: Boolean, token: String, resultKey: String) -> Unit = { _, _, _ -> },
+    onPickCapsuleAction: (token: String, resultKey: String) -> Unit = { _, _ -> },
     /** 保存后通知宿主：只有配了胶囊时才需要拉起结果胶囊的常驻宿主。 */
     onSaved: (hasCapsule: Boolean) -> Unit = {},
 ) {
@@ -106,9 +106,8 @@ fun ButtonVisibilityEditScreen(
     var showTargetPicker by remember { mutableStateOf(false) }
     var showCooldownPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    // 胶囊 sheet 跨「挑点击动作」的选择页存活：回来时自动重开。一个状态表达两个方向，
-    // 既省状态数（StateScatter 门禁）也不会同时开两个 sheet。
-    var capsuleSheet by rememberSaveable { mutableStateOf<CapsuleSheetTarget?>(null) }
+    // 胶囊 sheet 跨「挑点击动作」的选择页存活：回来时自动重开。
+    var showCapsuleSheet by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(activeId, initial.buttonVisibility.profiles, persisted) {
         if (loaded) return@LaunchedEffect
@@ -157,24 +156,19 @@ fun ButtonVisibilityEditScreen(
 
     // 胶囊点击动作回传：选择页是独立路由，结果写在当前 entry 的 savedStateHandle，
     // 回页消费一次；sheet 用 rememberSaveable，回来时自动重开。
-    ConsumePickedAction(CAPSULE_ACTION_RESULT_ENTER) { action ->
-        draft = current.copy(enterCapsule = current.enterCapsule?.copy(clickAction = action))
-    }
-    ConsumePickedAction(CAPSULE_ACTION_RESULT_EXIT) { action ->
-        draft = current.copy(exitCapsule = current.exitCapsule?.copy(clickAction = action))
+    ConsumePickedAction(CAPSULE_ACTION_RESULT) { action ->
+        draft = current.copy(capsule = current.capsule?.copy(clickAction = action))
     }
 
-    fun pickCapsuleAction(enter: Boolean) {
+    fun pickCapsuleAction() {
         onPickCapsuleAction(
-            enter,
             UUID.randomUUID().toString(),
-            if (enter) CAPSULE_ACTION_RESULT_ENTER else CAPSULE_ACTION_RESULT_EXIT,
+            CAPSULE_ACTION_RESULT,
         )
     }
 
     // 启用了胶囊就必须有文案：结果胶囊行只显示一行，空文案等于弹了个空白条。
-    val capsuleValid = listOfNotNull(current.enterCapsule, current.exitCapsule)
-        .all { it.text.isNotBlank() }
+    val capsuleValid = current.capsule?.let { it.text.isNotBlank() } ?: true
 
     /** 落盘当前草稿后执行 [onDone]；添加触发动作前也走这里，保证选择页写回能找到场景。 */
     fun persistDraft(onDone: () -> Unit) {
@@ -196,7 +190,7 @@ fun ButtonVisibilityEditScreen(
     }
 
     fun save() {
-        val hasCapsule = current.enterCapsule != null || current.exitCapsule != null
+        val hasCapsule = current.capsule != null
         persistDraft {
             onSaved(hasCapsule)
             onBack()
@@ -381,26 +375,15 @@ fun ButtonVisibilityEditScreen(
                     }
                 }
             }
-            when (capsuleSheet) {
-                CapsuleSheetTarget.ENTER -> VisibilityCapsuleSheet(
-                    title = stringResource(R.string.button_visibility_capsule_enter),
-                    capsule = current.enterCapsule,
+            if (showCapsuleSheet) {
+                VisibilityCapsuleSheet(
+                    title = stringResource(R.string.button_visibility_capsule_display),
+                    capsule = current.capsule,
                     actionLibraryEntries = librarySettings.entries,
-                    onChange = { capsule -> draft = current.copy(enterCapsule = capsule) },
-                    onPickClickAction = { pickCapsuleAction(enter = true) },
-                    onDismissRequest = { capsuleSheet = null },
+                    onChange = { capsule -> draft = current.copy(capsule = capsule) },
+                    onPickClickAction = { pickCapsuleAction() },
+                    onDismissRequest = { showCapsuleSheet = false },
                 )
-
-                CapsuleSheetTarget.EXIT -> VisibilityCapsuleSheet(
-                    title = stringResource(R.string.button_visibility_capsule_exit),
-                    capsule = current.exitCapsule,
-                    actionLibraryEntries = librarySettings.entries,
-                    onChange = { capsule -> draft = current.copy(exitCapsule = capsule) },
-                    onPickClickAction = { pickCapsuleAction(enter = false) },
-                    onDismissRequest = { capsuleSheet = null },
-                )
-
-                null -> Unit
             }
         },
     ) {
@@ -456,15 +439,9 @@ fun ButtonVisibilityEditScreen(
                     group(title = stringResource(R.string.button_visibility_capsule_group)) {
                         row(
                             icon = LunoIcons.Lightbulb,
-                            title = stringResource(R.string.button_visibility_capsule_enter),
-                            subtitle = capsuleSummary(current.enterCapsule),
-                            onClick = { capsuleSheet = CapsuleSheetTarget.ENTER },
-                        )
-                        row(
-                            icon = LunoIcons.Lightbulb,
-                            title = stringResource(R.string.button_visibility_capsule_exit),
-                            subtitle = capsuleSummary(current.exitCapsule),
-                            onClick = { capsuleSheet = CapsuleSheetTarget.EXIT },
+                            title = stringResource(R.string.button_visibility_capsule_display),
+                            subtitle = capsuleSummary(current.capsule),
+                            onClick = { showCapsuleSheet = true },
                         )
                     }
                 }
@@ -654,12 +631,8 @@ private fun TargetPickerSheet(
     }
 }
 
-/** 胶囊 sheet 当前编辑方向；null = 未打开。 */
-private enum class CapsuleSheetTarget { ENTER, EXIT }
-
-/** 胶囊点击动作回传的 SavedStateHandle 键：进入 / 退出各用各的，避免串写。 */
-private const val CAPSULE_ACTION_RESULT_ENTER = "capsule_action_result_enter"
-private const val CAPSULE_ACTION_RESULT_EXIT = "capsule_action_result_exit"
+/** 胶囊点击动作回传的 SavedStateHandle 键。 */
+private const val CAPSULE_ACTION_RESULT = "capsule_action_result"
 
 // 草稿的 rememberSaveable Saver：应用选择器是独立导航路由（统一页面切换动画），
 // push 时本页组合被销毁，草稿靠它跨销毁存活；回页后经 ConsumeAppPickerResult 还原。

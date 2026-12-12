@@ -146,6 +146,10 @@ class CapsuleSlotTest {
             return kotlinx.coroutines.Job()
         }
         override fun sceneAllows(targetId: String): Boolean = sceneAllows
+        var sceneActionRuns = mutableListOf<StoredAction>()
+        override fun runSceneCapsuleAction(action: StoredAction) {
+            sceneActionRuns += action
+        }
         override fun refreshWindows() {
             refreshCalls++
         }
@@ -686,5 +690,121 @@ class CapsuleSlotTest {
         w.onManageAction?.invoke(CapsuleMenuAction.CLEAR_QUEUE)
 
         assertTrue(s.state.items.isEmpty())
+    }
+
+    // ---- 条件胶囊（收起态指示，不进收件箱） ----
+
+    private fun scene(id: String = "p", text: String = "hi", action: StoredAction? = null) = SceneCapsuleSpec(profileId = id, text = text, clickAction = action)
+
+    @Test
+    fun `scene capsule shows collapsed circle without expanding`() {
+        val w = FakeWindow()
+        val s = slot(source = BallSource.RESULT, window = w)
+
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+
+        assertTrue(s.visible)
+        assertFalse(s.showing)
+        assertEquals(1, w.showCalls)
+        assertTrue(w.hideCalls >= 1)
+        assertTrue(s.state.items.isEmpty())
+    }
+
+    @Test
+    fun `scene capsule does not schedule auto hide`() {
+        val w = FakeWindow()
+        val timers = FakeTimers()
+        val s = slot(source = BallSource.RESULT, window = w, timers = timers)
+
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+
+        assertEquals(0, timers.pendingCount())
+    }
+
+    @Test
+    fun `tapping collapsed circle runs the configured action`() {
+        val w = FakeWindow()
+        val host = FakeHost()
+        val s = slot(source = BallSource.RESULT, window = w, host = host)
+        val action = StoredAction.of("a")
+
+        s.syncSceneCapsules(listOf(scene(action = action)))
+        s.reconcile(false)
+        w.onExpandRequested?.invoke()
+
+        assertEquals(listOf(action), host.sceneActionRuns)
+    }
+
+    @Test
+    fun `scene capsule ignores the scene's own result-capsule hide`() {
+        val w = FakeWindow()
+        val host = FakeHost().apply { sceneAllows = false }
+        val s = slot(source = BallSource.RESULT, window = w, host = host)
+
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+
+        assertTrue(s.visible)
+        assertFalse(s.showing)
+    }
+
+    @Test
+    fun `scene capsule disappears when condition leaves`() {
+        val w = FakeWindow()
+        val s = slot(source = BallSource.RESULT, window = w)
+
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+        assertTrue(s.visible)
+
+        s.syncSceneCapsules(emptyList())
+        s.reconcile(false)
+        assertFalse(s.visible)
+    }
+
+    @Test
+    fun `dismissed scene capsule stays hidden until condition re-enters`() {
+        val w = FakeWindow()
+        val s = slot(source = BallSource.RESULT, window = w)
+
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+        assertTrue(s.visible)
+
+        s.clear() // 手动关掉：本次条件期内不再显示
+        s.reconcile(false)
+        assertFalse(s.visible)
+
+        // 条件不变，同一集合再次下发不复活
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+        assertFalse(s.visible)
+
+        // 离开条件 → 再进入：重新出现
+        s.syncSceneCapsules(emptyList())
+        s.reconcile(false)
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+        assertTrue(s.visible)
+    }
+
+    @Test
+    fun `normal result takes over and scene capsule returns collapsed after queue empties`() {
+        val w = FakeWindow()
+        val s = slot(source = BallSource.RESULT, window = w)
+
+        s.syncSceneCapsules(listOf(scene()))
+        s.reconcile(false)
+        assertFalse(s.showing)
+
+        s.enqueue(result("a", at = 0), makeCurrent = true)
+        assertTrue(s.showing)
+
+        s.removeRow(s.state.currentId!!)
+        s.reconcile(false)
+        assertTrue(s.visible)
+        assertFalse(s.showing)
     }
 }

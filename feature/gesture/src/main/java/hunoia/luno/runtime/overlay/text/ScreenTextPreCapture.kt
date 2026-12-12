@@ -197,8 +197,10 @@ class ScreenTextPreCapture(
 
     /**
      * 选「含按下点的应用窗口」作为目标；没有窗口盖着按下点（状态栏/导航栏/悬浮层空隙）
-     * 时回退最顶层的非自身应用窗口（原行为）。
+     * 时回退最顶层的应用窗口（原行为）。
      *
+     * 与 [ScreenPickOverlay] 同口径：只认应用窗口；自家 Activity 照常参与，
+     * 自家 overlay（面板 / 球 / 拾取层本身）不是 `TYPE_APPLICATION`，天然排除。
      * 与 [A11yTextSnapshotReader] 同口径：按下点决定拍哪一层，而不是盲目取最顶层——
      * 有应用小窗浮在目标应用上时，顶层是小窗，按下点仍在背景应用上。
      */
@@ -208,8 +210,6 @@ class ScreenTextPreCapture(
         for (index in windows.indices.reversed()) {
             val window = windows.getOrNull(index) ?: continue
             if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
-            val pkg = runCatching { window.root?.packageName?.toString() }.getOrNull()
-            if (pkg == null || pkg == ownPackage) continue
             if (fallback == null) fallback = window
             val bounds = android.graphics.Rect()
             runCatching { window.getBoundsInScreen(bounds) }.getOrNull() ?: continue

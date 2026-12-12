@@ -888,7 +888,7 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
                                     ),
                                 )
                             },
-                            onPickCapsuleAction = { _, token, resultKey ->
+                            onPickCapsuleAction = { token, resultKey ->
                                 guardedNavigate(
                                     ActionSelect(
                                         pickActionToken = token,

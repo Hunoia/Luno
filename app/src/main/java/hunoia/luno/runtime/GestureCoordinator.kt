@@ -792,8 +792,7 @@ class GestureCoordinator(
                     hunoia.luno.action.controller
                         .AccessibilityController(host.accessibilityService),
                 ),
-                hunoia.luno.action.executor
-                    .ShellExecutor(),
+                hunoia.luno.action.executor.ShellExecutor { text -> hunoia.luno.action.controller.TextInserter.insertFocused(host.accessibilityService, text) },
                 hunoia.luno.action.executor
                     .MiscActionExecutors(),
                 hunoia.luno.action.executor
@@ -824,15 +823,6 @@ class GestureCoordinator(
                     enter = enter,
                     action = action,
                     keySuffix = "a$index",
-                )
-            },
-            onVisibilityCapsule = { profile, enter, capsule ->
-                dispatchSceneOutput(
-                    submit = { actionDispatcher.submit(it) },
-                    profile = profile,
-                    enter = enter,
-                    action = capsule.toStoredAction(),
-                    keySuffix = "capsule",
                 )
             },
         )

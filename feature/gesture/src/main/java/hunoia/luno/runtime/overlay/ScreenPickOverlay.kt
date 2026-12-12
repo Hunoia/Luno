@@ -1680,16 +1680,13 @@ class ScreenPickOverlay(
 
     // ---- 截屏 ----
 
-    /** 最上层的应用窗口（跳过自家窗口）：提示框与窗口截图都以它为准。 */
+    /** 最上层的应用窗口（提示框与窗口截图都以它为准）：只认应用窗口，自家 overlay 按类型排除。 */
     private fun topApplicationWindow(pickX: Int?, pickY: Int?): AccessibilityWindowInfo? {
         val windows = runCatching { host.accessibilityService.windows }.getOrNull() ?: return null
-        val ownPackage = host.context.packageName
         var fallback: AccessibilityWindowInfo? = null
         for (index in windows.indices.reversed()) {
             val window = windows.getOrNull(index) ?: continue
             if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
-            val root = runCatching { window.root }.getOrNull() ?: continue
-            if (root.packageName?.toString() == ownPackage) continue
             if (fallback == null) fallback = window
             // 按下点决定拍哪层：屏幕浮着其他应用小窗时，顶层是小窗，按下点仍在背景应用上。
             if (pickX == null || pickY == null) continue

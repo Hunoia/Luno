@@ -290,11 +290,15 @@ fun ActionLibraryEditScreen(
                 if (definition.parameters.isNotEmpty()) {
                     // 开关（小窗模式这类）放参数组最上面，其余非键值对按定义序；
                     // 键值对（extras / query）单独一组「额外参数」。
-                    val switches = definition.parameters.filterIsInstance<ParameterDefinition.Bool>()
-                    val otherParams = definition.parameters.filter {
+                    // 来源切换时隐藏不相关的参数（如非固定文本时的「文本内容」）。
+                    val visibleParams = definition.parameters.filter {
+                        it.visibleWhen?.invoke(draft.params) != false
+                    }
+                    val switches = visibleParams.filterIsInstance<ParameterDefinition.Bool>()
+                    val otherParams = visibleParams.filter {
                         it !is ParameterDefinition.Bool && it !is ParameterDefinition.KeyValueMap
                     }
-                    val extraParams = definition.parameters.filterIsInstance<ParameterDefinition.KeyValueMap>()
+                    val extraParams = visibleParams.filterIsInstance<ParameterDefinition.KeyValueMap>()
                     val mainParams = switches + otherParams
                     if (mainParams.isNotEmpty()) {
                         group(title = stringResource(R.string.action_param_label)) {
