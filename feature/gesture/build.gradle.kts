@@ -51,3 +51,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}

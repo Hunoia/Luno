@@ -28,3 +28,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    api(project(":core:config"))
+}

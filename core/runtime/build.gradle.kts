@@ -21,3 +21,7 @@ dependencies {
     implementation(libs.androidx.savedstate)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    api(project(":core:config"))
+}

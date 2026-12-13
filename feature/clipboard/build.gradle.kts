@@ -37,3 +37,7 @@ dependencies {
 
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}

@@ -23,7 +23,7 @@ import hunoia.luno.ui.theme.toMarkColor
  * **当前生效色**（未设置时即 [defaultColor]，渲染端回落主题主色，与悬浮球解耦）。
  */
 @Composable
-internal fun LunoGroupScope.CapsuleColorRows(
+fun LunoGroupScope.CapsuleColorRows(
     ballSpec: ColorSpec,
     backgroundSpec: ColorSpec,
     defaultColor: androidx.compose.ui.graphics.Color,
@@ -74,7 +74,7 @@ private fun ColorSwatch(color: androidx.compose.ui.graphics.Color) {
  * 只调**底色**的 alpha（收起圆 / 行底色 / 形变面同源），文字与图标不跟着变淡。
  */
 @Composable
-internal fun LunoGroupScope.CapsuleOpacityRow(
+fun LunoGroupScope.CapsuleOpacityRow(
     percent: Float,
     onPercentChange: (Float) -> Unit,
     onPercentChangeFinished: () -> Unit,
@@ -95,7 +95,7 @@ internal fun LunoGroupScope.CapsuleOpacityRow(
  * 语义是**上限**不是固定宽：内容短就贴内容，超过上限才省略 / 滚动；上限仍受屏宽硬夹。
  */
 @Composable
-internal fun LunoGroupScope.CapsuleMaxWidthRow(
+fun LunoGroupScope.CapsuleMaxWidthRow(
     widthDp: Float,
     onWidthChange: (Float) -> Unit,
     onWidthChangeFinished: () -> Unit,

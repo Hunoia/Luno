@@ -39,3 +39,7 @@ dependencies {
     // QuickSearchKeys 等纯逻辑单测（feature/quickaccess/src/test）。
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}

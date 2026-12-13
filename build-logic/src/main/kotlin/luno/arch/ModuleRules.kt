@@ -10,11 +10,11 @@ object ModuleRules {
 
     /** 允许出现的模块。新增模块必须登记，否则构建失败。 */
     val knownModules: Set<String> = setOf(
-        ":core:common", ":core:domain", ":core:bridge", ":core:data", ":core:runtime", ":core:facade",
+        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:runtime", ":core:facade",
         ":ui:design", ":capability:launch", ":capability:ocr", ":capability:qr", ":capability:notify",
-        ":capability:appcatalog", ":capability:cutout", ":capability:inpaint",
+        ":capability:appcatalog", ":capability:cutout", ":capability:inpaint", ":capability:alert-effects",
         ":feature:execute", ":feature:actions",
-        ":feature:link", ":feature:search", ":feature:quickaccess", ":feature:gesture",
+        ":feature:link", ":feature:alert", ":feature:search", ":feature:quickaccess", ":feature:gesture", ":feature:gesture-settings",
         ":feature:floatball", ":feature:gridpanel", ":feature:annotate",
         ":feature:appcontrol",
         ":feature:clipboard",
@@ -28,69 +28,80 @@ object ModuleRules {
     val allowList: Map<String, Set<String>> = mapOf(
         ":core:common" to emptySet(),
         ":core:domain" to emptySet(),
-        ":core:bridge" to setOf(":core:common", ":core:domain"),
-        ":core:data" to setOf(":core:common", ":core:domain", ":core:bridge"),
-        ":core:runtime" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data"),
+        ":core:config" to setOf(":core:domain"),
+        ":core:bridge" to setOf(":core:config", ":core:common", ":core:domain"),
+        ":core:data" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge"),
+        ":core:runtime" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge", ":core:data"),
         // 门面契约（UI 可见）：只放契约与 DTO，实现留在 :app
         // 效果播放契约：纯 JVM，不依赖任何模块（Request / Handle / 枚举）
-        ":core:facade" to setOf(":core:common", ":core:domain", ":core:data"),
-        ":ui:design" to setOf(":core:common", ":core:domain", ":core:bridge"),
-        ":capability:launch" to setOf(":core:common", ":core:domain", ":core:data", ":core:bridge", ":capability:appcatalog"),
-        ":capability:appcatalog" to setOf(
+        ":core:facade" to setOf(":core:config", ":core:common", ":core:domain", ":core:data"),
+        ":ui:design" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge"),
+        ":capability:launch" to setOf(":core:config", ":core:common", ":core:domain", ":core:data", ":core:bridge", ":capability:appcatalog"),
+        ":capability:appcatalog" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design",
         ),
-        ":capability:ocr" to setOf(":core:common", ":core:domain"),
+        ":capability:ocr" to setOf(":core:config", ":core:common", ":core:domain"),
         ":capability:qr" to setOf(":core:common", ":core:domain"),
         // 主体分割（一键抠图）：与 ocr 同构，LiteRT 推理，模型随包内置（见 BundledCutoutModel）。
         ":capability:cutout" to setOf(":core:common", ":core:domain"),
         // 内容感知填充（去物）：纯 JVM 算法核心 + Android 位图外壳，无模型资产。
         ":capability:inpaint" to setOf(":core:common"),
+        ":capability:alert-effects" to setOf(":core:config", ":core:domain", ":core:bridge", ":ui:design"),
         // 偏差：统一通知门面（LunoNotifier）直接读通用通知设置 NotificationDisplaySettings，
         // 存储门面 ConfigProvider 在 :core:data。否则每个调用方都要各读一遍配置并重抄
         // 「全局 + 按类型覆盖」的合并逻辑（这次统一要终结的正是这种重复）。
         ":capability:notify" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data"),
         ":feature:execute" to setOf(":core:common", ":core:domain", ":core:bridge"),
         // 偏差：动作定义/执行器与展示元数据仍同模块（ActionDefinition 完全二分挂账）
-        ":feature:actions" to setOf(
+        ":feature:actions" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:execute", ":ui:design", ":capability:launch",
         ),
         // 识别器的「通知」输出走系统 Notification API（LIVE 胶囊 / 标准通知），
         // 超级岛模式用 :capability:notify 的 FocusTemplate 发布器；呈现机制属于平台能力。
-        ":feature:link" to setOf(
+        ":feature:link" to setOf(":core:config", 
             ":capability:notify",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:facade", ":core:runtime", ":ui:design", ":feature:actions",
         ),
-        ":feature:search" to setOf(
+        ":feature:alert" to setOf(
+            ":capability:alert-effects", ":feature:floatball", ":feature:actions", ":feature:clipboard",
+            ":core:common", ":core:domain", ":core:config", ":core:data", ":core:bridge", ":core:facade",
+            ":ui:design",
+        ),
+        ":feature:search" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:data", ":core:bridge",
             ":ui:design", ":capability:launch", ":capability:appcatalog",
         ),
         // 跨 feature 的聚合页面：只读别人，不被别人依赖
-        ":feature:picker" to setOf(
+        ":feature:picker" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":ui:design",
             ":feature:actions", ":feature:gridpanel", ":feature:floatball", ":feature:gesture",
             ":feature:records", ":feature:search", ":capability:appcatalog",
         ),
-        ":feature:quickaccess" to setOf(
+        ":feature:quickaccess" to setOf(":core:config", 
             ":capability:launch",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:search", ":ui:design", ":feature:actions",
             ":capability:appcatalog",
         ),
-        ":feature:gesture" to setOf(
+        ":feature:gesture" to setOf(":core:config", 
             ":capability:ocr",
             ":capability:qr",
             ":core:common", ":core:domain", ":core:data", ":core:bridge",
             ":core:runtime", ":feature:actions", ":ui:design",
         ),
-        ":feature:floatball" to setOf(
+        ":feature:gesture-settings" to setOf(
+            ":feature:gesture", ":feature:actions", ":core:common", ":core:domain", ":core:config",
+            ":core:data", ":core:bridge", ":core:runtime", ":ui:design",
+        ),
+        ":feature:floatball" to setOf(":capability:alert-effects", ":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:gesture", ":feature:actions",
             ":feature:link", ":ui:design", ":core:facade",
         ),
-        ":feature:gridpanel" to setOf(
+        ":feature:gridpanel" to setOf(":core:config", 
             ":capability:launch",
             ":capability:notify",
             ":capability:appcatalog",
@@ -101,7 +112,7 @@ object ModuleRules {
         ),
         ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design", ":capability:cutout", ":capability:inpaint"),
         // 剪贴板管理页：读写唯一入口在 :core:data，OCR 结果页经 :core:facade 注入
-        ":feature:clipboard" to setOf(
+        ":feature:clipboard" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:facade", ":ui:design",
         ),
@@ -115,13 +126,13 @@ object ModuleRules {
         // 记录域（待办 / 习惯 / 趋势 / 记账）：四类记录共享记录中心聚合、撤销条与提醒调度，
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
-        ":feature:records" to setOf(
+        ":feature:records" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:data", ":core:bridge",
             ":ui:design", ":feature:actions", ":capability:notify",
         ),
         // 桌面小部件（Glance）：主进程运行，直读 MultiProcess DataStore；复用 gridpanel 域门面
         // 与跳转 extras（HabitExtras/TodoExtras），不触碰 app 层。
-        ":feature:widget" to setOf(":core:common", ":core:domain", ":feature:gridpanel", ":feature:records", ":ui:design"),
+        ":feature:widget" to setOf(":core:config", ":core:common", ":core:domain", ":feature:gridpanel", ":feature:records", ":ui:design"),
         ":app" to (knownModules - ":app"),
     )
 
@@ -131,5 +142,45 @@ object ModuleRules {
         ":ui:design",
         // 门面接口的签名里直接出现 domain / data 的 DTO，属于契约性再导出；LocalFacades 也在这里
         ":core:facade",
+        // ConfigProvider（配置读取入口）的公共签名直接暴露 config 模型，属于契约性再导出：
+        // 消费者（notify / feature:*）经 :core:data 拿到配置类型，无需各自重复声明 :core:config。
+        ":core:data",
+        // runtime 的公开快照 / 事件类型里出现 config 模型，同理再导出。
+        ":core:runtime",
+    )
+
+    /**
+     * 模块角色。决定「谁能依赖谁」的层法定向，独立于 [allowList] 的逐边白名单：
+     * 即使有人同步改 [allowList]，也不能让低层反向依赖高层。
+     *
+     * 角色由模块路径前缀唯一决定（见 [roleOf]）：
+     * `:core:*` → CORE，`:capability:*` → CAPABILITY，`:feature:*` → FEATURE，
+     * `:ui:*` → UI，`:app` → APP。
+     */
+    enum class ModuleRole { CORE, CAPABILITY, FEATURE, UI, APP }
+
+    fun roleOf(module: String): ModuleRole =
+        when {
+            module == ":app" -> ModuleRole.APP
+            module.startsWith(":core:") -> ModuleRole.CORE
+            module.startsWith(":capability:") -> ModuleRole.CAPABILITY
+            module.startsWith(":feature:") -> ModuleRole.FEATURE
+            module.startsWith(":ui:") -> ModuleRole.UI
+            else -> error("未知模块角色：$module（模块路径必须以 :core:/:capability:/:feature:/:ui: 开头，或是 :app）")
+        }
+
+    /** 源角色 → 允许直接依赖的目标角色集合。低层不得反向依赖高层。 */
+    val allowedDependencyRoles: Map<ModuleRole, Set<ModuleRole>> = mapOf(
+        // core 只能依赖 core（保持层内单向：common/domain/bridge/data/runtime/facade/config）
+        ModuleRole.CORE to setOf(ModuleRole.CORE),
+        // ui 只渲染，只能依赖 core 契约 / 平台边界 / 渲染原语
+        ModuleRole.UI to setOf(ModuleRole.CORE),
+        // capability 只依赖 core / ui（渲染原语）/ 其他 capability，禁止依赖任何 feature
+        ModuleRole.CAPABILITY to setOf(ModuleRole.CORE, ModuleRole.UI, ModuleRole.CAPABILITY),
+        // feature 可依赖 core / ui / capability / 其他 feature
+        ModuleRole.FEATURE to
+            setOf(ModuleRole.CORE, ModuleRole.UI, ModuleRole.CAPABILITY, ModuleRole.FEATURE),
+        // 组装根可依赖全部
+        ModuleRole.APP to ModuleRole.entries.toSet(),
     )
 }

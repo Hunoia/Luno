@@ -41,3 +41,11 @@ dependencies {
     implementation(libs.coil.compose)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}
+
+dependencies {
+    implementation(project(":capability:alert-effects"))
+}

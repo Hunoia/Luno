@@ -12,7 +12,8 @@ import org.junit.Test
  * 否则主包会重新长成平铺大包。
  */
 class ConfigModelPartitionTest {
-    private val base = "core/domain/src/main/kotlin/hunoia/luno/config/model/"
+    // 纯 JVM 配置 schema 已迁至 :core:config（notification 子包作为通知呈现契约留在 :core:domain）。
+    private val base = "core/config/src/main/kotlin/hunoia/luno/config/model/"
 
     /** 允许直接放在主包的共享原语 / 聚合根。新增文件必须先判断是否属于某个域。 */
     private val allowedBaseFiles =
@@ -65,7 +66,6 @@ class ConfigModelPartitionTest {
     private val domainPackages =
         setOf(
             "records",
-            "notification",
             "alert",
             "recognition",
             "appearance",

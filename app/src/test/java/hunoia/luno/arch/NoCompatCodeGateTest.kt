@@ -20,6 +20,7 @@ class NoCompatCodeGateTest {
     /** 配置模型：契约层与数据层各一处，两处都要守。 */
     private val configModelRoots =
         listOf(
+            "core/config/src/main/kotlin/hunoia/luno/config/model/",
             "core/domain/src/main/kotlin/hunoia/luno/config/model/",
             "core/data/src/main/java/hunoia/luno/config/model/",
         )

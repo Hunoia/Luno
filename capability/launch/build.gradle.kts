@@ -27,3 +27,7 @@ dependencies {
     implementation(libs.jetbrains.kotlin.serialization)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}

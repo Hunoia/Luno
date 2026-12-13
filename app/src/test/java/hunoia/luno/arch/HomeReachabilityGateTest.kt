@@ -30,7 +30,10 @@ class HomeReachabilityGateTest {
             file.functions()
                 .filter { it.name in names }
                 .map { "${file.repoPath()} 又定义了一份 ${it.name}" }
-                .filterNot { file.repoPath().startsWith("core/domain/") }
+                .filterNot {
+                    val p = file.repoPath()
+                    p.startsWith("core/domain/") || p.startsWith("core/config/")
+                }
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }

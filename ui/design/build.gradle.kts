@@ -44,3 +44,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.tooling.preview)
 }
+
+dependencies {
+    api(project(":core:config"))
+}

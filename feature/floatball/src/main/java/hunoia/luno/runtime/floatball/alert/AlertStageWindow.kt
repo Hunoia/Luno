@@ -34,18 +34,6 @@ import android.graphics.Color as AndroidColor
 import hunoia.luno.core.LunoLog as Log
 
 /**
- * 舞台层的锚点几何：胶囊收起圆的屏幕绝对坐标。
- *
- * [capsulePx] 是胶囊收起态直径（通知胶囊自己的 `rowHeightDp`，不是悬浮球尺寸）；
- * 涟漪从屏幕中心起播时传 0（没有起始半径）。
- */
-internal data class AlertAnchor(
-    val centerX: Float,
-    val centerY: Float,
-    val capsulePx: Int,
-)
-
-/**
  * 到达提示动效的**单舞台窗**：一个全屏穿透窗承载所有屏幕空间效果（边缘 / 粒子 / 球心·全屏），
  * 播完即摘，绝不驻留。
  *

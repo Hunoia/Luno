@@ -91,6 +91,8 @@ android {
         unitTests.all { it.systemProperty("luno.updateUiBaseline", (project.findProperty("lunoUpdateUiBaseline") ?: "false").toString()) }
         // FileSizeRatchetTest 用 -PlunoUpdateFileBaseline=true 重新生成文件体量基线。
         unitTests.all { it.systemProperty("luno.updateFileBaseline", (project.findProperty("lunoUpdateFileBaseline") ?: "false").toString()) }
+        // PackageRootOwnershipTest 用 -PlunoUpdatePackageRootBaseline=true 重新生成包根归属基线。
+        unitTests.all { it.systemProperty("luno.updatePackageRootBaseline", (project.findProperty("lunoUpdatePackageRootBaseline") ?: "false").toString()) }
         unitTests.all { it.systemProperty("luno.updateStateBaseline", (project.findProperty("lunoUpdateStateBaseline") ?: "false").toString()) }
     }
     packaging {
@@ -222,4 +224,20 @@ dependencies {
     implementation(libs.hiddenapibypass)
     testImplementation(libs.junit)
     testImplementation(libs.konsist)
+}
+
+dependencies {
+    implementation(project(":core:config"))
+}
+
+dependencies {
+    implementation(project(":capability:alert-effects"))
+}
+
+dependencies {
+    implementation(project(":feature:gesture-settings"))
+}
+
+dependencies {
+    implementation(project(":feature:alert"))
 }

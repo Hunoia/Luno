@@ -55,6 +55,17 @@ gradle.projectsEvaluated {
                     "（只有 ${ModuleRules.apiProjectExporters.joinToString()} 允许）"
             }
         }
+
+        // 角色层法定向（独立于逐边 allowList）：低层不得反向依赖高层。
+        val fromRole = ModuleRules.roleOf(module)
+        val allowedRoles = ModuleRules.allowedDependencyRoles.getValue(fromRole)
+        declared.forEach { dep ->
+            val toRole = ModuleRules.roleOf(dep)
+            if (toRole !in allowedRoles) {
+                problems += "$module（$fromRole）非法依赖 $dep（$toRole）：" +
+                    "低层不得反向依赖高层（见 ModuleRules.allowedDependencyRoles）"
+            }
+        }
     }
 
     if (problems.isNotEmpty()) {

@@ -19,3 +19,7 @@ dependencies {
     // 单测里 OcrModelStore 解析 manifest.json；Android 的 org.json 在 JVM 单测中是空实现。
     testImplementation(libs.org.json)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}

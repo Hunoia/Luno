@@ -33,3 +33,7 @@ dependencies {
     implementation(libs.material.icons.extended)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}

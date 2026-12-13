@@ -511,7 +511,7 @@ class GlobalGestureRuntime(
 }
 
 /** 全屏手势的词表与触钮的 [GestureTriggerType] 一一对应。 */
-internal fun GlobalGestureKind.triggerType(): GestureTriggerType = when (this) {
+fun GlobalGestureKind.triggerType(): GestureTriggerType = when (this) {
     GlobalGestureKind.Tap -> GestureTriggerType.Tap
     GlobalGestureKind.DoubleTap -> GestureTriggerType.DoubleTap
     GlobalGestureKind.LongPress -> GestureTriggerType.LongPress

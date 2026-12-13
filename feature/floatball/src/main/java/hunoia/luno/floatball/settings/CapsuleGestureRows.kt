@@ -13,7 +13,7 @@ import hunoia.luno.ui.component.row.LunoDropdownRow
  * 当前值读设置层的归一化属性——非法组合显示为出厂默认而不是原值。
  */
 @Composable
-internal fun GestureBehaviorRow(
+fun GestureBehaviorRow(
     title: String,
     current: CapsuleGestureBehavior,
     options: List<CapsuleGestureBehavior>,
@@ -30,7 +30,7 @@ internal fun GestureBehaviorRow(
 }
 
 /** 行为展示名（选项顺序由调用方决定，这里只管文案）。 */
-internal fun CapsuleGestureBehavior.labelRes(): Int = when (this) {
+fun CapsuleGestureBehavior.labelRes(): Int = when (this) {
     CapsuleGestureBehavior.NONE -> R.string.float_ball_gesture_none
     CapsuleGestureBehavior.IGNORE_ROW -> R.string.float_ball_gesture_ignore_row
     CapsuleGestureBehavior.COLLAPSE -> R.string.float_ball_gesture_collapse

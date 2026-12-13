@@ -18,3 +18,7 @@ dependencies {
     api(libs.androidx.compose.runtime)
     implementation(libs.androidx.annotation)
 }
+
+dependencies {
+    api(project(":core:config"))
+}

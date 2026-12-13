@@ -39,3 +39,7 @@ dependencies {
     implementation(libs.commonmark.ext.autolink)
     testImplementation(libs.junit)
 }
+
+dependencies {
+    implementation(project(":core:config"))
+}
