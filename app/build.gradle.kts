@@ -176,6 +176,7 @@ dependencies {
     implementation(project(":feature:annotate"))
     implementation(project(":feature:clipboard"))
     implementation(project(":feature:appcontrol"))
+    implementation(project(":feature:settings"))
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation)

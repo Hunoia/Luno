@@ -102,5 +102,6 @@ include(":feature:records")
 include(":feature:widget")
 include(":feature:annotate")
 include(":feature:appcontrol")
+include(":feature:settings")
 include(":feature:clipboard")
  

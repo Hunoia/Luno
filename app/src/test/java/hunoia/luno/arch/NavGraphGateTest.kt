@@ -21,7 +21,7 @@ class NavGraphGateTest {
     private val appRoutes = "app/src/main/java/hunoia/luno/ui/navigation/Routes.kt"
 
     /** `:app` 仍自己持有的页面数（设置页尚未下沉）。下沉一页就把这个数字减一。 */
-    private val appOwnedPagesBaseline = 23
+    private val appOwnedPagesBaseline = 8
 
     private fun file(path: String) = productionFiles.first { it.repoPath() == path }
 

@@ -17,6 +17,7 @@ object ModuleRules {
         ":feature:link", ":feature:alert", ":feature:search", ":feature:quickaccess", ":feature:gesture", ":feature:gesture-settings",
         ":feature:floatball", ":feature:gridpanel", ":feature:annotate",
         ":feature:appcontrol",
+        ":feature:settings",
         ":feature:clipboard",
         ":feature:widget",
         ":feature:picker",
@@ -127,6 +128,15 @@ object ModuleRules {
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":ui:design",
         ),
+        // 通用设置页（通知 / 权限 / 状态栏 / 小窗 / 指针 / 图标包 / 模型 / 日志）。
+        // 只经门面读写配置，不依赖 `:app` 的 domain 组装；home / 外观 / 备份 / 桌面图标
+        // 仍留在 `:app`（依赖 `ui.home` 映射、`AutoBackupCenter` 与启动 Activity）。
+        ":feature:settings" to setOf(
+            ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
+            ":core:data", ":core:runtime", ":core:facade", ":ui:design",
+            ":feature:actions", ":feature:records", ":feature:link", ":feature:quickaccess", ":feature:search",
+            ":capability:appcatalog", ":capability:notify", ":feature:gesture",
+        ),
         // 记录域（待办 / 习惯 / 趋势 / 记账）：四类记录共享记录中心聚合、撤销条与提醒调度，
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
@@ -168,6 +178,7 @@ object ModuleRules {
         ":feature:appcontrol" to PluginSpec("hunoia.luno.appcontrol.AppControlFeature", PluginProcess.MAIN),
         ":feature:actions" to PluginSpec("hunoia.luno.actions.ActionsFeature", PluginProcess.MAIN),
         ":feature:picker" to PluginSpec("hunoia.luno.picker.PickerFeature", PluginProcess.MAIN),
+        ":feature:settings" to PluginSpec("hunoia.luno.settings.SettingsFeature", PluginProcess.MAIN),
     )
 
     /** 允许用 `api(project(...))` 做契约性再导出的模块（其余一律 `implementation`）。 */

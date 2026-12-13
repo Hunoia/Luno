@@ -2,13 +2,12 @@ package hunoia.luno.ui.navigation
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.toRoute
 import hunoia.luno.R
 import hunoia.luno.actions.ActionLibraryEdit
+import hunoia.luno.actions.DynamicShortcutSettings
 import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.alert.FloatBallActionAlert
 import hunoia.luno.alert.FloatBallAlertPaletteManager
@@ -20,15 +19,12 @@ import hunoia.luno.alert.FloatBallNotificationCapsule
 import hunoia.luno.appcontrol.AppControl
 import hunoia.luno.clipboard.ClipboardRoute
 import hunoia.luno.core.domain.RecentApp
-import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.extension.FeatureContributor
 import hunoia.luno.design.navigation.AppPicker
 import hunoia.luno.design.navigation.NavContributor
 import hunoia.luno.design.navigation.PendingAppPicker
 import hunoia.luno.design.navigation.myComposable
-import hunoia.luno.design.navigation.openAppPicker
 import hunoia.luno.design.navigation.rememberGuardedNavigate
-import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.FloatBallEdit
 import hunoia.luno.gesture.settings.GestureButtonSettings
 import hunoia.luno.gesture.settings.SubGestureEditor
@@ -47,53 +43,33 @@ import hunoia.luno.records.TrendBatchRecord
 import hunoia.luno.records.TrendCompare
 import hunoia.luno.records.TrendDetail
 import hunoia.luno.records.TrendEdit
+import hunoia.luno.settings.AccessibilityManager
+import hunoia.luno.settings.AppIconPackSettings
+import hunoia.luno.settings.LogSettings
+import hunoia.luno.settings.MiniWindowSettings
+import hunoia.luno.settings.ModelSettings
+import hunoia.luno.settings.NotificationSettings
+import hunoia.luno.settings.PersistentNotificationSettings
+import hunoia.luno.settings.PointerSettings
+import hunoia.luno.settings.PrivilegedPermissions
+import hunoia.luno.settings.RecentsGestureSettings
+import hunoia.luno.settings.ScreenPickSettings
+import hunoia.luno.settings.StatusBarIconSettings
 import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_USER_ID
-import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.home.HomeScreen
-import hunoia.luno.ui.navigation.AccessibilityManager
-import hunoia.luno.ui.navigation.AppIconPackSettings
 import hunoia.luno.ui.navigation.AppearanceSettings
 import hunoia.luno.ui.navigation.AutoBackupSettings
 import hunoia.luno.ui.navigation.HomeDockSettings
 import hunoia.luno.ui.navigation.HomeFeatureSettings
 import hunoia.luno.ui.navigation.LauncherIconSettings
-import hunoia.luno.ui.navigation.LogSettings
-import hunoia.luno.ui.navigation.MiniWindowAdjust
-import hunoia.luno.ui.navigation.MiniWindowSettings
-import hunoia.luno.ui.navigation.ModelSettings
-import hunoia.luno.ui.navigation.NotificationPresetEditor
-import hunoia.luno.ui.navigation.NotificationSettings
 import hunoia.luno.ui.navigation.OverscrollPageSettings
-import hunoia.luno.ui.navigation.PersistentNotificationSettings
-import hunoia.luno.ui.navigation.PointerAdjust
-import hunoia.luno.ui.navigation.PointerSettings
-import hunoia.luno.ui.navigation.PrivilegedPermissions
-import hunoia.luno.ui.navigation.RecentsGestureSettings
-import hunoia.luno.ui.navigation.ScreenPickSettings
-import hunoia.luno.ui.navigation.StatusBarIconSettings
-import hunoia.luno.ui.settings.accessibility.AccessibilityManagerScreen
-import hunoia.luno.ui.settings.action.AppIconPackSettingsScreen
 import hunoia.luno.ui.settings.action.AppearanceSettingsScreen
 import hunoia.luno.ui.settings.action.HomeDockSettingsScreen
 import hunoia.luno.ui.settings.action.HomeFeatureSettingsScreen
 import hunoia.luno.ui.settings.action.LauncherIconSettingsScreen
-import hunoia.luno.ui.settings.action.LogSettingsScreen
-import hunoia.luno.ui.settings.action.MiniWindowAdjustScreen
-import hunoia.luno.ui.settings.action.MiniWindowSettingsScreen
 import hunoia.luno.ui.settings.action.OverscrollPageSettingsScreen
-import hunoia.luno.ui.settings.action.PointerAdjustScreen
-import hunoia.luno.ui.settings.action.PointerSettingsScreen
 import hunoia.luno.ui.settings.action.RecentAppsBlocklistScreen
-import hunoia.luno.ui.settings.action.RecentsGestureSettingsScreen
-import hunoia.luno.ui.settings.action.ScreenPickSettingsScreen
 import hunoia.luno.ui.settings.backup.AutoBackupSettingsScreen
-import hunoia.luno.ui.settings.model.ModelSettingsScreen
-import hunoia.luno.ui.settings.notification.NotificationPresetEditorScreen
-import hunoia.luno.ui.settings.notification.NotificationSettingsScreen
-import hunoia.luno.ui.settings.notification.PersistentNotificationSettingsScreen
-import hunoia.luno.ui.settings.permission.PrivilegedPermissionsScreen
-import hunoia.luno.ui.settings.statusbar.StatusBarIconSettingsScreen
-import kotlinx.coroutines.launch
 
 /**
  * `:app` 自己拥有的页面：主页、应用选择器，以及尚未下沉到模块的设置页。
@@ -225,19 +201,6 @@ object AppNavGraph : FeatureContributor, NavContributor {
                 },
             )
         }
-        myComposable<ScreenPickSettings> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            ScreenPickSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onNavToRecognition = { guardedNavigate(RecognitionRulesRoute) },
-            )
-        }
-        myComposable<ModelSettings> {
-            ModelSettingsScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<LogSettings> {
-            LogSettingsScreen(onBack = { navController.popBackStack() })
-        }
         myComposable<AutoBackupSettings> {
             AutoBackupSettingsScreen(onBack = { navController.popBackStack() })
         }
@@ -284,84 +247,6 @@ object AppNavGraph : FeatureContributor, NavContributor {
                 )
             }
         }
-        myComposable<RecentsGestureSettings> {
-            val scope = rememberCoroutineScope()
-            val blocklistTitle = stringResource(hunoia.luno.design.R.string.recent_apps_blocklist)
-            RecentsGestureSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onNavToBlocklist = {
-                    val current = TuneConfig.latestAction().recentAppsBlocklist
-                    navController.openAppPicker(
-                        AppPickerRequest(
-                            title = blocklistTitle,
-                            selectedPackageNames = current.map(::barePackageName).distinct(),
-                            selectedUserId = null,
-                            confirmOnSelect = false,
-                            // 只有这里要区分主应用 / 分身：历史按 `pkg#userId` 存，消费方
-                            // `PreviousAppTracker` 也按 blockKey 匹配。
-                            distinguishUsers = true,
-                            onDismiss = {},
-                            onConfirm = { ordered ->
-                                scope.launch {
-                                    TuneConfig.updateAction { it.copy(recentAppsBlocklist = ordered) }
-                                }
-                            },
-                            onSelect = null,
-                        ),
-                    )
-                },
-            )
-        }
-        myComposable<PrivilegedPermissions> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            PrivilegedPermissionsScreen(
-                onBack = { navController.popBackStack() },
-                onNavToAccessibilityManager = {
-                    guardedNavigate(AccessibilityManager)
-                },
-            )
-        }
-        myComposable<AccessibilityManager> {
-            AccessibilityManagerScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<PersistentNotificationSettings> {
-            PersistentNotificationSettingsScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<NotificationSettings> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            NotificationSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onOpenPreset = { id -> guardedNavigate(NotificationPresetEditor(id)) },
-            )
-        }
-        myComposable<NotificationPresetEditor> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            NotificationPresetEditorScreen(
-                presetId = it.toRoute<NotificationPresetEditor>().id,
-                onBack = { navController.popBackStack() },
-                onOpenPreset = { id -> guardedNavigate(NotificationPresetEditor(id)) },
-            )
-        }
-        myComposable<StatusBarIconSettings> {
-            StatusBarIconSettingsScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<MiniWindowSettings> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            MiniWindowSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onAdjustBounds = { guardedNavigate(MiniWindowAdjust) },
-            )
-        }
-        myComposable<MiniWindowAdjust> {
-            MiniWindowAdjustScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<PointerSettings> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            PointerSettingsScreen(
-                onBack = { navController.popBackStack() },
-                onAdjustPosition = { follow -> guardedNavigate(PointerAdjust(follow)) },
-            )
-        }
         myComposable<AppearanceSettings> {
             val guardedNavigate = rememberGuardedNavigate(navController)
             AppearanceSettingsScreen(
@@ -385,17 +270,8 @@ object AppNavGraph : FeatureContributor, NavContributor {
         myComposable<OverscrollPageSettings> {
             OverscrollPageSettingsScreen(onBack = { navController.popBackStack() })
         }
-        myComposable<AppIconPackSettings> {
-            AppIconPackSettingsScreen(onBack = { navController.popBackStack() })
-        }
         myComposable<LauncherIconSettings> {
             LauncherIconSettingsScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<PointerAdjust> {
-            PointerAdjustScreen(
-                follow = it.toRoute<PointerAdjust>().follow,
-                onBack = { navController.popBackStack() },
-            )
         }
     }
 }

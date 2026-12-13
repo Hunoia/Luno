@@ -26,6 +26,7 @@ import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.TrendExtras
 import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.records.todo.TodoListRequests
+import hunoia.luno.settings.PendingIncidentView
 import hunoia.luno.ui.SideGestureApp
 import hunoia.luno.ui.home.MainTab
 import hunoia.luno.ui.navigation.CapsuleTarget
@@ -33,7 +34,6 @@ import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingHomeTab
-import hunoia.luno.ui.navigation.PendingIncidentView
 import hunoia.luno.ui.navigation.PendingTrendRecord
 import hunoia.luno.ui.shortcut.LauncherShortcuts
 import hunoia.luno.ui.shortcut.ShortcutImportHomeActivity
