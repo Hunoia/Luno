@@ -2,7 +2,7 @@ package hunoia.luno.gesture.settings.global
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.GlobalGestureZone
+import hunoia.luno.config.model.data.GlobalGestureZone
 import hunoia.luno.gesture.R as GestureR
 /**
  * 识别区显示名：用户命名优先；默认全屏区（id = "1"）用本地化「全屏」，

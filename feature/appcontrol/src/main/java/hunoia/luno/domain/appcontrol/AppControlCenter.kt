@@ -1,7 +1,7 @@
 package hunoia.luno.domain.appcontrol
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.AppControlSettings
+import hunoia.luno.config.model.data.AppControlSettings
 import hunoia.luno.core.domain.barePackageName
 import kotlinx.coroutines.flow.Flow
 

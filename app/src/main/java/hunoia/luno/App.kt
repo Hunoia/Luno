@@ -10,14 +10,15 @@ import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.memory.MemoryCache
 import com.aaron.compose.component.UDFComponentDefaults
+import hunoia.luno.BuildConfig
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.bridge.ui.isMainThread
 import hunoia.luno.bridge.vibration.initVibrationContext
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.CrashHandler
-import hunoia.luno.core.Events
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.core.runtime.Events
 import hunoia.luno.quickaccess.icon.AppIconFetcherFactory
 import hunoia.luno.quickaccess.icon.AppIconKeyer
 import hunoia.luno.ui.UDFComponentDefaultsImpl
@@ -322,13 +323,13 @@ class App :
 
         // 两进程都连分发 Binder：主进程靠它转发，:service 靠它自查就绪。
         // 执行口不认识宿主组件，服务类与同进程就绪判断由这里注入。
-        hunoia.luno.service.DispatchClient.serviceClass =
+        hunoia.luno.service.client.DispatchClient.serviceClass =
             hunoia.luno.service.DispatchService::class.java
-        hunoia.luno.service.DispatchClient.localReady = {
+        hunoia.luno.service.client.DispatchClient.localReady = {
             hunoia.luno.service.SideGestureService.current
                 ?.isDispatchReady() == true
         }
-        hunoia.luno.service.DispatchClient
+        hunoia.luno.service.client.DispatchClient
             .bind(applicationContext)
         // 链接的应用内导航（选择页 / 选应用页）需要 context。
         hunoia.luno.link.AppLinkPorts.context = applicationContext
@@ -352,7 +353,7 @@ class App :
         hunoia.luno.launch.LaunchCapability.telemetry = hunoia.luno.config.DataLaunchTelemetry
         // 冻结/解冻写入成功后显式重扫应用清单：包广播是兜底，部分 ROM 对 pm disable 不发。
         hunoia.luno.launch.LaunchCapability.onPackageStateChanged = {
-            hunoia.luno.quickaccess.query.AppListRepository
+            hunoia.luno.quickaccess.query.catalog.AppListRepository
                 .refresh()
         }
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler)
@@ -389,7 +390,7 @@ class App :
             // 进程级搜索索引保留，但拼音索引/图标位图是大头；内存吃紧时退回小上限。
             // 会话原始列表不在这里清：面板可能正开着，清了数据源不会自动重装；
             // 它们按 TTL 在下次打开时回收。
-            hunoia.luno.quickaccess.query.AppSearch
+            hunoia.luno.quickaccess.query.catalog.AppSearch
                 .trimPinyinCache(1_000)
             hunoia.luno.ui.icon.SearchIconCache
                 .clear()

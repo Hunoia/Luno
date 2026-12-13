@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.fastForEachIndexed
 import com.aaron.compose.ktx.toDp
 import com.aaron.compose.ktx.toPx
-import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.GestureSettings
+import hunoia.luno.config.model.data.ArcStyle
 import hunoia.luno.ui.theme.panelSpec
 import hunoia.luno.ui.theme.tween
 

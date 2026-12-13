@@ -1,6 +1,6 @@
 @file:Suppress("ConstPropertyName")
 
-package hunoia.luno.config.defaults
+package hunoia.luno.config.defaults.data
 
 import hunoia.luno.bridge.ui.DensityProvider
 

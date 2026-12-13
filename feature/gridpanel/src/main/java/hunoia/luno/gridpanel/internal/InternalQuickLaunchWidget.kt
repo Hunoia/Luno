@@ -23,7 +23,7 @@ import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.quickaccess.panel.QuickLaunchBody
 import hunoia.luno.quickaccess.panel.QuickLaunchContentState
-import hunoia.luno.quickaccess.query.AppListRepository
+import hunoia.luno.quickaccess.query.catalog.AppListRepository
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.bridge.ui.showActionToast as showToast
 
@@ -70,7 +70,7 @@ fun QuickLaunchPanelCell(
             requestEnableDisabledPackage = { packageName, callback ->
                 enabler.request(packageName) { success ->
                     if (!success) {
-                        val suspended = hunoia.luno.quickaccess.query.DisabledAppQuery
+                        val suspended = hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
                             .isSuspended(context, packageName)
                         showToast(
                             if (suspended) {

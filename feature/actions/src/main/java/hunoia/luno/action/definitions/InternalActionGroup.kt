@@ -1,10 +1,10 @@
 package hunoia.luno.action.definitions
 
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.action.model.RecentsPickerLayout
-import hunoia.luno.action.model.enumValueOr
-import hunoia.luno.action.model.str
+import hunoia.luno.action.model.actions.ActionMappingRegistry
+import hunoia.luno.action.model.actions.enumValueOr
+import hunoia.luno.action.model.actions.str
 import hunoia.luno.core.domain.ACTION_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
 import hunoia.luno.core.domain.Capability

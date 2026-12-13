@@ -31,7 +31,7 @@ import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.navigation.ConsumeAppPickerResult
+import hunoia.luno.ui.navigation.actions.ConsumeAppPickerResult
 import kotlinx.coroutines.launch
 
 /** 测试按钮用固定词：能直观看出 %s / %q 是否被正确替换。 */

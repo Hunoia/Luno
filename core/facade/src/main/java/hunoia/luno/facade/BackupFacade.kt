@@ -5,9 +5,9 @@ import android.net.Uri
 import hunoia.luno.config.backup.AutoBackupFile
 import hunoia.luno.config.backup.RestoreOutcome
 import hunoia.luno.config.backup.RestorePrecheckResult
-import hunoia.luno.config.model.AutoBackupSettings
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupDomain
+import hunoia.luno.config.model.data.AutoBackupSettings
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
 import kotlinx.coroutines.flow.Flow
 
 /**

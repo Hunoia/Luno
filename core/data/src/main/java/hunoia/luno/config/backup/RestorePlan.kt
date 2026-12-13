@@ -1,8 +1,7 @@
 package hunoia.luno.config.backup
 
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupDomain
-
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
 /** 单域被跳过的原因。两种情况都必须告诉用户：跳过 = 保留本机原值，但备份里的该域没回来。 */
 enum class RestoreSkipReason {
     /** 备份来自更新版本，当前模型不知道这个域的数据形状。 */

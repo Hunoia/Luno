@@ -1,4 +1,4 @@
-package hunoia.luno.action.model
+package hunoia.luno.action.model.actions
 
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.JsonSerializer

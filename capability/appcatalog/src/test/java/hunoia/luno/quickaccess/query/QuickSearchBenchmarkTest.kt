@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess.query
+package hunoia.luno.quickaccess.query.catalog
 
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.AppInfo

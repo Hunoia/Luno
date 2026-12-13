@@ -3,7 +3,7 @@ package hunoia.luno.gesture.settings.button
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.ui.component.LunoColumn
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.ListSpacing

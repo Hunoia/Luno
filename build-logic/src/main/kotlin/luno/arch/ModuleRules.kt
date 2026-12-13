@@ -128,22 +128,23 @@ object ModuleRules {
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":ui:design",
         ),
-        // 通用设置页（通知 / 权限 / 状态栏 / 小窗 / 指针 / 图标包 / 模型 / 日志）。
-        // 只经门面读写配置，不依赖 `:app` 的 domain 组装；home / 外观 / 备份 / 桌面图标
-        // 仍留在 `:app`（依赖 `ui.home` 映射、`AutoBackupCenter` 与启动 Activity）。
+        // 通用设置页（通知 / 权限 / 状态栏 / 小窗 / 指针 / 图标包 / 模型 / 日志 / 自动备份）。
+        // 只经门面读写配置，不依赖 `:app` 的 domain 组装；设置行（`SettingsContributor`）
+        // 也由本模块声明，`:feature:home` 只聚合渲染。
         ":feature:settings" to setOf(
             ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
             ":core:data", ":core:runtime", ":core:facade", ":ui:design",
             ":feature:actions", ":feature:records", ":feature:link", ":feature:quickaccess", ":feature:search",
             ":capability:appcatalog", ":capability:notify", ":feature:gesture",
         ),
-        // 主页 + 设置 tab：跨 feature 的聚合页（每张卡片都指向某个功能模块），只单向依赖各 feature。
+        // 主页 + 设置 tab：跨 feature 的聚合页，但只依赖「自己渲染的内容 + 带参路由」：
+        // 一级 tab 的内容来自 records / actions，外观页复用 floatball 的调色板行，
+        // 手势编辑与调色板查看是带参页（只能持 route）。其余入口一律走页面 id。
         ":feature:home" to setOf(
             ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
             ":core:data", ":core:runtime", ":core:facade", ":ui:design",
-            ":feature:actions", ":feature:alert", ":feature:appcontrol", ":feature:clipboard",
-            ":feature:floatball", ":feature:gesture", ":feature:gesture-settings", ":feature:gridpanel", ":feature:link",
-            ":feature:quickaccess", ":feature:records", ":feature:search", ":feature:settings",
+            ":feature:actions", ":feature:alert", ":feature:floatball",
+            ":feature:gesture", ":feature:gesture-settings", ":feature:records",
         ),
         // 记录域（待办 / 习惯 / 趋势 / 记账）：四类记录共享记录中心聚合、撤销条与提醒调度，
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
@@ -176,7 +177,7 @@ object ModuleRules {
     val plugins: Map<String, PluginSpec> = mapOf(
         // 页面清单要在 :service 的搜索索引里可见，因此两边都装（页面是纯数据，不含 UI）。
         ":feature:records" to PluginSpec("hunoia.luno.records.RecordsFeature", PluginProcess.BOTH),
-        ":feature:clipboard" to PluginSpec("hunoia.luno.clipboard.ClipboardFeature", PluginProcess.BOTH),
+        ":feature:clipboard" to PluginSpec("hunoia.luno.clipboard.ui.ClipboardFeature", PluginProcess.BOTH),
         ":feature:link" to PluginSpec("hunoia.luno.link.RecognitionFeature", PluginProcess.BOTH),
         ":feature:quickaccess" to PluginSpec("hunoia.luno.quickaccess.QuickAccessFeature", PluginProcess.MAIN),
         ":feature:floatball" to PluginSpec("hunoia.luno.floatball.FloatBallFeature", PluginProcess.MAIN),

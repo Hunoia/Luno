@@ -7,8 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import hunoia.luno.bridge.system.volumeDown
 import hunoia.luno.bridge.system.volumeUp
-import hunoia.luno.config.model.VolumeScrubConfig
-
+import hunoia.luno.config.model.data.VolumeScrubConfig
 class VolumeScrubState(private val context: Context) {
     var isActive by mutableStateOf(false)
         private set

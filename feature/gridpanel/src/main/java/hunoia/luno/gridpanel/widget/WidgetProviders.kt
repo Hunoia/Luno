@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.UserManager
 import android.view.WindowManager
 import hunoia.luno.core.AppContext
-import hunoia.luno.quickaccess.query.SearchText
+import hunoia.luno.quickaccess.query.catalog.SearchText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Collator

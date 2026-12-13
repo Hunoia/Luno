@@ -7,7 +7,7 @@ import hunoia.luno.config.model.QuickLauncherGeometry
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibrarySettings
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

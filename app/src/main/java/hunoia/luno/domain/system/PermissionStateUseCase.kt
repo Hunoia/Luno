@@ -5,8 +5,8 @@ import hunoia.luno.bridge.system.hasWriteSecureSettingsPermission
 import hunoia.luno.bridge.system.isAccessibilitySettingsOn
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.facade.HomePermissionState
-import hunoia.luno.service.DispatchClient
 import hunoia.luno.service.SideGestureService
+import hunoia.luno.service.client.DispatchClient
 import kotlinx.coroutines.flow.StateFlow
 
 object PermissionStateUseCase {

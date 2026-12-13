@@ -54,7 +54,7 @@ data class ActionSelect(
     /**
      * 非空 = 只挑一个动作交回调用方，不写入任何配置（识别器「执行动作」输出用）。
      *
-     * 选中后发 [hunoia.luno.core.ActionPickedEvent]（带同一个 token）并收页，
+     * 选中后发 [hunoia.luno.core.runtime.ActionPickedEvent]（带同一个 token）并收页，
      * 由调用方自己决定把动作存在哪里；不落盘，因此不会写出一份悬空配置。
      */
     val pickActionToken: String = "",
@@ -62,7 +62,7 @@ data class ActionSelect(
      * 非空 = 选择结果额外写回**上一个 back stack entry** 的 `SavedStateHandle`（JSON）。
      *
      * 主进程内的导航式调用方（如显隐场景的胶囊点击动作）用它对上 `ConsumePickedAction`；
-     * 仍会同时发 [hunoia.luno.core.ActionPickedEvent]，服务侧宿主可继续走事件。
+     * 仍会同时发 [hunoia.luno.core.runtime.ActionPickedEvent]，服务侧宿主可继续走事件。
      * 两个字段都为空时行为不变。
      */
     val pickActionResultKey: String = "",

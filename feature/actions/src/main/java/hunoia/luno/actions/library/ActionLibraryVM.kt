@@ -2,7 +2,7 @@ package hunoia.luno.actions.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import hunoia.luno.config.model.LibraryReferences
+import hunoia.luno.config.model.data.LibraryReferences
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig

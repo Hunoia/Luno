@@ -1,8 +1,7 @@
 package hunoia.luno.runtime.overlay
 
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.config.model.GestureButton
-
+import hunoia.luno.config.model.data.GestureButton
 /**
  * 一个手势按钮窗口的标识。[mirrored] 区分同一按钮的主/镜像窗口 —— 镜像窗口的 windowButton
  * 与主窗口字段完全相同，只能靠这个显式标记区分；窗口身份由 (sourceButton.id, mirrored) 决定。
@@ -16,7 +15,7 @@ internal data class GestureButtonWindowTarget(
 interface GestureOverlayCallbacks {
     /**
      * 子手势模式切换。进入时给识别初始点 [center] 与整个子手势 [subGesture]
-     * （其 [hunoia.luno.config.model.SubGesture.angle] 边界 / 主题色 / 短长滑范围供
+     * （其 [hunoia.luno.config.model.data.SubGesture.angle] 边界 / 主题色 / 短长滑范围供
      * overlay 以初始点为圆心绘制角度示意）；退出时 [inSubGesture] 为 false、
      * [subGesture] 为 null。
      *
@@ -26,7 +25,7 @@ interface GestureOverlayCallbacks {
     fun onSubGestureModeChanged(
         inSubGesture: Boolean,
         center: Offset,
-        subGesture: hunoia.luno.config.model.SubGesture?,
+        subGesture: hunoia.luno.config.model.data.SubGesture?,
         releaseEntry: Boolean = false,
     )
 
@@ -45,7 +44,7 @@ interface GestureOverlayCallbacks {
     fun onSwipeIndicatorVisibilityChanged(visible: Boolean) {}
 
     /** 请求挂上全屏音量触摸窗：滑动（非停留）手势触发，把调节区扩到全屏，触发的那次拖动结束后任意位置再拖仍能调节。 */
-    fun onVolumeScrubOverlayRequested(config: hunoia.luno.config.model.VolumeScrubConfig)
+    fun onVolumeScrubOverlayRequested(config: hunoia.luno.config.model.data.VolumeScrubConfig)
 
     /**
      * 请求挂上最近应用滚轮窗：状态已 activate（含列表/布局/锚点），窗口渲染共享

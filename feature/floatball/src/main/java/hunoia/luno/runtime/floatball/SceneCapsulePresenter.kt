@@ -2,9 +2,9 @@ package hunoia.luno.runtime.floatball
 
 import android.content.Context
 import hunoia.luno.config.model.ButtonVisibilitySettings
-import hunoia.luno.runtime.GestureRuntimeState
 import hunoia.luno.runtime.button.SceneCapsuleText
 import hunoia.luno.runtime.button.activeSceneCapsules
+import hunoia.luno.runtime.core.GestureRuntimeState
 import hunoia.luno.runtime.floatball.inbox.CapsuleSlot
 import hunoia.luno.runtime.floatball.inbox.SceneCapsuleSpec
 

@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.defaults.GestureSettingsDefaults
-import hunoia.luno.config.model.ArcStyle
+import hunoia.luno.config.model.data.ArcStyle
 import hunoia.luno.ui.component.row.SurfacePlacementSliders
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons

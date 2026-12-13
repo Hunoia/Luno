@@ -1,9 +1,9 @@
-package hunoia.luno.ui.navigation
+package hunoia.luno.ui.navigation.actions
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.core.domain.ActionLibraryEntry
 
 /**

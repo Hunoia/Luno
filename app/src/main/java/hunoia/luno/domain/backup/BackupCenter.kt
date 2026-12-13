@@ -6,8 +6,8 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.backup.BackupOperator
 import hunoia.luno.config.backup.RestoreOutcome
 import hunoia.luno.config.backup.RestorePrecheckResult
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupDomain
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.facade.BackupFacade
 import hunoia.luno.gridpanel.PanelResources
 import hunoia.luno.service.ServiceAutoStart
@@ -26,7 +26,7 @@ object BackupCenter : BackupFacade {
 
     // ---- 自动备份：委托给 WorkManager 子系统 ----
 
-    override val autoBackupSettings: kotlinx.coroutines.flow.Flow<hunoia.luno.config.model.AutoBackupSettings>
+    override val autoBackupSettings: kotlinx.coroutines.flow.Flow<hunoia.luno.config.model.data.AutoBackupSettings>
         get() = AutoBackupCenter.settings
 
     override suspend fun autoBackupTreeUri(): Uri? = AutoBackupCenter.treeUri()
@@ -65,7 +65,7 @@ object BackupCenter : BackupFacade {
 
     override suspend fun resetAll() = withContext(Dispatchers.IO) {
         ConfigProvider.resetAll()
-        hunoia.luno.action.model.ShortcutIconFiles
+        hunoia.luno.action.model.actions.ShortcutIconFiles
             .deleteAll(
                 hunoia.luno.core.AppContext
                     .get(),

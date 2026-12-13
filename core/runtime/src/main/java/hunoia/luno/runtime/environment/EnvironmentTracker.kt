@@ -3,8 +3,7 @@ package hunoia.luno.runtime.environment
 import android.content.res.Configuration
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import hunoia.luno.runtime.GestureRuntimeState
-
+import hunoia.luno.runtime.core.GestureRuntimeState
 /**
  * 环境状态源：前台应用、屏幕、键盘等。
  * Main-thread only：所有写入方（a11y 事件回调、BroadcastReceiver）都发生在主线程；

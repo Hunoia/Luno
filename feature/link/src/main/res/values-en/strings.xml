@@ -291,4 +291,6 @@
     <string name="recognition_rule_direct_tag"> · runs directly</string>
     <string name="recognition_rule_open_entry_tag"> · opens entry</string>
     <string name="recognition_rule_disabled_tag">"Off · "</string>
+    <string name="home_feature_dispatch">Dispatch rules</string>
+    <string name="home_feature_dispatch_hint">Dispatch rules for recognized links</string>
 </resources>

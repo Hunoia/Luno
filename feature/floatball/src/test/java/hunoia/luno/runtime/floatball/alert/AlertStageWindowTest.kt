@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

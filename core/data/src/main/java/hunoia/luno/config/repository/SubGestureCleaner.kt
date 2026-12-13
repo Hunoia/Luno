@@ -2,10 +2,10 @@ package hunoia.luno.config.repository
 
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.DirectionActions
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GlobalGestureSettings
-import hunoia.luno.config.model.GlobalGestureTrigger
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureSettings
+import hunoia.luno.config.model.data.GlobalGestureTrigger
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.longPressVariant
 import hunoia.luno.core.domain.withoutVariantKey

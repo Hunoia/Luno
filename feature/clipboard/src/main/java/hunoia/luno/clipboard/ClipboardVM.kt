@@ -1,4 +1,4 @@
-package hunoia.luno.clipboard
+package hunoia.luno.clipboard.ui
 
 import android.content.Context
 import android.net.Uri

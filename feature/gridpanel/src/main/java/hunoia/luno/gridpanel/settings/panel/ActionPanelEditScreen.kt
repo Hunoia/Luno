@@ -28,7 +28,7 @@ import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.actionTextCompose
+import hunoia.luno.ui.component.actions.actionTextCompose
 import hunoia.luno.ui.component.dragReorderPlacement
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton

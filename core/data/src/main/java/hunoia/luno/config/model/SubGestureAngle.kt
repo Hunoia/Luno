@@ -1,6 +1,8 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
+import hunoia.luno.config.model.DirectionLayoutDefaults
+import hunoia.luno.config.model.validateDirectionBoundaries
 import kotlinx.serialization.Serializable
 
 /** 子手势的方向角度布局；语义与 [GestureButtonAngle] 相同（扇区数 1..8）。 */

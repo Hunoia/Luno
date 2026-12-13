@@ -95,11 +95,11 @@ import hunoia.luno.runtime.floatball.alert.AlertEnvelopeShare
 import hunoia.luno.runtime.floatball.alert.AlertLayerPlan
 import hunoia.luno.runtime.floatball.alert.AlertPaletteColors
 import hunoia.luno.runtime.floatball.alert.CapsuleSpec
-import hunoia.luno.runtime.floatball.alert.FixedMotionDurationScale
 import hunoia.luno.runtime.floatball.alert.PulseTuning
 import hunoia.luno.runtime.floatball.alert.ShimmerTuning
 import hunoia.luno.runtime.floatball.alert.easedOut
 import hunoia.luno.runtime.floatball.alert.envelopeAt
+import hunoia.luno.runtime.floatball.alert.host.FixedMotionDurationScale
 import hunoia.luno.runtime.floatball.alert.lerpInRange
 import hunoia.luno.runtime.floatball.alert.toColors
 import hunoia.luno.runtime.floatball.inbox.BadgeState

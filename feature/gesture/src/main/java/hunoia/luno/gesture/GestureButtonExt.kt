@@ -4,8 +4,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import hunoia.luno.bridge.ui.rootSize
-import hunoia.luno.config.model.GestureButton
-
+import hunoia.luno.config.model.data.GestureButton
 data class GestureTouchTarget(
     val sourceButton: GestureButton,
     val effectiveButton: GestureButton,

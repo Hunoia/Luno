@@ -4,8 +4,8 @@ import android.app.Application
 import android.content.Context
 import hunoia.luno.action.dispatcher.ActionDispatcher
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.ActionDispatchPort
@@ -20,7 +20,7 @@ import hunoia.luno.launch.DefaultAppLauncher
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.surface.SurfaceDispatch
-import hunoia.luno.service.SendOutcome
+import hunoia.luno.service.client.SendOutcome
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -115,7 +115,7 @@ object SurfaceActionRuntime {
             // 主进程没有本地 Dispatcher：提交走 IPC，最多等 500ms 的“已受理”。
             ActionDispatch.installSender(
                 ActionDispatchPort { action, origin, idempotencyKey ->
-                    hunoia.luno.service.DispatchClient.send(
+                    hunoia.luno.service.client.DispatchClient.send(
                         action = action,
                         idempotencyKey = idempotencyKey,
                         origin = origin,
@@ -125,7 +125,7 @@ object SurfaceActionRuntime {
             // 链接等需要真实结果的入口：等待 :service 回推三态（最长 10s）。
             ActionDispatch.installAwaitable(
                 AwaitableActionDispatch { request ->
-                    hunoia.luno.service.DispatchClient.await(
+                    hunoia.luno.service.client.DispatchClient.await(
                         action = request.stored,
                         idempotencyKey = request.idempotencyKey,
                         origin = request.origin,
@@ -138,7 +138,7 @@ object SurfaceActionRuntime {
                     // 主进程的 Surface 入口只做 IPC：触点锚点仅服务进程内有效，跨进程不携带。
                     scope.launch {
                         val result =
-                            hunoia.luno.service.DispatchClient.await(
+                            hunoia.luno.service.client.DispatchClient.await(
                                 action = request.stored,
                                 idempotencyKey = request.idempotencyKey,
                                 origin = request.origin,

@@ -14,6 +14,7 @@ import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import hunoia.luno.bridge.ui.loadNotificationIcon
 import hunoia.luno.bridge.ui.loadNotificationIconBitmap
+import hunoia.luno.capability.notify.R
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.notification.NotificationActionPalette
 import hunoia.luno.config.model.notification.NotificationActionPlace

@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.DirectionLayoutDefaults
-import hunoia.luno.config.model.GestureButtonAngle
-import hunoia.luno.config.model.SubGestureAngle
 import hunoia.luno.config.model.copyDirectionAngleBoundary
+import hunoia.luno.config.model.data.GestureButtonAngle
+import hunoia.luno.config.model.data.SubGestureAngle
+import hunoia.luno.config.model.data.normalizedAngle
 import hunoia.luno.config.model.evenBoundaries
-import hunoia.luno.config.model.normalizedAngle
 import hunoia.luno.config.model.sectorCenterDegrees
 import hunoia.luno.config.model.sectorWidthDegrees
 import hunoia.luno.ui.component.DirectionLabels

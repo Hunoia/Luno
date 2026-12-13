@@ -1,7 +1,6 @@
 package hunoia.luno.annotate.model
 
-import hunoia.luno.config.model.AnnotateToolStyle
-
+import hunoia.luno.config.model.data.AnnotateToolStyle
 /**
  * 标注文档的不可变快照。宿主只持有 [AnnotateDocument]（Compose state 包装），
  * 所有变换集中在 [AnnotateOps]，便于 JVM 单测。

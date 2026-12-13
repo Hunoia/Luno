@@ -29,17 +29,10 @@ dependencies {
 
     implementation(project(":feature:actions"))
     implementation(project(":feature:alert"))
-    implementation(project(":feature:appcontrol"))
-    implementation(project(":feature:clipboard"))
     implementation(project(":feature:floatball"))
-    implementation(project(":feature:gesture-settings"))
     implementation(project(":feature:gesture"))
-    implementation(project(":feature:gridpanel"))
-    implementation(project(":feature:link"))
-    implementation(project(":feature:quickaccess"))
+    implementation(project(":feature:gesture-settings"))
     implementation(project(":feature:records"))
-    implementation(project(":feature:search"))
-    implementation(project(":feature:settings"))
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.core.ktx)

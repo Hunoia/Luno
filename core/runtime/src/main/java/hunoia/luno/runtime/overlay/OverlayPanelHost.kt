@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.overlay
+package hunoia.luno.runtime.overlay.core
 
 import android.content.Context
 import android.graphics.Color
@@ -19,8 +19,8 @@ import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.core.AppContext
-import hunoia.luno.core.Events
-import hunoia.luno.core.PanelDismissedEvent
+import hunoia.luno.core.runtime.Events
+import hunoia.luno.core.runtime.PanelDismissedEvent
 import hunoia.luno.runtime.surface.SurfaceController
 import hunoia.luno.runtime.surface.SurfaceHandle
 import hunoia.luno.runtime.surface.SurfaceKind

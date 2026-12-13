@@ -2,20 +2,20 @@ package hunoia.luno.picker
 
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.ShortcutIconFiles
-import hunoia.luno.action.model.shortcutInfo
+import hunoia.luno.action.model.actions.ShortcutIconFiles
+import hunoia.luno.action.model.actions.shortcutInfo
 import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.actions.select.FloatBallSlot
 import hunoia.luno.bridge.launcher.LauncherInfo
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.config.model.GridCell
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.GridPanelDefaults
 import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.config.model.GridPanelItemLayout
-import hunoia.luno.config.model.isArmedDrag
-import hunoia.luno.config.model.isDirectional
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.isArmedDrag
+import hunoia.luno.config.model.data.isDirectional
 import hunoia.luno.config.model.withOrientation
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.StoredAction
@@ -30,11 +30,11 @@ import hunoia.luno.gridpanel.SinglePanelCatalog
 import hunoia.luno.gridpanel.geometry.gridPanelVisibleRows
 import hunoia.luno.gridpanel.widget.PanelAppWidgetHost
 import hunoia.luno.gridpanel.widget.WidgetSpan
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.model.qualifiedName
 import hunoia.luno.quickaccess.model.qualifiedNameWithIntents
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -842,7 +842,7 @@ private fun GestureButton.withAction(
     GestureTriggerType.LongSlideHold -> copy(longSlideHoldActions = longSlideHoldActions.withAction(slot, action))
 }
 
-private fun hunoia.luno.config.model.SubGesture.actionFor(
+private fun hunoia.luno.config.model.data.SubGesture.actionFor(
     triggerType: GestureTriggerType,
     slot: Int,
 ): StoredAction? = when (triggerType) {
@@ -853,11 +853,11 @@ private fun hunoia.luno.config.model.SubGesture.actionFor(
     else -> null
 }
 
-private fun hunoia.luno.config.model.SubGesture.withAction(
+private fun hunoia.luno.config.model.data.SubGesture.withAction(
     triggerType: GestureTriggerType,
     slot: Int,
     action: StoredAction?,
-): hunoia.luno.config.model.SubGesture = when (triggerType) {
+): hunoia.luno.config.model.data.SubGesture = when (triggerType) {
     GestureTriggerType.Slide -> withSlideAction(slot, action)
     GestureTriggerType.SlideHold -> withSlideHoldAction(slot, action)
     GestureTriggerType.LongSlide -> withLongSlideAction(slot, action)

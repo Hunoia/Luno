@@ -3,8 +3,7 @@ package hunoia.luno.runtime.button
 import android.content.Context
 import hunoia.luno.core.domain.CapsuleText
 import hunoia.luno.gesture.R
-import hunoia.luno.runtime.GestureRuntimeState
-
+import hunoia.luno.runtime.core.GestureRuntimeState
 /**
  * 场景胶囊文案的占位符渲染（`{app}` / `{screen}`）。
  *

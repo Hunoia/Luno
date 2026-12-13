@@ -31,7 +31,7 @@ import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.floatball.R
-import hunoia.luno.ui.component.actionTextCompose
+import hunoia.luno.ui.component.actions.actionTextCompose
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet

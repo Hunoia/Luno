@@ -9,9 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.action.model.Action
 import hunoia.luno.config.model.AdvancedSettings
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.isHoldType
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.StoredAction

@@ -1,7 +1,7 @@
 package hunoia.luno.config.backup
 
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupDomain
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.JsonSerializer

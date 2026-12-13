@@ -12,9 +12,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.ActionSettings
-import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.GridPanel
+import hunoia.luno.config.model.data.ActionSettings
+import hunoia.luno.config.model.data.ArcStyle
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.PanelDockCatalog

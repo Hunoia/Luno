@@ -11,10 +11,10 @@ import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.quickaccess.QuickLaunchFacade
-import hunoia.luno.quickaccess.query.AppListRepository
-import hunoia.luno.quickaccess.query.AppSearch.sortApps
-import hunoia.luno.quickaccess.query.QuickAppLauncherAppList
+import hunoia.luno.quickaccess.query.catalog.AppListRepository
+import hunoia.luno.quickaccess.query.catalog.AppSearch.sortApps
+import hunoia.luno.quickaccess.query.catalog.QuickAppLauncherAppList
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async

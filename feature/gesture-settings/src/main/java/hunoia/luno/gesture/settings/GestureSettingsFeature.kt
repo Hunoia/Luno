@@ -14,6 +14,9 @@ import hunoia.luno.core.extension.FeatureContributor
 import hunoia.luno.core.extension.PageContributor
 import hunoia.luno.core.extension.PageEntry
 import hunoia.luno.core.extension.PageTarget
+import hunoia.luno.core.extension.SettingsContributor
+import hunoia.luno.core.extension.SettingsEntry
+import hunoia.luno.core.extension.SettingsGroup
 import hunoia.luno.design.navigation.NavContributor
 import hunoia.luno.design.navigation.myComposable
 import hunoia.luno.design.navigation.openAppPicker
@@ -32,14 +35,20 @@ import hunoia.luno.gesture.settings.visibility.ButtonVisibilityEditScreen
 import hunoia.luno.gesture.settings.visibility.ButtonVisibilityScreen
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.NavigatingAppPicker
+import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.launch
 
 /**
- * 手势 / 触钮设置插件：页面入口 + 导航片段。
+ * 手势 / 触钮设置插件：页面入口 + 导航片段 + 设置行。
  *
- * 这是设置类模块的样板：页面、路由、导航片段全在本模块，`:app` 只保留 NavHost 外壳。
+ * 这是设置类模块的样板：页面、路由、导航片段、设置入口全在本模块，
+ * `:app` 只保留 NavHost 外壳，`:feature:home` 只聚合渲染。
  */
-object GestureSettingsFeature : FeatureContributor, PageContributor, NavContributor {
+object GestureSettingsFeature :
+    FeatureContributor,
+    PageContributor,
+    NavContributor,
+    SettingsContributor {
 
     override val pages = listOf(
         PageEntry(
@@ -47,6 +56,17 @@ object GestureSettingsFeature : FeatureContributor, PageContributor, NavContribu
             label = "触钮",
             iconId = "touch_app",
             target = PageTarget.Route(ButtonVisibility),
+        ),
+    )
+
+    override val entries = listOf(
+        SettingsEntry(
+            id = "gesture.buttons",
+            group = SettingsGroup.ACTIONS,
+            order = 60,
+            labelRes = hunoia.luno.gesture.R.string.button_visibility,
+            iconId = LunoIcons.Visibility.id,
+            pageId = "gesture.buttons",
         ),
     )
 

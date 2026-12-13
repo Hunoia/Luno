@@ -33,8 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.AppDrawerLayout
-import hunoia.luno.quickaccess.query.AppSearch.key
+import hunoia.luno.quickaccess.query.catalog.AppDrawerLayout
+import hunoia.luno.quickaccess.query.catalog.AppSearch.key
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.AppItemPadding
 import hunoia.luno.ui.theme.AppSectionHeaderBottomPadding

@@ -77,8 +77,8 @@ import hunoia.luno.config.model.recognition.RecognitionSource
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.gesture.R
-import hunoia.luno.runtime.GestureHost
 import hunoia.luno.runtime.environment.BroadcastObserver
+import hunoia.luno.runtime.gesture.GestureHost
 import hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader
 import hunoia.luno.runtime.overlay.text.ScreenPreCapture
 import hunoia.luno.runtime.overlay.text.TextSnapshot
@@ -268,7 +268,7 @@ class ScreenPickOverlay(
     private var originY by mutableIntStateOf(0)
 
     /** 在屏面板计数（自家搜索/网格/动作面板）：等它们全部退场再截图与扫节点。 */
-    private val openPanels = hunoia.luno.runtime.overlay.OpenPanelCounter()
+    private val openPanels = hunoia.luno.runtime.overlay.core.OpenPanelCounter()
 
     /** 开层会话号：异步截屏回调回来时若已换会话/已关层，丢弃旧位图。 */
     @Volatile

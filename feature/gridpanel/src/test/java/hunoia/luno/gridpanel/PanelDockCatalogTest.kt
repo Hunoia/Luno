@@ -1,11 +1,11 @@
 package hunoia.luno.gridpanel
 
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.GridPanelSettings
 import hunoia.luno.config.model.PanelDockDefaults
 import hunoia.luno.config.model.PanelDockSettings
 import hunoia.luno.config.model.SinglePanelIds
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.singlePanelRefId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

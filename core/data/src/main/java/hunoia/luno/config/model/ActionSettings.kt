@@ -1,9 +1,14 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
 import hunoia.luno.config.defaults.ActionSettingsDefaults.RecentsPickerIconSizeDp
 import hunoia.luno.config.defaults.ActionSettingsDefaults.RecentsPickerSensitivityPercent
 import hunoia.luno.config.defaults.ActionSettingsDefaults.VolumeScrubStepThresholdDp
+import hunoia.luno.config.model.ActionPanelSettings
+import hunoia.luno.config.model.FloatBallSettings
+import hunoia.luno.config.model.GridPanelSettings
+import hunoia.luno.config.model.PanelDockSettings
+import hunoia.luno.config.model.SinglePanelSettings
 import hunoia.luno.config.model.appearance.PanelAppearance
 import hunoia.luno.config.model.recognition.RecognitionSettings
 import kotlinx.serialization.Serializable

@@ -838,4 +838,8 @@
     <string name="capsule_menu_block_app">Block this app</string>
     <string name="capsule_menu_app_notification_settings">App notification settings</string>
     <string name="capsule_menu_open_settings">Capsule settings</string>
+    <string name="home_feature_palette">Palette</string>
+    <string name="home_feature_palette_hint">Built-in and custom palettes</string>
+    <string name="home_feature_alert">Effects</string>
+    <string name="home_feature_alert_hint">Effects and presets when notifications arrive</string>
 </resources>

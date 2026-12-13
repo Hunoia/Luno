@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import hunoia.luno.R
-import hunoia.luno.action.model.ActionDeepLink
+import hunoia.luno.action.model.actions.ActionDeepLink
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.AppGraph

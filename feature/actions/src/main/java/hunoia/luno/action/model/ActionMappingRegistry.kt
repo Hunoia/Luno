@@ -1,4 +1,4 @@
-package hunoia.luno.action.model
+package hunoia.luno.action.model.actions
 
 import hunoia.luno.action.model.Action
 import hunoia.luno.core.extension.ActionDecoder

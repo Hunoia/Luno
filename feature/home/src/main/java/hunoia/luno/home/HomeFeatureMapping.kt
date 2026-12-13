@@ -1,11 +1,8 @@
 package hunoia.luno.home
 
-import hunoia.luno.config.model.HomeFeature
-import hunoia.luno.home.R
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
-
-/** 功能卡片的预览样式：各功能一种辨识度高的构图，不再统一用渐变。 */
+/**
+ * 功能卡片的预览样式：各功能一种辨识度高的构图，不再统一用渐变。
+ */
 enum class HomeFeaturePreviewKind {
     /** 取一套内置调色板的真实色带。 */
     PaletteBand,
@@ -29,62 +26,23 @@ enum class HomeFeaturePreviewKind {
     FreezeBadge,
 }
 
-/** 一个功能卡片的展示元数据（不含跳转：跳转由 [HomeScreen] 按 feature 分发到现有回调）。 */
-data class HomeFeatureSpec(
-    val titleRes: Int,
-    val subtitleRes: Int,
-    val icon: LunoIcon,
-    val preview: HomeFeaturePreviewKind,
+/**
+ * 契约里的 `HomeCard.previewKey` → 预览构图。
+ *
+ * key 由所属模块声明，构图归 UI 层（`:core:extension` 不引 Compose）。
+ */
+private val previewKinds: Map<String, HomeFeaturePreviewKind> = mapOf(
+    "paletteBand" to HomeFeaturePreviewKind.PaletteBand,
+    "rippleRings" to HomeFeaturePreviewKind.RippleRings,
+    "themeDots" to HomeFeaturePreviewKind.ThemeDots,
+    "searchPill" to HomeFeaturePreviewKind.SearchPill,
+    "dispatchFlow" to HomeFeaturePreviewKind.DispatchFlow,
+    "clipboardLines" to HomeFeaturePreviewKind.ClipboardLines,
+    "freezeBadge" to HomeFeaturePreviewKind.FreezeBadge,
 )
 
-/** 语义 id → 展示元数据；与 `MainTab.contentDescriptionRes` 同一套「枚举在 domain、投影在 app」做法。 */
-fun HomeFeature.spec(): HomeFeatureSpec = when (this) {
-    HomeFeature.Palette -> HomeFeatureSpec(
-        titleRes = R.string.home_feature_palette,
-        subtitleRes = R.string.home_feature_palette_hint,
-        icon = LunoIcons.Palette,
-        preview = HomeFeaturePreviewKind.PaletteBand,
-    )
+/** 已实现的预览 key；门禁据此校验每张卡片声明的 key 都有人解释。 */
+val knownPreviewKeys: Set<String> get() = previewKinds.keys
 
-    HomeFeature.AlertEffect -> HomeFeatureSpec(
-        titleRes = R.string.home_feature_alert,
-        subtitleRes = R.string.home_feature_alert_hint,
-        icon = LunoIcons.AutoAwesome,
-        preview = HomeFeaturePreviewKind.RippleRings,
-    )
-
-    HomeFeature.Appearance -> HomeFeatureSpec(
-        titleRes = R.string.home_feature_appearance,
-        subtitleRes = R.string.home_feature_appearance_hint,
-        icon = LunoIcons.Brush,
-        preview = HomeFeaturePreviewKind.ThemeDots,
-    )
-
-    HomeFeature.SearchEngine -> HomeFeatureSpec(
-        titleRes = R.string.home_feature_search,
-        subtitleRes = R.string.home_feature_search_hint,
-        icon = LunoIcons.Search,
-        preview = HomeFeaturePreviewKind.SearchPill,
-    )
-
-    HomeFeature.DispatchRules -> HomeFeatureSpec(
-        titleRes = R.string.home_feature_dispatch,
-        subtitleRes = R.string.home_feature_dispatch_hint,
-        icon = LunoIcons.Link,
-        preview = HomeFeaturePreviewKind.DispatchFlow,
-    )
-
-    HomeFeature.Clipboard -> HomeFeatureSpec(
-        titleRes = R.string.clipboard_settings_entry,
-        subtitleRes = R.string.home_feature_clipboard_hint,
-        icon = LunoIcons.ContentPaste,
-        preview = HomeFeaturePreviewKind.ClipboardLines,
-    )
-
-    HomeFeature.AppFreeze -> HomeFeatureSpec(
-        titleRes = R.string.app_control_settings_entry,
-        subtitleRes = R.string.home_feature_appfreeze_hint,
-        icon = LunoIcons.AcUnit,
-        preview = HomeFeaturePreviewKind.FreezeBadge,
-    )
-}
+/** 未知 key 回落 [HomeFeaturePreviewKind.PaletteBand]：卡片照样能开，不会因为写错 key 变空白。 */
+fun previewKindOf(key: String?): HomeFeaturePreviewKind = previewKinds[key] ?: HomeFeaturePreviewKind.PaletteBand

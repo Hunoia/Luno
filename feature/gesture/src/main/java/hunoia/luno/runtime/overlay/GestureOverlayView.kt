@@ -10,14 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.core.Events.SubscribeEvent
-import hunoia.luno.core.WallpaperChangedEvent
+import hunoia.luno.core.runtime.Events.SubscribeEvent
+import hunoia.luno.core.runtime.WallpaperChangedEvent
 import hunoia.luno.runtime.gesturepanel.GestureSessionPipeline
 import hunoia.luno.runtime.gesturepanel.SideGestureContainer
 import hunoia.luno.runtime.settings.SettingsState
-import hunoia.luno.ui.navigation.LocalActionLibraryEntries
-import hunoia.luno.ui.navigation.LocalActionPanels
-import hunoia.luno.ui.navigation.LocalSubGestures
+import hunoia.luno.ui.navigation.actions.LocalActionLibraryEntries
+import hunoia.luno.ui.navigation.actions.LocalActionPanels
+import hunoia.luno.ui.navigation.actions.LocalSubGestures
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.flow.StateFlow
 

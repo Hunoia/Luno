@@ -162,4 +162,6 @@
     <string name="search_app_hint">搜索应用</string>
     <string name="search_collapse">收起搜索</string>
     <string name="app_picker_select_title">选择应用</string>
+    <string name="home_feature_search">搜索引擎</string>
+    <string name="home_feature_search_hint">快捷搜索的来源与引擎</string>
 </resources>

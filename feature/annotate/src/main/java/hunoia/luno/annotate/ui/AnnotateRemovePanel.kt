@@ -14,7 +14,7 @@ import hunoia.luno.annotate.model.AnnotateDocument
 import hunoia.luno.annotate.model.AnnotateState
 import hunoia.luno.annotate.model.RemoveMode
 import hunoia.luno.annotate.model.ToolKind
-import hunoia.luno.config.model.AnnotateToolStyle
+import hunoia.luno.config.model.data.AnnotateToolStyle
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.RowLeadingGap
 import hunoia.luno.ui.theme.RowTrailingGap

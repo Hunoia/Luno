@@ -69,6 +69,7 @@ import hunoia.luno.records.habit.HabitTitleGap
 import hunoia.luno.records.habit.dotSize
 import hunoia.luno.records.habit.habitGridGeometry
 import hunoia.luno.records.habit.visual
+import hunoia.luno.widget.R
 import java.time.LocalDate
 
 /** 部件圆角：镜像内置 `ItemCorner`（gridpanel geometry = 14dp）。 */

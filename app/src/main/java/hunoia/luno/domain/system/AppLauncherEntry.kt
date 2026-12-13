@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import hunoia.luno.facade.LauncherEntryPort
+import hunoia.luno.quickaccess.QuickSearchActivity
 import hunoia.luno.ui.ActionDeepLinkActivity
 import hunoia.luno.ui.MainActivity
 
@@ -11,6 +12,9 @@ import hunoia.luno.ui.MainActivity
 object AppLauncherEntry : LauncherEntryPort {
     override fun homeIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
         .setAction(Intent.ACTION_VIEW)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    override fun searchIntent(context: Context): Intent = Intent(context, QuickSearchActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     override fun actionDeepLinkIntent(

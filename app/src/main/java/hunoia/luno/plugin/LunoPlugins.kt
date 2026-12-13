@@ -4,7 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import hunoia.luno.action.definitions.ActionDefinitionRegistry
 import hunoia.luno.action.executor.BuiltinExecutors
-import hunoia.luno.action.model.ActionMappingRegistry
+import hunoia.luno.action.model.actions.ActionMappingRegistry
 import hunoia.luno.core.extension.ActionContributor
 import hunoia.luno.core.extension.ActionExecutor
 import hunoia.luno.core.extension.ActionHost
@@ -43,7 +43,7 @@ object LunoPlugins {
         PageCatalog.install(newContributors.filterIsInstance<PageContributor>().flatMap { it.pages })
         // 页面可能在定义表首次构建之后才灌入：刷新 openPage 变体。
         hunoia.luno.action.definitions.ActionDefinitions.refreshOpenPageVariants()
-        FeatureCatalog.install(newContributors.mapNotNull { it.entry })
+        FeatureCatalog.install(newContributors)
 
         newContributors.filterIsInstance<ActionContributor>().forEach { contributor ->
             ActionDefinitionRegistry.registerAll(contributor.definitions())

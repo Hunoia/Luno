@@ -2,7 +2,7 @@ package hunoia.luno.picker.components.rowsettings
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.data.GestureButton
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import hunoia.luno.annotate.render.BaseImage
 import hunoia.luno.capability.inpaint.InpaintEngineProvider
-import hunoia.luno.config.model.AnnotateToolStyle
+import hunoia.luno.config.model.data.AnnotateToolStyle
 import kotlin.math.max
 import kotlin.math.roundToInt
 

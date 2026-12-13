@@ -709,4 +709,19 @@
     <string name="restore_from_file_hint">Choose a backup file to restore current settings</string>
     <string name="restore_partial">Restored; these domains were not fully restored: %1$s</string>
     <string name="restore_success">Restore succeeded</string>
+    <plurals name="screen_pick_settings_zones_count">
+        <item quantity="one">%1$d recognition zone enabled</item>
+        <item quantity="other">%1$d recognition zones enabled</item>
+    </plurals>
+    <string name="a11y_settings_entry">Accessibility manager</string>
+    <string name="a11y_settings_entry_hint">View and toggle all accessibility services on the device</string>
+    <string name="action_settings_mini_window_position">Mini window settings</string>
+    <string name="model_settings_entry_hint">Download / switch recognition tier / delete OCR model</string>
+    <string name="notification_display_settings_entry">Notifications</string>
+    <string name="notification_display_settings_entry_hint">Notification presets, action prompts and permissions</string>
+    <string name="persistent_notification_settings_entry">Persistent notification hiding</string>
+    <string name="pointer">Pointer</string>
+    <string name="pointer_hint">Sensitivity · Acceleration · Start position · Cursor · Trail</string>
+    <string name="screen_pick_settings_disabled">Disabled</string>
+    <string name="status_bar_icons_entry">Status bar icon hiding</string>
 </resources>

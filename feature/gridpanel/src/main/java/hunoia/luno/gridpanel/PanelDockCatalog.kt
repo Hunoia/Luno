@@ -2,9 +2,9 @@ package hunoia.luno.gridpanel
 
 import android.content.Context
 import hunoia.luno.actions.icon.IconPalette
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.PanelDockDefaults
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.singlePanelWidgetId
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.gridpanel.internal.PanelWidgetRegistry

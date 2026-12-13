@@ -2,12 +2,12 @@ package hunoia.luno.gesture.touchsource
 
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.config.model.DirectionActions
-import hunoia.luno.config.model.GestureButtonAngle
-import hunoia.luno.config.model.GlobalGestureKind
-import hunoia.luno.config.model.GlobalGestureSettings
-import hunoia.luno.config.model.GlobalGestureTrigger
-import hunoia.luno.config.model.GlobalGestureZone
-import hunoia.luno.config.model.ZoneBounds
+import hunoia.luno.config.model.data.GestureButtonAngle
+import hunoia.luno.config.model.data.GlobalGestureKind
+import hunoia.luno.config.model.data.GlobalGestureSettings
+import hunoia.luno.config.model.data.GlobalGestureTrigger
+import hunoia.luno.config.model.data.GlobalGestureZone
+import hunoia.luno.config.model.data.ZoneBounds
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gesture.touch.TouchAction
 import org.junit.Assert.assertEquals

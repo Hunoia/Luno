@@ -40,11 +40,13 @@ import hunoia.luno.actions.ACTION_LIBRARY_ENTRY_ID
 import hunoia.luno.actions.library.ActionLibraryScreen
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.HomeFeature
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.config.model.pagesWithoutEntry
 import hunoia.luno.config.model.sanitized
+import hunoia.luno.core.extension.FeatureCatalog
+import hunoia.luno.design.navigation.LocalNavController
+import hunoia.luno.design.navigation.openPage
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.missingHomePermissions
@@ -149,32 +151,6 @@ fun HomeScreen(
     onNavToGestureButtonSettings: (GestureButton) -> Unit,
     onNavToSubGestureEditor: (String) -> Unit,
     onNavToGlobalZoneEditor: (String) -> Unit = {},
-    onNavToSearchEngines: () -> Unit = {},
-    onNavToFloatBallSettings: () -> Unit = {},
-    onNavToNotificationCapsuleSettings: () -> Unit = {},
-    onNavToAlertPresetLibrary: () -> Unit = {},
-    onNavToAlertPaletteManager: () -> Unit = {},
-    onNavToActionAlert: () -> Unit = {},
-    onNavToLockAlert: () -> Unit = {},
-    onNavToButtonAlert: () -> Unit = {},
-    onNavToButtonVisibility: () -> Unit = {},
-    onNavToActionPanels: () -> Unit = {},
-    onNavToMiniWindowSettings: () -> Unit = {},
-    onNavToPointerSettings: () -> Unit = {},
-    onNavToDynamicShortcuts: () -> Unit = {},
-    onNavToRecentsGestureSettings: () -> Unit = {},
-    onNavToAppearanceSettings: () -> Unit = {},
-    onNavToRecognition: () -> Unit = {},
-    onNavToActionSelect: () -> Unit = {},
-    onNavToPrivilegedPermissions: () -> Unit = {},
-    onNavToAccessibilityManager: () -> Unit = {},
-    onNavToPersistentNotificationSettings: () -> Unit = {},
-    onNavToNotificationSettings: () -> Unit = {},
-    onNavToStatusBarIconSettings: () -> Unit = {},
-    onNavToLogSettings: () -> Unit = {},
-    onNavToAutoBackup: () -> Unit = {},
-    onNavToClipboard: () -> Unit = {},
-    onNavToAppControl: () -> Unit = {},
     onNavToHabitEdit: (habitId: String?) -> Unit = {},
     onNavToHabitDetail: (habitId: String) -> Unit = {},
     onNavToHabitList: () -> Unit = {},
@@ -188,12 +164,11 @@ fun HomeScreen(
     onNavToLedgerStats: (java.time.YearMonth) -> Unit = {},
     onNavToNoteEdit: (noteId: String?) -> Unit = {},
     onNavToNotesArchive: () -> Unit = {},
-    onNavToScreenPickSettings: () -> Unit = {},
-    onNavToModelSettings: () -> Unit = {},
     onNavToActionLibraryEdit: (String, String?) -> Unit = { _, _ -> },
     vmFactory: (hunoia.luno.facade.Facades) -> HomeVM = { HomeVM(it) },
 ) {
     val facades = LocalFacades.current
+    val navController = LocalNavController.current
     val vm: HomeVM = viewModel { vmFactory(facades) }
     val advancedSettings by TuneConfig.advanced.collectAsStateWithLifecycle(
         initialValue = TuneConfig.latestAdvanced(),
@@ -745,13 +720,13 @@ fun HomeScreen(
                                     missingCount = missing.size,
                                     shizukuReady = uiState.shizukuStatus.isReady,
                                     isGranting = uiState.isGrantingPermissions,
-                                    onOpen = onNavToPrivilegedPermissions,
+                                    onOpen = { navController.openPage("settings.permissions") },
                                     onGrant = {
                                         // Shizuku 不可用时跳授权页：修 Shizuku 的入口在那里。
                                         if (uiState.shizukuStatus.isReady) {
                                             vm.grantMissingHomePermissions()
                                         } else {
-                                            onNavToPrivilegedPermissions()
+                                            navController.openPage("settings.permissions")
                                         }
                                     },
                                 )
@@ -769,18 +744,8 @@ fun HomeScreen(
                                         topSpacing = CardInnerSpacing,
                                     )
                                     HomeFeatureCardRow(
-                                        features = featureBar.items,
-                                        onOpen = { feature ->
-                                            when (feature) {
-                                                HomeFeature.Palette -> onNavToAlertPaletteManager()
-                                                HomeFeature.AlertEffect -> onNavToAlertPresetLibrary()
-                                                HomeFeature.Appearance -> onNavToAppearanceSettings()
-                                                HomeFeature.SearchEngine -> onNavToSearchEngines()
-                                                HomeFeature.DispatchRules -> onNavToRecognition()
-                                                HomeFeature.Clipboard -> onNavToClipboard()
-                                                HomeFeature.AppFreeze -> onNavToAppControl()
-                                            }
-                                        },
+                                        cards = featureBar.items.mapNotNull(FeatureCatalog::homeCard),
+                                        onOpen = { card -> navController.openPage(card.pageId) },
                                     )
                                 }
                             }
@@ -834,9 +799,7 @@ fun HomeScreen(
 
                         block(key = "data_transfer") {
                             DataTransferGroup(
-                                onBackupSettingsClick = onNavToAutoBackup,
-                                onActionSelectClick = onNavToActionSelect,
-                                onLogSettingsClick = onNavToLogSettings,
+                                onOpenPage = { pageId -> navController.openPage(pageId) },
                             )
                         }
                     }
@@ -911,35 +874,10 @@ fun HomeScreen(
                     )
 
                     MainTab.Settings -> ActionSettingsTab(
-                        onNavToClipboard = onNavToClipboard,
-                        onNavToAppControl = onNavToAppControl,
-                        activeHomeFeatures = advancedSettings.homeFeatureBar.sanitized().items.toSet(),
+                        activeHomeCards = advancedSettings.homeFeatureBar.sanitized().items.toSet(),
                         pagesWithoutEntry = entrylessPages,
                         // 切外壳 tab：横向翻页，并清掉越界来路（与底栏入口同一条落点）。
                         onOpenPage = { selectTab(it.toMainTab()) },
-                        onNavToActionPanels = onNavToActionPanels,
-                        onNavToSearchEngines = onNavToSearchEngines,
-                        onNavToFloatBallSettings = onNavToFloatBallSettings,
-                        onNavToNotificationCapsuleSettings = onNavToNotificationCapsuleSettings,
-                        onNavToAlertPresetLibrary = onNavToAlertPresetLibrary,
-                        onNavToAlertPaletteManager = onNavToAlertPaletteManager,
-                        onNavToActionAlert = onNavToActionAlert,
-                        onNavToLockAlert = onNavToLockAlert,
-                        onNavToButtonAlert = onNavToButtonAlert,
-                        onNavToRecognition = onNavToRecognition,
-                        onNavToButtonVisibility = onNavToButtonVisibility,
-                        onNavToMiniWindowSettings = onNavToMiniWindowSettings,
-                        onNavToPointerSettings = onNavToPointerSettings,
-                        onNavToDynamicShortcuts = onNavToDynamicShortcuts,
-                        onNavToRecentsGestureSettings = onNavToRecentsGestureSettings,
-                        onNavToScreenPickSettings = onNavToScreenPickSettings,
-                        onNavToModelSettings = onNavToModelSettings,
-                        onNavToPrivilegedPermissions = onNavToPrivilegedPermissions,
-                        onNavToAccessibilityManager = onNavToAccessibilityManager,
-                        onNavToPersistentNotificationSettings = onNavToPersistentNotificationSettings,
-                        onNavToNotificationSettings = onNavToNotificationSettings,
-                        onNavToStatusBarIconSettings = onNavToStatusBarIconSettings,
-                        onNavToAppearanceSettings = onNavToAppearanceSettings,
                     )
                 }
             }

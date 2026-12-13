@@ -31,7 +31,7 @@ import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.widget.WidgetLoadState
 import hunoia.luno.ui.component.TextIconGlyph
-import hunoia.luno.ui.component.actionIcon
+import hunoia.luno.ui.component.actions.actionIcon
 import hunoia.luno.ui.component.feedback.LunoLoadingIndicator
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.AppIconDecodeSize

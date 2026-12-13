@@ -16,35 +16,39 @@ import hunoia.luno.action.dispatcher.ActionDispatcher
 import hunoia.luno.bridge.system.isAccessibilitySettingsOn
 import hunoia.luno.bridge.ui.DensityProvider
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.QuickAppSnapshot
-import hunoia.luno.core.Events
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureSettings
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.PanelDismissedEvent
-import hunoia.luno.core.PanelShownEvent
-import hunoia.luno.core.TouchButtonSideEvent
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.domain.withoutVariantKey
+import hunoia.luno.core.runtime.Events
+import hunoia.luno.core.runtime.PanelDismissedEvent
+import hunoia.luno.core.runtime.PanelShownEvent
+import hunoia.luno.core.runtime.TouchButtonSideEvent
 import hunoia.luno.gesture.touchsource.GlobalGestureRuntime
 import hunoia.luno.gesture.touchsource.TakeoverPlan
 import hunoia.luno.gesture.touchsource.WindowBox
 import hunoia.luno.gesture.touchsource.planTakeover
-import hunoia.luno.quickaccess.query.AppSearch
-import hunoia.luno.quickaccess.query.DisabledAppQuery
-import hunoia.luno.runtime.RuntimeStateHub
+import hunoia.luno.quickaccess.query.catalog.AppSearch
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
 import hunoia.luno.runtime.button.ButtonHideRuntime
 import hunoia.luno.runtime.button.ButtonRefreshCoordinator
 import hunoia.luno.runtime.button.shouldShowSurface
+import hunoia.luno.runtime.core.GestureRuntimeState
+import hunoia.luno.runtime.core.RuntimeStateHub
 import hunoia.luno.runtime.environment.BroadcastObserver
 import hunoia.luno.runtime.environment.EnvironmentTracker
 import hunoia.luno.runtime.environment.ForegroundActivityHub
 import hunoia.luno.runtime.environment.PreviousAppTracker
+import hunoia.luno.runtime.gesture.GestureHost
 import hunoia.luno.runtime.gesturepanel.ACTION_PANEL_FADE_OUT_MS
 import hunoia.luno.runtime.overlay.ButtonWindowController
 import hunoia.luno.runtime.overlay.GestureOverlayCallbacks
 import hunoia.luno.runtime.overlay.MainOverlayController
 import hunoia.luno.runtime.overlay.TransientOverlayController
+import hunoia.luno.runtime.overlay.core.OpenPanelCounter
 import hunoia.luno.runtime.pointer.PointerRuntime
 import hunoia.luno.runtime.recentspicker.RecentsPickerRuntime
 import hunoia.luno.runtime.recentspicker.RecentsPickerState
@@ -167,11 +171,11 @@ class GestureCoordinator(
      * 识别区（全屏手势）配置：跟随手势总开关。总开关关闭时视作没有任何区，
      * 内核触摸流也不启动（与侧边手势保持一致）。
      */
-    private val globalGestureConfig: hunoia.luno.config.model.GlobalGestureSettings
+    private val globalGestureConfig: hunoia.luno.config.model.data.GlobalGestureSettings
         get() =
             runtimeSettingsStore.snapshot().let { state ->
                 if (!state.initialSettings.gestureEnabled) {
-                    hunoia.luno.config.model
+                    hunoia.luno.config.model.data
                         .GlobalGestureSettings(zones = emptyList())
                 } else {
                     state.globalGesture
@@ -225,7 +229,7 @@ class GestureCoordinator(
                         service.isOwnUiForeground()
                 },
                 publish = { event ->
-                    hunoia.luno.core.Events
+                    hunoia.luno.core.runtime.Events
                         .post(event)
                 },
             ).also { sceneScanner = it }
@@ -354,7 +358,7 @@ class GestureCoordinator(
         )
 
     /** 该区是否有任何触发直接绑定识屏动作（只有这类区需要按下时预捕获）。 */
-    private fun zoneWantsScreenPickCapture(zone: hunoia.luno.config.model.GlobalGestureZone): Boolean = zone.triggers.any { trigger ->
+    private fun zoneWantsScreenPickCapture(zone: hunoia.luno.config.model.data.GlobalGestureZone): Boolean = zone.triggers.any { trigger ->
         trigger.action?.typeId == SCREEN_PICK_TYPE_ID ||
             trigger.directionActions.actions.values
                 .any { it.typeId == SCREEN_PICK_TYPE_ID }
@@ -580,7 +584,7 @@ class GestureCoordinator(
 
     /** 自家面板（搜索/网格/动作面板）在屏计数：面板上的按下不能当全屏手势。 */
     private val openPanels =
-        hunoia.luno.runtime.overlay
+        hunoia.luno.runtime.overlay.core
             .OpenPanelCounter()
 
     private var refreshJob: Job? = null
@@ -724,7 +728,7 @@ class GestureCoordinator(
                     .panelById(panelId) != null
 
             override fun showVolumeScrub(stepThresholdDp: Int?): Boolean = volumeScrubRuntime.show(
-                hunoia.luno.config.model.VolumeScrubConfig(
+                hunoia.luno.config.model.data.VolumeScrubConfig(
                     stepThresholdDp =
                     runtimeSettingsStore
                         .snapshot()
@@ -904,7 +908,7 @@ class GestureCoordinator(
                 .MotionEventInputSource(
                     pipeline = gesturePipeline,
                     onButtonDown = { buttonId, x, y ->
-                        hunoia.luno.runtime.floatball.alert.AlertMoments.playTouch(
+                        hunoia.luno.runtime.floatball.alert.host.AlertMoments.playTouch(
                             host.context,
                             buttonId,
                             x,
@@ -912,7 +916,7 @@ class GestureCoordinator(
                         )
                     },
                     onButtonMove = { x, y ->
-                        hunoia.luno.runtime.floatball.alert.AlertMoments
+                        hunoia.luno.runtime.floatball.alert.host.AlertMoments
                             .moveTouch(x, y)
                     },
                 ).also { motionEventInputRef = it }
@@ -978,7 +982,7 @@ class GestureCoordinator(
             override fun onSubGestureModeChanged(
                 inSubGesture: Boolean,
                 center: Offset,
-                subGesture: hunoia.luno.config.model.SubGesture?,
+                subGesture: hunoia.luno.config.model.data.SubGesture?,
                 releaseEntry: Boolean,
             ) {
                 if (inSubGesture) {
@@ -1002,7 +1006,7 @@ class GestureCoordinator(
                 transientOverlayController.updateSubGestureCenter(center)
             }
 
-            override fun onVolumeScrubOverlayRequested(config: hunoia.luno.config.model.VolumeScrubConfig) {
+            override fun onVolumeScrubOverlayRequested(config: hunoia.luno.config.model.data.VolumeScrubConfig) {
                 if (BuildConfig.DEBUG) Log.i(LOG_TAG, "volume scrub overlay requested")
                 volumeScrubRuntime.show(config)
             }
@@ -1200,7 +1204,7 @@ class GestureCoordinator(
                 sourceButtonId = sourceButton?.id,
             ),
             onSettled = { settlement ->
-                hunoia.luno.core.Events.post(
+                hunoia.luno.core.runtime.Events.post(
                     hunoia.luno.gesture.event.GestureDispatchEvent(
                         typeId = settlement.typeId,
                         buttonId = sourceButton?.id,
@@ -1251,8 +1255,8 @@ class GestureCoordinator(
     ) {
         val panelId = action.actionPanelId()
         if (panelId == null) {
-            hunoia.luno.core.Events.post(
-                hunoia.luno.core.BallTapActionEvent(
+            hunoia.luno.core.runtime.Events.post(
+                hunoia.luno.core.runtime.BallTapActionEvent(
                     action,
                     anchorX,
                     anchorY,
@@ -1269,8 +1273,8 @@ class GestureCoordinator(
                         .snapshot()
                         .actionSettings.actionPanels.panels
                 if (panels.any { it.id == panelId } || attempt == BALL_PANEL_REVEAL_MAX_ATTEMPTS) {
-                    hunoia.luno.core.Events.post(
-                        hunoia.luno.core.BallTapActionEvent(
+                    hunoia.luno.core.runtime.Events.post(
+                        hunoia.luno.core.runtime.BallTapActionEvent(
                             action,
                             anchorX,
                             anchorY,
@@ -1385,7 +1389,7 @@ class GestureCoordinator(
             .register(buttonSurfaceHandle)
         hunoia.luno.gridpanel.widget.PanelAppWidgetHostView
             .setTapListener { startWidgetLaunchPoll() }
-        hunoia.luno.core.Events.subscribe(
+        hunoia.luno.core.runtime.Events.subscribe(
             hunoia.luno.gesture.event.GestureDispatchEvent::class,
             gestureDispatchSubscriber,
         )
@@ -1411,8 +1415,8 @@ class GestureCoordinator(
         environmentTracker.seedKeyboardInputActive()
         val listener =
             WallpaperManager.OnColorsChangedListener { _, _ ->
-                hunoia.luno.core.Events
-                    .post(hunoia.luno.core.WallpaperChangedEvent())
+                hunoia.luno.core.runtime.Events
+                    .post(hunoia.luno.core.runtime.WallpaperChangedEvent())
             }
         wallpaperColorsListener = listener
         WallpaperManager.getInstance(host.context).addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
@@ -1456,7 +1460,7 @@ class GestureCoordinator(
             host.coroutineScope.launch(Dispatchers.IO) {
                 // 用面板真正展示的那份查询（allowRepeatPackage=false，含禁用应用/分身/系统包开关），
                 // 而不是 queryApps —— 后者列表不同，预热出来的索引对不上。
-                hunoia.luno.quickaccess.query.AppCatalog
+                hunoia.luno.quickaccess.query.catalog.AppCatalog
                     .refreshSystemSetting()
                 val list = DisabledAppQuery.queryQuickAppLauncherApps(host.context)
                 ConfigProvider.writeQuickAppSnapshot(
@@ -1608,7 +1612,7 @@ class GestureCoordinator(
             .setTapListener(null)
         stopWidgetLaunchPoll()
         stopKeyboardWatch()
-        hunoia.luno.core.Events.unsubscribe(
+        hunoia.luno.core.runtime.Events.unsubscribe(
             hunoia.luno.gesture.event.GestureDispatchEvent::class,
             gestureDispatchSubscriber,
         )

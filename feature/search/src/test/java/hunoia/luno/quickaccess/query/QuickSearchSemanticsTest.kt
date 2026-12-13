@@ -2,6 +2,9 @@ package hunoia.luno.quickaccess.query
 
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.quickaccess.query.catalog.AppSearch
+import hunoia.luno.quickaccess.query.catalog.TieredMatch
+import hunoia.luno.quickaccess.query.catalog.matchesTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

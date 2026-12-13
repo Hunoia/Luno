@@ -2,8 +2,8 @@ package hunoia.luno.gesture
 
 import androidx.compose.ui.geometry.Offset
 import hunoia.luno.config.model.DirectionLayoutDefaults
-import hunoia.luno.config.model.GestureButtonAngle
 import hunoia.luno.config.model.copyDirectionAngleBoundary
+import hunoia.luno.config.model.data.GestureButtonAngle
 import hunoia.luno.config.model.evenBoundaries
 import hunoia.luno.config.model.mirrorDirectionBoundaries
 import hunoia.luno.config.model.sectorCenterDegrees

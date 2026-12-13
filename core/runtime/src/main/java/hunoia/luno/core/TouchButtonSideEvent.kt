@@ -1,4 +1,4 @@
-package hunoia.luno.core
+package hunoia.luno.core.runtime
 
 /**
  * 真手势（触钮/侧滑/子手势滑动，decision 非空）按物理触点归侧

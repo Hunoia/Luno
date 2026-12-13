@@ -1,5 +1,6 @@
 package hunoia.luno.arch
 
+import hunoia.luno.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

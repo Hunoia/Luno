@@ -38,17 +38,17 @@ import hunoia.luno.ui.component.page.pagePushExit
 import hunoia.luno.ui.component.row.LocalListDividerVisible
 import hunoia.luno.ui.component.row.LocalListStyle
 import hunoia.luno.ui.navigation.CapsuleTarget
-import hunoia.luno.ui.navigation.LocalActionLibraryEntries
-import hunoia.luno.ui.navigation.LocalActionPanels
-import hunoia.luno.ui.navigation.LocalGridPanels
-import hunoia.luno.ui.navigation.LocalPanelRefIcon
-import hunoia.luno.ui.navigation.LocalSubGestures
 import hunoia.luno.ui.navigation.PageRouter
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingPage
 import hunoia.luno.ui.navigation.PendingTrendRecord
+import hunoia.luno.ui.navigation.actions.LocalActionLibraryEntries
+import hunoia.luno.ui.navigation.actions.LocalActionPanels
+import hunoia.luno.ui.navigation.actions.LocalGridPanels
+import hunoia.luno.ui.navigation.actions.LocalPanelRefIcon
+import hunoia.luno.ui.navigation.actions.LocalSubGestures
 import hunoia.luno.ui.theme.SideGestureTheme
 
 @Composable

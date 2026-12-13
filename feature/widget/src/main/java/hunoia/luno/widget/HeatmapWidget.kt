@@ -56,6 +56,7 @@ import hunoia.luno.records.habit.HabitTitleGap
 import hunoia.luno.records.habit.habitHeatmapFirstDay
 import hunoia.luno.records.habit.habitHeatmapGeometry
 import hunoia.luno.records.habit.habitHeatmapLevel
+import hunoia.luno.widget.R
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlin.math.sqrt

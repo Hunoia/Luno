@@ -12,14 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.DirectionActions
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GestureButtonAngle
 import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GestureButtonAngle
 import hunoia.luno.gesture.settings.GestureActionTarget
 import hunoia.luno.gesture.settings.style.SideGestureSettings
 import hunoia.luno.ui.component.DirectionLabels
 import hunoia.luno.ui.component.RowIconBadge
-import hunoia.luno.ui.component.actionTextCompose
+import hunoia.luno.ui.component.actions.actionTextCompose
 import hunoia.luno.ui.component.directionLabel
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoExpandableContent

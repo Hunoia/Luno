@@ -9,23 +9,30 @@ import androidx.navigation.toRoute
 import hunoia.luno.core.domain.RecentApp
 import hunoia.luno.core.extension.FeatureEntry
 import hunoia.luno.core.extension.FeatureProcess
+import hunoia.luno.core.extension.HomeCard
+import hunoia.luno.core.extension.HomeContributor
 import hunoia.luno.core.extension.PageContributor
 import hunoia.luno.core.extension.PageEntry
 import hunoia.luno.core.extension.PageTarget
+import hunoia.luno.core.extension.SettingsContributor
+import hunoia.luno.core.extension.SettingsEntry
+import hunoia.luno.core.extension.SettingsGroup
 import hunoia.luno.design.navigation.AppPicker
 import hunoia.luno.design.navigation.NavContributor
 import hunoia.luno.design.navigation.PendingAppPicker
 import hunoia.luno.design.navigation.myComposable
 import hunoia.luno.design.navigation.rememberGuardedNavigate
+import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.component.RecentAppsBlocklistScreen
 import hunoia.luno.quickaccess.settings.SearchEngineEditScreen
 import hunoia.luno.quickaccess.settings.SearchEngineSettingsScreen
 import hunoia.luno.quickaccess.settings.SearchSourceSettingsScreen
 import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_USER_ID
 import hunoia.luno.ui.component.sheet.NavigatingAppPicker
+import hunoia.luno.ui.icon.LunoIcons
 
-/** 搜索（快速访问）功能插件：页面入口 + 导航片段。 */
-object QuickAccessFeature : PageContributor, NavContributor {
+/** 搜索（快速访问）功能插件：页面入口 + 导航片段 + 设置行 + 首页卡。 */
+object QuickAccessFeature : PageContributor, NavContributor, SettingsContributor, HomeContributor {
 
     override val entry = FeatureEntry(
         id = "quickaccess",
@@ -40,6 +47,29 @@ object QuickAccessFeature : PageContributor, NavContributor {
             label = "搜索引擎",
             iconId = "search",
             target = PageTarget.Route(SearchEngineSettings),
+        ),
+    )
+
+    override val entries = listOf(
+        SettingsEntry(
+            id = "search.engines",
+            group = SettingsGroup.FEATURES,
+            order = 90,
+            labelRes = R.string.search_engine_settings,
+            iconId = LunoIcons.Search.id,
+            pageId = "search.engines",
+            duplicateOfCard = "search.engine",
+        ),
+    )
+
+    override val cards = listOf(
+        HomeCard(
+            id = "search.engine",
+            titleRes = R.string.home_feature_search,
+            subtitleRes = R.string.home_feature_search_hint,
+            iconId = LunoIcons.Search.id,
+            pageId = "search.engines",
+            previewKey = "searchPill",
         ),
     )
 

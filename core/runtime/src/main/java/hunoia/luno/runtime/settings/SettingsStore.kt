@@ -1,10 +1,10 @@
 package hunoia.luno.runtime.settings
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureSettings
+import hunoia.luno.config.model.data.ActionSettings
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.core.LunoLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import android.content.Context
 import hunoia.luno.bridge.system.canDrawOverlays
@@ -7,6 +7,7 @@ import hunoia.luno.core.effect.AlertConcurrency
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.runtime.floatball.alert.AlertAnchor
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan
 import hunoia.luno.ui.theme.MotionTuning

@@ -26,7 +26,7 @@ import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.facade.PrivilegedPermissionGroup
-import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import hunoia.luno.settings.R
 import hunoia.luno.shizuku.ShizukuManager
 import hunoia.luno.ui.component.PressTextButton

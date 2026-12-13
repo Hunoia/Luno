@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.overlay
+package hunoia.luno.runtime.overlay.core
 
 import android.view.View
 import androidx.lifecycle.Lifecycle

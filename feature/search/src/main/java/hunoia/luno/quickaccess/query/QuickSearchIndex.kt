@@ -5,7 +5,9 @@ import android.os.SystemClock
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.ActionSearchEntry
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.quickaccess.query.catalog.AppSearch
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

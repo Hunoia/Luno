@@ -1,14 +1,14 @@
 package hunoia.luno.runtime.button
 
 import hunoia.luno.config.model.ButtonVisibilitySettings
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
 import hunoia.luno.config.model.VisibilityTargets
-import hunoia.luno.runtime.GestureRuntimeState
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.runtime.core.GestureRuntimeState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test

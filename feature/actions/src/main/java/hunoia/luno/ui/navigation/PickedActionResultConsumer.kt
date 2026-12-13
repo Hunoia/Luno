@@ -1,4 +1,4 @@
-package hunoia.luno.ui.navigation
+package hunoia.luno.ui.navigation.actions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

@@ -1,4 +1,4 @@
-package hunoia.luno.floatball.settings
+package hunoia.luno.floatball.settings.alert
 
 import android.content.Intent
 import android.provider.Settings
@@ -31,8 +31,16 @@ import hunoia.luno.config.model.FloatBallSettings
 import hunoia.luno.config.model.NotificationAlertSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
+import hunoia.luno.floatball.settings.BallCustomIconRows
+import hunoia.luno.floatball.settings.BallCustomIconSheet
+import hunoia.luno.floatball.settings.CapsuleColorRows
+import hunoia.luno.floatball.settings.CapsuleMaxWidthRow
+import hunoia.luno.floatball.settings.CapsuleOpacityRow
+import hunoia.luno.floatball.settings.GestureBehaviorRow
 import hunoia.luno.floatball.settings.alert.displayName
 import hunoia.luno.floatball.settings.alert.selectedPreset
+import hunoia.luno.floatball.settings.rememberBallIconPickerState
+import hunoia.luno.floatball.settings.resetBallIcon
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet

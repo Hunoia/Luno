@@ -1,4 +1,4 @@
-package hunoia.luno.clipboard
+package hunoia.luno.clipboard.ui
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
@@ -84,6 +84,8 @@ import coil3.compose.AsyncImage
 import coil3.imageLoader
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.clipboard.ClipboardCenter
+import hunoia.luno.clipboard.R
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardMaxEntriesRange

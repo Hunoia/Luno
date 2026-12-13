@@ -1,4 +1,4 @@
-package hunoia.luno.service
+package hunoia.luno.service.client
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

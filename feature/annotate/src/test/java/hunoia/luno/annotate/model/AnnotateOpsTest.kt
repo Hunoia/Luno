@@ -1,6 +1,6 @@
 package hunoia.luno.annotate.model
 
-import hunoia.luno.config.model.AnnotateToolStyle
+import hunoia.luno.config.model.data.AnnotateToolStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

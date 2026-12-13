@@ -1,12 +1,12 @@
 package hunoia.luno.domain.floatball
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.ActivityFloatSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.ClipFloatSettings
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.WebCardSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first

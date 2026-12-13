@@ -1,8 +1,15 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
 import androidx.annotation.StringRes
-import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.AdvancedSettings
+import hunoia.luno.config.model.ClipboardEntry
+import hunoia.luno.config.model.ClipboardSettings
+import hunoia.luno.config.model.GestureSettings
+import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.QuickAppLauncherSettings
+import hunoia.luno.config.model.QuickSearchSettings
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.NoteConfig

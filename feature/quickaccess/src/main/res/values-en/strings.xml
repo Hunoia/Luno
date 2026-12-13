@@ -162,4 +162,6 @@
     <string name="search_app_hint">Search apps</string>
     <string name="search_collapse">Collapse search</string>
     <string name="app_picker_select_title">Select app</string>
+    <string name="home_feature_search">Search engines</string>
+    <string name="home_feature_search_hint">Sources and engines for quick search</string>
 </resources>

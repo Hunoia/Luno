@@ -3,9 +3,8 @@ package hunoia.luno.picker
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.model.identity
-import hunoia.luno.quickaccess.query.AppDrawerSections
-import hunoia.luno.quickaccess.query.SearchText
-
+import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
+import hunoia.luno.quickaccess.query.catalog.SearchText
 /**
  * 选择页的一行应用：应用本体 + 挂在它下面的快捷方式来源。
  *

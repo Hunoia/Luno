@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess.query
+package hunoia.luno.quickaccess.query.catalog
 
 /**
  * 排序单元的共同视图：快速搜索的 [RankedHit] 与启动器应用的 [AppSearch] 排序

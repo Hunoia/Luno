@@ -707,4 +707,19 @@
     <string name="restore_from_file_hint">选择一份备份文件恢复当前配置</string>
     <string name="restore_partial">已恢复；以下域未完整恢复：%1$s</string>
     <string name="restore_success">恢复成功</string>
+    <plurals name="screen_pick_settings_zones_count">
+        <item quantity="one">%1$d 个识别区已启用</item>
+        <item quantity="other">%1$d 个识别区已启用</item>
+    </plurals>
+    <string name="a11y_settings_entry">无障碍管理</string>
+    <string name="a11y_settings_entry_hint">查看并启停设备上的全部无障碍服务</string>
+    <string name="action_settings_mini_window_position">小窗设置</string>
+    <string name="model_settings_entry_hint">下载 / 切换识别档位 / 删除 OCR 模型</string>
+    <string name="notification_display_settings_entry">通知</string>
+    <string name="notification_display_settings_entry_hint">通知预设、动作执行提示与权限</string>
+    <string name="persistent_notification_settings_entry">固定通知隐藏</string>
+    <string name="pointer">指针</string>
+    <string name="pointer_hint">灵敏度 · 加速曲线 · 起始位置 · 光标外观 · 拖尾</string>
+    <string name="screen_pick_settings_disabled">已关闭</string>
+    <string name="status_bar_icons_entry">状态栏图标隐藏</string>
 </resources>

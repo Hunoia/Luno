@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess.query
+package hunoia.luno.quickaccess.query.catalog
 
 /**
  * 选择页与快速搜索共用的文本匹配入口。

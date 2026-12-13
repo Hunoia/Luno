@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.overlay
+package hunoia.luno.runtime.overlay.core
 
 import android.annotation.SuppressLint
 import android.graphics.PixelFormat
@@ -7,7 +7,7 @@ import android.view.WindowManager
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import hunoia.luno.bridge.ui.DensityProvider
-import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.data.GestureButton
 import kotlin.math.roundToInt
 
 object WindowLayoutFactory {

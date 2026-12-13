@@ -1,6 +1,7 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import hunoia.luno.config.model.alert.EdgeSweep
+import hunoia.luno.runtime.floatball.alert.bandProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -44,6 +44,7 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.DialogScrim
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.toColor
+import hunoia.luno.widget.R
 import kotlinx.coroutines.launch
 
 private const val TAG = "HabitWidgetConfig"

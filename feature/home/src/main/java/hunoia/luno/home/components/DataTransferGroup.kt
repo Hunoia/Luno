@@ -7,11 +7,14 @@ import hunoia.luno.home.R
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons
 
+/**
+ * 主页「数据」组：备份 / 动作深链 / 日志。
+ *
+ * 三行都指向别的模块的页面，因此只持页面 id（[onOpenPage]），不 import 对方路由。
+ */
 @Composable
 fun DataTransferGroup(
-    onBackupSettingsClick: () -> Unit,
-    onActionSelectClick: () -> Unit,
-    onLogSettingsClick: () -> Unit,
+    onOpenPage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     group(
@@ -21,17 +24,17 @@ fun DataTransferGroup(
         row(
             title = stringResource(R.string.backup_settings_entry),
             icon = LunoIcons.SettingsBackupRestore,
-            onClick = onBackupSettingsClick,
+            onClick = { onOpenPage("settings.autoBackup") },
         )
         row(
             title = stringResource(hunoia.luno.actions.R.string.action_deep_links),
             icon = LunoIcons.Link,
-            onClick = onActionSelectClick,
+            onClick = { onOpenPage("actions.select") },
         )
         row(
             title = stringResource(R.string.log_settings_title),
             icon = LunoIcons.BugReport,
-            onClick = onLogSettingsClick,
+            onClick = { onOpenPage("settings.logs") },
         )
     }
 }

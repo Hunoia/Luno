@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.action.model.TriggerType
+import hunoia.luno.action.model.actions.TriggerType
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gesture.R
 import hunoia.luno.ui.theme.LargeShape

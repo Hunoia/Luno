@@ -10,6 +10,7 @@ import hunoia.luno.core.domain.LaunchSpec
 import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.extension.SurfaceHost
+import hunoia.luno.runtime.core.RuntimeStateHub
 import hunoia.luno.runtime.floatball.FloatBallCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,7 +57,7 @@ internal abstract class SurfaceHostBridge(
 
     /** 锁屏动画：配置关 / 播不出时立即返回；上限由 AlertMoments 兜底。 */
     override suspend fun playScreenOffEffect() {
-        hunoia.luno.runtime.floatball.alert.AlertMoments
+        hunoia.luno.runtime.floatball.alert.host.AlertMoments
             .playScreenOff(context)
     }
 

@@ -1,6 +1,7 @@
-package hunoia.luno.action.model
+package hunoia.luno.action.model.actions
 
 import hunoia.luno.action.definitions.ActionDefinitions
+import hunoia.luno.action.model.Action
 import hunoia.luno.core.domain.StoredAction
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail

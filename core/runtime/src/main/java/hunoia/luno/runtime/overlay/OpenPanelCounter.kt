@@ -1,8 +1,8 @@
-package hunoia.luno.runtime.overlay
+package hunoia.luno.runtime.overlay.core
 
-import hunoia.luno.core.Events
-import hunoia.luno.core.PanelDismissedEvent
-import hunoia.luno.core.PanelShownEvent
+import hunoia.luno.core.runtime.Events
+import hunoia.luno.core.runtime.PanelDismissedEvent
+import hunoia.luno.core.runtime.PanelShownEvent
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicInteger
 

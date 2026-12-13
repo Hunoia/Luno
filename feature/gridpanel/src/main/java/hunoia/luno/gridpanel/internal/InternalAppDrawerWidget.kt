@@ -32,9 +32,9 @@ import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.ui.pinchToColumns
 import hunoia.luno.quickaccess.panel.SectionedAppGridContent
-import hunoia.luno.quickaccess.query.AppDrawerSections
-import hunoia.luno.quickaccess.query.AppIndexEntry
-import hunoia.luno.quickaccess.query.AppListRepository
+import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
+import hunoia.luno.quickaccess.query.catalog.AppIndexEntry
+import hunoia.luno.quickaccess.query.catalog.AppListRepository
 import hunoia.luno.runtime.surface.SurfaceDispatch
 import hunoia.luno.ui.component.IndexBar
 import hunoia.luno.ui.component.IndexBarEntry

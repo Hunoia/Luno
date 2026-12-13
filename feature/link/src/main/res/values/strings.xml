@@ -293,4 +293,6 @@
     <string name="recognition_rule_direct_tag"> · 直接执行</string>
     <string name="recognition_rule_open_entry_tag"> · 打开记一笔</string>
     <string name="recognition_rule_disabled_tag">"已关闭 · "</string>
+    <string name="home_feature_dispatch">分发规则</string>
+    <string name="home_feature_dispatch_hint">链接识别的分发规则</string>
 </resources>

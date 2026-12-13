@@ -53,4 +53,6 @@
     <string name="clipboard_export_empty">No exportable content</string>
     <string name="clipboard_view_detail">View details</string>
     <string name="clipboard_detail_title">Details</string>
+    <string name="clipboard_settings_entry">Clipboard</string>
+    <string name="home_feature_clipboard_hint">Clipboard history and management</string>
 </resources>

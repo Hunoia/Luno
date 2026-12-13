@@ -2,21 +2,21 @@ package hunoia.luno.picker
 
 import androidx.lifecycle.viewModelScope
 import com.aaron.compose.base.BaseComposeVM
-import hunoia.luno.action.model.ActionDeepLink
+import hunoia.luno.action.model.actions.ActionDeepLink
 import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.AppContext
-import hunoia.luno.core.Events
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.runtime.Events
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.picker.R
 import hunoia.luno.picker.SaveOutcome
 import hunoia.luno.picker.updateActionParamsTransform
 import hunoia.luno.quickaccess.model.qualifiedName
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -90,7 +90,7 @@ class ActionSelectVM(
         // 只挑一个动作交回调用方（识别器输出）：不落盘、不写任何配置，发事件即收页。
         if (actionSelect.pickActionToken.isNotEmpty()) {
             Events.post(
-                hunoia.luno.core.ActionPickedEvent(actionSelect.pickActionToken, obj.toStoredAction()),
+                hunoia.luno.core.runtime.ActionPickedEvent(actionSelect.pickActionToken, obj.toStoredAction()),
             )
             finish()
             return

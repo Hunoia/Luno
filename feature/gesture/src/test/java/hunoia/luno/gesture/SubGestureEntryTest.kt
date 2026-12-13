@@ -1,9 +1,9 @@
 package hunoia.luno.gesture
 
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.config.model.SubGesture
-import hunoia.luno.config.model.SubGestureAngle
-import hunoia.luno.config.model.SubGestureSettings
+import hunoia.luno.config.model.data.SubGesture
+import hunoia.luno.config.model.data.SubGestureAngle
+import hunoia.luno.config.model.data.SubGestureSettings
 import hunoia.luno.core.domain.StoredAction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -8,17 +8,20 @@ import androidx.navigation.NavHostController
 import androidx.navigation.toRoute
 import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.core.extension.FeatureContributor
+import hunoia.luno.core.extension.HomeCard
+import hunoia.luno.core.extension.HomeContributor
 import hunoia.luno.core.extension.PageContributor
 import hunoia.luno.core.extension.PageEntry
 import hunoia.luno.core.extension.PageTarget
+import hunoia.luno.core.extension.SettingsContributor
+import hunoia.luno.core.extension.SettingsEntry
+import hunoia.luno.core.extension.SettingsGroup
 import hunoia.luno.design.navigation.NavContributor
 import hunoia.luno.design.navigation.myComposable
 import hunoia.luno.design.navigation.openAppPicker
 import hunoia.luno.design.navigation.rememberGuardedNavigate
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.domain.tune.applyPaletteTheme
-import hunoia.luno.floatball.R
-import hunoia.luno.floatball.settings.NotificationCapsuleSettingsScreen
 import hunoia.luno.floatball.settings.alert.ActionAlertSettingsScreen
 import hunoia.luno.floatball.settings.alert.AlertLayerAddScreen
 import hunoia.luno.floatball.settings.alert.AlertLayerEditorScreen
@@ -29,17 +32,25 @@ import hunoia.luno.floatball.settings.alert.AlertPresetEditorScreen
 import hunoia.luno.floatball.settings.alert.AlertPresetLibraryScreen
 import hunoia.luno.floatball.settings.alert.AlertSettingsScreen
 import hunoia.luno.floatball.settings.alert.LockScreenAlertSettingsScreen
+import hunoia.luno.floatball.settings.alert.NotificationCapsuleSettingsScreen
 import hunoia.luno.floatball.settings.alert.TouchButtonAlertSettingsScreen
 import hunoia.luno.ui.component.sheet.AppPickerRequest
+import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.launch
+import hunoia.luno.floatball.R as FloatBallR
 
 /**
- * 到达提示 / 动效插件：页面入口 + 导航片段。
+ * 到达提示 / 动效插件：页面入口 + 导航片段 + 设置行 + 首页卡。
  *
  * 两个应用黑名单（通知胶囊 / 动效）不再是独立路由：它们就是应用多选器，
  * 走 `:ui:design` 的 `openAppPicker`，结果在各自的点击回调里落盘。
  */
-object AlertFeature : FeatureContributor, PageContributor, NavContributor {
+object AlertFeature :
+    FeatureContributor,
+    PageContributor,
+    NavContributor,
+    SettingsContributor,
+    HomeContributor {
 
     override val pages = listOf(
         PageEntry(
@@ -78,6 +89,89 @@ object AlertFeature : FeatureContributor, PageContributor, NavContributor {
             iconId = "lock",
             target = PageTarget.Route(FloatBallLockAlert),
         ),
+        PageEntry(
+            id = "alert.buttonAlert",
+            label = "触钮动效",
+            iconId = "touch_app",
+            target = PageTarget.Route(FloatBallButtonAlert()),
+        ),
+    )
+
+    override val entries = listOf(
+        SettingsEntry(
+            id = "alert.notificationCapsule",
+            group = SettingsGroup.FEATURES,
+            order = 50,
+            labelRes = FloatBallR.string.float_ball_notification_group,
+            iconId = LunoIcons.Notifications.id,
+            pageId = "alert.notificationCapsule",
+        ),
+        SettingsEntry(
+            id = "alert.presetLibrary",
+            group = SettingsGroup.FEATURES,
+            order = 60,
+            labelRes = FloatBallR.string.float_ball_preset_library_title,
+            subtitleRes = FloatBallR.string.float_ball_preset_library_entry_hint,
+            iconId = LunoIcons.PlayArrow.id,
+            pageId = "alert.presetLibrary",
+            duplicateOfCard = "alert.effect",
+        ),
+        SettingsEntry(
+            id = "alert.paletteManager",
+            group = SettingsGroup.FEATURES,
+            order = 70,
+            labelRes = FloatBallR.string.float_ball_capsule_alert_palette_manage,
+            subtitleRes = FloatBallR.string.float_ball_preset_palette_entry_hint,
+            iconId = LunoIcons.Palette.id,
+            pageId = "alert.paletteManager",
+            duplicateOfCard = "alert.palette",
+        ),
+        SettingsEntry(
+            id = "alert.actionAlert",
+            group = SettingsGroup.EFFECTS,
+            order = 10,
+            labelRes = FloatBallR.string.action_alert_title,
+            subtitleRes = FloatBallR.string.action_settings_action_alert_hint,
+            iconId = LunoIcons.PlayArrow.id,
+            pageId = "alert.actionAlert",
+        ),
+        SettingsEntry(
+            id = "alert.lockAlert",
+            group = SettingsGroup.EFFECTS,
+            order = 20,
+            labelRes = FloatBallR.string.lock_alert_title,
+            subtitleRes = FloatBallR.string.action_settings_lock_alert_hint,
+            iconId = LunoIcons.NotificationsActive.id,
+            pageId = "alert.lockAlert",
+        ),
+        SettingsEntry(
+            id = "alert.buttonAlert",
+            group = SettingsGroup.EFFECTS,
+            order = 30,
+            labelRes = FloatBallR.string.button_alert_title,
+            subtitleRes = FloatBallR.string.action_settings_button_alert_hint,
+            iconId = LunoIcons.TouchApp.id,
+            pageId = "alert.buttonAlert",
+        ),
+    )
+
+    override val cards = listOf(
+        HomeCard(
+            id = "alert.palette",
+            titleRes = FloatBallR.string.home_feature_palette,
+            subtitleRes = FloatBallR.string.home_feature_palette_hint,
+            iconId = LunoIcons.Palette.id,
+            pageId = "alert.paletteManager",
+            previewKey = "paletteBand",
+        ),
+        HomeCard(
+            id = "alert.effect",
+            titleRes = FloatBallR.string.home_feature_alert,
+            subtitleRes = FloatBallR.string.home_feature_alert_hint,
+            iconId = LunoIcons.AutoAwesome.id,
+            pageId = "alert.presetLibrary",
+            previewKey = "rippleRings",
+        ),
     )
 
     override fun NavGraphBuilder.graph(navController: NavHostController) {
@@ -85,7 +179,7 @@ object AlertFeature : FeatureContributor, PageContributor, NavContributor {
             val scope = rememberCoroutineScope()
             val guardedNavigate = rememberGuardedNavigate(navController)
             val notificationBlocklistTitle = stringResource(hunoia.luno.design.R.string.notification_blocklist)
-            val alertBlocklistTitle = stringResource(R.string.float_ball_capsule_alert_blocklist)
+            val alertBlocklistTitle = stringResource(FloatBallR.string.float_ball_capsule_alert_blocklist)
             NotificationCapsuleSettingsScreen(
                 onBack = { navController.popBackStack() },
                 onNavToNotificationBlocklist = {
@@ -137,7 +231,7 @@ object AlertFeature : FeatureContributor, PageContributor, NavContributor {
         }
         myComposable<FloatBallAlert> {
             val scope = rememberCoroutineScope()
-            val alertBlocklistTitle = stringResource(R.string.float_ball_capsule_alert_blocklist)
+            val alertBlocklistTitle = stringResource(FloatBallR.string.float_ball_capsule_alert_blocklist)
             AlertSettingsScreen(
                 onBack = { navController.popBackStack() },
                 onNavToAlertBlocklist = { navController.openAlertBlocklist(scope, alertBlocklistTitle) },

@@ -2,9 +2,9 @@ package hunoia.luno.actions
 
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.ActionMapper
-import hunoia.luno.action.model.InvalidActionParameterException
-import hunoia.luno.action.model.UnknownActionTypeException
+import hunoia.luno.action.model.actions.ActionMapper
+import hunoia.luno.action.model.actions.InvalidActionParameterException
+import hunoia.luno.action.model.actions.UnknownActionTypeException
 import hunoia.luno.core.domain.ActionMetadata
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.extension.ActionCatalog

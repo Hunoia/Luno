@@ -3,7 +3,8 @@ package hunoia.luno.config.backup
 import android.content.Context
 import android.net.Uri
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.Backup
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.Paths
 import hunoia.luno.core.domain.JsonSerializer
@@ -361,7 +362,7 @@ object BackupOperator {
      */
     suspend fun exportDomain(
         context: Context,
-        domain: hunoia.luno.config.model.BackupDomain,
+        domain: hunoia.luno.config.model.data.BackupDomain,
         saveTo: Uri,
     ) = operationMutex.withLock {
         val dir = File(backupDir).also { it.mkdirs() }
@@ -407,7 +408,7 @@ object BackupOperator {
     /** 单域恢复：只写快照里非 null 的段，其余不动。 */
     suspend fun importDomain(
         context: Context,
-        domain: hunoia.luno.config.model.BackupDomain,
+        domain: hunoia.luno.config.model.data.BackupDomain,
         restoreFrom: Uri,
     ) {
         BuiltinBackupDomains.ensure()

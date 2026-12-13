@@ -1,4 +1,4 @@
-package hunoia.luno.runtime
+package hunoia.luno.runtime.core
 
 import java.util.concurrent.CopyOnWriteArrayList
 

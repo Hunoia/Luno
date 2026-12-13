@@ -271,4 +271,8 @@
         <item quantity="one">Reached the limit (%1$d panel)</item>
         <item quantity="other">Reached the limit (%1$d panels)</item>
     </plurals>
+    <plurals name="action_panel_count">
+        <item quantity="one">%1$d panel</item>
+        <item quantity="other">%1$d panels</item>
+    </plurals>
 </resources>

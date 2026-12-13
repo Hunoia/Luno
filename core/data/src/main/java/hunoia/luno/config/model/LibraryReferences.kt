@@ -1,4 +1,4 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.libraryEntryId

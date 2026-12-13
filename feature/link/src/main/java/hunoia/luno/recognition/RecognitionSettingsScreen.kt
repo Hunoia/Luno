@@ -26,7 +26,7 @@ import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.bridge.system.gotoAccessibilitySettings
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
-import hunoia.luno.config.model.ActionSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.recognition.LedgerDelivery
 import hunoia.luno.config.model.recognition.LedgerTapAction
 import hunoia.luno.config.model.recognition.LinkMissMode

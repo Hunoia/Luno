@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import android.content.Context
 import android.graphics.PixelFormat
@@ -27,7 +27,10 @@ import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.windowManager
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.runtime.floatball.FloatBallLifecycleOwner
-import hunoia.luno.runtime.overlay.AccessibilityOverlayHost
+import hunoia.luno.runtime.floatball.alert.AlertAnchor
+import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
+import hunoia.luno.runtime.floatball.alert.AlertStageLayers
+import hunoia.luno.runtime.overlay.core.AccessibilityOverlayHost
 import hunoia.luno.ui.theme.SideGestureTheme
 import kotlinx.coroutines.withContext
 import android.graphics.Color as AndroidColor

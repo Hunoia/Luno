@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess.query
+package hunoia.luno.quickaccess.query.catalog
 
 import hunoia.luno.bridge.system.PackageChangeReceiver
 import hunoia.luno.core.AppContext

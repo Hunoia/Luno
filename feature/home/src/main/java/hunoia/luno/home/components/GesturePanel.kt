@@ -15,12 +15,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.aaron.compose.ktx.onSingleClick
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GlobalGestureZone
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureZone
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.gesture.settings.global.globalZoneLabel
 import hunoia.luno.home.R
-import hunoia.luno.ui.component.buttonTextCompose
+import hunoia.luno.ui.component.actions.buttonTextCompose
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.LunoGroupScope

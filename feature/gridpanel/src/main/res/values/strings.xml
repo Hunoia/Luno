@@ -271,4 +271,8 @@
         <item quantity="one">已达上限（%1$d 块）</item>
         <item quantity="other">已达上限（%1$d 块）</item>
     </plurals>
+    <plurals name="action_panel_count">
+        <item quantity="one">%1$d 个面板</item>
+        <item quantity="other">%1$d 个面板</item>
+    </plurals>
 </resources>

@@ -8,10 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.TriggerType
+import hunoia.luno.action.model.actions.TriggerType
 import hunoia.luno.config.defaults.GestureSettingsDefaults
-import hunoia.luno.config.model.ActionPanelStyle
 import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.data.ActionPanelStyle
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.longPressVariant

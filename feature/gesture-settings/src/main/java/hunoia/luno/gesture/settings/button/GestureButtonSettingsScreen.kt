@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.util.fastForEach
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaron.compose.component.UDFComponent
-import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.gesture.bounds
 import hunoia.luno.gesture.mirroredButton
 import hunoia.luno.gesture.settings.GestureActionTarget

@@ -1,7 +1,7 @@
 package hunoia.luno.facade
 
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.ScreenPickSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.recognition.RecognitionSettings
 import kotlinx.coroutines.flow.Flow
 

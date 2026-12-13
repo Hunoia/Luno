@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,6 +13,8 @@ import hunoia.luno.config.model.alert.AlertLibrary
 import hunoia.luno.config.model.alert.AlertPlaybackPolicy
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.runtime.floatball.alert.AlertAnchor
+import hunoia.luno.runtime.floatball.alert.AlertPlayPlan
 import hunoia.luno.runtime.floatball.alert.engine.AlertPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.CoverPlanFactory
 import hunoia.luno.runtime.floatball.alert.engine.toPlayPlan

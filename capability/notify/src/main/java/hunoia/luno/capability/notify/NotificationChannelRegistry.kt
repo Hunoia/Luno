@@ -1,6 +1,7 @@
 package hunoia.luno.capability.notify
 
 import android.content.Context
+import hunoia.luno.capability.notify.R
 import hunoia.luno.config.model.notification.NotificationChannelImportance
 import hunoia.luno.config.model.notification.NotificationKind
 

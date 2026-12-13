@@ -114,11 +114,8 @@ import kotlinx.coroutines.withContext
 fun AppearanceSettingsScreen(
     onBack: () -> Unit,
     onInspectPalette: (String) -> Unit = {},
-    onNavToAppIconPack: () -> Unit = {},
-    onNavToLauncherIcon: () -> Unit = {},
-    onNavToHomeDock: () -> Unit = {},
-    onNavToHomeFeature: () -> Unit = {},
-    onNavToOverscrollPage: () -> Unit = {},
+    /** 子页入口走页面 id：外观页不 import 别人的路由类型。 */
+    onOpenPage: (String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -424,13 +421,13 @@ fun AppearanceSettingsScreen(
                     title = stringResource(R.string.appearance_app_icon_pack),
                     subtitle = stringResource(R.string.appearance_app_icon_pack_hint),
                     icon = LunoIcons.Apps,
-                    onClick = onNavToAppIconPack,
+                    onClick = { onOpenPage("settings.iconPack") },
                 )
                 row(
                     title = stringResource(R.string.appearance_launcher_icon),
                     subtitle = stringResource(R.string.appearance_launcher_icon_hint),
                     icon = LunoIcons.AppShortcut,
-                    onClick = onNavToLauncherIcon,
+                    onClick = { onOpenPage("home.launcherIcon") },
                 )
             }
             section(title = stringResource(R.string.appearance_group_home)) {
@@ -451,19 +448,19 @@ fun AppearanceSettingsScreen(
                     title = stringResource(R.string.dock_arrangement_title),
                     subtitle = stringResource(R.string.dock_arrangement_entry_hint),
                     icon = LunoIcons.Dashboard,
-                    onClick = onNavToHomeDock,
+                    onClick = { onOpenPage("home.dock") },
                 )
                 row(
                     title = stringResource(R.string.home_feature_bar_title),
                     subtitle = stringResource(R.string.home_feature_bar_entry_hint),
                     icon = LunoIcons.GridView,
-                    onClick = onNavToHomeFeature,
+                    onClick = { onOpenPage("home.features") },
                 )
                 row(
                     title = stringResource(R.string.overscroll_page_title),
                     subtitle = stringResource(R.string.overscroll_page_entry_hint),
                     icon = LunoIcons.Swipe,
-                    onClick = onNavToOverscrollPage,
+                    onClick = { onOpenPage("home.overscroll") },
                 )
             }
         }

@@ -1,9 +1,9 @@
 package hunoia.luno.action.definitions
 
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.ActionMappingRegistry
-import hunoia.luno.action.model.bool
-import hunoia.luno.action.model.str
+import hunoia.luno.action.model.actions.ActionMappingRegistry
+import hunoia.luno.action.model.actions.bool
+import hunoia.luno.action.model.actions.str
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.extension.ActionCategory
 import hunoia.luno.core.extension.ActionDefinition

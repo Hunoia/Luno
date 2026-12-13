@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess
+package hunoia.luno.quickaccess.search
 
 import android.content.Context
 import coil3.request.ImageRequest
@@ -14,15 +14,15 @@ import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.launch.Launcher
 import hunoia.luno.quickaccess.launch.QuickAppLaunch
 import hunoia.luno.quickaccess.query.ActivityOption
-import hunoia.luno.quickaccess.query.AppCatalog
-import hunoia.luno.quickaccess.query.AppListRepository
-import hunoia.luno.quickaccess.query.AppQuery
-import hunoia.luno.quickaccess.query.DisabledAppQuery
 import hunoia.luno.quickaccess.query.LauncherAppOption
-import hunoia.luno.quickaccess.query.LauncherEnvironment
-import hunoia.luno.quickaccess.query.LauncherIconQuery
 import hunoia.luno.quickaccess.query.OpenAppOrUrlQuery
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.quickaccess.query.catalog.AppCatalog
+import hunoia.luno.quickaccess.query.catalog.AppListRepository
+import hunoia.luno.quickaccess.query.catalog.AppQuery
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
+import hunoia.luno.quickaccess.query.catalog.LauncherEnvironment
+import hunoia.luno.quickaccess.query.catalog.LauncherIconQuery
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 import kotlinx.coroutines.CoroutineScope
 
 object QuickLaunchFacade {

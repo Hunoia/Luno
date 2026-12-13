@@ -1,4 +1,4 @@
-package hunoia.luno.clipboard
+package hunoia.luno.clipboard.ui
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue

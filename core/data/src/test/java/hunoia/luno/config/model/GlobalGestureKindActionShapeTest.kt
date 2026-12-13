@@ -1,5 +1,6 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
+import hunoia.luno.config.model.DirectionActions
 import hunoia.luno.core.domain.StoredAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

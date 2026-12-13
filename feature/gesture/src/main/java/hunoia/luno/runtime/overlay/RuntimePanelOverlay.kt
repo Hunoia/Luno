@@ -13,7 +13,7 @@ import hunoia.luno.bridge.ui.overlayLayoutParams
 import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
-import hunoia.luno.runtime.GestureHost
+import hunoia.luno.runtime.gesture.GestureHost
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.motionMillis
 

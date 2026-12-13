@@ -7,20 +7,8 @@
     <plurals name="privileged_grant_partial">
         <item quantity="other">%1$d 项未授权，可重试或手动开</item>
     </plurals>
-    <string name="home_feature_palette">调色板</string>
-    <string name="home_feature_palette_hint">内置与自定义色卡</string>
-    <string name="home_feature_alert">提示动效</string>
-    <string name="home_feature_alert_hint">通知到达时的动效与预设</string>
     <string name="home_feature_appearance">主题外观</string>
     <string name="home_feature_appearance_hint">主题、背景、形状、模糊与动效</string>
-    <string name="home_feature_search">搜索引擎</string>
-    <string name="home_feature_search_hint">快捷搜索的来源与引擎</string>
-    <string name="home_feature_dispatch">分发规则</string>
-    <string name="home_feature_dispatch_hint">链接识别的分发规则</string>
-    <string name="clipboard_settings_entry">剪贴板</string>
-    <string name="home_feature_clipboard_hint">剪贴板记录与管理</string>
-    <string name="app_control_settings_entry">应用冻结</string>
-    <string name="home_feature_appfreeze_hint">冻结后台应用</string>
     <string name="rename">重命名</string>
     <string name="home_tab">主页</string>
     <string name="settings">设置</string>
@@ -35,11 +23,6 @@
     <string name="page_entry_only_hint">只能从这里进入</string>
     <string name="action_settings_appearance_group">外观</string>
     <string name="appearance_settings_entry_hint">主题、背景、形状、模糊、动效、图标与主页</string>
-    <string name="action_panel_list_group">面板</string>
-    <plurals name="action_panel_count">
-        <item quantity="one">%1$d 个面板</item>
-        <item quantity="other">%1$d 个面板</item>
-    </plurals>
     <string name="action_settings_effect_group">动效</string>
     <string name="action_settings_external_link_group">外部调用</string>
     <string name="action_settings_external_link_title">允许其他应用触发动作</string>
@@ -47,29 +30,10 @@
     <string name="action_settings_external_link_inline_title">允许内联任意动作</string>
     <string name="action_settings_external_link_inline_hint">放行 luno://action?data= 形式的任意动作（不限于动作库条目）；仅在上方开关打开时生效</string>
     <string name="action_settings_action_group">动作</string>
-    <string name="pointer">指针</string>
-    <string name="pointer_hint">灵敏度 · 加速曲线 · 起始位置 · 光标外观 · 拖尾</string>
-    <string name="recents_gesture_settings_title">动作设置</string>
-    <string name="screen_pick_settings_title">屏幕识别</string>
-    <plurals name="screen_pick_settings_zones_count">
-        <item quantity="one">%1$d 个识别区已启用</item>
-        <item quantity="other">%1$d 个识别区已启用</item>
-    </plurals>
-    <string name="screen_pick_settings_disabled">已关闭</string>
-    <string name="model_settings_title">模型管理</string>
-    <string name="model_settings_entry_hint">下载 / 切换识别档位 / 删除 OCR 模型</string>
-    <string name="action_settings_mini_window_position">小窗设置</string>
     <string name="action_settings_system_group">系统</string>
     <string name="font_scale_entry">字体缩放</string>
     <string name="font_scale_entry_summary">系统字号 · %1$d%%</string>
     <string name="font_scale_need_permission">需要授予「修改系统设置」权限</string>
-    <string name="persistent_notification_settings_entry">固定通知隐藏</string>
-    <string name="status_bar_icons_entry">状态栏图标隐藏</string>
-    <string name="a11y_settings_entry">无障碍管理</string>
-    <string name="a11y_settings_entry_hint">查看并启停设备上的全部无障碍服务</string>
-    <string name="notification_display_settings_entry">通知</string>
-    <string name="notification_display_settings_entry_hint">通知预设、动作执行提示与权限</string>
-    <string name="perm_page_title">授权</string>
     <string name="overscroll_page_none">无</string>
     <string name="overscroll_page_title">边缘继续滑</string>
     <string name="overscroll_page_locked">其余选项已置灰：选了会让主页 / 设置打不开</string>

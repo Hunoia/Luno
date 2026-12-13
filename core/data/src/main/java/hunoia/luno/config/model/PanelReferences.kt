@@ -1,5 +1,6 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
+import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.gridPanelId

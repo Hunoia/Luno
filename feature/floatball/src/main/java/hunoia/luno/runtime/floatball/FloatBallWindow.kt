@@ -53,7 +53,7 @@ import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.floatball.R
 import hunoia.luno.runtime.floatball.inbox.BadgeState
 import hunoia.luno.ui.component.TextIconGlyph
-import hunoia.luno.ui.component.actionIcon
+import hunoia.luno.ui.component.actions.actionIcon
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.MotionFamily

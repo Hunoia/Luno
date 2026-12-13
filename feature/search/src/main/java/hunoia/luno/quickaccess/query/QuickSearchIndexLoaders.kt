@@ -1,4 +1,5 @@
 package hunoia.luno.quickaccess.query
+import hunoia.luno.quickaccess.query.catalog.AppSearch
 
 fun QuickSearchIndex.hasContactsPermission(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(
     context,

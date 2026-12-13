@@ -6,7 +6,7 @@ import hunoia.luno.action.controller.AudioController
 import hunoia.luno.action.controller.ClipboardController
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.MediaCommand
-import hunoia.luno.action.model.label
+import hunoia.luno.action.model.actions.label
 import hunoia.luno.actions.R
 import hunoia.luno.bridge.system.FlashlightController
 import hunoia.luno.bridge.system.QuickToggleController

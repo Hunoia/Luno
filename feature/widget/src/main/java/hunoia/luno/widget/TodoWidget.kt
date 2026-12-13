@@ -49,6 +49,7 @@ import hunoia.luno.records.todo.ReminderTone
 import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.records.todo.sortPending
 import hunoia.luno.records.todo.tone
+import hunoia.luno.widget.R
 
 /** 行高：镜像内置 TodoListCell 的 `TodoRowH`。 */
 private val TodoRowH = 32.dp

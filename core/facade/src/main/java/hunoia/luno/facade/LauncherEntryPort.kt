@@ -14,6 +14,9 @@ interface LauncherEntryPort {
     /** 主界面入口：显式组件 + `ACTION_VIEW`（ShortcutService 要求 intent 带 action）。 */
     fun homeIntent(context: Context): Intent
 
+    /** 快捷搜索入口（桌面快捷方式「搜索」用）。 */
+    fun searchIntent(context: Context): Intent
+
     /** 动作深链入口：`ActionDeepLinkActivity` + data URI。 */
     fun actionDeepLinkIntent(
         context: Context,
@@ -31,6 +34,8 @@ object LauncherEntry {
     }
 
     fun homeIntent(context: Context): Intent = require().homeIntent(context)
+
+    fun searchIntent(context: Context): Intent = require().searchIntent(context)
 
     fun actionDeepLinkIntent(
         context: Context,

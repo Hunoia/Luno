@@ -1,10 +1,10 @@
 package hunoia.luno.domain.tune
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.GestureSettings
 import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.repository.PanelCleaner
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.coroutines.flow.Flow

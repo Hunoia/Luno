@@ -1,4 +1,4 @@
-package hunoia.luno.service
+package hunoia.luno.service.client
 
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult

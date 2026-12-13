@@ -16,6 +16,7 @@ import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.ClipPools
+import hunoia.luno.quickaccess.query.catalog.SearchQueryPlan
 import hunoia.luno.search.R
 
 /**

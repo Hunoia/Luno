@@ -43,4 +43,6 @@
     <string name="app_control_reason_failed">The system rejected the change</string>
     <string name="app_control_one_key_updated">One-key list updated</string>
     <string name="app_control_more_actions">More actions</string>
+    <string name="app_control_settings_entry">App freeze</string>
+    <string name="home_feature_appfreeze_hint">Freeze background apps</string>
 </resources>

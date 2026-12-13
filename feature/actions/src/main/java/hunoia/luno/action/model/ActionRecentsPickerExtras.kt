@@ -1,8 +1,9 @@
-package hunoia.luno.action.model
+package hunoia.luno.action.model.actions
 
+import hunoia.luno.action.model.RecentsPickerLayout
 import hunoia.luno.config.defaults.ActionSettingsDefaults.RecentsPickerIconSizeDp
 import hunoia.luno.config.defaults.ActionSettingsDefaults.RecentsPickerSensitivityPercent
-import hunoia.luno.config.model.RecentsPickerConfig
+import hunoia.luno.config.model.data.RecentsPickerConfig
 import hunoia.luno.core.domain.StoredAction
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull

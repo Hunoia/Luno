@@ -36,13 +36,14 @@ import hunoia.luno.bridge.ui.removeWindow
 import hunoia.luno.bridge.ui.safeAddView
 import hunoia.luno.bridge.ui.safeUpdateViewLayout
 import hunoia.luno.bridge.ui.windowManager
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.config.model.sectorCenterDegrees
 import hunoia.luno.config.model.sectorWidthDegrees
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gesture.MotionEventDispatcher
-import hunoia.luno.runtime.GestureHost
+import hunoia.luno.runtime.gesture.GestureHost
 import hunoia.luno.runtime.gesturepanel.ActionPanelIcon
+import hunoia.luno.runtime.overlay.core.WindowLayoutFactory
 import hunoia.luno.ui.theme.toMarkColor
 import kotlin.math.PI
 import kotlin.math.cos

@@ -6,6 +6,8 @@ import android.content.IntentFilter
 import android.os.SystemClock
 import hunoia.luno.bridge.launcher.DynamicShortcuts
 import hunoia.luno.bridge.system.PackageChangeReceiver
+import hunoia.luno.quickaccess.query.catalog.AppQuery
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
 
 /**
  * 进程级快速搜索索引缓存。QuickSearchActivity 是 noHistory：每个实例都 new 一个 QuickSearchIndex

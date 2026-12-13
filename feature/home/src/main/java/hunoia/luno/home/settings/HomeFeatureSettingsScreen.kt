@@ -12,12 +12,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.config.model.HomeFeatureBar
 import hunoia.luno.config.model.sanitized
+import hunoia.luno.core.extension.FeatureCatalog
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.home.R
-import hunoia.luno.home.spec
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
@@ -32,7 +31,8 @@ import kotlinx.coroutines.launch
 /**
  * 主页「功能」区编排：选择要展示的功能卡片、拖拽排序、移除、恢复默认。
  *
- * 只改 [HomeFeatureBar]，主页下次组合直接按新配置渲染；这里不缓存运行态。
+ * 候选池来自各模块的 `HomeContributor`（`FeatureCatalog.homeCards()`），配置里只存卡片 id；
+ * 已声明但未展示的卡就是候选。只改 [HomeFeatureBar]，主页下次组合直接按新配置渲染。
  * 允许清空（= 隐藏整区），移除没有「至少一个」的下限。
  */
 @Composable
@@ -61,8 +61,17 @@ fun HomeFeatureSettingsScreen(onBack: () -> Unit) {
     // 拖动中渲染草稿顺序；松手后草稿仍保留，等 DataStore 回流再 syncWithCurrent。
     val items = reorder.items
 
+    val declared = FeatureCatalog.homeCards()
+    val byId = declared.associateBy { it.id }
+    // 模块下线后配置里会留下不再存在的卡片 id：进页面时清掉，别让它占着上限位。
+    LaunchedEffect(Unit) {
+        val stale = current.items.filterNot { it in byId }
+        if (stale.isNotEmpty()) update { bar -> bar.copy(items = bar.items.filterNot { it in stale }) }
+    }
     val assigned = current.items.toSet()
-    val candidates = HomeFeature.entries.filterNot { it in assigned }
+    val candidates = declared.filterNot { it.id in assigned }
+    // 渲染 / 候选都按注册表过滤：清退前的这一帧也不会画空行。
+    val shown = items.mapNotNull { byId[it] }
 
     LunoPage(
         title = stringResource(R.string.home_feature_bar_title),
@@ -70,27 +79,26 @@ fun HomeFeatureSettingsScreen(onBack: () -> Unit) {
     ) {
         list {
             section(title = stringResource(R.string.home_feature_enabled)) {
-                if (items.isEmpty()) {
+                if (shown.isEmpty()) {
                     row(
                         title = stringResource(R.string.home_feature_empty),
                         enabled = false,
                     )
                 } else {
-                    items.forEachIndexed { index, feature ->
-                        val spec = feature.spec()
-                        // key 跟位置走（不绑 feature）：拖动实时换位只换内容，持有点击手势的
+                    shown.forEachIndexed { index, card ->
+                        // key 跟位置走（不绑卡片）：拖动实时换位只换内容，持有点击手势的
                         // 节点不挪窝，长按排序才不会在第一次换位时被打断（同底栏编排）。
                         customRow { shape ->
                             LunoSettingsRow(
-                                title = stringResource(spec.titleRes),
-                                subtitle = stringResource(spec.subtitleRes),
-                                icon = spec.icon,
+                                title = stringResource(card.titleRes),
+                                subtitle = stringResource(card.subtitleRes),
+                                icon = LunoIcons.byId(card.iconId),
                                 modifier = Modifier.dragReorderPlacement(reorder, index),
                                 trailing = {
                                     Row {
                                         PressIconButton(
                                             onClick = {
-                                                update { bar -> bar.copy(items = bar.items - feature) }
+                                                update { bar -> bar.copy(items = bar.items - card.id) }
                                             },
                                         ) {
                                             Icon(
@@ -118,16 +126,15 @@ fun HomeFeatureSettingsScreen(onBack: () -> Unit) {
 
             if (candidates.isNotEmpty()) {
                 section(title = stringResource(R.string.home_feature_candidates)) {
-                    candidates.forEach { feature ->
-                        val spec = feature.spec()
+                    candidates.forEach { card ->
                         row(
-                            title = stringResource(spec.titleRes),
-                            subtitle = stringResource(spec.subtitleRes),
-                            icon = spec.icon,
+                            title = stringResource(card.titleRes),
+                            subtitle = stringResource(card.subtitleRes),
+                            icon = LunoIcons.byId(card.iconId),
                             trailing = {
                                 PressTextButton(
                                     onClick = {
-                                        update { bar -> bar.copy(items = bar.items + feature) }
+                                        update { bar -> bar.copy(items = bar.items + card.id) }
                                     },
                                 ) {
                                     Text(stringResource(R.string.home_feature_add))

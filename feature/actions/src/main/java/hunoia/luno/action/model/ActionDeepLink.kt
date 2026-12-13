@@ -1,4 +1,4 @@
-package hunoia.luno.action.model
+package hunoia.luno.action.model.actions
 
 import android.net.Uri
 import android.util.Base64

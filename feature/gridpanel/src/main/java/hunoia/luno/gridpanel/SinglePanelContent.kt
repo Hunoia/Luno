@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.SinglePanel
+import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.domain.GridPanelCenter
 import hunoia.luno.gridpanel.geometry.GridMetrics
 import hunoia.luno.gridpanel.internal.PanelWidgetContentScope

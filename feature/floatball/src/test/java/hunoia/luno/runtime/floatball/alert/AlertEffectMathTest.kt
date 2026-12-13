@@ -1,5 +1,7 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
+import hunoia.luno.runtime.floatball.alert.envelopeAt
+import hunoia.luno.runtime.floatball.alert.perimeterDist
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,8 +1,8 @@
 package hunoia.luno.home
 
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GlobalGestureZone
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureZone
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.facade.PrivilegedPermissionStatus
 import hunoia.luno.shizuku.ShizukuStatus
 
@@ -10,13 +10,13 @@ sealed interface RenameTarget {
     val name: String
 
     data class GestureButton(
-        val button: hunoia.luno.config.model.GestureButton,
+        val button: hunoia.luno.config.model.data.GestureButton,
     ) : RenameTarget {
         override val name: String get() = button.name
     }
 
     data class SubGesture(
-        val gesture: hunoia.luno.config.model.SubGesture,
+        val gesture: hunoia.luno.config.model.data.SubGesture,
     ) : RenameTarget {
         override val name: String get() = gesture.name
     }

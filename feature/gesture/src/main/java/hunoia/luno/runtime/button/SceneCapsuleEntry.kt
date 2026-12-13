@@ -2,8 +2,7 @@ package hunoia.luno.runtime.button
 
 import hunoia.luno.config.model.ButtonVisibilitySettings
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.runtime.GestureRuntimeState
-
+import hunoia.luno.runtime.core.GestureRuntimeState
 /**
  * 条件期间显示的收起态胶囊（一条命中场景 → 一条）。
  *

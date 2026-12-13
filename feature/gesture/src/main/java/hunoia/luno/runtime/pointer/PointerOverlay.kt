@@ -25,7 +25,7 @@ import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.motionMillis
 
-/** 指针窗口宿主：由无障碍服务实现（成员全部来自 [hunoia.luno.runtime.GestureHost]）。 */
+/** 指针窗口宿主：由无障碍服务实现（成员全部来自 [hunoia.luno.runtime.gesture.GestureHost]）。 */
 interface PointerOverlayHost :
     androidx.lifecycle.LifecycleOwner,
     androidx.lifecycle.ViewModelStoreOwner,

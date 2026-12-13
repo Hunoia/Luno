@@ -21,6 +21,7 @@ import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.sheet.ConfirmDialogContent
 import hunoia.luno.ui.theme.SideGestureTheme
+import hunoia.luno.widget.R
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 

@@ -1,9 +1,9 @@
 package hunoia.luno.config.backup
 
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupDomain
-import hunoia.luno.config.model.BackupVersions
 import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
+import hunoia.luno.config.model.data.BackupVersions
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.records.TrendMetric

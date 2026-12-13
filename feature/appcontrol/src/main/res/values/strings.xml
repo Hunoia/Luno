@@ -43,4 +43,6 @@
     <string name="app_control_reason_shizuku_permission">Shizuku 未授权</string>
     <string name="app_control_reason_failed">系统拒绝执行</string>
     <string name="app_control_one_key_updated">已更新一键名单</string>
+    <string name="app_control_settings_entry">应用冻结</string>
+    <string name="home_feature_appfreeze_hint">冻结后台应用</string>
 </resources>

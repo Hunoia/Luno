@@ -1,4 +1,4 @@
-package hunoia.luno.clipboard
+package hunoia.luno.clipboard.ui
 
 import hunoia.luno.config.model.ClipKind
 import hunoia.luno.config.model.ClipboardEntry

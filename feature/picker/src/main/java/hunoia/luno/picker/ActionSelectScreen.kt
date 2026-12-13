@@ -59,7 +59,7 @@ import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.loadWidgetProviderGroups
 import hunoia.luno.gridpanel.widget.widgetSpanFor
 import hunoia.luno.picker.R
-import hunoia.luno.quickaccess.QuickLaunchFacade
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.domain.TrendCenter
 import hunoia.luno.records.habit.HabitPickerDialog

@@ -1,7 +1,8 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.config.model.SurfacePlacement
 import kotlinx.serialization.Serializable
 
 object ActionPanelStylesDefaults {

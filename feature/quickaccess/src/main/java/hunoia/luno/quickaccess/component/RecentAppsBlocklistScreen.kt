@@ -52,12 +52,12 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.RecentApp
 import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.model.getIcon
 import hunoia.luno.quickaccess.model.identity
-import hunoia.luno.quickaccess.query.AppDrawerSections
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import hunoia.luno.ui.component.IndexBar
 import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.IndexBarOrientation

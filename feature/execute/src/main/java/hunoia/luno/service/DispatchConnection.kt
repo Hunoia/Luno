@@ -1,4 +1,4 @@
-package hunoia.luno.service
+package hunoia.luno.service.client
 
 /**
  * 分发 IPC 的连接状态机（纯 Kotlin，便于单测）。

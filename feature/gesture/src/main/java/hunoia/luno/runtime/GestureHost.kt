@@ -1,4 +1,4 @@
-package hunoia.luno.runtime
+package hunoia.luno.runtime.gesture
 
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.DispatchOrigin
@@ -8,7 +8,7 @@ import hunoia.luno.runtime.pointer.PointerOverlayHost
 
 /** 指针窗口宿主是 [GestureHost] 的子集（context + 生命周期三件套），直接继承。 */
 interface GestureHost :
-    hunoia.luno.runtime.RuntimeHost,
+    hunoia.luno.runtime.core.RuntimeHost,
     PointerOverlayHost {
 
     val runtimePanelOverlay: RuntimePanelOverlay

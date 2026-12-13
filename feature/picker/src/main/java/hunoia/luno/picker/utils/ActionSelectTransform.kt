@@ -9,7 +9,7 @@ import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GestureTriggerType
 import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.ACTION_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
@@ -29,7 +29,7 @@ import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.picker.R
 import hunoia.luno.picker.UiState
 import hunoia.luno.quickaccess.model.identity
-import hunoia.luno.ui.component.actionText
+import hunoia.luno.ui.component.actions.actionText
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 

@@ -1,6 +1,9 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.runtime.floatball.alert.lerpArgb
+import hunoia.luno.runtime.floatball.alert.sampleArgb
+import hunoia.luno.runtime.floatball.alert.toSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

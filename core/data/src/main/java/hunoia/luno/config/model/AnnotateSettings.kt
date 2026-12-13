@@ -1,4 +1,4 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
 import kotlinx.serialization.Serializable

@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.IndicatorFamily
 import hunoia.luno.config.model.IndicatorPreset
 import hunoia.luno.config.model.SwipeIndicator
@@ -32,6 +31,7 @@ import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.config.model.alert.AlertRandomPresetId
 import hunoia.luno.config.model.alert.TouchButtonAlertSettings
 import hunoia.luno.config.model.blankIndicatorPreset
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades

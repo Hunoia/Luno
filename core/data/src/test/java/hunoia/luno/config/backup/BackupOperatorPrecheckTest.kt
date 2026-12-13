@@ -1,8 +1,8 @@
 package hunoia.luno.config.backup
 
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupVersions
 import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupVersions
 import hunoia.luno.core.domain.JsonSerializer
 import org.junit.Assert.assertEquals
 import org.junit.Rule

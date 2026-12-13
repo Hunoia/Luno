@@ -16,6 +16,12 @@ import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.ClipPools
+import hunoia.luno.quickaccess.query.catalog.AppSearch
+import hunoia.luno.quickaccess.query.catalog.RANK_COMPARATOR
+import hunoia.luno.quickaccess.query.catalog.RankedResult
+import hunoia.luno.quickaccess.query.catalog.SearchQueryPlan
+import hunoia.luno.quickaccess.query.catalog.TieredMatch
+import hunoia.luno.quickaccess.query.catalog.UsageScores
 import hunoia.luno.search.R
 import hunoia.luno.ui.component.row.group
 import kotlinx.coroutines.CancellationException

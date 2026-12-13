@@ -1,4 +1,4 @@
-package hunoia.luno.core
+package hunoia.luno.core.runtime
 
 /**
  * 面板类浮层（网格面板 / 动作面板 / 快速搜索 / 快速启动 / 音量刮擦 / 子手势）的开关广播。

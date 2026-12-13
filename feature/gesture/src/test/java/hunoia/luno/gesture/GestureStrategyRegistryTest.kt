@@ -1,8 +1,8 @@
 package hunoia.luno.gesture
 
 import androidx.compose.ui.geometry.Offset
-import hunoia.luno.config.model.GestureButtonAngle
 import hunoia.luno.config.model.GestureTriggerType
+import hunoia.luno.config.model.data.GestureButtonAngle
 import hunoia.luno.config.model.evenBoundaries
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

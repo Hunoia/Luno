@@ -8,7 +8,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
-import hunoia.luno.action.model.ActionDeepLink
+import hunoia.luno.action.model.actions.ActionDeepLink
 import hunoia.luno.actions.resolvedIcon
 import hunoia.luno.config.model.appearance.LauncherIconSettings
 import hunoia.luno.config.model.appearance.LauncherShortcutPreset
@@ -18,7 +18,6 @@ import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LauncherEntry
 import hunoia.luno.home.R
-import hunoia.luno.quickaccess.QuickSearchActivity
 import hunoia.luno.ui.icon.IconPacks
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
@@ -146,8 +145,7 @@ object LauncherShortcuts {
             id = ID_SEARCH,
             label = context.getString(R.string.launcher_icon_shortcut_search),
             icon = LunoIcons.Search,
-            intent = Intent(context, QuickSearchActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            intent = LauncherEntry.searchIntent(context),
         )
 
         LauncherShortcutPreset.Settings -> shortcut(

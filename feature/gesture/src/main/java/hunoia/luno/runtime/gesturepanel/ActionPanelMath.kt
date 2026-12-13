@@ -3,8 +3,8 @@ package hunoia.luno.runtime.gesturepanel
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import hunoia.luno.config.model.ArcStyle
 import hunoia.luno.config.model.coerced
+import hunoia.luno.config.model.data.ArcStyle
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min

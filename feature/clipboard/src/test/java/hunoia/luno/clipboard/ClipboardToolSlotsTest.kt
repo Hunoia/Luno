@@ -1,4 +1,4 @@
-package hunoia.luno.clipboard
+package hunoia.luno.clipboard.ui
 
 import hunoia.luno.ui.component.overlay.EdgeBarDragState
 import hunoia.luno.ui.component.overlay.EdgeBarSlot

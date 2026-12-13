@@ -1,10 +1,10 @@
 package hunoia.luno.action.definitions
 
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.ActionMappingRegistry
-import hunoia.luno.action.model.enumValueOr
-import hunoia.luno.action.model.icon
-import hunoia.luno.action.model.label
+import hunoia.luno.action.model.actions.ActionMappingRegistry
+import hunoia.luno.action.model.actions.enumValueOr
+import hunoia.luno.action.model.actions.icon
+import hunoia.luno.action.model.actions.label
 import hunoia.luno.core.domain.AudioStream
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.QuickToggleKind

@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse

@@ -35,8 +35,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import hunoia.luno.config.model.HomeFeature
 import hunoia.luno.config.model.alert.BuiltinAlertPalettes
+import hunoia.luno.core.extension.HomeCard
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
@@ -61,7 +61,7 @@ import hunoia.luno.ui.theme.subtleSurfaceColor
 import hunoia.luno.ui.theme.trackSurfaceColor
 
 /**
- * 主页「功能」横向卡片行：数量 / 顺序由 [features] 决定（可调，非固定两张）。
+ * 主页「功能」横向卡片行：数量 / 顺序由 [cards] 决定（可调，非固定两张）。
  *
  * - 只有 1 个功能：不横滑，直接铺满内容宽（竖版）。
  * - ≥2 个功能：固定卡宽横滑；还能滑动的一侧浮出「渐隐 + 箭头」提示。
@@ -69,19 +69,18 @@ import hunoia.luno.ui.theme.trackSurfaceColor
  */
 @Composable
 fun HomeFeatureCardRow(
-    features: List<HomeFeature>,
-    onOpen: (HomeFeature) -> Unit,
+    cards: List<HomeCard>,
+    onOpen: (HomeCard) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (features.isEmpty()) return
-    if (features.size == 1) {
-        val feature = features.first()
-        val spec = feature.spec()
+    if (cards.isEmpty()) return
+    if (cards.size == 1) {
+        val card = cards.first()
         HomeFeatureCard(
-            title = stringResource(spec.titleRes),
-            icon = spec.icon,
-            preview = spec.preview,
-            onClick = { onOpen(feature) },
+            title = stringResource(card.titleRes),
+            icon = LunoIcons.byId(card.iconId) ?: LunoIcons.Dashboard,
+            preview = previewKindOf(card.previewKey),
+            onClick = { onOpen(card) },
             modifier = modifier.fillMaxWidth(),
         )
         return
@@ -96,13 +95,12 @@ fun HomeFeatureCardRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
-            items(features, key = { it.name }) { feature ->
-                val spec = feature.spec()
+            items(cards, key = { it.id }) { card ->
                 HomeFeatureCard(
-                    title = stringResource(spec.titleRes),
-                    icon = spec.icon,
-                    preview = spec.preview,
-                    onClick = { onOpen(feature) },
+                    title = stringResource(card.titleRes),
+                    icon = LunoIcons.byId(card.iconId) ?: LunoIcons.Dashboard,
+                    preview = previewKindOf(card.previewKey),
+                    onClick = { onOpen(card) },
                     modifier = Modifier.width(FeatureCardWidth),
                 )
             }

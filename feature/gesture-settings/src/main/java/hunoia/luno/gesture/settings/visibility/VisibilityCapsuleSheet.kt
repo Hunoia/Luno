@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.core.domain.ActionLibraryEntry
-import hunoia.luno.ui.component.actionText
+import hunoia.luno.ui.component.actions.actionText
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet

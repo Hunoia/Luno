@@ -1,6 +1,7 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
+import hunoia.luno.config.model.DirectionActions
 import hunoia.luno.core.domain.StoredAction
 import kotlinx.serialization.Serializable
 import java.util.UUID

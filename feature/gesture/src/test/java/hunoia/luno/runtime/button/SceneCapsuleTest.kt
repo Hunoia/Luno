@@ -5,7 +5,7 @@ import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.runtime.GestureRuntimeState
+import hunoia.luno.runtime.core.GestureRuntimeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

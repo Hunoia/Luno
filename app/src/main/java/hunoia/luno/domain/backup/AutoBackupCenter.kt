@@ -7,7 +7,7 @@ import androidx.core.net.toUri
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.backup.AutoBackupFile
 import hunoia.luno.config.backup.AutoBackupRepository
-import hunoia.luno.config.model.AutoBackupSettings
+import hunoia.luno.config.model.data.AutoBackupSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext

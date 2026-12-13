@@ -3,9 +3,9 @@ package hunoia.luno.service
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.InitialSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.store.DataStoreFiles
 import hunoia.luno.config.store.dataStoreFile
 import hunoia.luno.core.AppContext

@@ -27,7 +27,7 @@ fun RecentsGestureSettingsScreen(
     val actionSettings by TuneConfig.action.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())
     val tools = actionSettings.gestureTools
 
-    fun update(transform: (hunoia.luno.config.model.GestureToolsSettings) -> hunoia.luno.config.model.GestureToolsSettings) {
+    fun update(transform: (hunoia.luno.config.model.data.GestureToolsSettings) -> hunoia.luno.config.model.data.GestureToolsSettings) {
         scope.launch { TuneConfig.updateAction { it.copy(gestureTools = transform(it.gestureTools)) } }
     }
 

@@ -2,7 +2,7 @@ package hunoia.luno.actions.shortcut
 
 import android.content.Context
 import android.content.pm.LauncherApps
-import hunoia.luno.action.model.ShortcutIconFiles
+import hunoia.luno.action.model.actions.ShortcutIconFiles
 import hunoia.luno.bridge.launcher.DynamicShortcuts
 import hunoia.luno.bridge.launcher.toShortcutInfo
 import hunoia.luno.bridge.system.HomeRoleController

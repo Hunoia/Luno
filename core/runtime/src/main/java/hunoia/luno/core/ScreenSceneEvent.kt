@@ -1,4 +1,4 @@
-package hunoia.luno.core
+package hunoia.luno.core.runtime
 
 /**
  * 情景识别的一次结果：当前前台应用窗口的**无障碍文本**快照。

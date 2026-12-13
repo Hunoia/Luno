@@ -1,4 +1,4 @@
-package hunoia.luno.action.model
+package hunoia.luno.action.model.actions
 
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.longPressVariant

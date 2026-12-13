@@ -1,3 +1,3 @@
-package hunoia.luno.core
+package hunoia.luno.core.runtime
 
 class WallpaperChangedEvent

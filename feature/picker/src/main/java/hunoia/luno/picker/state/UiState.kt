@@ -1,11 +1,11 @@
 package hunoia.luno.picker
 
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.shortcutQualifiedName
+import hunoia.luno.action.model.search.shortcutQualifiedName
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
@@ -13,8 +13,7 @@ import hunoia.luno.core.domain.launchQualifiedName
 import hunoia.luno.core.domain.withoutVariantKey
 import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.model.qualifiedNameWithIntents
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
-
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 /**
  * 动作同一性：比 typeId + params，忽略面板长按变体键。变体是挂在已选动作上的附加项，
  * 参与比较会让带变体的动作显示成未勾选，点一下变成追加副本。

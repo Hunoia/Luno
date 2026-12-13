@@ -6,6 +6,7 @@ import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.extension.ExecuteEnvironment
 import hunoia.luno.core.extension.ExecuteMessages
+import hunoia.luno.runtime.gesture.GestureHost
 
 /**
  * 执行口端口在 `:app` 的实现。

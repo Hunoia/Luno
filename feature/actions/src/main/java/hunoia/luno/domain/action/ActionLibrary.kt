@@ -26,7 +26,7 @@ object ActionLibrary {
         updateSettings { settings ->
             settings.copy(entries = settings.entries.filterNot { it.id == entryId })
         }
-        entry?.let { hunoia.luno.action.model.ShortcutIconFiles.deleteFor(listOf(it.storedAction)) }
+        entry?.let { hunoia.luno.action.model.actions.ShortcutIconFiles.deleteFor(listOf(it.storedAction)) }
     }
 
     /**

@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess.query
+package hunoia.luno.quickaccess.query.catalog
 
 import android.content.Context
 import android.content.pm.ApplicationInfo

@@ -1,5 +1,9 @@
 package hunoia.luno.core.extension
 
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import kotlinx.coroutines.flow.Flow
+
 /**
  * 插件贡献者标记：功能模块向系统声明「我贡献了什么」的唯一入口。
  *
@@ -15,7 +19,7 @@ interface FeatureContributor {
 enum class FeatureProcess { MAIN, SERVICE, BOTH }
 
 /**
- * 功能身份：首页卡片、设置入口、功能开关、进程归属都从这里读。
+ * 功能身份：功能开关、进程归属都从这里读。
  *
  * [iconId] 是 `LunoIcons.id`（与动作库 iconKey 同一命名空间）；契约层不引 Compose。
  */
@@ -24,25 +28,58 @@ data class FeatureEntry(
     val label: String,
     val iconId: String,
     val process: FeatureProcess = FeatureProcess.BOTH,
-    val homeCard: HomeCard? = null,
-    val settingsPageId: String? = null,
 )
 
 /** 首页「功能」区的一张卡片；预览样式由 `previewKey` 交给 UI 层解释。 */
 data class HomeCard(
-    val title: String,
-    val subtitle: String,
+    /** 持久化 id：`HomeFeatureBar.items` 存的就是它，改名 = 丢用户编排。 */
+    val id: String,
+    @StringRes val titleRes: Int,
+    @StringRes val subtitleRes: Int,
     val iconId: String,
-    val previewKey: String? = null,
+    /** 打开哪个页面（`PageCatalog` 的 Route 页 id）。 */
+    val pageId: String,
+    /** 预览构图；UI 侧按 key 解释，未知 key 回落默认构图。 */
+    val previewKey: String,
 )
 
-/** 设置页里的一条功能入口。 */
+/** 设置页的分组；顺序即渲染顺序（见 [SettingsGroup] 的声明顺序）。 */
+enum class SettingsGroup { FEATURES, EFFECTS, EXTERNAL_LINK, ACTIONS, SYSTEM }
+
+/**
+ * 设置页里的一条功能入口。
+ *
+ * [pageId] 必须是 `PageCatalog` 里的 Route 页：行点击 = `openPage(pageId)`，
+ * 因此入口与页面注册同源，不再靠 `:feature:home` 手抄回调。
+ * [duplicateOfCard] 非空时，该卡片出现在主页功能区就隐藏本行（同一入口不重复）。
+ * [liveSubtitle] 给需要实时状态的副标题（计数 / 授权状态）：模块自己订阅配置，
+ * UI 只负责收集并解析，`liveSubtitle` 优先于 [subtitleRes]。
+ */
 data class SettingsEntry(
     val id: String,
-    val label: String,
+    val group: SettingsGroup,
+    /** 组内顺序；留空档（10 / 20 / 30）便于插行。 */
+    val order: Int,
+    @StringRes val labelRes: Int,
     val iconId: String,
-    val pageId: String? = null,
+    val pageId: String,
+    @StringRes val subtitleRes: Int? = null,
+    val liveSubtitle: Flow<SettingsSubtitle>? = null,
+    val duplicateOfCard: String? = null,
 )
+
+/** 设置行副标题的两种形态：普通字符串 / 复数（数量）。由 UI 侧解析成文案。 */
+sealed interface SettingsSubtitle {
+    data class Text(
+        @StringRes val res: Int,
+        val args: List<Any> = emptyList(),
+    ) : SettingsSubtitle
+
+    data class Plural(
+        @PluralsRes val res: Int,
+        val count: Int,
+    ) : SettingsSubtitle
+}
 
 /**
  * 一个可被动作 / 搜索 / 首页 / 手势直达的页面。
@@ -71,10 +108,12 @@ interface PageContributor : FeatureContributor {
     val pages: List<PageEntry>
 }
 
+/** 设置页入口：模块声明自己的行，`:feature:home` 只按 [SettingsGroup] 聚合渲染。 */
 interface SettingsContributor : FeatureContributor {
     val entries: List<SettingsEntry>
 }
 
+/** 首页功能区卡片：模块声明自己的卡，`:feature:home` 只按用户编排排序渲染。 */
 interface HomeContributor : FeatureContributor {
     val cards: List<HomeCard>
 }

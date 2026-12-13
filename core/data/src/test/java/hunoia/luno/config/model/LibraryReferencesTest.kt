@@ -1,5 +1,13 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
+import hunoia.luno.config.model.ActionPanel
+import hunoia.luno.config.model.ActionPanelSettings
+import hunoia.luno.config.model.DirectionActions
+import hunoia.luno.config.model.FloatBallSettings
+import hunoia.luno.config.model.GridPanel
+import hunoia.luno.config.model.GridPanelItem
+import hunoia.luno.config.model.GridPanelOrientation
+import hunoia.luno.config.model.GridPanelSettings
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.withLongPressVariant
 import org.junit.Assert.assertEquals

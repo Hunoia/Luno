@@ -1,7 +1,7 @@
 package hunoia.luno.config.backup
 
-import hunoia.luno.config.model.Backup
-import hunoia.luno.config.model.BackupDomain
+import hunoia.luno.config.model.data.Backup
+import hunoia.luno.config.model.data.BackupDomain
 import kotlinx.serialization.descriptors.elementNames
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

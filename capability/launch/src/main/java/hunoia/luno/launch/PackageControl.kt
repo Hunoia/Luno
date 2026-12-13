@@ -3,10 +3,10 @@ package hunoia.luno.launch
 import hunoia.luno.bridge.system.PackageChangeReceiver
 import hunoia.luno.config.ConfigProvider
 import hunoia.luno.core.AppContext
-import hunoia.luno.quickaccess.query.AppAvailability
-import hunoia.luno.quickaccess.query.AppQuery
-import hunoia.luno.quickaccess.query.DisabledAppQuery
-import hunoia.luno.quickaccess.query.LauncherEnvironment
+import hunoia.luno.quickaccess.query.catalog.AppAvailability
+import hunoia.luno.quickaccess.query.catalog.AppQuery
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
+import hunoia.luno.quickaccess.query.catalog.LauncherEnvironment
 import hunoia.luno.shizuku.PackageResult
 import hunoia.luno.shizuku.ShizukuManager
 import kotlinx.coroutines.Dispatchers

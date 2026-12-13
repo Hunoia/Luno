@@ -1,4 +1,4 @@
-package hunoia.luno.ui.component
+package hunoia.luno.ui.component.actions
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -7,7 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
-import hunoia.luno.action.model.shortcutInfo
+import hunoia.luno.action.model.actions.shortcutInfo
 import hunoia.luno.actions.R
 import hunoia.luno.actions.resolvedIcon
 import hunoia.luno.config.model.DirectionActions
@@ -22,11 +22,11 @@ import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.icon
 import hunoia.luno.ui.icon.rememberAppDrawable
 import hunoia.luno.ui.icon.rememberAppLabel
-import hunoia.luno.ui.navigation.LocalActionLibraryEntries
-import hunoia.luno.ui.navigation.LocalActionPanels
-import hunoia.luno.ui.navigation.LocalGridPanels
-import hunoia.luno.ui.navigation.LocalPanelRefIcon
-import hunoia.luno.ui.navigation.LocalSubGestures
+import hunoia.luno.ui.navigation.actions.LocalActionLibraryEntries
+import hunoia.luno.ui.navigation.actions.LocalActionPanels
+import hunoia.luno.ui.navigation.actions.LocalGridPanels
+import hunoia.luno.ui.navigation.actions.LocalPanelRefIcon
+import hunoia.luno.ui.navigation.actions.LocalSubGestures
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 

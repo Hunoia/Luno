@@ -76,7 +76,7 @@ import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.IconPacks
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.navigation.ConsumeAppPickerResult
+import hunoia.luno.ui.navigation.actions.ConsumeAppPickerResult
 import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -953,7 +953,7 @@ fun RecognitionRuleEditScreen(
                                     stringResource(R.string.recognition_rule_action_none)
                                 } else {
                                     // 用动作库的显示名（含库引用 / 面板名解析），不露 typeId 给用户看。
-                                    hunoia.luno.ui.component.actionText(o.action)
+                                    hunoia.luno.ui.component.actions.actionText(o.action)
                                 }
                                 row(
                                     title = stringResource(R.string.recognition_rule_action_pick),

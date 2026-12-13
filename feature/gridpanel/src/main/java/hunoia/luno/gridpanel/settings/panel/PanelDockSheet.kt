@@ -18,9 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.PanelDockDefaults
 import hunoia.luno.config.model.PanelDockSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.gridpanel.PanelDockCatalog
 import hunoia.luno.gridpanel.PanelDockEntry

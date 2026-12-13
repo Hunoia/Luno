@@ -2,9 +2,8 @@ package hunoia.luno.annotate.store
 
 import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.AnnotateSettings
-import hunoia.luno.config.model.AnnotateToolStyle
-
+import hunoia.luno.config.model.data.AnnotateSettings
+import hunoia.luno.config.model.data.AnnotateToolStyle
 /**
  * 标注偏好门面：配置层读写集中在这里，与 `ActionLibrary` / `GridPanelCenter` 同构。
  * 读失败按默认值处理（标注本身不依赖偏好）；写失败静默（偏好不是用户数据）。

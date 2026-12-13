@@ -2,16 +2,16 @@ package hunoia.luno.runtime.button
 
 import android.os.SystemClock
 import hunoia.luno.config.model.ButtonVisibilitySettings
-import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.gesture.BuildConfig
-import hunoia.luno.runtime.GestureRuntimeState
-import hunoia.luno.runtime.RuntimeStateHub
+import hunoia.luno.runtime.core.GestureRuntimeState
+import hunoia.luno.runtime.core.RuntimeStateHub
 import hunoia.luno.runtime.overlay.ButtonWindowController
 import hunoia.luno.runtime.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope

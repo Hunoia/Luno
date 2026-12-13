@@ -37,9 +37,9 @@ import hunoia.luno.bridge.system.AppIconPacks
 import hunoia.luno.config.model.appearance.AppIconPackSettings
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.quickaccess.query.AlphabeticalSection
-import hunoia.luno.quickaccess.query.AppCatalog
-import hunoia.luno.quickaccess.query.AppDrawerSections
+import hunoia.luno.quickaccess.query.catalog.AlphabeticalSection
+import hunoia.luno.quickaccess.query.catalog.AppCatalog
+import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
 import hunoia.luno.settings.R
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage

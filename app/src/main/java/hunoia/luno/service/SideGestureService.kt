@@ -14,6 +14,7 @@ import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.MiniWindowSettings
+import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.miniWindowSettings
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.ImageInsertResult
@@ -21,11 +22,11 @@ import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.gridpanel.LastMediaApp
-import hunoia.luno.quickaccess.QuickLaunchFacade
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.quickaccess.launch.Launcher
+import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import hunoia.luno.runtime.GestureCoordinator
-import hunoia.luno.runtime.GestureHost
+import hunoia.luno.runtime.gesture.GestureHost
 import hunoia.luno.runtime.overlay.RuntimePanelOverlay
 import hunoia.luno.runtime.overlay.ScreenPickOverlay
 import kotlinx.coroutines.Job
@@ -390,7 +391,7 @@ class SideGestureService :
                     hunoia.luno.core.LunoLog
                         .w(LOG_TAG, "grid panel direct config read failed: ${it.message}")
                 }.getOrDefault(
-                    hunoia.luno.config.model
+                    hunoia.luno.config.model.data
                         .ActionSettings(),
                 )
             hunoia.luno.gridpanel.GridPanelOverlay.showIfExists(
@@ -437,7 +438,7 @@ class SideGestureService :
 
     override fun onSetOverlay() {
         current = this
-        hunoia.luno.runtime.overlay.AccessibilityOverlayHost
+        hunoia.luno.runtime.overlay.core.AccessibilityOverlayHost
             .attach(this)
         ensureReportViewIds()
         if (!speechReceiverRegistered) {
@@ -644,7 +645,7 @@ class SideGestureService :
             speechReceiverRegistered = false
         }
         super.onDestroy()
-        hunoia.luno.runtime.overlay.AccessibilityOverlayHost
+        hunoia.luno.runtime.overlay.core.AccessibilityOverlayHost
             .detach()
         if (current === this) currentRef = null
         ClipboardCapture.stop()

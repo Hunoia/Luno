@@ -58,7 +58,7 @@ import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.bridge.system.gotoAppDetailSettings
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GridPanel
-import hunoia.luno.config.model.SubGesture
+import hunoia.luno.config.model.data.SubGesture
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
@@ -76,14 +76,14 @@ import hunoia.luno.picker.components.ActionRowSettingsSheet
 import hunoia.luno.picker.components.RowSettingsActionTypeIds
 import hunoia.luno.picker.components.rowSettingsHasSettings
 import hunoia.luno.picker.components.rowSettingsSubtitle
-import hunoia.luno.quickaccess.query.AppDrawerSections
-import hunoia.luno.quickaccess.query.SearchText
-import hunoia.luno.quickaccess.query.warmSearchIndex
+import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
+import hunoia.luno.quickaccess.query.catalog.SearchText
+import hunoia.luno.quickaccess.query.catalog.warmSearchIndex
 import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.LetterDial
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
-import hunoia.luno.ui.component.actionIcon
+import hunoia.luno.ui.component.actions.actionIcon
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageEnv
 import hunoia.luno.ui.component.page.bindTopBarExpand

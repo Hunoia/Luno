@@ -1,6 +1,8 @@
 package hunoia.luno.quickaccess.query
 
 import hunoia.luno.core.domain.AppInfo
+import hunoia.luno.quickaccess.query.catalog.RANK_COMPARATOR
+import hunoia.luno.quickaccess.query.catalog.TieredMatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess
+package hunoia.luno.quickaccess.search
 
 import hunoia.luno.quickaccess.query.SearchSourceRegistry
 import org.junit.Assert.assertEquals

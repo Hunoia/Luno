@@ -6,8 +6,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.defaults.SettingsUiDefaults.MinGestureButtonLength
-import hunoia.luno.config.model.GestureButton
+import hunoia.luno.config.defaults.data.SettingsUiDefaults.MinGestureButtonLength
+import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.gesture.R as GestureR

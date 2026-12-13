@@ -2,19 +2,19 @@ package hunoia.luno.config.repository
 
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.ActionPanelSettings
-import hunoia.luno.config.model.ActionSettings
 import hunoia.luno.config.model.DirectionActions
 import hunoia.luno.config.model.FloatBallSettings
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GlobalGestureSettings
-import hunoia.luno.config.model.GlobalGestureTrigger
-import hunoia.luno.config.model.GlobalGestureZone
 import hunoia.luno.config.model.GridPanel
 import hunoia.luno.config.model.GridPanelItem
 import hunoia.luno.config.model.GridPanelOrientation
 import hunoia.luno.config.model.GridPanelSettings
-import hunoia.luno.config.model.SubGesture
-import hunoia.luno.config.model.SubGestureSettings
+import hunoia.luno.config.model.data.ActionSettings
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureSettings
+import hunoia.luno.config.model.data.GlobalGestureTrigger
+import hunoia.luno.config.model.data.GlobalGestureZone
+import hunoia.luno.config.model.data.SubGesture
+import hunoia.luno.config.model.data.SubGestureSettings
 import hunoia.luno.core.domain.ACTION_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID

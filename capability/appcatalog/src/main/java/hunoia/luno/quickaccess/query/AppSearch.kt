@@ -1,4 +1,4 @@
-package hunoia.luno.quickaccess.query
+package hunoia.luno.quickaccess.query.catalog
 
 import androidx.collection.LruCache
 import com.github.houbb.pinyin.constant.enums.PinyinStyleEnum

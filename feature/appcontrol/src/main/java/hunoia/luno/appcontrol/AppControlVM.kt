@@ -8,11 +8,11 @@ import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.barePackageName
 import hunoia.luno.domain.appcontrol.AppControlCenter
 import hunoia.luno.launch.PackageControl
-import hunoia.luno.quickaccess.query.AppAvailability
-import hunoia.luno.quickaccess.query.AppCatalog
-import hunoia.luno.quickaccess.query.DisabledAppQuery
-import hunoia.luno.quickaccess.query.LauncherEnvironment
-import hunoia.luno.quickaccess.query.SystemAppsVisibility
+import hunoia.luno.quickaccess.query.catalog.AppAvailability
+import hunoia.luno.quickaccess.query.catalog.AppCatalog
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
+import hunoia.luno.quickaccess.query.catalog.LauncherEnvironment
+import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

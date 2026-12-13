@@ -37,7 +37,7 @@ import hunoia.luno.annotate.model.BackgroundEraseMode
 import hunoia.luno.annotate.model.ShapeKind
 import hunoia.luno.annotate.model.ToolKind
 import hunoia.luno.annotate.render.exportPixelSize
-import hunoia.luno.config.model.AnnotateToolStyle
+import hunoia.luno.config.model.data.AnnotateToolStyle
 import hunoia.luno.ui.component.PressFilledIconButton
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.input.LunoSlider

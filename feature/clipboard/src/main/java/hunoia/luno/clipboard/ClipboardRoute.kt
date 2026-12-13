@@ -1,4 +1,4 @@
-package hunoia.luno.clipboard
+package hunoia.luno.clipboard.ui
 
 import androidx.annotation.Keep
 import kotlinx.serialization.Serializable

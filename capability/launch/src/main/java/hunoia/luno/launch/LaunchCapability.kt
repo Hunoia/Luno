@@ -4,9 +4,8 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.LaunchTarget
 import hunoia.luno.core.domain.LaunchTargetResolver
 import hunoia.luno.core.domain.LaunchTelemetry
-import hunoia.luno.quickaccess.query.AppQuery
-import hunoia.luno.quickaccess.query.DisabledAppQuery
-
+import hunoia.luno.quickaccess.query.catalog.AppQuery
+import hunoia.luno.quickaccess.query.catalog.DisabledAppQuery
 /**
  * 启动能力库的装配点：由 `:app` 在 `App.onCreate` 注入一次。
  *

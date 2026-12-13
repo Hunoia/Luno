@@ -1,6 +1,8 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
+import hunoia.luno.config.model.DirectionLayoutDefaults
+import hunoia.luno.config.model.validateDirectionBoundaries
 import kotlinx.serialization.Serializable
 
 /**

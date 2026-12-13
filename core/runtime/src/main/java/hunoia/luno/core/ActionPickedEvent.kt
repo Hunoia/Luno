@@ -1,4 +1,4 @@
-package hunoia.luno.core
+package hunoia.luno.core.runtime
 
 import hunoia.luno.core.domain.StoredAction
 

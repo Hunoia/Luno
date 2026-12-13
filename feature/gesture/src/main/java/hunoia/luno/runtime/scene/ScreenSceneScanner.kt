@@ -4,7 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import hunoia.luno.core.LOG_TAG
-import hunoia.luno.core.ScreenSceneEvent
+import hunoia.luno.core.runtime.ScreenSceneEvent
 import hunoia.luno.gesture.BuildConfig
 import hunoia.luno.runtime.overlay.text.A11yTextSnapshotReader
 import hunoia.luno.runtime.overlay.text.TextSnapshot

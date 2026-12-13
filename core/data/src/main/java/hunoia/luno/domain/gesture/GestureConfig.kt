@@ -1,10 +1,10 @@
 package hunoia.luno.domain.gesture
 
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GlobalGestureSettings
 import hunoia.luno.config.model.InitialSettings
-import hunoia.luno.config.model.SubGestureSettings
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureSettings
+import hunoia.luno.config.model.data.SubGestureSettings
 import hunoia.luno.config.repository.SubGestureCleaner
 import kotlinx.coroutines.flow.Flow
 

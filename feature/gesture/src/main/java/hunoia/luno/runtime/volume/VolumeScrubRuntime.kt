@@ -1,10 +1,10 @@
 package hunoia.luno.runtime.volume
 
 import android.content.Context
-import hunoia.luno.config.model.VolumeScrubConfig
-import hunoia.luno.core.Events
-import hunoia.luno.core.PanelDismissedEvent
-import hunoia.luno.core.PanelShownEvent
+import hunoia.luno.config.model.data.VolumeScrubConfig
+import hunoia.luno.core.runtime.Events
+import hunoia.luno.core.runtime.PanelDismissedEvent
+import hunoia.luno.core.runtime.PanelShownEvent
 import hunoia.luno.runtime.volume.VolumeScrubOverlay
 
 class VolumeScrubRuntime(

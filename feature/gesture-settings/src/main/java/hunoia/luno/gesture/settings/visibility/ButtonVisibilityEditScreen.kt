@@ -24,13 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import hunoia.luno.config.model.GestureButton
-import hunoia.luno.config.model.GlobalGestureZone
 import hunoia.luno.config.model.VisibilityCapsule
 import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.config.model.VisibilityScreen
 import hunoia.luno.config.model.VisibilityTargetMode
 import hunoia.luno.config.model.VisibilityTargets
+import hunoia.luno.config.model.data.GestureButton
+import hunoia.luno.config.model.data.GlobalGestureZone
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
@@ -38,7 +38,7 @@ import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.gesture.settings.global.globalZoneLabel
 import hunoia.luno.gesture.settings.visibility.ButtonVisibilityText.label
-import hunoia.luno.ui.component.actionText
+import hunoia.luno.ui.component.actions.actionText
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
@@ -49,8 +49,8 @@ import hunoia.luno.ui.component.sheet.AppPickerSlot
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.navigation.ConsumeAppPickerResult
-import hunoia.luno.ui.navigation.ConsumePickedAction
+import hunoia.luno.ui.navigation.actions.ConsumeAppPickerResult
+import hunoia.luno.ui.navigation.actions.ConsumePickedAction
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap

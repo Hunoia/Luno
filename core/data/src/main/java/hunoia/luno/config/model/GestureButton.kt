@@ -1,7 +1,13 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.annotation.Keep
 import hunoia.luno.bridge.ui.DensityProvider
+import hunoia.luno.config.model.ColorSource
+import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.DirectionActions
+import hunoia.luno.config.model.SinglePanelIds
+import hunoia.luno.config.model.ThemeColorKey
+import hunoia.luno.config.model.singlePanelRefId
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.data.R
 import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID

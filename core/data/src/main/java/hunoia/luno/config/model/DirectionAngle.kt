@@ -1,6 +1,11 @@
-package hunoia.luno.config.model
+package hunoia.luno.config.model.data
 
 import androidx.compose.ui.geometry.Offset
+import hunoia.luno.config.model.directionSlotOfNormalized
+import hunoia.luno.config.model.evenBoundaries
+import hunoia.luno.config.model.sectorCenterAngle
+import hunoia.luno.config.model.sectorCenterDegrees
+import hunoia.luno.config.model.zeroWidthSlots
 import kotlin.math.PI
 import kotlin.math.atan2
 

@@ -1,4 +1,4 @@
-package hunoia.luno.runtime.floatball.alert
+package hunoia.luno.runtime.floatball.alert.host
 
 import android.content.Context
 import hunoia.luno.runtime.floatball.FloatBallCommand
