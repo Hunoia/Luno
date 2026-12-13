@@ -9,6 +9,7 @@ import hunoia.luno.domain.recognition.RecognitionSettingsActions
 import hunoia.luno.domain.runtime.RuntimeActions
 import hunoia.luno.domain.system.ClipFloatUseCase
 import hunoia.luno.domain.system.SystemUseCases
+import hunoia.luno.facade.ActionPickerFacade
 import hunoia.luno.facade.BackupFacade
 import hunoia.luno.facade.ClipFloatFacade
 import hunoia.luno.facade.ClipboardFacade
@@ -63,9 +64,17 @@ object AppGraph : Facades {
     override val clipFloat: ClipFloatFacade
         get() = ClipFloatUseCase
 
+    /** 「挑一个动作」的独立选择页：识别规则编辑页用。 */
+    override val actionPicker: ActionPickerFacade
+        get() = ActionPickerLauncher
+
     /** 记账定义只读投影：识别规则编辑页选分类/账户用。 */
     override val ledger: LedgerFacade
         get() = LedgerFacadeImpl
+
+    private object ActionPickerLauncher : ActionPickerFacade {
+        override fun launch(context: android.content.Context): String? = hunoia.luno.domain.recognition.ActionPick.launch(context)
+    }
 
     private object LedgerFacadeImpl : LedgerFacade {
         override val config = hunoia.luno.records.domain.LedgerCenter.config

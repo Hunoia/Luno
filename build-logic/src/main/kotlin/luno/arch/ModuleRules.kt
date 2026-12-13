@@ -37,7 +37,7 @@ object ModuleRules {
         ":core:facade" to setOf(":core:config", ":core:common", ":core:domain", ":core:data"),
         // 插件 API：所有贡献契约（功能 / 页面 / 动作 / 执行端口）的唯一归属；零实现、无 Compose。
         ":core:extension" to setOf(":core:common", ":core:domain"),
-        ":ui:design" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge"),
+        ":ui:design" to setOf(":core:config", ":core:common", ":core:domain", ":core:extension", ":core:bridge"),
         ":capability:launch" to setOf(":core:config", ":core:common", ":core:domain", ":core:data", ":core:bridge", ":capability:appcatalog"),
         ":capability:appcatalog" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design",
@@ -62,7 +62,7 @@ object ModuleRules {
         // 识别器的「通知」输出走系统 Notification API（LIVE 胶囊 / 标准通知），
         // 超级岛模式用 :capability:notify 的 FocusTemplate 发布器；呈现机制属于平台能力。
         ":feature:link" to setOf(":core:config", 
-            ":capability:notify",
+            ":capability:notify", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:facade", ":core:runtime", ":ui:design", ":feature:actions",
         ),
@@ -83,7 +83,7 @@ object ModuleRules {
             ":feature:records", ":feature:search", ":capability:appcatalog",
         ),
         ":feature:quickaccess" to setOf(":core:config", 
-            ":capability:launch",
+            ":capability:launch", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:search", ":ui:design", ":feature:actions",
             ":capability:appcatalog",
@@ -95,16 +95,17 @@ object ModuleRules {
             ":core:runtime", ":feature:actions", ":ui:design",
         ),
         ":feature:gesture-settings" to setOf(
-            ":feature:gesture", ":feature:actions", ":core:common", ":core:domain", ":core:config",
+            ":feature:gesture", ":feature:actions", ":feature:alert",
+            ":core:common", ":core:domain", ":core:config", ":core:extension", ":core:facade",
             ":core:data", ":core:bridge", ":core:runtime", ":ui:design",
         ),
         ":feature:floatball" to setOf(":capability:alert-effects", ":core:config", 
-            ":core:common", ":core:domain", ":core:bridge", ":core:data",
+            ":core:common", ":core:domain", ":core:extension", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:gesture", ":feature:actions",
             ":feature:link", ":ui:design", ":core:facade",
         ),
         ":feature:gridpanel" to setOf(":core:config", 
-            ":capability:launch",
+            ":core:extension", ":capability:launch",
             ":capability:notify",
             ":capability:appcatalog",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
@@ -115,11 +116,12 @@ object ModuleRules {
         ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design", ":capability:cutout", ":capability:inpaint"),
         // 剪贴板管理页：读写唯一入口在 :core:data，OCR 结果页经 :core:facade 注入
         ":feature:clipboard" to setOf(":core:config", 
-            ":core:common", ":core:domain", ":core:bridge", ":core:data",
+            ":core:common", ":core:domain", ":core:extension", ":core:bridge", ":core:data",
             ":core:facade", ":ui:design",
         ),
         // 应用冻结管理页：清单/禁用状态/写入点都在 capability:launch，不自建 PackageManager 扫描。
         ":feature:appcontrol" to setOf(
+            ":core:extension",
             ":capability:launch",
             ":capability:appcatalog",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
@@ -156,6 +158,16 @@ object ModuleRules {
     val plugins: Map<String, PluginSpec> = mapOf(
         // 页面清单要在 :service 的搜索索引里可见，因此两边都装（页面是纯数据，不含 UI）。
         ":feature:records" to PluginSpec("hunoia.luno.records.RecordsFeature", PluginProcess.BOTH),
+        ":feature:clipboard" to PluginSpec("hunoia.luno.clipboard.ClipboardFeature", PluginProcess.BOTH),
+        ":feature:link" to PluginSpec("hunoia.luno.link.RecognitionFeature", PluginProcess.BOTH),
+        ":feature:quickaccess" to PluginSpec("hunoia.luno.quickaccess.QuickAccessFeature", PluginProcess.MAIN),
+        ":feature:floatball" to PluginSpec("hunoia.luno.floatball.FloatBallFeature", PluginProcess.MAIN),
+        ":feature:alert" to PluginSpec("hunoia.luno.alert.AlertFeature", PluginProcess.MAIN),
+        ":feature:gesture-settings" to PluginSpec("hunoia.luno.gesture.settings.GestureSettingsFeature", PluginProcess.MAIN),
+        ":feature:gridpanel" to PluginSpec("hunoia.luno.gridpanel.GridPanelFeature", PluginProcess.MAIN),
+        ":feature:appcontrol" to PluginSpec("hunoia.luno.appcontrol.AppControlFeature", PluginProcess.MAIN),
+        ":feature:actions" to PluginSpec("hunoia.luno.actions.ActionsFeature", PluginProcess.MAIN),
+        ":feature:picker" to PluginSpec("hunoia.luno.picker.PickerFeature", PluginProcess.MAIN),
     )
 
     /** 允许用 `api(project(...))` 做契约性再导出的模块（其余一律 `implementation`）。 */

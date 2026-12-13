@@ -76,4 +76,10 @@
     <string name="system_apps_show_uiless">无界面组件</string>
     <string name="system_apps_show_noentry">无入口应用</string>
     <string name="insert_placeholder">插入占位</string>
+    <string name="mini_window_nudge_left">左移</string>
+    <string name="mini_window_nudge_right">右移</string>
+    <string name="mini_window_nudge_up">上移</string>
+    <string name="mini_window_nudge_down">下移</string>
+    <string name="recent_apps_blocklist">最近应用黑名单</string>
+    <string name="notification_blocklist">通知黑名单</string>
 </resources>

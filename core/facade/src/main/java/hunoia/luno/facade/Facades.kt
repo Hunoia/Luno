@@ -17,4 +17,5 @@ interface Facades {
     val clipboard: ClipboardFacade
     val clipFloat: ClipFloatFacade
     val ledger: LedgerFacade
+    val actionPicker: ActionPickerFacade
 }

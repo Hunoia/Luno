@@ -87,13 +87,19 @@ class App :
         if (BuildConfig.DEBUG) enableStrictMode()
         AppContext.init(applicationContext, scope)
         // 插件注册表：两个进程各装一次，按进程过滤；生成物来自 ModuleRules.plugins。
-        hunoia.luno.plugin.LunoPlugins.install(
+        val process =
             if (Application.getProcessName()?.endsWith(":service") == true) {
                 hunoia.luno.core.extension.FeatureProcess.SERVICE
             } else {
                 hunoia.luno.core.extension.FeatureProcess.MAIN
-            },
-        )
+            }
+        hunoia.luno.plugin.LunoPlugins.install(process)
+        // 组装根自己的页面（主页 / 应用选择器 / 未下沉的设置页）：只属于主进程。
+        if (process == hunoia.luno.core.extension.FeatureProcess.MAIN) {
+            hunoia.luno.plugin.LunoPlugins.register(
+                listOf(hunoia.luno.ui.navigation.AppNavGraph),
+            )
+        }
         // 故障通知先注入，后面任何 LunoLog.e / 崩溃都能走同一条通知链；无权限时只落盘。
         hunoia.luno.domain.log.IncidentNotifier
             .install(applicationContext)

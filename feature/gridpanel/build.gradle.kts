@@ -1,6 +1,7 @@
 plugins {
     id("luno.android.library")
     alias(libs.plugins.jetbrains.kotlin.compose)
+    alias(libs.plugins.jetbrains.kotlin.serialization)
 }
 
 android {
@@ -13,6 +14,7 @@ android {
 
 dependencies {
     implementation(project(":core:common"))
+    implementation(project(":core:extension"))
     implementation(project(":core:domain"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
@@ -33,6 +35,7 @@ dependencies {
     implementation(libs.material.icons.extended)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.annotation)
     implementation(libs.kotlinx.coroutines.core)

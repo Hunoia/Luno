@@ -9,7 +9,6 @@ raw-clickable|app/src/main/java/hunoia/luno/ui/ocr/OcrResultActivity.kt|1
 raw-clickable|app/src/main/java/hunoia/luno/ui/settings/notification/IslandPreview.kt|2
 raw-clickable|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/PanelDockBar.kt|1
 raw-dp|app/src/main/java/hunoia/luno/ui/ocr/OcrResultActivity.kt|23
-raw-dp|app/src/main/java/hunoia/luno/ui/settings/action/BoundsAdjustCanvas.kt|11
 raw-dp|app/src/main/java/hunoia/luno/ui/settings/action/PointerAdjustScreen.kt|6
 raw-dp|feature/annotate/src/main/java/hunoia/luno/annotate/ui/AnnotateChrome.kt|12
 raw-dp|feature/annotate/src/main/java/hunoia/luno/annotate/ui/AnnotateOverlay.kt|2
@@ -25,7 +24,6 @@ raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/GridPanelHeader.
 raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/GridPanelLayer.kt|5
 raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/PageIndicatorLayout.kt|6
 raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/PanelDockBar.kt|6
-raw-font-size|app/src/main/java/hunoia/luno/ui/settings/action/BoundsAdjustCanvas.kt|1
 raw-surface-color|app/src/main/java/hunoia/luno/ui/ocr/OcrResultActivity.kt|1
 raw-surface-color|app/src/main/java/hunoia/luno/ui/settings/notification/IslandPreview.kt|2
 raw-surface-color|feature/annotate/src/main/java/hunoia/luno/annotate/ImageAnnotateActivity.kt|1

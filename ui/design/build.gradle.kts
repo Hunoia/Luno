@@ -1,6 +1,7 @@
 plugins {
     id("luno.android.library")
     alias(libs.plugins.jetbrains.kotlin.compose)
+    alias(libs.plugins.jetbrains.kotlin.serialization)
 }
 
 android {
@@ -11,12 +12,14 @@ dependencies {
     implementation(project(":core:common"))
     // 只依赖契约（TextIcon 等展示数据），不依赖任何 feature。
     implementation(project(":core:domain"))
+    implementation(project(":core:extension"))
     // 图标原子组件要读系统/启动器信息（只读查询，无业务）。
     implementation(project(":core:bridge"))
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.navigation.compose)
     implementation(libs.material3)
     implementation(libs.material.icons.extended)
     implementation(libs.androidx.activity.compose)

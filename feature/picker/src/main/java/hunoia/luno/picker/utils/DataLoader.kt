@@ -4,6 +4,8 @@ import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ShortcutIconFiles
 import hunoia.luno.action.model.shortcutInfo
+import hunoia.luno.actions.select.ActionSelect
+import hunoia.luno.actions.select.FloatBallSlot
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.GestureButton
 import hunoia.luno.config.model.GestureTriggerType

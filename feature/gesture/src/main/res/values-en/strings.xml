@@ -36,17 +36,6 @@
     <string name="screen_pick_portal_resolving">Recognizing…</string>
     <string name="screen_pick_portal_more">More</string>
     <string name="screen_pick_portal_suggestion">Suggestion</string>
-    <string name="action_panel_style_group_size">Size</string>
-    <string name="action_panel_style_group_spread">Spread</string>
-    <string name="action_panel_style_group_placement">Margins</string>
-    <string name="action_panel_style_group_gesture">Feedback</string>
-    <string name="action_panel_app_icon_size">App icon size</string>
-    <string name="action_panel_item_gap">Icon gap</string>
-    <string name="action_panel_item_size">Action icon size</string>
-    <string name="action_panel_max_angle">Max spread angle</string>
-    <string name="action_panel_spread_spacing">Spread spacing</string>
-    <string name="action_panel_vibration">Vibrate on action selection</string>
-    <string name="action_panel_long_press">Long-press threshold</string>
     <string name="button_visibility">Visibility settings</string>
     <string name="button_visibility_system_group">System</string>
     <string name="button_visibility_scene_group">Scenes</string>

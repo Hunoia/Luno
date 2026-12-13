@@ -200,4 +200,75 @@
 
     <!-- 记账（§11.5）：录入 / 流水 / 分类管理 -->
     <string name="grid_panel_habit_day_description">%1$d 日 · %2$s</string>
+    <string name="action_panel_long_press">长按判定时间</string>
+    <string name="action_panel_spread_spacing">展开间距</string>
+    <string name="action_panel_style_group_spread">展开</string>
+    <string name="action_panel_item_size">动作图标大小</string>
+    <string name="action_panel_style_group_gesture">手感</string>
+    <string name="action_panel_style_group_size">尺寸</string>
+    <string name="action_panel_app_icon_size">应用图标大小</string>
+    <string name="action_panel_vibration">选中动作时振动</string>
+    <string name="action_panel_item_gap">图标间距</string>
+    <string name="action_panel_max_angle">最大展开角度</string>
+    <string name="action_panel_style_group_placement">边距</string>
+    <string name="action_panel_delete_desc">删除面板「%1$s」？引用它的触钮动作将变为「无动作」。</string>
+    <string name="action_panel_delete_title">删除面板</string>
+    <string name="action_panel_empty_hint">还没有面板项。添加后，触钮动作选「动作面板」即可弹出。</string>
+    <string name="action_panel_item_drag">拖动排序</string>
+    <string name="action_panel_item_no_long_press">长按：同短按</string>
+    <string name="action_panel_items">面板内容</string>
+    <string name="action_panel_list_group">面板</string>
+    <string name="action_panel_name_hint">名称</string>
+    <string name="action_panel_style">动作面板样式</string>
+    <string name="action_panel_style_group">样式</string>
+    <string name="action_panels">动作面板</string>
+    <string name="add_action_panel">动作面板</string>
+    <string name="grid_panel_add">网格面板</string>
+    <string name="grid_panel_blur_off">关闭</string>
+    <string name="grid_panel_blur_radius">背景模糊</string>
+    <string name="grid_panel_card_alpha">卡片透明度</string>
+    <string name="grid_panel_delete_title">删除面板</string>
+    <string name="grid_panel_empty_hint">还没有面板。添加后，动作选「面板」即可在触点附近弹出。</string>
+    <string name="grid_panel_icon">底栏图标</string>
+    <string name="grid_panel_icon_hint">未设置时使用名称首字</string>
+    <string name="grid_panels">网格面板</string>
+    <string name="panel_appearance">面板外观</string>
+    <string name="panel_appearance_custom_hint">关闭后本面板单独调整；默认值取自全局外观。</string>
+    <string name="panel_appearance_follow_global">跟随全局外观</string>
+    <string name="panel_appearance_follow_global_hint">卡片透明度、背景模糊与边距使用「面板外观」里的全局值。</string>
+    <string name="panel_appearance_group_placement">位置与边距</string>
+    <string name="panel_appearance_group_visual">外观</string>
+    <string name="panel_appearance_hint">全局默认，单个面板可覆盖</string>
+    <string name="panel_create">新建面板</string>
+    <string name="panel_dock">面板底栏</string>
+    <string name="panel_dock_candidates">可添加</string>
+    <string name="panel_dock_candidates_empty">没有更多可添加的面板</string>
+    <string name="panel_dock_drag">拖动排序</string>
+    <string name="panel_dock_enabled">启用底栏</string>
+    <string name="panel_dock_enabled_hint">面板底部显示一排图标，用于在面板之间切换。至少两块面板时才出现；开启后面板可用高度会减少底栏高度。</string>
+    <string name="panel_dock_members">底栏顺序（%1$d/%2$d）</string>
+    <string name="panel_dock_members_empty">还没有加入底栏的面板</string>
+    <string name="panel_dock_off">已关闭</string>
+    <string name="panel_dock_remove">从底栏移除</string>
+    <string name="single_panels">单功能面板</string>
+    <plurals name="action_panel_delete_refs">
+        <item quantity="one">有 %1$d 处引用它（面板项、触钮/子手势、悬浮球），删除后会一并清掉。</item>
+        <item quantity="other">有 %1$d 处引用它（面板项、触钮/子手势、悬浮球），删除后会一并清掉。</item>
+    </plurals>
+    <plurals name="action_panel_items_count">
+        <item quantity="one">%1$d 项</item>
+        <item quantity="other">%1$d 项</item>
+    </plurals>
+    <plurals name="panel_dock_on_summary">
+        <item quantity="one">已启用 · %1$d 块</item>
+        <item quantity="other">已启用 · %1$d 块</item>
+    </plurals>
+    <plurals name="grid_panel_summary">
+        <item quantity="one">%1$d 项 · %2$d 列</item>
+        <item quantity="other">%1$d 项 · %2$d 列</item>
+    </plurals>
+    <plurals name="panel_dock_full">
+        <item quantity="one">已达上限（%1$d 块）</item>
+        <item quantity="other">已达上限（%1$d 块）</item>
+    </plurals>
 </resources>

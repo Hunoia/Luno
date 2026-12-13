@@ -200,4 +200,75 @@
     <string name="grid_panel_activity_copy">Copy</string>
     <string name="grid_panel_activity_pin_float">Pin to float</string>
     <string name="grid_panel_activity_copy_failed">Copy failed</string>
+    <string name="action_panel_long_press">Long-press threshold</string>
+    <string name="action_panel_spread_spacing">Spread spacing</string>
+    <string name="action_panel_style_group_spread">Spread</string>
+    <string name="action_panel_item_size">Action icon size</string>
+    <string name="action_panel_style_group_gesture">Feedback</string>
+    <string name="action_panel_style_group_size">Size</string>
+    <string name="action_panel_app_icon_size">App icon size</string>
+    <string name="action_panel_vibration">Vibrate on action selection</string>
+    <string name="action_panel_item_gap">Icon gap</string>
+    <string name="action_panel_max_angle">Max spread angle</string>
+    <string name="action_panel_style_group_placement">Margins</string>
+    <string name="action_panel_delete_desc">Delete panel "%1$s"? Gesture buttons referencing it will become "No action".</string>
+    <string name="action_panel_delete_title">Delete panel</string>
+    <string name="action_panel_empty_hint">No panel items yet. After adding, pick "Action panel" on a gesture button to show it.</string>
+    <string name="action_panel_item_drag">Drag to reorder</string>
+    <string name="action_panel_item_no_long_press">Long press: same as tap</string>
+    <string name="action_panel_items">Panel content</string>
+    <string name="action_panel_list_group">Panels</string>
+    <string name="action_panel_name_hint">Name</string>
+    <string name="action_panel_style">Action panel style</string>
+    <string name="action_panel_style_group">Style</string>
+    <string name="action_panels">Action panels</string>
+    <string name="add_action_panel">Action panel</string>
+    <string name="grid_panel_add">Grid panel</string>
+    <string name="grid_panel_blur_off">Off</string>
+    <string name="grid_panel_blur_radius">Background blur</string>
+    <string name="grid_panel_card_alpha">Card opacity</string>
+    <string name="grid_panel_delete_title">Delete panel</string>
+    <string name="grid_panel_empty_hint">No panels yet. After adding, pick "Panel" in an action to show it near the touch point.</string>
+    <string name="grid_panel_icon">Dock icon</string>
+    <string name="grid_panel_icon_hint">Uses the first character of the name when unset</string>
+    <string name="grid_panels">Grid panels</string>
+    <string name="panel_appearance">Panel appearance</string>
+    <string name="panel_appearance_custom_hint">Turn off to adjust this panel separately; defaults come from the global appearance.</string>
+    <string name="panel_appearance_follow_global">Follow global appearance</string>
+    <string name="panel_appearance_follow_global_hint">Card opacity, background blur, and margins use the global values in Panel appearance.</string>
+    <string name="panel_appearance_group_placement">Placement &amp; margins</string>
+    <string name="panel_appearance_group_visual">Appearance</string>
+    <string name="panel_appearance_hint">Global defaults; each panel can override</string>
+    <string name="panel_create">New panel</string>
+    <string name="panel_dock">Panel bottom bar</string>
+    <string name="panel_dock_candidates">Available</string>
+    <string name="panel_dock_candidates_empty">No more panels to add</string>
+    <string name="panel_dock_drag">Drag to reorder</string>
+    <string name="panel_dock_enabled">Enable bottom bar</string>
+    <string name="panel_dock_enabled_hint">Shows a row of icons under the panel to switch between panels. Appears only with two or more panels; the panel loses the bar height while enabled.</string>
+    <string name="panel_dock_members">Bar order (%1$d/%2$d)</string>
+    <string name="panel_dock_members_empty">No panels added to the bar yet</string>
+    <string name="panel_dock_off">Off</string>
+    <string name="panel_dock_remove">Remove from bar</string>
+    <string name="single_panels">Single-function panels</string>
+    <plurals name="action_panel_delete_refs">
+        <item quantity="one">Referenced in %1$d place (panel items, buttons/sub-gestures, float ball); it will be cleared too.</item>
+        <item quantity="other">Referenced in %1$d places (panel items, buttons/sub-gestures, float ball); they will be cleared too.</item>
+    </plurals>
+    <plurals name="action_panel_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="panel_dock_on_summary">
+        <item quantity="one">On · %1$d panel</item>
+        <item quantity="other">On · %1$d panels</item>
+    </plurals>
+    <plurals name="grid_panel_summary">
+        <item quantity="one">%1$d item · %2$d columns</item>
+        <item quantity="other">%1$d items · %2$d columns</item>
+    </plurals>
+    <plurals name="panel_dock_full">
+        <item quantity="one">Reached the limit (%1$d panel)</item>
+        <item quantity="other">Reached the limit (%1$d panels)</item>
+    </plurals>
 </resources>

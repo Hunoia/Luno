@@ -532,7 +532,7 @@ class SideGestureService :
                 }
             hunoia.luno.picker.ActionSelectHostActivity.start(
                 this,
-                hunoia.luno.picker.ActionSelect(
+                hunoia.luno.actions.select.ActionSelect(
                     gridPanelId = pick.gridPanelId,
                     gridPanelPageIndex = pick.pageIndex,
                     gridPanelReplaceItemId = pick.replaceItemId.orEmpty(),

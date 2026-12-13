@@ -3,6 +3,8 @@ package hunoia.luno.picker
 import android.content.Context
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
+import hunoia.luno.actions.select.ActionSelect
+import hunoia.luno.actions.select.FloatBallSlot
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.config.model.ActionPanel
 import hunoia.luno.config.model.GestureTriggerType
@@ -111,9 +113,15 @@ internal fun createTitle(actionSelect: ActionSelect): String {
     val str1 = actionSelect.directionLabel.ifBlank { context.getString(R.string.action_select_slide) }
     val str2 = when (actionSelect.triggerType) {
         GestureTriggerType.Slide -> context.getString(R.string.short1)
+
         GestureTriggerType.SlideHold -> context.getString(hunoia.luno.gesture.R.string.slide_hold_action)
+
         GestureTriggerType.LongSlide -> context.getString(R.string.long1)
+
         GestureTriggerType.LongSlideHold -> context.getString(hunoia.luno.gesture.R.string.long_slide_hold_action)
+
+        // 非滑动触发已在上面提前返回；这里只是让 when 在枚举扩项时保持穷尽。
+        else -> actionSelect.directionLabel
     }
     return "$str1($str2)"
 }

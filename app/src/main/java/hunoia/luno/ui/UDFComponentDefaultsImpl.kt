@@ -6,7 +6,7 @@ import com.aaron.compose.component.UDFComponent
 import com.aaron.compose.component.UDFComponentDefaults
 import com.aaron.compose.component.UiBaseEvent
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.ui.navigation.LocalNavController
+import hunoia.luno.design.navigation.LocalNavController
 
 class UDFComponentDefaultsImpl : UDFComponentDefaults() {
     @Composable

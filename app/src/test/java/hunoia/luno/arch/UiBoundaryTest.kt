@@ -214,7 +214,7 @@ class UiBoundaryTest {
         // 而不是按包前缀：`hunoia.luno.config.model` 同时横跨 :core:domain 与 :core:data，按前缀会漏。
         val designFiles = productionFiles.filter { it.repoPath().startsWith("ui/design/src/main/") }
         assertTrue("缺少 ui:design 源码，Konsist scope 解析失败", designFiles.isNotEmpty())
-        val allowedRoots = listOf("core/common/", "core/domain/", "core/config/", "core/bridge/", "ui/design/")
+        val allowedRoots = listOf("core/common/", "core/domain/", "core/config/", "core/bridge/", "core/extension/", "ui/design/")
         val declaration = Regex("""^\s*(?:(?:public|internal|private|data|sealed|abstract|open|enum|value|inline|annotation|suspend|const|operator|infix|tailrec|external)\s+)*(?:class|object|interface|fun|val|var|typealias)\s+(?:<[^>]+>\s*)?([\w.]+)""", RegexOption.MULTILINE)
         val visibleNames =
             productionFiles.filter { f -> allowedRoots.any { f.repoPath().startsWith(it) } }

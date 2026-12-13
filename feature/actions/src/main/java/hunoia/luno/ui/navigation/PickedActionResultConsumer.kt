@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.design.navigation.LocalNavController
 
 /**
  * 消费「只挑一个动作」路由回传的结果（显隐场景的胶囊点击动作）。

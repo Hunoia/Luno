@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.MiniWindowSettings
 import hunoia.luno.config.model.miniWindowSettings
 import hunoia.luno.config.model.withMiniWindowSettings
+import hunoia.luno.design.adjust.BoundsAdjustCanvas
 import hunoia.luno.domain.tune.TuneConfig
 import kotlinx.coroutines.launch
 

@@ -1,5 +1,7 @@
 package hunoia.luno.plugin
 
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
 import hunoia.luno.action.definitions.ActionDefinitionRegistry
 import hunoia.luno.action.executor.BuiltinExecutors
 import hunoia.luno.action.model.ActionMappingRegistry
@@ -11,6 +13,7 @@ import hunoia.luno.core.extension.FeatureContributor
 import hunoia.luno.core.extension.FeatureProcess
 import hunoia.luno.core.extension.PageCatalog
 import hunoia.luno.core.extension.PageContributor
+import hunoia.luno.design.navigation.NavContributor
 import hunoia.luno.generated.GeneratedPlugins
 
 /**
@@ -28,22 +31,43 @@ object LunoPlugins {
     fun install(process: FeatureProcess) {
         if (installed) return
         installed = true
-        GeneratedPlugins.all.forEach { ref ->
-            if (ref.process == FeatureProcess.BOTH || ref.process == process) {
-                contributors += ref.factory()
-            }
-        }
+        apply(
+            GeneratedPlugins.all
+                .filter { it.process == FeatureProcess.BOTH || it.process == process }
+                .map { it.factory() },
+        )
+    }
 
-        PageCatalog.install(contributors.filterIsInstance<PageContributor>().flatMap { it.pages })
+    /**
+     * 组装根自己的贡献者（`:app` 拥有的页面）：与插件走同一套聚合。
+     *
+     * `:app` 是组合根，它自己也贡献页面（主页 / 应用选择器 / 未下沉的设置页）；
+     * 不另开一条安装路径，否则「一个聚合点」就名不副实。
+     */
+    @Synchronized
+    fun register(appContributors: List<FeatureContributor>) {
+        apply(appContributors)
+    }
+
+    private fun apply(newContributors: List<FeatureContributor>) {
+        contributors += newContributors
+        PageCatalog.install(newContributors.filterIsInstance<PageContributor>().flatMap { it.pages })
         // 页面可能在定义表首次构建之后才灌入：刷新 openPage 变体。
         hunoia.luno.action.definitions.ActionDefinitions.refreshOpenPageVariants()
-        FeatureCatalog.install(contributors.mapNotNull { it.entry })
+        FeatureCatalog.install(newContributors.mapNotNull { it.entry })
 
-        contributors.filterIsInstance<ActionContributor>().forEach { contributor ->
+        newContributors.filterIsInstance<ActionContributor>().forEach { contributor ->
             ActionDefinitionRegistry.registerAll(contributor.definitions())
             contributor.decoders().forEach { (typeId, decoder) ->
                 ActionMappingRegistry.register(typeId, decoder)
             }
+        }
+    }
+
+    /** 模块声明的导航片段：`:app` 的 NavHost 只调用这一处。 */
+    fun nav(builder: NavGraphBuilder, navController: NavHostController) {
+        contributors.filterIsInstance<NavContributor>().forEach { contributor ->
+            with(contributor) { builder.graph(navController) }
         }
     }
 

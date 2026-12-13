@@ -1,7 +1,7 @@
 package hunoia.luno.domain.recognition
 
 import android.content.Context
-import hunoia.luno.picker.ActionSelect
+import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.picker.ActionSelectHostActivity
 import java.util.UUID
 

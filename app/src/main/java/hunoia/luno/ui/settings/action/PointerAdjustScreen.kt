@@ -32,6 +32,7 @@ import hunoia.luno.config.model.clampPointerPoint
 import hunoia.luno.config.model.followPoint
 import hunoia.luno.config.model.initialPoint
 import hunoia.luno.config.model.pointerCanonicalOffset
+import hunoia.luno.design.adjust.AdjustTopBar
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.PointerCursor
 import kotlinx.coroutines.launch

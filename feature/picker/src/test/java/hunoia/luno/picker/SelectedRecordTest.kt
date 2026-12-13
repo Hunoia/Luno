@@ -1,5 +1,6 @@
 package hunoia.luno.picker
 
+import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.core.domain.StoredAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

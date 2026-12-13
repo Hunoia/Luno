@@ -75,4 +75,10 @@
     <string name="motion_preview_panel">Panel</string>
     <string name="motion_preview_overlay">Overlay</string>
     <string name="motion_preview_floating">Floating window</string>
+    <string name="mini_window_nudge_left">Move left</string>
+    <string name="mini_window_nudge_right">Move right</string>
+    <string name="mini_window_nudge_up">Move up</string>
+    <string name="mini_window_nudge_down">Move down</string>
+    <string name="recent_apps_blocklist">Recent apps blocklist</string>
+    <string name="notification_blocklist">Notification blocklist</string>
 </resources>

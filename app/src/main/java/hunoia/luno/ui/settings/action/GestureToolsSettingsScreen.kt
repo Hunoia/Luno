@@ -39,7 +39,7 @@ fun RecentsGestureSettingsScreen(
             section(title = stringResource(R.string.recents_settings_motion_group)) {
                 row(
                     icon = LunoIcons.FormatListBulleted,
-                    title = stringResource(R.string.recent_apps_blocklist),
+                    title = stringResource(hunoia.luno.design.R.string.recent_apps_blocklist),
                     subtitle = pluralStringResource(
                         R.plurals.recents_settings_blocklist_count,
                         actionSettings.recentAppsBlocklist.size,

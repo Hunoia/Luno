@@ -13,5 +13,4 @@ hunoia.luno.runtime.floatball.alert|capability/alert-effects,feature/floatball
 hunoia.luno.runtime.overlay|core/runtime,feature/gesture
 hunoia.luno.service|app,feature/execute
 hunoia.luno.ui.component|app,feature/actions,ui/design
-hunoia.luno.ui.component.sheet|app,ui/design
 hunoia.luno.ui.navigation|app,feature/actions

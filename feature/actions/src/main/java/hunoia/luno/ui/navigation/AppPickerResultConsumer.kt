@@ -2,6 +2,7 @@ package hunoia.luno.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import hunoia.luno.design.navigation.LocalNavController
 import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_PACKAGES
 import hunoia.luno.ui.component.sheet.APP_PICKER_RESULT_USER_ID
 import hunoia.luno.ui.component.sheet.AppPickerResult

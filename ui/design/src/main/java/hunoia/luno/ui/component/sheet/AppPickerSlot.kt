@@ -11,6 +11,13 @@ import androidx.compose.runtime.Composable
 class AppPickerRequest(
     val selectedPackageNames: List<String>,
     val selectedUserId: Int?,
+    /** 页面标题；null = 通用「选择应用」。 */
+    val title: String? = null,
+    /**
+     * true = 选择按 `pkg#userId` 区分主应用与分身（最近应用黑名单）。
+     * false = 只认裸包名（通知胶囊 / 情景名单 / 显隐规则）。
+     */
+    val distinguishUsers: Boolean = false,
     /** 单选场景点击即确认；多选（如可见性规则）需要底部确认按钮。 */
     val confirmOnSelect: Boolean = true,
     val onDismiss: () -> Unit,

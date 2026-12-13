@@ -122,7 +122,7 @@ fun RecentAppsBlocklistScreen(
     onBack: () -> Unit,
     current: List<String>,
     onSave: (List<String>) -> Unit,
-    title: String = stringResource(R.string.recent_apps_blocklist),
+    title: String = stringResource(hunoia.luno.design.R.string.recent_apps_blocklist),
     /** 单选模式：点行即确认并返回，底栏无保存、顶栏无「重置」。 */
     singleSelect: Boolean = false,
     /** 单选点行回调（`packageName, userId`）；为 null 时退 [onSave]。 */
