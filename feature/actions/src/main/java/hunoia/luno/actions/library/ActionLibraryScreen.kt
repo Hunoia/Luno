@@ -91,7 +91,7 @@ fun ActionLibraryScreen(
                     iconPickerEntry = null
                 },
                 currentKey = entry.iconKey,
-                defaultIcon = def?.icon ?: LunoIcons.Build,
+                defaultIcon = def?.iconId?.let(LunoIcons::byId) ?: LunoIcons.Build,
             )
         }
     }

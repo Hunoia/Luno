@@ -72,12 +72,6 @@
     <string name="clipboard_label">Luno</string>
     <string name="app_control_frozen_toast">Froze %1$d</string>
     <string name="app_control_unfrozen_toast">Unfroze %1$d</string>
-    <string name="action_group_quick_toggle">Quick toggles</string>
-    <string name="action_group_open_settings">Open settings page</string>
-    <string name="action_group_media_control">Media control</string>
-    <string name="action_group_volume_up">Volume up</string>
-    <string name="action_group_volume_down">Volume down</string>
-    <string name="action_group_scroll">Scroll</string>
 
     <!-- Dynamic shortcuts import: only the default home app may read or pin them. -->
     <string name="dynamic_shortcuts_title">Dynamic shortcuts</string>

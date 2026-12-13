@@ -22,8 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import hunoia.luno.action.definitions.ActionCategory
-import hunoia.luno.action.definitions.ActionDefinition
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.actions.library.LibraryCategory
 import hunoia.luno.actions.library.displayNameRes
@@ -33,6 +31,8 @@ import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.config.model.alert.AlertRandomPresetId
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
 import hunoia.luno.domain.floatball.FloatBallSettingsCenter
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
@@ -295,7 +295,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                         item { shape ->
                                             ActionBindingRow(
                                                 title = definition.name,
-                                                icon = definition.icon,
+                                                icon = LunoIcons.byId(definition.iconId),
                                                 boundLabel = boundPresetLabel(
                                                     actionAlert.presetFor(definition.typeId, null),
                                                 ),
@@ -350,7 +350,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                 val def = ActionDefinitions.byTypeId(entry.typeId)
                                 ActionBindingRow(
                                     title = entry.displayTitle(def),
-                                    icon = def?.icon,
+                                    icon = def?.iconId?.let(LunoIcons::byId),
                                     boundLabel = boundPresetLabel(
                                         actionAlert.presetFor(null, entry.id),
                                     ),

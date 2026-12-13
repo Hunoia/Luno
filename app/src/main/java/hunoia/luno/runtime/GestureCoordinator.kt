@@ -307,7 +307,7 @@ class GestureCoordinator(
                     )
                 }
                 val call =
-                    hunoia.luno.execute.ExecuteCall(
+                    hunoia.luno.core.extension.ExecuteCall(
                         request =
                         hunoia.luno.core.domain.ActionRequest(
                             stored = hit.action.withoutVariantKey(),
@@ -699,7 +699,14 @@ class GestureCoordinator(
                 .collect { previousAppTracker.onBlocklistChanged(it) }
         }
 
-    private val executeEnvironment: hunoia.luno.execute.ExecuteEnvironment = LunoExecuteEnvironment(host)
+    private val executeEnvironment: hunoia.luno.core.extension.ExecuteEnvironment = LunoExecuteEnvironment(host)
+
+    /** 动作宿主：执行器装配只认「上下文 + 无障碍服务」，两条链路共用同一份装配。 */
+    private val actionHost: hunoia.luno.core.extension.ActionHost =
+        object : hunoia.luno.core.extension.ActionHost {
+            override val appContext: android.content.Context = host.context.applicationContext
+            override val accessibilityService: android.accessibilityservice.AccessibilityService = host.accessibilityService
+        }
     private val executeMessages = LunoExecuteMessages(host.context)
 
     /**
@@ -774,32 +781,7 @@ class GestureCoordinator(
                     .find { it.id == entryId }
                     ?.storedAction
             },
-            executors =
-            listOf(
-                hunoia.luno.action.executor
-                    .AppExecutors(),
-                hunoia.luno.action.executor.IntentExecutors(
-                    hunoia.luno.action.controller
-                        .IntentController(host.context.applicationContext),
-                ),
-                hunoia.luno.action.executor.SystemExecutors(
-                    hunoia.luno.action.controller
-                        .AudioController(host.context.applicationContext),
-                    hunoia.luno.action.controller
-                        .ClipboardController(host.context.applicationContext),
-                ),
-                hunoia.luno.action.executor.AccessibilityExecutors(
-                    hunoia.luno.action.controller
-                        .AccessibilityController(host.accessibilityService),
-                ),
-                hunoia.luno.action.executor.ShellExecutor { text -> hunoia.luno.action.controller.TextInserter.insertFocused(host.accessibilityService, text) },
-                hunoia.luno.action.executor
-                    .MiscActionExecutors(),
-                hunoia.luno.action.executor
-                    .AppControlExecutors(),
-                hunoia.luno.action.executor
-                    .InternalExecutors(),
-            ),
+            executors = hunoia.luno.plugin.LunoPlugins.executors(actionHost),
             capabilityGate =
             hunoia.luno.action.capability.CapabilityGate(
                 isAccessibilityAvailable = {
@@ -1205,7 +1187,7 @@ class GestureCoordinator(
         // 只提交 ActionRequest；触发源专属状态（按钮/触点/手势类型）随调用传入，
         // 落定回执在这里发事件，执行口不碰事件总线。
         actionDispatcher.submit(
-            hunoia.luno.execute.ExecuteCall(
+            hunoia.luno.core.extension.ExecuteCall(
                 request =
                 hunoia.luno.core.domain.ActionRequest(
                     stored = action.withoutVariantKey(),
@@ -1239,7 +1221,7 @@ class GestureCoordinator(
         onSettled: ((typeId: String, result: hunoia.luno.core.domain.ActionResult) -> Unit)? = null,
     ) {
         actionDispatcher.submit(
-            hunoia.luno.execute.ExecuteCall(
+            hunoia.luno.core.extension.ExecuteCall(
                 request =
                 hunoia.luno.core.domain.ActionRequest(
                     stored = action.withoutVariantKey(),
@@ -1412,7 +1394,7 @@ class GestureCoordinator(
             hunoia.luno.core.domain.AwaitableActionDispatch { request ->
                 actionDispatcher
                     .execute(
-                        hunoia.luno.execute.ExecuteCall(
+                        hunoia.luno.core.extension.ExecuteCall(
                             request = request.copy(stored = request.stored.withoutVariantKey()),
                         ),
                     ).succeeded

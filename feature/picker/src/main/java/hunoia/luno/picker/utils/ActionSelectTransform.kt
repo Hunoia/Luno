@@ -1,8 +1,6 @@
 package hunoia.luno.picker
 
 import android.content.Context
-import hunoia.luno.action.definitions.ActionCategory
-import hunoia.luno.action.definitions.ActionDefinition
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
 import hunoia.luno.bridge.launcher.LauncherInfo
@@ -23,6 +21,8 @@ import hunoia.luno.core.domain.actionPanelId
 import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.core.domain.launchQualifiedName
 import hunoia.luno.core.domain.withLaunchMiniWindow
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
 import hunoia.luno.domain.action.ActionCatalog
 import hunoia.luno.picker.R
 import hunoia.luno.picker.UiState

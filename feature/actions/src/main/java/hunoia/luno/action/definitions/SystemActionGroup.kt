@@ -10,6 +10,10 @@ import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.QuickToggleKind
 import hunoia.luno.core.domain.SettingsPage
 import hunoia.luno.core.domain.VolumeDirection
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ActionGroupSpec
+import hunoia.luno.core.extension.ActionVariant
 import hunoia.luno.ui.icon.LunoIcons
 
 /** 系统能力类动作。 */
@@ -22,7 +26,7 @@ internal object SystemActionGroup : ActionGroup {
             "打开设置页",
             ActionCategory.SYSTEM,
             Capability.None,
-            icon = LunoIcons.Settings,
+            iconId = LunoIcons.Settings.id,
             variants = buildList {
                 // 缺省页（主设置）放第一位：未配置的动作显示与执行的必须是同一个页面。
                 val ordered = listOf(SettingsPage.DEFAULT) +
@@ -44,7 +48,7 @@ internal object SystemActionGroup : ActionGroup {
             "音量控制",
             ActionCategory.MEDIA,
             Capability.None,
-            icon = LunoIcons.VolumeUp,
+            iconId = LunoIcons.VolumeUp.id,
             variants = volumeVariants(),
         ),
         // 剪贴板/媒体控制拆成无参数动作；密码长度用动作设置里的密码生成配置。
@@ -53,21 +57,21 @@ internal object SystemActionGroup : ActionGroup {
             "随机名称",
             ActionCategory.TEXT,
             Capability.None,
-            icon = LunoIcons.ContentCopy,
+            iconId = LunoIcons.ContentCopy.id,
         ),
         ActionDefinition(
             "system.speechRecognize",
             "语音识别",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = LunoIcons.Mic,
+            iconId = LunoIcons.Mic.id,
         ),
         ActionDefinition(
             "system.mediaPlayPause",
             "播放/暂停",
             ActionCategory.MEDIA,
             Capability.None,
-            icon = LunoIcons.PlayArrow,
+            iconId = LunoIcons.PlayArrow.id,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
@@ -75,7 +79,7 @@ internal object SystemActionGroup : ActionGroup {
             "下一首",
             ActionCategory.MEDIA,
             Capability.None,
-            icon = LunoIcons.SkipNext,
+            iconId = LunoIcons.SkipNext.id,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
@@ -83,7 +87,7 @@ internal object SystemActionGroup : ActionGroup {
             "上一首",
             ActionCategory.MEDIA,
             Capability.None,
-            icon = LunoIcons.SkipPrevious,
+            iconId = LunoIcons.SkipPrevious.id,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
@@ -91,7 +95,7 @@ internal object SystemActionGroup : ActionGroup {
             "静音",
             ActionCategory.MEDIA,
             Capability.None,
-            icon = LunoIcons.VolumeOff,
+            iconId = LunoIcons.VolumeOff.id,
             group = ActionGroupSpec.MediaControl,
         ),
         ActionDefinition(
@@ -99,7 +103,7 @@ internal object SystemActionGroup : ActionGroup {
             "手电筒",
             ActionCategory.SYSTEM,
             Capability.None,
-            icon = LunoIcons.FlashlightOn,
+            iconId = LunoIcons.FlashlightOn.id,
         ),
         // 一个动作 + 一组变体：勿扰/蓝牙/Wi-Fi 等合并成「快捷开关」，具体切哪个在
         // 动作选择页行尾设置里选，搜索结果按变体展开成独立条目。
@@ -108,7 +112,7 @@ internal object SystemActionGroup : ActionGroup {
             "快捷开关",
             ActionCategory.SYSTEM,
             Capability.None,
-            icon = LunoIcons.Tune,
+            iconId = LunoIcons.Tune.id,
             variants = buildList {
                 // 缺省变体（勿扰）放第一位：未配置的动作显示与执行的必须是同一个开关。
                 val ordered = listOf(QuickToggleKind.DEFAULT) +
@@ -119,7 +123,7 @@ internal object SystemActionGroup : ActionGroup {
                             key = kind.name,
                             label = kind.label,
                             params = mapOf("kind" to kind.name),
-                            icon = kind.icon,
+                            iconId = kind.icon.id,
                             group = ActionGroupSpec.QuickToggle,
                         ),
                     )

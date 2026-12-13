@@ -11,9 +11,11 @@ import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.LaunchSpec
 import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.ExecuteEnvironment
-import hunoia.luno.execute.ExecuteMessages
-import hunoia.luno.execute.SurfaceHost
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ExecuteEnvironment
+import hunoia.luno.core.extension.ExecuteMessages
+import hunoia.luno.core.extension.ExecutorContext
+import hunoia.luno.core.extension.SurfaceHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -55,6 +57,8 @@ class ActionExecutionTest {
 
     private class FakeSurfaceHost : SurfaceHost {
         override fun showQuickSearch() = Unit
+
+        override fun openInternalPage(pageId: String): Boolean = true
 
         override fun showSpeechRecognition(): Boolean = false
 

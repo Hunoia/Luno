@@ -1,4 +1,4 @@
-package hunoia.luno.execute
+package hunoia.luno.core.extension
 
 import android.content.Context
 import android.net.Uri
@@ -122,6 +122,12 @@ interface SurfaceHost {
 
     /** 从相册选图：系统相册选图，再进 OCR 结果页框选识别；返回 false = 未启动。 */
     fun openGalleryRecognize(): Boolean
+
+    /**
+     * 打开 Luno 自身页面（唯一受控的自导航动作）：只转发 `pageId`，
+     * 页面解析与导航由主进程的页面路由完成。
+     */
+    fun openInternalPage(pageId: String): Boolean
 
     /** 剪贴板分词：把文本送进 OCR 结果页做分词视图；返回是否成功弹起。 */
     fun showOcrSegmentText(text: String): Boolean

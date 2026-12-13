@@ -6,6 +6,9 @@ import hunoia.luno.action.model.bool
 import hunoia.luno.action.model.mapOfStr
 import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.ui.icon.LunoIcons
 
 /** App 类动作：定义 + 解码映射同文件，新增应用动作只改这里。 */
@@ -32,7 +35,7 @@ internal object AppActionGroup : ActionGroup {
                 ParameterDefinition.Text("data", "Data URI", required = false, twoRow = true),
                 ParameterDefinition.KeyValueMap("extras", "Extras"),
             ),
-            icon = LunoIcons.Android,
+            iconId = LunoIcons.Android.id,
         ),
         ActionDefinition(
             "app.details",
@@ -40,7 +43,7 @@ internal object AppActionGroup : ActionGroup {
             ActionCategory.APP,
             Capability.None,
             listOf(ParameterDefinition.AppSelector("packageName", "应用", userIdKey = "userId")),
-            icon = LunoIcons.Info,
+            iconId = LunoIcons.Info.id,
         ),
         // 无参定义：动作库自动不显示；小窗尺寸/位置一律用全局小窗设置。
         ActionDefinition(
@@ -48,7 +51,7 @@ internal object AppActionGroup : ActionGroup {
             "小窗当前应用",
             ActionCategory.APP,
             Capability.None,
-            icon = LunoIcons.Window,
+            iconId = LunoIcons.Window.id,
         ),
         // 独立动作：MIUI 原生迷你浮窗，位置/互换在「动作设置→小窗」的迷你小窗分组。
         ActionDefinition(
@@ -56,7 +59,7 @@ internal object AppActionGroup : ActionGroup {
             "迷你小窗",
             ActionCategory.APP,
             Capability.Shizuku,
-            icon = LunoIcons.CropFree,
+            iconId = LunoIcons.CropFree.id,
         ),
         ActionDefinition(
             "app.launchShortcut",
@@ -64,7 +67,7 @@ internal object AppActionGroup : ActionGroup {
             ActionCategory.APP,
             Capability.None,
             listOf(ParameterDefinition.Text("data", "快捷方式数据", required = false, twoRow = true)),
-            icon = LunoIcons.Shortcut,
+            iconId = LunoIcons.Shortcut.id,
         ),
     )
 

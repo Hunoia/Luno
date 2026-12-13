@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":feature:clipboard"))
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
+    implementation(project(":core:extension"))
     implementation(project(":core:config"))
     implementation(project(":core:data"))
     implementation(project(":core:bridge"))

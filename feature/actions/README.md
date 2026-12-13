@@ -30,3 +30,15 @@
 - `IconPackBoundaryTest` 要求新增图标先加 `LunoIcons` 常量再补两个映射表。
 
 参见 `icon-packs/README.md`（图标包生成）与 `ui/icon`（图标单口）。
+
+## 打开页面动作（`internal.openPage`）
+
+「从手势 / 面板 / 搜索进入 Luno 某个页面」只经这一个受控动作类型：
+
+- 页面清单由模块声明（`PageContributor` → `PageCatalog`），`internal.openPage` 的变体在安装单点
+  （`LunoPlugins`）灌入页面后刷新；新增页面不改动作定义，也不新增 typeId。
+- 执行器只把 `pageId` 交给 `SurfaceHost.openInternalPage`；`:service` 启动主进程 Activity 并带
+  `PageExtras.EXTRA_PAGE_ID`，主进程 `PageRouter` 按 `PageTarget`（tab / 路由 / 自定义 opener）导航。
+- 不得按 `pageId` 写分支，也不得把配置写入或列表编辑塞进这个动作；门禁 `InternalPageActionTest`。
+
+参数只有 `pageId`（由变体写入）。动作库新建页不列它（无参类型只从选择页 / 搜索绑定）。

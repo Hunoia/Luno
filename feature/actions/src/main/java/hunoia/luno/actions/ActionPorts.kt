@@ -1,6 +1,5 @@
 package hunoia.luno.actions
 
-import hunoia.luno.action.definitions.ActionDefinition
 import hunoia.luno.action.definitions.ActionDefinitions
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMapper
@@ -8,9 +7,10 @@ import hunoia.luno.action.model.InvalidActionParameterException
 import hunoia.luno.action.model.UnknownActionTypeException
 import hunoia.luno.core.domain.ActionMetadata
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.ActionCatalog
-import hunoia.luno.execute.ActionFactory
-import hunoia.luno.execute.ActionMappingException
+import hunoia.luno.core.extension.ActionCatalog
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ActionFactory
+import hunoia.luno.core.extension.ActionMappingException
 
 /**
  * 执行口端口在 `:feature:actions` 的实现：动作目录与 StoredAction 映射。
@@ -57,7 +57,7 @@ object LunoActionSearchSource : hunoia.luno.core.domain.ActionSearchSource {
                     group = "action",
                     label = name,
                     typeId = typeId,
-                    icon = icon,
+                    icon = hunoia.luno.ui.icon.LunoIcons.byId(iconId),
                     action = StoredAction(typeId),
                 ),
             )
@@ -68,7 +68,7 @@ object LunoActionSearchSource : hunoia.luno.core.domain.ActionSearchSource {
                 group = "action",
                 label = variant.searchLabel ?: variant.label,
                 typeId = typeId,
-                icon = variant.icon ?: icon,
+                icon = hunoia.luno.ui.icon.LunoIcons.byId(variant.iconId ?: iconId),
                 action = StoredAction.of(
                     typeId,
                     *variant.params.map { (key, value) -> key to value }.toTypedArray(),

@@ -1,3 +1,5 @@
+import luno.arch.ModuleRules
+import luno.plugins.GeneratePluginRegistry
 import java.util.Properties
 
 plugins {
@@ -147,6 +149,7 @@ dependencies {
     }
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
+    implementation(project(":core:extension"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
     implementation(project(":core:runtime"))
@@ -240,4 +243,17 @@ dependencies {
 
 dependencies {
     implementation(project(":feature:alert"))
+}
+
+// 插件注册表：从 ModuleRules.plugins 生成，新增插件不手改 :app。
+val generatePluginRegistry =
+    tasks.register<GeneratePluginRegistry>("generatePluginRegistry") {
+        entries.set(ModuleRules.plugins.map { "${it.value.process}|${it.value.contributor}" })
+        outputDir.set(layout.buildDirectory.dir("generated/luno"))
+    }
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.java?.addGeneratedSourceDirectory(generatePluginRegistry) { it.outputDir }
+    }
 }

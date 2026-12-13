@@ -68,6 +68,24 @@ gradle.projectsEvaluated {
         }
     }
 
+    // 插件声明门禁：模块存在、必须是 :feature:*、contributor 非空且全局唯一。
+    ModuleRules.plugins.forEach { (module, spec) ->
+        if (module !in actual) {
+            problems += "插件登记的模块不存在：$module"
+        } else if (!module.startsWith(":feature:")) {
+            problems += "插件模块必须是 :feature:*：$module"
+        }
+        if (spec.contributor.isBlank()) {
+            problems += "插件 $module 的 contributor FQN 为空"
+        }
+    }
+    ModuleRules.plugins.values
+        .groupBy { it.contributor }
+        .filter { it.value.size > 1 }
+        .keys
+        .takeIf { it.isNotEmpty() }
+        ?.let { problems += "插件 contributor FQN 重复：${it.joinToString()}" }
+
     if (problems.isNotEmpty()) {
         throw org.gradle.api.GradleException(
             buildString {

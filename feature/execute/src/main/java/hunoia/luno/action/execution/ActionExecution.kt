@@ -6,13 +6,11 @@ import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.ActionCatalog
-import hunoia.luno.execute.ActionFactory
-import hunoia.luno.execute.ActionMappingException
-import hunoia.luno.execute.ExecuteEnvironment
-import hunoia.luno.execute.ExecuteMessages
-import hunoia.luno.execute.SurfaceHost
-import kotlinx.coroutines.CoroutineScope
+import hunoia.luno.core.extension.ActionCatalog
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ActionFactory
+import hunoia.luno.core.extension.ActionMappingException
+import hunoia.luno.core.extension.ExecutorContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -25,11 +23,6 @@ import hunoia.luno.core.LunoLog as Log
  * 不校验、不鉴权、不碰 UI、不查动作。动作目录（[ActionCatalog]）与 StoredAction 映射
  * （[ActionFactory]）由 `:feature:actions` 实现并通过端口注入。
  */
-
-interface ActionExecutor {
-    val supportedTypes: Set<String>
-    suspend fun execute(action: Action, context: ExecutorContext): ActionResult
-}
 
 class ActionExecutorRegistry(
     private val executors: List<ActionExecutor>,
@@ -114,40 +107,5 @@ class ActionResolver(
         params: JsonObject,
     ): Boolean = definition?.requiredTextKeys.orEmpty().any { key ->
         (params[key] as? JsonPrimitive)?.contentOrNull?.isBlank() == true
-    }
-}
-
-/**
- * 执行器运行上下文：只携带执行真正需要的东西。
- *
- * 宿主能力全部经 [environment] / [surfaces] / [messages] 端口读取，不再把同一组函数
- * 复制成字段；新增一个端口只需改端口接口与实现。
- *
- * 不持有配置模型（`config.model.*`）：需要全局设置时走端口（启动、面板、音量刮擦），
- * 这两条是 `execute → data / runtime` 禁令的落地方式。
- */
-data class ExecutorContext(
-    val environment: ExecuteEnvironment,
-    val surfaces: SurfaceHost,
-    val messages: ExecuteMessages,
-    val scope: CoroutineScope,
-    val touchPosition: Pair<Int, Int>? = null,
-    /** 启动类动作的小窗落点：与 [touchPosition] 分离，面板打开后手指移走也不影响落点。 */
-    val launchAnchor: Pair<Int, Int>? = null,
-    /** 面板打开时的前台应用快照（空串 = 桌面/无应用，null = 未采集）。 */
-    val foregroundHint: String? = null,
-    /** 触发按钮 id：`internal.buttonsVisibility` 的临时隐藏作用于它。 */
-    val sourceButtonId: String? = null,
-    /** 触发上下文（全屏手势锚点 / 会话 id）；非全屏手势链路为 null。 */
-    val triggerContext: hunoia.luno.core.domain.TriggerContext? = null,
-) {
-    /** 临时隐藏触发本次动作的触钮；非手势按钮链路没有来源时静默跳过。 */
-    fun hideTriggerButton() {
-        sourceButtonId?.let { surfaces.hideTriggerButton(it) }
-    }
-
-    /** 只对触发钮生效的临时隐藏（无障碍点击等内部用途）；非手势链路没有来源按钮时静默跳过。 */
-    fun hideGestureButton(delayMs: Long) {
-        sourceButtonId?.let { surfaces.hideGestureButton(it, delayMs) }
     }
 }

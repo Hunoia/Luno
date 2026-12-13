@@ -2,11 +2,11 @@ package hunoia.luno.actions.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import hunoia.luno.action.definitions.ActionDefinition
 import hunoia.luno.action.definitions.ActionDefinitions
-import hunoia.luno.action.definitions.ParameterDefinition
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.domain.action.ActionLibrary
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow

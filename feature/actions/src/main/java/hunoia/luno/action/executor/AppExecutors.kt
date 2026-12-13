@@ -1,11 +1,11 @@
 package hunoia.luno.action.executor
 
-import hunoia.luno.action.execution.ActionExecutor
-import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.LaunchSpec
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ExecutorContext
 
 /**
  * 应用类执行器：只做「动作 → 端口调用」的翻译。

@@ -1,7 +1,7 @@
 package hunoia.luno.runtime
 
 import hunoia.luno.core.domain.libraryEntryId
-import hunoia.luno.execute.ExecuteSettlement
+import hunoia.luno.core.extension.ExecuteSettlement
 import hunoia.luno.runtime.floatball.FloatBallCommand
 
 /**

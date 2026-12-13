@@ -164,7 +164,8 @@ fun actionIcon(action: StoredAction): Any? {
         }
     }
     val definition = ActionDefinitions.byTypeId(action.typeId)
-    return definition?.resolvedVariant(action.params)?.icon ?: definition?.icon
+    val resolved = definition?.resolvedVariant(action.params)?.iconId ?: definition?.iconId
+    return resolved?.let(LunoIcons::byId)
 }
 
 @Composable

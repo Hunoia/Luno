@@ -1,13 +1,13 @@
 package hunoia.luno.action.executor
 
-import hunoia.luno.action.execution.ActionExecutor
-import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
 import hunoia.luno.actions.R
 import hunoia.luno.bridge.system.ClipboardContent
 import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ExecutorContext
 
 /**
  * 图片标注 / 剪贴板分词 / 剪贴板 OCR：选择器、编辑 Activity 与 OCR 结果页都在 `:app`，

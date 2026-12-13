@@ -3,8 +3,6 @@ package hunoia.luno.action.executor
 import android.view.Choreographer
 import hunoia.luno.action.controller.AccessibilityController
 import hunoia.luno.action.controller.IntentController
-import hunoia.luno.action.execution.ActionExecutor
-import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
 import hunoia.luno.actions.R
 import hunoia.luno.clipboard.ClipboardCenter
@@ -13,6 +11,8 @@ import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.InputTextSource
 import hunoia.luno.core.domain.TextInsertResult
 import hunoia.luno.core.domain.resolve
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ExecutorContext
 import hunoia.luno.shizuku.ShizukuFacade
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -266,6 +266,7 @@ class InternalExecutors : ActionExecutor {
         "internal.pointer",
         "internal.recentsPicker",
         "internal.previousApp",
+        "internal.openPage",
     )
 
     override suspend fun execute(action: Action, context: ExecutorContext): ActionResult = when (action) {
@@ -312,6 +313,14 @@ class InternalExecutors : ActionExecutor {
             // 已有会话时 begin 拒绝重复开启，按幂等成功收口。
             context.surfaces.showPointer()
             ActionResult.Success()
+        }
+
+        is Action.OpenPage -> {
+            if (context.surfaces.openInternalPage(action.pageId)) {
+                ActionResult.Success()
+            } else {
+                ActionResult.Failed(ActionFailure.InvalidParameter, "page_missing")
+            }
         }
 
         is Action.PreviousApp -> {

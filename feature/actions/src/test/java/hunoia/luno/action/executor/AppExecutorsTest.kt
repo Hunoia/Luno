@@ -3,16 +3,16 @@ package hunoia.luno.action.executor
 import android.content.ContextWrapper
 import android.net.Uri
 import hunoia.luno.action.controller.IntentController
-import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.LaunchSpec
 import hunoia.luno.core.domain.QueryParam
-import hunoia.luno.execute.ExecuteEnvironment
-import hunoia.luno.execute.ExecuteMessages
-import hunoia.luno.execute.SurfaceHost
+import hunoia.luno.core.extension.ExecuteEnvironment
+import hunoia.luno.core.extension.ExecuteMessages
+import hunoia.luno.core.extension.ExecutorContext
+import hunoia.luno.core.extension.SurfaceHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
@@ -38,6 +38,8 @@ class AppExecutorsTest {
         var openUrlAnchor: Pair<Int, Int>? = null
 
         override fun showQuickSearch() = Unit
+
+        override fun openInternalPage(pageId: String): Boolean = true
         override fun showSpeechRecognition(): Boolean = false
         override fun showGridPanel(panelId: String, anchorX: Int, anchorY: Int) = Unit
         override fun gridPanelExists(panelId: String): Boolean = true

@@ -3,6 +3,8 @@ package hunoia.luno.action.definitions
 import hunoia.luno.action.model.Action
 import hunoia.luno.core.domain.ACTION_PANEL_TYPE_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
 
 /**
  * 动作定义目录：只负责查询、过滤与分类顺序。
@@ -24,6 +26,30 @@ object ActionDefinitions {
         ensureInstalled()
         return ActionDefinitionRegistry.byTypeId(typeId)
     }
+
+    /**
+     * 刷新 `internal.openPage` 的页面变体。
+     *
+     * 页面由模块声明、经 `PageCatalog` 灌入；安装顺序可能晚于定义表首次构建，
+     * 因此由安装单点（`LunoPlugins`）在页面灌入后调用一次，替换成最新变体。
+     */
+    fun refreshOpenPageVariants() {
+        ensureInstalled()
+        val base = ActionDefinitionRegistry.byTypeId(OPEN_PAGE_TYPE_ID) ?: return
+        val variants =
+            hunoia.luno.core.extension.PageCatalog.all().map { page ->
+                hunoia.luno.core.extension.ActionVariant(
+                    key = page.id,
+                    label = page.label,
+                    params = mapOf("pageId" to page.id),
+                    iconId = page.iconId,
+                    group = hunoia.luno.core.extension.ActionGroupSpec.Pages,
+                )
+            }
+        ActionDefinitionRegistry.replace(base.copy(variants = variants))
+    }
+
+    const val OPEN_PAGE_TYPE_ID: String = "internal.openPage"
 
     /**
      * 选择页与动作库都**不列**的类型：占位型，或引用必须由动态具名行带入的类型。

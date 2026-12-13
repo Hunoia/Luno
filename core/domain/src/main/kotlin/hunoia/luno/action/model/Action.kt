@@ -237,6 +237,17 @@ sealed interface Action {
     data object None : Action {
         override val typeId: String = NONE_TYPE_ID
     }
+
+    /**
+     * 打开 Luno 自身页面：唯一的受控「自导航」动作。
+     *
+     * 页面 id 必须来自 `PageCatalog`（模块声明的 [hunoia.luno.core.extension.PageEntry]），
+     * 执行器只把 id 交给主进程的页面路由，不做任何页面判断。
+     */
+    data class OpenPage(val pageId: String) : Action {
+        override val typeId: String = "internal.openPage"
+    }
+
     data object SubGesture : Action {
         override val typeId: String = "internal.subGesture"
     }

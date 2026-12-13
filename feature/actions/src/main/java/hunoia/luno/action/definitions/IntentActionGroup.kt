@@ -6,6 +6,9 @@ import hunoia.luno.action.model.bool
 import hunoia.luno.action.model.queryParams
 import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.ui.icon.LunoIcons
 
 /** Intent / 分享类动作。 */
@@ -22,28 +25,28 @@ internal object IntentActionGroup : ActionGroup {
                 ParameterDefinition.KeyValueMap("queryParameters", "Query 参数"),
                 ParameterDefinition.Bool("miniWindow", "小窗打开", "false"),
             ),
-            icon = LunoIcons.OpenInNew,
+            iconId = LunoIcons.OpenInNew.id,
         ),
         ActionDefinition(
             "intent.shareText",
             "分享剪贴板文本",
             ActionCategory.TEXT,
             Capability.None,
-            icon = LunoIcons.Share,
+            iconId = LunoIcons.Share.id,
         ),
         ActionDefinition(
             "intent.shareFile",
             "分享文件",
             ActionCategory.TEXT,
             Capability.None,
-            icon = LunoIcons.Upload,
+            iconId = LunoIcons.Upload.id,
         ),
         ActionDefinition(
             "intent.assist",
             "系统助手",
             ActionCategory.SYSTEM,
             Capability.None,
-            icon = LunoIcons.Assistant,
+            iconId = LunoIcons.Assistant.id,
         ),
     )
 

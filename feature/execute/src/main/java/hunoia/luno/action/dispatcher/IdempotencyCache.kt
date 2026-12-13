@@ -1,7 +1,7 @@
 package hunoia.luno.action.dispatcher
 
 import hunoia.luno.core.domain.ActionResult
-import hunoia.luno.execute.ExecuteSettlement
+import hunoia.luno.core.extension.ExecuteSettlement
 import kotlinx.coroutines.CompletableDeferred
 
 /**

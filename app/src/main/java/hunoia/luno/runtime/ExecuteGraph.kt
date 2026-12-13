@@ -4,8 +4,8 @@ import android.content.Context
 import hunoia.luno.R
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.Capability
-import hunoia.luno.execute.ExecuteEnvironment
-import hunoia.luno.execute.ExecuteMessages
+import hunoia.luno.core.extension.ExecuteEnvironment
+import hunoia.luno.core.extension.ExecuteMessages
 
 /**
  * 执行口端口在 `:app` 的实现。

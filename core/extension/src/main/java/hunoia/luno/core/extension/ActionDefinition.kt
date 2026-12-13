@@ -1,9 +1,6 @@
-package hunoia.luno.action.definitions
+package hunoia.luno.core.extension
 
-import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.core.domain.Capability
-import hunoia.luno.ui.icon.LunoIcon
-import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -119,8 +116,8 @@ data class ActionVariant(
     val label: String,
     /** 变体的参数预设；执行前由行设置/搜索写进 `StoredAction.params`。 */
     val params: Map<String, String>,
-    /** 变体自己的图标（搜索结果按变体展示）；null = 用动作自身的图标。 */
-    val icon: LunoIcon? = null,
+    /** 变体自己的图标 id（搜索结果按变体展示）；null = 用动作自身的图标。 */
+    val iconId: String? = null,
     /** 所属可展开组；null = 作为单动作行展示（如最近应用横向/竖向）。 */
     val group: ActionGroupSpec? = null,
     /** 搜索条目标签；null = 用 [label]。组内短标签不够区分时用完整的搜索词。 */
@@ -142,6 +139,7 @@ data class ActionVariant(
  * 执行口只读能力与必填文本键，展示层再加名称、分类、参数编辑器与图标。
  *
  * 新增动作时只增加一条 [ActionDefinition]；执行口不再需要另建匿名元数据适配器。
+ * 图标用 `iconId`（`LunoIcons.id`），契约层不引 Compose。
  */
 data class ActionDefinition(
     override val typeId: String,
@@ -149,7 +147,7 @@ data class ActionDefinition(
     val category: ActionCategory,
     override val capability: Capability,
     val parameters: List<ParameterDefinition> = emptyList(),
-    val icon: LunoIcon = LunoIcons.Android,
+    val iconId: String = "android",
     /** 其他可选能力：任一可用即可执行（见 `ActionMetadata.alternativeCapabilities`）。 */
     override val alternativeCapabilities: Set<Capability> = emptySet(),
     /** 合并式动作的预设变体；空 = 普通动作（见 [ActionVariant]）。 */

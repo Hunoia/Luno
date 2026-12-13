@@ -3,6 +3,8 @@ package hunoia.luno.action.definitions
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
 import hunoia.luno.ui.icon.LunoIcons
 
 /**
@@ -19,14 +21,14 @@ internal object AppControlActionGroup : ActionGroup {
             "冻结",
             ActionCategory.APP,
             Capability.Shizuku,
-            icon = LunoIcons.AcUnit,
+            iconId = LunoIcons.AcUnit.id,
         ),
         ActionDefinition(
             "app.unfreezeOneKey",
             "解冻",
             ActionCategory.APP,
             Capability.Shizuku,
-            icon = LunoIcons.LockOpen,
+            iconId = LunoIcons.LockOpen.id,
         ),
     )
 

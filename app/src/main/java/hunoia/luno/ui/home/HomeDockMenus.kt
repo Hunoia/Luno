@@ -72,7 +72,7 @@ internal fun LibraryTypeMenu(
         grouped.forEach { def ->
             LunoDropdownMenuItem(
                 text = def.name,
-                leadingIcon = { Icon(def.icon.vector, contentDescription = null) },
+                leadingIcon = { LunoIcons.byId(def.iconId)?.let { Icon(it.vector, contentDescription = null) } },
                 onClick = { onSelect(def.typeId) },
             )
         }

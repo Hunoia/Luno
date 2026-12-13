@@ -1,16 +1,8 @@
 package hunoia.luno.action.model
 
+import hunoia.luno.action.model.Action
+import hunoia.luno.core.extension.ActionDecoder
 import kotlinx.serialization.json.JsonObject
-
-/**
- * 一条 `typeId → Action` 映射规则。
- *
- * 映射只读参数，不做 IO、不查配置；失败抛 [UnknownActionTypeException] 或
- * [InvalidActionParameterException]，由执行口转成三态。
- */
-fun interface ActionDecoder {
-    fun decode(params: JsonObject): Action
-}
 
 /**
  * 动作映射注册表：`typeId` 唯一，只做聚合与查找。

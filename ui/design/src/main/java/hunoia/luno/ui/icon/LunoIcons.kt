@@ -289,6 +289,16 @@ object LunoIcons {
     }
 
     /**
+     * 契约层的图标引用：动作 / 页面 / 功能卡只存 `LunoIcons.id`，UI 侧用这里解析回 [LunoIcon]。
+     *
+     * 未登记 / 拼错的 id 返回 null（调用方回退自己的默认图标），不抛异常——
+     * 图标是展示信息，不该让一次动作执行或页面渲染崩掉。
+     */
+    private val byIdMap: Map<String, LunoIcon> by lazy { all.associateBy { it.id } }
+
+    fun byId(id: String?): LunoIcon? = id?.let { byIdMap[it] }
+
+    /**
      * Luno 单色标记（与 launcher 前景同路径）。
      *
      * 识别提示的默认图标在通知里用 `ic_notification_luno` drawable；Compose 侧（图标选择器

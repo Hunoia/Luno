@@ -6,7 +6,7 @@ import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.ExecuteSettlement
+import hunoia.luno.core.extension.ExecuteSettlement
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay

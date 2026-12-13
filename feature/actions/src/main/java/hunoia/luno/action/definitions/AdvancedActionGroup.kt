@@ -5,6 +5,9 @@ import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.action.model.bool
 import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.ui.icon.LunoIcons
 
 /** 高级动作：shell 与「规则即动作」。 */
@@ -22,7 +25,7 @@ internal object AdvancedActionGroup : ActionGroup {
                 ParameterDefinition.Bool("insertOutput", "插入到输入框", "false"),
                 ParameterDefinition.Bool("showToast", "显示结果", "false"),
             ),
-            icon = LunoIcons.Terminal,
+            iconId = LunoIcons.Terminal.id,
         ),
     )
 

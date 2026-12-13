@@ -1,11 +1,11 @@
 package hunoia.luno.action.executor
 
-import hunoia.luno.action.execution.ActionExecutor
-import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
 import hunoia.luno.actions.R
 import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ExecutorContext
 import hunoia.luno.launch.PackageControl
 
 /**

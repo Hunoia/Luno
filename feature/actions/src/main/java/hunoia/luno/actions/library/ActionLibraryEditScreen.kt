@@ -34,10 +34,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import hunoia.luno.action.definitions.ParameterDefinition
 import hunoia.luno.actions.R
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.core.domain.ActivityOptionItem
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.dispatch.ActivityOptions
 import hunoia.luno.shizuku.ShellResult

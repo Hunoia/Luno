@@ -5,7 +5,7 @@ import hunoia.luno.config.model.VisibilityProfile
 import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.ExecuteCall
+import hunoia.luno.core.extension.ExecuteCall
 
 /**
  * 显隐场景边缘动作 → 统一执行口的触发侧入口。

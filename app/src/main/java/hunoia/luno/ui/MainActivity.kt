@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
         handleLauncherShortcutIntent(intent)
         handleLedgerDraftIntent(intent)
         handleCapsuleSettingsIntent(intent)
+        handlePageIntent(intent)
 
         // 桌面图标 alias 自愈：配置是事实源，清数据 / 系统重置后按配置重新对齐。
         // 必须等配置流首值（DataStore 真实值）：`latest*()` 在冷启动首帧可能还是默认值，
@@ -120,6 +121,14 @@ class MainActivity : ComponentActivity() {
         handleLauncherShortcutIntent(intent)
         handleLedgerDraftIntent(intent)
         handleCapsuleSettingsIntent(intent)
+        handlePageIntent(intent)
+    }
+
+    /** `internal.openPage` 的唯一入口：只收页面 id，导航由 [hunoia.luno.ui.navigation.PageRouter] 完成。 */
+    private fun handlePageIntent(intent: Intent?) {
+        val pageId = intent?.getStringExtra(hunoia.luno.ui.navigation.PageExtras.EXTRA_PAGE_ID) ?: return
+        intent.removeExtra(hunoia.luno.ui.navigation.PageExtras.EXTRA_PAGE_ID)
+        hunoia.luno.ui.navigation.PendingPage.request(pageId)
     }
 
     /**

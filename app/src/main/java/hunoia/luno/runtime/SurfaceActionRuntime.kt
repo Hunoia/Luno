@@ -13,9 +13,9 @@ import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.AwaitableActionDispatch
 import hunoia.luno.core.domain.SurfaceActionDispatch
-import hunoia.luno.execute.ExecuteCall
-import hunoia.luno.execute.ExecuteEnvironment
-import hunoia.luno.execute.SurfaceHost
+import hunoia.luno.core.extension.ExecuteCall
+import hunoia.luno.core.extension.ExecuteEnvironment
+import hunoia.luno.core.extension.SurfaceHost
 import hunoia.luno.launch.DefaultAppLauncher
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.runtime.dispatch.ActionDispatch
@@ -172,28 +172,11 @@ object SurfaceActionRuntime {
         libraryEntry = { entryId ->
             actionLibrary.entries.find { it.id == entryId }?.storedAction
         },
-        executors =
-        listOf(
-            hunoia.luno.action.executor
-                .AppExecutors(),
-            hunoia.luno.action.executor.IntentExecutors(
-                hunoia.luno.action.controller
-                    .IntentController(context),
-            ),
-            hunoia.luno.action.executor.SystemExecutors(
-                hunoia.luno.action.controller
-                    .AudioController(context),
-                hunoia.luno.action.controller
-                    .ClipboardController(context),
-            ),
-            hunoia.luno.action.executor
-                .ShellExecutor(),
-            hunoia.luno.action.executor
-                .MiscActionExecutors(),
-            hunoia.luno.action.executor
-                .AppControlExecutors(),
-            hunoia.luno.action.executor
-                .InternalExecutors(),
+        executors = hunoia.luno.plugin.LunoPlugins.executors(
+            object : hunoia.luno.core.extension.ActionHost {
+                override val appContext: android.content.Context = context.applicationContext
+                override val accessibilityService: android.accessibilityservice.AccessibilityService? = null
+            },
         ),
         capabilityGate =
         hunoia.luno.action.capability.CapabilityGate(

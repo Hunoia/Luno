@@ -5,6 +5,7 @@ import hunoia.luno.actions.icon.IconPalette
 import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.ui.icon.LunoIcon
+import hunoia.luno.ui.icon.LunoIcons
 
 /**
  * 动作库条目的图标解析：调色板图标 > 自定义文字/表情 > 类型默认图标。
@@ -21,5 +22,5 @@ fun ActionLibraryEntry.resolvedIcon(): Any? {
         // 引用了已删除的 palette 条目 —— 回退类型默认图标，不再当文字渲染成首字。
         if (key.isNotBlank() && !IconPalette.looksLikeKey(key)) return TextIcon(key)
     }
-    return ActionDefinitions.byTypeId(typeId)?.icon
+    return ActionDefinitions.byTypeId(typeId)?.iconId?.let(LunoIcons::byId)
 }

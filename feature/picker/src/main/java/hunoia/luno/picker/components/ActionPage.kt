@@ -51,10 +51,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.action.definitions.ActionDefinitions
-import hunoia.luno.action.definitions.ActionGroupSpec
-import hunoia.luno.action.definitions.ActionVariant
 import hunoia.luno.actions.library.actionLibraryParamSummary
 import hunoia.luno.actions.library.displayNameRes
 import hunoia.luno.bridge.launcher.LauncherInfo
@@ -66,6 +63,9 @@ import hunoia.luno.core.domain.ActionLibraryEntry
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.core.domain.TextIcon
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionGroupSpec
+import hunoia.luno.core.extension.ActionVariant
 import hunoia.luno.gridpanel.internal.InternalWidgetDefs
 import hunoia.luno.gridpanel.widget.WidgetProviderGroup
 import hunoia.luno.gridpanel.widget.WidgetSpan
@@ -611,7 +611,7 @@ internal fun ActionPage(
                                                             label = "pickerGroupBottomRadius",
                                                         )
                                                         PickerGroupRow(
-                                                            title = stringResource(node.group.labelRes),
+                                                            title = node.group.label,
                                                             icon = actionIcon(selectedChild ?: node.children.first()),
                                                             subtitle = if (selectedChild != null) {
                                                                 stringResource(

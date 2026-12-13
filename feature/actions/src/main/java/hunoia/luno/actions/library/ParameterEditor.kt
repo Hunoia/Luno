@@ -26,9 +26,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.action.definitions.ParameterDefinition
 import hunoia.luno.actions.R
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState

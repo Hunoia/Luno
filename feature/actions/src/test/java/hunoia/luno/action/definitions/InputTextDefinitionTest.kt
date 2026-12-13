@@ -4,6 +4,7 @@ import hunoia.luno.action.model.Action
 import hunoia.luno.actions.library.NewEditDraft
 import hunoia.luno.core.domain.INPUT_TEXT_PARAM_SOURCE
 import hunoia.luno.core.domain.InputTextSource
+import hunoia.luno.core.extension.ParameterDefinition
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals

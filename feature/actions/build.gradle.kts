@@ -11,6 +11,7 @@ android {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
+    implementation(project(":core:extension"))
     implementation(project(":core:bridge"))
     // 偏差（同 link）：音量刮擦默认值等配置模型在 :core:data。
     implementation(project(":core:data"))

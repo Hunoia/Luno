@@ -10,7 +10,7 @@ object ModuleRules {
 
     /** 允许出现的模块。新增模块必须登记，否则构建失败。 */
     val knownModules: Set<String> = setOf(
-        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:runtime", ":core:facade",
+        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:runtime", ":core:facade", ":core:extension",
         ":ui:design", ":capability:launch", ":capability:ocr", ":capability:qr", ":capability:notify",
         ":capability:appcatalog", ":capability:cutout", ":capability:inpaint", ":capability:alert-effects",
         ":feature:execute", ":feature:actions",
@@ -35,6 +35,8 @@ object ModuleRules {
         // 门面契约（UI 可见）：只放契约与 DTO，实现留在 :app
         // 效果播放契约：纯 JVM，不依赖任何模块（Request / Handle / 枚举）
         ":core:facade" to setOf(":core:config", ":core:common", ":core:domain", ":core:data"),
+        // 插件 API：所有贡献契约（功能 / 页面 / 动作 / 执行端口）的唯一归属；零实现、无 Compose。
+        ":core:extension" to setOf(":core:common", ":core:domain"),
         ":ui:design" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge"),
         ":capability:launch" to setOf(":core:config", ":core:common", ":core:domain", ":core:data", ":core:bridge", ":capability:appcatalog"),
         ":capability:appcatalog" to setOf(":core:config", 
@@ -51,11 +53,11 @@ object ModuleRules {
         // 存储门面 ConfigProvider 在 :core:data。否则每个调用方都要各读一遍配置并重抄
         // 「全局 + 按类型覆盖」的合并逻辑（这次统一要终结的正是这种重复）。
         ":capability:notify" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data"),
-        ":feature:execute" to setOf(":core:common", ":core:domain", ":core:bridge"),
+        ":feature:execute" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:extension"),
         // 偏差：动作定义/执行器与展示元数据仍同模块（ActionDefinition 完全二分挂账）
         ":feature:actions" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
-            ":core:runtime", ":feature:execute", ":ui:design", ":capability:launch",
+            ":core:runtime", ":feature:execute", ":core:extension", ":ui:design", ":capability:launch",
         ),
         // 识别器的「通知」输出走系统 Notification API（LIVE 胶囊 / 标准通知），
         // 超级岛模式用 :capability:notify 的 FocusTemplate 发布器；呈现机制属于平台能力。
@@ -65,7 +67,7 @@ object ModuleRules {
             ":core:facade", ":core:runtime", ":ui:design", ":feature:actions",
         ),
         ":feature:alert" to setOf(
-            ":capability:alert-effects", ":feature:floatball", ":feature:actions", ":feature:clipboard",
+            ":capability:alert-effects", ":feature:floatball", ":feature:actions", ":feature:clipboard", ":core:extension",
             ":core:common", ":core:domain", ":core:config", ":core:data", ":core:bridge", ":core:facade",
             ":ui:design",
         ),
@@ -76,7 +78,7 @@ object ModuleRules {
         // 跨 feature 的聚合页面：只读别人，不被别人依赖
         ":feature:picker" to setOf(":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
-            ":core:runtime", ":core:facade", ":ui:design",
+            ":core:runtime", ":core:facade", ":core:extension", ":ui:design",
             ":feature:actions", ":feature:gridpanel", ":feature:floatball", ":feature:gesture",
             ":feature:records", ":feature:search", ":capability:appcatalog",
         ),
@@ -127,13 +129,33 @@ object ModuleRules {
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
         ":feature:records" to setOf(":core:config", 
-            ":core:common", ":core:domain", ":core:data", ":core:bridge",
+            ":core:common", ":core:domain", ":core:extension", ":core:data", ":core:bridge",
             ":ui:design", ":feature:actions", ":capability:notify",
         ),
         // 桌面小部件（Glance）：主进程运行，直读 MultiProcess DataStore；复用 gridpanel 域门面
         // 与跳转 extras（HabitExtras/TodoExtras），不触碰 app 层。
         ":feature:widget" to setOf(":core:config", ":core:common", ":core:domain", ":feature:gridpanel", ":feature:records", ":ui:design"),
         ":app" to (knownModules - ":app"),
+    )
+
+    /** 插件进程归属。 */
+    enum class PluginProcess { MAIN, SERVICE, BOTH }
+
+    /**
+     * 一条插件声明：功能模块 → 贡献者对象 FQN + 进程归属。
+     *
+     * 这是「模块自声明」的唯一登记点：`:app` 构建期据此生成注册表，
+     * 新增插件不改 `:app` 的任何 Kotlin 文件。
+     */
+    data class PluginSpec(
+        val contributor: String,
+        val process: PluginProcess = PluginProcess.BOTH,
+    )
+
+    /** 已登记的功能插件；键必须是 `:feature:*` 模块。 */
+    val plugins: Map<String, PluginSpec> = mapOf(
+        // 页面清单要在 :service 的搜索索引里可见，因此两边都装（页面是纯数据，不含 UI）。
+        ":feature:records" to PluginSpec("hunoia.luno.records.RecordsFeature", PluginProcess.BOTH),
     )
 
     /** 允许用 `api(project(...))` 做契约性再导出的模块（其余一律 `implementation`）。 */

@@ -9,7 +9,7 @@ import hunoia.luno.core.domain.AppLauncher
 import hunoia.luno.core.domain.LaunchSpec
 import hunoia.luno.core.domain.QueryParam
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.SurfaceHost
+import hunoia.luno.core.extension.SurfaceHost
 import hunoia.luno.runtime.floatball.FloatBallCommand
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,6 +27,15 @@ internal abstract class SurfaceHostBridge(
     /** 启动能力入口；两个上下文的构造方式不同（见各自实现），用 provider 保持其原有惰性。 */
     private val launcher: () -> AppLauncher,
 ) : SurfaceHost {
+    override fun openInternalPage(pageId: String): Boolean {
+        // 只发页面 id：导航图 / 页面清单都在主进程，:service 不认识任何页面。
+        val intent = Intent(context, hunoia.luno.ui.MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(hunoia.luno.ui.navigation.PageExtras.EXTRA_PAGE_ID, pageId)
+        context.startActivity(intent)
+        return true
+    }
+
     override fun showQuickSearch() {
         hunoia.luno.quickaccess.QuickSearchActivity
             .start(context)

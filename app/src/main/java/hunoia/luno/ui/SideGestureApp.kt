@@ -134,12 +134,14 @@ import hunoia.luno.ui.navigation.NotificationBlocklist
 import hunoia.luno.ui.navigation.NotificationPresetEditor
 import hunoia.luno.ui.navigation.NotificationSettings
 import hunoia.luno.ui.navigation.OverscrollPageSettings
+import hunoia.luno.ui.navigation.PageRouter
 import hunoia.luno.ui.navigation.PendingAppPicker
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
 import hunoia.luno.ui.navigation.PendingHomeTab
 import hunoia.luno.ui.navigation.PendingIncidentView
+import hunoia.luno.ui.navigation.PendingPage
 import hunoia.luno.ui.navigation.PendingTrendRecord
 import hunoia.luno.ui.navigation.PersistentNotificationSettings
 import hunoia.luno.ui.navigation.PointerAdjust
@@ -237,6 +239,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             navController.popBackStack(Home, inclusive = false)
         }
         // 胶囊管理菜单「打开设置」：跨进程 Intent → [PendingCapsuleSettings]，消费一次即进对应胶囊设置页。
+        // internal.openPage：:service 只发页面 id，导航图就绪后消费一次。
+        val pendingPage by PendingPage.requested.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingPage) {
+            val pageId = pendingPage ?: return@LaunchedEffect
+            PendingPage.consume()
+            PageRouter.open(navController, pageId)
+        }
         val pendingCapsuleSettings by PendingCapsuleSettings.requested.collectAsStateWithLifecycle()
         LaunchedEffect(pendingCapsuleSettings) {
             val target = pendingCapsuleSettings ?: return@LaunchedEffect

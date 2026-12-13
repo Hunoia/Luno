@@ -6,6 +6,10 @@ import hunoia.luno.action.model.str
 import hunoia.luno.core.domain.Capability
 import hunoia.luno.core.domain.INPUT_TEXT_PARAM_SOURCE
 import hunoia.luno.core.domain.InputTextSource
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ActionGroupSpec
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -19,7 +23,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "返回",
             ActionCategory.NAVIGATION,
             Capability.Accessibility,
-            icon = LunoIcons.ArrowBack,
+            iconId = LunoIcons.ArrowBack.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -27,7 +31,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "主页",
             ActionCategory.NAVIGATION,
             Capability.Accessibility,
-            icon = LunoIcons.Home,
+            iconId = LunoIcons.Home.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -35,7 +39,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "最近任务",
             ActionCategory.NAVIGATION,
             Capability.Accessibility,
-            icon = LunoIcons.ViewCarousel,
+            iconId = LunoIcons.ViewCarousel.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -43,7 +47,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "点击",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.TouchApp,
+            iconId = LunoIcons.TouchApp.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -51,7 +55,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "向下滚动",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.VerticalAlignBottom,
+            iconId = LunoIcons.VerticalAlignBottom.id,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -59,7 +63,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "向上滚动",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.VerticalAlignTop,
+            iconId = LunoIcons.VerticalAlignTop.id,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -67,7 +71,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "滑动到顶部",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.VerticalAlignTop,
+            iconId = LunoIcons.VerticalAlignTop.id,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -75,7 +79,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "滑动到底部",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.VerticalAlignBottom,
+            iconId = LunoIcons.VerticalAlignBottom.id,
             group = ActionGroupSpec.Scroll,
         ),
         ActionDefinition(
@@ -83,14 +87,14 @@ internal object AccessibilityActionGroup : ActionGroup {
             "截屏",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.Screenshot,
+            iconId = LunoIcons.Screenshot.id,
         ),
         ActionDefinition(
             "accessibility.screenPick",
             "识别屏幕内容",
             ActionCategory.RECOGNITION,
             Capability.Accessibility,
-            icon = LunoIcons.DocumentScanner,
+            iconId = LunoIcons.DocumentScanner.id,
         ),
         ActionDefinition(
             Action.InputText.TYPE_ID,
@@ -118,21 +122,21 @@ internal object AccessibilityActionGroup : ActionGroup {
                     },
                 ),
             ),
-            icon = LunoIcons.Keyboard,
+            iconId = LunoIcons.Keyboard.id,
         ),
         ActionDefinition(
             "accessibility.splitScreen",
             "分屏",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.Splitscreen,
+            iconId = LunoIcons.Splitscreen.id,
         ),
         ActionDefinition(
             "accessibility.powerButton",
             "电源菜单",
             ActionCategory.SYSTEM,
             Capability.Accessibility,
-            icon = LunoIcons.PowerSettingsNew,
+            iconId = LunoIcons.PowerSettingsNew.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -140,7 +144,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "通知面板",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.Notifications,
+            iconId = LunoIcons.Notifications.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -148,7 +152,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "快捷面板",
             ActionCategory.UI,
             Capability.Accessibility,
-            icon = LunoIcons.Dashboard,
+            iconId = LunoIcons.Dashboard.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
         ActionDefinition(
@@ -156,7 +160,7 @@ internal object AccessibilityActionGroup : ActionGroup {
             "锁屏",
             ActionCategory.SYSTEM,
             Capability.Accessibility,
-            icon = LunoIcons.ScreenLockPortrait,
+            iconId = LunoIcons.ScreenLockPortrait.id,
             alternativeCapabilities = setOf(Capability.Shizuku),
         ),
     )

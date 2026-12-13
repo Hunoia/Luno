@@ -72,12 +72,6 @@
     <string name="clipboard_label">Luno</string>
     <string name="app_control_frozen_toast">冻结%1$d</string>
     <string name="app_control_unfrozen_toast">解冻%1$d</string>
-    <string name="action_group_quick_toggle">快捷开关</string>
-    <string name="action_group_open_settings">打开设置页</string>
-    <string name="action_group_media_control">媒体控制</string>
-    <string name="action_group_volume_up">音量增加</string>
-    <string name="action_group_volume_down">音量减小</string>
-    <string name="action_group_scroll">滚动</string>
 
     <!-- 动态快捷方式导入：系统只对默认桌面开放读取与 pin。 -->
     <string name="dynamic_shortcuts_title">动态快捷方式</string>

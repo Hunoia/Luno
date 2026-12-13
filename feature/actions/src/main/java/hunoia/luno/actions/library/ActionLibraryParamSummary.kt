@@ -2,9 +2,9 @@ package hunoia.luno.actions.library
 
 import android.content.Context
 import hunoia.luno.action.definitions.ActionDefinitions
-import hunoia.luno.action.definitions.ParameterDefinition
 import hunoia.luno.actions.R
 import hunoia.luno.core.domain.ActionLibraryEntry
+import hunoia.luno.core.extension.ParameterDefinition
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull

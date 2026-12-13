@@ -12,6 +12,11 @@ import hunoia.luno.core.domain.GRID_PANEL_PARAM_PANEL_ID
 import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
+import hunoia.luno.core.extension.ActionGroupSpec
+import hunoia.luno.core.extension.ActionVariant
+import hunoia.luno.core.extension.ParameterDefinition
 import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -25,14 +30,14 @@ internal object InternalActionGroup : ActionGroup {
             "无",
             ActionCategory.NONE,
             Capability.None,
-            icon = LunoIcons.Block,
+            iconId = LunoIcons.Block.id,
         ),
         ActionDefinition(
             "internal.subGesture",
             "子手势",
             ActionCategory.SUB_GESTURE,
             Capability.None,
-            icon = LunoIcons.Gesture,
+            iconId = LunoIcons.Gesture.id,
         ),
         /**
          * 动作面板：触发时弹弧形菜单让用户挑一个。
@@ -52,7 +57,7 @@ internal object InternalActionGroup : ActionGroup {
                     required = false,
                 ),
             ),
-            icon = LunoIcons.RadioButtonChecked,
+            iconId = LunoIcons.RadioButtonChecked.id,
         ),
         /**
          * 网格面板：触发时在触点附近弹网格快捷中心。与 [ACTION_PANEL_TYPE_ID] 一样
@@ -66,7 +71,21 @@ internal object InternalActionGroup : ActionGroup {
             "面板",
             ActionCategory.PANEL,
             Capability.None,
-            icon = LunoIcons.GridView,
+            iconId = LunoIcons.GridView.id,
+        ),
+        /**
+         * 打开 Luno 自身页面：唯一受控的自导航动作。
+         *
+         * 页面清单来自模块声明（`PageContributor`），这里只按 [hunoia.luno.core.extension.PageCatalog]
+         * 展开成变体；不新增一页一个 typeId，也不在 Executor 里按 pageId 分支。
+         */
+        ActionDefinition(
+            "internal.openPage",
+            "打开页面",
+            ActionCategory.NAVIGATION,
+            Capability.None,
+            iconId = LunoIcons.OpenInNew.id,
+            group = ActionGroupSpec.Pages,
         ),
         // 显隐统一收进「设置 → 显隐」：显示/隐藏由场景规则覆盖。
         // 选择页只留两条临时隐藏：触钮版按时长（手势工具设置）、悬浮球版按界面级失效。
@@ -75,14 +94,14 @@ internal object InternalActionGroup : ActionGroup {
             "临时隐藏触钮",
             ActionCategory.VISIBILITY,
             Capability.None,
-            icon = LunoIcons.VisibilityOff,
+            iconId = LunoIcons.VisibilityOff.id,
         ),
         ActionDefinition(
             "internal.hideFloatBall",
             "临时隐藏悬浮球",
             ActionCategory.VISIBILITY,
             Capability.None,
-            icon = LunoIcons.VisibilityOff,
+            iconId = LunoIcons.VisibilityOff.id,
         ),
         // 场景的胶囊输出：由显隐编辑页生成，不进选择页 / 动作库（见 dynamicEntryTypeIds）。
         // 参数在这里只为执行口做 Schema 声明；编辑入口在场景的「弹出胶囊」组。
@@ -95,14 +114,14 @@ internal object InternalActionGroup : ActionGroup {
                 ParameterDefinition.Text("text", "文案", required = false),
                 ParameterDefinition.Text("clickAction", "点击动作", required = false, twoRow = true),
             ),
-            icon = LunoIcons.Lightbulb,
+            iconId = LunoIcons.Lightbulb.id,
         ),
         ActionDefinition(
             "internal.quickSearch",
             "快速搜索",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = LunoIcons.Search,
+            iconId = LunoIcons.Search.id,
         ),
         // 灵敏度在设置 tab 的「手势工具」页里配，动作本身无参。
         ActionDefinition(
@@ -110,14 +129,14 @@ internal object InternalActionGroup : ActionGroup {
             "滑动调音量",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = LunoIcons.Widgets,
+            iconId = LunoIcons.Widgets.id,
         ),
         ActionDefinition(
             "internal.pointer",
             "指针",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = LunoIcons.TouchApp,
+            iconId = LunoIcons.TouchApp.id,
         ),
         // 最近应用滚动选择器：横向/竖向拆成两条单动作，布局不再走行尾设置。
         ActionDefinition(
@@ -125,7 +144,7 @@ internal object InternalActionGroup : ActionGroup {
             "最近应用",
             ActionCategory.GESTURE_TOOL,
             Capability.None,
-            icon = LunoIcons.FormatListBulleted,
+            iconId = LunoIcons.FormatListBulleted.id,
             variants = listOf(
                 ActionVariant("vertical", "最近应用（竖向）", mapOf("layout" to "VERTICAL")),
                 ActionVariant("horizontal", "最近应用（横向）", mapOf("layout" to "HORIZONTAL")),
@@ -138,7 +157,7 @@ internal object InternalActionGroup : ActionGroup {
             "上一个应用",
             ActionCategory.APP,
             Capability.None,
-            icon = LunoIcons.SwapHoriz,
+            iconId = LunoIcons.SwapHoriz.id,
         ),
         // 识别剪贴板：读剪贴板，文本送分词视图、图片送 OCR 结果页（:service 进程内交接）。
         // 无参：选择页 / 触钮 / 子手势可选，动作库新建页不显示。
@@ -147,7 +166,7 @@ internal object InternalActionGroup : ActionGroup {
             "识别剪贴板",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = LunoIcons.DocumentScanner,
+            iconId = LunoIcons.DocumentScanner.id,
         ),
     )
 
@@ -185,6 +204,7 @@ internal object InternalActionGroup : ActionGroup {
                 iconSizeDp = (p["iconSizeDp"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull(),
             )
         }
+        ActionMappingRegistry.register("internal.openPage") { p -> Action.OpenPage(p.str("pageId")) }
         ActionMappingRegistry.register("internal.previousApp") { Action.PreviousApp }
         ActionMappingRegistry.register("internal.clipboardRecognize") { Action.ClipboardRecognize }
         // 动作面板由 SideGestureContainer.runGestureActions 就地展开成面板项，正常路径

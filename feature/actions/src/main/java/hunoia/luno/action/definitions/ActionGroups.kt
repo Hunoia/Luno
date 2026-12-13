@@ -1,5 +1,7 @@
 package hunoia.luno.action.definitions
 
+import hunoia.luno.core.extension.ActionDefinition
+
 /**
  * 一个动作分组：定义与解码映射同文件自注册。
  *

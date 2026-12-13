@@ -3,6 +3,8 @@ package hunoia.luno.action.definitions
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.ActionMappingRegistry
 import hunoia.luno.core.domain.Capability
+import hunoia.luno.core.extension.ActionCategory
+import hunoia.luno.core.extension.ActionDefinition
 import hunoia.luno.ui.icon.LunoIcons
 
 /**
@@ -19,28 +21,28 @@ internal object ImageActionGroup : ActionGroup {
             "屏幕标注",
             ActionCategory.ANNOTATION,
             Capability.Accessibility,
-            icon = LunoIcons.Brush,
+            iconId = LunoIcons.Brush.id,
         ),
         ActionDefinition(
             "image.edit",
             "图片标注",
             ActionCategory.ANNOTATION,
             Capability.None,
-            icon = LunoIcons.Image,
+            iconId = LunoIcons.Image.id,
         ),
         ActionDefinition(
             "image.recognize",
             "拍照识别",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = LunoIcons.Camera,
+            iconId = LunoIcons.Camera.id,
         ),
         ActionDefinition(
             "image.recognizeGallery",
             "从相册选图",
             ActionCategory.RECOGNITION,
             Capability.None,
-            icon = LunoIcons.PhotoLibrary,
+            iconId = LunoIcons.PhotoLibrary.id,
         ),
     )
 

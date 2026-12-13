@@ -4,7 +4,7 @@ import hunoia.luno.core.domain.ActionRequest
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.execute.ExecuteSettlement
+import hunoia.luno.core.extension.ExecuteSettlement
 import hunoia.luno.runtime.floatball.FloatBallCommand
 import org.junit.After
 import org.junit.Assert.assertEquals

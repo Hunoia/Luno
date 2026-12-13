@@ -4,8 +4,6 @@ import android.content.Intent
 import android.provider.Settings
 import hunoia.luno.action.controller.AudioController
 import hunoia.luno.action.controller.ClipboardController
-import hunoia.luno.action.execution.ActionExecutor
-import hunoia.luno.action.execution.ExecutorContext
 import hunoia.luno.action.model.Action
 import hunoia.luno.action.model.MediaCommand
 import hunoia.luno.action.model.label
@@ -17,6 +15,8 @@ import hunoia.luno.core.domain.ActionFailure
 import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.QuickToggleKind
 import hunoia.luno.core.domain.SettingsPage
+import hunoia.luno.core.extension.ActionExecutor
+import hunoia.luno.core.extension.ExecutorContext
 
 class SystemExecutors(
     private val audioController: AudioController,

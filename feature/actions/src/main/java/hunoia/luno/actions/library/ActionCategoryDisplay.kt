@@ -1,8 +1,8 @@
 package hunoia.luno.actions.library
 
 import androidx.annotation.StringRes
-import hunoia.luno.action.definitions.ActionCategory
 import hunoia.luno.actions.R
+import hunoia.luno.core.extension.ActionCategory
 
 /** 选择页分类的展示名。 */
 @get:StringRes
