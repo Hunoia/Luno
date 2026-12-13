@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.LedgerAccountType
 import hunoia.luno.config.model.records.LedgerDefinition
@@ -36,7 +35,11 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
 
 /**
@@ -180,8 +183,8 @@ private fun NetWorthCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
         ) {
             Text(
                 text = stringResource(R.string.ledger_net_worth),
@@ -215,7 +218,7 @@ private fun AccountBalanceRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.pressClickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val render = ledgerIconRender(ledgerIcon(account))
@@ -224,8 +227,8 @@ private fun AccountBalanceRow(
                 contentDescription = null,
                 tint = render.tint(if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant),
             )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Spacer(Modifier.width(RowLeadingGap))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
                 Text(
                     text = account.name,
                     style = MaterialTheme.typography.bodyMedium,
@@ -255,7 +258,7 @@ private fun AccountBalanceRow(
                     color = scheme.primary,
                     modifier = Modifier
                         .pressClickable(onClick = onRestore)
-                        .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = RowLeadingGap, top = CardInnerSpacing, bottom = CardInnerSpacing),
                 )
             }
             if (archived && onDelete != null) {
@@ -265,7 +268,7 @@ private fun AccountBalanceRow(
                     color = scheme.error,
                     modifier = Modifier
                         .pressClickable(onClick = onDelete)
-                        .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = RowLeadingGap, top = CardInnerSpacing, bottom = CardInnerSpacing),
                 )
             }
         }

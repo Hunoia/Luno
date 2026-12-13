@@ -54,6 +54,7 @@ import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.lunoMenuTrigger
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.sheet.LunoDatePickerDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.SheetDetent
 import hunoia.luno.ui.component.sheet.TextInputDialog
@@ -62,13 +63,25 @@ import hunoia.luno.ui.icon.BrandIcon
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
+import hunoia.luno.ui.theme.BadgeIconSize
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+
+/** 记账 sheet 的一次性几何：账户行 / 分类格 / 备注 chip 的固定尺寸。 */
+private val EntryAccountRowVerticalPadding = 14.dp
+private val EntryCategoryCellVerticalPadding = 10.dp
+private val EntryChipHorizontalPadding = 14.dp
+private val EntryNoteChipMaxWidth = 140.dp
 
 /**
  * 记一笔 / 编辑记录：底部弹层（大档）。
@@ -229,7 +242,7 @@ fun LedgerEntrySheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
                 ) {
                     LedgerChip(
                         label = formatShortDate(LocalDate.ofEpochDay(draft.occurredEpochDay)),
@@ -255,7 +268,7 @@ fun LedgerEntrySheet(
                         text = stringResource(res),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = TileInnerPadding),
                     )
                 }
 
@@ -274,7 +287,8 @@ fun LedgerEntrySheet(
     }
 
     if (showDatePicker) {
-        LedgerDatePickerDialog(
+        LunoDatePickerDialog(
+            title = stringResource(R.string.ledger_date),
             initialEpochDay = draft.occurredEpochDay,
             maxEpochDay = LocalDate.now().toEpochDay(),
             onDismiss = { showDatePicker = false },
@@ -343,7 +357,7 @@ private fun TransferAccountSection(
 ) {
     val from = accounts.firstOrNull { it.id == fromId }
     val to = accounts.firstOrNull { it.id == toId }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RowTrailingGap)) {
         AccountRow(
             title = stringResource(R.string.ledger_transfer_from),
             account = from,
@@ -361,7 +375,7 @@ private fun TransferAccountSection(
         text = stringResource(R.string.ledger_transfer_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp),
+        modifier = Modifier.padding(horizontal = TileInnerPadding),
     )
 }
 
@@ -380,9 +394,9 @@ private fun AccountRow(
                 .clip(SmallShape)
                 .background(cardSurfaceColor())
                 .lunoMenuTrigger(menuState)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = EntryAccountRowVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(RowLeadingGap),
         ) {
             ledgerIconRender(account?.let { ledgerIcon(it) } ?: LunoIcons.AccountBalanceWallet).let { render ->
                 Icon(
@@ -422,11 +436,11 @@ private fun CategoryGrid(
 ) {
     val scheme = MaterialTheme.colorScheme
     val rows = categories.chunked(4)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RowTrailingGap)) {
         rows.forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
             ) {
                 row.forEach { definition ->
                     val selected = definition.id == selectedId
@@ -436,9 +450,9 @@ private fun CategoryGrid(
                             .clip(SmallShape)
                             .background(if (selected) scheme.primaryContainer else cardSurfaceColor())
                             .pressClickable { onSelect(definition.id) }
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = EntryCategoryCellVerticalPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
                     ) {
                         ledgerIconRender(ledgerIcon(definition)).let { render ->
                             Icon(
@@ -490,7 +504,7 @@ private fun AmountAndNoteRow(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(RowLeadingGap),
         ) {
             Text(
                 text = "¥",
@@ -519,18 +533,18 @@ private fun NoteChip(
     val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
-            .widthIn(max = 140.dp)
+            .widthIn(max = EntryNoteChipMaxWidth)
             .clip(CapsuleShape)
             .background(cardSurfaceColor())
             .pressClickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = EntryChipHorizontalPadding, vertical = CardInnerSpacing),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(TileInnerPadding),
     ) {
         Icon(
             imageVector = rememberIconVector(LunoIcons.Edit),
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(BadgeIconSize),
             tint = scheme.onSurfaceVariant,
         )
         Text(
@@ -588,15 +602,15 @@ private fun LedgerChip(
             .clip(CapsuleShape)
             .background(cardSurfaceColor())
             .then(clickModifier)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = EntryChipHorizontalPadding, vertical = CardInnerSpacing),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(TileInnerPadding),
     ) {
         icon?.let {
             Icon(
                 imageVector = rememberIconVector(it),
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(BadgeIconSize),
                 tint = scheme.onSurfaceVariant,
             )
         }

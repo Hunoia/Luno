@@ -131,6 +131,7 @@
     <string name="float_ball_capsule_alert_palette_view">View</string>
     <string name="float_ball_capsule_alert_palette_set_theme">Use as theme</string>
     <string name="float_ball_capsule_alert_palette_export_title">Share palette card</string>
+    <string name="float_ball_capsule_alert_palette_export_size">Size</string>
     <string name="float_ball_capsule_alert_palette_export_save">Save to gallery</string>
     <string name="float_ball_capsule_alert_palette_export_share">Share</string>
     <string name="float_ball_capsule_alert_palette_export_saved">Palette card saved</string>

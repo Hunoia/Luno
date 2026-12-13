@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.LedgerAccountType
@@ -46,8 +45,11 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
 import java.time.YearMonth
 import kotlin.math.abs
@@ -147,7 +149,7 @@ fun LedgerAccountDetailScreen(
                     .fillMaxWidth()
                     .padding(horizontal = PageGutter)
                     .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
+                    .padding(bottom = ListItemVerticalPadding),
             )
         },
         dialogs = {
@@ -331,8 +333,8 @@ private fun AccountBalanceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val render = ledgerIconRender(ledgerIcon(account))
@@ -341,7 +343,7 @@ private fun AccountBalanceCard(
                     contentDescription = null,
                     tint = render.tint(scheme.onSurfaceVariant),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(CardInnerSpacing))
                 Text(
                     text = accountTypeLabel(type),
                     style = MaterialTheme.typography.labelMedium,
@@ -370,15 +372,15 @@ private fun AccountMonthCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
             Text(
                 text = stringResource(R.string.ledger_account_this_month),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
                 LedgerAmount(
                     label = stringResource(R.string.ledger_income),
                     minor = totals.incomeMinor,
@@ -398,7 +400,7 @@ private fun AccountMonthCard(
                     modifier = Modifier.weight(1f),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
                 Text(
                     text = stringResource(R.string.ledger_transfer_in) + " " + formatMinorAmount(totals.transferInMinor),
                     style = MaterialTheme.typography.labelSmall,

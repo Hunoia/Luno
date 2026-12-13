@@ -66,6 +66,9 @@ val NoSpacing = 0.dp
 val FilterRowVerticalPadding = 4.dp
 
 val ListItemVerticalPadding = 12.dp
+
+/** 卡片 / 行内容横向内边距：与设置行、菜单行的 16dp 对齐，卡片内容共用。 */
+val CardContentHorizontalPadding = 16.dp
 val CardInnerSpacing = 8.dp
 
 // 滑杆行内容横向内边距：与普通设置行（RowInnerPadding=16dp）对齐，行内容位置一致。
@@ -354,6 +357,9 @@ val LargeGutter = 24.dp
 
 // Elevation
 val ElevationSmall = 3.dp
+
+/** 浮在内容层之上的条（撤销条 / 浮动提示）与底栏的投影高度。 */
+val ElevationMedium = 6.dp
 
 // Color picker canvas geometry
 val CanvasThumbRadius = 10.dp

@@ -1,10 +1,5 @@
 package hunoia.luno.records.note
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -34,16 +28,16 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.Note
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.NotesCenter
 import hunoia.luno.records.note.markdown.listPreview
 import hunoia.luno.records.note.markdown.listTitle
-import hunoia.luno.records.todo.TodoUndoBar
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LunoUndoHost
+import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.input.pageImePadding
 import hunoia.luno.ui.component.page.LunoPageRaw
 import hunoia.luno.ui.component.page.bindTopBarExpand
@@ -55,11 +49,10 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.GridCellSpacing
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.appHazeSource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-private const val UndoBarMillis = 4_000L
 
 /**
  * 笔记一级 tab 的内容：双列瀑布流，按最近更新倒序。
@@ -76,7 +69,7 @@ fun NotesTabContent(
     onNewNote: () -> Unit = {},
     onOpenNote: (String) -> Unit = {},
     state: LazyStaggeredGridState,
-    undoBarBottomInset: Dp = 12.dp,
+    undoBarBottomInset: Dp = ListItemVerticalPadding,
 ) {
     val config by NotesCenter.config.collectAsStateWithLifecycle(
         initialValue = NotesCenter.latestConfig(),
@@ -85,7 +78,7 @@ fun NotesTabContent(
     val scope = rememberCoroutineScope()
     val untitled = stringResource(R.string.note_untitled)
     // 撤销条状态：noteId 与归档当时的展示标题（标题可能在归档后被改，只用于提示文案）。
-    var undo by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val undo = rememberLunoUndoState<Pair<String, String>>()
 
     // 功能球：调用方把请求数 +1，这里消费一次后归零。
     LaunchedEffect(addRequest) {
@@ -95,17 +88,10 @@ fun NotesTabContent(
         }
     }
 
-    // 撤销计时归页面：同一键的新动作会重置 LaunchedEffect 重新计时。
-    LaunchedEffect(undo) {
-        val action = undo ?: return@LaunchedEffect
-        delay(UndoBarMillis)
-        if (undo === action) undo = null
-    }
-
     fun archiveWithUndo(note: Note, label: String) {
         scope.launch {
             NotesCenter.setArchived(note.id, true)
-            undo = note.id to label
+            undo.offer(note.id to label)
         }
     }
 
@@ -180,28 +166,18 @@ fun NotesTabContent(
         }
 
         // 撤销条：浮在内容层上方（LunoPage 之外），底部让位由宿主传入。
-        AnimatedVisibility(
-            visible = undo != null,
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
+        LunoUndoHost(
+            state = undo,
+            actionLabel = stringResource(R.string.todo_undo_action),
+            message = { (_, label) -> stringResource(R.string.note_archived, label) },
+            onUndo = { (noteId, _) ->
+                scope.launch { NotesCenter.setArchived(noteId, false) }
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(start = PageGutter, end = PageGutter, bottom = undoBarBottomInset),
-        ) {
-            undo?.let { (noteId, label) ->
-                TodoUndoBar(
-                    message = stringResource(R.string.note_archived, label),
-                    onUndo = {
-                        scope.launch {
-                            NotesCenter.setArchived(noteId, false)
-                            if (undo?.first == noteId) undo = null
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
+        )
     }
 }
 

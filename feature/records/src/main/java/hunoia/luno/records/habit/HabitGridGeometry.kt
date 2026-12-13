@@ -25,6 +25,12 @@ val HabitTitleGap = 6.dp
 
 private val MinCellWidth = 22.dp
 private val MinCellHeight = 30.dp
+private val MinGridHeight = 20.dp
+private val MinGridCellWidth = 12.dp
+private val MinGridCellHeight = 16.dp
+private val MinDotSize = 6.dp
+private val MaxDotSize = 32.dp
+private val MinDotByHeight = 4.dp
 
 /** 圆点占格宽比例：留白比旧 0.75 更小，点阵看起来更紧凑。 */
 private const val DotWidthFactor = 0.85f
@@ -39,11 +45,11 @@ fun habitGridGeometry(
     innerHeight: Dp,
     titleHeight: Dp = HabitTitleHeight,
 ): HabitGridGeometry {
-    val gridHeight = (innerHeight - titleHeight - HabitTitleGap).coerceAtLeast(20.dp)
+    val gridHeight = (innerHeight - titleHeight - HabitTitleGap).coerceAtLeast(MinGridHeight)
     val cols = (innerWidth / MinCellWidth).toInt().coerceIn(3, 8)
     val rows = (gridHeight / MinCellHeight).toInt().coerceIn(1, 4)
-    val cellWidth = (innerWidth / cols).coerceAtLeast(12.dp)
-    val cellHeight = (gridHeight / rows).coerceAtLeast(16.dp)
+    val cellWidth = (innerWidth / cols).coerceAtLeast(MinGridCellWidth)
+    val cellHeight = (gridHeight / rows).coerceAtLeast(MinGridCellHeight)
     val dateSizeSp = (cellWidth.value * 0.28f).coerceIn(6f, 9f)
     return HabitGridGeometry(
         cols = cols,
@@ -59,7 +65,7 @@ fun habitGridGeometry(
  * 旧实现把点径上限锁在 18dp，大尺寸部件会留下大片空白；这里放宽到 32dp。
  */
 fun HabitGridGeometry.dotSize(dateTextHeight: Dp): Dp {
-    val maxDotByWidth = (cellWidth * DotWidthFactor).coerceIn(6.dp, 32.dp)
-    val maxDotByHeight = (cellHeight - dateTextHeight - DotTextGap - DotSafety).coerceAtLeast(4.dp)
+    val maxDotByWidth = (cellWidth * DotWidthFactor).coerceIn(MinDotSize, MaxDotSize)
+    val maxDotByHeight = (cellHeight - dateTextHeight - DotTextGap - DotSafety).coerceAtLeast(MinDotByHeight)
     return minOf(maxDotByWidth, maxDotByHeight)
 }

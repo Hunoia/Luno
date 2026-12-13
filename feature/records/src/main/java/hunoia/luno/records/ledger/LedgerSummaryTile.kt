@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.monthSummary
 import hunoia.luno.records.R
@@ -25,6 +24,8 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.SegmentedGap
 import java.time.YearMonth
 
 /**
@@ -48,8 +49,8 @@ fun LedgerSummaryTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .pressClickable(onClick = onOpen)
-                .padding(horizontal = 12.dp, vertical = ListItemVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = RowLeadingGap, vertical = ListItemVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

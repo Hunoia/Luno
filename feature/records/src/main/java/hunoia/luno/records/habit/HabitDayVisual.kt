@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.records.R
+import hunoia.luno.ui.theme.CanvasStrokeWidth
+
+/** 小尺寸标记的最小描边：再小会看不清勾 / 横杠。 */
+private val HabitMarkMinStroke = 1.dp
 
 /** 点阵配色角色：实际色由部件 / 页面提供，视觉语义只在这里定义。 */
 enum class HabitDayRole { PRIMARY, NEUTRAL, ERROR }
@@ -123,7 +127,7 @@ fun HabitDayMarkIcon(
     Canvas(modifier) {
         val w = size.width
         val h = size.height
-        val stroke = (minOf(w, h) * 0.16f).coerceAtLeast(1.dp.toPx())
+        val stroke = (minOf(w, h) * 0.16f).coerceAtLeast(HabitMarkMinStroke.toPx())
         val path = Path().apply {
             when (mark) {
                 HabitDayMark.CHECK -> {
@@ -157,7 +161,7 @@ fun HabitProgressArc(
     progress: Float,
     color: Color,
     modifier: Modifier = Modifier,
-    strokeWidth: Dp = 2.dp,
+    strokeWidth: Dp = CanvasStrokeWidth,
 ) {
     val safe = progress.coerceIn(0f, 1f)
     if (safe <= 0f || safe >= 1f) return

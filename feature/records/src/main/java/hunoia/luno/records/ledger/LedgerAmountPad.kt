@@ -27,8 +27,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.pressCombinedClickable
+import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
+
+/** 数字键盘单键最小高度：大字体下跟着 fontScale 长高。 */
+private val AmountPadKeyMinHeight = 40.dp
 
 /**
  * 记一笔的自绘数字键盘：4x4。
@@ -51,8 +56,8 @@ fun LedgerAmountPad(
 ) {
     val haptic = LocalHapticFeedback.current
     val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
-    val keyHeight = (40.dp * fontScale).coerceAtLeast(40.dp)
-    val gap = 4.dp
+    val keyHeight = (AmountPadKeyMinHeight * fontScale).coerceAtLeast(AmountPadKeyMinHeight)
+    val gap = TileInnerPadding
     val press: (LedgerAmountKey) -> Unit = {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onKey(it)
@@ -160,7 +165,7 @@ private fun ColumnScope.KeyRow(content: @Composable RowScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .weight(1f),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
         content = content,
     )
 }
@@ -205,7 +210,7 @@ private fun PadKey(
                 onClick = onClick,
             )
             .semantics { contentDescription = description }
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = TileInnerPadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(

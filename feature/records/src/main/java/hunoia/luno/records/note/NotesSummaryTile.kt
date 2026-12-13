@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.NotesCenter
@@ -22,6 +21,8 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.SegmentedGap
 
 /**
  * 记录中心的笔记聚合卡（与记账卡同组双列）：条数 + 最近更新时间。
@@ -43,8 +44,8 @@ fun NotesSummaryTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .pressClickable(onClick = onOpen)
-                .padding(horizontal = 12.dp, vertical = ListItemVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = RowLeadingGap, vertical = ListItemVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
         ) {
             Text(
                 text = stringResource(R.string.note_title),

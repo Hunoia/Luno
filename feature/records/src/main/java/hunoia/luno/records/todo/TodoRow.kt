@@ -50,12 +50,24 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoExpandChevron
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.ListRowMinHeight
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowIconBadgeSize
+import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import java.time.ZoneId
 import kotlin.math.abs
+
+/** 待办行的一次性几何：打卡圆 / 尾部图标 / 行首留白。 */
+private val TodoCheckSize = 22.dp
+private val TodoCheckHorizontalPadding = 20.dp
+private val TodoTrailingIconSize = 14.dp
 
 /*
  * 待办页的行与小节头（页面自有组件，见 ui-guidelines §4.1 例外记录）。
@@ -223,8 +235,8 @@ private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
             ),
             tint = if (completing) scheme.onPrimaryContainer else scheme.onErrorContainer,
             modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .size(22.dp)
+                .padding(horizontal = TodoCheckHorizontalPadding)
+                .size(TodoCheckSize)
                 .graphicsLayer {
                     alpha = 0.35f + 0.65f * progress
                     val scale = 0.8f + 0.2f * progress
@@ -298,9 +310,9 @@ private fun TodoCardBody(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (todo.done) MinInteractiveSize else 56.dp)
+                .heightIn(min = if (todo.done) MinInteractiveSize else ListRowMinHeight)
                 .then(clickModifier)
-                .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
+                .padding(start = TileInnerPadding, end = CardContentHorizontalPadding, top = TileInnerPadding, bottom = TileInnerPadding)
                 .semantics { customActions = actions },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -309,12 +321,12 @@ private fun TodoCardBody(
                 text = todo.text,
                 onToggle = onToggle,
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(CardInnerSpacing))
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .animateContentSize(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(SegmentedGap),
             ) {
                 Text(
                     text = todo.text,
@@ -379,9 +391,9 @@ private fun ReminderLine(
             imageVector = LunoIcons.Alarm.vector,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(TodoTrailingIconSize),
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(TileInnerPadding))
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
@@ -418,8 +430,8 @@ fun TodoSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, start = PageGutter, end = PageGutter)
-            .heightIn(min = if (onClick != null) MinInteractiveSize else 32.dp)
+            .padding(top = CardInnerSpacing, start = PageGutter, end = PageGutter)
+            .heightIn(min = if (onClick != null) MinInteractiveSize else RowIconBadgeSize)
             .then(if (onClick != null) Modifier.pressClickable(onClickLabel = toggleLabel, onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -436,11 +448,11 @@ fun TodoSectionHeader(
             SectionBadge(text = count.toString())
         }
         if (onClick != null) {
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(TileInnerPadding))
             LunoExpandChevron(
                 expanded = expanded,
                 tint = scheme.onSurfaceVariant,
-                size = 20.dp,
+                size = CompactControlIconSize,
             )
         }
     }

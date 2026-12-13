@@ -44,11 +44,17 @@ import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.RowTrailingGap
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
+
+/** 柱状图固定高度：卡片内一屏可读，不随数据条数变化。 */
+private val LedgerStatsChartHeight = 112.dp
 
 /**
  * 记账统计二级页：汇总 + 较上月 / 日均 + 预算 + 分类占比（支出 / 收入切换）+ 近 6 月趋势。
@@ -112,7 +118,7 @@ fun LedgerStatsScreen(
             section(
                 title = stringResource(R.string.ledger_stats_categories),
                 titleTrailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
                         PressFilterChip(
                             selected = direction == LedgerDirection.EXPENSE,
                             onClick = { direction = LedgerDirection.EXPENSE },
@@ -132,7 +138,7 @@ fun LedgerStatsScreen(
                             text = stringResource(R.string.ledger_stats_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+                            modifier = Modifier.padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
                         )
                     }
                 } else {
@@ -229,8 +235,8 @@ private fun LedgerStatsSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
             LedgerMonthHeader(
                 month = month,
@@ -238,7 +244,7 @@ private fun LedgerStatsSummaryCard(
                 onNext = onNext,
                 onPick = onPickMonth,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
                 LedgerAmount(
                     label = stringResource(R.string.ledger_expense),
                     minor = summary.totalExpenseMinor,
@@ -260,7 +266,7 @@ private fun LedgerStatsSummaryCard(
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
             ) {
                 Text(
                     text = if (delta != null) {
@@ -310,14 +316,14 @@ private fun LedgerTrendCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
             verticalAlignment = Alignment.Bottom,
         ) {
             months.forEach { summary: LedgerMonthSummary ->
                 val selected = summary.yearMonth == selectedMonth
                 val fraction = summary.totalExpenseMinor.toFloat() / maxExpense.toFloat()
-                val barHeight = (64f * fraction).dp + 4.dp
+                val barHeight = (64f * fraction).dp + TileInnerPadding
                 val monthLabel = stringResource(
                     R.string.ledger_month_short,
                     summary.yearMonth.monthValue,
@@ -330,7 +336,7 @@ private fun LedgerTrendCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .height(112.dp)
+                        .height(LedgerStatsChartHeight)
                         .semantics { contentDescription = trendLabel }
                         .pressClickable { onSelectMonth(summary.yearMonth) },
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -343,7 +349,7 @@ private fun LedgerTrendCard(
                             .clip(CapsuleShape)
                             .background(if (selected) scheme.primary else trackSurfaceColor()),
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(RowTrailingGap))
                     Text(
                         text = monthLabel,
                         style = MaterialTheme.typography.labelSmall,

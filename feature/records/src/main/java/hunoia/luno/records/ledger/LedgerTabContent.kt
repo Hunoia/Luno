@@ -51,9 +51,11 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.LedgerSwipeToAssetsThreshold
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSettle
 import hunoia.luno.ui.theme.PageGutter
@@ -91,7 +93,7 @@ fun LedgerTabContent(
     panel: LedgerAssetsPanelController,
     state: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = ContentBottom,
-    undoBarBottomInset: Dp = 12.dp,
+    undoBarBottomInset: Dp = ListItemVerticalPadding,
 ) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
@@ -437,7 +439,7 @@ private fun LedgerSummaryCard(
                         },
                     )
                 }
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
             verticalArrangement = Arrangement.spacedBy(ListSpacing),
         ) {
             LedgerMonthHeader(

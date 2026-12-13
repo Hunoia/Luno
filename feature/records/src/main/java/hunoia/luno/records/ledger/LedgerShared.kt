@@ -41,10 +41,19 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.CapsuleShape
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.trackSurfaceColor
 import java.time.LocalDate
 import java.time.YearMonth
+
+/** 记账卡片内的一次性几何：进度轨 / 图标 / 明细条。 */
+private val LedgerProgressHeight = 6.dp
+private val LedgerAccountIconSize = 18.dp
+private val LedgerDetailBarHeight = 4.dp
 
 /**
  * 记账页共用的展示件：金额 / 日期格式、流水行、分类占比行、预算进度与月份头。
@@ -185,7 +194,7 @@ internal fun LedgerAmount(
     val valueStyle = MaterialTheme.typography.titleMedium.let {
         if (emphasized) it.copy(fontWeight = FontWeight.SemiBold) else it
     }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
         Text(
             text = formatMinorAmount(minor),
@@ -233,7 +242,7 @@ internal fun LedgerBudgetBlock(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
     ) {
         Text(
             text = stringResource(R.string.ledger_budget_label, formatMinorAmount(budgetMinor)),
@@ -254,7 +263,7 @@ internal fun LedgerBudgetBlock(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(6.dp)
+            .height(LedgerProgressHeight)
             .clip(CapsuleShape)
             .background(trackSurfaceColor())
             .pressClickable(onClick = onEditBudget),
@@ -262,7 +271,7 @@ internal fun LedgerBudgetBlock(
         Box(
             modifier = Modifier
                 .fillMaxWidth(fraction)
-                .height(6.dp)
+                .height(LedgerProgressHeight)
                 .clip(CapsuleShape)
                 .background(if (over) scheme.error else scheme.primary),
         )
@@ -346,8 +355,8 @@ internal fun LedgerShareRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.pressClickable(onClick = onClick) else Modifier)
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
+            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val render = ledgerIconRender(icon)
@@ -355,9 +364,9 @@ internal fun LedgerShareRow(
                     imageVector = render.vector,
                     contentDescription = null,
                     tint = render.tint(scheme.onSurfaceVariant),
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(LedgerAccountIconSize),
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(CardInnerSpacing))
                 Text(
                     text = name,
                     style = MaterialTheme.typography.bodyMedium,
@@ -374,14 +383,14 @@ internal fun LedgerShareRow(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(LedgerDetailBarHeight)
                     .clip(CapsuleShape)
                     .background(trackSurfaceColor()),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction.coerceIn(0.02f, 1f))
-                        .height(4.dp)
+                        .height(LedgerDetailBarHeight)
                         .clip(CapsuleShape)
                         .background(barColor),
                 )
@@ -429,7 +438,7 @@ internal fun LedgerEntryRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 16.dp, vertical = CardInnerSpacing),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (entry.isTransfer) {
@@ -446,14 +455,14 @@ internal fun LedgerEntryRow(
                     tint = render.tint(scheme.onSurfaceVariant),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(RowLeadingGap))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(SegmentedGap),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                 ) {
                     Text(
                         text = title,
@@ -482,7 +491,7 @@ internal fun LedgerEntryRow(
                     // 备注靠左、账户靠右：两个等宽槽位，账户永远贴右边，备注长了在自己半格里省略。
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                     ) {
                         Text(
                             text = note.orEmpty(),

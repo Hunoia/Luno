@@ -1,49 +1,22 @@
 package hunoia.luno.records.ledger
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.records.R
-import hunoia.luno.records.todo.TodoUndoBar
-import kotlinx.coroutines.delay
-
-private const val LedgerUndoMillis = 4_000L
+import hunoia.luno.ui.component.feedback.LunoUndoHost
+import hunoia.luno.ui.component.feedback.LunoUndoState
+import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 
 /**
  * 删流水的 4 秒撤销窗：主页、账户详情、搜索共用（architecture §1 单一实现）。
  *
- * 只存「最近删除的一条」：[offer] 新动作会顶掉旧动作并重新计时，[consume] 表示撤销 / 超时。
- * 计时归 [LedgerUndoHost]，状态本身不持有协程作用域。
+ * 只存「最近删除的一条」：[LunoUndoState.offer] 新动作会顶掉旧动作并重新计时，
+ * [LunoUndoState.consume] 表示撤销 / 超时。计时与出入场归 [LunoUndoHost]。
  */
-@Stable
-internal class LedgerUndoState {
-    var pending: LedgerEntry? by mutableStateOf(null)
-        private set
-
-    fun offer(entry: LedgerEntry) {
-        pending = entry
-    }
-
-    fun consume() {
-        pending = null
-    }
-}
-
 @Composable
-internal fun rememberLedgerUndoState(): LedgerUndoState = remember { LedgerUndoState() }
+internal fun rememberLedgerUndoState(): LunoUndoState<LedgerEntry> = rememberLunoUndoState()
 
 /**
  * 撤销条 + 计时：放在页面底部让位由调用方的 [modifier] 决定
@@ -51,28 +24,15 @@ internal fun rememberLedgerUndoState(): LedgerUndoState = remember { LedgerUndoS
  */
 @Composable
 internal fun LedgerUndoHost(
-    state: LedgerUndoState,
+    state: LunoUndoState<LedgerEntry>,
     onUndo: (LedgerEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pending = state.pending
-    LaunchedEffect(pending) {
-        if (pending == null) return@LaunchedEffect
-        delay(LedgerUndoMillis)
-        if (state.pending === pending) state.consume()
-    }
-    AnimatedVisibility(
-        visible = pending != null,
-        enter = fadeIn() + slideInVertically { it },
-        exit = fadeOut() + slideOutVertically { it },
+    LunoUndoHost(
+        state = state,
+        actionLabel = stringResource(R.string.todo_undo_action),
+        message = { stringResource(R.string.ledger_deleted) },
+        onUndo = onUndo,
         modifier = modifier,
-    ) {
-        if (pending != null) {
-            TodoUndoBar(
-                message = stringResource(R.string.ledger_deleted),
-                onUndo = { onUndo(pending) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
+    )
 }

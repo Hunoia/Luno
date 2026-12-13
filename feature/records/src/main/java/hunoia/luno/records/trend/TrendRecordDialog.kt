@@ -18,6 +18,7 @@ import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.sheet.AnchoredDialog
+import hunoia.luno.ui.component.sheet.LunoDateTimePickerDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 
 /**
@@ -90,7 +91,8 @@ fun TrendRecordDialog(
     }
 
     if (showTimePicker) {
-        TrendDateTimePickerDialog(
+        LunoDateTimePickerDialog(
+            title = stringResource(R.string.trend_record_time_title),
             initialMillis = atMillis,
             onDismiss = { showTimePicker = false },
             onConfirm = {

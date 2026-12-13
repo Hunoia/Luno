@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -31,9 +30,8 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.records.R
 import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.PressFilterChip
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.sheet.AnchoredDialog
-import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -45,6 +43,20 @@ internal const val SnoozeMinMinutes = 1
 
 /** 推迟时长上限（分钟）：6 小时。 */
 internal const val SnoozeMaxMinutes = 6 * 60
+
+/** 表盘自绘几何：只在本文件使用，集中声明避免 Canvas 调用点散落裸 dp。 */
+private val SnoozeContentGap = 12.dp
+private val SnoozeChipGap = 4.dp
+private val SnoozeDialSize = 220.dp
+private val SnoozeRingInset = 6.dp
+private val SnoozeRingStroke = 10.dp
+private val SnoozeTickOuterInset = 2.dp
+private val SnoozeMajorTickLength = 11.dp
+private val SnoozeMinorTickLength = 5.dp
+private val SnoozeMajorTickStroke = 2.dp
+private val SnoozeMinorTickStroke = 1.dp
+private val SnoozeThumbInset = 20.dp
+private val SnoozeThumbRadius = 9.dp
 
 /** 「推迟时长」文案（分钟 → 中文），通知按钮与编辑页共用。 */
 @Composable
@@ -78,7 +90,7 @@ internal fun SnoozeDurationDialog(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(SnoozeContentGap),
         ) {
             MinuteDial(
                 minute = minute,
@@ -98,7 +110,7 @@ internal fun SnoozeDurationDialog(
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(SnoozeChipGap),
             ) {
                 (0..6).forEach { h ->
                     PressFilterChip(
@@ -122,24 +134,13 @@ internal fun SnoozeDurationDialog(
                 }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.weight(1f))
-            PressTextButton(onClick = dismiss) {
-                Text(stringResource(hunoia.luno.design.R.string.cancel))
-            }
-            PressTextButton(
-                onClick = {
-                    onConfirm(total)
-                    dismiss()
-                },
-            ) {
-                Text(stringResource(hunoia.luno.design.R.string.confirm))
-            }
-        }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onConfirm(total)
+                dismiss()
+            },
+        )
     }
 }
 
@@ -154,7 +155,7 @@ private fun MinuteDial(
     val track = MaterialTheme.colorScheme.outlineVariant
     val surface = trackSurfaceColor()
     val dialModifier = Modifier
-        .size(220.dp)
+        .size(SnoozeDialSize)
         .then(
             if (enabled) {
                 Modifier.pointerInput(Unit) {
@@ -191,7 +192,7 @@ private fun MinuteDial(
         )
     Box(modifier = dialModifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val radius = minOf(size.width, size.height) / 2f - 6.dp.toPx()
+            val radius = minOf(size.width, size.height) / 2f - SnoozeRingInset.toPx()
             val center = Offset(size.width / 2f, size.height / 2f)
             drawCircle(color = surface, radius = radius, center = center)
             // 已选区间的淡色弧，让「转了多少」一眼可见。
@@ -202,13 +203,13 @@ private fun MinuteDial(
                 useCenter = false,
                 topLeft = Offset(center.x - radius, center.y - radius),
                 size = Size(radius * 2f, radius * 2f),
-                style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = SnoozeRingStroke.toPx(), cap = StrokeCap.Round),
             )
             for (i in 0 until 60) {
                 val major = i % 5 == 0
                 val angle = Math.toRadians((i * 6 - 90).toDouble())
-                val outer = radius - 2.dp.toPx()
-                val inner = outer - if (major) 11.dp.toPx() else 5.dp.toPx()
+                val outer = radius - SnoozeTickOuterInset.toPx()
+                val inner = outer - if (major) SnoozeMajorTickLength.toPx() else SnoozeMinorTickLength.toPx()
                 val start = Offset(
                     center.x + (cos(angle) * inner).toFloat(),
                     center.y + (sin(angle) * inner).toFloat(),
@@ -221,15 +222,15 @@ private fun MinuteDial(
                     color = if (i == minute) primary else track,
                     start = start,
                     end = end,
-                    strokeWidth = if (major) 2.dp.toPx() else 1.dp.toPx(),
+                    strokeWidth = if (major) SnoozeMajorTickStroke.toPx() else SnoozeMinorTickStroke.toPx(),
                     cap = StrokeCap.Round,
                 )
             }
             val thumbAngle = Math.toRadians((minute * 6 - 90).toDouble())
-            val thumbRadius = radius - 20.dp.toPx()
+            val thumbRadius = radius - SnoozeThumbInset.toPx()
             drawCircle(
                 color = primary,
-                radius = 9.dp.toPx(),
+                radius = SnoozeThumbRadius.toPx(),
                 center = Offset(
                     center.x + (cos(thumbAngle) * thumbRadius).toFloat(),
                     center.y + (sin(thumbAngle) * thumbRadius).toFloat(),

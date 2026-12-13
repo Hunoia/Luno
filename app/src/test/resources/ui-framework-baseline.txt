@@ -25,7 +25,6 @@ raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/GridPanelHeader.
 raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/GridPanelLayer.kt|5
 raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/PageIndicatorLayout.kt|6
 raw-dp|feature/gridpanel/src/main/java/hunoia/luno/gridpanel/ui/PanelDockBar.kt|6
-raw-dp|feature/records/src/main/java/hunoia/luno/records/ui/SnoozeDurationDialog.kt|12
 raw-font-size|app/src/main/java/hunoia/luno/ui/settings/action/BoundsAdjustCanvas.kt|1
 raw-surface-color|app/src/main/java/hunoia/luno/ui/ocr/OcrResultActivity.kt|1
 raw-surface-color|app/src/main/java/hunoia/luno/ui/settings/notification/IslandPreview.kt|2

@@ -27,7 +27,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
@@ -44,9 +43,11 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.page.LunoPageRaw
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.DockCapsuleHeight
 import hunoia.luno.ui.theme.FilterRowVerticalPadding
+import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.PageGutter
 import java.time.LocalDate
 
@@ -123,7 +124,7 @@ internal fun LedgerSearchContent(
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = PageGutter, vertical = FilterRowVerticalPadding),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LedgerSearchScope.entries.forEach { option ->
@@ -164,7 +165,7 @@ internal fun LedgerSearchContent(
                 ),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = PageGutter, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = PageGutter, vertical = FilterRowVerticalPadding),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -175,7 +176,7 @@ internal fun LedgerSearchContent(
                 LunoPageList(
                     modifier = Modifier.weight(1f),
                     state = listState,
-                    topPadding = 0.dp,
+                    topPadding = NoSpacing,
                     bottomContentPadding = ContentBottom,
                 ) {
                     val currentYear = LocalDate.now().year

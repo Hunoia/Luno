@@ -25,7 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import hunoia.luno.actions.library.IconPickerContent
 import hunoia.luno.actions.library.PaletteExtraIcon
 import hunoia.luno.config.model.records.LedgerAccountType
@@ -42,7 +41,9 @@ import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.BankLogos
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SmallShape
@@ -187,7 +188,7 @@ private fun DefinitionMenuRow(
                 .clip(SmallShape)
                 .background(cardSurfaceColor())
                 .lunoMenuTrigger(state)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = ListItemVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

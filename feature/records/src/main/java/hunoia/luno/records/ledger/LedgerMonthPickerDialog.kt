@@ -21,13 +21,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.cardSurfaceColor
 import java.time.YearMonth
@@ -75,11 +76,11 @@ fun LedgerMonthPickerDialog(
                 )
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(RowTrailingGap)) {
             (1..12).chunked(4).forEach { rowMonths ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
                 ) {
                     rowMonths.forEach { m ->
                         val selected = year == current.year && m == current.monthValue
@@ -94,7 +95,7 @@ fun LedgerMonthPickerDialog(
                                 .clip(SmallShape)
                                 .then(style)
                                 .pressClickable { onConfirm(YearMonth.of(year, m)) }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = ListItemVerticalPadding),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

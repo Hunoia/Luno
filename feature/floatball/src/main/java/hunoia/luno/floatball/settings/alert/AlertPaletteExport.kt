@@ -32,11 +32,13 @@ import hunoia.luno.config.model.alert.rainbowRing
 import hunoia.luno.config.model.appearance.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.floatball.R
-import hunoia.luno.ui.component.PressFilterChip
+import hunoia.luno.ui.component.PressButton
+import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetContentTopPadding
+import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.gradientEndpoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -308,26 +310,30 @@ internal fun PaletteExportSheet(
                 .padding(top = SheetContentTopPadding, bottom = PageGutter),
             verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
-                PaletteCardSize.entries.forEach { option ->
-                    PressFilterChip(
-                        selected = size == option,
-                        onClick = { size = option },
-                        label = { Text(option.label()) },
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
-                PressFilterChip(
-                    selected = false,
+            val sizeOptions = PaletteCardSize.entries.map { it.label() }
+            LunoDropdownRow(
+                title = stringResource(R.string.float_ball_capsule_alert_palette_export_size),
+                options = sizeOptions,
+                selectedIndex = PaletteCardSize.entries.indexOf(size),
+                onSelect = { size = PaletteCardSize.entries[it] },
+                shape = SmallShape,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+            ) {
+                PressButton(
                     onClick = { export(share = false) },
-                    label = { Text(stringResource(R.string.float_ball_capsule_alert_palette_export_save)) },
-                )
-                PressFilterChip(
-                    selected = false,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.float_ball_capsule_alert_palette_export_save))
+                }
+                PressButton(
                     onClick = { export(share = true) },
-                    label = { Text(stringResource(R.string.float_ball_capsule_alert_palette_export_share)) },
-                )
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(R.string.float_ball_capsule_alert_palette_export_share))
+                }
             }
             Text(
                 text = stringResource(R.string.float_ball_capsule_alert_palette_export_hint),

@@ -54,7 +54,7 @@ import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.input.WheelColumn
@@ -62,11 +62,15 @@ import hunoia.luno.ui.component.input.wheelNumber
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.AnchoredDialogContent
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionContentIn
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowIconBadgeSize
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -127,7 +131,7 @@ fun TodoEditDialog(
     // 卡片高度上限取稳定值（屏幕高），不取 imePadding 内的实时高度：
     // 键盘动画期间后者逐帧变小，卡片会跟着逐帧重排（§3.2-8）。键盘占位由 imePadding 的父约束夹住。
     val maxCardHeight = (LocalConfiguration.current.screenHeightDp.dp - PageGutter * 2)
-        .coerceAtLeast(240.dp)
+        .coerceAtLeast(TodoDialogMinHeight)
     val mainScroll = rememberScrollState()
 
     val content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit = { dismiss ->
@@ -202,7 +206,7 @@ fun TodoEditDialog(
             )
         }
         TodoDialogActions(
-            deleteLabel = if (isEdit) stringResource(R.string.todo_delete) else null,
+            showDelete = isEdit,
             onDelete = {
                 existing?.let { todo ->
                     scope.launch {
@@ -212,7 +216,6 @@ fun TodoEditDialog(
                     }
                 }
             },
-            confirmLabel = stringResource(R.string.todo_save),
             confirmEnabled = trimmed.isNotEmpty(),
             onCancel = dismiss,
             onConfirm = { submit() },
@@ -297,7 +300,7 @@ private fun ReminderEntryRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(RowIconBadgeSize)
                     .clip(CircleShape)
                     .background(
                         if (expanded) scheme.primary.copy(alpha = 0.12f) else Color.Transparent,
@@ -307,11 +310,11 @@ private fun ReminderEntryRow(
                 Icon(
                     imageVector = LunoIcons.Alarm.vector,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(CompactControlIconSize),
                     tint = iconTint,
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(CardInnerSpacing))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
@@ -323,7 +326,7 @@ private fun ReminderEntryRow(
                 Icon(
                     imageVector = LunoIcons.Close.vector,
                     contentDescription = stringResource(R.string.todo_reminder_clear),
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(CompactControlIconSize),
                     tint = scheme.onSurfaceVariant,
                 )
             }
@@ -453,16 +456,18 @@ private fun TodoReminderWheels(
 /** 日期列向前给多少天：一年足够覆盖「写个待办顺便定个日子」，再多滚轮也不好找。 */
 private const val ReminderDayCount = 365
 
+/** 卡片最小高度：给输入框、提醒入口和底部按钮留出可点空间。 */
+private val TodoDialogMinHeight = 240.dp
+
 /**
- * 弹窗底部操作行（主视图与提醒视图共用）：可选破坏性操作 + 取消 + 确认。
+ * 弹窗底部操作行（主视图与提醒视图共用）：可选破坏性图标 + 取消 / 确认组。
  *
  * 单一实现，避免两个视图各写一份几乎相同的 `Row`（宽窄、间距、禁用态口径会分叉）。
  */
 @Composable
 private fun TodoDialogActions(
-    deleteLabel: String?,
+    showDelete: Boolean,
     onDelete: () -> Unit,
-    confirmLabel: String,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
     confirmEnabled: Boolean = true,
@@ -472,21 +477,21 @@ private fun TodoDialogActions(
         horizontalArrangement = Arrangement.spacedBy(ListSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (deleteLabel != null) {
-            PressTextButton(onClick = onDelete) {
-                Text(
-                    text = deleteLabel,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+        if (showDelete) {
+            LunoIconButton(
+                icon = LunoIcons.Delete,
+                contentDescription = stringResource(R.string.todo_delete),
+                tint = MaterialTheme.colorScheme.error,
+                onClick = onDelete,
+            )
         }
-        Spacer(Modifier.weight(1f))
-        PressTextButton(onClick = onCancel) {
-            Text(stringResource(hunoia.luno.design.R.string.cancel))
-        }
-        PressTextButton(onClick = onConfirm, enabled = confirmEnabled) {
-            Text(confirmLabel)
-        }
+        SheetActionButtons(
+            onDismiss = onCancel,
+            onConfirm = onConfirm,
+            confirmLabel = stringResource(R.string.todo_save),
+            confirmEnabled = confirmEnabled,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

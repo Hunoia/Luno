@@ -29,9 +29,12 @@ const val HabitHeatmapMaxDays = HabitHistoryRetentionDays
 /** 5 档完成度 → 上层色块的 alpha（0..255，tint 后即为习惯色深浅）。 */
 val HabitHeatmapLevelAlpha = intArrayOf(56, 102, 148, 194, 255)
 
+private val MinHeatmapStep = 4.dp
+private val MaxHeatmapStep = 18.dp
+
 /** 热力图几何：7 行固定，列数 / 格径随可用区自适应。 */
 fun habitHeatmapGeometry(width: Dp, gridHeight: Dp): HabitHeatmapGeometry {
-    val step = (gridHeight / HabitHeatmapRows).coerceIn(4.dp, 18.dp)
+    val step = (gridHeight / HabitHeatmapRows).coerceIn(MinHeatmapStep, MaxHeatmapStep)
     val cols = (width / step).toInt().coerceIn(1, HabitHeatmapMaxCols)
     return HabitHeatmapGeometry(cols = cols, step = step)
 }
@@ -41,9 +44,6 @@ fun habitHeatmapGeometryFillWidth(width: Dp): HabitHeatmapGeometry {
     val cols = (width / MinHeatmapStep).toInt().coerceIn(1, HabitHeatmapMaxCols)
     return HabitHeatmapGeometry(cols = cols, step = width / cols)
 }
-
-/** 铺满宽度时的最小格径：低于它宁可减少列数，避免格子挤成一条线。 */
-private val MinHeatmapStep = 4.dp
 
 /** 第一格（左上角）的日期：最后一列 = 本周，[today] 落在真实星期行。 */
 fun habitHeatmapFirstDay(today: Long, cols: Int): Long {

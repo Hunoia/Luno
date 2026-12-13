@@ -46,9 +46,19 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CardContentHorizontalPadding
+import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.RowTrailingGap
+import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlinx.coroutines.launch
+
+/** 分类格上下内边距：比行内间距多一点，名字不被裁。 */
+private val LedgerCategoryTileVerticalPadding = 10.dp
 
 /**
  * 分类管理：支出 / 收入两组网格 + 归档恢复。
@@ -209,19 +219,19 @@ private fun CategoryGroup(
     onArchive: (LedgerDefinition) -> Unit,
 ) {
     val columns = if (LocalDensity.current.fontScale >= 1.3f) 3 else 4
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(RowTrailingGap)) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .semantics { heading() }
-                .padding(top = 4.dp, bottom = 4.dp),
+                .padding(top = TileInnerPadding, bottom = TileInnerPadding),
         )
         categories.chunked(columns).forEach { row ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(RowTrailingGap),
             ) {
                 row.forEach { definition ->
                     CategoryCell(
@@ -254,9 +264,9 @@ private fun CategoryCell(
             .clip(SmallShape)
             .background(cardSurfaceColor())
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(horizontal = TileInnerPadding, vertical = LedgerCategoryTileVerticalPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
     ) {
         val render = ledgerIconRender(ledgerIcon(definition))
         Icon(
@@ -301,7 +311,7 @@ private fun DefinitionRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = CardContentHorizontalPadding, vertical = ListItemVerticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val render = ledgerIconRender(ledgerIcon(definition))
@@ -310,8 +320,8 @@ private fun DefinitionRow(
                 contentDescription = null,
                 tint = render.tint(if (archived) scheme.onSurfaceVariant.copy(alpha = 0.5f) else scheme.onSurfaceVariant),
             )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Spacer(Modifier.width(RowLeadingGap))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SegmentedGap)) {
                 Text(
                     text = definition.name,
                     style = MaterialTheme.typography.bodyMedium,
@@ -335,7 +345,7 @@ private fun DefinitionRow(
                         text = stringResource(R.string.ledger_unarchive),
                         style = MaterialTheme.typography.labelLarge,
                         color = scheme.primary,
-                        modifier = Modifier.pressClickable(onClick = restore).padding(8.dp),
+                        modifier = Modifier.pressClickable(onClick = restore).padding(CardInnerSpacing),
                     )
                 }
             }

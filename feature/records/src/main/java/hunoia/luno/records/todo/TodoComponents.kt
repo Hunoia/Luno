@@ -8,18 +8,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,17 +32,21 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.records.R
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.LunoLinearProgress
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcons
-import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.ProgressBarHeight
+import hunoia.luno.ui.theme.RowIconSize
+import hunoia.luno.ui.theme.RowTrailingGap
+
+/** 待办行的一次性几何。 */
+private val TodoCheckRingStroke = 1.5.dp
+private val TodoCheckIconSize = 14.dp
 
 /*
- * 待办页的共享小件：勾选圆点、顶部进度摘要、撤销条。
+ * 待办页的共享小件：勾选圆点、顶部进度摘要。
  * 视觉 token 取自 :ui:design 主题（squircle / 胶囊 / 语义色），页面不另开色板。
  */
 
@@ -90,16 +90,16 @@ fun TodoCheckToggle(
         // 空心描边：完成时描边转主色，勾号叠在圈内，不填底色。
         Box(
             Modifier
-                .size(24.dp)
+                .size(RowIconSize)
                 .clip(CircleShape)
-                .border(1.5.dp, ringColor, CircleShape),
+                .border(TodoCheckRingStroke, ringColor, CircleShape),
         )
         Icon(
             imageVector = LunoIcons.Check.vector,
             contentDescription = null,
             tint = scheme.primary,
             modifier = Modifier
-                .size(14.dp)
+                .size(TodoCheckIconSize)
                 .graphicsLayer {
                     scaleX = checkProgress
                     scaleY = checkProgress
@@ -161,7 +161,7 @@ fun TodoProgressHeader(
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(RowTrailingGap))
         // 进度线：波浪确定进度（M3 1.5 expressive），轨道常驻；组件自带 0 进度态。
         LunoLinearProgress(
             progress = { progress.coerceIn(0f, 1f) },
@@ -169,51 +169,5 @@ fun TodoProgressHeader(
                 .fillMaxWidth()
                 .height(ProgressBarHeight),
         )
-    }
-}
-
-/**
- * 待办页撤销条：浮在底栏上方（底部留白由调用方按停靠栏高度传入），显示动作结果 + [撤销]。
- *
- * 计时归调用方（页面按「当前动作」起 4s 定时），组件本身只做呈现：
- * 同文案的两次动作也能各自重新计时。
- */
-@Composable
-fun TodoUndoBar(
-    message: String,
-    onUndo: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CapsuleShape,
-        color = scheme.inverseSurface,
-        shadowElevation = 6.dp,
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.inverseOnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            PressTextButton(
-                onClick = onUndo,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.todo_undo_action),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = scheme.inversePrimary,
-                )
-            }
-        }
     }
 }

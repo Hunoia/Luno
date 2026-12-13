@@ -1,11 +1,5 @@
 package hunoia.luno.records.todo
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,16 +21,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LunoUndoHost
+import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.theme.ContentBottom
-import hunoia.luno.ui.theme.MotionSubtle
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -69,7 +64,7 @@ fun TodoListContent(
     onNewTodo: () -> Unit = {},
     state: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = ContentBottom,
-    undoBarBottomInset: Dp = 12.dp,
+    undoBarBottomInset: Dp = ListItemVerticalPadding,
 ) {
     val config by TodoCenter.todoConfig.collectAsStateWithLifecycle(initialValue = TodoCenter.latestTodoConfig())
     val scope = rememberCoroutineScope()
@@ -92,21 +87,16 @@ fun TodoListContent(
     // 已完成行一次只展开一条，点行切换；展开后显示全文与完成时间。
     var expandedDoneId by rememberSaveable { mutableStateOf<String?>(null) }
     // 待撤销的动作：完成 / 删除即时生效后弹出撤销条，4s 自动消失；同一时刻一条。
-    var undo by remember { mutableStateOf<TodoUndo?>(null) }
-
-    // 撤销条计时：按「当前动作实例」重来，同文案的第二次动作不会沿用上一次的剩余时间。
-    LaunchedEffect(undo) {
-        val action = undo ?: return@LaunchedEffect
-        delay(UndoBarDurationMs)
-        if (undo === action) undo = null
-    }
+    val undo = rememberLunoUndoState<TodoUndo>()
 
     fun complete(todo: TodoItem) {
         scope.launch {
             TodoCenter.toggleTodo(todo.id, true)
-            undo = TodoUndo(text = todo.text, kind = TodoUndoKind.Complete) {
-                scope.launch { TodoCenter.toggleTodo(todo.id, false) }
-            }
+            undo.offer(
+                TodoUndo(text = todo.text, kind = TodoUndoKind.Complete) {
+                    scope.launch { TodoCenter.toggleTodo(todo.id, false) }
+                },
+            )
         }
     }
 
@@ -114,9 +104,11 @@ fun TodoListContent(
         scope.launch {
             // 记下删除时的下标，撤销时按原位插回（而不是追加到列表末尾）。
             val index = TodoCenter.deleteTodo(todo.id)
-            undo = TodoUndo(text = todo.text, kind = TodoUndoKind.Delete) {
-                scope.launch { TodoCenter.insertTodo(todo, index.coerceAtLeast(0)) }
-            }
+            undo.offer(
+                TodoUndo(text = todo.text, kind = TodoUndoKind.Delete) {
+                    scope.launch { TodoCenter.insertTodo(todo, index.coerceAtLeast(0)) }
+                },
+            )
         }
     }
 
@@ -224,36 +216,23 @@ fun TodoListContent(
         }
 
         // 撤销条浮在停靠栏上方（底部 inset 由宿主给），不占列表布局。
-        val undoAction = undo
-        AnimatedVisibility(
-            visible = undoAction != null,
+        LunoUndoHost(
+            state = undo,
+            actionLabel = stringResource(R.string.todo_undo_action),
+            message = { action ->
+                stringResource(
+                    when (action.kind) {
+                        TodoUndoKind.Complete -> R.string.todo_undo_complete
+                        TodoUndoKind.Delete -> R.string.todo_undo_delete
+                    },
+                    action.text,
+                )
+            },
+            onUndo = { it.onUndo() },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(start = PageGutter, end = PageGutter, bottom = undoBarBottomInset),
-            enter = fadeIn(tween(MotionSubtle)) + slideInVertically(tween(MotionSubtle)) { it / 2 },
-            exit = fadeOut(tween(MotionSubtle)) + slideOutVertically(tween(MotionSubtle)) { it / 2 },
-        ) {
-            // 退出动画期间 undoAction 已经是 null，用最后一次非空值把内容留住。
-            var shown by remember { mutableStateOf(undoAction) }
-            LaunchedEffect(undoAction) {
-                if (undoAction != null) shown = undoAction
-            }
-            shown?.let { action ->
-                TodoUndoBar(
-                    message = stringResource(
-                        when (action.kind) {
-                            TodoUndoKind.Complete -> R.string.todo_undo_complete
-                            TodoUndoKind.Delete -> R.string.todo_undo_delete
-                        },
-                        action.text,
-                    ),
-                    onUndo = {
-                        action.onUndo()
-                        undo = null
-                    },
-                )
-            }
-        }
+        )
     }
 
     if (creating) {
@@ -307,6 +286,3 @@ fun rememberNow(): Long {
 }
 
 private const val MinuteMillis = 60_000L
-
-/** 撤销条自动消失时长（ms）。 */
-private const val UndoBarDurationMs = 4_000L

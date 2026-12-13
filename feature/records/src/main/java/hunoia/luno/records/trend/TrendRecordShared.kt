@@ -14,6 +14,9 @@ import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.theme.ListSpacing
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * 记录 / 编辑弹窗共用的时间行：时间本身可点，补录标记跟在后面。
@@ -72,4 +75,11 @@ internal fun TrendNoteField(
         singleLine = false,
         minLines = 2,
     )
+}
+
+/** 日期标签：同年省年份，跨年带年份；与详情页记录分组同源。 */
+internal fun trendDateTimeLabel(atMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+    val dateTime = Instant.ofEpochMilli(atMillis).atZone(zone)
+    val today = LocalDate.now(zone)
+    return trendDateText(dateTime.toLocalDate(), today) + " " + trendTimeText(atMillis, zone)
 }

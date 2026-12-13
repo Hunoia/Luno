@@ -144,7 +144,6 @@
     <string name="habit_reminder_enable">Enable reminder</string>
     <string name="habit_reminder_time">Reminder time</string>
     <string name="habit_reminder_time_value">%1$02d:%2$02d</string>
-    <string name="habit_reminder_cancel">Cancel</string>
     <string name="habit_reminder_add">Add reminder time</string>
     <string name="habit_reminder_delete">Delete reminder time</string>
     <string name="habit_reminder_max">Up to 6 reminder times</string>

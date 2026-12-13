@@ -3,11 +3,7 @@ package hunoia.luno.records.habit
 import android.os.Bundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -22,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
@@ -46,18 +41,17 @@ import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.ui.SnoozeDurationDialog
 import hunoia.luno.records.ui.snoozeDurationLabel
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoTimePicker
 import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
-import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.Job
@@ -444,24 +438,13 @@ private fun HabitTimePickerDialog(
             color = MaterialTheme.colorScheme.onSurface,
         )
         LunoTimePicker(state = state)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Spacer(Modifier.weight(1f))
-            PressTextButton(onClick = dismiss) {
-                Text(stringResource(R.string.habit_reminder_cancel))
-            }
-            PressTextButton(
-                onClick = {
-                    onConfirm(state.hour, state.minute)
-                    dismiss()
-                },
-            ) {
-                Text(stringResource(hunoia.luno.design.R.string.confirm))
-            }
-        }
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onConfirm(state.hour, state.minute)
+                dismiss()
+            },
+        )
     }
 }
 

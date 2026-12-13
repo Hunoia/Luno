@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.HabitStats
@@ -55,6 +54,7 @@ import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CanvasStrokeWidth
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.HabitCalendarCellGap
 import hunoia.luno.ui.theme.HabitCalendarHeaderGap
@@ -68,8 +68,13 @@ import hunoia.luno.ui.theme.HabitDayTextAlpha
 import hunoia.luno.ui.theme.HabitDayTextDotGap
 import hunoia.luno.ui.theme.HabitWeekdayAlpha
 import hunoia.luno.ui.theme.LargeShape
+import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowIconBadgeSize
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -266,8 +271,8 @@ private fun HabitStatTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = RowLeadingGap, vertical = ListItemVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
         ) {
             Text(
                 text = item.label,
@@ -302,7 +307,7 @@ private fun HabitWeekdayDistribution(
         stringResource(R.string.habit_weekday_bar_desc, weekday, counts.getOrElse(index) { 0 })
     }.joinToString("；")
     val max = counts.maxOrNull()?.coerceAtLeast(1) ?: 1
-    val maxBarHeight = 32.dp
+    val maxBarHeight = RowIconBadgeSize
     group(title = stringResource(R.string.habit_weekday_distribution)) {
         item { shape ->
             LunoGroupItem(shape = shape) {
@@ -320,7 +325,7 @@ private fun HabitWeekdayDistribution(
                         Column(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
                         ) {
                             Text(
                                 text = count.toString(),
@@ -337,7 +342,7 @@ private fun HabitWeekdayDistribution(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height((maxBarHeight * (count.toFloat() / max)).coerceAtLeast(2.dp))
+                                        .height((maxBarHeight * (count.toFloat() / max)).coerceAtLeast(SegmentedGap))
                                         .clip(SmallShape)
                                         .background(if (best) color else color.copy(alpha = 0.35f)),
                                 )
@@ -539,7 +544,7 @@ private fun DayDotCell(
                     progress = count.toFloat() / target,
                     color = palette.primary,
                     modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 2.dp,
+                    strokeWidth = CanvasStrokeWidth,
                 )
             }
         }

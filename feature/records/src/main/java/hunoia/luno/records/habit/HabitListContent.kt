@@ -55,6 +55,9 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.BadgeVerticalPadding
+import hunoia.luno.ui.theme.CanvasStrokeWidth
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.HabitTodayDotGap
 import hunoia.luno.ui.theme.HabitTodayDotMarkSize
@@ -63,10 +66,23 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.RowLeadingGap
+import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.SmallShape
+import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
+
+/** 方形卡名称与打卡圆之间的呼吸位；比行内间距大一点。 */
+private val HabitTileNameGap = 10.dp
+
+/** 打卡圆与勾的尺寸：命中区仍由外层 48dp 保证。 */
+private val HabitCheckCircleSize = 30.dp
+private val HabitCheckIconSize = 13.dp
+
+/** 连击胶囊的水平内边距。 */
+private val StreakBadgeHorizontalPadding = 7.dp
 
 /**
  * 习惯执行面：主页「习惯」tab 嵌入用。
@@ -247,7 +263,7 @@ internal fun HabitTodayRow(
     LunoGroupItem(
         shape = shape,
         // 分割线左起点越过色点，对齐文字列（16 边距 + 色点 16 + 间距 12）。
-        dividerStartInset = PageGutter + MarkColorSize + 12.dp,
+        dividerStartInset = PageGutter + MarkColorSize + RowLeadingGap,
         modifier = modifier,
     ) {
         Row(
@@ -255,7 +271,7 @@ internal fun HabitTodayRow(
                 .fillMaxWidth()
                 .heightIn(min = MinInteractiveSize)
                 .pressClickable(onClick = onOpen)
-                .padding(horizontal = PageGutter, vertical = 6.dp),
+                .padding(horizontal = PageGutter, vertical = RowTrailingGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val markColor = row.habit.colorSpec.toColor()
@@ -274,7 +290,7 @@ internal fun HabitTodayRow(
                         .background(markColor.copy(alpha = if (row.checkedToday) 0.7f else 1f)),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(RowLeadingGap))
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -291,7 +307,7 @@ internal fun HabitTodayRow(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (row.streak > 0) {
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(CardInnerSpacing))
                         StreakBadge(streak = row.streak)
                     }
                 }
@@ -302,13 +318,13 @@ internal fun HabitTodayRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.heightIn(min = 8.dp))
+                Spacer(Modifier.heightIn(min = CardInnerSpacing))
                 HabitTodayDots(
                     dots = row.dots,
                     primary = row.habit.colorSpec.toColor(),
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(CardInnerSpacing))
             // 跳过日今天不用打卡：不画按钮（避免一个无效的空圈）。
             if (row.state != HabitDayState.SKIPPED) {
                 HabitCheckButton(
@@ -342,7 +358,7 @@ internal fun HabitTodayTile(
                 .fillMaxWidth()
                 .heightIn(min = MinInteractiveSize)
                 .pressClickable(onClick = onOpen)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = RowLeadingGap, vertical = CardInnerSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -360,7 +376,7 @@ internal fun HabitTodayTile(
                         .background(markColor.copy(alpha = if (row.checkedToday) 0.7f else 1f)),
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(HabitTileNameGap))
             Text(
                 text = row.name,
                 style = MaterialTheme.typography.titleMedium,
@@ -371,7 +387,7 @@ internal fun HabitTodayTile(
             )
             // 跳过日不画按钮（与今日行同口径：避免一个无效的空圈）。
             if (row.state != HabitDayState.SKIPPED) {
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(TileInnerPadding))
                 HabitCheckButton(row = row, onClick = onCheck, accent = markColor)
             }
         }
@@ -386,7 +402,7 @@ private fun StreakBadge(streak: Long) {
         Modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .padding(horizontal = StreakBadgeHorizontalPadding, vertical = BadgeVerticalPadding),
     ) {
         Text(
             text = stringResource(R.string.habit_streak_badge, streak),
@@ -458,8 +474,8 @@ internal fun HabitCheckButton(
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     // 比早先的 24dp 放大一圈，勾更醒目；命中区仍是 48dp。
-    val circle = 30.dp
-    val checkIcon = 13.dp
+    val circle = HabitCheckCircleSize
+    val checkIcon = HabitCheckIconSize
     val clickLabel = stringResource(
         if (row.checkedToday) {
             R.string.habit_today_uncheck_confirm_title
@@ -518,7 +534,7 @@ internal fun HabitCheckButton(
                         .fillMaxSize()
                         .clip(CircleShape)
                         .background(cardSurfaceColor())
-                        .border(2.dp, accent.copy(alpha = 0.6f), CircleShape),
+                        .border(CanvasStrokeWidth, accent.copy(alpha = 0.6f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (row.isPartial) {
@@ -526,7 +542,7 @@ internal fun HabitCheckButton(
                             progress = row.progress,
                             color = accent,
                             modifier = Modifier.fillMaxSize(),
-                            strokeWidth = 2.dp,
+                            strokeWidth = CanvasStrokeWidth,
                         )
                     }
                 }

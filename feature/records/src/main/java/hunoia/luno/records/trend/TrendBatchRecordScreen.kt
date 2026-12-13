@@ -26,6 +26,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.sheet.LunoDateTimePickerDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListItemVerticalPadding
@@ -148,7 +149,8 @@ fun TrendBatchRecordScreen(
     }
 
     if (showTimePicker) {
-        TrendDateTimePickerDialog(
+        LunoDateTimePickerDialog(
+            title = stringResource(R.string.trend_record_time_title),
             initialMillis = atMillis,
             onDismiss = { showTimePicker = false },
             onConfirm = {

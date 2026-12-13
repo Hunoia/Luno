@@ -1,17 +1,11 @@
 package hunoia.luno.records.habit
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -22,12 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.Habit
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.AnchoredDialog
-import hunoia.luno.ui.theme.ListSpacing
+import hunoia.luno.ui.theme.BadgeIconSize
+import hunoia.luno.ui.theme.SheetListMaxHeight
+import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.toColor
 
 /**
@@ -55,44 +51,36 @@ fun HabitPickerDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 360.dp)
+                    .heightIn(max = SheetListMaxHeight)
                     .verticalScroll(rememberScrollState()),
             ) {
                 habits.forEach { habit ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onSelect(habit)
-                                dismiss()
-                            }
-                            .padding(vertical = 12.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(16.dp)
-                                .clip(CircleShape)
-                                .background(habit.colorSpec.toColor()),
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = habit.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
+                    LunoSettingsRow(
+                        title = habit.name,
+                        modifier = Modifier.fillMaxWidth(),
+                        leading = {
+                            Box(
+                                Modifier
+                                    .size(BadgeIconSize)
+                                    .clip(CircleShape)
+                                    .background(habit.colorSpec.toColor()),
+                            )
+                        },
+                        trailing = {},
+                        shape = SmallShape,
+                        onClick = {
+                            onSelect(habit)
+                            dismiss()
+                        },
+                    )
                 }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-            verticalAlignment = Alignment.CenterVertically,
+        PressTextButton(
+            onClick = dismiss,
+            modifier = Modifier.align(Alignment.End),
         ) {
-            Spacer(Modifier.weight(1f))
-            PressTextButton(onClick = dismiss) {
-                Text(stringResource(hunoia.luno.design.R.string.cancel))
-            }
+            Text(stringResource(hunoia.luno.design.R.string.cancel))
         }
     }
 }
