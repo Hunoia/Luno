@@ -155,4 +155,11 @@
     <string name="search_source_group_system">Schedule &amp; system</string>
     <string name="search_source_media">Media</string>
     <string name="search_source_settings">Sources &amp; triggers</string>
+    <string name="apps_permission_required">App list permission is required to show apps and shortcuts</string>
+    <string name="apps_permission_settings">Settings</string>
+    <string name="loading">Loading…</string>
+    <string name="request_get_apps_permission">Get app list</string>
+    <string name="search_app_hint">Search apps</string>
+    <string name="search_collapse">Collapse search</string>
+    <string name="app_picker_select_title">Select app</string>
 </resources>

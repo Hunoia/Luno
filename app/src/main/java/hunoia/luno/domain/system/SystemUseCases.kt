@@ -53,6 +53,9 @@ object SystemUseCases : SystemFacade {
     override fun isNotificationAccessGranted(context: Context): Boolean = hunoia.luno.bridge.system.NotificationAccess
         .isGranted(context)
 
+    override val dispatchReadyFlow: kotlinx.coroutines.flow.StateFlow<Boolean>
+        get() = PermissionStateUseCase.dispatchReadyFlow
+
     override suspend fun loadHomePermissionState(context: Context): HomePermissionState = PermissionStateUseCase.loadHomePermissionState(context)
 
     override fun privilegedPermissionStatus(context: Context): List<PrivilegedPermissionStatus> = PrivilegedPermissionUseCase.status(context)

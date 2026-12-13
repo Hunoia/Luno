@@ -38,17 +38,6 @@ object LunoPlugins {
         )
     }
 
-    /**
-     * 组装根自己的贡献者（`:app` 拥有的页面）：与插件走同一套聚合。
-     *
-     * `:app` 是组合根，它自己也贡献页面（主页 / 应用选择器 / 未下沉的设置页）；
-     * 不另开一条安装路径，否则「一个聚合点」就名不副实。
-     */
-    @Synchronized
-    fun register(appContributors: List<FeatureContributor>) {
-        apply(appContributors)
-    }
-
     private fun apply(newContributors: List<FeatureContributor>) {
         contributors += newContributors
         PageCatalog.install(newContributors.filterIsInstance<PageContributor>().flatMap { it.pages })

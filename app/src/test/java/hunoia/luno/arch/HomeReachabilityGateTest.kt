@@ -17,10 +17,10 @@ import org.junit.Test
  */
 class HomeReachabilityGateTest {
 
-    private val dockScreen = "app/src/main/java/hunoia/luno/ui/settings/action/HomeDockSettingsScreen.kt"
-    private val overscrollScreen = "app/src/main/java/hunoia/luno/ui/settings/action/OverscrollPageSettingsScreen.kt"
-    private val settingsScreen = "app/src/main/java/hunoia/luno/ui/settings/action/ActionSettingsScreen.kt"
-    private val homeScreen = "app/src/main/java/hunoia/luno/ui/home/HomeScreen.kt"
+    private val dockScreen = "feature/home/src/main/java/hunoia/luno/home/settings/HomeDockSettingsScreen.kt"
+    private val overscrollScreen = "feature/home/src/main/java/hunoia/luno/home/settings/OverscrollPageSettingsScreen.kt"
+    private val settingsScreen = "feature/home/src/main/java/hunoia/luno/home/settings/ActionSettingsScreen.kt"
+    private val homeScreen = "feature/home/src/main/java/hunoia/luno/home/HomeScreen.kt"
 
     /** 判据与守卫只允许在 `core/domain` 里定义，别处再写一份就是两套语义。 */
     @Test

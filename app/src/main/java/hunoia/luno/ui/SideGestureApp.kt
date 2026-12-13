@@ -23,6 +23,9 @@ import hunoia.luno.domain.action.ActionLibrary
 import hunoia.luno.domain.gesture.GestureConfig
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.floatball.FloatBallResultCapsule
+import hunoia.luno.home.Home
+import hunoia.luno.home.MainTab
+import hunoia.luno.home.PendingHomeTab
 import hunoia.luno.records.HabitDetail
 import hunoia.luno.records.TrendDetail
 import hunoia.luno.records.todo.TodoListRequests
@@ -34,9 +37,7 @@ import hunoia.luno.ui.component.page.pagePushEnter
 import hunoia.luno.ui.component.page.pagePushExit
 import hunoia.luno.ui.component.row.LocalListDividerVisible
 import hunoia.luno.ui.component.row.LocalListStyle
-import hunoia.luno.ui.home.MainTab
 import hunoia.luno.ui.navigation.CapsuleTarget
-import hunoia.luno.ui.navigation.Home
 import hunoia.luno.ui.navigation.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.LocalActionPanels
 import hunoia.luno.ui.navigation.LocalGridPanels
@@ -46,7 +47,6 @@ import hunoia.luno.ui.navigation.PageRouter
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
-import hunoia.luno.ui.navigation.PendingHomeTab
 import hunoia.luno.ui.navigation.PendingPage
 import hunoia.luno.ui.navigation.PendingTrendRecord
 import hunoia.luno.ui.theme.SideGestureTheme

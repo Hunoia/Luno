@@ -3,7 +3,8 @@ package hunoia.luno.ui.navigation
 import androidx.navigation.NavHostController
 import hunoia.luno.core.extension.PageCatalog
 import hunoia.luno.core.extension.PageTarget
-import hunoia.luno.ui.home.MainTab
+import hunoia.luno.home.MainTab
+import hunoia.luno.home.PendingHomeTab
 
 /**
  * 页面路由：把 `PageCatalog` 里的 [PageTarget] 落成一次真实导航。

@@ -17,11 +17,6 @@ import org.junit.Test
 class NavGraphGateTest {
 
     private val appNav = "app/src/main/java/hunoia/luno/ui/SideGestureApp.kt"
-    private val appNavGraph = "app/src/main/java/hunoia/luno/ui/navigation/AppNavGraph.kt"
-    private val appRoutes = "app/src/main/java/hunoia/luno/ui/navigation/Routes.kt"
-
-    /** `:app` 仍自己持有的页面数（设置页尚未下沉）。下沉一页就把这个数字减一。 */
-    private val appOwnedPagesBaseline = 8
 
     private fun file(path: String) = productionFiles.first { it.repoPath() == path }
 
@@ -73,29 +68,37 @@ class NavGraphGateTest {
     }
 
     @Test
-    fun `app owned pages only shrink`() {
-        val count = Regex("""myComposable<""").findAll(file(appNavGraph).codeText()).count()
+    fun `app owns no pages`() {
+        val offenders =
+            productionFiles
+                .filter { it.repoPath().startsWith("app/src/") }
+                .filter { "myComposable<" in it.codeText() }
+                .map { it.repoPath() }
         assertTrue(
-            ":app 自有页面数 $count 超过基线 $appOwnedPagesBaseline：新页面应落在所属模块的 NavContributor 里；" +
-                "若确实是组装根页面，请同时说明理由并更新基线",
-            count <= appOwnedPagesBaseline,
+            "`:app` 不得再注册页面：新页面落在所属模块的 NavContributor 里\n" + offenders.joinToString("\n"),
+            offenders.isEmpty(),
         )
     }
 
     @Test
-    fun `migrated pages live in their module`() {
-        val routes = file(appRoutes).codeText()
-        listOf(
-            "HabitList", "HabitDetail", "TrendDetail", "LedgerStats", "NotesArchive",
-            "SearchEngineSettings", "FloatBallEdit", "FloatBallAlert", "ActionPanelList",
-            "AppControl", "ButtonVisibility", "ActionLibraryEdit", "RecognitionRuleEdit",
-        ).forEach { route ->
-            assertTrue("$route 仍在 :app 的 Routes.kt，导航未下沉", route !in routes)
-        }
+    fun `route types live in their module`() {
+        // `:app` 不再持有中心路由表：每个 `@Serializable` 路由类型都必须声明在功能模块里。
+        val appRouteTypes =
+            productionFiles
+                .filter { it.repoPath().startsWith("app/src/main/") }
+                .filter { "@Serializable" in it.codeText() && "data object" in it.codeText() }
+                .map { it.repoPath() }
+                .filterNot { it.endsWith("PendingPage.kt") }
+        assertTrue(
+            "以下 :app 文件仍声明路由类型：\n" + appRouteTypes.joinToString("\n"),
+            appRouteTypes.isEmpty(),
+        )
         val records = file("feature/records/src/main/java/hunoia/luno/records/RecordsFeature.kt").codeText()
         assertTrue("RecordsFeature 必须实现 NavContributor", "NavContributor" in records)
         assertTrue("记录域页面必须由模块自己注册", "myComposable<HabitList>" in records)
         val gridpanel = file("feature/gridpanel/src/main/java/hunoia/luno/gridpanel/GridPanelFeature.kt").codeText()
         assertTrue("面板页面必须由 gridpanel 自己注册", "myComposable<ActionPanelList>" in gridpanel)
+        val home = file("feature/home/src/main/java/hunoia/luno/home/HomeFeature.kt").codeText()
+        assertTrue("主页必须由 :feature:home 自己注册", "myComposable<Home>" in home)
     }
 }

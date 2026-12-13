@@ -9,7 +9,7 @@ import hunoia.luno.design.navigation.openAppPicker
  * `AppPickerSlot` 的唯一实现：把请求翻译成应用选择器。
  *
  * 页面只声明「要选应用」，插槽形状在 `:ui:design`，具体选择器在 `:app`。
- * 统一走全屏导航路由 [hunoia.luno.design.navigation.AppPicker]（[RecentAppsBlocklistScreen] 同款），
+ * 统一走全屏导航路由 [hunoia.luno.design.navigation.AppPicker]（应用多选页同款），
  * 因此带统一页面切换动画；按 [AppPickerRequest.confirmOnSelect] 切交互：
  * 多选（底栏保存确认）与单选（点行即确认返回，无保存）都是同一页。
  *

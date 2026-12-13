@@ -177,6 +177,7 @@ dependencies {
     implementation(project(":feature:clipboard"))
     implementation(project(":feature:appcontrol"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:home"))
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.foundation)

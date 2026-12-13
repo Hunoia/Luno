@@ -1,4 +1,4 @@
-package hunoia.luno.ui.home
+package hunoia.luno.home
 
 import androidx.compose.ui.unit.dp
 import hunoia.luno.ui.component.HomeDockLayout

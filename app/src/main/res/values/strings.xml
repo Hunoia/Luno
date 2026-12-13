@@ -1,316 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Luno</string>
-    <string name="home_title">@string/app_name</string>
-    <string name="home_tab">主页</string>
-    <string name="settings">设置</string>
     <!-- 主页三球停靠栏（左组 / 中组 / 功能球）的无障碍文案；tab 条目复用各自标题 -->
-    <string name="home_dock_nav_ball">左组：%1$s</string>
-    <string name="home_dock_record_ball">中组：%1$s</string>
-    <string name="home_dock_ball_open">打开 %1$s</string>
     <string name="accessibility_description">模拟返回、主页等按键，实现侧滑手势的自定义操控，不收集数据。</string>
-    <string name="add_gesture_button">添加触钮</string>
-    <string name="backup_settings_entry">备份与恢复</string>
-    <string name="backup_manual_group">手动备份与恢复</string>
-    <string name="backup_to_file">备份到文件</string>
-    <string name="backup_to_file_hint">选择位置，导出全部配置</string>
-    <string name="restore_from_file">从文件恢复</string>
-    <string name="restore_from_file_hint">选择一份备份文件恢复当前配置</string>
-    <string name="reset_default_settings_warning">恢复默认设置</string>
-    <string name="reset_default_settings_warning_desc">将重置为初始默认设置并彻底删除所有数据。</string>
-    <string name="backup_success">备份成功</string>
-    <string name="backup_failed">备份失败</string>
-    <string name="restore_success">恢复成功</string>
-    <string name="restore_partial">已恢复；以下域未完整恢复：%1$s</string>
-    <string name="restore_failed">恢复失败</string>
     <!-- 定时自动备份：入口行、设置子页、失败通知（成功保持静默） -->
-    <string name="auto_backup_switch">定时自动备份</string>
-    <string name="auto_backup_switch_hint">每天一次；目录只留最近 7 份</string>
-    <string name="auto_backup_directory">备份目录</string>
-    <string name="auto_backup_directory_unset">未选择目录</string>
-    <string name="auto_backup_status">执行状态</string>
-    <string name="auto_backup_status_never">还没有执行过自动备份</string>
-    <string name="auto_backup_status_success">上次成功：%1$s</string>
-    <string name="auto_backup_status_failed">上次失败：%1$s · %2$s</string>
-    <string name="auto_backup_run_now">立即备份</string>
-    <string name="auto_backup_run_now_hint">马上在备份目录写入一份</string>
-    <string name="auto_backup_run_queued">已加入备份队列</string>
-    <string name="auto_backup_run_need_directory">请先选择备份目录</string>
-    <string name="auto_backup_restore">从自动备份恢复</string>
-    <string name="auto_backup_restore_hint">选一份自动备份恢复当前配置</string>
-    <string name="auto_backup_restore_empty">目录里还没有自动备份</string>
-    <string name="auto_backup_restore_list_failed">读取备份目录失败</string>
     <string name="auto_backup_notify_title">自动备份失败</string>
-    <string name="auto_backup_fail_permission_lost">备份目录授权失效，请重新选择目录</string>
-    <string name="auto_backup_fail_create">无法在备份目录创建文件</string>
-    <string name="auto_backup_fail_write">写入备份文件失败</string>
-    <string name="auto_backup_fail_too_large">备份超过 8MB 上限</string>
-    <string name="auto_backup_fail_need_all_files">本设备不支持目录写入，请在系统设置中授予 Luno「所有文件访问」</string>
-    <string name="auto_backup_fail_unsupported_location">暂只支持备份到内部存储目录，请换一个目录</string>
-    <string name="auto_backup_fail_unknown">发生未知错误</string>
     <string name="keep_alive_need_permission">保活需要授予「修改系统设置」权限，请先在 Shizuku 中授权或通过 ADB 执行：adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
-    <string name="action_panel_list_group">面板</string>
     <!-- 指针（internal.pointer）：设置行 + 滑杆 -->
-    <string name="pointer">指针</string>
-    <string name="pointer_hint">灵敏度 · 加速曲线 · 起始位置 · 光标外观 · 拖尾</string>
     <!-- 动作面板（显式动作类型 internal.actionPanel）全局列表与编辑器 -->
 
     <!-- 悬浮球（2038 悬浮球触发方式） -->
-    <string name="recents_gesture_settings_title">动作设置</string>
     <!-- 设置页（动作/快速搜索共用） -->
     <!-- 动作选择页行尾设置弹窗 -->
     <!-- 行尾设置弹窗标题 -->
-    <string name="action_settings_feature_group">功能</string>
-    <string name="page_entry_only_hint">只能从这里进入</string>
-    <string name="action_settings_action_group">动作</string>
 
-    <string name="action_settings_system_group">系统</string>
-    <string name="action_settings_appearance_group">外观</string>
-    <string name="appearance_settings_entry_hint">主题、背景、形状、模糊、动效、图标与主页</string>
-    <string name="appearance_group_home">主页</string>
-    <string name="appearance_home_tab">默认主页</string>
-    <string name="appearance_home_tab_hint">启动 App 与返回键落到的页面</string>
-    <string name="dock_arrangement_title">底栏编排</string>
-    <string name="dock_arrangement_entry_hint">左组 / 中组各 0–3 个页面，可拖拽排序</string>
-    <string name="overscroll_page_title">边缘继续滑</string>
-    <string name="overscroll_page_entry_hint">每个一级页各配一对上下目标</string>
-    <string name="overscroll_page_top">滑到顶部继续滑</string>
-    <string name="overscroll_page_bottom">滑到底部继续滑</string>
-    <string name="overscroll_page_hint">滑到边缘后再滑一段，松手打开</string>
-    <string name="overscroll_page_none">无</string>
-    <string name="dock_group_left">左组</string>
-    <string name="dock_group_right">中组</string>
-    <string name="dock_group_empty">空（该槽位不显示）</string>
-    <string name="dock_unassigned">未分配</string>
-    <string name="dock_unassigned_hint">点「左组 / 中组」加入；不在底栏的页只能靠越界入口打开</string>
-    <string name="dock_add_to_left">+ 左组</string>
-    <string name="dock_add_to_right">+ 中组</string>
-    <string name="dock_remove">移出底栏</string>
-    <string name="dock_reorder">拖动排序</string>
-    <string name="dock_reset_default">恢复默认分组</string>
-    <string name="dock_at_least_one">至少保留 1 个页面在底栏</string>
-    <string name="dock_default_badge">默认主页</string>
-    <string name="dock_unassigned_home_hint">默认主页 · 不在底栏，只能从越界入口进入</string>
-    <string name="dock_max_three">每组最多 3 个</string>
-    <string name="dock_remove_blocked">先给它配越界入口才能移除</string>
-    <string name="overscroll_page_locked">其余选项已置灰：选了会让主页 / 设置打不开</string>
-    <string name="appearance_group_shape">圆角</string>
-    <string name="appearance_group_blur">模糊</string>
-    <string name="appearance_group_shape_layout">形状与布局</string>
-    <string name="appearance_group_effects">模糊与动效</string>
-    <string name="appearance_group_theme">主题色</string>
-    <string name="appearance_theme_source">色彩来源</string>
-    <string name="appearance_theme_system">跟随系统</string>
-    <string name="appearance_theme_seed">主色</string>
-    <string name="appearance_theme_seed_color">第 %1$d 色</string>
-    <string name="appearance_theme_variant">风格</string>
-    <string name="appearance_theme_contrast">对比度</string>
-    <string name="appearance_theme_variant_tonal_spot">经典</string>
-    <string name="appearance_theme_variant_vibrant">鲜活</string>
-    <string name="appearance_theme_variant_expressive">表现</string>
-    <string name="appearance_theme_variant_neutral">中性</string>
-    <string name="appearance_theme_variant_fidelity">保真</string>
-    <string name="appearance_theme_variant_content">内容</string>
-    <string name="appearance_theme_variant_rainbow">彩虹</string>
-    <string name="appearance_theme_variant_fruit_salad">果味</string>
-    <string name="appearance_theme_variant_monochrome">单色</string>
-    <string name="appearance_theme_variant_cmf">双色</string>
-    <string name="appearance_theme_contrast_standard">标准</string>
-    <string name="appearance_theme_contrast_medium">中</string>
-    <string name="appearance_theme_contrast_high">高</string>
-    <string name="appearance_corner_list">列表与卡片</string>
-    <string name="appearance_corner_menu">菜单、按钮与工具条</string>
-    <string name="appearance_corner_compact">小元件</string>
-    <string name="appearance_corner_sheet">弹层与大卡</string>
-    <string name="appearance_corner_capsule">胶囊</string>
-    <string name="appearance_shape_mode">圆角形态</string>
-    <string name="appearance_shape_mode_continuous">连续曲率</string>
-    <string name="appearance_shape_mode_standard">标准圆弧</string>
-    <string name="appearance_radius">圆角</string>
-    <string name="appearance_radius_value" tools:ignore="PluralsCandidate">%1$d dp</string>
-    <string name="appearance_shape_summary">列表卡 %1$d · 弹层 %2$d dp</string>
-    <string name="appearance_top_bar_blur">顶栏模糊</string>
-    <string name="appearance_top_bar_capsule_blur">顶栏胶囊模糊</string>
-    <string name="appearance_floating_blur">悬浮模糊</string>
-    <string name="appearance_blur_summary" tools:ignore="PluralsCandidate">顶栏 %1$d · 悬浮 %2$d dp</string>
-    <string name="appearance_blur_radius">模糊半径</string>
-    <string name="appearance_blur_off">关闭</string>
-    <string name="appearance_blur_alpha">不透明度</string>
-    <string name="appearance_blur_shadow">阴影</string>
-    <string name="appearance_shadow_none">无</string>
-    <string name="appearance_shadow_subtle">小</string>
-    <string name="appearance_shadow_strong">强</string>
-    <string name="appearance_page_gutter">页面边距</string>
-    <string name="appearance_list_spacing">列表间距</string>
-    <string name="appearance_group_icon">图标</string>
-    <string name="appearance_group_background">页面背景</string>
-    <string name="appearance_background_mode">背景类型</string>
-    <string name="appearance_background_solid">纯色</string>
-    <string name="appearance_background_gradient">渐变</string>
-    <string name="appearance_background_image">图片</string>
-    <string name="appearance_background_palette">配色</string>
-    <string name="appearance_background_follow_theme">跟随主题</string>
-    <string name="appearance_background_color">取色</string>
-    <string name="appearance_background_strength">背景强度</string>
-    <string name="appearance_background_angle">渐变角度</string>
-    <string name="appearance_background_angle_value" tools:ignore="PluralsCandidate">%1$d°</string>
-    <string name="appearance_background_open_palette">在调色板查看页调整</string>
-    <string name="appearance_background_theme_adapt">主题适配</string>
-    <string name="appearance_background_list_opacity">列表不透明度</string>
-    <string name="appearance_background_image_pick">选择图片</string>
-    <string name="appearance_background_image_change">更换图片</string>
-    <string name="appearance_background_image_remove">移除图片</string>
-    <string name="appearance_background_image_none">未选择图片</string>
-    <string name="appearance_background_image_set">已设置背景图片</string>
-    <string name="appearance_background_image_failed">图片读取失败</string>
-    <string name="appearance_background_blur">模糊</string>
-    <string name="appearance_icon_pack">图标包</string>
-    <string name="appearance_icon_pack_hint">全站单色图标随包切换</string>
-    <string name="icon_pack_material_filled">Material 填充</string>
-    <string name="icon_pack_material_outlined">Material 线性</string>
-    <string name="icon_pack_material_rounded">Material 圆角</string>
-    <string name="icon_pack_material_sharp">Material 直角</string>
-    <string name="icon_pack_lucide_thin">Lucide 细线</string>
-    <string name="icon_pack_lucide">Lucide 标准</string>
-    <string name="icon_pack_lucide_bold">Lucide 粗线</string>
-    <string name="icon_pack_tabler">Tabler 线性</string>
-    <string name="appearance_app_icon_pack">应用图标包</string>
-    <string name="appearance_app_icon_pack_hint">选已安装的图标包，替换 Luno 内的应用图标</string>
-    <string name="appearance_launcher_icon">Luno 桌面图标</string>
-    <string name="appearance_launcher_icon_hint">变体、名称、第二入口与隐藏</string>
 
     <!-- 应用图标包 -->
-    <string name="common_selected">已选</string>
-    <string name="common_cancel">取消</string>
-    <string name="common_delete">删除</string>
-    <string name="common_more">更多</string>
-    <string name="app_icon_pack_empty">没有已安装的图标包</string>
-    <string name="app_icon_pack_empty_hint">安装图标包后在这里选择</string>
-    <string name="app_icon_pack_no_match">没有匹配的应用</string>
-    <string name="app_icon_pack_search_icon">搜索图标</string>
-    <string name="app_icon_pack_search_icon_hint">按图标名筛选</string>
 
     <!-- Luno 桌面图标 -->
-    <string name="launcher_icon_title">Luno 桌面图标</string>
-    <string name="launcher_icon_variant_dynamic">动态</string>
-    <string name="launcher_icon_variant_dynamic_hint">跟随主题色的渐变底</string>
-    <string name="launcher_icon_variant_system">跟随系统</string>
-    <string name="launcher_icon_variant_system_hint">浅色白底黑标 / 深色黑底白标</string>
-    <string name="launcher_icon_variant_mono">透明单色</string>
-    <string name="launcher_icon_variant_mono_hint">透明底单色标记，配合主题图标</string>
-    <string name="launcher_icon_variant_thin">细线极简</string>
-    <string name="launcher_icon_variant_thin_hint">细线描边标记</string>
-    <string name="launcher_icon_variant_solid">纯色主题底</string>
-    <string name="launcher_icon_variant_solid_hint">主题主色纯色底 + 白色标记</string>
-    <string name="launcher_icon_variant_reverse">反向渐变</string>
-    <string name="launcher_icon_variant_reverse_hint">secondary → tertiary 动态渐变底</string>
-    <string name="launcher_icon_name">桌面名称</string>
-    <string name="launcher_icon_name_luno">Luno</string>
-    <string name="launcher_icon_name_tools">工具</string>
-    <string name="launcher_icon_name_settings">设置</string>
-    <string name="launcher_icon_secondary">第二桌面入口</string>
-    <string name="launcher_icon_secondary_hint">再启用一个不同变体 / 名称的入口，两个桌面图标并存</string>
-    <string name="launcher_icon_secondary_none">不启用</string>
-    <string name="launcher_icon_preview">预览</string>
-    <string name="launcher_icon_preview_light">浅色</string>
-    <string name="launcher_icon_preview_dark">深色</string>
-    <string name="launcher_icon_shortcuts">长按快捷方式</string>
-    <string name="launcher_icon_behavior">行为</string>
-    <string name="launcher_icon_shortcuts_hint">长按桌面图标显示已配置的快捷入口</string>
-    <string name="launcher_icon_shortcut_slots">快捷方式内容</string>
-    <string name="launcher_icon_shortcut_slots_hint">上限 4 个，按顺序发布；部分桌面只画前 4 个</string>
-    <string name="launcher_icon_shortcut_default_title">默认：搜索 / 设置 / 识屏</string>
-    <string name="launcher_icon_shortcut_default_subtitle">未添加槽位时按内置三件套发布</string>
-    <string name="launcher_icon_shortcut_add">添加快捷方式</string>
-    <string name="launcher_icon_shortcut_group_preset">内置项</string>
-    <string name="launcher_icon_shortcut_group_library">动作库</string>
-    <string name="launcher_icon_shortcut_library_empty">动作库还没有条目</string>
-    <string name="launcher_icon_shortcut_removed_entry">动作已删除</string>
-    <string name="launcher_icon_pin_section">自定义桌面入口</string>
-    <string name="launcher_icon_pin_hint">用图标包图标与任意名称再建一个 Luno 入口；创建需经系统钉选确认</string>
-    <string name="launcher_icon_pin_create">创建自定义入口</string>
-    <string name="launcher_icon_pin_edit_title">编辑自定义入口</string>
-    <string name="launcher_icon_pin_name">入口名称</string>
-    <string name="launcher_icon_pin_icon">入口图标</string>
-    <string name="launcher_icon_pin_icon_default">默认标记</string>
-    <string name="launcher_icon_pin_icon_default_hint">深色圆底 + Luno 标记，任何桌面都可见</string>
-    <string name="launcher_icon_pin_pick_pack">选择图标包</string>
-    <string name="launcher_icon_pin_back_packs">换一个图标包</string>
-    <string name="launcher_icon_pin_save">保存</string>
-    <string name="launcher_icon_pin_create_confirm">创建并钉到桌面</string>
-    <string name="launcher_icon_pin_requested">已发起钉选，请在系统弹窗确认</string>
-    <string name="launcher_icon_pin_failed">无法发起钉选：请在系统设置开启「桌面快捷方式」权限</string>
-    <string name="launcher_icon_pin_updated">自定义入口已更新</string>
-    <string name="launcher_icon_pin_remove">移除桌面入口</string>
-    <string name="launcher_icon_pin_remove_title">移除自定义桌面入口？</string>
-    <string name="launcher_icon_pin_remove_text">只移除这个钉选快捷方式，不影响主桌面图标；部分桌面需重启后才消失。</string>
-    <string name="launcher_icon_hide">隐藏桌面图标</string>
-    <string name="launcher_icon_hide_hint">桌面不显示 Luno（含第二入口），只能从悬浮球 / 手势入口打开</string>
-    <string name="launcher_icon_hide_confirm_title">隐藏桌面图标？</string>
-    <string name="launcher_icon_hide_confirm_text">隐藏后桌面不再显示 Luno（含 pin 的自定义入口不受影响）。请确认至少有一个可用入口（悬浮球 / 手势）。</string>
-    <string name="launcher_icon_hide_no_entry">没有可用入口，先开启悬浮球或手势</string>
-    <string name="launcher_icon_note">部分桌面需要重新添加或重启桌面才会刷新图标；透明变体的效果取决于桌面。</string>
-    <string name="launcher_icon_shortcut_search">搜索</string>
-    <string name="launcher_icon_shortcut_settings">设置</string>
-    <string name="launcher_icon_shortcut_screen_pick">识屏</string>
     <string name="launcher_label_luno">Luno</string>
     <string name="launcher_label_tools">工具</string>
     <string name="launcher_label_settings">设置</string>
-    <string name="appearance_reset_visual">重置视觉</string>
-    <string name="appearance_reset_visual_desc">会恢复主题、页面背景、容器色阶、圆角、模糊、间距、列表风格、分割线与动效；背景图片会被删除。图标包与桌面图标保留，用另一项恢复。</string>
-    <string name="appearance_reset_home_icon">重置主页与图标</string>
-    <string name="appearance_reset_home_icon_desc">会恢复默认主页、底栏编排、主页功能、边缘继续滑，以及图标包、应用图标覆盖与桌面图标；主题、背景、形状与动效保持不变。</string>
-    <string name="appearance_reset_group">重置本组</string>
-    <string name="appearance_group_layers">容器色阶</string>
-    <string name="appearance_layer_page">页面</string>
-    <string name="appearance_layer_card">卡片</string>
-    <string name="appearance_layer_raised">浮层</string>
-    <string name="appearance_layer_track">轨道</string>
-    <string name="appearance_layer_subtle">次级</string>
-    <string name="appearance_layer_reset_cd">恢复本层跟随默认</string>
-    <string name="appearance_layer_color_cd">当前生效色</string>
-    <string name="appearance_layers_mode_light">当前编辑亮色配置</string>
-    <string name="appearance_layers_mode_dark">当前编辑暗色配置</string>
-    <string name="settings_debug_gallery">开发者画廊</string>
-    <string name="action_settings_list_style">列表风格</string>
-    <string name="list_style_segmented">分段式</string>
-    <string name="list_style_card_divided">大卡分割线</string>
-    <string name="list_style_show_divider">显示分割线</string>
-    <string name="motion_panel_speed">面板动画速度</string>
-    <string name="motion_overlay_speed">浮层动画速度</string>
-    <string name="motion_floating_speed">浮窗动画速度</string>
-    <string name="motion_speed_faster">更快</string>
-    <string name="motion_speed_standard">标准</string>
-    <string name="motion_speed_slower">更慢</string>
-    <string name="motion_speed_slowest">最慢</string>
     <!-- 字体缩放（系统 font_scale） -->
-    <string name="font_scale_entry">字体缩放</string>
-    <string name="font_scale_entry_summary">系统字号 · %1$d%%</string>
-    <string name="font_scale_need_permission">需要授予「修改系统设置」权限</string>
-    <string name="font_scale_percent">%1$d%%</string>
-    <string name="font_scale_sheet_group">系统字号</string>
-    <string name="font_scale_slider_label">字体大小</string>
-    <string name="font_scale_reset">恢复 100%</string>
-    <string name="font_scale_sample_group">示例文本</string>
-    <string name="font_scale_sample_hint">部分应用有自己的字体设置，可能不跟随系统字号</string>
-    <string name="font_scale_sample_title">字体缩放预览 Aa 123</string>
-    <string name="font_scale_sample_body">正文示例：拖动滑杆预览实际字体大小。</string>
-    <string name="font_scale_write_failed">当前系统不支持该字号</string>
-    <string name="action_settings_mini_window_position">小窗设置</string>
-    <string name="screen_pick_settings_title">屏幕识别</string>
-    <plurals name="screen_pick_settings_zones_count">
-        <item quantity="one">%1$d 个识别区已启用</item>
-        <item quantity="other">%1$d 个识别区已启用</item>
-    </plurals>
-    <string name="screen_pick_settings_disabled">已关闭</string>
-    <plurals name="action_panel_count">
-        <item quantity="one">%1$d 个面板</item>
-        <item quantity="other">%1$d 个面板</item>
-    </plurals>
-    <string name="gesture_button_name">触钮 %1$d</string>
-    <string name="gesture_button_size_max">已达到最大触钮数量</string>
-    <string name="request_get_apps_permission">获取应用列表</string>
-    <string name="rename">重命名</string>
 
     <!-- 主题色 -->
 
@@ -321,37 +32,9 @@
     <!-- 手势设置 -->
 
     <!-- 数据模型默认值 -->
-    <string name="sub_gesture_default_name">子手势 %1$d</string>
 
-    <string name="search_app_hint">搜索应用</string>
-    <string name="search_collapse">收起搜索</string>
-    <string name="add_sub_gesture">添加子手势</string>
-    <string name="home_section_feature">功能</string>
-    <string name="home_section_gesture">手势</string>
-    <string name="home_section_data">数据管理</string>
 
     <!-- 主页功能区 -->
-    <string name="home_feature_palette">调色板</string>
-    <string name="home_feature_palette_hint">内置与自定义色卡</string>
-    <string name="home_feature_alert">提示动效</string>
-    <string name="home_feature_alert_hint">通知到达时的动效与预设</string>
-    <string name="home_feature_appearance">主题外观</string>
-    <string name="home_feature_appearance_hint">主题、背景、形状、模糊与动效</string>
-    <string name="home_feature_search">搜索引擎</string>
-    <string name="home_feature_search_hint">快捷搜索的来源与引擎</string>
-    <string name="home_feature_dispatch">分发规则</string>
-    <string name="home_feature_dispatch_hint">链接识别的分发规则</string>
-    <string name="home_feature_clipboard_hint">剪贴板记录与管理</string>
-    <string name="home_feature_appfreeze_hint">冻结后台应用</string>
-    <string name="home_feature_bar_title">主页功能</string>
-    <string name="home_feature_bar_entry_hint">主页展示哪些功能卡片，可拖拽排序</string>
-    <string name="home_feature_enabled">已展示</string>
-    <string name="home_feature_empty">还没有卡片，整区隐藏</string>
-    <string name="home_feature_candidates">可添加</string>
-    <string name="home_feature_add">加入</string>
-    <string name="home_feature_remove">移除</string>
-    <string name="home_feature_reorder">拖动排序</string>
-    <string name="home_feature_reset">恢复默认</string>
     <string name="action_deep_link_not_found">动作不存在或已删除</string>
 
     <!-- 参数模板 -->
@@ -361,8 +44,6 @@
     <!-- 手势设置分组 -->
 
     <!-- 显示条件 -->
-    <string name="app_picker_select_title">选择应用</string>
-    <string name="loading">加载中…</string>
     <string name="toast_invalid_parameter">参数无效</string>
     <string name="toast_execution_failed">执行失败</string>
     <string name="toast_permission_denied">权限不足</string>
@@ -379,14 +60,6 @@
     <!-- 链接分发 -->
     <string name="link_dispatch_no_link">没有识别到链接</string>
 
-    <string name="privileged_granting">正在授权…</string>
-    <plurals name="privileged_grant_partial">
-        <item quantity="other">%1$d 项未授权，可重试或手动开</item>
-    </plurals>
-    <string name="privileged_grant_failed">授权失败，检查 Shizuku 状态</string>
-    <string name="perm_page_title">授权</string>
-    <string name="apps_permission_required">需要「应用列表」权限才能显示应用和快捷方式</string>
-    <string name="apps_permission_settings">去设置</string>
     <!-- ===== 首页运行状态卡（自 debug APK 资源还原） ===== -->
 
     <!-- ===== 无障碍开关复位提示（自 debug APK 资源还原） ===== -->
@@ -427,21 +100,12 @@
     <!-- ===== OCR 模型（按需下载到私有目录） ===== -->
 
     <!-- ===== 模型管理页（下载 / 档位 / 删除） ===== -->
-    <string name="model_settings_title">模型管理</string>
-    <string name="model_settings_entry_hint">下载 / 切换识别档位 / 删除 OCR 模型</string>
 
     <!-- ===== 无障碍管理（列出并启停设备上的全部无障碍服务） ===== -->
-    <string name="a11y_settings_entry">无障碍管理</string>
-    <string name="a11y_settings_entry_hint">查看并启停设备上的全部无障碍服务</string>
     <!-- ===== 状态栏图标隐藏（写 Settings.Secure.icon_blacklist） ===== -->
-    <string name="status_bar_icons_entry">状态栏图标隐藏</string>
-    <string name="persistent_notification_settings_entry">固定通知隐藏</string>
 
-    <string name="clipboard_settings_entry">剪贴板</string>
     <string name="share_clipboard_saved">已存入剪贴板并固定</string>
     <string name="share_clipboard_failed">无法存入剪贴板</string>
-    <string name="app_control_settings_entry">应用冻结</string>
-    <string name="log_settings_title">运行日志</string>
 
     <!-- 故障记录（崩溃 / ANR / native crash / ERROR） -->
     <string name="incident_notification_title">Luno 运行故障</string>
@@ -452,20 +116,12 @@
     <string name="toast_prompt_title">提示</string>
 
 
-    <string name="notification_display_settings_entry">通知</string>
-    <string name="notification_display_settings_entry_hint">通知预设、动作执行提示与权限</string>
 
     <!-- 趋势提醒 -->
 
     <string name="dynamic_shortcuts_pin_imported">已导入快捷方式「%1$s」</string>
     <string name="dynamic_shortcuts_home_label">Luno 快捷方式导入</string>
-    <string name="action_settings_effect_group">动效</string>
     <!-- 通知预设：Toast 模式 / 通知栏外观 / 实时 / 动作 / 聚合 / 岛实验项 -->
-    <string name="action_settings_external_link_group">外部调用</string>
-    <string name="action_settings_external_link_title">允许其他应用触发动作</string>
-    <string name="action_settings_external_link_hint">其他应用或网页可通过 luno://action 执行动作库条目；关闭时该入口不执行任何动作</string>
-    <string name="action_settings_external_link_inline_title">允许内联任意动作</string>
-    <string name="action_settings_external_link_inline_hint">放行 luno://action?data= 形式的任意动作（不限于动作库条目）；仅在上方开关打开时生效</string>
     <string name="action_deep_link_disabled">未允许其他应用触发动作</string>
     <string name="action_deep_link_inline_disabled">未允许内联动作</string>
     <string name="daemon_notification_title">手势待命</string>

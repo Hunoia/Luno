@@ -89,7 +89,7 @@ class OverscrollOpenGateTest {
     fun `越界设置页走 withRule`() {
         // 去重 / 自指清空 / 必达页复验只有一份实现：页面自己拼规则列表就会写出重复页、
         // 把「目标 = 本页」存下来，或把主页 / 设置的唯一入口改没。
-        val path = "app/src/main/java/hunoia/luno/ui/settings/action/OverscrollPageSettingsScreen.kt"
+        val path = "feature/home/src/main/java/hunoia/luno/home/settings/OverscrollPageSettingsScreen.kt"
         val text = productionFiles.firstOrNull { it.repoPath() == path }?.codeText()
             ?: throw AssertionError("找不到 $path，门禁失效")
         assertTrue(

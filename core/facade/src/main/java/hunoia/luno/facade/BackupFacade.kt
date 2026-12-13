@@ -2,10 +2,13 @@ package hunoia.luno.facade
 
 import android.content.Context
 import android.net.Uri
+import hunoia.luno.config.backup.AutoBackupFile
 import hunoia.luno.config.backup.RestoreOutcome
 import hunoia.luno.config.backup.RestorePrecheckResult
+import hunoia.luno.config.model.AutoBackupSettings
 import hunoia.luno.config.model.Backup
 import hunoia.luno.config.model.BackupDomain
+import kotlinx.coroutines.flow.Flow
 
 /**
  * 备份域门面契约（UI 唯一入口）。
@@ -54,4 +57,40 @@ interface BackupFacade {
         domain: BackupDomain,
         restoreFrom: Uri,
     )
+
+    // ---- 自动备份 ----
+    // 调度与 WorkManager 子系统留在 `:app`；页面只读状态、提交目录授权与开关。
+
+    /** 自动备份的实时状态（开关 / 目录 / 上次结果）。 */
+    val autoBackupSettings: Flow<AutoBackupSettings>
+
+    /** 当前配置里的备份目录；null = 还没选过。 */
+    suspend fun autoBackupTreeUri(): Uri?
+
+    /** 存量目录的持久化授权是否还在（被系统回收时需重新选目录）。 */
+    suspend fun hasAutoBackupTree(context: Context): Boolean
+
+    /** 选定目录：持久化授权 → 落库 → 入队；[enable] = 本次由「开开关」触发。 */
+    suspend fun adoptAutoBackupTree(
+        context: Context,
+        treeUri: Uri,
+        enable: Boolean,
+    )
+
+    suspend fun setAutoBackupEnabled(
+        context: Context,
+        enabled: Boolean,
+    )
+
+    /** 「立即备份」：入队一次性任务。 */
+    fun runAutoBackupNow(context: Context)
+
+    /** 目录里的自动备份（新 → 旧）。 */
+    suspend fun listAutoBackups(context: Context): List<AutoBackupFile>
+
+    /** 目录显示名；拿不到返回 null。 */
+    fun autoBackupTreeDisplayName(
+        context: Context,
+        treeUri: Uri,
+    ): String?
 }

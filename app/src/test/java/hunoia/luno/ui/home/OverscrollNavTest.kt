@@ -1,4 +1,4 @@
-package hunoia.luno.ui.home
+package hunoia.luno.home
 
 import hunoia.luno.config.model.HomeTab
 import hunoia.luno.config.model.OverscrollPageRule

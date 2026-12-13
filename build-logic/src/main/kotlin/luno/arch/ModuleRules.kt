@@ -17,7 +17,7 @@ object ModuleRules {
         ":feature:link", ":feature:alert", ":feature:search", ":feature:quickaccess", ":feature:gesture", ":feature:gesture-settings",
         ":feature:floatball", ":feature:gridpanel", ":feature:annotate",
         ":feature:appcontrol",
-        ":feature:settings",
+        ":feature:settings", ":feature:home",
         ":feature:clipboard",
         ":feature:widget",
         ":feature:picker",
@@ -86,7 +86,7 @@ object ModuleRules {
         ":feature:quickaccess" to setOf(":core:config", 
             ":capability:launch", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
-            ":core:runtime", ":feature:search", ":ui:design", ":feature:actions",
+            ":core:runtime", ":core:facade", ":feature:search", ":ui:design", ":feature:actions",
             ":capability:appcatalog",
         ),
         ":feature:gesture" to setOf(":core:config", 
@@ -137,6 +137,14 @@ object ModuleRules {
             ":feature:actions", ":feature:records", ":feature:link", ":feature:quickaccess", ":feature:search",
             ":capability:appcatalog", ":capability:notify", ":feature:gesture",
         ),
+        // 主页 + 设置 tab：跨 feature 的聚合页（每张卡片都指向某个功能模块），只单向依赖各 feature。
+        ":feature:home" to setOf(
+            ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
+            ":core:data", ":core:runtime", ":core:facade", ":ui:design",
+            ":feature:actions", ":feature:alert", ":feature:appcontrol", ":feature:clipboard",
+            ":feature:floatball", ":feature:gesture", ":feature:gesture-settings", ":feature:gridpanel", ":feature:link",
+            ":feature:quickaccess", ":feature:records", ":feature:search", ":feature:settings",
+        ),
         // 记录域（待办 / 习惯 / 趋势 / 记账）：四类记录共享记录中心聚合、撤销条与提醒调度，
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
@@ -179,6 +187,7 @@ object ModuleRules {
         ":feature:actions" to PluginSpec("hunoia.luno.actions.ActionsFeature", PluginProcess.MAIN),
         ":feature:picker" to PluginSpec("hunoia.luno.picker.PickerFeature", PluginProcess.MAIN),
         ":feature:settings" to PluginSpec("hunoia.luno.settings.SettingsFeature", PluginProcess.MAIN),
+        ":feature:home" to PluginSpec("hunoia.luno.home.HomeFeature", PluginProcess.MAIN),
     )
 
     /** 允许用 `api(project(...))` 做契约性再导出的模块（其余一律 `implementation`）。 */

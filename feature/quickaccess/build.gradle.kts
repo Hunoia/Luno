@@ -20,6 +20,7 @@ dependencies {
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
     implementation(project(":core:runtime"))
+    implementation(project(":core:facade"))
     implementation(project(":ui:design"))
     implementation(project(":feature:actions"))
     implementation(project(":feature:search"))

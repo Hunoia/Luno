@@ -24,6 +24,35 @@ object BackupCenter : BackupFacade {
         )
     }
 
+    // ---- 自动备份：委托给 WorkManager 子系统 ----
+
+    override val autoBackupSettings: kotlinx.coroutines.flow.Flow<hunoia.luno.config.model.AutoBackupSettings>
+        get() = AutoBackupCenter.settings
+
+    override suspend fun autoBackupTreeUri(): Uri? = AutoBackupCenter.treeUri()
+
+    override suspend fun hasAutoBackupTree(context: Context): Boolean = AutoBackupCenter.hasStoredTree(context)
+
+    override suspend fun adoptAutoBackupTree(
+        context: Context,
+        treeUri: Uri,
+        enable: Boolean,
+    ) = AutoBackupCenter.adoptTree(context, treeUri, enable)
+
+    override suspend fun setAutoBackupEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) = AutoBackupCenter.setEnabled(context, enabled)
+
+    override fun runAutoBackupNow(context: Context) = AutoBackupCenter.runNow(context)
+
+    override suspend fun listAutoBackups(context: Context): List<hunoia.luno.config.backup.AutoBackupFile> = AutoBackupCenter.listBackups(context)
+
+    override fun autoBackupTreeDisplayName(
+        context: Context,
+        treeUri: Uri,
+    ): String? = AutoBackupCenter.treeDisplayName(context, treeUri)
+
     override suspend fun snapshotAll(): Backup = withContext(Dispatchers.IO) {
         ConfigProvider.snapshotAll()
     }

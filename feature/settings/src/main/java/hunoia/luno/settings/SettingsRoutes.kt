@@ -86,3 +86,8 @@ data object AppIconPackSettings
 @Keep
 @Serializable
 data object LogSettings
+
+/** 定时自动备份：开关 / 目录 / 执行状态 / 立即备份与恢复。 */
+@Keep
+@Serializable
+data object AutoBackupSettings

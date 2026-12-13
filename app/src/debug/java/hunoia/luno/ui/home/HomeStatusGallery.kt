@@ -1,4 +1,4 @@
-package hunoia.luno.ui.home
+package hunoia.luno.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import hunoia.luno.R
+import hunoia.luno.home.R
 import hunoia.luno.ui.component.ExpressiveShapePreset
 import hunoia.luno.ui.component.ExpressiveStatusBadge
 import hunoia.luno.ui.component.PressTextButton

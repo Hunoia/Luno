@@ -86,6 +86,7 @@ class App :
         lastNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         if (BuildConfig.DEBUG) enableStrictMode()
         AppContext.init(applicationContext, scope)
+        hunoia.luno.facade.LauncherEntry.install(hunoia.luno.domain.system.AppLauncherEntry)
         // 插件注册表：两个进程各装一次，按进程过滤；生成物来自 ModuleRules.plugins。
         val process =
             if (Application.getProcessName()?.endsWith(":service") == true) {
@@ -94,12 +95,6 @@ class App :
                 hunoia.luno.core.extension.FeatureProcess.MAIN
             }
         hunoia.luno.plugin.LunoPlugins.install(process)
-        // 组装根自己的页面（主页 / 应用选择器 / 未下沉的设置页）：只属于主进程。
-        if (process == hunoia.luno.core.extension.FeatureProcess.MAIN) {
-            hunoia.luno.plugin.LunoPlugins.register(
-                listOf(hunoia.luno.ui.navigation.AppNavGraph),
-            )
-        }
         // 故障通知先注入，后面任何 LunoLog.e / 崩溃都能走同一条通知链；无权限时只落盘。
         hunoia.luno.domain.log.IncidentNotifier
             .install(applicationContext)
@@ -253,7 +248,7 @@ class App :
         appScope.launch(Dispatchers.IO) {
             // 等配置流首值：冷启动首帧 `latest*()` 可能还是默认值，会先把快捷方式打开再关掉。
             val settings = hunoia.luno.domain.tune.TuneConfig.advanced.first()
-            hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
+            hunoia.luno.home.shortcut.LauncherShortcuts.publish(
                 applicationContext,
                 settings.ui.launcherIcon,
             )
@@ -290,18 +285,18 @@ class App :
                             // 启用的 alias 变了：MIUI / 澎湃系桌面会丢弃挂在旧组件上的动态
                             // 快捷方式，必须等组件变更落地后重发；只改槽位内容则直接重发。
                             if (iconSettings.enabledEntries() != previousIcon.enabledEntries()) {
-                                hunoia.luno.ui.shortcut.LauncherShortcuts.publishAfterAliasSwitch(
+                                hunoia.luno.home.shortcut.LauncherShortcuts.publishAfterAliasSwitch(
                                     applicationContext,
                                     iconSettings,
                                 )
                             } else {
-                                hunoia.luno.ui.shortcut.LauncherShortcuts.publish(
+                                hunoia.luno.home.shortcut.LauncherShortcuts.publish(
                                     applicationContext,
                                     iconSettings,
                                 )
                             }
                             if (iconSettings.pin != previousIcon.pin) {
-                                hunoia.luno.ui.shortcut.LauncherPinEntry.applyUpdate(
+                                hunoia.luno.home.shortcut.LauncherPinEntry.applyUpdate(
                                     applicationContext,
                                     iconSettings.pin,
                                 )

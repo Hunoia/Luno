@@ -1,32 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_status_running">Running normally</string>
-    <string name="home_status_needs_attention">Needs attention</string>
-    <string name="home_status_unavailable">Unavailable</string>
-    <string name="home_status_running_desc">Side gestures respond normally</string>
-    <string name="home_status_accessibility_desc">Enable accessibility to use side gestures.</string>
-    <string name="home_status_gesture_desc">Enable gestures to restore side triggers.</string>
-    <string name="home_status_keep_alive_desc">Reduces the chance of being reclaimed</string>
-    <string name="home_status_action_enable_accessibility">Enable accessibility</string>
-    <string name="home_status_action_enable_gesture">Enable gestures</string>
-    <string name="home_status_action_enable_keepalive">Enable keep-alive</string>
-    <string name="home_status_action_view">View</string>
-    <string name="home_status_sheet_title">Runtime status</string>
-    <string name="home_status_sheet_accessibility">Accessibility service</string>
-    <string name="home_status_sheet_accessibility_on">On</string>
-    <string name="home_status_sheet_accessibility_off">Off</string>
-    <string name="home_status_sheet_gesture">Gesture master switch</string>
-    <string name="home_status_sheet_gesture_desc">Turning it off stops side gestures</string>
-    <string name="home_status_sheet_keepalive">Keep running</string>
-    <string name="home_status_sheet_keepalive_follow">Follows the gesture master switch</string>
-    <plurals name="home_permission_pending">
-        <item quantity="one">%1$d permission not granted</item>
-        <item quantity="other">%1$d permissions not granted</item>
-    </plurals>
-    <string name="home_permission_pending_hint">Tap to view</string>
-    <string name="home_permission_grant">Grant all</string>
-    <string name="home_permission_grant_needs_shizuku">Needs Shizuku</string>
-    <string name="gesture_switch_retry_failed">Accessibility service not detected as enabled; switch reset</string>
-    <string name="restore_confirm_title">Restore configuration?</string>
-    <string name="restore_confirm_desc">Restoring will overwrite current settings.</string>
 </resources>

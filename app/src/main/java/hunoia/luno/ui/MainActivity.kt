@@ -21,6 +21,9 @@ import hunoia.luno.domain.AppGraph
 import hunoia.luno.domain.log.IncidentNotifier
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
+import hunoia.luno.home.MainTab
+import hunoia.luno.home.PendingHomeTab
+import hunoia.luno.home.shortcut.LauncherShortcuts
 import hunoia.luno.records.HabitExtras
 import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.TrendExtras
@@ -28,14 +31,11 @@ import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.settings.PendingIncidentView
 import hunoia.luno.ui.SideGestureApp
-import hunoia.luno.ui.home.MainTab
 import hunoia.luno.ui.navigation.CapsuleTarget
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
-import hunoia.luno.ui.navigation.PendingHomeTab
 import hunoia.luno.ui.navigation.PendingTrendRecord
-import hunoia.luno.ui.shortcut.LauncherShortcuts
 import hunoia.luno.ui.shortcut.ShortcutImportHomeActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

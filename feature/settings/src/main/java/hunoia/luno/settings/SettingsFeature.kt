@@ -26,6 +26,7 @@ import hunoia.luno.settings.action.PointerAdjustScreen
 import hunoia.luno.settings.action.PointerSettingsScreen
 import hunoia.luno.settings.action.RecentsGestureSettingsScreen
 import hunoia.luno.settings.action.ScreenPickSettingsScreen
+import hunoia.luno.settings.backup.AutoBackupSettingsScreen
 import hunoia.luno.settings.model.ModelSettingsScreen
 import hunoia.luno.settings.notification.NotificationPresetEditorScreen
 import hunoia.luno.settings.notification.NotificationSettingsScreen
@@ -63,6 +64,9 @@ object SettingsFeature : FeatureContributor, PageContributor, NavContributor {
         }
         myComposable<ModelSettings> {
             ModelSettingsScreen(onBack = { navController.popBackStack() })
+        }
+        myComposable<AutoBackupSettings> {
+            AutoBackupSettingsScreen(onBack = { navController.popBackStack() })
         }
         myComposable<LogSettings> {
             LogSettingsScreen(onBack = { navController.popBackStack() })

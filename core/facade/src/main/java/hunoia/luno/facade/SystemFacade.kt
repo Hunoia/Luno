@@ -6,6 +6,7 @@ import hunoia.luno.config.model.alert.CoverPreset
 import hunoia.luno.core.effect.AlertEffectHandle
 import hunoia.luno.core.effect.AlertEffectRequest
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 系统能力门面契约：权限、保活、悬浮球服务启停（UI 唯一入口）。
@@ -58,6 +59,14 @@ interface SystemFacade {
 
     /** 通知使用权是否已授（通知胶囊 / 媒体控制共用）。 */
     fun isNotificationAccessGranted(context: Context): Boolean
+
+    /**
+     * 服务进程连接就绪流：首页状态卡据此刷新。
+     *
+     * 冷启动 bind 是异步的，首读会误报「暂不可用」；UI 又禁止直连 `:service` 客户端，
+     * 因此由门面转发一条只读状态。
+     */
+    val dispatchReadyFlow: StateFlow<Boolean>
 
     suspend fun loadHomePermissionState(context: Context): HomePermissionState
 

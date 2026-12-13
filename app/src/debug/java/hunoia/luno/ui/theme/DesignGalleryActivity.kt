@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.alert.BuiltinAlertPalettes
+import hunoia.luno.home.HomeStatusGallery
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
@@ -43,7 +44,6 @@ import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.group
-import hunoia.luno.ui.home.HomeStatusGallery
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LoadingIndicatorSize
 

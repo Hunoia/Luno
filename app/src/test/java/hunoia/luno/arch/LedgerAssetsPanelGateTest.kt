@@ -76,7 +76,7 @@ class LedgerAssetsPanelGateTest {
 
     @Test
     fun `面板状态跨二级页保留`() {
-        val home = codeOf("app/src/main/java/hunoia/luno/ui/home/HomeScreen.kt")
+        val home = codeOf("feature/home/src/main/java/hunoia/luno/home/HomeScreen.kt")
         assertTrue(
             "HomeScreen 没有用 rememberSaveable + Controller.Saver 持有面板状态：进账户详情再返回会丢面板、落回记账主页",
             home.contains("rememberSaveable(") && home.contains("LedgerAssetsPanelController.Saver"),
@@ -91,18 +91,20 @@ class LedgerAssetsPanelGateTest {
     @Test
     fun `资产入口不进导航栈`() {
         val offenders = productionFiles
-            .filter { it.repoPath() != "app/src/main/java/hunoia/luno/ui/navigation/Routes.kt" }
             .filter { file ->
                 val code = file.codeText()
                 code.contains("navigation.LedgerAssets") || code.contains("myComposable<LedgerAssets>")
             }
             .map { "${it.repoPath()} 引用了 LedgerAssets 路由：资产面板是页内覆盖层，不走导航" }
         assertTrue(offenders.joinToString("\n"), offenders.isEmpty())
-        // 路由本体也不许再登记回来。
-        val routes = codeOf("app/src/main/java/hunoia/luno/ui/navigation/Routes.kt")
-        assertFalse(
-            "Routes.kt 重新登记了 LedgerAssets：资产入口已页内化",
-            Regex("""data object LedgerAssets\b""").containsMatchIn(routes),
+        // 路由本体也不许再登记回来（任何模块都不行）。
+        val redeclared =
+            productionFiles
+                .filter { Regex("""data object LedgerAssets\b""").containsMatchIn(it.codeText()) }
+                .map { it.repoPath() }
+        assertTrue(
+            "以下文件重新声明了 LedgerAssets 路由：资产入口已页内化\n" + redeclared.joinToString("\n"),
+            redeclared.isEmpty(),
         )
     }
 
