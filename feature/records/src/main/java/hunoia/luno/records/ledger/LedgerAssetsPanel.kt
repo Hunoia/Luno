@@ -14,9 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalWindowInfo
 import hunoia.luno.ui.component.sheet.DialogScrim
 import hunoia.luno.ui.theme.LedgerSwipeToAssetsThreshold
 
@@ -38,9 +37,7 @@ fun LedgerAssetsOverlay(
 ) {
     if (!controller.visible) return
     val scope = rememberCoroutineScope()
-    val panelWidthPx = with(LocalDensity.current) {
-        LocalConfiguration.current.screenWidthDp.dp.toPx()
-    }
+    val panelWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
     // scrim 透明度跟随进度（绘制期读，不重组）：拉开时淡入、收回时淡出。
     DialogScrim(
         modifier = Modifier.graphicsLayer { alpha = controller.progress },

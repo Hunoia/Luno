@@ -8,7 +8,6 @@ import hunoia.luno.capability.notify.ProgressNotificationDismisser
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDefaultSnoozeMinutes
-import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.config.model.records.habitDayState
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
@@ -83,7 +82,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                         today,
                         HabitReminderStatus(
                             state = state,
-                            streakDays = currentStreak(checks, today, habit.interval),
+                            streakDays = config.currentStreakOf(habit.id, today),
                             count = config.countOf(habitId, today, habit.safeDailyTarget),
                             target = habit.safeDailyTarget,
                         ),
@@ -166,7 +165,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                             day,
                             HabitReminderStatus(
                                 state = state,
-                                streakDays = currentStreak(checks, today, habit.interval),
+                                streakDays = after.currentStreakOf(habit.id, today),
                                 count = after.countOf(habitId, day, habit.safeDailyTarget),
                                 target = habit.safeDailyTarget,
                             ),
@@ -233,7 +232,7 @@ class HabitReminderReceiver : BroadcastReceiver() {
                     today,
                     HabitReminderStatus(
                         state = state,
-                        streakDays = currentStreak(checks, today, habit.interval),
+                        streakDays = config.currentStreakOf(habit.id, today),
                         count = config.countOf(habitId, today, habit.safeDailyTarget),
                         target = habit.safeDailyTarget,
                     ),

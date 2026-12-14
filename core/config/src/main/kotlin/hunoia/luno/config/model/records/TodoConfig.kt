@@ -20,6 +20,15 @@ private const val DayMillis = 86_400_000L
 fun normalizeDoneRetentionDays(days: Int): Int = days.coerceIn(TodoDoneRetentionMinDays, TodoDoneRetentionMaxDays)
 
 /**
+ * 待办优先级（重要性轴）：2 档，[High] = 重要（默认）。
+ *
+ * 象限由「重要性 × 紧迫性」派生，重要性就是本字段；不另存「象限」，
+ * 避免两套事实源（见 architecture §11.4「派生量不落盘」同一口径）。
+ */
+@Keep
+enum class TodoPriority { Low, High }
+
+/**
  * 一个代办。一次性任务：只有文字 + 完成标记（无 streak / interval / 历史点阵）。
  *
  * 字段：
@@ -29,6 +38,9 @@ fun normalizeDoneRetentionDays(days: Int): Int = days.coerceIn(TodoDoneRetention
  * - [completedAt]：完成时刻（epoch millis），供「完成 N 天后自动清理」；未完成为 null。
  * - [reminder]：一次性提醒（墙钟）；null = 没设提醒。完成待办不清除它：
  *   撤销完成时未来提醒要能恢复，过期提醒则只在界面上显示「已过期」。
+ * - [priority]：重要性轴（低 / 高），默认高；[TodoPriority.High] = 重要，[TodoPriority.Low] = 不重要。
+ * - [dueDay]：截止日（本地 epochDay）；**与 [reminder] 分离**——「什么时候算逾期」和
+ *   「什么时候弹通知」是两件事。null = 没有截止日。
  */
 @Serializable
 @Keep
@@ -39,7 +51,18 @@ data class TodoItem(
     val createdAt: Long = 0L,
     val completedAt: Long? = null,
     val reminder: TodoReminder? = null,
-)
+    val priority: TodoPriority = TodoPriority.High,
+    val dueDay: Long? = null,
+) {
+
+    /**
+     * 紧迫性判断用的截止日：显式 [dueDay] 优先；旧数据没有截止日时回落到提醒当天。
+     *
+     * 回落只在读取时生效，不回写——把「提醒我」擅自当成「截止」会制造假紧迫。
+     */
+    val effectiveDueDay: Long?
+        get() = dueDay ?: reminder?.day
+}
 
 /**
  * 代办配置域：代办列表（一次性任务）。

@@ -4,6 +4,7 @@ import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.config.model.records.TodoReminderLabelKind
 import hunoia.luno.config.model.records.label
+import java.time.Instant
 import java.time.ZoneId
 
 /**
@@ -26,8 +27,21 @@ data class TodoGroup(
     val todos: List<TodoItem>,
 )
 
-/** [todo] 的紧迫度；无提醒恒为 [TodoUrgency.NoReminder]。 */
+/**
+ * [todo] 的紧迫度；既没有截止日也没有提醒恒为 [TodoUrgency.NoReminder]。
+ *
+ * 有显式截止日时按「日」判定（截止日当天不算过期，一整天都有效）；
+ * 旧数据只有提醒时沿用提醒的「日 + 分钟」口径（过点即过期），行为不变。
+ */
 fun TodoItem.urgency(nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): TodoUrgency {
+    val today = Instant.ofEpochMilli(nowMillis).atZone(zone).toLocalDate().toEpochDay()
+    dueDay?.let { due ->
+        return when {
+            due < today -> TodoUrgency.Overdue
+            due == today -> TodoUrgency.Today
+            else -> TodoUrgency.Upcoming
+        }
+    }
     val reminder = reminder ?: return TodoUrgency.NoReminder
     return when (reminder.label(nowMillis, zone).kind) {
         TodoReminderLabelKind.OVERDUE -> TodoUrgency.Overdue

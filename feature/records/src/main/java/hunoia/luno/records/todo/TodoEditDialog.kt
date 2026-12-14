@@ -49,6 +49,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
@@ -62,6 +63,7 @@ import hunoia.luno.ui.component.input.wheelNumber
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.AnchoredDialogContent
+import hunoia.luno.ui.component.sheet.LunoDatePickerDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -119,6 +121,9 @@ fun TodoEditDialog(
         }
     }
     var reminderExpanded by rememberSaveable(todoId) { mutableStateOf(false) }
+    var priority by rememberSaveable(todoId) { mutableStateOf(existing?.priority ?: TodoPriority.High) }
+    var dueDay by rememberSaveable(todoId) { mutableStateOf(existing?.dueDay) }
+    var showDuePicker by rememberSaveable(todoId) { mutableStateOf(false) }
     var reminderDraft by rememberSaveable(todoId, stateSaver = ReminderSaver) {
         mutableStateOf<TodoReminder?>(null)
     }
@@ -147,10 +152,19 @@ fun TodoEditDialog(
                             text = text,
                             createdAt = System.currentTimeMillis(),
                             reminder = targetReminder,
+                            priority = priority,
+                            dueDay = dueDay,
                         ),
                     )
                 } else {
-                    TodoCenter.updateTodo(existing.copy(text = text, reminder = targetReminder))
+                    TodoCenter.updateTodo(
+                        existing.copy(
+                            text = text,
+                            reminder = targetReminder,
+                            priority = priority,
+                            dueDay = dueDay,
+                        ),
+                    )
                 }
                 curOnChanged()
                 dismiss()
@@ -183,6 +197,12 @@ fun TodoEditDialog(
             focusRequester = focusRequester,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
+        )
+        TodoPriorityRow(priority = priority, onSelect = { priority = it })
+        DueEntryRow(
+            dueDay = dueDay,
+            onPick = { showDuePicker = true },
+            onClear = { dueDay = null },
         )
         // 已完成的待办不提醒：隐藏闹钟入口。
         if (existing?.done != true) {
@@ -246,6 +266,18 @@ fun TodoEditDialog(
             imeAutoShow = true,
             cardModifier = cardModifier,
             content = content,
+        )
+    }
+
+    if (showDuePicker) {
+        LunoDatePickerDialog(
+            title = stringResource(R.string.todo_due_date),
+            initialEpochDay = dueDay ?: LocalDate.now().toEpochDay(),
+            onDismiss = { showDuePicker = false },
+            onConfirm = {
+                dueDay = it
+                showDuePicker = false
+            },
         )
     }
 }

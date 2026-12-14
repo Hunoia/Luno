@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoItem
-import hunoia.luno.config.model.records.TodoReminder
+import hunoia.luno.config.model.records.epochDayOf
 import hunoia.luno.records.R
 import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.pressClickable
@@ -61,20 +61,18 @@ import hunoia.luno.ui.theme.RowIconBadgeSize
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
-import java.time.ZoneId
 import kotlin.math.abs
 
-/** 待办行的一次性几何：打卡圆 / 尾部图标 / 行首留白。 */
+/** 待办行的一次性几何：打卡圆 / 行首留白。 */
 private val TodoCheckSize = 22.dp
 private val TodoCheckHorizontalPadding = 20.dp
-private val TodoTrailingIconSize = 14.dp
 
 /*
  * 待办页的行与小节头（页面自有组件，见 ui-guidelines §4.1 例外记录）。
  *
  * 一行 = 一张独立卡（LargeShape、surfaceBright）：左 48dp 命中圆形勾选、文字最多两行、
- * 第二行是提醒；未完成行可滑动（右滑完成 / 左滑删除），已完成行只左滑删除。
- * 点按行为按状态分叉：未完成进编辑弹窗，已完成原地展开 / 收起全文（不改文案）。
+ * 第二行合并显示截止日 / 优先级 / 提醒（同一行可换行）；未完成行可滑动（右滑完成 / 左滑删除），
+ * 已完成行只左滑删除。点按行为按状态分叉：未完成进编辑弹窗，已完成原地展开 / 收起全文（不改文案）。
  *
  * 页面级例外：行组件不走 LunoGroupItem，底色由 surfaceBright 卡自己提供；
  * 滑动与「点勾即时完成 + 撤销条」是需要记录的交互分叉。
@@ -99,6 +97,7 @@ fun TodoCard(
     nowMillis: Long,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    today: Long = epochDayOf(nowMillis),
     onEdit: (() -> Unit)? = null,
     onComplete: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -109,6 +108,7 @@ fun TodoCard(
         SwipeableTodoCard(
             todo = todo,
             nowMillis = nowMillis,
+            today = today,
             onToggle = onToggle,
             onEdit = onEdit,
             onComplete = onComplete,
@@ -121,6 +121,7 @@ fun TodoCard(
         TodoCardBody(
             todo = todo,
             nowMillis = nowMillis,
+            today = today,
             onToggle = onToggle,
             onEdit = onEdit,
             onComplete = null,
@@ -136,6 +137,7 @@ fun TodoCard(
 private fun SwipeableTodoCard(
     todo: TodoItem,
     nowMillis: Long,
+    today: Long,
     onToggle: () -> Unit,
     onEdit: (() -> Unit)?,
     onComplete: (() -> Unit)?,
@@ -188,6 +190,7 @@ private fun SwipeableTodoCard(
         TodoCardBody(
             todo = todo,
             nowMillis = nowMillis,
+            today = today,
             onToggle = onToggle,
             onEdit = onEdit,
             onComplete = onComplete,
@@ -247,11 +250,12 @@ private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
     }
 }
 
-/** 卡本体（滑动与非滑动共用）：勾选 + 文字（最多两行）+ 提醒 / 完成时间。 */
+/** 卡本体（滑动与非滑动共用）：勾选 + 文字（最多两行）+ 截止日 / 优先级 / 提醒。 */
 @Composable
 private fun TodoCardBody(
     todo: TodoItem,
     nowMillis: Long,
+    today: Long,
     onToggle: () -> Unit,
     onEdit: (() -> Unit)?,
     onComplete: (() -> Unit)?,
@@ -341,9 +345,13 @@ private fun TodoCardBody(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!todo.done) {
-                    todo.reminder?.let { reminder ->
-                        ReminderLine(reminder = reminder, nowMillis = nowMillis)
-                    }
+                    TodoMetaLine(
+                        dueDay = todo.dueDay,
+                        priority = todo.priority,
+                        reminder = todo.reminder,
+                        nowMillis = nowMillis,
+                        today = today,
+                    )
                 } else if (expanded) {
                     todo.completedAt?.let { completedAt ->
                         Text(
@@ -360,47 +368,6 @@ private fun TodoCardBody(
                 }
             }
         }
-    }
-}
-
-/**
- * 行内提醒（第二行）：闹钟 + 文案，按紧迫度着色。过期补「已过期 ·」，
- * 与通知正文共用同一套格式，列表和通知不会对不上。
- */
-@Composable
-private fun ReminderLine(
-    reminder: TodoReminder,
-    nowMillis: Long,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val label = TodoReminderFormat.label(context, reminder, nowMillis)
-    val tone = reminder.tone(nowMillis, ZoneId.systemDefault())
-    val color = when (tone) {
-        ReminderTone.Overdue -> scheme.error
-        ReminderTone.Soon -> scheme.primary
-        ReminderTone.Neutral -> scheme.onSurfaceVariant
-    }
-    val text = if (tone == ReminderTone.Overdue) {
-        stringResource(R.string.todo_reminder_overdue_body, label)
-    } else {
-        label
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = LunoIcons.Alarm.vector,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(TodoTrailingIconSize),
-        )
-        Spacer(Modifier.width(TileInnerPadding))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

@@ -38,6 +38,27 @@
     <string name="todo_reminder_confirm_collapse">确认并收起</string>
     <string name="todo_reminder_clear">删除提醒</string>
     <string name="todo_reminder_entry">提醒</string>
+    <string name="todo_priority">优先级</string>
+    <string name="todo_priority_low">低</string>
+    <string name="todo_priority_high">高</string>
+    <string name="todo_due_date">截止日</string>
+    <string name="todo_due_date_unset">未设置</string>
+    <string name="todo_due_date_clear">清除截止日</string>
+    <string name="todo_switch_to_list">切换到列表</string>
+    <string name="todo_switch_to_matrix">切换到矩阵</string>
+    <string name="todo_quadrant_do">马上做</string>
+    <string name="todo_quadrant_schedule">安排时间</string>
+    <string name="todo_quadrant_delegate">交出去</string>
+    <string name="todo_quadrant_drop">有空再说</string>
+    <plurals name="todo_quadrant_remaining">
+        <item quantity="other">还有 %1$d 项</item>
+    </plurals>
+    <plurals name="todo_matrix_done_jump">
+        <item quantity="other">已完成 %1$d 项</item>
+    </plurals>
+    <string name="todo_quadrant_empty">这一格空着</string>
+    <string name="todo_quadrant_clear">清除筛选</string>
+    <string name="todo_quadrant_sorted_hint">按紧迫度排序</string>
     <string name="todo_reminder_day_today">今天</string>
     <string name="todo_reminder_day_tomorrow">明天</string>
     <string name="todo_reminder_day_date">%1$d/%2$d</string>
@@ -110,6 +131,23 @@
         <item quantity="one">每 %1$d 天打卡一次</item>
         <item quantity="other">每 %1$d 天打卡一次</item>
     </plurals>
+    <string name="habit_type_count">按次数记录</string>
+    <string name="habit_score">习惯强度</string>
+    <string name="habit_score_level_starting">起步中</string>
+    <string name="habit_score_level_building">建立中</string>
+    <string name="habit_score_level_stable">已稳定</string>
+    <string name="habit_score_level_solid">很牢固</string>
+    <string name="habit_score_level_automatic">自动化</string>
+    <string name="habit_score_drop">再漏一天 −%1$d%%</string>
+    <string name="habit_score_a11y">习惯强度 %1$d%%，近 90 天曲线</string>
+    <plurals name="habit_rate_up">
+        <item quantity="other">比上 30 天高 %1$d 个百分点</item>
+    </plurals>
+    <plurals name="habit_rate_down">
+        <item quantity="other">比上 30 天低 %1$d 个百分点</item>
+    </plurals>
+    <string name="habit_rate_same">与上 30 天持平</string>
+    <string name="habit_type_count_desc">应打卡日可以分几次完成</string>
     <string name="habit_daily_target">每日次数</string>
     <plurals name="habit_daily_target_summary">
         <item quantity="one">每个应打卡日完成 %1$d 次</item>
@@ -127,8 +165,8 @@
     <string name="habit_stats_title">统计</string>
     <string name="habit_stat_current_streak">当前连续</string>
     <string name="habit_stat_longest_streak">最长连续</string>
-    <string name="habit_stat_completion">近 90 天完成率</string>
-    <string name="habit_stat_checks">近 90 天打卡</string>
+    <string name="habit_stat_completion">近一年完成率</string>
+    <string name="habit_stat_checks">累计打卡</string>
     <string name="habit_stat_empty_value">—</string>
     <plurals name="habit_stat_days">
         <item quantity="other">%1$d 天</item>

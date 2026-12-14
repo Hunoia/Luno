@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitWidgetParams
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.config.model.records.lastNDaysDots
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.gridpanel.LocalGridPanelClose
@@ -115,7 +114,7 @@ internal fun HabitHistoryCell(
     }
     val today = rememberTodayEpochDay()
     val checks = config.checks[habit.id].orEmpty()
-    val streak = currentStreak(checks, today, habit.interval)
+    val streak = config.currentStreakOf(habit.id, today)
     val habitColor = habit.colorSpec.toColor()
     val palette = habitDayPalette(primary = habitColor, neutral = onCard)
     val context = LocalContext.current

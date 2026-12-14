@@ -45,7 +45,6 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import hunoia.luno.config.model.records.Habit
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.records.HabitExtras
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.habit.HabitHeatmapGeometry
@@ -106,7 +105,7 @@ class HeatmapWidget : GlanceAppWidget() {
                 val counts = habit?.let { loaded.counts[it.id].orEmpty() }.orEmpty()
                 val target = habit?.safeDailyTarget ?: 1
                 val interval = habit?.interval ?: 1
-                val streak = habit?.let { currentStreak(checks, today, it.interval) } ?: 0L
+                val streak = habit?.let { loaded.currentStreakOf(it.id, today) } ?: 0L
                 val emptyText = context.getString(
                     if (habitId.isNotEmpty()) {
                         R.string.widget_habit_missing

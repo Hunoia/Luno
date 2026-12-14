@@ -36,7 +36,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
@@ -89,7 +88,7 @@ internal fun HabitHeatmapCell(
     val checks = config.checks[habit.id].orEmpty()
     val counts = config.counts[habit.id].orEmpty()
     val target = habit.safeDailyTarget
-    val streak = currentStreak(checks, today, habit.interval)
+    val streak = config.currentStreakOf(habit.id, today)
     val habitColor = habit.colorSpec.toColor()
     val context = LocalContext.current
     val closePanel = LocalGridPanelClose.current

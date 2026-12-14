@@ -28,15 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.LedgerDirection
@@ -182,8 +181,7 @@ fun LedgerTabContent(
     // （宿主创建并传进来，面板层画在 LunoPage 之外，盖过顶栏 / dock）。
     // 搜索态展开时面板强制归零（两层覆盖不同时在场）。
     val panelController = panel
-    val density = LocalDensity.current
-    val panelWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val panelWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
     LaunchedEffect(searchActive) {
         if (searchActive && panelController.progress > 0f) panelController.close(instant = true)
     }
@@ -283,7 +281,7 @@ private fun LedgerHomeContent(
 ) {
     val density = LocalDensity.current
     val thresholdPx = with(density) { LedgerSwipeToAssetsThreshold.toPx() }
-    val widthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val widthPx = LocalWindowInfo.current.containerSize.width.toFloat()
     var dragAmount by remember { mutableFloatStateOf(0f) }
     val assetsLabel = stringResource(R.string.ledger_open_assets)
     // 回调用 rememberUpdatedState 包一层：pointerInput 的 key 只放稳定值，

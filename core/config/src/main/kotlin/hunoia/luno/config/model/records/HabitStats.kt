@@ -6,8 +6,10 @@ import java.time.LocalDate
 /**
  * 习惯详情页的统计快照（ui-guidelines §4.1.1 / archive §29「记录中心」）。
  *
- * 只读 [HabitConfig] 的完成日集合：打卡记录保留 [HabitHistoryRetentionDays] 天，
- * 因此「累计」与「最长」都只覆盖保留窗口内的历史，不承诺全生命周期。
+ * 分两类口径：
+ * - 窗口量（完成率）：只看最近 [HabitDetailDays] 天明细，今天未完成不进分母；
+ * - 长期量（当前 / 最长连击、累计次数、周内分布）：明细裁剪后由 [HabitHistory]
+ *   压缩摘要保真，**没有时间上限**。
  */
 @Keep
 data class HabitStats(
@@ -62,7 +64,7 @@ fun habitStats(
     checks: Set<Long>,
     today: Long,
     interval: Int,
-    windowDays: Int = HabitHistoryRetentionDays,
+    windowDays: Int = HabitDetailDays,
 ): HabitStats {
     val safeWindow = windowDays.coerceAtLeast(1).toLong()
     val firstDay = today - safeWindow + 1
@@ -103,5 +105,34 @@ fun habitStats(
         checkCount = checkCount,
         completionRate = if (expected > 0) done.toFloat() / expected else null,
         weekdayCounts = weekdays.toList(),
+    )
+}
+
+/**
+ * 配置口径的统计快照：长期量走压缩摘要，窗口量（完成率）仍只看明细。
+ *
+ * UI / 部件都应优先用这个重载；纯 [habitStats] 保留给只拿到 checks 的场景与单测。
+ */
+fun HabitConfig.habitStats(
+    habit: Habit,
+    today: Long,
+    windowDays: Int = HabitDetailDays,
+): HabitStats {
+    val window = habitStats(checks[habit.id].orEmpty(), today, habit.interval, windowDays)
+    val summary = historyOf(habit.id)
+    val current = currentStreakOf(habit.id, today)
+    val span = chainSpanWithCarry(
+        checks = checks[habit.id].orEmpty(),
+        carryStartDay = summary.carryStartDay,
+        carryEndDay = summary.carryEndDay,
+        interval = habit.interval,
+    )
+    return window.copy(
+        currentStreak = current,
+        // 三个来源取最大：摘要里的历史峰值、保留明细内的最长（覆盖升级前没有摘要的旧数据）、
+        // 当前带 carry 的链跨度（明细窗口内算不全时）。
+        longestStreak = maxOf(summary.bestStreak, window.longestStreak, span),
+        checkCount = summary.totalChecks,
+        weekdayCounts = summary.weekdayChecks,
     )
 }

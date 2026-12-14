@@ -57,7 +57,6 @@ import hunoia.luno.config.model.records.Habit
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.config.model.records.lastNDaysDots
 import hunoia.luno.records.HabitExtras
 import hunoia.luno.records.domain.HabitCenter
@@ -131,7 +130,7 @@ class HabitWidget : GlanceAppWidget() {
                 val counts = habit?.let { loaded.counts[it.id].orEmpty() }.orEmpty()
                 val target = habit?.safeDailyTarget ?: 1
                 val interval = habit?.interval ?: 1
-                val streak = habit?.let { currentStreak(checks, today, it.interval) } ?: 0L
+                val streak = habit?.let { loaded.currentStreakOf(it.id, today) } ?: 0L
                 // 未绑定（放置配置被取消 / 旧版本没写入 id）不能报「习惯已删除」。
                 val emptyText = context.getString(
                     if (habitId.isNotEmpty()) R.string.widget_habit_missing else R.string.widget_habit_unconfigured,

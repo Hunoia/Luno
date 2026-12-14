@@ -2,7 +2,6 @@ package hunoia.luno.records.habit
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.records.HabitHistoryRetentionDays
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -24,7 +23,9 @@ const val HabitHeatmapRows = 7
 const val HabitHeatmapMaxCols = 13
 
 /** 热力图最多展示的天数：与打卡保留期一致。 */
-const val HabitHeatmapMaxDays = HabitHistoryRetentionDays
+
+/** 热力图最多展示的天数：视觉上限，与打卡明细保留期解耦。 */
+const val HabitHeatmapMaxDays = 90
 
 /** 5 档完成度 → 上层色块的 alpha（0..255，tint 后即为习惯色深浅）。 */
 val HabitHeatmapLevelAlpha = intArrayOf(56, 102, 148, 194, 255)

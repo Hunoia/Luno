@@ -4,7 +4,6 @@ import hunoia.luno.config.model.records.Habit
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
-import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.config.model.records.habitDayState
 import hunoia.luno.config.model.records.lastNDaysDots
 
@@ -80,7 +79,7 @@ private fun habitToday(config: HabitConfig, habit: Habit, today: Long): HabitTod
         checkedToday = today in checks,
         count = config.countOf(habit.id, today, target),
         target = target,
-        streak = currentStreak(checks, today, habit.interval),
+        streak = config.currentStreakOf(habit.id, today),
         dots = lastNDaysDots(
             checks = checks,
             today = today,

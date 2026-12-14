@@ -21,7 +21,7 @@ import hunoia.luno.config.model.data.withResolvedName
 import hunoia.luno.config.model.record
 import hunoia.luno.config.model.records.Habit
 import hunoia.luno.config.model.records.HabitConfig
-import hunoia.luno.config.model.records.HabitHistoryRetentionDays
+import hunoia.luno.config.model.records.HabitDetailDays
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TrendConfig
@@ -335,7 +335,7 @@ object ConfigProvider {
             val target = config.habitById(habitId)?.safeDailyTarget ?: return@updateHabitConfig config
             config
                 .withIncrement(habitId, day, target)
-                .pruneChecks(LocalDate.now().toEpochDay(), HabitHistoryRetentionDays)
+                .pruneChecks(LocalDate.now().toEpochDay(), HabitDetailDays)
         }
     }
 
@@ -346,7 +346,7 @@ object ConfigProvider {
         checked: Boolean,
     ) {
         updateHabitConfig {
-            it.setChecked(habitId, day, checked).pruneChecks(LocalDate.now().toEpochDay(), HabitHistoryRetentionDays)
+            it.setChecked(habitId, day, checked).pruneChecks(LocalDate.now().toEpochDay(), HabitDetailDays)
         }
     }
 

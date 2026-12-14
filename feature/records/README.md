@@ -11,7 +11,10 @@
 | 入口 | 作用 |
 |---|---|
 | `TodoCenter` / `HabitCenter` / `LedgerCenter` | 各域门面（记账门面签名不绑定 Room） |
-| `LedgerStats` / `LedgerConfig` / `LedgerCsv`（纯函数，`:core:domain`） | 统计、配置校验、CSV 编解码 |
+| `LedgerStats` / `LedgerConfig`（纯函数，`:core:config`） | 统计、配置校验 |
+| `LedgerCsv`（纯函数，本模块 `ledger/`） | CSV 编解码 |
+| `TodoQuadrant`（纯函数，`:core:config`） | 重要性 × 紧迫性投影；列表与矩阵的唯一分组来源 |
+| `HabitScore` / `HabitHistory`（纯函数，`:core:config`） | 习惯强度 EMA 评分 + 明细裁剪后的长期统计摘要 |
 | `LedgerWritePort` | `:service` 写入记账的契约（实现 `LedgerWriteClient` 在 `:core:data`） |
 | `HabitGridGeometry` / `HabitDayVisual` / `HabitHeatmapGeometry` | 习惯点阵 / 热力图几何，面板部件与桌面部件共用 |
 | `TodoReminderFormat` / `SnoozeDurationDialog` / `rememberTodayEpochDay` | 记录共用件（面板与桌面部件复用） |
@@ -20,7 +23,21 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`NoteConfigTest`、`MainActivityClassNameTest`。
+`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitCompactionTest` / `HabitConfigSizeTest`、`NoteConfigTest`、`MainActivityClassNameTest`。
+
+## 待办（优先级 / 截止日 / 四象限）
+
+- **两个轴分属两个字段**：`priority`（低 / 高，默认高=重要，低=不重要）与 `dueDay`（本地 epochDay）。`reminder` 只负责通知，不再兼任截止日；旧数据用 `effectiveDueDay = dueDay ?: reminder?.day` 读时兜底，不回写。
+- **象限是投影**：`todoQuadrant(todo, today)` 由两个轴派生，不落盘、不复制任务。紧迫 = 截止日 ≤ 今天。
+- **两个视图同源**：待办页页头用**一个图标按钮**在「列表 / 矩阵」间切换；列表用 `groupPending`，象限投影 `quadrantTodos` 在列表页只算一次、矩阵复用同一份，都不在页面里自己排序 / 分组（门禁 `TodoViewSingleSourceTest`）。矩阵是 2×2 摘要格（计数 + 前 2 条），点象限给**同一份列表加筛选**（不是另起一页，选中整格描边 + 排序提示）；已完成用「已完成 N ›」回列表；卡片第二行把截止日 / 优先级 / 提醒合成一条可换行的 meta 行，点卡统一打开编辑详情（优先级 / 截止日在弹窗顶部）。
+- 不做跨象限拖拽：手机 2×2 格子小，点选更好用也更好测。
+
+## 习惯（次数型 / 强度评分 / 历史分层）
+
+- **次数型**：`HabitType.COUNT` + `dailyTarget`；编辑页用「按次数记录」开关切换，布尔习惯强制目标 1。
+- **评分**：`habitScore` 是 Loop Habit Tracker 的 EMA 口径——先按滚动窗口算完成比例（非每日习惯窗口 2N 天、需 2 次），再套 `0.5^(sqrt(freq)/13)`；漏一天只衰减一部分，休整日不扣分。`habitScoreHistory` 出 90 天曲线，`habitScoreDropIfMissed` 给「再漏一天 −N 分」。
+- **历史分层**：明细保留 `HabitDetailDays`（365 天）；更早的统计折进 `HabitHistory`（最长连击 / 累计次数 / 周内分布 / 跨窗口链头），**统计口径无时间上限**。`pruneChecks` 裁剪前先折叠；`bestStreak` 按「曾经达到过」单调保存。
+- 门禁：`HabitCompactionTest`（随机三年 + 逐日裁剪，与不裁剪参考实现逐项比对）、`HabitConfigSizeTest`（20 习惯 × 365 天 JSON 体积上限）。
 
 ## 已知债务
 

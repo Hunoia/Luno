@@ -1,5 +1,6 @@
 package hunoia.luno.records.habit
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -35,10 +43,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.HabitScoreLevel
 import hunoia.luno.config.model.records.HabitStats
 import hunoia.luno.config.model.records.habitDayState
+import hunoia.luno.config.model.records.habitScore
+import hunoia.luno.config.model.records.habitScoreDropIfMissed
+import hunoia.luno.config.model.records.habitScoreHistory
+import hunoia.luno.config.model.records.habitScoreLevel
 import hunoia.luno.config.model.records.habitStats
 import hunoia.luno.records.R
 import hunoia.luno.records.RecordStatTileMinHeight
@@ -67,6 +81,7 @@ import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.HabitDayTextAlpha
 import hunoia.luno.ui.theme.HabitDayTextDotGap
 import hunoia.luno.ui.theme.HabitWeekdayAlpha
+import hunoia.luno.ui.theme.HairlineBorderWidth
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
@@ -76,6 +91,7 @@ import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.toColor
+import hunoia.luno.ui.theme.trackSurfaceColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -181,15 +197,45 @@ fun HabitDetailScreen(
     ) {
         val color = habit.colorSpec.toColor()
         val checks = config.checks[habit.id].orEmpty()
-        val stats = remember(checks, today, habit.interval) {
-            habitStats(checks = checks, today = today, interval = habit.interval)
+        val counts = config.counts[habit.id].orEmpty()
+        val target = habit.safeDailyTarget
+        val stats = remember(config, habit, today) {
+            config.habitStats(habit = habit, today = today)
+        }
+        val score = remember(checks, counts, habit, today) {
+            habitScore(checks, counts, target, habit.interval, today)
+        }
+        val scoreHistory = remember(checks, counts, habit, today) {
+            habitScoreHistory(checks, counts, target, habit.interval, today)
+        }
+        val scoreDrop = remember(checks, counts, habit, today) {
+            habitScoreDropIfMissed(checks, counts, target, habit.interval, today)
+        }
+        val last30 = remember(checks, habit, today) {
+            habitStats(checks, today, habit.interval, windowDays = 30).completionRate
+        }
+        val prev30 = remember(checks, habit, today) {
+            habitStats(checks, today - 30, habit.interval, windowDays = 30).completionRate
         }
         column(bottomContentPadding = ContentBottom) {
             block {
                 LunoSectionTitle(stringResource(R.string.habit_stats_title))
             }
             block {
+                HabitScoreCard(
+                    score = score,
+                    dropIfMissed = scoreDrop,
+                    history = scoreHistory,
+                    color = color,
+                )
+            }
+            block {
                 HabitStatsOverview(stats = stats, modifier = Modifier.fillMaxWidth())
+            }
+            if (last30 != null && prev30 != null) {
+                block {
+                    HabitRateChange(current = last30, previous = prev30)
+                }
             }
             block {
                 HabitWeekdayDistribution(
@@ -223,7 +269,7 @@ fun HabitDetailScreen(
 }
 
 /**
- * 统计概览：当前连续 / 最长连续 / 近 90 天完成率 / 近 90 天打卡，2×2 小卡。
+ * 统计概览：当前连续 / 最长连续 / 近一年完成率 / 累计打卡，2×2 小卡。
  * 数值只来自 [habitStats] 的纯函数快照。
  */
 @Composable
@@ -549,4 +595,126 @@ private fun DayDotCell(
             }
         }
     }
+}
+
+/** 评分曲线高度：卡片内一眼能看出走势，不抢占统计卡的位置。 */
+private val HabitScoreChartHeight = 56.dp
+
+/**
+ * 习惯强度卡：当前分 + 分档 + 「再漏一天掉多少」+ 近 90 天曲线。
+ *
+ * 图形不是唯一载体：整块带百分比与窗口的 contentDescription（ui-guidelines §4.1.1）。
+ */
+@Composable
+private fun HabitScoreCard(
+    score: Double,
+    dropIfMissed: Double,
+    history: List<Pair<Long, Double>>,
+    color: Color,
+) {
+    val percent = (score * 100).roundToInt()
+    val drop = (dropIfMissed * 100).roundToInt().coerceAtLeast(1)
+    val description = stringResource(R.string.habit_score_a11y, percent)
+    LunoGroupItem(shape = LargeShape) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = RowLeadingGap, vertical = ListItemVerticalPadding)
+                .semantics(mergeDescendants = true) { contentDescription = description },
+            verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.habit_score),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = scoreLevelLabel(habitScoreLevel(score)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = color,
+                )
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = "$percent%",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.width(RowLeadingGap))
+                Text(
+                    text = stringResource(R.string.habit_score_drop, drop),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = TileInnerPadding),
+                )
+            }
+            HabitScoreChart(
+                history = history,
+                color = color,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(HabitScoreChartHeight),
+            )
+        }
+    }
+}
+
+@Composable
+private fun scoreLevelLabel(level: HabitScoreLevel): String = stringResource(
+    when (level) {
+        HabitScoreLevel.Starting -> R.string.habit_score_level_starting
+        HabitScoreLevel.Building -> R.string.habit_score_level_building
+        HabitScoreLevel.Stable -> R.string.habit_score_level_stable
+        HabitScoreLevel.Solid -> R.string.habit_score_level_solid
+        HabitScoreLevel.Automatic -> R.string.habit_score_level_automatic
+    },
+)
+
+/** 近 90 天评分折线：底轨 + 主色折线，数值归一到 0..1。 */
+@Composable
+private fun HabitScoreChart(
+    history: List<Pair<Long, Double>>,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val track = trackSurfaceColor()
+    Canvas(modifier) {
+        val stroke = HairlineBorderWidth.toPx()
+        drawLine(
+            color = track,
+            start = Offset(0f, size.height - stroke),
+            end = Offset(size.width, size.height - stroke),
+            strokeWidth = stroke,
+        )
+        if (history.size < 2) return@Canvas
+        val path = Path()
+        history.forEachIndexed { index, (_, value) ->
+            val x = size.width * index / (history.size - 1)
+            val y = size.height * (1f - value.toFloat().coerceIn(0f, 1f))
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(
+            path = path,
+            color = color,
+            style = Stroke(width = CanvasStrokeWidth.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
+
+/** 近 30 天 vs 前 30 天完成率：涨跌同时有文字方向，不只靠颜色。 */
+@Composable
+private fun HabitRateChange(current: Float, previous: Float) {
+    val delta = ((current - previous) * 100).roundToInt()
+    val text = when {
+        delta > 0 -> pluralStringResource(R.plurals.habit_rate_up, delta, delta)
+        delta < 0 -> pluralStringResource(R.plurals.habit_rate_down, -delta, -delta)
+        else -> stringResource(R.string.habit_rate_same)
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (delta >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+    )
 }

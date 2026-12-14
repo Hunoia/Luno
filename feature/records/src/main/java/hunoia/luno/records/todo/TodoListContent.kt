@@ -23,6 +23,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.TodoItem
+import hunoia.luno.config.model.records.TodoQuadrant
+import hunoia.luno.config.model.records.epochDayOf
+import hunoia.luno.config.model.records.quadrantTodos
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.PressTextButton
@@ -30,6 +33,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoUndoHost
 import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPageList
+import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.PageGutter
@@ -44,10 +48,11 @@ import kotlinx.coroutines.launch
  * 数据源 [TodoCenter.todoConfig]；切换 / 增删改走 domain 门面（配置写入，不走 Action）。
  *
  * 版式（页面自有，见 ui-guidelines §4.1 例外记录）：
- * - 顶部一行进度摘要 + 进度线（无卡片）；
- * - 未完成按紧迫度分区（已过期 → 今天 → 即将 → 其他），只有一个分区时不画分区头；
- * - 每行一张独立卡，提醒在第二行；未完成行右滑完成 / 左滑删除，已完成行只左滑删除；
- * - 已完成组始终展开，点行可原地展开全文（不改文案）。
+ * - 顶部一行进度摘要 + 进度线（无卡片），视图切换是页头右端的图标按钮；
+ * - 列表：未完成按紧迫度分区（已过期 → 今天 → 即将 → 其他），只有一个分区时不画分区头；
+ * - 矩阵：2×2 象限摘要格，点象限 = 给同一份列表按象限筛选（不是另起一页）；
+ * - 每行一张独立卡，第二行合并显示截止日 / 优先级 / 提醒；
+ * - 已完成组始终展开，点行可原地展开全文（不改文案）；矩阵下用「已完成 N ›」回列表看。
  *
  * 完成 / 撤销完成即时生效（不再弹确认层）——这是待办页与桌面部件 / 面板内置待办
  * 「先确认」口径的**有意分叉**，记录见 ui-guidelines §4.1 例外条目。
@@ -70,12 +75,16 @@ fun TodoListContent(
     val scope = rememberCoroutineScope()
     // 分钟级时钟：跨天 / 提醒到点后紧迫度与提醒文案要自己刷新，不能等下一次无关重组。
     val now = rememberNow()
+    val today = remember(now) { epochDayOf(now) }
     val groups = remember(config.todos, now) {
         groupPending(config.todos.filterNot { it.done }, now)
     }
-    val pendingCount = groups.sumOf { it.todos.size }
+    val pendingTodos = remember(groups) { groups.flatMap { it.todos } }
+    val pendingCount = pendingTodos.size
     val overdueCount = groups.firstOrNull { it.urgency == TodoUrgency.Overdue }?.todos?.size ?: 0
     val sectionHeadersVisible = showSectionHeaders(groups)
+    // 象限投影只算一次（纯函数在 :core:config），列表与矩阵读同一份。
+    val quadrantGroups = remember(pendingTodos, today) { quadrantTodos(pendingTodos, today) }
     // 完成组：按完成时间倒序（刚完成的在上）；无完成时间排最后。
     val done = remember(config.todos) {
         config.todos.filter { it.done }
@@ -86,8 +95,16 @@ fun TodoListContent(
     var editingId by remember { mutableStateOf<String?>(null) }
     // 已完成行一次只展开一条，点行切换；展开后显示全文与完成时间。
     var expandedDoneId by rememberSaveable { mutableStateOf<String?>(null) }
+    // 列表 / 矩阵：页头切换，属于页面 UI 偏好，随页面 saveable 保存。
+    var view by rememberSaveable { mutableStateOf(TodoView.List) }
+    // 矩阵里选中的象限；null = 只看摘要格。切换回列表时清空。
+    var selectedQuadrant by rememberSaveable { mutableStateOf<TodoQuadrant?>(null) }
     // 待撤销的动作：完成 / 删除即时生效后弹出撤销条，4s 自动消失；同一时刻一条。
     val undo = rememberLunoUndoState<TodoUndo>()
+
+    // 顶层读一次：让 view / 象限变化触发整页重组（重建 LazyColumn 的 item provider）。
+    val currentView = view
+    val currentQuadrant = selectedQuadrant
 
     fun complete(todo: TodoItem) {
         scope.launch {
@@ -145,7 +162,7 @@ fun TodoListContent(
         LunoPageList(
             modifier = Modifier.fillMaxSize(),
             state = state,
-            contentSpacing = hunoia.luno.ui.theme.CardInnerSpacing,
+            contentSpacing = CardInnerSpacing,
             bottomContentPadding = bottomContentPadding,
         ) {
             lazy {
@@ -161,54 +178,120 @@ fun TodoListContent(
                         )
                     }
                 } else {
-                    item(key = "summary") {
+                    item(key = "header") {
                         TodoProgressHeader(
                             pending = pendingCount,
                             done = done.size,
                             overdue = overdueCount,
+                            trailingContent = {
+                                TodoViewSwitch(
+                                    view = currentView,
+                                    onSelect = {
+                                        view = it
+                                        if (it == TodoView.List) selectedQuadrant = null
+                                    },
+                                )
+                            },
                         )
                     }
-                    groups.forEach { group ->
-                        if (sectionHeadersVisible) {
-                            stickyHeader(key = "section_${group.urgency}") {
-                                TodoSectionHeader(
-                                    title = urgencyTitle(group.urgency),
-                                    count = group.todos.size,
-                                    error = group.urgency == TodoUrgency.Overdue,
-                                )
+                    when (currentView) {
+                        TodoView.List -> {
+                            groups.forEach { group ->
+                                if (sectionHeadersVisible) {
+                                    stickyHeader(key = "section_${group.urgency}") {
+                                        TodoSectionHeader(
+                                            title = urgencyTitle(group.urgency),
+                                            count = group.todos.size,
+                                            error = group.urgency == TodoUrgency.Overdue,
+                                        )
+                                    }
+                                }
+                                items(group.todos, key = { "pending_${it.id}" }) { todo ->
+                                    TodoCard(
+                                        todo = todo,
+                                        nowMillis = now,
+                                        today = today,
+                                        onToggle = { onToggle(todo) },
+                                        onEdit = { editingId = todo.id },
+                                        onComplete = { complete(todo) },
+                                        onDelete = { delete(todo) },
+                                        modifier = Modifier.animateItem(),
+                                    )
+                                }
+                            }
+                            if (done.isNotEmpty()) {
+                                item(key = "done_header") {
+                                    TodoSectionHeader(
+                                        title = stringResource(R.string.todo_group_done_plain),
+                                        count = done.size,
+                                    )
+                                }
+                                items(done, key = { "done_${it.id}" }) { todo ->
+                                    TodoCard(
+                                        todo = todo,
+                                        nowMillis = now,
+                                        today = today,
+                                        onToggle = { onToggle(todo) },
+                                        onDelete = { delete(todo) },
+                                        expanded = expandedDoneId == todo.id,
+                                        onToggleExpanded = {
+                                            expandedDoneId = if (expandedDoneId == todo.id) null else todo.id
+                                        },
+                                        modifier = Modifier.animateItem(),
+                                    )
+                                }
                             }
                         }
-                        items(group.todos, key = { "pending_${it.id}" }) { todo ->
-                            TodoCard(
-                                todo = todo,
-                                nowMillis = now,
-                                onToggle = { onToggle(todo) },
-                                onEdit = { editingId = todo.id },
-                                onComplete = { complete(todo) },
-                                onDelete = { delete(todo) },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-                    if (done.isNotEmpty()) {
-                        item(key = "done_header") {
-                            TodoSectionHeader(
-                                title = stringResource(R.string.todo_group_done_plain),
-                                count = done.size,
-                            )
-                        }
-                        items(done, key = { "done_${it.id}" }) { todo ->
-                            TodoCard(
-                                todo = todo,
-                                nowMillis = now,
-                                onToggle = { onToggle(todo) },
-                                onDelete = { delete(todo) },
-                                expanded = expandedDoneId == todo.id,
-                                onToggleExpanded = {
-                                    expandedDoneId = if (expandedDoneId == todo.id) null else todo.id
-                                },
-                                modifier = Modifier.animateItem(),
-                            )
+
+                        TodoView.Matrix -> {
+                            item(key = "quadrant_grid") {
+                                QuadrantGrid(
+                                    grouped = quadrantGroups,
+                                    selected = currentQuadrant,
+                                    onOpen = { quadrant ->
+                                        selectedQuadrant = if (selectedQuadrant == quadrant) null else quadrant
+                                    },
+                                )
+                            }
+                            if (currentQuadrant != null) {
+                                val shown = quadrantGroups[currentQuadrant].orEmpty()
+                                item(key = "quadrant_filter") {
+                                    QuadrantFilterHeader(
+                                        quadrant = currentQuadrant,
+                                        count = shown.size,
+                                        onClear = { selectedQuadrant = null },
+                                    )
+                                }
+                                if (shown.isEmpty()) {
+                                    item(key = "quadrant_empty") {
+                                        EmptyState(message = stringResource(R.string.todo_quadrant_empty))
+                                    }
+                                } else {
+                                    items(shown, key = { "quadrant_${it.id}" }) { todo ->
+                                        TodoCard(
+                                            todo = todo,
+                                            nowMillis = now,
+                                            today = today,
+                                            onToggle = { onToggle(todo) },
+                                            onEdit = { editingId = todo.id },
+                                            onComplete = { complete(todo) },
+                                            onDelete = { delete(todo) },
+                                            modifier = Modifier.animateItem(),
+                                        )
+                                    }
+                                }
+                            }
+                            if (done.isNotEmpty()) {
+                                item(key = "done_jump") {
+                                    TodoDoneJump(
+                                        doneCount = done.size,
+                                        onOpen = {
+                                            selectedQuadrant = null
+                                            view = TodoView.List
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }

@@ -5,10 +5,16 @@ import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.ThemeColorKey
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 import java.util.UUID
 
-/** 打卡记录保留天数：早于 `today − retention` 的打卡日写时惰性裁剪，避免无限增长。 */
-const val HabitHistoryRetentionDays = 90
+/**
+ * 打卡明细保留天数：早于 `today − HabitDetailDays` 的打卡日写时惰性裁剪。
+ *
+ * 明细只服务图表与点阵；更早的长期统计（最长连击 / 累计次数 / 周内分布）由
+ * [HabitHistory] 压缩摘要保真，因此**统计口径没有时间上限**。
+ */
+const val HabitDetailDays = 365
 
 /** 「推迟」默认时长：30 分钟。 */
 const val HabitDefaultSnoozeMinutes = 30
@@ -24,10 +30,12 @@ const val HabitMaxDailyTarget = 20
 const val HabitMaxReminders = 6
 
 /**
- * 习惯类型。v1 只开放 [BOOLEAN]；枚举预留，数值习惯后续再开。
+ * 习惯类型：
+ * - [BOOLEAN]：每天只有「做了 / 没做」，目标次数固定 1；
+ * - [COUNT]：应打卡日需要完成 [Habit.dailyTarget] 次，可累计部分进度。
  */
 @Keep
-enum class HabitType { BOOLEAN, }
+enum class HabitType { BOOLEAN, COUNT }
 
 /** 一个提醒时间（本地时区，24 小时制）。 */
 @Serializable
@@ -92,6 +100,126 @@ data class Habit(
 }
 
 /**
+ * 习惯压缩摘要：明细（[HabitConfig.checks]）裁剪之后仍要保真的长期统计量。
+ *
+ * 这些量都随写入**增量维护**，与年限无关：每个习惯只有几个标量，不随打卡年数增长。
+ * [carryStartDay] / [carryEndDay] 只在「当前连击链跨过明细窗口」时非空，
+ * 用来把窗口内算出的链头续到真实链头（否则最长连击会被窗口截断）。
+ */
+@Serializable
+@Keep
+data class HabitHistory(
+    /**
+     * 历史最长连击（自然天数）：按「曾经达到过」单调保存。
+     *
+     * 回改历史（取消某个打卡日）不会把它降下来——那一天在当时的链里确实达到过；
+     * 这样明细裁剪后也不必重算历史。
+     */
+    val bestStreak: Long = 0,
+    /** 累计达标天数（全时段）。 */
+    val totalChecks: Int = 0,
+    /** 周一到周日 7 项的全时段打卡次数。 */
+    val weekdayChecks: List<Int> = List(7) { 0 },
+    /** 当前链被明细窗口截断时的真实链头；窗口内能算全时为 null。 */
+    val carryStartDay: Long? = null,
+    /** 与 [carryStartDay] 配对：被裁掉的最后一个链日，用于判断链是否仍然连续。 */
+    val carryEndDay: Long? = null,
+)
+
+/** 由现有明细推导摘要（旧数据没有摘要字段 / 首次写入时的兜底）。 */
+private fun deriveHistory(checks: Set<Long>): HabitHistory {
+    val weekday = IntArray(7)
+    checks.forEach { weekday[weekdayIndex(it)]++ }
+    return HabitHistory(totalChecks = checks.size, weekdayChecks = weekday.toList())
+}
+
+private fun weekdayIndex(day: Long): Int = LocalDate.ofEpochDay(day).dayOfWeek.value - 1
+
+/** 记一次达标：累计 +1、周内分布 +1。 */
+private fun HabitHistory.recordCheck(day: Long): HabitHistory {
+    val counts = weekdayChecks.toMutableList().also { while (it.size < 7) it += 0 }
+    countIndex(counts, day).let { counts[it] = counts[it] + 1 }
+    return copy(totalChecks = totalChecks + 1, weekdayChecks = counts)
+}
+
+/** 撤销一次达标：累计 −1、周内分布 −1（不落到负数）。 */
+private fun HabitHistory.unrecordCheck(day: Long): HabitHistory {
+    val counts = weekdayChecks.toMutableList().also { while (it.size < 7) it += 0 }
+    countIndex(counts, day).let { counts[it] = (counts[it] - 1).coerceAtLeast(0) }
+    return copy(totalChecks = (totalChecks - 1).coerceAtLeast(0), weekdayChecks = counts)
+}
+
+private fun countIndex(counts: List<Int>, day: Long): Int = weekdayIndex(day).coerceIn(0, counts.lastIndex)
+
+/** 从最近打卡日往前，按「相邻间隔 ≤ interval」串出的当前链（降序）。 */
+private fun chainDaysDescending(checks: Set<Long>, interval: Int): List<Long> {
+    if (checks.isEmpty()) return emptyList()
+    val safe = interval.coerceAtLeast(1)
+    val chain = mutableListOf(checks.max())
+    var prev = chain[0]
+    for (d in checks.sortedDescending().drop(1)) {
+        if (prev - d <= safe) {
+            chain += d
+            prev = d
+        } else {
+            break
+        }
+    }
+    return chain
+}
+
+/**
+ * 当前链的真实链头：窗口内链 + 压缩摘要里的跨窗口链头。
+ *
+ * 只有当窗口内的链正好触到明细边界（`start == checks.min()`），且摘要里的链尾与它
+ * 仍然连续（`start − carryEnd ≤ interval`）时才续上——这样补卡 / 取消打卡把链打断时，
+ * 摘要里的旧链头不会错误地续命。
+ */
+fun chainStartWithCarry(
+    checks: Set<Long>,
+    carryStartDay: Long?,
+    carryEndDay: Long?,
+    interval: Int,
+): Long? {
+    if (checks.isEmpty()) return null
+    val safe = interval.coerceAtLeast(1)
+    val chain = chainDaysDescending(checks, interval)
+    var start = chain.last()
+    if (carryStartDay != null && carryEndDay != null && start == checks.min() && start - carryEndDay <= safe) {
+        start = minOf(start, carryStartDay)
+    }
+    return start
+}
+
+/** 当前链的实际跨度（链尾 − 链头 + 1）：最长连击用这个口径，不把「今天还没过完」算进去。 */
+fun chainSpanWithCarry(
+    checks: Set<Long>,
+    carryStartDay: Long?,
+    carryEndDay: Long?,
+    interval: Int,
+): Long {
+    if (checks.isEmpty()) return 0L
+    val start = chainStartWithCarry(checks, carryStartDay, carryEndDay, interval) ?: return 0L
+    return (checks.max() - start + 1).coerceAtLeast(0L)
+}
+
+/** 当前连击（自然天数）：链头到今天的跨度；逾期未打则为 0。 */
+fun currentStreakWithCarry(
+    checks: Set<Long>,
+    carryStartDay: Long?,
+    carryEndDay: Long?,
+    today: Long,
+    interval: Int,
+): Long {
+    if (checks.isEmpty()) return 0L
+    val safe = interval.coerceAtLeast(1)
+    val last = checks.max()
+    if (today !in checks && last + safe < today) return 0L
+    val start = chainStartWithCarry(checks, carryStartDay, carryEndDay, interval) ?: return 0L
+    return (today - start + 1).coerceAtLeast(0L)
+}
+
+/**
  * 习惯配置域：习惯列表 + 打卡记录。
  *
  * 键用 `epochDay`（`LocalDate.toEpochDay()`），每日 0 点边界，跨时区不歧义。
@@ -108,11 +236,29 @@ data class HabitConfig(
     val habits: List<Habit> = emptyList(),
     val checks: Map<String, Set<Long>> = emptyMap(),
     val counts: Map<String, Map<Long, Int>> = emptyMap(),
+    /** 每个习惯的压缩摘要；明细裁剪后长期统计仍保真。见 [HabitHistory]。 */
+    val history: Map<String, HabitHistory> = emptyMap(),
 ) {
 
     val hasHabits: Boolean get() = habits.isNotEmpty()
 
     fun habitById(id: String): Habit? = habits.firstOrNull { it.id == id }
+
+    /** 某习惯的压缩摘要；没有记录时按现有明细推导（旧数据兜底，不落盘）。 */
+    fun historyOf(habitId: String): HabitHistory = history[habitId] ?: deriveHistory(checks[habitId].orEmpty())
+
+    /** 当前连击：跨明细窗口也保真（用 [HabitHistory.carryStartDay] 续链）。 */
+    fun currentStreakOf(habitId: String, today: Long): Long {
+        val interval = habitById(habitId)?.interval ?: 1
+        val h = history[habitId]
+        return currentStreakWithCarry(
+            checks = checks[habitId].orEmpty(),
+            carryStartDay = h?.carryStartDay,
+            carryEndDay = h?.carryEndDay,
+            today = today,
+            interval = interval,
+        )
+    }
 
     /** 某习惯是否已在 [day] 完成全部目标次数。 */
     fun isChecked(habitId: String, day: Long): Boolean = checks[habitId]?.contains(day) == true
@@ -137,7 +283,9 @@ data class HabitConfig(
         } else {
             counts
         }
-        return copy(checks = nextChecks, counts = nextCounts)
+        val added = day !in current
+        val nextHistory = if (added) history + (habitId to historyOf(habitId).recordCheck(day)) else history
+        return copy(checks = nextChecks, counts = nextCounts, history = nextHistory)
     }
 
     /** 取消 / 改历史：同时清除完成标记与部分次数；没有记录则原样返回。 */
@@ -157,7 +305,9 @@ data class HabitConfig(
         } else {
             counts
         }
-        return copy(checks = nextChecks, counts = nextCounts)
+        val removed = day in current
+        val nextHistory = if (removed) history + (habitId to historyOf(habitId).unrecordCheck(day)) else history
+        return copy(checks = nextChecks, counts = nextCounts, history = nextHistory)
     }
 
     /** 统一写入 / 清除：管理页补卡与改历史用。写入 = 直接填满当日目标。 */
@@ -179,7 +329,9 @@ data class HabitConfig(
 
     /**
      * 惰性裁剪：丢掉早于 `today − retentionDays` 的打卡与部分进度（含习惯条目清空即移除键）。
-     * 无变化原样返回（避免无意义写盘）。写时调用，存储有界（见 [HabitHistoryRetentionDays]）。
+     *
+     * 裁剪前先把「最长连击」与「跨窗口的链头」折进 [HabitHistory]：明细可以丢，
+     * 统计不能丢。无变化原样返回（避免无意义写盘）。
      */
     fun pruneChecks(today: Long, retentionDays: Int): HabitConfig {
         val cutoff = today - retentionDays.coerceAtLeast(0)
@@ -189,10 +341,38 @@ data class HabitConfig(
         val prunedCounts = counts
             .mapValues { (_, days) -> days.filterKeys { it >= cutoff } }
             .filterValues { it.isNotEmpty() }
-        return if (prunedChecks == checks && prunedCounts == counts) {
+
+        var nextHistory = history
+        habits.forEach { habit ->
+            val id = habit.id
+            val before = checks[id].orEmpty()
+            if (before.isEmpty()) {
+                // 明细已空：链不再存在，清掉跨窗口标记（累计量保留）。
+                nextHistory[id]?.takeIf { it.carryStartDay != null }?.let {
+                    nextHistory = nextHistory + (id to it.copy(carryStartDay = null, carryEndDay = null))
+                }
+                return@forEach
+            }
+            // 旧数据没有摘要：用保留明细里的真实最长连击播种，避免升级后历史峰值丢失。
+            val h = nextHistory[id] ?: deriveHistory(before)
+                .copy(bestStreak = longestStreak(before, habit.interval))
+            val spanNow = chainSpanWithCarry(before, h.carryStartDay, h.carryEndDay, habit.interval)
+            val startWithCarry = chainStartWithCarry(before, h.carryStartDay, h.carryEndDay, habit.interval)
+            val dropped = chainDaysDescending(before, habit.interval).filter { it < cutoff }
+            // 链头仍在窗口外 → 继续带着真实链头；链尾取本次裁掉的最晚一天（没有新裁剪时沿用旧值）。
+            val keepCarry = startWithCarry != null && startWithCarry < cutoff
+            val updated = h.copy(
+                bestStreak = maxOf(h.bestStreak, spanNow),
+                carryStartDay = if (keepCarry) startWithCarry else null,
+                carryEndDay = if (keepCarry) (dropped.firstOrNull() ?: h.carryEndDay) else null,
+            )
+            nextHistory = nextHistory + (id to updated)
+        }
+
+        return if (prunedChecks == checks && prunedCounts == counts && nextHistory == history) {
             this
         } else {
-            copy(checks = prunedChecks, counts = prunedCounts)
+            copy(checks = prunedChecks, counts = prunedCounts, history = nextHistory)
         }
     }
 
@@ -205,6 +385,7 @@ data class HabitConfig(
         habits = habits.filterNot { it.id == habitId },
         checks = checks - habitId,
         counts = counts - habitId,
+        history = history - habitId,
     )
 }
 

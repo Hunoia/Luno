@@ -35,6 +35,7 @@ import hunoia.luno.config.model.records.HabitMaxReminders
 import hunoia.luno.config.model.records.HabitMaxSnoozeMinutes
 import hunoia.luno.config.model.records.HabitMinSnoozeMinutes
 import hunoia.luno.config.model.records.HabitReminderTime
+import hunoia.luno.config.model.records.HabitType
 import hunoia.luno.config.model.records.normalizeReminderTimes
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.HabitCenter
@@ -100,7 +101,17 @@ fun HabitEditScreen(
     )
     // 日历点阵用「当前编辑中的值」即时预览，写盘前所见即所得。
     val shownInterval = state.interval ?: habit?.interval ?: 1
-    val shownTarget = state.dailyTarget ?: habit?.dailyTarget ?: 1
+    // 旧数据没有 type（默认 BOOLEAN）但可能设过 >1 的目标次数：按目标次数回推为次数型。
+    // 只是读时口径，不改写存量数据；新数据正常用 [Habit.type]。
+    val baseType = state.type
+        ?: habit?.let { if (it.dailyTarget > 1) HabitType.COUNT else it.type }
+        ?: HabitType.BOOLEAN
+    val shownType = baseType
+    val shownTarget = if (shownType == HabitType.BOOLEAN) {
+        1
+    } else {
+        state.dailyTarget ?: habit?.dailyTarget ?: 1
+    }
     val shownReminderEnabled = state.reminderEnabled ?: habit?.reminderEnabled ?: false
     val shownReminders = normalizeReminderTimes(
         state.reminders ?: habit?.reminders ?: emptyList(),
@@ -127,9 +138,10 @@ fun HabitEditScreen(
             color = colorSpec.customColor,
             colorSource = colorSpec.source,
             colorThemeKey = colorSpec.themeKey,
+            type = baseType,
             interval = (state.interval ?: seed.interval).coerceIn(1, 30),
-            dailyTarget = (state.dailyTarget ?: seed.dailyTarget)
-                .coerceIn(1, HabitMaxDailyTarget),
+            dailyTarget = ((state.dailyTarget ?: seed.dailyTarget).coerceIn(1, HabitMaxDailyTarget))
+                .let { if (baseType == HabitType.BOOLEAN) 1 else it },
             reminderEnabled = state.reminderEnabled ?: seed.reminderEnabled,
             reminders = normalizeReminderTimes(state.reminders ?: seed.reminders),
             snoozeMinutes = (state.snoozeMinutes ?: seed.snoozeMinutes)
@@ -197,10 +209,7 @@ fun HabitEditScreen(
         actions = {
             if (habit != null) {
                 PressIconButton(
-                    onClick = {
-                        state.showColorPicker = false
-                        state.showDeleteDialog = true
-                    },
+                    onClick = { state.dialog = HabitEditDialog.Delete },
                 ) {
                     Icon(
                         imageVector = LunoIcons.Delete.vector,
@@ -210,14 +219,14 @@ fun HabitEditScreen(
             }
         },
         dialogs = {
-            // 删除确认；与其他弹层（时间选择等）互斥由各自开关保证（ui-guidelines §3.2-5 / §4.4）。
-            if (state.showDeleteDialog) {
+            // 删除确认；弹层共用一个槽位，天然互斥（ui-guidelines §3.2-5 / §4.4）。
+            if (state.dialog == HabitEditDialog.Delete) {
                 if (habit != null) {
                     ConfirmDialog(
                         title = stringResource(R.string.habit_delete),
                         text = stringResource(R.string.habit_delete_confirm),
                         destructive = true,
-                        onDismissRequest = { state.showDeleteDialog = false },
+                        onDismissRequest = { state.dialog = null },
                         onConfirm = {
                             // 先停自动保存，避免删除后 onStop 又把习惯写回来。
                             state.deleted = true
@@ -230,18 +239,15 @@ fun HabitEditScreen(
                     )
                 }
             }
-            if (state.showTimePicker) {
-                val initial = state.editingReminderIndex?.let { shownReminders.getOrNull(it) }
+            if (state.dialog is HabitEditDialog.Time) {
+                val initial = (state.dialog as? HabitEditDialog.Time)?.reminderIndex?.let { shownReminders.getOrNull(it) }
                     ?: nextReminderTime(shownReminders)
                 HabitTimePickerDialog(
                     initialHour = initial.hour,
                     initialMinute = initial.minute,
-                    onDismiss = {
-                        state.showTimePicker = false
-                        state.editingReminderIndex = null
-                    },
+                    onDismiss = { state.dialog = null },
                     onConfirm = { hour, minute ->
-                        val index = state.editingReminderIndex
+                        val index = (state.dialog as? HabitEditDialog.Time)?.reminderIndex
                         val updated = if (index != null && index in shownReminders.indices) {
                             shownReminders.toMutableList().also {
                                 it[index] = HabitReminderTime(hour, minute)
@@ -250,28 +256,27 @@ fun HabitEditScreen(
                             shownReminders + HabitReminderTime(hour, minute)
                         }
                         state.reminders = normalizeReminderTimes(updated)
-                        state.showTimePicker = false
-                        state.editingReminderIndex = null
+                        state.dialog = null
                         flushNow()
                     },
                 )
             }
-            if (state.showSnoozeDialog) {
+            if (state.dialog == HabitEditDialog.Snooze) {
                 SnoozeDurationDialog(
                     initialMinutes = shownSnoozeMinutes,
-                    onDismiss = { state.showSnoozeDialog = false },
+                    onDismiss = { state.dialog = null },
                     onConfirm = { minutes ->
                         state.snoozeMinutes = minutes
-                        state.showSnoozeDialog = false
+                        state.dialog = null
                         flushNow()
                     },
                 )
             }
         },
         sheets = {
-            if (state.showColorPicker) {
+            if (state.dialog == HabitEditDialog.Color) {
                 ColorPickerBottomSheet(
-                    onDismissRequest = { state.showColorPicker = false },
+                    onDismissRequest = { state.dialog = null },
                     onCopyColor = { hex ->
                         hunoia.luno.clipboard.ClipboardCenter.writeTextImmediate(hex, "Luno color")
                     },
@@ -281,7 +286,7 @@ fun HabitEditScreen(
                         state.colorArgb = colorSpec.customColor
                         state.colorSourceName = colorSpec.source.name
                         state.colorThemeKeyName = colorSpec.themeKey.name
-                        state.showColorPicker = false
+                        state.dialog = null
                         scheduleFlush()
                     },
                 )
@@ -319,10 +324,7 @@ fun HabitEditScreen(
                                 .background(shownColorSpec.toColor()),
                         )
                     },
-                    onClick = {
-                        state.showDeleteDialog = false
-                        state.showColorPicker = true
-                    },
+                    onClick = { state.dialog = HabitEditDialog.Color },
                 )
             }
             section(title = stringResource(R.string.habit_interval)) {
@@ -338,16 +340,28 @@ fun HabitEditScreen(
                 )
             }
             section(title = stringResource(R.string.habit_daily_target)) {
-                sliderRow(
-                    value = shownTarget.toFloat(),
-                    onValueChange = {
-                        state.dailyTarget = it.roundToInt().coerceIn(1, HabitMaxDailyTarget)
+                switchRow(
+                    title = stringResource(R.string.habit_type_count),
+                    subtitle = stringResource(R.string.habit_type_count_desc),
+                    checked = shownType == HabitType.COUNT,
+                    onCheckedChange = { enabled ->
+                        state.type = if (enabled) HabitType.COUNT else HabitType.BOOLEAN
+                        if (!enabled) state.dailyTarget = 1
                         scheduleFlush()
                     },
-                    text = pluralStringResource(R.plurals.habit_daily_target_summary, shownTarget, shownTarget),
-                    valueRange = 1f..HabitMaxDailyTarget.toFloat(),
-                    steps = HabitMaxDailyTarget - 2,
                 )
+                if (shownType == HabitType.COUNT) {
+                    sliderRow(
+                        value = shownTarget.toFloat(),
+                        onValueChange = {
+                            state.dailyTarget = it.roundToInt().coerceIn(1, HabitMaxDailyTarget)
+                            scheduleFlush()
+                        },
+                        text = pluralStringResource(R.plurals.habit_daily_target_summary, shownTarget, shownTarget),
+                        valueRange = 1f..HabitMaxDailyTarget.toFloat(),
+                        steps = HabitMaxDailyTarget - 2,
+                    )
+                }
             }
             section(title = stringResource(R.string.habit_reminder)) {
                 switchRow(
@@ -370,12 +384,7 @@ fun HabitEditScreen(
                                 reminder.hour,
                                 reminder.minute,
                             ),
-                            onClick = {
-                                state.showDeleteDialog = false
-                                state.showSnoozeDialog = false
-                                state.editingReminderIndex = index
-                                state.showTimePicker = true
-                            },
+                            onClick = { state.dialog = HabitEditDialog.Time(index) },
                             trailing = {
                                 PressIconButton(
                                     onClick = {
@@ -399,15 +408,12 @@ fun HabitEditScreen(
                         subtitle = if (atMax) stringResource(R.string.habit_reminder_max) else "",
                         icon = LunoIcons.Add,
                         enabled = !atMax,
-                        onClick = {
-                            state.editingReminderIndex = null
-                            state.showTimePicker = true
-                        },
+                        onClick = { state.dialog = HabitEditDialog.Time(null) },
                     )
                     row(
                         title = stringResource(R.string.habit_snooze),
                         subtitle = snoozeDurationLabel(shownSnoozeMinutes),
-                        onClick = { state.showSnoozeDialog = true },
+                        onClick = { state.dialog = HabitEditDialog.Snooze },
                     )
                 }
             }
@@ -467,6 +473,7 @@ internal class HabitEditState(
     colorArgb: Int? = null,
     colorSourceName: String? = null,
     colorThemeKeyName: String? = null,
+    type: HabitType? = null,
     interval: Int? = null,
     dailyTarget: Int? = null,
     reminderEnabled: Boolean? = null,
@@ -479,6 +486,7 @@ internal class HabitEditState(
     var colorArgb by mutableStateOf(colorArgb)
     var colorSourceName by mutableStateOf(colorSourceName)
     var colorThemeKeyName by mutableStateOf(colorThemeKeyName)
+    var type by mutableStateOf(type)
     var interval by mutableStateOf(interval)
     var dailyTarget by mutableStateOf(dailyTarget)
     var reminderEnabled by mutableStateOf(reminderEnabled)
@@ -487,11 +495,20 @@ internal class HabitEditState(
     var createdId by mutableStateOf(createdId)
     var createdPersisted by mutableStateOf(createdPersisted)
     var deleted by mutableStateOf(false)
-    var showColorPicker by mutableStateOf(false)
-    var showTimePicker by mutableStateOf(false)
-    var showSnoozeDialog by mutableStateOf(false)
-    var editingReminderIndex by mutableStateOf<Int?>(null)
-    var showDeleteDialog by mutableStateOf(false)
+
+    /** 同一时刻最多一个弹层（ui-guidelines §3.2-5）：用一个槽位代替 5 个布尔。 */
+    var dialog by mutableStateOf<HabitEditDialog?>(null)
+}
+
+/** 习惯编辑页的弹层：颜色 / 删除 / 推迟时长 / 提醒时间（带被编辑的下标）。 */
+internal sealed interface HabitEditDialog {
+    data object Color : HabitEditDialog
+
+    data object Delete : HabitEditDialog
+
+    data object Snooze : HabitEditDialog
+
+    data class Time(val reminderIndex: Int?) : HabitEditDialog
 }
 
 /** 只保存字段草稿；弹层是瞬态，重建后不恢复。新建 id 也要存，避免进程重建后重复创建。 */
@@ -502,6 +519,7 @@ private val HabitEditStateSaver: Saver<HabitEditState, Bundle> = Saver(
             state.colorArgb?.let { putInt("color", it) }
             putString("colorSource", state.colorSourceName)
             putString("colorThemeKey", state.colorThemeKeyName)
+            putString("type", state.type?.name)
             state.interval?.let { putInt("interval", it) }
             state.dailyTarget?.let { putInt("dailyTarget", it) }
             state.reminderEnabled?.let { putBoolean("reminderEnabled", it) }
@@ -522,6 +540,7 @@ private val HabitEditStateSaver: Saver<HabitEditState, Bundle> = Saver(
             colorArgb = if (bundle.containsKey("color")) bundle.getInt("color") else null,
             colorSourceName = bundle.getString("colorSource"),
             colorThemeKeyName = bundle.getString("colorThemeKey"),
+            type = bundle.getString("type")?.let { runCatching { HabitType.valueOf(it) }.getOrNull() },
             interval = if (bundle.containsKey("interval")) bundle.getInt("interval") else null,
             dailyTarget = if (bundle.containsKey("dailyTarget")) bundle.getInt("dailyTarget") else null,
             reminderEnabled = if (bundle.containsKey("reminderEnabled")) bundle.getBoolean("reminderEnabled") else null,

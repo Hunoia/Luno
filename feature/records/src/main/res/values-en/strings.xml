@@ -38,6 +38,29 @@
     <string name="todo_reminder_confirm_collapse">Confirm and collapse</string>
     <string name="todo_reminder_clear">Remove reminder</string>
     <string name="todo_reminder_entry">Reminder</string>
+    <string name="todo_priority">Priority</string>
+    <string name="todo_priority_low">Low</string>
+    <string name="todo_priority_high">High</string>
+    <string name="todo_due_date">Due date</string>
+    <string name="todo_due_date_unset">Not set</string>
+    <string name="todo_due_date_clear">Clear due date</string>
+    <string name="todo_switch_to_list">Switch to list</string>
+    <string name="todo_switch_to_matrix">Switch to matrix</string>
+    <string name="todo_quadrant_do">Do first</string>
+    <string name="todo_quadrant_schedule">Schedule</string>
+    <string name="todo_quadrant_delegate">Hand off</string>
+    <string name="todo_quadrant_drop">Later</string>
+    <plurals name="todo_quadrant_remaining">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <plurals name="todo_matrix_done_jump">
+        <item quantity="one">%1$d completed</item>
+        <item quantity="other">%1$d completed</item>
+    </plurals>
+    <string name="todo_quadrant_empty">Nothing here</string>
+    <string name="todo_quadrant_clear">Clear filter</string>
+    <string name="todo_quadrant_sorted_hint">Sorted by urgency</string>
     <string name="todo_reminder_day_today">Today</string>
     <string name="todo_reminder_day_tomorrow">Tomorrow</string>
     <string name="todo_reminder_day_date">%1$d/%2$d</string>
@@ -110,6 +133,25 @@
         <item quantity="one">Once every %1$d day</item>
         <item quantity="other">Once every %1$d days</item>
     </plurals>
+    <string name="habit_type_count">Track count</string>
+    <string name="habit_score">Habit strength</string>
+    <string name="habit_score_level_starting">Starting</string>
+    <string name="habit_score_level_building">Building</string>
+    <string name="habit_score_level_stable">Stable</string>
+    <string name="habit_score_level_solid">Solid</string>
+    <string name="habit_score_level_automatic">Automatic</string>
+    <string name="habit_score_drop">Miss one day: −%1$d%%</string>
+    <string name="habit_score_a11y">Habit strength %1$d%%, last 90 days chart</string>
+    <plurals name="habit_rate_up">
+        <item quantity="one">%1$d point above the previous 30 days</item>
+        <item quantity="other">%1$d points above the previous 30 days</item>
+    </plurals>
+    <plurals name="habit_rate_down">
+        <item quantity="one">%1$d point below the previous 30 days</item>
+        <item quantity="other">%1$d points below the previous 30 days</item>
+    </plurals>
+    <string name="habit_rate_same">Same as the previous 30 days</string>
+    <string name="habit_type_count_desc">Finish in several steps per day</string>
     <string name="habit_daily_target">Daily target</string>
     <plurals name="habit_daily_target_summary">
         <item quantity="one">%1$d time per due day</item>
@@ -127,8 +169,8 @@
     <string name="habit_stats_title">Stats</string>
     <string name="habit_stat_current_streak">Current streak</string>
     <string name="habit_stat_longest_streak">Longest streak</string>
-    <string name="habit_stat_completion">90-day completion</string>
-    <string name="habit_stat_checks">90-day check-ins</string>
+    <string name="habit_stat_completion">1-year completion</string>
+    <string name="habit_stat_checks">Total check-ins</string>
     <string name="habit_stat_empty_value">—</string>
     <plurals name="habit_stat_days">
         <item quantity="one">%1$d day</item>

@@ -6,5 +6,5 @@ feature/gridpanel/src/main/java/hunoia/luno/gridpanel/GridPanelContent.kt|13
 feature/gridpanel/src/main/java/hunoia/luno/gridpanel/internal/InternalPowerStatsWidget.kt|14
 feature/link/src/main/java/hunoia/luno/recognition/RecognitionRuleEditScreen.kt|22
 feature/quickaccess/src/main/java/hunoia/luno/quickaccess/settings/EngineEditState.kt|16
-feature/records/src/main/java/hunoia/luno/records/habit/HabitEditScreen.kt|17
+feature/records/src/main/java/hunoia/luno/records/habit/HabitEditScreen.kt|14
 feature/settings/src/main/java/hunoia/luno/settings/notification/NotificationPresetEditorScreen.kt|13
