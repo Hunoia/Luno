@@ -26,6 +26,7 @@ import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.epochDayOf
 import hunoia.luno.config.model.records.trendEntry
+import hunoia.luno.notes.NotesSummaryTile
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.HabitCenter
@@ -36,7 +37,6 @@ import hunoia.luno.records.habit.PendingHabitCheck
 import hunoia.luno.records.habit.groupHabitsToday
 import hunoia.luno.records.habit.toPendingCheck
 import hunoia.luno.records.ledger.LedgerSummaryTile
-import hunoia.luno.records.note.NotesSummaryTile
 import hunoia.luno.records.todo.TodoCard
 import hunoia.luno.records.todo.TodoEditDialog
 import hunoia.luno.records.todo.TodoUrgency

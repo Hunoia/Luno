@@ -26,6 +26,7 @@ dependencies {
     implementation(project(":core:extension"))
     implementation(project(":core:config"))
     implementation(project(":core:data"))
+    implementation(project(":core:clipboard-store"))
     implementation(project(":core:bridge"))
     implementation(project(":core:facade"))
     implementation(project(":ui:design"))

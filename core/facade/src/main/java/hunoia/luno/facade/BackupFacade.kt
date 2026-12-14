@@ -2,12 +2,12 @@ package hunoia.luno.facade
 
 import android.content.Context
 import android.net.Uri
-import hunoia.luno.config.backup.AutoBackupFile
-import hunoia.luno.config.backup.RestoreOutcome
-import hunoia.luno.config.backup.RestorePrecheckResult
 import hunoia.luno.config.model.data.AutoBackupSettings
 import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
+import hunoia.luno.core.backup.AutoBackupFile
+import hunoia.luno.core.backup.RestoreOutcome
+import hunoia.luno.core.backup.RestorePrecheckResult
 import kotlinx.coroutines.flow.Flow
 
 /**

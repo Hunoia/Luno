@@ -220,7 +220,7 @@ class UiBoundaryTest {
             productionFiles.filter { f -> allowedRoots.any { f.repoPath().startsWith(it) } }
                 .flatMap { f -> declaration.findAll(f.codeText()).map { it.groupValues[1].substringAfterLast('.') } }
                 .toSet()
-        val storagePrefixes = listOf("hunoia.luno.config.store", "hunoia.luno.config.repository", "hunoia.luno.config.backup", "hunoia.luno.core.data", "hunoia.luno.clipboard")
+        val storagePrefixes = listOf("hunoia.luno.config.store", "hunoia.luno.config.repository", "hunoia.luno.core.backup", "hunoia.luno.core.data", "hunoia.luno.clipboard")
         val problems =
             designFiles.flatMap { file ->
                 val text = file.codeText()

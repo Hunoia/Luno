@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.Intent
 import hunoia.luno.R
 import hunoia.luno.capability.notify.LunoNotifier
-import hunoia.luno.config.backup.AutoBackupRepository
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.core.backup.AutoBackupRepository
 import hunoia.luno.core.domain.NotificationCategory
 import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationSpec

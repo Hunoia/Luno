@@ -7,11 +7,11 @@ import org.junit.Test
 /**
  * 剪贴板单口门禁：业务代码不得直接碰 `ClipboardManager` / `ClipData`。
  *
- * 平台原语只能留在 `:core:bridge`；捕获监听是唯一例外（必须在 `:core:data` 注册
+ * 平台原语只能留在 `:core:bridge`；捕获监听是唯一例外（必须在 `:core:clipboard-store` 注册
  * `OnPrimaryClipChangedListener`，但它同样只转发给 `ClipboardCenter`）。
  * 页面 / feature / 面板一旦重新直连平台剪贴板，这里直接失败。
  *
- * 历史投影不在这条门禁里：`searchPool` / `recentTextEntries` 是 `:core:data` 的
+ * 历史投影不在这条门禁里：`searchPool` / `recentTextEntries` 是 `:core:clipboard-store` 的
  * `internal` 实现，feature 侧调它直接编译失败（比 import 扫描更强的结构闸门）。
  */
 class ClipboardSinglePortTest {
@@ -24,7 +24,7 @@ class ClipboardSinglePortTest {
 
     private val captureHosts =
         setOf(
-            "core/data/src/main/java/hunoia/luno/clipboard/ClipboardCapture.kt",
+            "core/clipboard-store/src/main/java/hunoia/luno/clipboard/ClipboardCapture.kt",
         )
 
     private fun KoFileDeclaration.isBridge(): Boolean = repoPath().startsWith("core/bridge/")

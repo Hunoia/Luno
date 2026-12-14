@@ -13,6 +13,7 @@ dependencies {
     api(project(":core:common"))
     api(project(":core:domain"))
     api(project(":core:data"))
+    implementation(project(":core:backup"))
     api(libs.kotlinx.coroutines.core)
     // 只为 LocalFacades（staticCompositionLocalOf）；本模块没有 @Composable
     api(libs.androidx.compose.runtime)

@@ -90,7 +90,7 @@ def backup_domains_doc() -> str:
     versions = dict(re.findall(r"const val (\w+) = (\d+)", backup))
 
     registry = read(
-        ROOT / "core/data/src/main/java/hunoia/luno/config/backup/BackupDomains.kt"
+        ROOT / "core/backup/src/main/java/hunoia/luno/core/backup/BackupDomains.kt"
     )
     registered = set(re.findall(r"domain = BackupDomain\.(\w+)", registry))
 
@@ -98,7 +98,7 @@ def backup_domains_doc() -> str:
         "# 备份域（自动生成）",
         "",
         AUTO + "> 来源：`core/data/.../config/model/Backup.kt`、"
-        "`core/data/.../config/backup/BackupDomains.kt`。",
+        "`core/backup/.../BackupDomains.kt`。",
         "",
         "| 域 | Schema 版本 | 已注册 |",
         "|---|---|---|",

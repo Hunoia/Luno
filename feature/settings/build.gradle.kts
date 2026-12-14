@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":core:extension"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
+    implementation(project(":core:backup"))
     implementation(project(":core:runtime"))
     implementation(project(":core:facade"))
     implementation(project(":ui:design"))
@@ -33,7 +34,7 @@ dependencies {
     implementation(project(":feature:search"))
     implementation(project(":capability:appcatalog"))
     implementation(project(":capability:notify"))
-    implementation(project(":feature:gesture"))
+    implementation(project(":feature:gesture-runtime"))
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.core.ktx)

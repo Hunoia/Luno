@@ -12,8 +12,8 @@ import hunoia.luno.core.domain.TextInsertResult
  * `GestureCoordinator`；由 `SideGestureService` 在创建时注入实现，Surface 侧只表达
  * 「按哪个动作开面板 / 转发点击 / 注入文本」，不持有宿主引用。
  *
- * 归属运行时而非 `:feature:gesture`：端口是「Surface → 手势链路」的跨 feature 契约，
- * 与手势自身的策略实现无关；`floatball` / `gridpanel` 因此不必依赖 `:feature:gesture`。
+ * 归属运行时而非 `:feature:gesture-runtime`：端口是「Surface → 手势链路」的跨 feature 契约，
+ * 与手势自身的策略实现无关；`floatball` / `gridpanel` 因此不必依赖 `:feature:gesture-runtime`。
  */
 object GestureCommand {
     /** 网格面板直开（球上网格按钮）。 */

@@ -24,7 +24,7 @@ class ConfigBoundaryTest {
             "feature/records/src/main/java/hunoia/luno/records/domain/TodoCenter.kt",
             "feature/records/src/main/java/hunoia/luno/records/domain/TrendCenter.kt",
             "feature/records/src/main/java/hunoia/luno/records/domain/LedgerCenter.kt",
-            "feature/records/src/main/java/hunoia/luno/records/domain/NotesCenter.kt",
+            "feature/notes/src/main/java/hunoia/luno/notes/NotesCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/domain/BatteryHistoryCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/PanelResources.kt",
             "feature/records/src/main/java/hunoia/luno/records/reminder/habit/HabitReminderNotifier.kt",
@@ -40,7 +40,6 @@ class ConfigBoundaryTest {
         setOf(
             "app/src/main/java/hunoia/luno/domain/backup/AutoBackupCenter.kt",
             "app/src/main/java/hunoia/luno/domain/backup/AutoBackupWorker.kt",
-            "app/src/main/java/hunoia/luno/domain/backup/BackupCenter.kt",
             "app/src/main/java/hunoia/luno/domain/clipboard/ClipboardUseCases.kt",
             "app/src/main/java/hunoia/luno/domain/system/FloatBallUseCase.kt",
             "app/src/main/java/hunoia/luno/domain/system/KeepAliveUseCase.kt",

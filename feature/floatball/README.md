@@ -21,7 +21,7 @@
 | `SceneCapsulePresenter` | 条件胶囊的展示编排：命中场景 → 收起态指示（复用结果胶囊窗口） |
 | `ActivityFloatDispatch` / `ForegroundActivityHub` | 当前界面悬浮窗的内容来源 |
 
-依赖（`build.gradle.kts`）：`core:*`、`:feature:gesture`、`:ui:design`、`:feature:actions`、`:feature:link`。
+依赖（`build.gradle.kts`）：`core:*`、`:feature:gesture-runtime`、`:ui:design`、`:feature:actions`、`:feature:link`。
 
 ## 相关门禁（登记在 architecture §14.1）
 

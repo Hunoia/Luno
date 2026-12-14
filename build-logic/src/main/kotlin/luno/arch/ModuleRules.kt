@@ -10,18 +10,18 @@ object ModuleRules {
 
     /** 允许出现的模块。新增模块必须登记，否则构建失败。 */
     val knownModules: Set<String> = setOf(
-        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:runtime", ":core:facade", ":core:extension",
+        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:clipboard-store", ":core:backup", ":core:runtime", ":core:facade", ":core:extension",
         ":ui:design", ":capability:launch", ":capability:ocr", ":capability:qr", ":capability:notify",
         ":capability:appcatalog", ":capability:cutout", ":capability:inpaint", ":capability:alert-effects",
         ":feature:execute", ":feature:actions",
-        ":feature:link", ":feature:alert", ":feature:search", ":feature:quickaccess", ":feature:gesture", ":feature:gesture-settings",
+        ":feature:link", ":feature:alert", ":feature:search", ":feature:quickaccess", ":feature:gesture-runtime", ":feature:gesture",
         ":feature:floatball", ":feature:gridpanel", ":feature:annotate",
         ":feature:appcontrol",
         ":feature:settings", ":feature:home",
         ":feature:clipboard",
         ":feature:widget",
         ":feature:picker",
-        ":feature:records",
+        ":feature:records", ":feature:notes",
         ":app",
     )
 
@@ -32,10 +32,12 @@ object ModuleRules {
         ":core:config" to setOf(":core:domain"),
         ":core:bridge" to setOf(":core:config", ":core:common", ":core:domain"),
         ":core:data" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge"),
-        ":core:runtime" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge", ":core:data"),
+        ":core:backup" to setOf(":core:common", ":core:domain", ":core:config", ":core:data"),
+        ":core:clipboard-store" to setOf(":core:common", ":core:domain", ":core:config", ":core:data", ":core:bridge"),
+        ":core:runtime" to setOf(":core:clipboard-store", ":core:config", ":core:common", ":core:domain", ":core:bridge", ":core:data"),
         // 门面契约（UI 可见）：只放契约与 DTO，实现留在 :app
         // 效果播放契约：纯 JVM，不依赖任何模块（Request / Handle / 枚举）
-        ":core:facade" to setOf(":core:config", ":core:common", ":core:domain", ":core:data"),
+        ":core:facade" to setOf(":core:backup", ":core:config", ":core:common", ":core:domain", ":core:data"),
         // 插件 API：所有贡献契约（功能 / 页面 / 动作 / 执行端口）的唯一归属；零实现、无 Compose。
         ":core:extension" to setOf(":core:common", ":core:domain"),
         ":ui:design" to setOf(":core:config", ":core:common", ":core:domain", ":core:extension", ":core:bridge"),
@@ -56,18 +58,18 @@ object ModuleRules {
         ":capability:notify" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data"),
         ":feature:execute" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:extension"),
         // 偏差：动作定义/执行器与展示元数据仍同模块（ActionDefinition 完全二分挂账）
-        ":feature:actions" to setOf(":core:config", 
+        ":feature:actions" to setOf(":core:clipboard-store", ":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:execute", ":core:extension", ":ui:design", ":capability:launch",
         ),
         // 识别器的「通知」输出走系统 Notification API（LIVE 胶囊 / 标准通知），
         // 超级岛模式用 :capability:notify 的 FocusTemplate 发布器；呈现机制属于平台能力。
-        ":feature:link" to setOf(":core:config", 
+        ":feature:link" to setOf(":core:clipboard-store", ":core:config", 
             ":capability:notify", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:facade", ":core:runtime", ":ui:design", ":feature:actions",
         ),
-        ":feature:alert" to setOf(
+        ":feature:alert" to setOf(":core:clipboard-store", 
             ":capability:alert-effects", ":feature:floatball", ":feature:actions", ":feature:clipboard", ":core:extension",
             ":core:common", ":core:domain", ":core:config", ":core:data", ":core:bridge", ":core:facade",
             ":ui:design",
@@ -77,35 +79,35 @@ object ModuleRules {
             ":ui:design", ":capability:launch", ":capability:appcatalog",
         ),
         // 跨 feature 的聚合页面：只读别人，不被别人依赖
-        ":feature:picker" to setOf(":core:config", 
+        ":feature:picker" to setOf(":core:clipboard-store", ":core:config", 
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":core:extension", ":ui:design",
-            ":feature:actions", ":feature:gridpanel", ":feature:floatball", ":feature:gesture",
+            ":feature:actions", ":feature:gridpanel", ":feature:floatball", ":feature:gesture-runtime",
             ":feature:records", ":feature:search", ":capability:appcatalog",
         ),
-        ":feature:quickaccess" to setOf(":core:config", 
+        ":feature:quickaccess" to setOf(":core:clipboard-store", ":core:config", 
             ":capability:launch", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":feature:search", ":ui:design", ":feature:actions",
             ":capability:appcatalog",
         ),
-        ":feature:gesture" to setOf(":core:config", 
+        ":feature:gesture-runtime" to setOf(":core:clipboard-store", ":core:config", 
             ":capability:ocr",
             ":capability:qr",
             ":core:common", ":core:domain", ":core:data", ":core:bridge",
             ":core:runtime", ":feature:actions", ":ui:design",
         ),
-        ":feature:gesture-settings" to setOf(
-            ":feature:gesture", ":feature:actions", ":feature:alert",
+        ":feature:gesture" to setOf(
+            ":feature:gesture-runtime", ":feature:actions", ":feature:alert",
             ":core:common", ":core:domain", ":core:config", ":core:extension", ":core:facade",
             ":core:data", ":core:bridge", ":core:runtime", ":ui:design",
         ),
-        ":feature:floatball" to setOf(":capability:alert-effects", ":core:config", 
+        ":feature:floatball" to setOf(":core:clipboard-store", ":capability:alert-effects", ":core:config", 
             ":core:common", ":core:domain", ":core:extension", ":core:bridge", ":core:data",
-            ":core:runtime", ":feature:gesture", ":feature:actions",
+            ":core:runtime", ":feature:gesture-runtime", ":feature:actions",
             ":feature:link", ":ui:design", ":core:facade",
         ),
-        ":feature:gridpanel" to setOf(":core:config", 
+        ":feature:gridpanel" to setOf(":core:clipboard-store", ":core:config", 
             ":core:extension", ":capability:launch",
             ":capability:notify",
             ":capability:appcatalog",
@@ -114,9 +116,9 @@ object ModuleRules {
             ":feature:execute", ":feature:quickaccess",
             ":ui:design", ":feature:records",
         ),
-        ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design", ":capability:cutout", ":capability:inpaint"),
+        ":feature:annotate" to setOf(":core:clipboard-store", ":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design", ":capability:cutout", ":capability:inpaint"),
         // 剪贴板管理页：读写唯一入口在 :core:data，OCR 结果页经 :core:facade 注入
-        ":feature:clipboard" to setOf(":core:config", 
+        ":feature:clipboard" to setOf(":core:clipboard-store", ":core:config", 
             ":core:common", ":core:domain", ":core:extension", ":core:bridge", ":core:data",
             ":core:facade", ":ui:design",
         ),
@@ -131,25 +133,27 @@ object ModuleRules {
         // 通用设置页（通知 / 权限 / 状态栏 / 小窗 / 指针 / 图标包 / 模型 / 日志 / 自动备份）。
         // 只经门面读写配置，不依赖 `:app` 的 domain 组装；设置行（`SettingsContributor`）
         // 也由本模块声明，`:feature:home` 只聚合渲染。
-        ":feature:settings" to setOf(
+        ":feature:settings" to setOf(":core:backup", 
             ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
             ":core:data", ":core:runtime", ":core:facade", ":ui:design",
             ":feature:actions", ":feature:records", ":feature:link", ":feature:quickaccess", ":feature:search",
-            ":capability:appcatalog", ":capability:notify", ":feature:gesture",
+            ":capability:appcatalog", ":capability:notify", ":feature:gesture-runtime",
         ),
         // 主页 + 设置 tab：跨 feature 的聚合页，但只依赖「自己渲染的内容 + 带参路由」：
         // 一级 tab 的内容来自 records / actions，外观页复用 floatball 的调色板行，
         // 手势编辑与调色板查看是带参页（只能持 route）。其余入口一律走页面 id。
-        ":feature:home" to setOf(
+        ":feature:home" to setOf(":feature:notes", ":core:clipboard-store", 
             ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
             ":core:data", ":core:runtime", ":core:facade", ":ui:design",
             ":feature:actions", ":feature:alert", ":feature:floatball",
-            ":feature:gesture", ":feature:gesture-settings", ":feature:records",
+            ":feature:gesture-runtime", ":feature:gesture", ":feature:records",
         ),
         // 记录域（待办 / 习惯 / 趋势 / 记账）：四类记录共享记录中心聚合、撤销条与提醒调度，
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
-        ":feature:records" to setOf(":core:config", 
+        // 笔记域：从记录中心抽出；records 单向依赖 notes。
+        ":feature:notes" to setOf(":core:bridge", ":core:config", ":core:data", ":ui:design"),
+        ":feature:records" to setOf(":feature:notes", ":core:clipboard-store", ":core:config", 
             ":core:common", ":core:domain", ":core:extension", ":core:data", ":core:bridge",
             ":ui:design", ":feature:actions", ":capability:notify",
         ),
@@ -182,7 +186,7 @@ object ModuleRules {
         ":feature:quickaccess" to PluginSpec("hunoia.luno.quickaccess.QuickAccessFeature", PluginProcess.MAIN),
         ":feature:floatball" to PluginSpec("hunoia.luno.floatball.FloatBallFeature", PluginProcess.MAIN),
         ":feature:alert" to PluginSpec("hunoia.luno.alert.AlertFeature", PluginProcess.MAIN),
-        ":feature:gesture-settings" to PluginSpec("hunoia.luno.gesture.settings.GestureSettingsFeature", PluginProcess.MAIN),
+        ":feature:gesture" to PluginSpec("hunoia.luno.gesture.settings.GestureSettingsFeature", PluginProcess.MAIN),
         ":feature:gridpanel" to PluginSpec("hunoia.luno.gridpanel.GridPanelFeature", PluginProcess.MAIN),
         ":feature:appcontrol" to PluginSpec("hunoia.luno.appcontrol.AppControlFeature", PluginProcess.MAIN),
         ":feature:actions" to PluginSpec("hunoia.luno.actions.ActionsFeature", PluginProcess.MAIN),

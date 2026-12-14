@@ -9,6 +9,8 @@ import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
 import hunoia.luno.service.client.DispatchSettlementCodec
+import hunoia.luno.service.client.IDispatchCallback
+import hunoia.luno.service.client.IDispatchService
 
 /**
  * 真 IPC 分发口（跑在 :service 进程）：跨进程拿不到静态引用，统一走 Binder，

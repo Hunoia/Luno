@@ -152,6 +152,8 @@ dependencies {
     implementation(project(":core:extension"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
+    implementation(project(":core:backup"))
+    implementation(project(":core:clipboard-store"))
     implementation(project(":core:runtime"))
     implementation(project(":core:facade"))
     implementation(project(":feature:execute"))
@@ -168,10 +170,11 @@ dependencies {
     implementation(project(":feature:search"))
     implementation(project(":feature:quickaccess"))
     implementation(project(":feature:picker"))
-    implementation(project(":feature:gesture"))
+    implementation(project(":feature:gesture-runtime"))
     implementation(project(":feature:floatball"))
     implementation(project(":feature:gridpanel"))
     implementation(project(":feature:records"))
+    implementation(project(":feature:notes"))
     implementation(project(":feature:widget"))
     implementation(project(":feature:annotate"))
     implementation(project(":feature:clipboard"))
@@ -240,7 +243,7 @@ dependencies {
 }
 
 dependencies {
-    implementation(project(":feature:gesture-settings"))
+    implementation(project(":feature:gesture"))
 }
 
 dependencies {

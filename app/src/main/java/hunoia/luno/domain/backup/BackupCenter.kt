@@ -2,12 +2,12 @@ package hunoia.luno.domain.backup
 
 import android.content.Context
 import android.net.Uri
-import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.backup.BackupOperator
-import hunoia.luno.config.backup.RestoreOutcome
-import hunoia.luno.config.backup.RestorePrecheckResult
 import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
+import hunoia.luno.core.backup.BackupOperator
+import hunoia.luno.core.backup.ConfigBackup
+import hunoia.luno.core.backup.RestoreOutcome
+import hunoia.luno.core.backup.RestorePrecheckResult
 import hunoia.luno.facade.BackupFacade
 import hunoia.luno.gridpanel.PanelResources
 import hunoia.luno.service.ServiceAutoStart
@@ -46,7 +46,7 @@ object BackupCenter : BackupFacade {
 
     override fun runAutoBackupNow(context: Context) = AutoBackupCenter.runNow(context)
 
-    override suspend fun listAutoBackups(context: Context): List<hunoia.luno.config.backup.AutoBackupFile> = AutoBackupCenter.listBackups(context)
+    override suspend fun listAutoBackups(context: Context): List<hunoia.luno.core.backup.AutoBackupFile> = AutoBackupCenter.listBackups(context)
 
     override fun autoBackupTreeDisplayName(
         context: Context,
@@ -54,17 +54,17 @@ object BackupCenter : BackupFacade {
     ): String? = AutoBackupCenter.treeDisplayName(context, treeUri)
 
     override suspend fun snapshotAll(): Backup = withContext(Dispatchers.IO) {
-        ConfigProvider.snapshotAll()
+        ConfigBackup.snapshotAll()
     }
 
     override suspend fun restoreAll(backup: Backup) = withContext(Dispatchers.IO) {
-        ConfigProvider.restoreAll(backup)
+        ConfigBackup.restoreAll(backup)
         PanelResources.cleanup()
         syncRuntimeAfterRestore()
     }
 
     override suspend fun resetAll() = withContext(Dispatchers.IO) {
-        ConfigProvider.resetAll()
+        ConfigBackup.resetAll()
         hunoia.luno.action.model.actions.ShortcutIconFiles
             .deleteAll(
                 hunoia.luno.core.AppContext
@@ -75,14 +75,14 @@ object BackupCenter : BackupFacade {
     }
 
     override suspend fun snapshotDomain(domain: BackupDomain): Backup = withContext(Dispatchers.IO) {
-        ConfigProvider.snapshotDomain(domain)
+        ConfigBackup.snapshotDomain(domain)
     }
 
     override suspend fun restoreDomain(
         domain: BackupDomain,
         backup: Backup,
     ) = withContext(Dispatchers.IO) {
-        ConfigProvider.restoreDomain(domain, backup)
+        ConfigBackup.restoreDomain(domain, backup)
         PanelResources.cleanup()
         syncRuntimeAfterRestore()
     }

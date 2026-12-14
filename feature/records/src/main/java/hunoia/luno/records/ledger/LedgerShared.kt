@@ -46,6 +46,7 @@ import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.RowLeadingGap
 import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.TileInnerPadding
+import hunoia.luno.ui.theme.tnum
 import hunoia.luno.ui.theme.trackSurfaceColor
 import java.time.LocalDate
 import java.time.YearMonth
@@ -95,7 +96,6 @@ private fun groupThousands(value: Long): String {
 }
 
 /** 等宽数字（tabular figures），金额纵向对齐。 */
-internal fun androidx.compose.ui.text.TextStyle.tnum(): androidx.compose.ui.text.TextStyle = copy(fontFeatureSettings = "tnum")
 
 /** 支出语义色（主题双色：支出=主色）。 */
 @Composable

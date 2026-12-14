@@ -1,6 +1,5 @@
 package hunoia.luno.config
 
-import hunoia.luno.config.backup.ConfigBackupRepository
 import hunoia.luno.config.model.AdvancedSettings
 import hunoia.luno.config.model.ClipboardEntry
 import hunoia.luno.config.model.ClipboardHistory
@@ -15,8 +14,6 @@ import hunoia.luno.config.model.data.ActionSettings
 import hunoia.luno.config.model.data.AnnotateSettings
 import hunoia.luno.config.model.data.AppControlSettings
 import hunoia.luno.config.model.data.AutoBackupSettings
-import hunoia.luno.config.model.data.Backup
-import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GlobalGestureSettings
 import hunoia.luno.config.model.data.SubGestureSettings
@@ -39,7 +36,7 @@ import hunoia.luno.config.model.withValidHomeNavigation
 import hunoia.luno.config.repository.AppUsageRepository
 import hunoia.luno.config.repository.QuickLauncherRepository
 import hunoia.luno.config.store.SettingsFlowCache
-import hunoia.luno.config.store.SettingsStores
+import hunoia.luno.config.store.SettingsStoreRegistry
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.domain.ActionLibrarySettings
 import hunoia.luno.core.domain.DynamicShortcutRefs
@@ -50,10 +47,9 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 object ConfigProvider {
-    private val stores by lazy { SettingsStores.create() }
+    private val stores by lazy { SettingsStoreRegistry.instance }
     private val quickLauncherRepository by lazy { QuickLauncherRepository(stores) }
     private val appUsageRepository by lazy { AppUsageRepository(stores) }
-    private val configBackupRepository by lazy { ConfigBackupRepository(stores) }
 
     // settings 页的同步兜底源：兜底值必须是**真实值**，不能用空默认（见 SettingsFlowCache 注释）。
     private val initialCache = SettingsFlowCache { InitialSettings() }
@@ -494,17 +490,4 @@ object ConfigProvider {
         if (current == snapshot) return
         stores._quickAppSnapshot.updateData { snapshot }
     }
-
-    suspend fun snapshotAll(): Backup = configBackupRepository.snapshotAll()
-
-    suspend fun restoreAll(backup: Backup) = configBackupRepository.restoreAll(backup)
-
-    suspend fun resetAll() = configBackupRepository.resetAll()
-
-    suspend fun snapshotDomain(domain: BackupDomain): Backup = configBackupRepository.snapshotDomain(domain)
-
-    suspend fun restoreDomain(
-        domain: BackupDomain,
-        backup: Backup,
-    ) = configBackupRepository.restoreDomain(domain, backup)
 }

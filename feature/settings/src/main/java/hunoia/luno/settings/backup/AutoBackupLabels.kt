@@ -1,6 +1,6 @@
 package hunoia.luno.settings.backup
 
-import hunoia.luno.config.backup.AutoBackupRepository
+import hunoia.luno.core.backup.AutoBackupRepository
 import hunoia.luno.settings.R
 
 /** 失败原因码 → 用户可读文案（通知与子页红字共用同一套口径）。 */

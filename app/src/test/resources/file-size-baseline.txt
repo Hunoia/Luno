@@ -6,6 +6,6 @@ capability/launch/src/main/java/hunoia/luno/quickaccess/launch/Launcher.kt|1533
 feature/alert/src/main/java/hunoia/luno/floatball/settings/alert/AlertLayerEditorScreen.kt|2139
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/BallCapsuleWindow.kt|3385
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/FloatBallService.kt|3022
-feature/gesture/src/main/java/hunoia/luno/runtime/overlay/ScreenPickOverlay.kt|2360
+feature/gesture-runtime/src/main/java/hunoia/luno/runtime/overlay/ScreenPickOverlay.kt|2360
 feature/gridpanel/src/main/java/hunoia/luno/gridpanel/internal/InternalPowerStatsWidget.kt|1642
 ui/design/src/main/java/hunoia/luno/ui/icon/MaterialIconPack.kt|1548

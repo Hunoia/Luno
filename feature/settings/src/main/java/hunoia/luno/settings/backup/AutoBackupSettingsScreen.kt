@@ -21,9 +21,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.backup.AutoBackupFile
-import hunoia.luno.config.backup.AutoBackupRepository
-import hunoia.luno.config.backup.RestorePrecheckResult
+import hunoia.luno.core.backup.AutoBackupFile
+import hunoia.luno.core.backup.AutoBackupRepository
+import hunoia.luno.core.backup.RestorePrecheckResult
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.settings.R
 import hunoia.luno.ui.component.feedback.LunoIconButton

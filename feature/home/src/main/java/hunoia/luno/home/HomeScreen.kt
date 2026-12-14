@@ -858,7 +858,7 @@ fun HomeScreen(
 
                     MainTab.Notes -> {
                         val navBottom = navigationWindowInsets.asPaddingValues().calculateBottomPadding()
-                        hunoia.luno.records.note.NotesTabContent(
+                        hunoia.luno.notes.NotesTabContent(
                             addRequest = notesAddRequest,
                             onAddRequestHandled = { notesAddRequest = 0 },
                             onNewNote = { onNavToNoteEdit(null) },

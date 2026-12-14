@@ -59,6 +59,7 @@ import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MotionSettle
 import hunoia.luno.ui.theme.PageGutter
+import hunoia.luno.ui.theme.tnum
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.LocalDate

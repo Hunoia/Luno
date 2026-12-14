@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":core:bridge"))
     // 剪贴板唯一入口 ClipboardCenter 在 :core:data；页面只消费它的流与挂起函数。
     implementation(project(":core:data"))
+    implementation(project(":core:clipboard-store"))
     implementation(project(":core:facade"))
     implementation(project(":ui:design"))
 

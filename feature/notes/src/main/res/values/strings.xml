@@ -1,0 +1,44 @@
+<resources>
+    <string name="todo_undo_action">撤销</string>
+    <string name="note_mode_source">源码</string>
+    <string name="note_mode_live">实时预览</string>
+    <string name="note_mode_reading">阅读</string>
+    <string name="note_mode_edit">编辑</string>
+    <string name="note_format">格式</string>
+    <string name="note_format_heading">标题</string>
+    <string name="note_format_bold">粗体</string>
+    <string name="note_format_italic">斜体</string>
+    <string name="note_format_strike">删除线</string>
+    <string name="note_format_list">列表</string>
+    <string name="note_format_task">任务</string>
+    <string name="note_format_quote">引用</string>
+    <string name="note_format_code">行内代码</string>
+    <string name="note_format_code_block">代码块</string>
+    <string name="note_format_link">链接</string>
+    <string name="note_format_divider">分隔线</string>
+    <string name="note_format_insert_heading">## 标题</string>
+    <string name="note_format_insert_list">"- "</string>
+    <string name="note_format_insert_task">"- [ ] "</string>
+    <string name="note_format_insert_quote">"&gt; "</string>
+    <string name="note_format_insert_code_block">```\n\n```</string>
+    <string name="note_format_insert_link">[链接](https://)</string>
+    <string name="note_format_insert_divider">---</string>
+    <string name="note_reading_empty">空白笔记</string>
+    <string name="note_title">笔记</string>
+    <string name="note_add">写笔记</string>
+    <string name="note_empty">还没有笔记</string>
+    <string name="note_untitled">无标题</string>
+    <string name="note_title_hint">标题（可选）</string>
+    <string name="note_body_hint">正文</string>
+    <string name="note_archive">归档</string>
+    <string name="note_unarchive">恢复</string>
+    <string name="note_archive_title">归档笔记</string>
+    <string name="note_archive_empty">没有归档的笔记</string>
+    <string name="note_archived">已归档「%1$s」</string>
+    <string name="note_archive_confirm_title">归档这条笔记？</string>
+    <string name="note_archive_confirm_text">归档后从默认列表隐藏，可在「归档笔记」里恢复。</string>
+    <string name="note_latest">最近更新：%1$s</string>
+    <plurals name="note_count_short">
+        <item quantity="other">%1$d 条</item>
+    </plurals>
+</resources>

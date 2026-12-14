@@ -26,6 +26,7 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.RowLeadingGap
 import hunoia.luno.ui.theme.SegmentedGap
+import hunoia.luno.ui.theme.tnum
 import java.time.YearMonth
 
 /**

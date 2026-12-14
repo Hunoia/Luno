@@ -61,22 +61,43 @@ class PackageRootOwnershipTest {
     }
 
     /** 只看出现 >1 个模块的包；module = `.../src/main/` 之前的路径。 */
-    private fun measure(): Map<String, List<String>> = productionFiles
-        .mapNotNull { file ->
-            val pkg = PACKAGE_RE.find(file.text)?.groupValues?.get(1) ?: return@mapNotNull null
-            val path = file.repoPath()
-            val module = path.substringBefore("/src/main/")
-            if (module == path) return@mapNotNull null
-            pkg to module
-        }.groupBy({ it.first }, { it.second })
+    private fun measure(): Map<String, List<String>> = (kotlinPackages() + aidlPackages())
+        .groupBy({ it.first }, { it.second })
         .filter { (_, mods) -> mods.toSet().size > 1 }
         .mapValues { (_, mods) -> mods.toSet().sorted() }
 
-    private fun baselineFile(): File {
-        val root = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
-            .first { File(it, "settings.gradle.kts").isFile }
-        return File(root, "app/src/test/resources/package-root-baseline.txt")
+    /** 生产 Kotlin（Konsist 只收 `.kt`）。 */
+    private fun kotlinPackages(): List<Pair<String, String>> = productionFiles.mapNotNull { file ->
+        val pkg = PACKAGE_RE.find(file.text)?.groupValues?.get(1) ?: return@mapNotNull null
+        val path = file.repoPath()
+        val module = path.substringBefore("/src/main/")
+        if (module == path) return@mapNotNull null
+        pkg to module
     }
+
+    /**
+     * AIDL 生成的接口同样以 `package` 决定 FQN，也必须在单一模块内声明。
+     * Konsist 看不到 `.aidl`，这里补扫，否则跨模块的 AIDL 包会漏过门禁。
+     */
+    private fun aidlPackages(): List<Pair<String, String>> {
+        val root = repoRoot()
+        return root.walkTopDown()
+            .onEnter { it.name !in AIDL_SKIP_DIRS }
+            .filter { it.isFile && it.name.endsWith(".aidl") && it.path.contains("/src/main/aidl/") }
+            .mapNotNull { file ->
+                val pkg = PACKAGE_RE.find(file.readText())?.groupValues?.get(1) ?: return@mapNotNull null
+                val path = file.relativeTo(root).path
+                val module = path.substringBefore("/src/main/")
+                val moduleOk = module == "app" || module.startsWith("core/") || module.startsWith("feature/") ||
+                    module.startsWith("ui/") || module.startsWith("capability/")
+                if (!moduleOk || module == path) null else pkg to module
+            }.toList()
+    }
+
+    private fun repoRoot(): File = generateSequence(File(System.getProperty("user.dir"))) { it.parentFile }
+        .first { File(it, "settings.gradle.kts").isFile }
+
+    private fun baselineFile(): File = File(repoRoot(), "app/src/test/resources/package-root-baseline.txt")
 
     private fun readBaseline(): Map<String, List<String>> {
         val stream = javaClass.getResourceAsStream("/package-root-baseline.txt") ?: return emptyMap()
@@ -91,5 +112,6 @@ class PackageRootOwnershipTest {
 
     private companion object {
         val PACKAGE_RE = Regex("""^\s*package\s+([\w.]+)""", RegexOption.MULTILINE)
+        val AIDL_SKIP_DIRS = setOf(".git", ".direnv", ".gradle", "build", "docs", "res", "assets")
     }
 }

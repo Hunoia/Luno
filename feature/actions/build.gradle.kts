@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":core:bridge"))
     // 偏差（同 link）：音量刮擦默认值等配置模型在 :core:data。
     implementation(project(":core:data"))
+    implementation(project(":core:clipboard-store"))
     implementation(project(":feature:execute"))
     // 动作展示 UI（图标/标题/行内组件）：动作扩展面自带的展示能力。
     implementation(project(":ui:design"))

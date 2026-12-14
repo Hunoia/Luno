@@ -13,7 +13,7 @@ enum class EdgeBarEdge { TOP, BOTTOM, LEFT, RIGHT }
  * 摆放（Compose 渲染）与松手判定共用这一份计算，否则会出现「看着拖到某一格上、
  * 松手却没执行」。纯函数，可在 JVM 单测里钉死（`EdgeBarLayoutTest`）。
  *
- * 唯一实现：识屏工具条（`:feature:gesture`）与剪贴板部件的拖拽动作条
+ * 唯一实现：识屏工具条（`:feature:gesture-runtime`）与剪贴板部件的拖拽动作条
  * （`:feature:gridpanel`）都读这里，两边只决定「有哪些格」，不再各写一套几何。
  *
  * 模型：手指拖到某条边附近时该边浮出一条工具条；**浮出后整条锚定在边上的固定位置，

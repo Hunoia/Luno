@@ -11,14 +11,14 @@ import hunoia.luno.core.extension.PageTarget
 import hunoia.luno.design.navigation.NavContributor
 import hunoia.luno.design.navigation.myComposable
 import hunoia.luno.design.navigation.rememberGuardedNavigate
+import hunoia.luno.notes.NoteEditScreen
+import hunoia.luno.notes.NotesArchiveScreen
 import hunoia.luno.records.habit.HabitDetailScreen
 import hunoia.luno.records.habit.HabitEditScreen
 import hunoia.luno.records.habit.HabitListScreen
 import hunoia.luno.records.ledger.LedgerAccountDetailScreen
 import hunoia.luno.records.ledger.LedgerCategoriesScreen
 import hunoia.luno.records.ledger.LedgerStatsScreen
-import hunoia.luno.records.note.NoteEditScreen
-import hunoia.luno.records.note.NotesArchiveScreen
 import hunoia.luno.records.todo.TodoSettingsScreen
 import hunoia.luno.records.trend.TrendBatchRecordScreen
 import hunoia.luno.records.trend.TrendCompareScreen

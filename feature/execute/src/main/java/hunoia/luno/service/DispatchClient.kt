@@ -10,8 +10,6 @@ import hunoia.luno.core.domain.ActionResult
 import hunoia.luno.core.domain.DispatchOrigin
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.StoredAction
-import hunoia.luno.service.IDispatchCallback
-import hunoia.luno.service.IDispatchService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers

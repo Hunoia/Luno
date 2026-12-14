@@ -5,9 +5,9 @@ import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import hunoia.luno.config.ConfigProvider
-import hunoia.luno.config.backup.AutoBackupRepository
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.core.backup.AutoBackupRepository
 import kotlin.coroutines.cancellation.CancellationException
 
 /**

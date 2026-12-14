@@ -8,7 +8,7 @@ import hunoia.luno.config.model.recognition.OcrScript
  *
  * 契约只暴露纯数据，不泄漏 LiteRT / QNN 类型；换后端时 feature 侧不改。
  * 输入 bitmap 的包围盒坐标系即 bitmap 像素坐标，调用方负责换算成屏幕坐标
- *（`:feature:gesture` 统一走 `PickCapture.origin + crop`）。
+ *（`:feature:gesture-runtime` 统一走 `PickCapture.origin + crop`）。
  */
 interface OcrEngine {
     /**

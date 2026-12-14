@@ -18,9 +18,11 @@ dependencies {
     implementation(project(":core:extension"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
+    implementation(project(":core:clipboard-store"))
     implementation(project(":ui:design"))
     // 记账分类/支付方式的图标选择复用动作库的单一实现（IconPalette / IconPickerSheet）。
     implementation(project(":feature:actions"))
+    implementation(project(":feature:notes"))
     // 提醒只做投递，通知通道/样式/超级岛归 capability:notify。
     implementation(project(":capability:notify"))
 
