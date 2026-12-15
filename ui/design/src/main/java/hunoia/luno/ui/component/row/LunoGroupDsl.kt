@@ -3,11 +3,13 @@ package hunoia.luno.ui.component.row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -261,7 +263,9 @@ class LunoGroupScope @PublishedApi internal constructor() {
         subtitleColor: Color? = null,
         isError: Boolean = false,
         singleLine: Boolean = true,
+        focusRequester: FocusRequester? = null,
         keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+        keyboardActions: KeyboardActions = KeyboardActions.Default,
         trailing: (@Composable () -> Unit)? = null,
         insertRequest: String? = null,
         onInsertRequestConsumed: () -> Unit = {},
@@ -277,7 +281,9 @@ class LunoGroupScope @PublishedApi internal constructor() {
             subtitleColor = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
             isError = isError,
             singleLine = singleLine,
+            focusRequester = focusRequester,
             keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             trailing = trailing,
             insertRequest = insertRequest,
             onInsertRequestConsumed = onInsertRequestConsumed,

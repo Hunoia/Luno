@@ -1,7 +1,6 @@
 package hunoia.luno.notes
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -25,26 +24,36 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import hunoia.luno.bridge.system.launchUrl
+import hunoia.luno.bridge.system.shareText
+import hunoia.luno.clipboard.ClipboardCenter
 import hunoia.luno.config.model.records.Note
 import hunoia.luno.config.model.records.normalized
 import hunoia.luno.notes.NotesCenter
 import hunoia.luno.notes.R
+import hunoia.luno.notes.markdown.BlockFormat
+import hunoia.luno.notes.markdown.BlockStyle
+import hunoia.luno.notes.markdown.ListContinuationInputTransformation
 import hunoia.luno.notes.markdown.MarkdownParser
 import hunoia.luno.notes.markdown.livePreviewTransformation
 import hunoia.luno.notes.markdown.markdownReadingItems
 import hunoia.luno.notes.markdown.rememberMarkdownPreviewPalette
 import hunoia.luno.notes.markdown.sourceHighlightTransformation
+import hunoia.luno.notes.markdown.toggleTaskMarker
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.input.TextEdit
+import hunoia.luno.ui.component.input.TextEditCommand
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuDivider
@@ -82,8 +91,6 @@ private const val MarkdownItalicMarker = "*"
 private const val MarkdownStrikeMarker = "~~"
 private const val MarkdownCodeMarker = "`"
 
-private data class FormatItem(val label: String, val token: String, val wrapSelection: Boolean = false)
-
 /**
  * 笔记编辑 / 阅读页（[noteId] 为空 = 新建）。
  *
@@ -115,12 +122,17 @@ fun NoteEditScreen(
     var showArchiveConfirm by remember { mutableStateOf(false) }
     var formatInsert by remember { mutableStateOf<String?>(null) }
     var formatWrap by remember { mutableStateOf(false) }
+    var blockCommand by remember { mutableStateOf<TextEditCommand?>(null) }
 
     val menuState = rememberLunoMenuState()
-    val formatMenuState = rememberLunoMenuState()
+    val bodyFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val imeVisible by rememberImeVisible()
     val context = LocalContext.current
+    val shareSubject = stringResource(R.string.note_share_subject)
+    val codeBlockInsert = stringResource(R.string.note_format_insert_code_block)
+    val linkInsert = stringResource(R.string.note_format_insert_link)
+    val dividerInsert = stringResource(R.string.note_format_insert_divider)
 
     LaunchedEffect(noteId) {
         // 新建笔记没有可读的旧内容，首帧即允许写盘。
@@ -134,6 +146,7 @@ fun NoteEditScreen(
             state.savedTitle = note.title
             state.savedBody = note.body
             state.savedId = note.id
+            state.pinned = note.pinned
         }
         state.loaded = true
     }
@@ -154,12 +167,20 @@ fun NoteEditScreen(
                 createdAtMillis = 0L,
                 updatedAtMillis = 0L,
             ).normalized()
-            if (draft.title.isEmpty() && draft.body.isEmpty()) return
-            if (draft.title == state.savedTitle && draft.body == state.savedBody) return
+            if (draft.title.isEmpty() && draft.body.isEmpty()) {
+                // 空内容不落库，但草稿没有未保存内容：指示器按「已保存」收口。
+                state.saved = true
+                return
+            }
+            if (draft.title == state.savedTitle && draft.body == state.savedBody) {
+                state.saved = true
+                return
+            }
             val saved = NotesCenter.saveNote(state.savedId, state.title, state.body) ?: return
             state.savedId = saved.id
             state.savedTitle = saved.title
             state.savedBody = saved.body
+            state.saved = true
         }
     }
 
@@ -174,6 +195,69 @@ fun NoteEditScreen(
     fun flushNow() {
         saveJob.job?.cancel()
         saveJob.job = scope.launch { flush() }
+    }
+
+    /** 导出文本 = 标题（空则省略）+ 空行 + 正文；复制与分享共用同一份口径。 */
+    fun exportText(): String = buildString {
+        if (state.title.isNotBlank()) append(state.title.trim()).append("\n\n")
+        append(state.body)
+    }
+
+    fun copyNote() {
+        ClipboardCenter.writeTextImmediate(
+            exportText(),
+            state.title.trim().ifEmpty { null },
+        )
+    }
+
+    fun shareNote() {
+        shareText(
+            context,
+            exportText(),
+            state.title.trim().ifEmpty { shareSubject },
+        )
+    }
+
+    /** 置顶 / 取消置顶：写库成功后再翻本页状态，失败保持原样（列表顺序不会闪）。 */
+    fun togglePin() {
+        val id = state.savedId ?: return
+        val target = !state.pinned
+        scope.launch {
+            NotesCenter.setPinned(id, target)
+            state.pinned = target
+        }
+    }
+
+    fun blockEdit(style: BlockStyle) {
+        // 每次点击都新建一个命令实例：消费后置空，连点同一格式也能再次触发。
+        blockCommand = TextEditCommand { text, selection ->
+            val edit = BlockFormat.toggle(text, selection, style)
+            TextEdit(edit.start, edit.end, edit.replacement, edit.selection)
+        }
+    }
+
+    fun insertFormat(token: String, wrap: Boolean = false) {
+        formatInsert = token
+        formatWrap = wrap
+    }
+
+    /** 点格式动作：先把焦点 / 键盘送回正文，再提交块级命令或插入模板。 */
+    fun applyFormat(action: NoteFormatAction) {
+        bodyFocus.requestFocus()
+        keyboard?.show()
+        when (action) {
+            NoteFormatAction.Heading -> blockEdit(BlockStyle.Heading)
+            NoteFormatAction.List -> blockEdit(BlockStyle.Bullet)
+            NoteFormatAction.Task -> blockEdit(BlockStyle.Task)
+            NoteFormatAction.Quote -> blockEdit(BlockStyle.Quote)
+            NoteFormatAction.Bold -> insertFormat(MarkdownBoldMarker, wrap = true)
+            NoteFormatAction.Italic -> insertFormat(MarkdownItalicMarker, wrap = true)
+            NoteFormatAction.Strike -> insertFormat(MarkdownStrikeMarker, wrap = true)
+            NoteFormatAction.Code -> insertFormat(MarkdownCodeMarker, wrap = true)
+            NoteFormatAction.Link -> insertFormat(linkInsert)
+            NoteFormatAction.CodeBlock -> insertFormat(codeBlockInsert)
+            NoteFormatAction.Divider -> insertFormat(dividerInsert)
+        }
     }
 
     fun handleBack() {
@@ -192,9 +276,10 @@ fun NoteEditScreen(
         if (target == mode) return
         modeJob.job?.cancel()
         if (target == NoteViewMode.Reading) {
-            // 阅读态不组合输入框；丢弃未消费的格式插入，避免下次回来时落到错误位置。
+            // 阅读态不组合输入框；丢弃未消费的格式请求，避免下次回来时落到错误位置。
             formatInsert = null
             formatWrap = false
+            blockCommand = null
             keyboard?.hide()
             modeJob.job = scope.launch {
                 withTimeoutOrNull(ImeSettleTimeoutMillis) {
@@ -236,6 +321,16 @@ fun NoteEditScreen(
                 icon = LunoIcons.MoreVert,
                 contentDescription = stringResource(hunoia.luno.design.R.string.more_options),
             )
+        },
+        bottomBar = if (mode == NoteViewMode.Reading) {
+            null
+        } else {
+            { hazeState ->
+                NoteFormatBar(
+                    hazeState = hazeState,
+                    onAction = ::applyFormat,
+                )
+            }
         },
         dialogs = {
             if (showArchiveConfirm) {
@@ -279,6 +374,22 @@ fun NoteEditScreen(
             if (state.savedId != null) {
                 LunoMenuDivider()
                 LunoDropdownMenuItem(
+                    text = stringResource(if (state.pinned) R.string.note_unpin else R.string.note_pin),
+                    onClick = ::togglePin,
+                )
+            }
+            LunoMenuDivider()
+            LunoDropdownMenuItem(
+                text = stringResource(R.string.note_copy_body),
+                onClick = ::copyNote,
+            )
+            LunoDropdownMenuItem(
+                text = stringResource(R.string.note_share),
+                onClick = ::shareNote,
+            )
+            if (state.savedId != null) {
+                LunoMenuDivider()
+                LunoDropdownMenuItem(
                     text = stringResource(R.string.note_archive),
                     isError = true,
                     onClick = { showArchiveConfirm = true },
@@ -291,6 +402,14 @@ fun NoteEditScreen(
                 title = state.title,
                 body = state.body,
                 onOpenUrl = { url -> context.launchUrl(url) },
+                onToggleTask = { paragraphStart ->
+                    // 阅读态点任务框 = 改源码：写回后阅读页按 body 重新解析，自动保存同一条通道。
+                    toggleTaskMarker(state.body, paragraphStart)?.let { next ->
+                        state.body = next
+                        state.saved = false
+                        scheduleSave()
+                    }
+                },
                 emptyText = stringResource(R.string.note_reading_empty),
                 editLabel = stringResource(R.string.note_mode_edit),
                 onEdit = { requestMode(lastEditMode) },
@@ -304,33 +423,6 @@ fun NoteEditScreen(
                     livePreviewTransformation(palette)
                 }
             }
-            val formatItems = listOf(
-                FormatItem(stringResource(R.string.note_format_heading), stringResource(R.string.note_format_insert_heading)),
-                FormatItem(stringResource(R.string.note_format_bold), MarkdownBoldMarker, wrapSelection = true),
-                FormatItem(stringResource(R.string.note_format_italic), MarkdownItalicMarker, wrapSelection = true),
-                FormatItem(stringResource(R.string.note_format_strike), MarkdownStrikeMarker, wrapSelection = true),
-                FormatItem(stringResource(R.string.note_format_list), stringResource(R.string.note_format_insert_list)),
-                FormatItem(stringResource(R.string.note_format_task), stringResource(R.string.note_format_insert_task)),
-                FormatItem(stringResource(R.string.note_format_quote), stringResource(R.string.note_format_insert_quote)),
-                FormatItem(stringResource(R.string.note_format_code), MarkdownCodeMarker, wrapSelection = true),
-                FormatItem(
-                    stringResource(R.string.note_format_code_block),
-                    stringResource(R.string.note_format_insert_code_block),
-                ),
-                FormatItem(stringResource(R.string.note_format_link), stringResource(R.string.note_format_insert_link)),
-                FormatItem(stringResource(R.string.note_format_divider), stringResource(R.string.note_format_insert_divider)),
-            )
-            LunoDropdownMenu(state = formatMenuState) {
-                formatItems.forEach { item ->
-                    LunoDropdownMenuItem(
-                        text = item.label,
-                        onClick = {
-                            formatInsert = item.token
-                            formatWrap = item.wrapSelection
-                        },
-                    )
-                }
-            }
             list {
                 section {
                     customRow(key = "title") { shape ->
@@ -338,6 +430,7 @@ fun NoteEditScreen(
                             value = state.title,
                             onValueChange = {
                                 state.title = it
+                                state.saved = false
                                 scheduleSave()
                             },
                             placeholder = stringResource(R.string.note_title_hint),
@@ -352,6 +445,7 @@ fun NoteEditScreen(
                             value = state.body,
                             onValueChange = {
                                 state.body = it
+                                state.saved = false
                                 scheduleSave()
                             },
                             placeholder = stringResource(R.string.note_body_hint),
@@ -362,21 +456,31 @@ fun NoteEditScreen(
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 lineHeight = MaterialTheme.typography.titleLarge.lineHeight,
                             ),
-                            trailing = {
-                                Box {
-                                    LunoMenuIconButton(
-                                        state = formatMenuState,
-                                        icon = LunoIcons.TextFields,
-                                        contentDescription = stringResource(R.string.note_format),
-                                    )
-                                }
-                            },
+                            focusRequester = bodyFocus,
                             insertRequest = formatInsert,
                             onInsertRequestConsumed = { formatInsert = null },
                             insertWrapsSelection = formatWrap,
+                            textEditCommand = blockCommand,
+                            onTextEditCommandConsumed = { blockCommand = null },
+                            inputTransformation = ListContinuationInputTransformation,
                             outputTransformation = transformation,
                         )
                     }
+                }
+                block(key = "note_status") {
+                    // 只随正文变化重算，保存态 / 菜单开合等重组不重复扫全文。
+                    val chars = remember(state.body) { state.body.codePointCount(0, state.body.length) }
+                    Text(
+                        text = pluralStringResource(R.plurals.note_word_count, chars, chars) +
+                            " · " + stringResource(
+                                if (state.saved) R.string.note_saved else R.string.note_saving,
+                            ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = CardInnerSpacing, end = CardInnerSpacing, top = CardInnerSpacing),
+                    )
                 }
             }
         }
@@ -389,6 +493,7 @@ private fun LunoPageScope.NoteReadingPane(
     title: String,
     body: String,
     onOpenUrl: (String) -> Unit,
+    onToggleTask: (Int) -> Unit,
     emptyText: String,
     editLabel: String,
     onEdit: () -> Unit,
@@ -412,7 +517,20 @@ private fun LunoPageScope.NoteReadingPane(
             }
         }
         lazy {
-            document?.let { markdownReadingItems(it, onOpenUrl) }
+            document?.let { markdownReadingItems(it, onOpenUrl, onToggleTask) }
+        }
+        if (body.isNotBlank()) {
+            block(key = "note_reading_status") {
+                val chars = body.codePointCount(0, body.length)
+                Text(
+                    text = pluralStringResource(R.plurals.note_word_count, chars, chars),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = CardInnerSpacing),
+                )
+            }
         }
         if (title.isBlank() && body.isBlank()) {
             block(key = "note_reading_empty") {

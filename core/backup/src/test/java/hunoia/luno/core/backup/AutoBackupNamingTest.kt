@@ -60,6 +60,17 @@ class AutoBackupNamingTest {
     }
 
     @Test
+    fun `prune honors a custom keep count`() {
+        val mine = (1..10).map { day -> name(day) }
+        // 保留 3 份：删掉最旧的 7 份（10..4 里除最新三份），最新三份与更早的都按名排序。
+        val pruned = AutoBackupRepository.selectPrunable(mine, keep = 3)
+        assertEquals((7 downTo 1).map { name(it) }, pruned)
+        (8..10).forEach { assertFalse(name(it) in pruned) }
+        // 份数上限大于文件数时一份都不删。
+        assertEquals(emptyList<String>(), AutoBackupRepository.selectPrunable(mine, keep = 30))
+    }
+
+    @Test
     fun `prune with keep zero drops every one of ours`() {
         val mine = (1..3).map { day -> name(day) }
         assertEquals(

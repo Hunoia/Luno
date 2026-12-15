@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -40,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -47,13 +49,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
-import hunoia.luno.records.todo.TodoReminderFormat
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
@@ -63,7 +65,6 @@ import hunoia.luno.ui.component.input.wheelNumber
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.AnchoredDialogContent
-import hunoia.luno.ui.component.sheet.LunoDatePickerDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -73,18 +74,22 @@ import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionContentIn
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowIconBadgeSize
+import hunoia.luno.ui.theme.SubMinInteractiveSize
+import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.ZoneId
 
 /**
  * 待办编辑弹窗（应用内列表页 / 面板部件 / 桌面部件共用）。
  *
- * [todoId] 为空 = 新增；非空 = 编辑（预填文字与提醒，额外提供删除）。
- * 输入框下方是闹钟图标 / 提醒入口：点一下把「日期 / 时 / 分」三列滚轮**内联展开**在卡片里，
- * 再点一次确认并收起；不换页、不嵌套二级弹层（ui-guidelines §3.2-5 / §4.4）。
- * 主取消 / 保存操作行始终位于卡片底部；已完成的待办隐藏闹钟入口。
+ * [todoId] 为空 = 新增；非空 = 编辑（预填文字与提醒，右上角提供删除，底部只有取消 / 保存）。
+ * 输入框下方一行三个入口：截止 / 提醒 / 优先级。截止与提醒点一下把对应滚轮**内联展开**在卡片里，
+ * 再点一次确认并收起；两者同一时间只展开一个。优先级是单按钮，点击直接在高 / 低之间切换。
+ * 不换页、不嵌套二级弹层（ui-guidelines §3.2-5 / §4.4）。
+ * 主取消 / 保存操作行始终位于卡片底部；已完成的待办隐藏提醒入口。
  *
  * 窗口 / 遮罩 / 进出场动画由 [AnchoredDialog] 统一提供；写回 [TodoCenter] 后先播退场再关闭，
  * [onChanged] 在写成功后调用（桌面部件用来立即刷新）。
@@ -121,12 +126,13 @@ fun TodoEditDialog(
         }
     }
     var reminderExpanded by rememberSaveable(todoId) { mutableStateOf(false) }
-    var priority by rememberSaveable(todoId) { mutableStateOf(existing?.priority ?: TodoPriority.High) }
-    var dueDay by rememberSaveable(todoId) { mutableStateOf(existing?.dueDay) }
-    var showDuePicker by rememberSaveable(todoId) { mutableStateOf(false) }
     var reminderDraft by rememberSaveable(todoId, stateSaver = ReminderSaver) {
         mutableStateOf<TodoReminder?>(null)
     }
+    var priority by rememberSaveable(todoId) { mutableStateOf(existing?.priority ?: TodoPriority.Low) }
+    var dueDay by rememberSaveable(todoId) { mutableStateOf(existing?.dueDay) }
+    var dueDraft by rememberSaveable(todoId) { mutableStateOf<Long?>(null) }
+    var dueExpanded by rememberSaveable(todoId) { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val isEdit = existing != null
@@ -144,6 +150,7 @@ fun TodoEditDialog(
             if (trimmed.isEmpty()) return
             // 不收键盘：关窗时 AnchoredDialog 统一 hide + 等 IME 落定，键盘和卡片同一段退场。
             val text = trimmed
+            val targetDue = if (dueExpanded) dueDraft ?: dueDay else dueDay
             val targetReminder = if (reminderExpanded) reminderDraft ?: reminder else reminder
             scope.launch {
                 if (existing == null) {
@@ -153,7 +160,7 @@ fun TodoEditDialog(
                             createdAt = System.currentTimeMillis(),
                             reminder = targetReminder,
                             priority = priority,
-                            dueDay = dueDay,
+                            dueDay = targetDue,
                         ),
                     )
                 } else {
@@ -162,7 +169,7 @@ fun TodoEditDialog(
                             text = text,
                             reminder = targetReminder,
                             priority = priority,
-                            dueDay = dueDay,
+                            dueDay = targetDue,
                         ),
                     )
                 }
@@ -171,8 +178,25 @@ fun TodoEditDialog(
             }
         }
 
-        // 展开提醒不打断输入态：不收键盘、不清焦点（曾试着等 IME 收起再展开，键盘下滑和卡片
+        // 展开任一滚轮不打断输入态：不收键盘、不清焦点（曾试着等 IME 收起再展开，键盘下滑和卡片
         // 长高叠在一起更卡）。键盘在场时卡片整体被 imePadding 顶到键盘上方，超高由卡片内滚动兜底。
+        fun toggleDue() {
+            if (dueExpanded) {
+                // 第二次点截止 = 确认当前滚轮选择并收起；没收到滚轮回调就保留原值。
+                dueDraft?.let { dueDay = it }
+                dueDraft = null
+                dueExpanded = false
+            } else {
+                if (reminderExpanded) {
+                    reminderDraft?.let { reminder = it }
+                    reminderDraft = null
+                    reminderExpanded = false
+                }
+                dueDraft = null
+                dueExpanded = true
+            }
+        }
+
         fun toggleReminder() {
             if (reminderExpanded) {
                 // 第二次点闹钟 = 确认当前滚轮选择并收起；没收到滚轮回调就保留原值。
@@ -180,8 +204,35 @@ fun TodoEditDialog(
                 reminderDraft = null
                 reminderExpanded = false
             } else {
+                if (dueExpanded) {
+                    dueDraft?.let { dueDay = it }
+                    dueDraft = null
+                    dueExpanded = false
+                }
                 reminderDraft = null
                 reminderExpanded = true
+            }
+        }
+
+        // 编辑态删除放右上角，底部只留取消 / 保存两个主操作；新建态不渲染这一行，不留空白。
+        if (isEdit) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LunoIconButton(
+                    icon = LunoIcons.Delete,
+                    contentDescription = stringResource(R.string.todo_delete),
+                    tint = MaterialTheme.colorScheme.error,
+                    onClick = {
+                        scope.launch {
+                            TodoCenter.deleteTodo(existing.id)
+                            curOnChanged()
+                            dismiss()
+                        }
+                    },
+                )
             }
         }
 
@@ -198,47 +249,50 @@ fun TodoEditDialog(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
         )
-        TodoPriorityRow(priority = priority, onSelect = { priority = it })
-        DueEntryRow(
+        TodoEntryRow(
             dueDay = dueDay,
-            onPick = { showDuePicker = true },
-            onClear = { dueDay = null },
+            dueShown = if (dueExpanded) dueDraft ?: dueDay else dueDay,
+            dueExpanded = dueExpanded,
+            onDueToggle = { toggleDue() },
+            onDueClear = {
+                dueDay = null
+                dueDraft = null
+                dueExpanded = false
+            },
+            reminder = reminder,
+            reminderShown = if (reminderExpanded) reminderDraft ?: reminder else reminder,
+            reminderExpanded = reminderExpanded,
+            showReminder = existing?.done != true,
+            onReminderToggle = { toggleReminder() },
+            onReminderClear = {
+                reminder = null
+                reminderDraft = null
+                reminderExpanded = false
+            },
+            priority = priority,
+            onPriorityToggle = {
+                priority = if (priority == TodoPriority.High) TodoPriority.Low else TodoPriority.High
+            },
         )
-        // 已完成的待办不提醒：隐藏闹钟入口。
-        if (existing?.done != true) {
-            ReminderEntryRow(
-                expanded = reminderExpanded,
-                reminder = reminder,
-                draft = reminderDraft,
-                onToggle = { toggleReminder() },
-                onClear = {
-                    reminder = null
-                    reminderDraft = null
-                    reminderExpanded = false
-                },
+        // 展开 / 收起：滚轮留在原卡里，主操作行始终是底部的取消 / 保存。
+        if (dueExpanded) {
+            TodoDueWheels(
+                initial = dueDay,
+                onSelectionChange = { dueDraft = it },
             )
         }
-        // 展开 / 收起：滚轮留在原卡里，主操作行始终是底部的取消 / 保存。
         if (reminderExpanded) {
             TodoReminderWheels(
                 initial = reminder,
                 onSelectionChange = { reminderDraft = it },
             )
         }
-        TodoDialogActions(
-            showDelete = isEdit,
-            onDelete = {
-                existing?.let { todo ->
-                    scope.launch {
-                        TodoCenter.deleteTodo(todo.id)
-                        curOnChanged()
-                        dismiss()
-                    }
-                }
-            },
-            confirmEnabled = trimmed.isNotEmpty(),
-            onCancel = dismiss,
+        SheetActionButtons(
+            onDismiss = dismiss,
             onConfirm = { submit() },
+            confirmLabel = stringResource(R.string.todo_save),
+            confirmEnabled = trimmed.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 
@@ -268,51 +322,43 @@ fun TodoEditDialog(
             content = content,
         )
     }
-
-    if (showDuePicker) {
-        LunoDatePickerDialog(
-            title = stringResource(R.string.todo_due_date),
-            initialEpochDay = dueDay ?: LocalDate.now().toEpochDay(),
-            onDismiss = { showDuePicker = false },
-            onConfirm = {
-                dueDay = it
-                showDuePicker = false
-            },
-        )
-    }
 }
 
 /**
- * 提醒入口（输入框下方）：闹钟图标 + 收起态时间 / 展开态滚轮当前值 + 清除按钮。
+ * 输入框下方的单行入口：截止 / 提醒 / 优先级。
  *
- * 点图标展开；展开后再点 = 确认当前滚轮值并收起。展开态给图标加浅色圆底，
- * 表示“这次点击会确认并收起”，不换图标。
+ * 截止与提醒沿用旧提醒入口的无底色图标风格：圆形图标底 + 简短值，已设置时入口内带清除键；
+ * 未设置只显示图标（语义由无障碍标签给出）。优先级是单个无底色按钮，只显示高 / 低。
  */
 @Composable
-private fun ReminderEntryRow(
-    expanded: Boolean,
+private fun TodoEntryRow(
+    dueDay: Long?,
+    dueShown: Long?,
+    dueExpanded: Boolean,
+    onDueToggle: () -> Unit,
+    onDueClear: () -> Unit,
     reminder: TodoReminder?,
-    draft: TodoReminder?,
-    onToggle: () -> Unit,
-    onClear: () -> Unit,
+    reminderShown: TodoReminder?,
+    reminderExpanded: Boolean,
+    showReminder: Boolean,
+    onReminderToggle: () -> Unit,
+    onReminderClear: () -> Unit,
+    priority: TodoPriority,
+    onPriorityToggle: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val shown = if (expanded) draft ?: reminder else reminder
-    val past = shown?.isPast(System.currentTimeMillis(), ZoneId.systemDefault()) == true
-    val label = shown?.let {
-        TodoReminderFormat.dialogSummary(context.applicationContext, it)
-    } ?: stringResource(R.string.todo_reminder_entry)
-    val labelColor = when {
-        past -> scheme.error
-        shown != null -> scheme.onSurface
-        else -> scheme.onSurfaceVariant
-    }
-    val iconTint = if (expanded || shown != null) scheme.primary else scheme.onSurfaceVariant
-    val toggleLabel = stringResource(
+    val dueText = dueShown?.let { dueLabel(it) }
+    val dueToggleLabel = stringResource(
         when {
-            expanded -> R.string.todo_reminder_confirm_collapse
+            dueExpanded -> R.string.todo_due_confirm_collapse
+            dueDay == null -> R.string.todo_due_add
+            else -> R.string.todo_due_edit
+        },
+    )
+    val reminderText = reminderShown?.let { reminderEntryLabel(it) }
+    val reminderToggleLabel = stringResource(
+        when {
+            reminderExpanded -> R.string.todo_reminder_confirm_collapse
             reminder == null -> R.string.todo_reminder_add
             else -> R.string.todo_reminder_edit
         },
@@ -323,11 +369,103 @@ private fun ReminderEntryRow(
             .heightIn(min = MinInteractiveSize),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        TodoIconEntry(
+            imageVector = LunoIcons.DateRange.vector,
+            label = dueText,
+            expanded = dueExpanded,
+            active = dueDay != null || dueExpanded,
+            labelColor = scheme.onSurface,
+            onClick = onDueToggle,
+            onClickLabel = dueToggleLabel,
+            onClear = if (dueDay != null) onDueClear else null,
+            clearLabel = if (dueDay != null) {
+                stringResource(R.string.todo_due_date_clear)
+            } else {
+                null
+            },
+        )
+        // 已完成的待办不提醒：隐藏闹钟入口。
+        if (showReminder) {
+            Spacer(Modifier.width(CardInnerSpacing))
+            TodoIconEntry(
+                imageVector = LunoIcons.Alarm.vector,
+                label = reminderText,
+                expanded = reminderExpanded,
+                active = reminder != null || reminderExpanded,
+                labelColor = if (reminderShown?.isPast(System.currentTimeMillis(), ZoneId.systemDefault()) == true) {
+                    scheme.error
+                } else {
+                    scheme.onSurface
+                },
+                onClick = onReminderToggle,
+                onClickLabel = reminderToggleLabel,
+                onClear = if (reminder != null) onReminderClear else null,
+                clearLabel = if (reminder != null) {
+                    stringResource(R.string.todo_reminder_clear)
+                } else {
+                    null
+                },
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .widthIn(min = MinInteractiveSize)
+                .heightIn(min = MinInteractiveSize)
+                .pressClickable(
+                    onClickLabel = stringResource(R.string.todo_priority_toggle),
+                    onClick = onPriorityToggle,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = priorityLabel(priority),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (priority == TodoPriority.High) scheme.primary else scheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 收起态提醒入口只放时间（已过期放状态），完整日期在展开后的滚轮里。 */
+@Composable
+private fun reminderEntryLabel(reminder: TodoReminder): String = if (reminder.isPast(System.currentTimeMillis(), ZoneId.systemDefault())) {
+    stringResource(R.string.todo_reminder_expired_short)
+} else {
+    stringResource(R.string.todo_reminder_time, reminder.hour, reminder.minute)
+}
+
+/**
+ * 旧提醒入口同款：无底色可点区 + 圆形图标底 + 简短值 + 可选清除键。
+ *
+ * 按内容宽度排布（空态只占 48dp 命中区），不再等分列宽；展开态图标底加浅主色圆底。
+ * 清除键用 36×48 紧凑命中区，和主点击区相邻且命中区不重叠。
+ */
+@Composable
+private fun TodoIconEntry(
+    imageVector: ImageVector,
+    label: String?,
+    expanded: Boolean,
+    active: Boolean,
+    labelColor: Color,
+    onClick: () -> Unit,
+    onClickLabel: String,
+    onClear: (() -> Unit)?,
+    clearLabel: String?,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier.heightIn(min = MinInteractiveSize),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
             modifier = Modifier
-                .weight(1f)
+                .widthIn(min = MinInteractiveSize)
                 .heightIn(min = MinInteractiveSize)
-                .pressClickable(onClickLabel = toggleLabel, onClick = onToggle),
+                .pressClickable(onClickLabel = onClickLabel, onClick = onClick),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -340,28 +478,128 @@ private fun ReminderEntryRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = LunoIcons.Alarm.vector,
+                    imageVector = imageVector,
                     contentDescription = null,
                     modifier = Modifier.size(CompactControlIconSize),
-                    tint = iconTint,
+                    tint = if (expanded || active) scheme.primary else scheme.onSurfaceVariant,
                 )
             }
-            Spacer(Modifier.width(CardInnerSpacing))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = labelColor,
-            )
+            if (label != null) {
+                Spacer(Modifier.width(TileInnerPadding))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = labelColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        if (reminder != null) {
-            PressIconButton(onClick = onClear) {
+        if (onClear != null && clearLabel != null) {
+            PressIconButton(
+                onClick = onClear,
+                modifier = Modifier
+                    .width(SubMinInteractiveSize)
+                    .heightIn(min = MinInteractiveSize),
+            ) {
                 Icon(
                     imageVector = LunoIcons.Close.vector,
-                    contentDescription = stringResource(R.string.todo_reminder_clear),
+                    contentDescription = clearLabel,
                     modifier = Modifier.size(CompactControlIconSize),
                     tint = scheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/**
+ * 截止选择器（展开态）：年 / 月 / 日三列滚轮，全部在同一张卡片里。
+ *
+ * 可选范围是今天前后一年，允许补录过去到期的任务；年月日联动过滤越界与无效日期。
+ */
+@Composable
+private fun TodoDueWheels(
+    initial: Long?,
+    onSelectionChange: (Long) -> Unit,
+) {
+    val resources = LocalResources.current
+    val zone = remember { ZoneId.systemDefault() }
+    val today = remember(zone) { LocalDate.now(zone) }
+    val minDay = remember(today) { today.minusYears(1) }
+    val maxDay = remember(today) { today.plusYears(1) }
+    val minEpoch = minDay.toEpochDay()
+    val maxEpoch = maxDay.toEpochDay()
+    val seed = (initial ?: today.toEpochDay()).coerceIn(minEpoch, maxEpoch)
+    val seedDate = remember(seed) { LocalDate.ofEpochDay(seed) }
+    var year by rememberSaveable(initial, minEpoch) { mutableIntStateOf(seedDate.year) }
+    var month by rememberSaveable(initial, minEpoch) { mutableIntStateOf(seedDate.monthValue) }
+    var dayOfMonth by rememberSaveable(initial, minEpoch) { mutableIntStateOf(seedDate.dayOfMonth) }
+    val years = remember(minDay, maxDay) { (minDay.year..maxDay.year).toList() }
+    val months = remember(year, minDay, maxDay) {
+        (1..12).filter { m ->
+            val ym = YearMonth.of(year, m)
+            !ym.atEndOfMonth().isBefore(minDay) && !ym.atDay(1).isAfter(maxDay)
+        }
+    }
+    val effectiveMonth = month.coerceIn(months.first(), months.last())
+    LaunchedEffect(effectiveMonth) {
+        if (effectiveMonth != month) month = effectiveMonth
+    }
+    val days = remember(year, effectiveMonth, minDay, maxDay) {
+        (1..YearMonth.of(year, effectiveMonth).lengthOfMonth()).filter { d ->
+            val date = LocalDate.of(year, effectiveMonth, d)
+            !date.isBefore(minDay) && !date.isAfter(maxDay)
+        }
+    }
+    val effectiveDay = dayOfMonth.coerceIn(days.first(), days.last())
+    LaunchedEffect(effectiveDay) {
+        if (effectiveDay != dayOfMonth) dayOfMonth = effectiveDay
+    }
+    val selectedEpochDay = LocalDate.of(year, effectiveMonth, effectiveDay).toEpochDay()
+    LaunchedEffect(selectedEpochDay) { onSelectionChange(selectedEpochDay) }
+
+    val yearLabel = remember(resources) {
+        { value: Int -> resources.getString(R.string.todo_due_year, value) }
+    }
+    val monthLabel = remember(resources) {
+        { value: Int -> resources.getString(R.string.todo_due_month, value) }
+    }
+    val dayLabel = remember(resources) {
+        { value: Int -> resources.getString(R.string.todo_due_day, value) }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        key(years) {
+            WheelColumn(
+                values = years,
+                initialIndex = years.indexOf(year).coerceAtLeast(0),
+                onSelected = { year = years[it] },
+                label = yearLabel,
+                modifier = Modifier.weight(1.4f),
+            )
+        }
+        key(year) {
+            WheelColumn(
+                values = months,
+                initialIndex = months.indexOf(effectiveMonth).coerceAtLeast(0),
+                onSelected = { month = months[it] },
+                label = monthLabel,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        key(year, effectiveMonth) {
+            WheelColumn(
+                values = days,
+                initialIndex = days.indexOf(effectiveDay).coerceAtLeast(0),
+                onSelected = { dayOfMonth = days[it] },
+                label = dayLabel,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -488,44 +726,8 @@ private fun TodoReminderWheels(
 /** 日期列向前给多少天：一年足够覆盖「写个待办顺便定个日子」，再多滚轮也不好找。 */
 private const val ReminderDayCount = 365
 
-/** 卡片最小高度：给输入框、提醒入口和底部按钮留出可点空间。 */
+/** 卡片最小高度：给输入框、入口行和底部按钮留出可点空间。 */
 private val TodoDialogMinHeight = 240.dp
-
-/**
- * 弹窗底部操作行（主视图与提醒视图共用）：可选破坏性图标 + 取消 / 确认组。
- *
- * 单一实现，避免两个视图各写一份几乎相同的 `Row`（宽窄、间距、禁用态口径会分叉）。
- */
-@Composable
-private fun TodoDialogActions(
-    showDelete: Boolean,
-    onDelete: () -> Unit,
-    onCancel: () -> Unit,
-    onConfirm: () -> Unit,
-    confirmEnabled: Boolean = true,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showDelete) {
-            LunoIconButton(
-                icon = LunoIcons.Delete,
-                contentDescription = stringResource(R.string.todo_delete),
-                tint = MaterialTheme.colorScheme.error,
-                onClick = onDelete,
-            )
-        }
-        SheetActionButtons(
-            onDismiss = onCancel,
-            onConfirm = onConfirm,
-            confirmLabel = stringResource(R.string.todo_save),
-            confirmEnabled = confirmEnabled,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
 
 /** `TodoReminder?` 的 Bundle 友好编码：`day:minuteOfDay`，空串 = 无提醒。 */
 private val ReminderSaver: Saver<TodoReminder?, String> = Saver(

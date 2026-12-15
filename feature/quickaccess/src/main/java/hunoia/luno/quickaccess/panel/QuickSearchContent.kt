@@ -105,6 +105,7 @@ private data class SearchInputs(
     val searchApps: Boolean,
     val searchShortcuts: Boolean,
     val searchActions: Boolean,
+    val searchNotes: Boolean,
     val engineOrder: List<String>,
     val pinnedResults: Map<String, List<String>>,
     val pinnedQueryOrder: List<String>,
@@ -123,6 +124,7 @@ private data class SearchInputs(
         searchApps = searchApps,
         searchShortcuts = searchShortcuts,
         searchActions = searchActions,
+        searchNotes = searchNotes,
         engineOrder = engineOrder,
         pinnedResults = pinnedResults,
         pinnedQueryOrder = pinnedQueryOrder,
@@ -142,6 +144,7 @@ private data class SearchInputs(
             searchApps = s.searchApps,
             searchShortcuts = s.searchShortcuts,
             searchActions = s.searchActions,
+            searchNotes = s.searchNotes,
             engineOrder = s.engineOrder,
             pinnedResults = s.pinnedResults,
             pinnedQueryOrder = s.pinnedQueryOrder,
@@ -235,7 +238,7 @@ internal fun QuickSearchContent(
     // dataVersion：数据源 tick / 索引版本，任一变化就重建搜索流并重搜一次。
     // 值本身不进快照，否则同一变化会被算两次。
     val dataVersion = ticks.contactsTick + ticks.mediaTick + ticks.calendarTick +
-        ticks.smsTick + ticks.callsTick + indexVersion + ticks.permCacheTick
+        ticks.smsTick + ticks.callsTick + ticks.notesTick + indexVersion + ticks.permCacheTick
     val searchFlow = remember(
         appCtx,
         iconPx,

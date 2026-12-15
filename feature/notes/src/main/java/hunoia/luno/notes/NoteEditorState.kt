@@ -21,6 +21,12 @@ internal class NoteEditorState {
     var savedTitle by mutableStateOf("")
     var savedBody by mutableStateOf("")
 
+    /** 置顶态（跟落库值同步；新建笔记固定 false）。 */
+    var pinned by mutableStateOf(false)
+
+    /** 草稿是否已全部落库：页面底部「保存中… / 已保存」直接读它。 */
+    var saved by mutableStateOf(true)
+
     /** 读取完成前不写盘，避免把空草稿覆盖到已有笔记上。 */
     var loaded by mutableStateOf(false)
 }

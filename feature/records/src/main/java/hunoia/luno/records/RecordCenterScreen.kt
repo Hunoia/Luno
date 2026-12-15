@@ -28,6 +28,8 @@ import hunoia.luno.config.model.records.epochDayOf
 import hunoia.luno.config.model.records.trendEntry
 import hunoia.luno.notes.NotesSummaryTile
 import hunoia.luno.records.R
+import hunoia.luno.records.calendar.CalendarAgendaSection
+import hunoia.luno.records.calendar.rememberCalendarAgendaState
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.HabitCenter
 import hunoia.luno.records.domain.TodoCenter
@@ -93,6 +95,8 @@ fun RecordCenterScreen(
     val zone = remember { ZoneId.systemDefault() }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
+    // 日程状态上提到页面层：列表项回收不重查，靠 ContentObserver / resume 刷新。
+    val calendarAgendaState = rememberCalendarAgendaState()
 
     val habitGroups = remember(habitConfig, today) { groupHabitsToday(habitConfig, today) }
     val pendingTodos = remember(todoConfig.todos, now) {
@@ -178,6 +182,11 @@ fun RecordCenterScreen(
                                 }
                             },
                         )
+                    }
+                }
+                if (todoConfig.calendarAgendaEnabled) {
+                    item(key = "record_calendar_agenda") {
+                        CalendarAgendaSection(state = calendarAgendaState, daysAhead = 7)
                     }
                 }
                 // 记账 + 笔记聚合：同组两张双列卡；完整流水 / 列表在各自 tab。

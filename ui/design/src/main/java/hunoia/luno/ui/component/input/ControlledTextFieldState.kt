@@ -24,6 +24,9 @@ import androidx.compose.ui.text.TextRange
  * 选中内容原样保留；无选区就插入一对标记并把光标放在中间。笔记的格式菜单用这条路径，
  * 模板占位仍走原来的替换语义。
  *
+ * [textEditCommand] 非空时读取当前文本与选区、应用一次 [TextEdit]，再回调
+ * [onTextEditCommandConsumed]；整行格式切换这类“先看上下文再改”的动作走这条路径。
+ *
  * 外部值若做了归一化（过滤 / 大写），等长时保住光标位置，长度变化（过滤掉字符）才放到末尾。
  */
 @Composable
@@ -33,11 +36,14 @@ fun rememberControlledTextFieldState(
     insertRequest: String? = null,
     onInsertRequestConsumed: () -> Unit = {},
     insertWrapsSelection: Boolean = false,
+    textEditCommand: TextEditCommand? = null,
+    onTextEditCommandConsumed: () -> Unit = {},
 ): TextFieldState {
     val state = rememberTextFieldState(value)
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     val latestConsumed by rememberUpdatedState(onInsertRequestConsumed)
+    val latestEditConsumed by rememberUpdatedState(onTextEditCommandConsumed)
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { text ->
             if (text != latestValue) latestOnValueChange(text)
@@ -70,6 +76,15 @@ fun rememberControlledTextFieldState(
             state.edit { replace(selection.min, selection.max, insertRequest) }
         }
         latestConsumed()
+    }
+    LaunchedEffect(textEditCommand) {
+        val command = textEditCommand ?: return@LaunchedEffect
+        val edit = command.edit(state.text.toString(), state.selection) ?: return@LaunchedEffect
+        state.edit {
+            replace(edit.start, edit.end, edit.replacement)
+            selection = edit.selection
+        }
+        latestEditConsumed()
     }
     return state
 }

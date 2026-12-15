@@ -32,12 +32,12 @@ class TodoQuadrantTest {
     }
 
     @Test
-    fun `没有截止日且默认优先级 = 安排时间`() {
+    fun `没有截止日且默认优先级 = 有空再说`() {
         val todo = TodoItem(text = "随便看看")
-        assertEquals(TodoPriority.High, todo.priority)
+        assertEquals(TodoPriority.Low, todo.priority)
         assertFalse(todo.isUrgent(today))
-        assertTrue(todo.isImportant())
-        assertEquals(TodoQuadrant.Schedule, todoQuadrant(todo, today))
+        assertFalse(todo.isImportant())
+        assertEquals(TodoQuadrant.Drop, todoQuadrant(todo, today))
     }
 
     @Test
@@ -74,9 +74,9 @@ class TodoQuadrantTest {
         )
         val grouped = quadrantTodos(todos, today)
         assertEquals(listOf("a"), grouped.getValue(TodoQuadrant.Do).map { it.id })
-        assertEquals(listOf("b", "d"), grouped.getValue(TodoQuadrant.Schedule).map { it.id })
+        assertEquals(listOf("b"), grouped.getValue(TodoQuadrant.Schedule).map { it.id })
         assertEquals(listOf("c"), grouped.getValue(TodoQuadrant.Delegate).map { it.id })
-        assertEquals(emptyList<String>(), grouped.getValue(TodoQuadrant.Drop).map { it.id })
+        assertEquals(listOf("d"), grouped.getValue(TodoQuadrant.Drop).map { it.id })
         assertEquals(TodoQuadrant.entries, grouped.keys.toList())
         assertEquals(todos.size, grouped.values.sumOf { it.size })
     }

@@ -73,44 +73,6 @@ object TodoReminderFormat {
     }
 
     /**
-     * 编辑弹窗收起态的提醒摘要：`今天 14:40` / `明天 09:00` / `10月2日 09:00` / `已过期`。
-     *
-     * 比 [label] 多带「今天 / 明天」：收起态只有这一行，光一个 `14:40` 分不清是哪天。
-     */
-    fun dialogSummary(
-        context: Context,
-        reminder: TodoReminder,
-        nowMillis: Long = System.currentTimeMillis(),
-        zone: ZoneId = ZoneId.systemDefault(),
-    ): String = if (reminder.isPast(nowMillis, zone)) {
-        context.getString(R.string.todo_reminder_expired_short)
-    } else {
-        relativeTimeText(context, reminder, zone)
-    }
-
-    /** 相对日期 + 时间：今天 / 明天 / `11月12日 09:00`。 */
-    private fun relativeTimeText(
-        context: Context,
-        reminder: TodoReminder,
-        zone: ZoneId,
-    ): String {
-        val date = LocalDate.ofEpochDay(reminder.day)
-        val time = context.getString(R.string.todo_reminder_time, reminder.hour, reminder.minute)
-        return when (reminder.day - LocalDate.now(zone).toEpochDay()) {
-            0L -> context.getString(R.string.todo_reminder_today, time)
-
-            1L -> context.getString(R.string.todo_reminder_tomorrow, time)
-
-            else -> context.getString(
-                R.string.todo_reminder_date,
-                date.monthValue,
-                date.dayOfMonth,
-                time,
-            )
-        }
-    }
-
-    /**
      * 已完成代办的完成时刻：`11/19 18:20`。
      *
      * 复用提醒的短日期 / 时间格式（`todo_reminder_short_date` + `todo_reminder_time`），

@@ -27,6 +27,7 @@ import hunoia.luno.home.Home
 import hunoia.luno.home.MainTab
 import hunoia.luno.home.PendingHomeTab
 import hunoia.luno.records.HabitDetail
+import hunoia.luno.records.NoteEdit
 import hunoia.luno.records.TrendDetail
 import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.settings.LogSettings
@@ -42,6 +43,7 @@ import hunoia.luno.ui.navigation.PageRouter
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
 import hunoia.luno.ui.navigation.PendingHabitDetail
+import hunoia.luno.ui.navigation.PendingNote
 import hunoia.luno.ui.navigation.PendingPage
 import hunoia.luno.ui.navigation.PendingTrendRecord
 import hunoia.luno.ui.navigation.actions.LocalActionLibraryEntries
@@ -74,6 +76,13 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             val habitId = pendingHabitDetailId ?: return@LaunchedEffect
             PendingHabitDetail.consume()
             navController.navigate(HabitDetail(habitId)) { launchSingleTop = true }
+        }
+        // 快速搜索「笔记」：跨进程 Intent → [PendingNote]，消费一次就进编辑页。
+        val pendingNoteId by PendingNote.noteId.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingNoteId) {
+            val noteId = pendingNoteId ?: return@LaunchedEffect
+            PendingNote.consume()
+            navController.navigate(hunoia.luno.records.NoteEdit(noteId)) { launchSingleTop = true }
         }
         // 趋势部件 / 提醒通知 → [PendingTrendRecord]：有指标进详情（可自动弹快速记录），无指标回主页趋势 tab。
         val pendingTrendOpen by PendingTrendRecord.open.collectAsStateWithLifecycle()

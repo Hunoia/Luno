@@ -152,7 +152,7 @@ object ModuleRules {
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
         // 笔记域：从记录中心抽出；records 单向依赖 notes。
-        ":feature:notes" to setOf(":core:bridge", ":core:config", ":core:data", ":ui:design"),
+        ":feature:notes" to setOf(":core:bridge", ":core:clipboard-store", ":core:config", ":core:data", ":ui:design"),
         ":feature:records" to setOf(":feature:notes", ":core:clipboard-store", ":core:config", 
             ":core:common", ":core:domain", ":core:extension", ":core:data", ":core:bridge",
             ":ui:design", ":feature:actions", ":capability:notify",

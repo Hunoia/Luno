@@ -106,7 +106,7 @@ val MainTab.contentDescriptionRes: Int
         MainTab.Ledger -> hunoia.luno.records.R.string.ledger_title
         MainTab.Todos -> hunoia.luno.records.R.string.todo_list_title
         MainTab.Records -> hunoia.luno.records.R.string.record_center_title
-        MainTab.Notes -> hunoia.luno.records.R.string.note_title
+        MainTab.Notes -> hunoia.luno.notes.R.string.note_title
         MainTab.ActionLibrary -> hunoia.luno.actions.R.string.action_library
         MainTab.Settings -> R.string.settings
     }
@@ -228,7 +228,8 @@ fun HomeScreen(
     var notesAddRequest by rememberSaveable { mutableIntStateOf(0) }
     // 记账顶栏搜索：请求数 +1 展开搜索态；展开时整根顶栏隐藏（内容层接管）。
     var ledgerSearchRequest by rememberSaveable { mutableIntStateOf(0) }
-    var ledgerSearchActive by rememberSaveable { mutableStateOf(false) }
+    // 页内搜索态（记账 / 笔记互斥）：非空 = 该 tab 正在搜索，外壳整根隐藏顶栏。
+    var searchActiveTab by rememberSaveable { mutableStateOf<MainTab?>(null) }
     var expandedGestureSection by rememberSaveable(
         stateSaver = Saver(
             save = { it?.name ?: "" },
@@ -309,9 +310,9 @@ fun HomeScreen(
         moveToTab(decision.target)
     }
 
-    // 离开记账页时收起搜索态：回来仍是执行面，不残留隐藏顶栏的状态。
+    // 离开当前页时收起搜索态：回来仍是执行面，不残留隐藏顶栏的状态。
     LaunchedEffect(mainTab) {
-        if (mainTab != MainTab.Ledger) ledgerSearchActive = false
+        if (searchActiveTab != null && searchActiveTab != mainTab) searchActiveTab = null
     }
 
     // 配置变更把当前页移出底栏：回默认主页（若仍分配）或第一个已分配页。
@@ -400,7 +401,7 @@ fun HomeScreen(
                 uiState.renameDialogTarget != null ||
                 showRuntimeSheet ||
                 ledgerAssetsController.visible ||
-                (mainTab == MainTab.Ledger && ledgerSearchActive),
+                searchActiveTab == mainTab,
             homeTab = configuredHomeTab,
             overscrollOrigin = originForBack,
         )
@@ -418,8 +419,8 @@ fun HomeScreen(
 
         LunoPage(
             title = stringResource(mainTab.titleRes),
-            // 记账搜索态整根隐藏顶栏：内容层从状态栏下方接搜索胶囊。
-            showTopBar = !(mainTab == MainTab.Ledger && ledgerSearchActive),
+            // 记账 / 笔记搜索态整根隐藏顶栏：内容层从状态栏下方接搜索胶囊。
+            showTopBar = searchActiveTab != mainTab,
             // 首帧兜底：停靠栏实测到之前的近似高度（胶囊 + 内边距 + 底栏留白）。
             bottomBarInitialHeight = DockCapsuleHeight + TileInnerPadding * 2 + BottomBarPadding,
             overscrollOpen = overscrollSpec,
@@ -462,11 +463,19 @@ fun HomeScreen(
                     }
                 }
                 if (mainTab == MainTab.Notes) {
+                    PressIconButton(onClick = { searchActiveTab = MainTab.Notes }) {
+                        Icon(
+                            imageVector = LunoIcons.Search.vector,
+                            contentDescription = stringResource(
+                                hunoia.luno.notes.R.string.note_search_hint,
+                            ),
+                        )
+                    }
                     PressIconButton(onClick = onNavToNotesArchive) {
                         Icon(
                             imageVector = LunoIcons.History.vector,
                             contentDescription = stringResource(
-                                hunoia.luno.records.R.string.note_archive_title,
+                                hunoia.luno.notes.R.string.note_archive_title,
                             ),
                         )
                     }
@@ -614,7 +623,7 @@ fun HomeScreen(
 
                     MainTab.Notes -> DockFunctionBall(
                         icon = LunoIcons.Add,
-                        label = stringResource(hunoia.luno.records.R.string.note_add),
+                        label = stringResource(hunoia.luno.notes.R.string.note_add),
                         onClick = { notesAddRequest++ },
                     )
 
@@ -813,8 +822,10 @@ fun HomeScreen(
                         onAddRequestHandled = { ledgerAddRequest = 0 },
                         searchRequest = ledgerSearchRequest,
                         onSearchRequestHandled = { ledgerSearchRequest = 0 },
-                        searchActive = ledgerSearchActive,
-                        onSearchActiveChange = { ledgerSearchActive = it },
+                        searchActive = searchActiveTab == MainTab.Ledger,
+                        onSearchActiveChange = { active ->
+                            searchActiveTab = if (active) MainTab.Ledger else null
+                        },
                         onOpenStats = onNavToLedgerStats,
                         onOpenAccount = onNavToLedgerAccountDetail,
                         state = ledgerListState,
@@ -861,6 +872,10 @@ fun HomeScreen(
                         hunoia.luno.notes.NotesTabContent(
                             addRequest = notesAddRequest,
                             onAddRequestHandled = { notesAddRequest = 0 },
+                            searchActive = searchActiveTab == MainTab.Notes,
+                            onSearchActiveChange = { active ->
+                                searchActiveTab = if (active) MainTab.Notes else null
+                            },
                             onNewNote = { onNavToNoteEdit(null) },
                             onOpenNote = { noteId -> onNavToNoteEdit(noteId) },
                             state = notesListState,

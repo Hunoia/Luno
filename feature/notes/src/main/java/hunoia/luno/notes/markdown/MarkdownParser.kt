@@ -33,20 +33,35 @@ internal object MarkdownParser {
         .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES)
         .build()
 
-    private var cachedText: String? = null
-    private var cachedDocument: Document? = null
+    /**
+     * 解析缓存上限：列表 / 归档页一屏十几张卡各自解析，单槽缓存会被来回冲掉
+     * （卡片 A 解析 → 卡片 B 解析 → 卡片 A 重组时又解析一遍），所以用小型 LRU。
+     */
+    private const val CacheMaxEntries = 16
+
+    /** 源码字符预算：阅读页会缓存整篇正文（≤10 万字），单条大文不能把整张表挤空。 */
+    private const val CacheMaxSourceChars = 200_000
+
+    private val cache = object : LinkedHashMap<String, Document>(CacheMaxEntries, 0.75f, true) {}
+
+    private var cachedSourceChars = 0
 
     fun parse(text: String): Document = parser.parse(text) as Document
 
-    /** 单条缓存：正文没变时不重复解析；返回的 AST 只读，多个调用方共用安全。 */
+    /** 命中缓存：正文没变时不重复解析；返回的 AST 只读，多个调用方共用安全。 */
     @Synchronized
     fun parseCached(text: String): Document {
-        val cached = cachedDocument
-        if (cached != null && cachedText == text) return cached
-        return parse(text).also {
-            cachedText = text
-            cachedDocument = it
+        cache[text]?.let { return it }
+        val document = parse(text)
+        cache[text] = document
+        cachedSourceChars += text.length
+        // 超预算从最旧开始淘汰，至少保留刚写入的一条（否则返回到手就被丢了）。
+        while (cache.size > 1 && (cache.size > CacheMaxEntries || cachedSourceChars > CacheMaxSourceChars)) {
+            val eldest = cache.entries.iterator().next()
+            cache.remove(eldest.key)
+            cachedSourceChars -= eldest.key.length
         }
+        return document
     }
 }
 

@@ -94,6 +94,9 @@ sealed interface SearchAction {
 
     data class Share(val uri: String, val mime: String) : SearchAction
 
+    /** 打开应用内笔记编辑页：:service 面板只带 noteId 拉起主进程主界面，由它消费并导航。 */
+    data class OpenNote(val noteId: String) : SearchAction
+
     /** 回填搜索框，不关面板。 */
     data class SetQuery(val text: String) : SearchAction
 

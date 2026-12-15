@@ -33,6 +33,8 @@ data class Note(
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
     val archived: Boolean = false,
+    /** 置顶：默认列表排在前面（组内仍按最近更新倒序）；归档项不参与置顶。 */
+    val pinned: Boolean = false,
 )
 
 /** 笔记域投影（备份 DTO 与列表 / 详情的共同输入形态）。 */
@@ -41,15 +43,32 @@ data class Note(
 data class NoteConfig(
     val notes: List<Note> = emptyList(),
 ) {
-    /** 默认列表：未归档，按最近更新倒序。 */
+    /** 默认列表：未归档，置顶在前，组内按最近更新倒序。 */
     val active: List<Note>
-        get() = notes.filterNot { it.archived }.sortedByDescending { it.updatedAtMillis }
+        get() = notes
+            .filterNot { it.archived }
+            .sortedWith(compareByDescending<Note> { it.pinned }.thenByDescending { it.updatedAtMillis })
 
     /** 归档列表：最近归档优先（归档不改 updatedAt，按更新时间倒序即可）。 */
     val archivedNotes: List<Note>
         get() = notes.filter { it.archived }.sortedByDescending { it.updatedAtMillis }
 
     fun noteById(id: String): Note? = notes.firstOrNull { it.id == id }
+
+    /**
+     * 页内搜索：标题或正文包含关键词（忽略大小写），只搜未归档项。
+     *
+     * 与列表同一排序（[active]）：搜索不改变「最近 / 置顶优先」的阅读顺序。
+     * 正文最多 10 万字，个人量级（≤ 5000 条）内存 `contains` 足够，不建索引。
+     */
+    fun searchNotes(query: String): List<Note> {
+        val keyword = query.trim()
+        if (keyword.isEmpty()) return emptyList()
+        return active.filter { note ->
+            note.title.contains(keyword, ignoreCase = true) ||
+                note.body.contains(keyword, ignoreCase = true)
+        }
+    }
 
     // ---------- 写入（纯函数，供门面与测试共用） ----------
 
@@ -67,6 +86,15 @@ data class NoteConfig(
         if (index < 0) return this
         val next = notes.toMutableList()
         next[index] = next[index].copy(archived = archived)
+        return NoteConfig(next)
+    }
+
+    /** 置顶 / 取消置顶；找不到时返回原配置（幂等）。 */
+    fun withPinned(noteId: String, pinned: Boolean): NoteConfig {
+        val index = notes.indexOfFirst { it.id == noteId }
+        if (index < 0) return this
+        val next = notes.toMutableList()
+        next[index] = next[index].copy(pinned = pinned)
         return NoteConfig(next)
     }
 }

@@ -9,6 +9,7 @@ import hunoia.luno.config.model.SRC_CLIP
 import hunoia.luno.config.model.SRC_CONTACT
 import hunoia.luno.config.model.SRC_FILE
 import hunoia.luno.config.model.SRC_MUSIC
+import hunoia.luno.config.model.SRC_NOTE
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.SearchEngine
@@ -371,6 +372,29 @@ fun QuickSearchIndex.matchClips(
     plan: SearchQueryPlan,
     clips: ClipPools,
 ): List<RankedHit> = matchClipPool(clips.pinned, clips.history, plan)
+
+/**
+ * 笔记匹配：主进程快照（标题 + 正文摘要）在面板打开时拉取一次，这里只查内存。
+ *
+ * 命中口径与页内搜索一致（标题或正文摘要包含关键词）；摘要只到正文前 240 字，
+ * 更深处的内容请用笔记页内搜索（见 README 的能力边界）。
+ */
+fun QuickSearchIndex.matchNotes(plan: SearchQueryPlan): List<RankedHit> {
+    if (notes.isEmpty()) return emptyList()
+    return matchEach(notes, plan, result = { it.toResult() }) { note ->
+        bestOfFirst(tierOf(note.title, plan)) { tierOf(note.snippet, plan) }
+    }
+}
+
+/** 笔记行：图标走包内语义图标，点按打开编辑页（跨进程回主进程消费 noteId）。 */
+private fun hunoia.luno.config.model.records.NoteSearchHit.toResult(): SearchResult = SearchResult(
+    key = "note:$id",
+    source = SRC_NOTE,
+    title = title.ifBlank { snippet },
+    subtitle = snippet,
+    icon = SearchIcon.Vector(hunoia.luno.ui.icon.LunoIcons.Description),
+    primary = SearchAction.OpenNote(id),
+)
 
 /** 剪贴匹配核心：不依赖索引实例（池=固定+历史），供 matchClips 与单测共用。 */
 fun matchClipPool(

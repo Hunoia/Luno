@@ -12,6 +12,7 @@
     <string name="perm_camera">Camera</string>
     <string name="perm_read_contacts">Read contacts</string>
     <string name="perm_read_calendar">Read calendar</string>
+    <string name="perm_write_calendar">Write calendar</string>
     <string name="perm_read_sms">Read SMS</string>
     <string name="perm_read_call_log">Read call log</string>
     <string name="perm_read_media_images">Read images</string>
@@ -30,6 +31,7 @@
     <string name="perm_camera_hint">Used by QR / screenshot recognition</string>
     <string name="perm_read_contacts_hint">Needed by contact search</string>
     <string name="perm_read_calendar_hint">Needed by calendar search</string>
+    <string name="perm_write_calendar_hint">Needed to sync todos to the system calendar</string>
     <string name="perm_read_sms_hint">Needed by SMS search</string>
     <string name="perm_read_call_log_hint">Needed by call log search</string>
     <string name="perm_read_media_images_hint">Needed by image search</string>
@@ -693,7 +695,15 @@
     <string name="auto_backup_status_never">Auto backup has not run yet</string>
     <string name="auto_backup_status_success">Last success: %1$s</string>
     <string name="auto_backup_switch">Scheduled auto backup</string>
-    <string name="auto_backup_switch_hint">Once daily; keeps the last 7 files</string>
+    <string name="auto_backup_switch_hint">Backs up daily around %1$s; keeps the last %2$d files</string>
+    <string name="auto_backup_time">Backup time</string>
+    <string name="auto_backup_time_hint">Runs daily around %1$s (battery saver may delay it)</string>
+    <string name="auto_backup_time_dialog">Choose backup time</string>
+    <string name="auto_backup_keep_count">Files to keep</string>
+    <string name="auto_backup_keep_count_value">%1$d files</string>
+    <string name="auto_backup_on_upgrade">Back up on app update</string>
+    <string name="auto_backup_on_upgrade_hint">Snapshots right after an update; requires a backup directory</string>
+    <string name="auto_backup_tag_upgrade">Taken automatically on app update</string>
     <string name="backup_failed">Backup failed</string>
     <string name="backup_manual_group">Manual Backup &amp; Restore</string>
     <string name="backup_settings_entry">Backup &amp; Restore</string>

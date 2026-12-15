@@ -153,6 +153,13 @@ object LunoIcons {
     val Home = LunoIcon("home")
     val SwapHoriz = LunoIcon("swap_horiz")
 
+    // ---- 文本格式 ----
+    val DataObject = LunoIcon("data_object")
+    val FormatBold = LunoIcon("format_bold")
+    val FormatItalic = LunoIcon("format_italic")
+    val FormatQuote = LunoIcon("format_quote")
+    val FormatStrikethrough = LunoIcon("format_strikethrough")
+
     // ---- 操作 / 状态 ----
     val Check = LunoIcon("check")
     val CheckCircle = LunoIcon("check_circle")
@@ -266,6 +273,7 @@ object LunoIcons {
                 Person, QrCode, Rectangle, Repeat, ScreenLockPortrait, ScreenRotation, Screenshot, Settings, Shield,
                 Shuffle, Speed, Star, StarBorder, Straighten, Swipe, Terminal, TextFields, Timer, Today, TouchApp,
                 Tune, VerifiedUser, Widgets, Window,
+                DataObject, FormatBold, FormatItalic, FormatQuote, FormatStrikethrough,
                 AccountBalance, AccountBalanceWallet, AttachMoney, CurrencyExchange, DirectionsBus, LocalAtm,
                 LocalHospital, Payments, ReceiptLong, Redeem, RequestQuote, Restaurant, Savings, School,
                 ShoppingBag, SportsEsports,

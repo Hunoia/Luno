@@ -11,17 +11,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,23 +42,17 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
-import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.LunoLinearProgress
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionSubtle
 import hunoia.luno.ui.theme.ProgressBarHeight
-import hunoia.luno.ui.theme.RowIconBadgeSize
 import hunoia.luno.ui.theme.RowIconSize
-import hunoia.luno.ui.theme.RowLeadingGap
 import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.TileInnerPadding
-import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.trackSurfaceColor
 import java.time.LocalDate
 import java.time.ZoneId
@@ -204,46 +195,6 @@ fun TodoProgressHeader(
     }
 }
 
-/**
- * 重要性轴：低 / 高 两枚胶囊，直接内联在卡片里（不叠第二层弹层）。
- *
- * 「重要」= 高（默认），低 = 不重要；这里省掉说明文字，标签本身就是口径。
- */
-@Composable
-internal fun TodoPriorityRow(
-    priority: TodoPriority,
-    onSelect: (TodoPriority) -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinInteractiveSize),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-    ) {
-        Text(
-            text = stringResource(R.string.todo_priority),
-            style = MaterialTheme.typography.bodyMedium,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        TodoPriority.entries.forEach { option ->
-            val selected = option == priority
-            PressTextButton(
-                onClick = { onSelect(option) },
-                colors = ButtonDefaults.textButtonColors(
-                    containerColor = if (selected) scheme.primary else cardSurfaceColor(),
-                    contentColor = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
-                ),
-                contentPadding = PaddingValues(horizontal = RowLeadingGap, vertical = CardInnerSpacing),
-            ) {
-                Text(text = priorityLabel(option), style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    }
-}
-
 @Composable
 internal fun priorityLabel(priority: TodoPriority): String = stringResource(
     when (priority) {
@@ -251,65 +202,6 @@ internal fun priorityLabel(priority: TodoPriority): String = stringResource(
         TodoPriority.High -> R.string.todo_priority_high
     },
 )
-
-/**
- * 截止日入口：与提醒分开——「什么时候算逾期」不等于「什么时候弹通知」。
- *
- * 不限制选过去：补录一项昨天到期的任务也是合法输入。
- */
-@Composable
-internal fun DueEntryRow(
-    dueDay: Long?,
-    onPick: () -> Unit,
-    onClear: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = MinInteractiveSize),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = MinInteractiveSize)
-                .pressClickable(
-                    onClickLabel = stringResource(R.string.todo_due_date),
-                    onClick = onPick,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier.size(RowIconBadgeSize),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = LunoIcons.DateRange.vector,
-                    contentDescription = null,
-                    modifier = Modifier.size(CompactControlIconSize),
-                    tint = if (dueDay != null) scheme.primary else scheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(CardInnerSpacing))
-            Text(
-                text = dueLabel(dueDay),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (dueDay != null) scheme.onSurface else scheme.onSurfaceVariant,
-            )
-        }
-        if (dueDay != null) {
-            PressIconButton(onClick = onClear) {
-                Icon(
-                    imageVector = LunoIcons.Close.vector,
-                    contentDescription = stringResource(R.string.todo_due_date_clear),
-                    modifier = Modifier.size(CompactControlIconSize),
-                    tint = scheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
 
 @Composable
 internal fun dueLabel(dueDay: Long?, today: Long = LocalDate.now().toEpochDay()): String {
@@ -329,7 +221,7 @@ internal fun dueLabel(dueDay: Long?, today: Long = LocalDate.now().toEpochDay())
 /**
  * 卡片元信息行：截止日 + 优先级 + 提醒，合成一条可换行的 FlowRow，只在有值时显示。
  *
- * 重要性轴是二元：默认高（重要）不占位，只有低优先级显示弱化标签，避免每张卡都多一块色。
+ * 重要性轴是二元：只有低优先级显示弱化标签，高优先级不占位，避免每张卡都多一块色。
  * 提醒和截止日同排（宽屏一行排下、窄屏自动换行），不再另叠一行，卡片更矮。
  */
 @OptIn(ExperimentalLayoutApi::class)

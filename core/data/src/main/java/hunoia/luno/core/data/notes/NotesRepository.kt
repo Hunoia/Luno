@@ -30,6 +30,8 @@ class NotesRepository private constructor(private val db: LedgerDatabase) {
 
     suspend fun setArchived(noteId: String, archived: Boolean) = dao.setArchived(noteId, archived)
 
+    suspend fun setPinned(noteId: String, pinned: Boolean) = dao.setPinned(noteId, pinned)
+
     /** 备份恢复：整域覆盖（先清后写，事务性由调用方 rollback 兜底）。 */
     suspend fun replaceAll(config: NoteConfig) {
         db.withTransaction {

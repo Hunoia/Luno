@@ -8,10 +8,16 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.backup.AutoBackupRepository
+import hunoia.luno.domain.backup.AutoBackupScheduler.Trigger
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * 一次自动备份：校验目录授权 → 打包写入 → 记结果。
+ *
+ * 准入按触发类型区分：
+ * - [Trigger.SCHEDULED]：要求定时开关开启 + 已选目录（取消是异步的，已入队任务直接安静结束）；
+ * - [Trigger.RUN_NOW]：只要求已选目录——开关关着也能手动备份一份；
+ * - [Trigger.UPGRADE]：要求「更新时自动备份」开关开启 + 已选目录，不要求定时开关。
  *
  * 失败处理口径（用户已确认）：
  * - **每次失败都发通知**，不做「连续 N 次才提醒」之类的去重；
@@ -25,15 +31,25 @@ class AutoBackupWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
+        val trigger = trigger()
         val settings = ConfigProvider.getAutoBackup()
-        // 开关已关 / 未选目录：取消是异步的，可能还有已入队的任务，直接安静结束。
-        if (!settings.enabled || !settings.hasTree()) return Result.success()
+        if (!settings.hasTree()) return Result.success()
+        when (trigger) {
+            Trigger.SCHEDULED -> if (!settings.enabled) return Result.success()
+            Trigger.UPGRADE -> if (!settings.backupOnUpgrade) return Result.success()
+            Trigger.RUN_NOW -> Unit
+        }
 
         val tree = settings.treeUri.toUri()
         return try {
-            AutoBackupRepository.writeBackup(applicationContext, tree)
+            val name = AutoBackupRepository.writeBackup(applicationContext, tree, settings.keepCount)
             ConfigProvider.updateAutoBackup {
-                it.copy(lastSuccessAtMs = System.currentTimeMillis(), lastError = "")
+                it.copy(
+                    lastSuccessAtMs = System.currentTimeMillis(),
+                    lastError = "",
+                    lastUpgradeBackupName =
+                    if (trigger == Trigger.UPGRADE) name else it.lastUpgradeBackupName,
+                )
             }
             Result.success()
         } catch (e: CancellationException) {
@@ -48,12 +64,18 @@ class AutoBackupWorker(
                     } else {
                         AutoBackupRepository.Failure.PERMISSION_LOST
                     }
-            LunoLog.e(LOG_TAG, "auto backup failed: $failure", e)
+            LunoLog.e(LOG_TAG, "auto backup failed ($trigger): $failure", e)
             ConfigProvider.updateAutoBackup {
                 it.copy(lastFailureAtMs = System.currentTimeMillis(), lastError = failure.name)
             }
             AutoBackupNotifier.notifyFailure(applicationContext, failure)
             Result.failure()
         }
+    }
+
+    /** 旧版本入队的任务没有输入数据，按周期任务处理。 */
+    private fun trigger(): Trigger {
+        val name = inputData.getString(AutoBackupScheduler.KEY_TRIGGER)
+        return runCatching { Trigger.valueOf(name ?: "") }.getOrDefault(Trigger.SCHEDULED)
     }
 }

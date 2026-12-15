@@ -53,6 +53,28 @@ fun QuickSearchIndex.ensureContacts() {
 /** 联系人是否已就绪（权限 + 加载完成）：search 只查内存，权限读快照。 */
 fun QuickSearchIndex.contactsReady(): Boolean = contactsLoaded && permSnapshot.contacts
 
+/** 快搜笔记快照条数上限：与主进程 `NotesReadService` 的钳制同值（结果再被面板截断）。 */
+private const val NotesSnapshotLimit = 500
+
+/**
+ * 笔记快照：笔记 Room 只在主进程打开，这里经 [hunoia.luno.config.model.records.NotesReadPort]
+ * 向主进程要一份不可变快照（architecture §6 / §11.7）；必须在 IO 线程调。
+ *
+ * 失败时留日志、该来源不出结果，不阻塞其他搜索来源；下次打开面板（会话过期）重试。
+ */
+suspend fun QuickSearchIndex.ensureNotes() {
+    if (notesTried) return
+    notesTried = true
+    when (val result = hunoia.luno.config.model.records.NotesReadPorts.current.recent(NotesSnapshotLimit)) {
+        is hunoia.luno.config.model.records.NotesReadResult.Success -> notes = result.notes
+
+        is hunoia.luno.config.model.records.NotesReadResult.Failure -> {
+            hunoia.luno.core.LunoLog.w(hunoia.luno.core.LOG_TAG, "notes snapshot unavailable: ${result.reason}")
+            notes = emptyList()
+        }
+    }
+}
+
 fun QuickSearchIndex.hasMediaPermission(kind: String): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(context, kind) ==
     android.content.pm.PackageManager.PERMISSION_GRANTED
 
@@ -232,50 +254,26 @@ fun QuickSearchIndex.calendarReady(): Boolean = calendarTried && permSnapshot.ca
 fun QuickSearchIndex.smsReady(): Boolean = smsTried && permSnapshot.sms
 fun QuickSearchIndex.callsReady(): Boolean = callsTried && permSnapshot.calls
 
-/** 日历前后各 30 天：必须在后台线程调。 */
+/** 日历前后各 30 天：必须在后台线程调。平台读取收口在 `CalendarStore`（不再直连 ContentResolver）。 */
 fun QuickSearchIndex.ensureCalendar() {
     if (calendarTried) return
     calendarTried = true
     if (!hasMediaPermission(android.Manifest.permission.READ_CALENDAR)) return
-    val list = mutableListOf<CalendarRow>()
-    runCatching {
-        val now = System.currentTimeMillis()
-        val day = 86400000L
-        val builder = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
-        android.content.ContentUris.appendId(builder, now - 30 * day)
-        android.content.ContentUris.appendId(builder, now + 30 * day)
-        val proj = arrayOf(
-            android.provider.CalendarContract.Instances.TITLE,
-            android.provider.CalendarContract.Instances.EVENT_LOCATION,
-            android.provider.CalendarContract.Instances.BEGIN,
-            android.provider.CalendarContract.Instances.EVENT_ID,
+    val now = System.currentTimeMillis()
+    val day = 86400000L
+    val list = hunoia.luno.bridge.system.CalendarStore.queryInstances(
+        context,
+        beginMillis = now - 30 * day,
+        endMillis = now + 30 * day,
+        limit = 500,
+    ).map { e ->
+        CalendarRow(
+            title = e.title,
+            timeText = formatTime(e.beginMillis),
+            location = e.location,
+            eventId = e.eventId,
+            beginMillis = e.beginMillis,
         )
-        context.contentResolver.query(
-            builder.build(),
-            proj,
-            null,
-            null,
-            "${android.provider.CalendarContract.Instances.BEGIN} ASC",
-        )?.use { c ->
-            val tIdx = c.getColumnIndex(android.provider.CalendarContract.Instances.TITLE)
-            val lIdx = c.getColumnIndex(android.provider.CalendarContract.Instances.EVENT_LOCATION)
-            val bIdx = c.getColumnIndex(android.provider.CalendarContract.Instances.BEGIN)
-            val eIdx = c.getColumnIndex(android.provider.CalendarContract.Instances.EVENT_ID)
-            while (c.moveToNext() && list.size < 500) {
-                val title = c.getString(tIdx)?.trim().orEmpty()
-                if (title.isEmpty()) continue
-                val begin = c.getLong(bIdx)
-                list.add(
-                    CalendarRow(
-                        title,
-                        formatTime(begin),
-                        c.getString(lIdx)?.trim().orEmpty(),
-                        c.getLong(eIdx),
-                        begin,
-                    ),
-                )
-            }
-        }
     }
     events = list.distinctBy { it.eventId to it.timeText }
     for (e in events) {

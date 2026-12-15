@@ -166,12 +166,12 @@ interface LedgerDao {
 }
 
 /**
- * 记录数据库（schema v3：记账 v2 + 笔记 v1）。**项目唯一的 Room 数据库**
+ * 记录数据库（schema v4：记账 v2 + 笔记 v2 置顶）。**项目唯一的 Room 数据库**
  * （`RecordsStorageBoundaryTest` 守）：记账跨进程写入经 AIDL 写入口，笔记只在主进程读写。
  */
 @Database(
     entities = [LedgerEntryEntity::class, LedgerDefinitionEntity::class, NoteEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {

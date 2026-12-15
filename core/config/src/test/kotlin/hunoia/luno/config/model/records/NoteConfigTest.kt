@@ -19,6 +19,7 @@ class NoteConfigTest {
         body: String = "",
         updatedAt: Long = 1_000L,
         archived: Boolean = false,
+        pinned: Boolean = false,
     ) = Note(
         id = id,
         title = title,
@@ -26,6 +27,7 @@ class NoteConfigTest {
         createdAtMillis = 500L,
         updatedAtMillis = updatedAt,
         archived = archived,
+        pinned = pinned,
     )
 
     // ---------- 归一化 ----------
@@ -82,6 +84,49 @@ class NoteConfigTest {
         assertEquals(listOf("c"), config.archivedNotes.map { it.id })
     }
 
+    @Test
+    fun `active puts pinned first then updated desc`() {
+        val config = NoteConfig(
+            notes = listOf(
+                note(id = "a", updatedAt = 30),
+                note(id = "b", updatedAt = 10, pinned = true),
+                note(id = "c", updatedAt = 20, pinned = true),
+                note(id = "d", updatedAt = 40, archived = true, pinned = true),
+            ),
+        )
+        // 归档项即使置顶也不进默认列表。
+        assertEquals(listOf("c", "b", "a"), config.active.map { it.id })
+    }
+
+    // ---------- 搜索 ----------
+
+    @Test
+    fun `searchNotes matches title or body ignoring case`() {
+        val config = NoteConfig(
+            notes = listOf(
+                note(id = "a", title = "Shopping List"),
+                note(id = "b", body = "买牛奶 SHOPPING"),
+                note(id = "c", body = "无关内容"),
+                note(id = "d", title = "shopping", archived = true),
+            ),
+        )
+        assertEquals(listOf("a", "b"), config.searchNotes("shopping").map { it.id })
+        // 空格查询 = 空结果（不返回全量）；归档项不参与。
+        assertEquals(emptyList<Note>(), config.searchNotes("   "))
+    }
+
+    @Test
+    fun `searchNotes keeps active ordering`() {
+        val config = NoteConfig(
+            notes = listOf(
+                note(id = "old", body = "todo", updatedAt = 1),
+                note(id = "pin", body = "todo", updatedAt = 2, pinned = true),
+                note(id = "new", body = "todo", updatedAt = 3),
+            ),
+        )
+        assertEquals(listOf("pin", "new", "old"), config.searchNotes("todo").map { it.id })
+    }
+
     // ---------- 写入 ----------
 
     @Test
@@ -116,5 +161,14 @@ class NoteConfigTest {
         assertEquals(true, archived.notes.first().archived)
         assertEquals(false, archived.withArchived("n1", archived = false).notes.first().archived)
         assertSame(config, config.withArchived("missing", archived = true))
+    }
+
+    @Test
+    fun `withPinned toggles flag and is idempotent for unknown id`() {
+        val config = NoteConfig(notes = listOf(note(id = "n1")))
+        val pinned = config.withPinned("n1", pinned = true)
+        assertEquals(true, pinned.notes.first().pinned)
+        assertEquals(false, pinned.withPinned("n1", pinned = false).notes.first().pinned)
+        assertSame(config, config.withPinned("missing", pinned = true))
     }
 }

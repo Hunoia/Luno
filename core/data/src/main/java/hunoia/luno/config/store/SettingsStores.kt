@@ -78,7 +78,7 @@ class SettingsStores(
     val annotateSettings: Flow<AnnotateSettings> = _annotateSettings.data
 
     /** 定时自动备份状态：设备本地，不进备份、不被「恢复默认设置」清掉。 */
-    val autoBackup: Flow<AutoBackupSettings> = _autoBackup.data
+    val autoBackup: Flow<AutoBackupSettings> = _autoBackup.data.map { it.coerced() }
 
     /** 应用冻结：一键名单；禁用状态由系统查询，不走配置。 */
     val appControlSettings: Flow<AppControlSettings> = _appControlSettings.data

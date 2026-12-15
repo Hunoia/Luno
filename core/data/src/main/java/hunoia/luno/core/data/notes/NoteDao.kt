@@ -24,6 +24,7 @@ data class NoteEntity(
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
     val archived: Boolean,
+    val pinned: Boolean,
 )
 
 fun Note.toEntity() = NoteEntity(
@@ -33,6 +34,7 @@ fun Note.toEntity() = NoteEntity(
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
     archived = archived,
+    pinned = pinned,
 )
 
 fun NoteEntity.toModel() = Note(
@@ -42,6 +44,7 @@ fun NoteEntity.toModel() = Note(
     createdAtMillis = createdAtMillis,
     updatedAtMillis = updatedAtMillis,
     archived = archived,
+    pinned = pinned,
 )
 
 @Dao
@@ -59,6 +62,9 @@ interface NoteDao {
 
     @Query("UPDATE notes SET archived = :archived WHERE id = :noteId")
     suspend fun setArchived(noteId: String, archived: Boolean)
+
+    @Query("UPDATE notes SET pinned = :pinned WHERE id = :noteId")
+    suspend fun setPinned(noteId: String, pinned: Boolean)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(notes: List<NoteEntity>)

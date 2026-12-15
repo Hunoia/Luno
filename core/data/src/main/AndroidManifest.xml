@@ -6,6 +6,10 @@
         <service
             android:name="hunoia.luno.core.data.ledger.LedgerWriteService"
             android:exported="false" />
+        <!-- 笔记只读入口：同一条主进程单写者口径；快搜面板在 :service 绑它拿快照，不常驻。 -->
+        <service
+            android:name="hunoia.luno.core.data.notes.NotesReadService"
+            android:exported="false" />
     </application>
 
 </manifest>

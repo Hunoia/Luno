@@ -54,4 +54,7 @@ object NotesCenter {
 
     /** 归档 / 恢复；找不到时是 no-op（幂等，撤销条重放安全）。 */
     suspend fun setArchived(noteId: String, archived: Boolean) = ConfigProvider.notesRepository.setArchived(noteId, archived)
+
+    /** 置顶 / 取消置顶；找不到时是 no-op（幂等）。 */
+    suspend fun setPinned(noteId: String, pinned: Boolean) = ConfigProvider.notesRepository.setPinned(noteId, pinned)
 }

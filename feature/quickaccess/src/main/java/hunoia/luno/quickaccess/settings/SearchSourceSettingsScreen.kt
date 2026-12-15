@@ -18,6 +18,7 @@ import hunoia.luno.config.model.SRC_CLIP
 import hunoia.luno.config.model.SRC_CONTACT
 import hunoia.luno.config.model.SRC_FILE
 import hunoia.luno.config.model.SRC_MUSIC
+import hunoia.luno.config.model.SRC_NOTE
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.allEngines
@@ -42,6 +43,7 @@ private val SourceSwitches: Map<String, (QuickSearchSettings) -> Boolean> = mapO
     SRC_FILE to { it.searchFiles },
     SRC_CLIP to { it.searchClipboard },
     SRC_CALENDAR to { it.searchCalendar },
+    SRC_NOTE to { it.searchNotes },
 )
 
 /** 内容源与来源标识设置：按类型分组，组内开关行（开关 = 启用，点行 = 改标识）。 */
@@ -82,7 +84,7 @@ fun SearchSourceSettingsScreen(onBack: () -> Unit) {
                 R.string.search_source_group_apps to listOf(SRC_APP, SRC_SHORTCUT, SRC_ACTION),
                 R.string.search_source_group_comms to listOf(SRC_CONTACT, SRC_SMS, SRC_CALL),
                 R.string.search_source_group_media to listOf(SRC_MUSIC, SRC_FILE, SRC_CLIP),
-                R.string.search_source_group_system to listOf(SRC_CALENDAR),
+                R.string.search_source_group_system to listOf(SRC_CALENDAR, SRC_NOTE),
             )
             block {
                 groups.forEach { (titleRes, keys) ->
@@ -107,6 +109,7 @@ fun SearchSourceSettingsScreen(onBack: () -> Unit) {
                                             SRC_FILE -> current.copy(searchFiles = v)
                                             SRC_CLIP -> current.copy(searchClipboard = v)
                                             SRC_CALENDAR -> current.copy(searchCalendar = v)
+                                            SRC_NOTE -> current.copy(searchNotes = v)
                                             else -> current
                                         }
                                     }

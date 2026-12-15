@@ -6,13 +6,16 @@ import android.content.Intent
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import hunoia.luno.bridge.system.AlarmScheduler
+import hunoia.luno.bridge.system.CalendarStore
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoMaxSnoozeMinutes
 import hunoia.luno.config.model.records.TodoMinSnoozeMinutes
 import hunoia.luno.config.model.records.TodoReminder
+import hunoia.luno.config.model.records.lunoReminderEnabled
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.records.calendar.TodoCalendarSync
 import hunoia.luno.records.domain.TodoCenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +102,11 @@ object TodoReminderScheduler {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
+        // 「仅日历」且同步开启：镜像待办的提醒交给系统日历，收起 Luno 自身闹钟 / 通知。
+        val suppressLunoMirrored = config.calendarSyncEnabled &&
+            !config.calendarReminderMode.lunoReminderEnabled &&
+            CalendarStore.hasReadPermission(app) &&
+            CalendarStore.hasWritePermission(app)
         val catchUps = mutableListOf<TodoItem>()
         val snoozeCatchUps = mutableListOf<TodoItem>()
         synchronized(lock) {
@@ -133,6 +141,14 @@ object TodoReminderScheduler {
                     val reminder = todo.reminder
                     if (todo.done || reminder == null) {
                         // 完成 / 删提醒：收起在屏通知与在途推迟，但保留 reminder 数据供撤销完成恢复。
+                        cancelSnoozeAlarm(app, todo.id)
+                        TodoReminderNotifier.cancel(app, todo.id)
+                        remove(snoozeKey(todo.id))
+                        remove(notifiedKey(todo.id))
+                        return@forEach
+                    }
+                    if (suppressLunoMirrored && !todo.importedFromCalendar && TodoCalendarSync.hasMirror(app, todo.id)) {
+                        // 「仅日历」：该待办已有日历镜像（日历侧带提醒），不再排 Luno 闹钟 / 通知。
                         cancelSnoozeAlarm(app, todo.id)
                         TodoReminderNotifier.cancel(app, todo.id)
                         remove(snoozeKey(todo.id))

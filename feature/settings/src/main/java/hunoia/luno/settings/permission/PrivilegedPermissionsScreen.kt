@@ -53,6 +53,7 @@ internal fun PrivilegedPermission.title(): String = stringResource(
         PrivilegedPermission.CAMERA -> R.string.perm_camera
         PrivilegedPermission.READ_CONTACTS -> R.string.perm_read_contacts
         PrivilegedPermission.READ_CALENDAR -> R.string.perm_read_calendar
+        PrivilegedPermission.WRITE_CALENDAR -> R.string.perm_write_calendar
         PrivilegedPermission.READ_SMS -> R.string.perm_read_sms
         PrivilegedPermission.READ_CALL_LOG -> R.string.perm_read_call_log
         PrivilegedPermission.READ_MEDIA_IMAGES -> R.string.perm_read_media_images
@@ -77,6 +78,7 @@ internal fun PrivilegedPermission.hint(): String = stringResource(
         PrivilegedPermission.CAMERA -> R.string.perm_camera_hint
         PrivilegedPermission.READ_CONTACTS -> R.string.perm_read_contacts_hint
         PrivilegedPermission.READ_CALENDAR -> R.string.perm_read_calendar_hint
+        PrivilegedPermission.WRITE_CALENDAR -> R.string.perm_write_calendar_hint
         PrivilegedPermission.READ_SMS -> R.string.perm_read_sms_hint
         PrivilegedPermission.READ_CALL_LOG -> R.string.perm_read_call_log_hint
         PrivilegedPermission.READ_MEDIA_IMAGES -> R.string.perm_read_media_images_hint

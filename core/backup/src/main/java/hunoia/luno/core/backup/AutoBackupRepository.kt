@@ -237,6 +237,7 @@ object AutoBackupRepository {
     suspend fun writeBackup(
         context: Context,
         treeUri: Uri,
+        keep: Int = KEEP,
     ): String {
         if (!hasPersistedTree(context, treeUri)) {
             throw AutoBackupException(Failure.PERMISSION_LOST)
@@ -265,10 +266,10 @@ object AutoBackupRepository {
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
                 throw AutoBackupException(Failure.WRITE_FAILED, e)
             }
-            runCatching { prune(context, treeUri) }
+            runCatching { prune(context, treeUri, keep) }
                 .onFailure { Log.w(LOG_TAG, "auto backup prune failed: ${it.message}") }
         } else {
-            writeDirect(context, treeUri, name)
+            writeDirect(context, treeUri, name, keep)
         }
         return name
     }
@@ -278,6 +279,7 @@ object AutoBackupRepository {
         context: Context,
         treeUri: Uri,
         name: String,
+        keep: Int,
     ) {
         val dir =
             resolvePrimaryDir(treeUri)
@@ -301,7 +303,7 @@ object AutoBackupRepository {
             target.delete()
             throw AutoBackupException(Failure.WRITE_FAILED, e)
         }
-        pruneDirect(dir)
+        pruneDirect(dir, keep)
     }
 
     /**
@@ -320,10 +322,13 @@ object AutoBackupRepository {
     }
 
     /** 文件级保留清理（直写路径）；只删我们命名规则内的旧文件。 */
-    private fun pruneDirect(dir: File) {
+    private fun pruneDirect(
+        dir: File,
+        keep: Int,
+    ) {
         val files = dir.listFiles().orEmpty()
         val byName = files.associateBy { it.name }
-        for (name in selectPrunable(files.map { it.name })) {
+        for (name in selectPrunable(files.map { it.name }, keep)) {
             runCatching { byName[name]?.delete() }
                 .onFailure { Log.w(LOG_TAG, "auto backup delete $name failed: ${it.message}") }
         }
@@ -388,10 +393,11 @@ object AutoBackupRepository {
     private fun prune(
         context: Context,
         treeUri: Uri,
+        keep: Int,
     ) {
         val docs = childDocs(context, treeUri)
         val byName = docs.associateBy { it.name }
-        for (name in selectPrunable(docs.map { it.name })) {
+        for (name in selectPrunable(docs.map { it.name }, keep)) {
             val doc = byName[name] ?: continue
             runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc.documentUri(treeUri)) }
                 .onFailure { Log.w(LOG_TAG, "auto backup delete $name failed: ${it.message}") }

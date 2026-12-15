@@ -62,6 +62,8 @@
         tools:ignore="ScopedStorage" />
     <!-- 快速搜索新源：日历/短信/通话记录都是运行时申请，拒绝则该来源无行 -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- 待办提醒镜像到系统日历（写进 Luno 待办本地日历）需要 -->
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- 快捷开关读状态用（普通权限，安装即有）：WiFi 状态 -->

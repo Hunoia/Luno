@@ -10,6 +10,7 @@ import hunoia.luno.config.model.SRC_CLIP
 import hunoia.luno.config.model.SRC_CONTACT
 import hunoia.luno.config.model.SRC_FILE
 import hunoia.luno.config.model.SRC_MUSIC
+import hunoia.luno.config.model.SRC_NOTE
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.effectiveTrigger
@@ -150,6 +151,12 @@ object SearchSourceRegistry {
             R.string.quick_search_clipboard,
             enabled = { it.searchClipboard },
             match = { c -> c.index.matchClips(c.plan, c.clips) },
+        )
+        source(
+            SRC_NOTE,
+            R.string.quick_search_notes,
+            enabled = { it.searchNotes },
+            match = { c -> c.index.matchNotes(c.plan) },
         )
     }
 

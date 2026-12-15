@@ -4,7 +4,6 @@
     <string name="note_mode_live">实时预览</string>
     <string name="note_mode_reading">阅读</string>
     <string name="note_mode_edit">编辑</string>
-    <string name="note_format">格式</string>
     <string name="note_format_heading">标题</string>
     <string name="note_format_bold">粗体</string>
     <string name="note_format_italic">斜体</string>
@@ -16,10 +15,6 @@
     <string name="note_format_code_block">代码块</string>
     <string name="note_format_link">链接</string>
     <string name="note_format_divider">分隔线</string>
-    <string name="note_format_insert_heading">## 标题</string>
-    <string name="note_format_insert_list">"- "</string>
-    <string name="note_format_insert_task">"- [ ] "</string>
-    <string name="note_format_insert_quote">"&gt; "</string>
     <string name="note_format_insert_code_block">```\n\n```</string>
     <string name="note_format_insert_link">[链接](https://)</string>
     <string name="note_format_insert_divider">---</string>
@@ -38,6 +33,21 @@
     <string name="note_archive_confirm_title">归档这条笔记？</string>
     <string name="note_archive_confirm_text">归档后从默认列表隐藏，可在「归档笔记」里恢复。</string>
     <string name="note_latest">最近更新：%1$s</string>
+    <string name="note_search_hint">搜索笔记</string>
+    <string name="note_search_cancel">取消</string>
+    <string name="note_search_idle">输入关键词，搜索标题或正文</string>
+    <string name="note_search_empty">没有匹配的笔记</string>
+    <string name="note_copy_body">复制正文</string>
+    <string name="note_share">分享</string>
+    <string name="note_pin">置顶</string>
+    <string name="note_unpin">取消置顶</string>
+    <string name="note_pinned">已置顶</string>
+    <plurals name="note_word_count">
+        <item quantity="other">%1$d 字</item>
+    </plurals>
+    <string name="note_saved">已保存</string>
+    <string name="note_saving">保存中…</string>
+    <string name="note_share_subject">笔记</string>
     <plurals name="note_count_short">
         <item quantity="other">%1$d 条</item>
     </plurals>

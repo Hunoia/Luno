@@ -19,6 +19,8 @@ import hunoia.luno.config.model.data.GlobalGestureSettings
 import hunoia.luno.config.model.data.SubGestureSettings
 import hunoia.luno.config.model.data.withResolvedName
 import hunoia.luno.config.model.record
+import hunoia.luno.config.model.records.CalendarConflictPolicy
+import hunoia.luno.config.model.records.CalendarReminderMode
 import hunoia.luno.config.model.records.Habit
 import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.HabitDetailDays
@@ -164,7 +166,7 @@ object ConfigProvider {
         .first()
         .coerced()
 
-    suspend fun getAutoBackup(): AutoBackupSettings = stores._autoBackup.data.first()
+    suspend fun getAutoBackup(): AutoBackupSettings = stores._autoBackup.data.first().coerced()
 
     suspend fun getDynamicShortcutRefs(): DynamicShortcutRefs = stores._dynamicShortcutRefs.data.first()
 
@@ -182,9 +184,8 @@ object ConfigProvider {
         stores._homeSwitchSnapshot.updateData(transform)
     }
 
-    suspend fun updateAutoBackup(transform: suspend (AutoBackupSettings) -> AutoBackupSettings) {
-        stores._autoBackup.updateData(transform)
-    }
+    /** 写回后返回收敛过的新值：执行时刻 / 保留份数越界不会落盘。 */
+    suspend fun updateAutoBackup(transform: suspend (AutoBackupSettings) -> AutoBackupSettings): AutoBackupSettings = stores._autoBackup.updateData { transform(it).coerced() }
 
     suspend fun updateInitialSettings(transform: suspend (InitialSettings) -> InitialSettings) {
         stores._initialSettings.updateData(transform)
@@ -420,6 +421,31 @@ object ConfigProvider {
 
     suspend fun clearDoneTodos() {
         updateTodoConfig { it.clearDone() }
+    }
+
+    /** 待办提醒镜像到系统日历：开关。 */
+    suspend fun setCalendarSyncEnabled(enabled: Boolean) {
+        updateTodoConfig { it.copy(calendarSyncEnabled = enabled) }
+    }
+
+    /** 待办提醒 ↔ 日历镜像的提醒归属（双提醒 / 仅 Luno / 仅日历）。 */
+    suspend fun setCalendarReminderMode(mode: CalendarReminderMode) {
+        updateTodoConfig { it.copy(calendarReminderMode = mode) }
+    }
+
+    /** 日历提醒提前量（分钟，0 = 准时）。 */
+    suspend fun setCalendarReminderLeadMinutes(minutes: Int) {
+        updateTodoConfig { it.copy(calendarReminderLeadMinutes = minutes.coerceIn(0, 1440)) }
+    }
+
+    /** 冲突策略：待办为准 / 日历为准。 */
+    suspend fun setCalendarConflictPolicy(policy: CalendarConflictPolicy) {
+        updateTodoConfig { it.copy(calendarConflictPolicy = policy) }
+    }
+
+    /** 记录中心展示系统日历日程：开关。 */
+    suspend fun setCalendarAgendaEnabled(enabled: Boolean) {
+        updateTodoConfig { it.copy(calendarAgendaEnabled = enabled) }
     }
 
     // ---------- 趋势域 ----------

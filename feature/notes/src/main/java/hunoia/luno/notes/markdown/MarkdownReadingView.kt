@@ -80,25 +80,30 @@ private val MarkdownTableCellMinPadding = 6.dp
 internal fun LazyListScope.markdownReadingItems(
     document: Document,
     onOpenUrl: (String) -> Unit,
+    onToggleTask: ((paragraphStart: Int) -> Unit)? = null,
 ) {
     val blocks = document.children().toList()
     itemsIndexed(blocks, key = { index, _ -> index }) { _, node ->
-        MarkdownBlock(node, onOpenUrl)
+        MarkdownBlock(node, onOpenUrl, onToggleTask)
     }
 }
 
 @Composable
-private fun MarkdownBlock(node: Node, onOpenUrl: (String) -> Unit) {
+private fun MarkdownBlock(
+    node: Node,
+    onOpenUrl: (String) -> Unit,
+    onToggleTask: ((paragraphStart: Int) -> Unit)? = null,
+) {
     when (node) {
         is Heading -> MarkdownHeading(node, onOpenUrl)
 
         is Paragraph -> MarkdownParagraph(node, onOpenUrl)
 
-        is BulletList -> MarkdownList(node, ordered = false, onOpenUrl = onOpenUrl)
+        is BulletList -> MarkdownList(node, ordered = false, onOpenUrl = onOpenUrl, onToggleTask = onToggleTask)
 
-        is OrderedList -> MarkdownList(node, ordered = true, onOpenUrl = onOpenUrl)
+        is OrderedList -> MarkdownList(node, ordered = true, onOpenUrl = onOpenUrl, onToggleTask = onToggleTask)
 
-        is BlockQuote -> MarkdownQuote(node, onOpenUrl)
+        is BlockQuote -> MarkdownQuote(node, onOpenUrl, onToggleTask)
 
         is FencedCodeBlock -> MarkdownCodeBlock(node.literal.orEmpty(), node.info.orEmpty())
 
@@ -109,7 +114,7 @@ private fun MarkdownBlock(node: Node, onOpenUrl: (String) -> Unit) {
         is ThematicBreak -> LunoDivider(modifier = Modifier.padding(vertical = CardInnerSpacing))
 
         // HTML 不执行也不原样铺进阅读页：笔记是个人文档，不是网页容器。
-        else -> node.children().forEach { child -> MarkdownBlock(child, onOpenUrl) }
+        else -> node.children().forEach { child -> MarkdownBlock(child, onOpenUrl, onToggleTask) }
     }
 }
 
@@ -148,15 +153,29 @@ private fun MarkdownList(
     node: Node,
     ordered: Boolean,
     onOpenUrl: (String) -> Unit,
+    onToggleTask: ((paragraphStart: Int) -> Unit)? = null,
 ) {
     val start = (node as? OrderedList)?.markerStartNumber ?: 1
     Column(verticalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
         node.children().forEachIndexed { index, item ->
             if (item !is ListItem) return@forEachIndexed
             val taskMarker = item.firstChild as? TaskListItemMarker
+            // 任务项的段落源起点落在 `[` 上：点框时据此回写源码（见 toggleTaskMarker）。
+            val taskParagraphStart = if (taskMarker != null) {
+                item.children().filterIsInstance<Paragraph>().firstOrNull()?.sourceStart() ?: -1
+            } else {
+                -1
+            }
             Row(verticalAlignment = Alignment.Top) {
                 if (taskMarker != null) {
-                    LunoCheckbox(checked = taskMarker.isChecked, onCheckedChange = null)
+                    LunoCheckbox(
+                        checked = taskMarker.isChecked,
+                        onCheckedChange = if (taskParagraphStart >= 0 && onToggleTask != null) {
+                            { onToggleTask(taskParagraphStart) }
+                        } else {
+                            null
+                        },
+                    )
                 } else {
                     MarkdownListMarker(
                         text = if (ordered) "${start + index}." else "•",
@@ -168,10 +187,10 @@ private fun MarkdownList(
                         if (child is TaskListItemMarker) return@forEach
                         if (child is BulletList || child is OrderedList) {
                             Column(modifier = Modifier.padding(start = MarkdownListIndent)) {
-                                MarkdownBlock(child, onOpenUrl)
+                                MarkdownBlock(child, onOpenUrl, onToggleTask)
                             }
                         } else {
-                            MarkdownBlock(child, onOpenUrl)
+                            MarkdownBlock(child, onOpenUrl, onToggleTask)
                         }
                     }
                 }
@@ -191,7 +210,11 @@ private fun MarkdownListMarker(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun MarkdownQuote(node: BlockQuote, onOpenUrl: (String) -> Unit) {
+private fun MarkdownQuote(
+    node: BlockQuote,
+    onOpenUrl: (String) -> Unit,
+    onToggleTask: ((paragraphStart: Int) -> Unit)? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,7 +232,7 @@ private fun MarkdownQuote(node: BlockQuote, onOpenUrl: (String) -> Unit) {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
         ) {
-            node.children().forEach { child -> MarkdownBlock(child, onOpenUrl) }
+            node.children().forEach { child -> MarkdownBlock(child, onOpenUrl, onToggleTask) }
         }
     }
 }

@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
         handleLedgerDraftIntent(intent)
         handleCapsuleSettingsIntent(intent)
         handlePageIntent(intent)
+        handleNoteIntent(intent)
 
         // 桌面图标 alias 自愈：配置是事实源，清数据 / 系统重置后按配置重新对齐。
         // 必须等配置流首值（DataStore 真实值）：`latest*()` 在冷启动首帧可能还是默认值，
@@ -122,6 +123,7 @@ class MainActivity : ComponentActivity() {
         handleLedgerDraftIntent(intent)
         handleCapsuleSettingsIntent(intent)
         handlePageIntent(intent)
+        handleNoteIntent(intent)
     }
 
     /** `internal.openPage` 的唯一入口：只收页面 id，导航由 [hunoia.luno.ui.navigation.PageRouter] 完成。 */
@@ -129,6 +131,16 @@ class MainActivity : ComponentActivity() {
         val pageId = intent?.getStringExtra(hunoia.luno.ui.navigation.PageExtras.EXTRA_PAGE_ID) ?: return
         intent.removeExtra(hunoia.luno.ui.navigation.PageExtras.EXTRA_PAGE_ID)
         hunoia.luno.ui.navigation.PendingPage.request(pageId)
+    }
+
+    /**
+     * 快速搜索「笔记」结果：`:service` 只能带 noteId 拉起主界面。
+     * 这里收件，导航由 [SideGestureApp] 消费 [hunoia.luno.ui.navigation.PendingNote] 完成。
+     */
+    private fun handleNoteIntent(intent: Intent?) {
+        val noteId = intent?.getStringExtra(hunoia.luno.bridge.system.EXTRA_OPEN_NOTE_ID) ?: return
+        intent.removeExtra(hunoia.luno.bridge.system.EXTRA_OPEN_NOTE_ID)
+        hunoia.luno.ui.navigation.PendingNote.request(noteId)
     }
 
     /**

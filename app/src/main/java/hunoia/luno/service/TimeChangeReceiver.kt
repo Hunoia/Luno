@@ -3,11 +3,15 @@ package hunoia.luno.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
+import hunoia.luno.domain.backup.AutoBackupCenter
 import hunoia.luno.records.reminder.habit.HabitReminderScheduler
 import hunoia.luno.records.reminder.todo.TodoReminderScheduler
 import hunoia.luno.records.reminder.trend.TrendReminderScheduler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * 系统时间 / 时区变化后重排所有「墙钟」提醒。
@@ -31,6 +35,10 @@ class TimeChangeReceiver : BroadcastReceiver() {
                 HabitReminderScheduler.rescheduleAll(context)
                 TodoReminderScheduler.rescheduleAll(context)
                 TrendReminderScheduler.rescheduleAll(context)
+                // 自动备份按墙钟时刻入队：绝对时刻随新时间/时区变化，重排。
+                AppContext.applicationScope?.launch(Dispatchers.IO) {
+                    AutoBackupCenter.rescheduleAfterTimeChange(context.applicationContext)
+                }
             }
 
             else -> {

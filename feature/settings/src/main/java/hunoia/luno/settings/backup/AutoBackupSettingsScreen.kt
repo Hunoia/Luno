@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,15 +22,20 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.config.model.data.AutoBackupSettings
 import hunoia.luno.core.backup.AutoBackupFile
 import hunoia.luno.core.backup.AutoBackupRepository
 import hunoia.luno.core.backup.RestorePrecheckResult
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.settings.R
 import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.input.LunoTimePicker
+import hunoia.luno.ui.component.input.rememberLunoTimePickerState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
+import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,12 +43,25 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 private val statusFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
+/** 打开目录选择器的意图：选完目录后把对应开关一并打开。 */
+private enum class TreeAction {
+    /** 只换目录，不动开关。 */
+    BROWSE,
+
+    /** 「定时自动备份」开关触发：选完直接进开启态。 */
+    ENABLE_SCHEDULE,
+
+    /** 「应用更新时自动备份」开关触发：选完打开更新快照（不动定时开关）。 */
+    ENABLE_UPGRADE,
+}
+
 /**
- * 备份与恢复设置页：定时自动备份（开关、目录、状态、立即备份、从自动备份恢复），
- * 以及手动备份/从文件恢复；重置入口在右上角。
+ * 备份与恢复设置页：定时自动备份（开关、时间、保留份数、更新快照、目录、状态、
+ * 立即备份、从自动备份恢复），以及手动备份/从文件恢复；重置入口在右上角。
  *
  * 全部经 `LocalFacades.backup`（自动备份状态 / 调度 + 打包恢复），
  * 页面本身不碰 DataStore、WorkManager 与 SAF 细节。
@@ -60,8 +79,9 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     var backups by remember { mutableStateOf<List<AutoBackupFile>>(emptyList()) }
     var listFailed by remember { mutableStateOf(false) }
 
-    /** 选目录的意图：true = 用户正在开开关，选完直接进开启态。 */
-    var pendingEnable by remember { mutableStateOf(false) }
+    var treeAction by remember { mutableStateOf(TreeAction.BROWSE) }
+    var keepDraft by remember { mutableStateOf<Float?>(null) }
+    var showTimePicker by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<Uri?>(null) }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
@@ -104,17 +124,24 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     val treePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
-        if (uri == null) {
-            pendingEnable = false
-            return@rememberLauncherForActivityResult
-        }
-        val enable = pendingEnable
-        pendingEnable = false
+        val action = treeAction
+        treeAction = TreeAction.BROWSE
+        if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            runCatching { facades.backup.adoptAutoBackupTree(context, uri, enable) }
-                .onFailure {
-                    showToast(R.string.auto_backup_fail_create)
+            runCatching {
+                when (action) {
+                    TreeAction.BROWSE -> facades.backup.adoptAutoBackupTree(context, uri, false)
+
+                    TreeAction.ENABLE_SCHEDULE -> facades.backup.adoptAutoBackupTree(context, uri, true)
+
+                    TreeAction.ENABLE_UPGRADE -> {
+                        facades.backup.adoptAutoBackupTree(context, uri, false)
+                        facades.backup.setAutoBackupOnUpgrade(context, true)
+                    }
                 }
+            }.onFailure {
+                showToast(R.string.auto_backup_fail_create)
+            }
         }
     }
 
@@ -133,6 +160,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         settings?.treeUri,
         settings?.lastSuccessAtMs,
         settings?.lastFailureAtMs,
+        settings?.lastUpgradeBackupName,
     ) {
         refresh()
     }
@@ -151,6 +179,8 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         ?.let { runCatching { AutoBackupRepository.Failure.valueOf(it) }.getOrNull() }
     val reasonText = failure?.let { stringResource(labelRes(it)) }.orEmpty()
     val current = settings
+    val timeOfDay = current?.timeOfDayMinutes ?: AutoBackupSettings.DEFAULT_TIME_OF_DAY_MINUTES
+    val keepCount = current?.keepCount ?: AutoBackupSettings.DEFAULT_KEEP_COUNT
     val statusText = when {
         current == null -> ""
 
@@ -182,7 +212,11 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
             section(title = stringResource(R.string.auto_backup_switch)) {
                 switchRow(
                     title = stringResource(R.string.auto_backup_switch),
-                    subtitle = stringResource(R.string.auto_backup_switch_hint),
+                    subtitle = stringResource(
+                        R.string.auto_backup_switch_hint,
+                        formatTimeOfDay(timeOfDay),
+                        keepCount,
+                    ),
                     checked = current?.enabled == true,
                     onCheckedChange = { want ->
                         if (!want) {
@@ -193,8 +227,43 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                             if (facades.backup.hasAutoBackupTree(context)) {
                                 facades.backup.setAutoBackupEnabled(context, true)
                             } else {
-                                pendingEnable = true
+                                treeAction = TreeAction.ENABLE_SCHEDULE
                                 treePicker.launch(null)
+                            }
+                        }
+                    },
+                )
+                row(
+                    title = stringResource(R.string.auto_backup_time),
+                    subtitle = stringResource(R.string.auto_backup_time_hint, formatTimeOfDay(timeOfDay)),
+                    onClick = { showTimePicker = true },
+                )
+                sliderRow(
+                    value = keepDraft ?: keepCount.toFloat(),
+                    onValueChange = { keepDraft = it },
+                    onValueChangeFinished = {
+                        val count = keepDraft?.roundToInt() ?: keepCount
+                        keepDraft = null
+                        scope.launch { facades.backup.setAutoBackupKeepCount(count) }
+                    },
+                    text = stringResource(R.string.auto_backup_keep_count),
+                    valueRange = AutoBackupSettings.MIN_KEEP_COUNT.toFloat()..AutoBackupSettings.MAX_KEEP_COUNT.toFloat(),
+                    steps = AutoBackupSettings.MAX_KEEP_COUNT - AutoBackupSettings.MIN_KEEP_COUNT - 1,
+                    valueDisplay = {
+                        resources.getString(R.string.auto_backup_keep_count_value, it.roundToInt())
+                    },
+                )
+                switchRow(
+                    title = stringResource(R.string.auto_backup_on_upgrade),
+                    subtitle = stringResource(R.string.auto_backup_on_upgrade_hint),
+                    checked = current?.backupOnUpgrade == true,
+                    onCheckedChange = { want ->
+                        scope.launch {
+                            if (want && !facades.backup.hasAutoBackupTree(context)) {
+                                treeAction = TreeAction.ENABLE_UPGRADE
+                                treePicker.launch(null)
+                            } else {
+                                facades.backup.setAutoBackupOnUpgrade(context, want)
                             }
                         }
                     },
@@ -204,7 +273,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     subtitle = treeName
                         ?: stringResource(R.string.auto_backup_directory_unset),
                     onClick = {
-                        pendingEnable = false
+                        treeAction = TreeAction.BROWSE
                         treePicker.launch(null)
                     },
                 )
@@ -259,11 +328,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                         backups.forEach { file ->
                             row(
                                 title = file.name,
-                                subtitle = if (file.lastModifiedMs > 0) {
-                                    formatStatusTime(file.lastModifiedMs)
-                                } else {
-                                    stringResource(R.string.auto_backup_restore_hint)
-                                },
+                                subtitle = backupSubtitle(file, current?.lastUpgradeBackupName),
                                 onClick = {
                                     scope.launch {
                                         val result = withContext(Dispatchers.IO) {
@@ -285,6 +350,18 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showTimePicker) {
+        AutoBackupTimePickerDialog(
+            initialHour = timeOfDay / 60,
+            initialMinute = timeOfDay % 60,
+            onDismiss = { showTimePicker = false },
+            onConfirm = { hour, minute ->
+                showTimePicker = false
+                scope.launch { facades.backup.setAutoBackupTimeOfDay(context, hour * 60 + minute) }
+            },
+        )
     }
 
     // 组合期捕获：确认时 onDismissRequest 已先清掉 pendingRestore。
@@ -337,5 +414,54 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         )
     }
 }
+
+/** 恢复列表的一行副标题：更新快照加标记，再拼修改时间 / 提示。 */
+@Composable
+private fun backupSubtitle(
+    file: AutoBackupFile,
+    upgradeName: String?,
+): String {
+    val parts = buildList {
+        if (upgradeName != null && file.name == upgradeName) {
+            add(stringResource(R.string.auto_backup_tag_upgrade))
+        }
+        add(
+            if (file.lastModifiedMs > 0) {
+                formatStatusTime(file.lastModifiedMs)
+            } else {
+                stringResource(R.string.auto_backup_restore_hint)
+            },
+        )
+    }
+    return parts.joinToString(" · ")
+}
+
+/** 时间选择：M3 表盘装在底部锚定卡片里（ui-guidelines §4.4 禁止默认居中弹窗）。 */
+@Composable
+private fun AutoBackupTimePickerDialog(
+    initialHour: Int,
+    initialMinute: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (hour: Int, minute: Int) -> Unit,
+) {
+    val state = rememberLunoTimePickerState(initialHour, initialMinute)
+    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
+        Text(
+            text = stringResource(R.string.auto_backup_time_dialog),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        LunoTimePicker(state = state)
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onConfirm(state.hour, state.minute)
+                dismiss()
+            },
+        )
+    }
+}
+
+private fun formatTimeOfDay(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
 private fun formatStatusTime(epochMs: Long): String = statusFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))

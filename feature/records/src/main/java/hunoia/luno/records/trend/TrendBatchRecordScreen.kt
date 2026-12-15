@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -14,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.TrendMetric
@@ -26,6 +32,7 @@ import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroupItem
+import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.sheet.LunoDateTimePickerDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
@@ -127,22 +134,11 @@ fun TrendBatchRecordScreen(
             }
             metrics.forEach { metric ->
                 section(title = metric.name) {
-                    item { shape ->
-                        LunoGroupItem(shape = shape) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
-                                verticalArrangement = Arrangement.spacedBy(ListSpacing),
-                            ) {
-                                BatchMetricInputs(
-                                    metric = metric,
-                                    texts = textsFor(metric),
-                                    onTextsChange = { inputs = inputs + (metric.id to it) },
-                                )
-                            }
-                        }
-                    }
+                    BatchMetricRows(
+                        metric = metric,
+                        texts = textsFor(metric),
+                        onTextsChange = { inputs = inputs + (metric.id to it) },
+                    )
                 }
             }
         }
@@ -161,8 +157,9 @@ fun TrendBatchRecordScreen(
     }
 }
 
+/** 单个指标的批量输入行：测量字段走页面输入行，派生字段预览留在同组说明块里。 */
 @Composable
-private fun BatchMetricInputs(
+private fun LunoGroupScope.BatchMetricRows(
     metric: TrendMetric,
     texts: List<String>,
     onTextsChange: (List<String>) -> Unit,
@@ -170,14 +167,57 @@ private fun BatchMetricInputs(
     val focusRequesters = remember(metric.id, metric.fields) {
         List(metric.measuredFields.size) { FocusRequester() }
     }
-    TrendReadingsForm(
-        metric = metric,
-        texts = texts,
-        onTextChange = { index, value ->
-            onTextsChange(texts.toMutableList().also { it[index] = value })
-        },
-        focusRequesters = focusRequesters,
-        onDone = {},
-        modifier = Modifier.fillMaxWidth(),
-    )
+    val parsed = parseTrendFieldValues(metric, texts)
+    val derivedPreviews = rememberTrendDerivedPreviews(metric, parsed)
+    val measured = metric.measuredFields
+    texts.forEachIndexed { index, text ->
+        val isLast = index == texts.lastIndex
+        val field = measured.getOrNull(index) ?: return@forEachIndexed
+        val invalid = trendFieldInvalid(text)
+        inputRow(
+            label = trendMeasuredFieldLabel(metric, index, field),
+            value = text,
+            onValueChange = { value ->
+                onTextsChange(texts.toMutableList().also { it[index] = value })
+            },
+            placeholder = stringResource(R.string.trend_record_hint),
+            subtitle = if (invalid) stringResource(R.string.trend_record_invalid_number) else "",
+            isError = invalid,
+            focusRequester = focusRequesters.getOrNull(index),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Decimal,
+                imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = {},
+                onNext = {
+                    if (!isLast) runCatching { focusRequesters.getOrNull(index + 1)?.requestFocus() }
+                },
+            ),
+            trailing = metric.unit.takeIf { it.isNotBlank() }?.let { unit -> { Text(unit) } },
+        )
+    }
+    if (derivedPreviews.isNotEmpty()) {
+        item { shape ->
+            LunoGroupItem(shape = shape) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(ListSpacing),
+                ) {
+                    derivedPreviews.forEach { preview ->
+                        val valueText = preview.value?.let {
+                            formatTrendValue(it, metric.safeDecimals) + metric.unit
+                        } ?: "—"
+                        Text(
+                            text = stringResource(R.string.trend_formula_preview, preview.name, valueText),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

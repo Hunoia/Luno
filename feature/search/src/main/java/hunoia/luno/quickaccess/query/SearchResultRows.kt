@@ -1,7 +1,6 @@
 package hunoia.luno.quickaccess.query
 
 import android.content.Intent
-import android.provider.CalendarContract
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
@@ -245,7 +244,7 @@ internal fun CalendarRow.toResult(): SearchResult = SearchResult(
     primary = SearchAction.Open(
         Intent(
             Intent.ACTION_VIEW,
-            android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+            hunoia.luno.bridge.system.CalendarStore.eventViewUri(eventId),
         ),
     ),
     actions = listOf(

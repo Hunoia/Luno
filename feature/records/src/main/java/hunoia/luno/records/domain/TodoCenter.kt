@@ -1,6 +1,8 @@
 package hunoia.luno.records.domain
 
 import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.records.CalendarConflictPolicy
+import hunoia.luno.config.model.records.CalendarReminderMode
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
 import kotlinx.coroutines.flow.Flow
@@ -41,4 +43,19 @@ object TodoCenter {
 
     /** 清空全部已完成代办（保留未完成）。 */
     suspend fun clearDoneTodos() = ConfigProvider.clearDoneTodos()
+
+    /** 待办提醒镜像到系统日历：开关。 */
+    suspend fun setCalendarSyncEnabled(enabled: Boolean) = ConfigProvider.setCalendarSyncEnabled(enabled)
+
+    /** 待办提醒 ↔ 日历镜像的提醒归属（双提醒 / 仅 Luno / 仅日历）。 */
+    suspend fun setCalendarReminderMode(mode: CalendarReminderMode) = ConfigProvider.setCalendarReminderMode(mode)
+
+    /** 日历提醒提前量（分钟，0 = 准时）。 */
+    suspend fun setCalendarReminderLeadMinutes(minutes: Int) = ConfigProvider.setCalendarReminderLeadMinutes(minutes)
+
+    /** 冲突策略：待办为准 / 日历为准。 */
+    suspend fun setCalendarConflictPolicy(policy: CalendarConflictPolicy) = ConfigProvider.setCalendarConflictPolicy(policy)
+
+    /** 记录中心展示系统日历日程：开关。 */
+    suspend fun setCalendarAgendaEnabled(enabled: Boolean) = ConfigProvider.setCalendarAgendaEnabled(enabled)
 }

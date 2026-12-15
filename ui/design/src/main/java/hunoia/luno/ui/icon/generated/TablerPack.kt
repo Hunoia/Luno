@@ -898,6 +898,42 @@ class TablerPack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "data_object" to PathSpec(
+                listOf(
+                    "M7 4a2 2 0 0 0 -2 2v3a2 3 0 0 1 -2 3a2 3 0 0 1 2 3v3a2 2 0 0 0 2 2",
+                    "M17 4a2 2 0 0 1 2 2v3a2 3 0 0 0 2 3a2 3 0 0 0 -2 3v3a2 2 0 0 1 -2 2",
+                ),
+                mirror = false,
+            ),
+            "format_bold" to PathSpec(
+                listOf(
+                    "M7 5h6a3.5 3.5 0 0 1 0 7h-6l0 -7",
+                    "M13 12h1a3.5 3.5 0 0 1 0 7h-7v-7",
+                ),
+                mirror = false,
+            ),
+            "format_italic" to PathSpec(
+                listOf(
+                    "M11 5l6 0",
+                    "M7 19l6 0",
+                    "M14 5l-4 14",
+                ),
+                mirror = false,
+            ),
+            "format_quote" to PathSpec(
+                listOf(
+                    "M10 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5",
+                    "M19 11h-4a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h3a1 1 0 0 1 1 1v6c0 2.667 -1.333 4.333 -4 5",
+                ),
+                mirror = false,
+            ),
+            "format_strikethrough" to PathSpec(
+                listOf(
+                    "M5 12l14 0",
+                    "M16 6.5a4 2 0 0 0 -4 -1.5h-1a3.5 3.5 0 0 0 0 7h2a3.5 3.5 0 0 1 0 7h-1.5a4 2 0 0 1 -4 -1.5",
+                ),
+                mirror = false,
+            ),
             "check" to PathSpec(
                 listOf(
                     "M5 12l5 5l10 -10",

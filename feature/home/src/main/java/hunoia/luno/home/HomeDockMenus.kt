@@ -51,7 +51,7 @@ internal fun RecordAddMenu(
             onClick = onMetric,
         )
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.note_add),
+            text = stringResource(hunoia.luno.notes.R.string.note_add),
             leadingIcon = { Icon(LunoIcons.Description.vector, contentDescription = null) },
             onClick = onNote,
         )

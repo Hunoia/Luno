@@ -115,6 +115,14 @@ class App :
             )
         }
         val appScope = AppContext.applicationScope ?: error("ApplicationScope not initialized")
+        // 应用更新兜底：MY_PACKAGE_REPLACED 可能被 ROM 拦掉，主进程启动按 versionCode 比对补快照。
+        if (isProviderProcess) {
+            appScope.launch(Dispatchers.IO) {
+                runCatching {
+                    hunoia.luno.domain.backup.AutoBackupCenter.onMainProcessStart(applicationContext)
+                }
+            }
+        }
         // 剪贴板历史上次进程崩溃可能留下无条目引用的图片副本：启动时清一次。
         appScope.launch(Dispatchers.IO) {
             runCatching {
@@ -178,6 +186,9 @@ class App :
             // 待办提醒同理：配置流一变更（设 / 改 / 删 / 完成 / 撤销）就重排，
             // 首次订阅同时负责「应用打开时补弹错过提醒」。
             hunoia.luno.records.reminder.todo.TodoReminderScheduler
+                .startObserving(applicationContext)
+            // 待办提醒镜像到系统日历：配置一变更就把 Luno 待办本地日历里的镜像事件对齐。
+            hunoia.luno.records.calendar.TodoCalendarSync
                 .startObserving(applicationContext)
             // 趋势提醒只按「每指标每天一次」调度，配置变更（开关 / 时间 / 删除）即时重排。
             hunoia.luno.records.reminder.trend.TrendReminderScheduler
@@ -336,6 +347,10 @@ class App :
         // 记账写入口：主进程直写，:service 经 AIDL bind 主进程 LedgerWriteService。
         hunoia.luno.config.model.records.LedgerWritePorts.install(
             hunoia.luno.core.data.ledger.LedgerWriteClient(applicationContext),
+        )
+        // 笔记只读入口：快搜面板在 :service，经 AIDL bind 主进程 NotesReadService 拿快照。
+        hunoia.luno.config.model.records.NotesReadPorts.install(
+            hunoia.luno.core.data.notes.NotesReadClient(applicationContext),
         )
         // 识别器宿主：胶囊与识屏共用同一个实现，两进程各装一次。
         hunoia.luno.runtime.recognition.RecognitionHosts.install(

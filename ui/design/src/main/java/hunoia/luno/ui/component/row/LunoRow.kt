@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActionScope
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -30,10 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.RectangleShape
@@ -46,12 +53,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.ui.component.LunoSwitch
+import hunoia.luno.ui.component.input.TextEditCommand
 import hunoia.luno.ui.component.input.rememberControlledTextFieldState
 import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.lunoMenuTrigger
@@ -425,7 +434,9 @@ fun LunoInputRow(
     isError: Boolean = false,
     singleLine: Boolean = true,
     shape: Shape = LargeShape,
+    focusRequester: FocusRequester? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailing: (@Composable () -> Unit)? = null,
     /** 非空时在光标 / 选区插入一次文本（占位下拉）。 */
     insertRequest: String? = null,
@@ -433,6 +444,25 @@ fun LunoInputRow(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val fieldState = rememberControlledTextFieldState(value, onValueChange, insertRequest, onInsertRequestConsumed)
+    val currentKeyboardActions by rememberUpdatedState(keyboardActions)
+    val currentImeAction by rememberUpdatedState(keyboardOptions.imeAction)
+    val keyboardActionHandler = remember {
+        KeyboardActionHandler { performDefaultAction ->
+            val actionScope = object : KeyboardActionScope {
+                override fun defaultKeyboardAction(imeAction: ImeAction) = performDefaultAction()
+            }
+            val action = when (currentImeAction) {
+                ImeAction.Done -> currentKeyboardActions.onDone
+                ImeAction.Go -> currentKeyboardActions.onGo
+                ImeAction.Next -> currentKeyboardActions.onNext
+                ImeAction.Previous -> currentKeyboardActions.onPrevious
+                ImeAction.Search -> currentKeyboardActions.onSearch
+                ImeAction.Send -> currentKeyboardActions.onSend
+                else -> null
+            }
+            if (action != null) action(actionScope) else performDefaultAction()
+        }
+    }
     LunoGroupItem(shape = shape, modifier = modifier) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -462,7 +492,9 @@ fun LunoInputRow(
                     }
                     BasicTextField(
                         state = fieldState,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
                         textStyle = MaterialTheme.typography.titleMedium.copy(
                             textAlign = TextAlign.End,
                             color = if (isError) colorScheme.error else colorScheme.onSurface,
@@ -474,6 +506,7 @@ fun LunoInputRow(
                             TextFieldLineLimits.MultiLine()
                         },
                         keyboardOptions = keyboardOptions,
+                        onKeyboardAction = keyboardActionHandler,
                     )
                 }
                 trailing?.invoke()
@@ -514,11 +547,18 @@ fun LunoCardInput(
     shape: Shape = LargeShape,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     trailing: (@Composable () -> Unit)? = null,
+    /** 外部请求正文焦点（点格式工具条时把光标送回正文）。 */
+    focusRequester: FocusRequester? = null,
     /** 非空时在光标 / 选区插入一次文本（占位下拉）。 */
     insertRequest: String? = null,
     onInsertRequestConsumed: () -> Unit = {},
     /** 选中文字时把 [insertRequest] 当对称标记包裹选区（笔记的粗体 / 斜体等）。 */
     insertWrapsSelection: Boolean = false,
+    /** 非空时读取当前文本 / 选区并应用一次外部编辑（笔记的整行格式切换）。 */
+    textEditCommand: TextEditCommand? = null,
+    onTextEditCommandConsumed: () -> Unit = {},
+    /** 输入层变换（写回文本）：笔记的回车续列表走这一口；null = 默认行为。 */
+    inputTransformation: InputTransformation? = null,
     /** 输入正文样式；默认 titleMedium，长文编辑（笔记）传 bodyLarge 降低字重。 */
     textStyle: TextStyle = MaterialTheme.typography.titleMedium,
     /**
@@ -540,6 +580,8 @@ fun LunoCardInput(
         insertRequest = insertRequest,
         onInsertRequestConsumed = onInsertRequestConsumed,
         insertWrapsSelection = insertWrapsSelection,
+        textEditCommand = textEditCommand,
+        onTextEditCommandConsumed = onTextEditCommandConsumed,
     )
     LunoGroupItem(shape = shape, modifier = modifier) {
         Column(
@@ -561,7 +603,15 @@ fun LunoCardInput(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     state = fieldState,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (focusRequester != null) {
+                                Modifier.focusRequester(focusRequester)
+                            } else {
+                                Modifier
+                            },
+                        ),
                     enabled = enabled,
                     textStyle = textStyle.copy(color = valueColor),
                     cursorBrush = lunoCursorBrush(),
@@ -571,6 +621,7 @@ fun LunoCardInput(
                         TextFieldLineLimits.MultiLine(minHeightInLines = minLines)
                     },
                     keyboardOptions = keyboardOptions,
+                    inputTransformation = inputTransformation,
                     outputTransformation = outputTransformation,
                     decorator = TextFieldDecorator { innerField ->
                         Box(Modifier.fillMaxWidth()) {

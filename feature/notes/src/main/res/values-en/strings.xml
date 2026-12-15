@@ -5,7 +5,6 @@
     <string name="note_mode_live">Live preview</string>
     <string name="note_mode_reading">Reading</string>
     <string name="note_mode_edit">Edit</string>
-    <string name="note_format">Format</string>
     <string name="note_format_heading">Heading</string>
     <string name="note_format_bold">Bold</string>
     <string name="note_format_italic">Italic</string>
@@ -17,10 +16,6 @@
     <string name="note_format_code_block">Code block</string>
     <string name="note_format_link">Link</string>
     <string name="note_format_divider">Divider</string>
-    <string name="note_format_insert_heading">## Heading</string>
-    <string name="note_format_insert_list">"- "</string>
-    <string name="note_format_insert_task">"- [ ] "</string>
-    <string name="note_format_insert_quote">"&gt; "</string>
     <string name="note_format_insert_code_block">```\n\n```</string>
     <string name="note_format_insert_link">[link](https://)</string>
     <string name="note_format_insert_divider">---</string>
@@ -39,6 +34,22 @@
     <string name="note_archive_confirm_title">Archive this note?</string>
     <string name="note_archive_confirm_text">Archived notes are hidden from the list and can be restored from Archived notes.</string>
     <string name="note_latest">Last updated: %1$s</string>
+    <string name="note_search_hint">Search notes</string>
+    <string name="note_search_cancel">Cancel</string>
+    <string name="note_search_idle">Type to search titles and text</string>
+    <string name="note_search_empty">No matching notes</string>
+    <string name="note_copy_body">Copy text</string>
+    <string name="note_share">Share</string>
+    <string name="note_pin">Pin</string>
+    <string name="note_unpin">Unpin</string>
+    <string name="note_pinned">Pinned</string>
+    <plurals name="note_word_count">
+        <item quantity="one">%1$d char</item>
+        <item quantity="other">%1$d chars</item>
+    </plurals>
+    <string name="note_saved">Saved</string>
+    <string name="note_saving">Saving…</string>
+    <string name="note_share_subject">Note</string>
     <plurals name="note_count_short">
         <item quantity="one">%1$d note</item>
         <item quantity="other">%1$d notes</item>

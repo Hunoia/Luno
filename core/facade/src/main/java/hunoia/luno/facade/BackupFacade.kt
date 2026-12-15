@@ -82,6 +82,21 @@ interface BackupFacade {
         enabled: Boolean,
     )
 
+    /** 改每日执行时刻（自 00:00 起的分钟数，0..1439）。 */
+    suspend fun setAutoBackupTimeOfDay(
+        context: Context,
+        minutes: Int,
+    )
+
+    /** 改目录里保留的自动备份份数（1..30）；下次备份时生效。 */
+    suspend fun setAutoBackupKeepCount(count: Int)
+
+    /** 改「应用更新时自动备份」开关；只要求已选目录，不要求定时开关开启。 */
+    suspend fun setAutoBackupOnUpgrade(
+        context: Context,
+        enabled: Boolean,
+    )
+
     /** 「立即备份」：入队一次性任务。 */
     fun runAutoBackupNow(context: Context)
 

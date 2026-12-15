@@ -38,11 +38,16 @@ class QuickSearchIndex(internal val context: Context) {
     /** 联系人缓存：面板打开后在 IO 线程一次性加载，打字时只查内存。 */
     internal var contacts: List<ContactRow> = emptyList()
 
+    /** 笔记快照：主进程经 NotesReadPort 提供；面板打开后在 IO 线程拉一次，打字只查内存。 */
+    internal var notes: List<hunoia.luno.config.model.records.NoteSearchHit> = emptyList()
+
     @Volatile internal var defsLoaded = false
 
     @Volatile internal var appsLoaded = false
 
     @Volatile internal var contactsLoaded = false
+
+    @Volatile internal var notesTried = false
 
     // ---- P3 媒体/文件：与联系人同一策略（面板打开 IO 一次加载，打字只查内存） ----
 
@@ -115,6 +120,8 @@ class QuickSearchIndex(internal val context: Context) {
     fun trimSessionSources() {
         contacts = emptyList()
         contactsLoaded = false
+        notes = emptyList()
+        notesTried = false
         tracks = emptyList()
         mediaFiles = emptyList()
         docs = emptyList()

@@ -2,6 +2,7 @@ package hunoia.luno.ui.component.menu
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -10,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.theme.DisabledAlpha
 
@@ -52,12 +54,15 @@ fun LunoMenuIconButton(
     enabled: Boolean = true,
     inScrollable: Boolean = true,
     tint: Color = LocalContentColor.current,
+    /** 非空时覆盖默认 24dp 图标尺寸（紧凑工具条用 `CompactControlIconSize`）。 */
+    iconSize: Dp? = null,
 ) {
     LunoMenuButton(state = state, modifier = modifier, enabled = enabled, inScrollable = inScrollable) {
         Icon(
             imageVector = icon.vector,
             contentDescription = contentDescription,
             tint = tint,
+            modifier = if (iconSize != null) Modifier.size(iconSize) else Modifier,
         )
     }
 }

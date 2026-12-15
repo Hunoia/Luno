@@ -37,13 +37,17 @@
     <string name="todo_reminder_edit">Edit reminder</string>
     <string name="todo_reminder_confirm_collapse">Confirm and collapse</string>
     <string name="todo_reminder_clear">Remove reminder</string>
-    <string name="todo_reminder_entry">Reminder</string>
-    <string name="todo_priority">Priority</string>
     <string name="todo_priority_low">Low</string>
     <string name="todo_priority_high">High</string>
-    <string name="todo_due_date">Due date</string>
     <string name="todo_due_date_unset">Not set</string>
     <string name="todo_due_date_clear">Clear due date</string>
+    <string name="todo_due_add">Set due date</string>
+    <string name="todo_due_edit">Edit due date</string>
+    <string name="todo_due_confirm_collapse">Confirm and collapse</string>
+    <string name="todo_due_year">%1$d</string>
+    <string name="todo_due_month">%1$d</string>
+    <string name="todo_due_day">%1$d</string>
+    <string name="todo_priority_toggle">Toggle priority</string>
     <string name="todo_switch_to_list">Switch to list</string>
     <string name="todo_switch_to_matrix">Switch to matrix</string>
     <string name="todo_quadrant_do">Do first</string>
@@ -320,6 +324,34 @@
     <string name="trend_compare_max">Choose at most 4</string>
     <string name="record_center_title">Records</string>
     <string name="record_center_add">New</string>
+    <string name="todo_settings_group_calendar">System calendar</string>
+    <string name="todo_calendar_sync_title">Sync to system calendar</string>
+    <string name="todo_calendar_sync_subtitle">Write todo reminders into the \"Luno todos\" local calendar</string>
+    <string name="todo_calendar_mode_title">Reminder source</string>
+    <string name="todo_calendar_mode_both">Both (Luno + calendar)</string>
+    <string name="todo_calendar_mode_luno">Luno only</string>
+    <string name="todo_calendar_mode_calendar">Calendar only</string>
+    <string name="todo_calendar_agenda_title">Show agenda in record center</string>
+    <string name="todo_calendar_agenda_subtitle">Show upcoming system calendar events</string>
+    <string name="todo_calendar_lead_title">Reminder lead time</string>
+    <string name="todo_calendar_lead_on_time">On time</string>
+    <string name="todo_calendar_lead_minutes">%1$d min before</string>
+    <string name="todo_calendar_conflict_title">Prefer calendar edits</string>
+    <string name="todo_calendar_conflict_subtitle">Don\'t overwrite events edited in the calendar</string>
+    <string name="todo_calendar_sync_now">Sync now</string>
+    <string name="todo_calendar_sync_never">Not synced yet</string>
+    <string name="todo_calendar_sync_status">Last: %1$d written, %2$d cleaned</string>
+    <string name="todo_calendar_sync_status_error">Last failed: %1$s</string>
+    <string name="todo_calendar_sync_done">Synced: %1$d written, %2$d cleaned</string>
+    <string name="todo_calendar_sync_failed">Sync failed: %1$s</string>
+    <string name="record_calendar_today">Today</string>
+    <string name="record_calendar_tomorrow">Tomorrow</string>
+    <string name="record_calendar_title">Upcoming</string>
+    <string name="record_calendar_grant">Grant calendar permission</string>
+    <string name="record_calendar_empty">No upcoming events</string>
+    <string name="record_calendar_import_todo">To todo</string>
+    <string name="record_calendar_imported">Added to todos</string>
+    <string name="record_calendar_open_failed">Can\'t open calendar</string>
     <string name="trend_field_delete_confirm_title">Delete field?</string>
     <string name="trend_field_delete_confirm_text">This removes “%1$s” and all of its history when saving.</string>
     <string name="trend_field_move_up">Move up</string>
@@ -497,6 +529,4 @@
         <item>Sun</item>
     </string-array>
     <string name="grid_panel_habit_missing_reselect">Habit deleted, tap to reselect</string>
-    <string name="note_title">Notes</string>
-    <string name="note_add">New note</string>
-    <string name="note_archive_title">Archived notes</string></resources>
+</resources>

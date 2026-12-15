@@ -7,6 +7,7 @@
     <string name="quick_search_contacts">联系人</string>
     <string name="quick_search_engine_search">用 %1$s 搜索</string>
     <string name="quick_search_files">文件</string>
+    <string name="quick_search_notes">笔记</string>
     <string name="quick_search_group_actions">动作</string>
     <string name="quick_search_group_apps">应用</string>
     <string name="quick_search_group_shortcuts">快捷方式</string>

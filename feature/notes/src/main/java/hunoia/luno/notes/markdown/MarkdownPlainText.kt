@@ -45,43 +45,78 @@ internal fun markdownPlainText(source: String): String = plainTextOf(MarkdownPar
 
 private fun plainTextOf(node: Node): String = buildString { appendPlain(node, this) }.normalizePlain()
 
-/** 卡片标题：显式标题原样（标题字段不是 Markdown）；为空时退到正文首个非空行。 */
-internal fun Note.listTitle(): String {
-    title.trim().takeIf { it.isNotEmpty() }?.let { return it }
-    return markdownPlainText(body.take(PreviewSourceChars))
-        .lineSequence()
-        .map { it.trim() }
-        .firstOrNull { it.isNotEmpty() }
-        .orEmpty()
-        .capCodePoints(FallbackTitleMaxChars)
-}
+/** 一屏卡片要的三段文本（标题 / 预览 / 单行摘要）：同一次纯文本解析派生，不再各解析一遍。 */
+internal data class NoteCardText(
+    val title: String,
+    val preview: String,
+    val summary: String,
+)
 
-/** 归档页单行摘要：正文里第一个非空行（标题占用的那行除外），单行截断。 */
-internal fun Note.listSummary(): String {
-    val titleLine = listTitle()
-    return markdownPlainText(body.take(PreviewSourceChars))
-        .lineSequence()
+/**
+ * 列表 / 归档卡片的文本：标题（显式标题，空则退正文首个非空行）+ 预览 + 单行摘要。
+ *
+ * 一屏十几张卡共用 [MarkdownParser.parseCached] 的 LRU；调用方还应 `remember(note.body)`，
+ * 避免每次重组重算。
+ */
+internal fun Note.cardText(): NoteCardText {
+    val plain = markdownPlainText(body.take(PreviewSourceChars))
+    val lines = plain.lines()
+    val explicitTitle = title.trim()
+    val firstLine = lines.firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+    val titleText = explicitTitle.ifEmpty { firstLine.capCodePoints(FallbackTitleMaxChars) }
+    val bodyLines = if (explicitTitle.isEmpty()) {
+        // 标题占用了首个非空行，预览 / 摘要跳过它，避免卡片重复。
+        val first = lines.indexOfFirst { it.isNotBlank() }
+        if (first < 0) emptyList() else lines.drop(first + 1)
+    } else {
+        lines
+    }
+    val preview = bodyLines.joinToString("\n").trim().capCodePoints(PreviewMaxChars)
+    val summary = bodyLines
+        .asSequence()
         .map { it.trim() }
-        .firstOrNull { it.isNotEmpty() && it != titleLine }
+        .firstOrNull { it.isNotEmpty() && it != titleText }
         .orEmpty()
         .capCodePoints(SummaryMaxChars)
+    return NoteCardText(title = titleText, preview = preview, summary = summary)
 }
+
+/** 卡片标题：显式标题原样（标题字段不是 Markdown）；为空时退到正文首个非空行。 */
+internal fun Note.listTitle(): String = cardText().title
+
+/** 归档页单行摘要：正文里第一个非空行（标题占用的那行除外），单行截断。 */
+internal fun Note.listSummary(): String = cardText().summary
 
 /**
  * 瀑布流卡片预览：保留换行，按上限截断。
  *
  * 标题为空时，[listTitle] 会拿正文首个非空行当标题；预览里跳过同一行，避免卡片重复。
  */
-internal fun Note.listPreview(): String {
+internal fun Note.listPreview(): String = cardText().preview
+
+/** 搜索结果上下文：命中词前后各取多少纯文本字符。 */
+private const val SearchSnippetContext = 24
+private const val SearchSnippetMaxChars = 120
+
+/**
+ * 搜索结果摘要：取命中词前后一小段纯文本（单行化）。
+ *
+ * 标题命中、或命中在预览窗口（正文前 4000 字）之外时退到 [cardText] 的单行摘要，
+ * 保证每条结果都有可读副标题。
+ */
+internal fun Note.searchSnippet(query: String): String {
+    val keyword = query.trim()
+    if (keyword.isEmpty()) return cardText().summary
     val plain = markdownPlainText(body.take(PreviewSourceChars))
-    val source = if (title.isBlank()) {
-        val lines = plain.lines()
-        val first = lines.indexOfFirst { it.isNotBlank() }
-        if (first < 0) "" else lines.drop(first + 1).joinToString("\n")
-    } else {
-        plain
-    }
-    return source.trim().capCodePoints(PreviewMaxChars)
+    val index = plain.indexOf(keyword, ignoreCase = true)
+    if (index < 0) return cardText().summary
+    val start = (index - SearchSnippetContext).coerceAtLeast(0)
+    val end = (index + keyword.length + SearchSnippetContext).coerceAtMost(plain.length)
+    val window = plain.substring(start, end)
+        .replace('\n', ' ')
+        .replace(Regex("\\s{2,}"), " ")
+        .trim()
+    return window.capCodePoints(SearchSnippetMaxChars)
 }
 
 private fun appendPlain(node: Node, out: StringBuilder) {

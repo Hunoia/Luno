@@ -20,6 +20,7 @@ import hunoia.luno.quickaccess.query.ensureCalendar
 import hunoia.luno.quickaccess.query.ensureCalls
 import hunoia.luno.quickaccess.query.ensureContacts
 import hunoia.luno.quickaccess.query.ensureMedia
+import hunoia.luno.quickaccess.query.ensureNotes
 import hunoia.luno.quickaccess.query.ensureSms
 import hunoia.luno.quickaccess.query.refreshPermissionCache
 import hunoia.luno.ui.permission.PermissionState
@@ -37,6 +38,7 @@ internal class QuickSearchDataTicks {
     var calendarTick by mutableIntStateOf(0)
     var smsTick by mutableIntStateOf(0)
     var callsTick by mutableIntStateOf(0)
+    var notesTick by mutableIntStateOf(0)
     var permCacheTick by mutableIntStateOf(0)
 }
 
@@ -157,6 +159,13 @@ internal fun QuickSearchDataEffects(
         if (callsPerm.isGranted && settings.searchCalls) {
             withContext(Dispatchers.IO) { index.ensureCalls() }
             ticks.callsTick++
+        }
+    }
+    // 笔记：无系统权限，主进程快照经 NotesReadPort 跨进程拉一次（IO），失败留因、该源空结果。
+    LaunchedEffect(settings.searchNotes) {
+        if (settings.searchNotes) {
+            withContext(Dispatchers.IO) { index.ensureNotes() }
+            ticks.notesTick++
         }
     }
     // 权限快照：面板每次打开都重新读一次真实值（打开期间各 tick 变化也刷）。

@@ -65,9 +65,10 @@ fun NotesSummaryTile(
                 text = if (notes.isEmpty()) {
                     stringResource(R.string.note_empty)
                 } else {
+                    // 置顶会把「最近更新」排到非首位：这里取全量最大更新时间，不读 first()。
                     stringResource(
                         R.string.note_latest,
-                        formatNoteTime(notes.first().updatedAtMillis),
+                        formatNoteTime(notes.maxOf { it.updatedAtMillis }),
                     )
                 },
                 style = MaterialTheme.typography.labelSmall,

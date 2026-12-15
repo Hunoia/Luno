@@ -37,13 +37,17 @@
     <string name="todo_reminder_edit">修改提醒</string>
     <string name="todo_reminder_confirm_collapse">确认并收起</string>
     <string name="todo_reminder_clear">删除提醒</string>
-    <string name="todo_reminder_entry">提醒</string>
-    <string name="todo_priority">优先级</string>
     <string name="todo_priority_low">低</string>
     <string name="todo_priority_high">高</string>
-    <string name="todo_due_date">截止日</string>
     <string name="todo_due_date_unset">未设置</string>
     <string name="todo_due_date_clear">清除截止日</string>
+    <string name="todo_due_add">设置截止日</string>
+    <string name="todo_due_edit">修改截止日</string>
+    <string name="todo_due_confirm_collapse">确认并收起</string>
+    <string name="todo_due_year">%1$d年</string>
+    <string name="todo_due_month">%1$d月</string>
+    <string name="todo_due_day">%1$d日</string>
+    <string name="todo_priority_toggle">切换优先级</string>
     <string name="todo_switch_to_list">切换到列表</string>
     <string name="todo_switch_to_matrix">切换到矩阵</string>
     <string name="todo_quadrant_do">马上做</string>
@@ -314,6 +318,34 @@
     <string name="trend_compare_max">最多选择 4 个</string>
     <string name="record_center_title">记录</string>
     <string name="record_center_add">新建</string>
+    <string name="todo_settings_group_calendar">系统日历</string>
+    <string name="todo_calendar_sync_title">同步到系统日历</string>
+    <string name="todo_calendar_sync_subtitle">把待办提醒写进「Luno 待办」本地日历</string>
+    <string name="todo_calendar_mode_title">日历提醒方式</string>
+    <string name="todo_calendar_mode_both">双提醒（Luno + 日历）</string>
+    <string name="todo_calendar_mode_luno">仅 Luno 提醒</string>
+    <string name="todo_calendar_mode_calendar">仅日历提醒</string>
+    <string name="todo_calendar_agenda_title">记录中心显示日程</string>
+    <string name="todo_calendar_agenda_subtitle">展示接下来几天的系统日历事件</string>
+    <string name="todo_calendar_lead_title">提醒提前量</string>
+    <string name="todo_calendar_lead_on_time">准时提醒</string>
+    <string name="todo_calendar_lead_minutes">提前 %1$d 分钟</string>
+    <string name="todo_calendar_conflict_title">以日历修改为准</string>
+    <string name="todo_calendar_conflict_subtitle">开启后不再用待办覆盖日历里改过的事件</string>
+    <string name="todo_calendar_sync_now">立即同步</string>
+    <string name="todo_calendar_sync_never">尚未同步</string>
+    <string name="todo_calendar_sync_status">上次：写入 %1$d，清理 %2$d</string>
+    <string name="todo_calendar_sync_status_error">上次失败：%1$s</string>
+    <string name="todo_calendar_sync_done">同步完成：写入 %1$d，清理 %2$d</string>
+    <string name="todo_calendar_sync_failed">同步失败：%1$s</string>
+    <string name="record_calendar_today">今天</string>
+    <string name="record_calendar_tomorrow">明天</string>
+    <string name="record_calendar_title">接下来日程</string>
+    <string name="record_calendar_grant">授予日历权限</string>
+    <string name="record_calendar_empty">接下来没有日程</string>
+    <string name="record_calendar_import_todo">转待办</string>
+    <string name="record_calendar_imported">已转为待办</string>
+    <string name="record_calendar_open_failed">无法打开日历</string>
     <string name="trend_field_delete_confirm_title">删除字段？</string>
     <string name="trend_field_delete_confirm_text">将删除「%1$s」及其全部历史值，保存后不可恢复。</string>
     <string name="trend_field_move_up">上移</string>
@@ -491,6 +523,4 @@
         <item>日</item>
     </string-array>
     <string name="grid_panel_habit_missing_reselect">习惯已删除，点击重选</string>
-    <string name="note_title">笔记</string>
-    <string name="note_add">写笔记</string>
-    <string name="note_archive_title">归档笔记</string></resources>
+</resources>

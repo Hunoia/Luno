@@ -271,6 +271,17 @@ class QuickSearchActivity : ComponentActivity() {
                 requestClose()
             }
 
+            is SearchAction.OpenNote -> {
+                // 笔记编辑页在主进程：只带 noteId 拉起主界面，由 MainActivity 消费并导航。
+                val intent = hunoia.luno.bridge.system.mainActivityIntent(
+                    this,
+                    mapOf(hunoia.luno.bridge.system.EXTRA_OPEN_NOTE_ID to action.noteId),
+                )
+                val ok = intent != null && runCatching { startActivity(intent) }.isSuccess
+                if (!ok) showToast(hunoia.luno.core.bridge.R.string.launch_no_handler)
+                requestClose()
+            }
+
             is SearchAction.Share -> shareUri(action.uri, action.mime).also { requestClose() }
 
             // 由 QuickSearchContent 直接回填；万一走到这里不处理。

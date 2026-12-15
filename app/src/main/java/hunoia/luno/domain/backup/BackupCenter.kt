@@ -42,7 +42,27 @@ object BackupCenter : BackupFacade {
     override suspend fun setAutoBackupEnabled(
         context: Context,
         enabled: Boolean,
-    ) = AutoBackupCenter.setEnabled(context, enabled)
+    ) {
+        AutoBackupCenter.setEnabled(context, enabled)
+    }
+
+    override suspend fun setAutoBackupTimeOfDay(
+        context: Context,
+        minutes: Int,
+    ) {
+        AutoBackupCenter.setTimeOfDay(context, minutes)
+    }
+
+    override suspend fun setAutoBackupKeepCount(count: Int) {
+        AutoBackupCenter.setKeepCount(count)
+    }
+
+    override suspend fun setAutoBackupOnUpgrade(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        AutoBackupCenter.setBackupOnUpgrade(context, enabled)
+    }
 
     override fun runAutoBackupNow(context: Context) = AutoBackupCenter.runNow(context)
 

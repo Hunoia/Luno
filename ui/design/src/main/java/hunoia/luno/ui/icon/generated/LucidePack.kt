@@ -913,6 +913,42 @@ class LucidePack(override val id: IconPackId, private val strokeWeight: Float) :
                 ),
                 mirror = false,
             ),
+            "data_object" to PathSpec(
+                listOf(
+                    "M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1",
+                    "M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1",
+                ),
+                mirror = false,
+            ),
+            "format_bold" to PathSpec(
+                listOf(
+                    "M6 12h9a4 4 0 010 8H7a1 1 0 01-1-1V5a1 1 0 011-1h7a4 4 0 010 8",
+                ),
+                mirror = false,
+            ),
+            "format_italic" to PathSpec(
+                listOf(
+                    "M19,4 L10,4",
+                    "M14,20 L5,20",
+                    "M15,4 L9,20",
+                ),
+                mirror = false,
+            ),
+            "format_quote" to PathSpec(
+                listOf(
+                    "M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z",
+                    "M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z",
+                ),
+                mirror = false,
+            ),
+            "format_strikethrough" to PathSpec(
+                listOf(
+                    "M16 4H9a3 3 0 0 0-2.83 4",
+                    "M14 12a4 4 0 0 1 0 8H6",
+                    "M4,12 L20,12",
+                ),
+                mirror = false,
+            ),
             "check" to PathSpec(
                 listOf(
                     "M20 6 9 17l-5-5",

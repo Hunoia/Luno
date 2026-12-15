@@ -20,8 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.config.model.records.Note
 import hunoia.luno.notes.NotesCenter
 import hunoia.luno.notes.R
-import hunoia.luno.notes.markdown.listSummary
-import hunoia.luno.notes.markdown.listTitle
+import hunoia.luno.notes.markdown.cardText
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
@@ -85,8 +84,9 @@ private fun ArchivedNoteRow(
     onRestore: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val title = note.listTitle().ifEmpty { untitled }
-    val summary = note.listSummary()
+    val texts = remember(note.title, note.body) { note.cardText() }
+    val title = texts.title.ifEmpty { untitled }
+    val summary = texts.summary
     LunoGroupItem(shape = shape) {
         Row(
             modifier = Modifier

@@ -20,13 +20,40 @@ private const val DayMillis = 86_400_000L
 fun normalizeDoneRetentionDays(days: Int): Int = days.coerceIn(TodoDoneRetentionMinDays, TodoDoneRetentionMaxDays)
 
 /**
- * 待办优先级（重要性轴）：2 档，[High] = 重要（默认）。
+ * 待办优先级（重要性轴）：2 档，[Low] = 不重要（默认），[High] = 重要。
  *
  * 象限由「重要性 × 紧迫性」派生，重要性就是本字段；不另存「象限」，
  * 避免两套事实源（见 architecture §11.4「派生量不落盘」同一口径）。
  */
 @Keep
 enum class TodoPriority { Low, High }
+
+/**
+ * 待办提醒 ↔ 系统日历镜像的提醒归属：
+ * - [BOTH]：日历事件带提醒 + Luno 自身提醒（可能双弹）。
+ * - [LUNO_ONLY]：只 Luno 提醒，日历事件仅做可见性（默认，不重复弹）。
+ * - [CALENDAR_ONLY]：只日历提醒，抑制 Luno 自身提醒。
+ */
+@Serializable
+@Keep
+enum class CalendarReminderMode { BOTH, LUNO_ONLY, CALENDAR_ONLY }
+
+/** 镜像的日历事件是否附带提醒（[LUNO_ONLY] 不带）。 */
+val CalendarReminderMode.calendarEventHasReminder: Boolean
+    get() = this != CalendarReminderMode.LUNO_ONLY
+
+/** Luno 自身是否仍排提醒（[CALENDAR_ONLY] 抑制，交给日历）。 */
+val CalendarReminderMode.lunoReminderEnabled: Boolean
+    get() = this != CalendarReminderMode.CALENDAR_ONLY
+
+/**
+ * 待办与日历镜像冲突时以谁为准：
+ * - [TODO_WINS]：待办是唯一事实源，覆盖日历里的修改（默认）。
+ * - [CALENDAR_WINS]：日历里被改过的事件（`DIRTY`）不再被待办覆盖。
+ */
+@Serializable
+@Keep
+enum class CalendarConflictPolicy { TODO_WINS, CALENDAR_WINS }
 
 /**
  * 一个代办。一次性任务：只有文字 + 完成标记（无 streak / interval / 历史点阵）。
@@ -38,9 +65,11 @@ enum class TodoPriority { Low, High }
  * - [completedAt]：完成时刻（epoch millis），供「完成 N 天后自动清理」；未完成为 null。
  * - [reminder]：一次性提醒（墙钟）；null = 没设提醒。完成待办不清除它：
  *   撤销完成时未来提醒要能恢复，过期提醒则只在界面上显示「已过期」。
- * - [priority]：重要性轴（低 / 高），默认高；[TodoPriority.High] = 重要，[TodoPriority.Low] = 不重要。
+ * - [priority]：重要性轴（低 / 高），默认低；[TodoPriority.High] = 重要，[TodoPriority.Low] = 不重要。
  * - [dueDay]：截止日（本地 epochDay）；**与 [reminder] 分离**——「什么时候算逾期」和
  *   「什么时候弹通知」是两件事。null = 没有截止日。
+ * - [importedFromCalendar]：true = 从系统日历导入的待办，不参与「待办提醒→系统日历」回写，
+ *   避免导入后又镜像回日历造成重复。
  */
 @Serializable
 @Keep
@@ -51,8 +80,9 @@ data class TodoItem(
     val createdAt: Long = 0L,
     val completedAt: Long? = null,
     val reminder: TodoReminder? = null,
-    val priority: TodoPriority = TodoPriority.High,
+    val priority: TodoPriority = TodoPriority.Low,
     val dueDay: Long? = null,
+    val importedFromCalendar: Boolean = false,
 ) {
 
     /**
@@ -84,6 +114,25 @@ data class TodoConfig(
      * [TodoDoneRetentionMinDays]..[TodoDoneRetentionMaxDays]。设置页可调，降低后立即裁剪。
      */
     val doneRetentionDays: Int = TodoDefaultDoneRetentionDays,
+    /**
+     * 待办提醒镜像到系统日历（写进 Luno 待办专用本地日历）：需 WRITE_CALENDAR。默认关。
+     * 由 `TodoCalendarSync` 订阅配置变化做增量同步；关闭时清理已写入的镜像事件。
+     */
+    val calendarSyncEnabled: Boolean = false,
+    /**
+     * 镜像事件与 Luno 自身提醒的关系：双提醒 / 仅 Luno / 仅日历。默认仅 Luno（日历只做可见性，不重复弹）。
+     * 见 [CalendarReminderMode]：决定日历事件是否附带提醒、以及是否抑制 Luno 自身提醒。
+     */
+    val calendarReminderMode: CalendarReminderMode = CalendarReminderMode.LUNO_ONLY,
+    /** 日历提醒提前量（分钟，0 = 准时）；仅 [CalendarReminderMode] 带日历提醒时生效。 */
+    val calendarReminderLeadMinutes: Int = 0,
+    /** 冲突策略：待办为准（默认）/ 日历为准。 */
+    val calendarConflictPolicy: CalendarConflictPolicy = CalendarConflictPolicy.TODO_WINS,
+    /**
+     * 记录中心是否展示「接下来日程」（读系统日历）：需 READ_CALENDAR。默认关。
+     * 属记录中心的展示开关，随待办域配置/备份走，便于和同步开关放在同一处维护。
+     */
+    val calendarAgendaEnabled: Boolean = false,
 ) {
 
     val pendingCount: Int get() = todos.count { !it.done }

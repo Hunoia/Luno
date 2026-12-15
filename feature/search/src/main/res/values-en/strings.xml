@@ -7,6 +7,7 @@
     <string name="quick_search_contacts">Contacts</string>
     <string name="quick_search_engine_search">Search with %1$s</string>
     <string name="quick_search_files">Files</string>
+    <string name="quick_search_notes">Notes</string>
     <string name="quick_search_group_actions">Actions</string>
     <string name="quick_search_group_apps">Apps</string>
     <string name="quick_search_group_shortcuts">Shortcuts</string>

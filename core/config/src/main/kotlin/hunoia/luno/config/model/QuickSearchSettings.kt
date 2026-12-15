@@ -78,6 +78,11 @@ data class QuickSearchSettings(
     /** 动作：动作库条目匹配。 */
     val searchActions: Boolean = true,
     /**
+     * 笔记：标题 / 正文摘要匹配，点进编辑页。
+     * 数据由主进程经 [NotesReadPort] 提供快照（快搜面板在 `:service`，Room 只在主进程打开）。
+     */
+    val searchNotes: Boolean = true,
+    /**
      * 来源标识自定义（源 key → 标识，如 "sms" → "duanxin"）：缺 key 用内置默认，
      * 空串 = 关闭该源标识（只走全源搜）。跟引擎标识同规则，保存时判重。
      */
@@ -240,6 +245,7 @@ const val SRC_CALENDAR = "cal"
 const val SRC_SMS = "sms"
 const val SRC_CALL = "call"
 const val SRC_CLIP = "clp"
+const val SRC_NOTE = "note"
 
 /** 来源内置默认标识：统一全英文短缩写。 */
 val DefaultSourceTriggers: Map<String, String> =
@@ -254,6 +260,7 @@ val DefaultSourceTriggers: Map<String, String> =
         SRC_SMS to "sms",
         SRC_CALL to "call",
         SRC_CLIP to "clp",
+        SRC_NOTE to "note",
     )
 
 /** 生效标识：自定义优先，缺 key 用默认，空串表示关闭（调用方跳过空串）。 */

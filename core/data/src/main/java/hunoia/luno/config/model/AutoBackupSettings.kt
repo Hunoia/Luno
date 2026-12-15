@@ -8,9 +8,12 @@ import kotlinx.serialization.Serializable
  *
  * 刻意**不进备份**（不挂在 [Backup] 上、不进 `ConfigBackupRepository` 的快照/重置列表）：
  * - [treeUri] 是本机的 SAF 持久化授权，拷到新设备就是废值；
- * - 开关 / 上次执行时间属于本机运行态，不是用户配置资产。
+ * - 开关 / 执行时刻 / 保留份数 / 上次执行时间属于本机运行态，不是用户配置资产。
  *
  * 因此改这个模型不需要升任何 Schema 版本。
+ *
+ * 所有会被用户输入或手改配置影响的数值都在读侧过 [coerced]：数据类 `init` 不做 `require`
+ * （旧备份 / 手改 / 降级安装都可能写出越界值），由调用方取 [coerced] 后的副本。
  */
 @Serializable
 @Keep
@@ -19,6 +22,24 @@ data class AutoBackupSettings(
     val enabled: Boolean = false,
     /** 用户选定的备份目录（`OpenDocumentTree` 返回的 tree uri 字符串）。 */
     val treeUri: String = "",
+    /** 每天执行时刻（本地墙钟，自 00:00 起的分钟数，0..1439）。 */
+    val timeOfDayMinutes: Int = DEFAULT_TIME_OF_DAY_MINUTES,
+    /** 目录里保留的自动备份份数（含最新一份）。 */
+    val keepCount: Int = DEFAULT_KEEP_COUNT,
+    /**
+     * 应用更新后是否立即快照。
+     *
+     * 只要求已选目录，不要求 [enabled] 打开；默认开。
+     */
+    val backupOnUpgrade: Boolean = true,
+    /**
+     * 最近一次记录到的 `versionCode`；0 = 还没记录过（首装）。
+     *
+     * 更新兜底检测用：`ACTION_MY_PACKAGE_REPLACED` 被 ROM 拦掉时，主进程启动按它比对。
+     */
+    val lastSeenVersionCode: Long = 0,
+    /** 最近一次「应用更新」快照的文件名；恢复列表据此标注，空 = 没有。 */
+    val lastUpgradeBackupName: String = "",
     /** 最近一次**成功**备份的时刻（epoch ms）；0 = 还没有成功过。 */
     val lastSuccessAtMs: Long = 0,
     /** 最近一次**失败**的时刻（epoch ms）；0 = 还没有失败过。 */
@@ -32,4 +53,23 @@ data class AutoBackupSettings(
 ) {
     /** 是否已选好目录，可入队执行。 */
     fun hasTree(): Boolean = treeUri.isNotBlank()
+
+    /** 收敛到合法区间：手改 / 旧数据写出越界值时，读侧不把非法状态带进调度与 UI。 */
+    fun coerced(): AutoBackupSettings = copy(
+        timeOfDayMinutes = timeOfDayMinutes.coerceIn(0, MINUTES_PER_DAY - 1),
+        keepCount = keepCount.coerceIn(MIN_KEEP_COUNT, MAX_KEEP_COUNT),
+    )
+
+    companion object {
+        /** 默认每天 03:00。 */
+        const val DEFAULT_TIME_OF_DAY_MINUTES = 3 * 60
+
+        const val MINUTES_PER_DAY = 24 * 60
+
+        const val DEFAULT_KEEP_COUNT = 7
+
+        const val MIN_KEEP_COUNT = 1
+
+        const val MAX_KEEP_COUNT = 30
+    }
 }

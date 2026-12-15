@@ -97,4 +97,35 @@ class MarkdownPlainTextTest {
         assertTrue(plain.none { it in "*`[]~" })
         assertEquals("粗体 代码 链接 删除", plain)
     }
+
+    @Test
+    fun `cardText derives title preview and summary from one plain text parse`() {
+        val note = note(title = "", body = "# 标题\n\n正文一行\n第二行")
+        val texts = note.cardText()
+        assertEquals("标题", texts.title)
+        assertEquals("正文一行\n第二行", texts.preview)
+        assertEquals("正文一行", texts.summary)
+
+        val titled = note(title = "显式标题", body = "正文一行\n第二行")
+        assertEquals("显式标题", titled.cardText().title)
+        assertEquals("正文一行\n第二行", titled.cardText().preview)
+        assertEquals("正文一行", titled.cardText().summary)
+    }
+
+    @Test
+    fun `searchSnippet keeps the hit and stays on one line`() {
+        val body = "开头一段\n\n" + "填充".repeat(40) + "目标词" + "填充".repeat(40) + "\n\n结尾"
+        val snippet = note(title = "标题", body = body).searchSnippet("目标词")
+        assertTrue(snippet.contains("目标词"))
+        assertTrue(snippet.none { it == '\n' })
+        assertTrue(snippet.length <= 120)
+    }
+
+    @Test
+    fun `searchSnippet falls back to summary when only the title matches`() {
+        assertEquals(
+            "正文",
+            note(title = "购物清单", body = "正文").searchSnippet("购物清单"),
+        )
+    }
 }
