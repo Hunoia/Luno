@@ -29,7 +29,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import coil3.compose.AsyncImage
 import hunoia.luno.bridge.ui.showToast
-import hunoia.luno.config.model.alert.rainbowRing
 import hunoia.luno.config.model.appearance.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.appearance.PageBackgroundMode
 import hunoia.luno.config.model.appearance.PageBackgroundSettings
@@ -73,7 +72,7 @@ fun PageBackgroundSection(
         LunoPaletteScheme.paletteById(background.paletteId, UiAppearance.customPalettes)
     }
     val paletteColors = remember(palette) {
-        palette?.let { if (it.rainbow) it.rainbowRing() else it.colors }.orEmpty()
+        palette?.colors.orEmpty()
     }
     val image = remember(background.imagePath) {
         background.imagePath?.let { File(it) }?.takeIf { it.isFile }
@@ -118,7 +117,6 @@ fun PageBackgroundSection(
                     selectedId = background.paletteId,
                     followLabel = stringResource(R.string.appearance_background_follow_theme),
                     shape = it,
-                    includeRainbow = true,
                     onInspect = onInspectPalette,
                     onSelect = { paletteId ->
                         // 换调色板后色数可能变少：色点下标回到第一色，避免选到不存在的颜色。
@@ -172,7 +170,7 @@ fun PageBackgroundSection(
 
         if (background.mode == PageBackgroundMode.Gradient) {
             val paletteId = background.paletteId
-            // 跟随主题时没有调色板可挂角度（gradientAngles 按 paletteId 存），故不显示该行。
+            // 跟随主题时没有调色板可挂角度 / 形状（按 paletteId 存），故不显示该行。
             if (paletteId != null) {
                 val angle = UiAppearance.paletteGradientAngles[paletteId]
                     ?: PageBackgroundDefaultGradientAngle

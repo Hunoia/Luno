@@ -5,11 +5,11 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 彩虹色相环参数化与 HSV 转换（纯 JVM，无 Compose / android 依赖）。 */
+/** 色相环生成（原「彩虹」模式折叠为普通色表）与 HSV 转换（纯 JVM，无 Compose / android 依赖）。 */
 class AlertPaletteRainbowTest {
     @Test
-    fun `default rainbow ring has max palette colors`() {
-        val ring = BuiltinAlertPalettes.Rainbow.rainbowRing()
+    fun `default hue ring has max palette colors`() {
+        val ring = hueRingArgb(0f)
         assertEquals(AlertLimits.MaxPaletteColors, ring.size)
         // 默认全饱和 / 全亮度：每个采样都无透明、非黑。
         ring.forEach { argb ->
@@ -20,26 +20,16 @@ class AlertPaletteRainbowTest {
 
     @Test
     fun `hue offset rotates the ring`() {
-        val base = BuiltinAlertPalettes.Rainbow
-        val shifted = base.copy(rainbowHueOffset = 60)
-        val a = base.rainbowRing()
-        val b = shifted.rainbowRing()
-        // 偏移 60°：首色 hue 从 0 → 60，环上整体旋转，色表不同。
+        val a = hueRingArgb(0f)
+        val b = hueRingArgb(60f)
+        // 偏移 60°：首色 hue 从 0 → 60，色表不同；色数不变。
         assertNotEquals(a[0], b[0])
-        // 旋转不改变色数。
         assertEquals(a.size, b.size)
     }
 
     @Test
-    fun `saturation and value ranges shrink toward a tint`() {
-        val palette =
-            BuiltinAlertPalettes.Rainbow.copy(
-                rainbowSatMin = 0,
-                rainbowSatMax = 0,
-                rainbowValMin = 100,
-                rainbowValMax = 100,
-            )
-        val ring = palette.rainbowRing()
+    fun `saturation range shrinks toward gray`() {
+        val ring = hueRingArgb(0f, satMin = 0f, satMax = 0f, valMin = 1f, valMax = 1f)
         // s=0 → 全灰（等通道），不可能是饱和的纯色相。
         ring.forEach { argb ->
             val r = (argb ushr 16) and 0xFF
@@ -52,9 +42,15 @@ class AlertPaletteRainbowTest {
 
     @Test
     fun `reverse flips the ring order`() {
-        val base = BuiltinAlertPalettes.Rainbow.rainbowRing()
-        val reversed = BuiltinAlertPalettes.Rainbow.copy(rainbowReverse = true).rainbowRing()
+        val base = hueRingArgb(0f)
+        val reversed = hueRingArgb(0f, reverse = true)
         assertEquals(base.reversed(), reversed)
+    }
+
+    @Test
+    fun `ring count clamps to palette bounds`() {
+        assertEquals(AlertLimits.MaxPaletteColors, hueRingArgb(0f, count = 99).size)
+        assertEquals(1, hueRingArgb(0f, count = 0).size)
     }
 
     @Test

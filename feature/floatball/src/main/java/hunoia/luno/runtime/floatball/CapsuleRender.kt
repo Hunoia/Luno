@@ -198,6 +198,7 @@ internal fun androidx.compose.foundation.layout.RowScope.GroupContent(
         color = contentColor,
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 

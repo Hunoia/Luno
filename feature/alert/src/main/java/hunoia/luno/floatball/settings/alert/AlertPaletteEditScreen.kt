@@ -28,6 +28,7 @@ import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.GradientMode
 import hunoia.luno.config.model.alert.removePalette
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.ui.component.PressIconButton
@@ -47,7 +48,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
 import hunoia.luno.floatball.R as FloatBallR
 
 /**
@@ -63,8 +63,9 @@ private const val PaletteNameCommitDebounceMs = 400L
 private const val PaletteAppearWaitMs = 900L
 
 /**
- * 到达提示·调色板编辑页（自定义）：名称、彩虹开关、1–10 色步进器、5×2 色块网格
- * （点选改色 / 长按锁定或复制色值 / 跨行拖拽）、渐变-硬分段、和谐色生成与彩虹参数。
+ * 到达提示·调色板编辑页（自定义）：名称、1–10 色步进器、5×2 色块网格
+ * （点选改色 / 长按锁定或复制色值 / 跨行拖拽）、渐变方式（硬分段 / 平滑 / 线性光 / OKLab / 色相环）、
+ * 和谐色生成。彩虹不再是独立模式，由「色相环」生成器一键铺满。
  *
  * 颜色数量由步进器管理：增色按首个未锁定色生成，减色从末尾丢未锁定色；不再有
  * 「添加颜色 / 移除该色」两个入口（数量是唯一事实源）。
@@ -92,7 +93,7 @@ fun AlertPaletteEditScreen(
 
     var editingColorIndex by remember { mutableIntStateOf(-1) }
     var nameDraft by remember(paletteId) { mutableStateOf(palette.name) }
-    // 生成 / 增色时不被覆盖的下标（生成期 UI 态，不落盘）；彩虹模式无意义，随 id 重置。
+    // 生成 / 增色时不被覆盖的下标（生成期 UI 态，不落盘）；随 id 重置。
     var lockedColors by remember(paletteId) { mutableStateOf(setOf<Int>()) }
     var leaving by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -101,6 +102,13 @@ fun AlertPaletteEditScreen(
     val lockedTooManyHint = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_shrink_locked)
     val hexCopiedHint = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_hex_copied)
     val hexCopyFailedHint = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_hex_copy_failed)
+    val gradientModeOptions = listOf(
+        stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_hard),
+        stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_srgb),
+        stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_linear),
+        stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_oklab),
+        stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_hue),
+    )
 
     fun updatePalette(transform: (AlertPalette) -> AlertPalette) {
         editor.updateLibrary { current ->
@@ -279,257 +287,167 @@ fun AlertPaletteEditScreen(
                                 },
                             )
                         }
-                        switchRow(
-                            title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow),
-                            subtitle = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_subtitle),
-                            checked = palette.rainbow,
-                            onCheckedChange = { checked -> updatePalette { it.copy(rainbow = checked) } },
-                        )
-                        if (!palette.rainbow) {
-                            switchRow(
-                                title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_hard_bands),
-                                subtitle = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_hard_bands_subtitle),
-                                checked = palette.hardBands,
-                                onCheckedChange = { checked ->
-                                    updatePalette { it.copy(hardBands = checked) }
+                        item { shape ->
+                            LunoDropdownRow(
+                                title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_mode),
+                                subtitle = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gradient_mode_subtitle),
+                                options = gradientModeOptions,
+                                selectedIndex = palette.gradientMode.ordinal,
+                                shape = shape,
+                                onSelect = { index ->
+                                    updatePalette { it.copy(gradientMode = GradientMode.entries[index]) }
                                 },
                             )
                         }
                     }
                 }
-                if (!palette.rainbow) {
-                    item(key = "colors") {
-                        group(
-                            title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_colors),
-                            subtitle = colorLimitHint,
-                        ) {
-                            val allLocked = lockedColors.size >= palette.colors.size
-                            val generateOptions = listOf(
-                                stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_analogous),
-                                stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_complementary),
-                                stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_triadic),
-                                stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_shades),
-                            )
-                            // 数量步进器：颜色数是唯一事实源，新增 / 移除不再单独存在。
-                            item { shape ->
-                                LunoGroupItem(shape = shape) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(CardInnerSpacing),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = stringResource(
-                                                    FloatBallR.string.float_ball_capsule_alert_palette_color_count_label,
-                                                ),
-                                                style = MaterialTheme.typography.titleMedium,
-                                            )
-                                            Text(
-                                                text = stringResource(
-                                                    FloatBallR.string.float_ball_capsule_alert_palette_color_count_value,
-                                                    palette.colors.size,
-                                                    AlertLimits.MaxPaletteColors,
-                                                ),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                        PressIconButton(
-                                            onClick = ::decreaseCount,
-                                            enabled = palette.colors.size > 1,
-                                        ) {
-                                            Icon(
-                                                imageVector = LunoIcons.Remove.vector,
-                                                contentDescription = stringResource(
-                                                    FloatBallR.string.float_ball_capsule_alert_palette_color_less,
-                                                ),
-                                            )
-                                        }
-                                        PressIconButton(
-                                            onClick = ::increaseCount,
-                                            enabled = palette.colors.size < AlertLimits.MaxPaletteColors && !allLocked,
-                                        ) {
-                                            Icon(
-                                                imageVector = LunoIcons.Add.vector,
-                                                contentDescription = stringResource(
-                                                    FloatBallR.string.float_ball_capsule_alert_palette_color_more,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            item { shape ->
-                                LunoGroupItem(shape = shape) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(CardInnerSpacing),
-                                        verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                                    ) {
-                                        PaletteStrip(
-                                            colors = palette.colors
-                                                .take(AlertLimits.MaxPaletteColors)
-                                                .map { Color(it) },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            height = PaletteEditorStripHeight,
-                                            gradient = !palette.hardBands,
-                                        )
-                                        PaletteSwatchGrid(
-                                            colors = palette.colors.take(AlertLimits.MaxPaletteColors),
-                                            locked = lockedColors,
-                                            onToggleLock = { index ->
-                                                lockedColors = if (index in lockedColors) {
-                                                    lockedColors - index
-                                                } else {
-                                                    lockedColors + index
-                                                }
-                                            },
-                                            onSelect = { editingColorIndex = it },
-                                            onCopyHex = ::copyColorHex,
-                                            onMove = { from, to ->
-                                                updatePalette { p ->
-                                                    p.copy(
-                                                        colors = movePaletteColor(p.colors, from, to),
-                                                    )
-                                                }
-                                                lockedColors = remapLockedColors(lockedColors, from, to)
-                                            },
+                item(key = "colors") {
+                    group(
+                        title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_colors),
+                        subtitle = colorLimitHint,
+                    ) {
+                        val allLocked = lockedColors.size >= palette.colors.size
+                        val generateOptions = listOf(
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_analogous),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_complementary),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_triadic),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_shades),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_split),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_tetradic),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_mono),
+                            stringResource(FloatBallR.string.float_ball_capsule_alert_palette_gen_huering),
+                        )
+                        // 数量步进器：颜色数是唯一事实源，新增 / 移除不再单独存在。
+                        item { shape ->
+                            LunoGroupItem(shape = shape) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(CardInnerSpacing),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(
+                                                FloatBallR.string.float_ball_capsule_alert_palette_color_count_label,
+                                            ),
+                                            style = MaterialTheme.typography.titleMedium,
                                         )
                                         Text(
                                             text = stringResource(
-                                                FloatBallR.string.float_ball_capsule_alert_palette_colors_hint,
+                                                FloatBallR.string.float_ball_capsule_alert_palette_color_count_value,
+                                                palette.colors.size,
+                                                AlertLimits.MaxPaletteColors,
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
+                                    PressIconButton(
+                                        onClick = ::decreaseCount,
+                                        enabled = palette.colors.size > 1,
+                                    ) {
+                                        Icon(
+                                            imageVector = LunoIcons.Remove.vector,
+                                            contentDescription = stringResource(
+                                                FloatBallR.string.float_ball_capsule_alert_palette_color_less,
+                                            ),
+                                        )
+                                    }
+                                    PressIconButton(
+                                        onClick = ::increaseCount,
+                                        enabled = palette.colors.size < AlertLimits.MaxPaletteColors && !allLocked,
+                                    ) {
+                                        Icon(
+                                            imageVector = LunoIcons.Add.vector,
+                                            contentDescription = stringResource(
+                                                FloatBallR.string.float_ball_capsule_alert_palette_color_more,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
-                            item { shape ->
-                                LunoDropdownRow(
-                                    title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_generate),
-                                    subtitle = stringResource(
-                                        if (allLocked) {
-                                            FloatBallR.string.float_ball_capsule_alert_palette_generate_locked_all
-                                        } else {
-                                            FloatBallR.string.float_ball_capsule_alert_palette_generate_subtitle
-                                        },
-                                    ),
-                                    options = generateOptions,
-                                    selectedIndex = -1,
-                                    enabled = !allLocked,
-                                    shape = shape,
-                                    onSelect = { index ->
-                                        val base = palette.colors.indices
-                                            .firstOrNull { it !in lockedColors }
-                                            ?.let { palette.colors.getOrNull(it) }
-                                        if (base != null) {
-                                            val next = generatePalette(
-                                                baseArgb = base,
-                                                algo = PaletteGenerateAlgo.entries[index],
-                                                count = palette.colors.size,
-                                            )
-                                            updatePalette { p ->
-                                                p.copy(
-                                                    colors = p.colors.mapIndexed { i, c ->
-                                                        if (i in lockedColors) c else next.getOrNull(i) ?: c
-                                                    },
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
-                            }
                         }
-                    }
-                } else {
-                    item(key = "rainbowParams") {
-                        group(title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_params)) {
-                            item { _ ->
-                                PalettePreview(
-                                    palette = palette,
+                        item { shape ->
+                            LunoGroupItem(shape = shape) {
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(all = CardInnerSpacing),
-                                )
+                                        .padding(CardInnerSpacing),
+                                    verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                                ) {
+                                    PaletteStrip(
+                                        colors = palette.colors
+                                            .take(AlertLimits.MaxPaletteColors)
+                                            .map { Color(it) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        height = PaletteEditorStripHeight,
+                                        mode = palette.gradientMode,
+                                    )
+                                    PaletteSwatchGrid(
+                                        colors = palette.colors.take(AlertLimits.MaxPaletteColors),
+                                        locked = lockedColors,
+                                        onToggleLock = { index ->
+                                            lockedColors = if (index in lockedColors) {
+                                                lockedColors - index
+                                            } else {
+                                                lockedColors + index
+                                            }
+                                        },
+                                        onSelect = { editingColorIndex = it },
+                                        onCopyHex = ::copyColorHex,
+                                        onMove = { from, to ->
+                                            updatePalette { p ->
+                                                p.copy(
+                                                    colors = movePaletteColor(p.colors, from, to),
+                                                )
+                                            }
+                                            lockedColors = remapLockedColors(lockedColors, from, to)
+                                        },
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            FloatBallR.string.float_ball_capsule_alert_palette_colors_hint,
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
-                            item { shape ->
-                                AlertKnobSlider(
-                                    label = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_offset),
-                                    value = palette.rainbowHueOffset,
-                                    range = 0..359,
-                                    display = { "${it.roundToInt()}°" },
-                                    shape = shape,
-                                    onCommit = { v ->
-                                        updatePalette { p -> p.copy(rainbowHueOffset = v) }
+                        }
+                        item { shape ->
+                            LunoDropdownRow(
+                                title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_generate),
+                                subtitle = stringResource(
+                                    if (allLocked) {
+                                        FloatBallR.string.float_ball_capsule_alert_palette_generate_locked_all
+                                    } else {
+                                        FloatBallR.string.float_ball_capsule_alert_palette_generate_subtitle
                                     },
-                                )
-                            }
-                            item { shape ->
-                                AlertKnobSlider(
-                                    label = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_sat_min),
-                                    value = palette.rainbowSatMin,
-                                    range = 0..100,
-                                    display = { "${it.roundToInt()}%" },
-                                    shape = shape,
-                                    onCommit = { v ->
+                                ),
+                                options = generateOptions,
+                                selectedIndex = -1,
+                                enabled = !allLocked,
+                                shape = shape,
+                                onSelect = { index ->
+                                    val base = palette.colors.indices
+                                        .firstOrNull { it !in lockedColors }
+                                        ?.let { palette.colors.getOrNull(it) }
+                                    if (base != null) {
+                                        val next = generatePalette(
+                                            baseArgb = base,
+                                            algo = PaletteGenerateAlgo.entries[index],
+                                            count = palette.colors.size,
+                                        )
                                         updatePalette { p ->
-                                            p.copy(rainbowSatMin = v.coerceAtMost(p.rainbowSatMax))
+                                            p.copy(
+                                                colors = p.colors.mapIndexed { i, c ->
+                                                    if (i in lockedColors) c else next.getOrNull(i) ?: c
+                                                },
+                                            )
                                         }
-                                    },
-                                )
-                            }
-                            item { shape ->
-                                AlertKnobSlider(
-                                    label = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_sat_max),
-                                    value = palette.rainbowSatMax,
-                                    range = 0..100,
-                                    display = { "${it.roundToInt()}%" },
-                                    shape = shape,
-                                    onCommit = { v ->
-                                        updatePalette { p ->
-                                            p.copy(rainbowSatMax = v.coerceAtLeast(p.rainbowSatMin))
-                                        }
-                                    },
-                                )
-                            }
-                            item { shape ->
-                                AlertKnobSlider(
-                                    label = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_val_min),
-                                    value = palette.rainbowValMin,
-                                    range = 0..100,
-                                    display = { "${it.roundToInt()}%" },
-                                    shape = shape,
-                                    onCommit = { v ->
-                                        updatePalette { p ->
-                                            p.copy(rainbowValMin = v.coerceAtMost(p.rainbowValMax))
-                                        }
-                                    },
-                                )
-                            }
-                            item { shape ->
-                                AlertKnobSlider(
-                                    label = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_val_max),
-                                    value = palette.rainbowValMax,
-                                    range = 0..100,
-                                    display = { "${it.roundToInt()}%" },
-                                    shape = shape,
-                                    onCommit = { v ->
-                                        updatePalette { p ->
-                                            p.copy(rainbowValMax = v.coerceAtLeast(p.rainbowValMin))
-                                        }
-                                    },
-                                )
-                            }
-                            switchRow(
-                                title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_rainbow_reverse),
-                                checked = palette.rainbowReverse,
-                                onCheckedChange = { checked ->
-                                    updatePalette { it.copy(rainbowReverse = checked) }
+                                    }
                                 },
                             )
                         }

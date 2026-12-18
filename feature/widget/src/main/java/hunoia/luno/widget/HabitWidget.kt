@@ -52,7 +52,6 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import hunoia.luno.config.model.ColorSource
-import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.records.Habit
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
@@ -162,42 +161,7 @@ internal fun habitColor(
     schemes: WidgetThemeSchemes? = null,
 ): ColorProvider = when (habit.colorSpec.source) {
     ColorSource.Custom -> ColorProvider(Color(habit.colorSpec.customColor))
-
-    ColorSource.Theme -> schemes?.roleColor(habit.colorSpec.themeKey)
-        ?: themeColor(habit.colorSpec.themeKey, colors)
-}
-
-/** 主题角色 → Glance 色；Glance 1.2 无 surfaceContainer* / outlineVariant，回退 surfaceVariant / outline。 */
-private fun themeColor(key: ThemeColorKey, colors: ColorProviders): ColorProvider = when (key) {
-    ThemeColorKey.Primary -> colors.primary
-
-    ThemeColorKey.PrimaryContainer -> colors.primaryContainer
-
-    ThemeColorKey.Secondary -> colors.secondary
-
-    ThemeColorKey.SecondaryContainer -> colors.secondaryContainer
-
-    ThemeColorKey.Tertiary -> colors.tertiary
-
-    ThemeColorKey.TertiaryContainer -> colors.tertiaryContainer
-
-    ThemeColorKey.Surface -> colors.surface
-
-    ThemeColorKey.SurfaceVariant -> colors.surfaceVariant
-
-    ThemeColorKey.OnSurface -> colors.onSurface
-
-    ThemeColorKey.OnSurfaceVariant -> colors.onSurfaceVariant
-
-    ThemeColorKey.Outline -> colors.outline
-
-    ThemeColorKey.OutlineVariant -> colors.outline
-
-    ThemeColorKey.SurfaceContainerLow,
-    ThemeColorKey.SurfaceContainer,
-    ThemeColorKey.SurfaceContainerHigh,
-    ThemeColorKey.SurfaceContainerHighest,
-    -> colors.surfaceVariant
+    ColorSource.Theme -> resolveRoleColor(habit.colorSpec.themeKey, colors, schemes)
 }
 
 @Composable

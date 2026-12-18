@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -63,9 +64,12 @@ import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.cardSurfaceColor
 import kotlin.math.abs
 
-/** 待办行的一次性几何：打卡圆 / 行首留白。 */
-private val TodoCheckSize = 22.dp
+/** 待办行的一次性几何：滑动徽章的左右内边距。 */
 private val TodoCheckHorizontalPadding = 20.dp
+
+/** 滑动背景徽章：圆底直径 / 图标尺寸。 */
+private val TodoSwipeBadgeSize = 44.dp
+private val TodoSwipeBadgeIconSize = 22.dp
 
 /*
  * 待办页的行与小节头（页面自有组件，见 ui-guidelines §4.1 例外记录）。
@@ -202,51 +206,63 @@ private fun SwipeableTodoCard(
 }
 
 /**
- * 滑动背景：一整块随方向变色的圆角层（右滑完成 = 主色容器，左滑删除 = error 容器），
- * 图标随行程淡入放大；不再用左右两块半宽色硬拼。
+ * 滑动背景（方案 A：边缘徽章，不铺整块底色）——右滑完成 = `primary` 徽章 + 对勾，
+ * 左滑删除 = `error` 徽章 + 垃圾桶，随行程淡入放大。
+ *
+ * 为什么不整块铺色：列表卡片可被 `listOpacity` 调成半透明，整块实色会透过半透明卡片把
+ * 本体染上颜色，并在边缘形成与磨砂卡强烈对比的硬色块。徽章只占边角，空隙透出的是页面
+ * 背景，过渡柔和（对比样张见 debug 画廊 `TodoSwipeGallery`）。
  *
  * 只用 [SwipeToDismissBoxState.dismissDirection] 判断是否在滑动：静止时它是 `Settled`，
- * 卡片回位（offset 归零）后同样回到 `Settled`。**不能用 `progress`**——那个值按
- * settled→target 的距离计算，静止时距离为 0 会兜底返回 1f，看起来像「滑满了」。
+ * 卡片回位（offset 归零）后同样回到 `Settled`。**不能用 `progress` 判断是否在滑**——
+ * 那个值按 settled→target 的距离计算，静止时距离为 0 会兜底返回 1f，看起来像「滑满了」；
+ * 但它作为「拖动行程比例」在非静止态是准确的，这里只拿它做淡入 / 放大。
  */
 @Composable
 private fun SwipeBackdrop(state: SwipeToDismissBoxState) {
     val scheme = MaterialTheme.colorScheme
     val direction = state.dismissDirection
-    val completing = direction == SwipeToDismissBoxValue.StartToEnd
-    val progress = abs(state.progress).coerceIn(0f, 1f)
 
-    // 未滑动：不留底色，避免半透明列表卡后面透出红色。
+    // 未滑动：不留任何底色（连徽章也不显示）。
     if (direction == SwipeToDismissBoxValue.Settled) {
         Box(modifier = Modifier.fillMaxSize())
         return
     }
 
+    val completing = direction == SwipeToDismissBoxValue.StartToEnd
+    val progress = abs(state.progress).coerceIn(0f, 1f)
+    val accent = if (completing) scheme.primary else scheme.error
+
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(LargeShape)
-            .background(
-                if (completing) scheme.primaryContainer else scheme.errorContainer,
-            ),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = if (completing) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
-        Icon(
-            imageVector = if (completing) LunoIcons.Check.vector else LunoIcons.Delete.vector,
-            contentDescription = stringResource(
-                if (completing) R.string.todo_swipe_complete else R.string.todo_swipe_delete,
-            ),
-            tint = if (completing) scheme.onPrimaryContainer else scheme.onErrorContainer,
-            modifier = Modifier
-                .padding(horizontal = TodoCheckHorizontalPadding)
-                .size(TodoCheckSize)
-                .graphicsLayer {
-                    alpha = 0.35f + 0.65f * progress
-                    val scale = 0.8f + 0.2f * progress
-                    scaleX = scale
-                    scaleY = scale
-                },
-        )
+        // 行程极小时先不画，避免卡片刚一动就在边缘闪出一枚徽章。
+        if (progress > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = TodoCheckHorizontalPadding)
+                    .size(TodoSwipeBadgeSize)
+                    .graphicsLayer {
+                        alpha = (0.25f + 0.75f * progress).coerceIn(0f, 1f)
+                        val scale = 0.7f + 0.3f * progress
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (completing) LunoIcons.Check.vector else LunoIcons.Delete.vector,
+                    contentDescription = stringResource(
+                        if (completing) R.string.todo_swipe_complete else R.string.todo_swipe_delete,
+                    ),
+                    tint = accent,
+                    modifier = Modifier.size(TodoSwipeBadgeIconSize),
+                )
+            }
+        }
     }
 }
 

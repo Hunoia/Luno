@@ -1,6 +1,8 @@
 package hunoia.luno.runtime.floatball.alert.host
 
-import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.alert.AlertLimits
+import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.GradientMode
 import hunoia.luno.runtime.floatball.alert.lerpArgb
 import hunoia.luno.runtime.floatball.alert.sampleArgb
 import hunoia.luno.runtime.floatball.alert.toSpec
@@ -9,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 多色取色的口径：默认**硬分段**（每段一个纯色）；关闭硬分段后走环形插值
+ * 多色取色的口径：默认**硬分段**（每段一个纯色）；其余模式按 [GradientMode] 在对应色彩空间插值
  * （相邻两色过渡、末色接回首色）。
  */
 class AlertPaletteSpecTest {
@@ -31,32 +33,32 @@ class AlertPaletteSpecTest {
     }
 
     @Test
-    fun `sampling interpolates between adjacent colors`() {
+    fun `srgb sampling interpolates between adjacent colors`() {
         val colors = intArrayOf(red, green)
         // 2 色环：t = 0 / 0.5 正好落在两个色的顶点上；t = 0.25 是两色中点。
-        assertEquals(red, sampleArgb(colors, 0f, hardBands = false))
-        assertEquals(green, sampleArgb(colors, 0.5f, hardBands = false))
-        assertEquals(0xFF808000.toInt(), sampleArgb(colors, 0.25f, hardBands = false))
-        assertEquals(red, sampleArgb(colors, 1f, hardBands = false))
+        assertEquals(red, sampleArgb(colors, 0f, GradientMode.Srgb))
+        assertEquals(green, sampleArgb(colors, 0.5f, GradientMode.Srgb))
+        assertEquals(0xFF808000.toInt(), sampleArgb(colors, 0.25f, GradientMode.Srgb))
+        assertEquals(red, sampleArgb(colors, 1f, GradientMode.Srgb))
     }
 
     @Test
     fun `sampling wraps from the last color back to the first`() {
         val colors = intArrayOf(red, green, blue)
         // t = 0.75 → x = 2.25 → 蓝 75% / 红 25% 的过渡（环形，不是停在蓝）。
-        assertEquals(0xFF4000BF.toInt(), sampleArgb(colors, 0.75f, hardBands = false))
+        assertEquals(0xFF4000BF.toInt(), sampleArgb(colors, 0.75f, GradientMode.Srgb))
     }
 
     @Test
     fun `sampling normalizes negative and out of range positions`() {
         val colors = intArrayOf(red, green)
         assertEquals(
-            sampleArgb(colors, 0.25f, hardBands = false),
-            sampleArgb(colors, -0.75f, hardBands = false),
+            sampleArgb(colors, 0.25f, GradientMode.Srgb),
+            sampleArgb(colors, -0.75f, GradientMode.Srgb),
         )
         assertEquals(
-            sampleArgb(colors, 0.25f, hardBands = false),
-            sampleArgb(colors, 5.25f, hardBands = false),
+            sampleArgb(colors, 0.25f, GradientMode.Srgb),
+            sampleArgb(colors, 5.25f, GradientMode.Srgb),
         )
     }
 
@@ -72,12 +74,45 @@ class AlertPaletteSpecTest {
 
     @Test
     fun `hard bands is the default and rides through to spec`() {
-        val spec = hunoia.luno.config.model.alert.AlertPalette(
+        val spec = AlertPalette(
             id = "t",
             name = "t",
             colors = listOf(red, green),
         ).toSpec()
-        assertTrue(spec.hardBands)
+        assertEquals(GradientMode.HardBands, spec.gradientMode)
+    }
+
+    @Test
+    fun `linear light midpoint is brighter than srgb`() {
+        val colors = intArrayOf(red, green)
+        val srgb = sampleArgb(colors, 0.25f, GradientMode.Srgb)
+        val linear = sampleArgb(colors, 0.25f, GradientMode.LinearLight)
+        val srgbMid = (srgb ushr 8) and 0xFF
+        val linearMid = (linear ushr 8) and 0xFF
+        assertTrue("linear should be brighter: $srgbMid vs $linearMid", linearMid > srgbMid)
+        assertEquals(0xFF, (linear ushr 24) and 0xFF)
+    }
+
+    @Test
+    fun `oklab midpoint stays opaque and differs from srgb`() {
+        val colors = intArrayOf(red, green)
+        val mid = sampleArgb(colors, 0.25f, GradientMode.Oklab)
+        assertEquals(0xFF, (mid ushr 24) and 0xFF)
+        // Oklab 与 sRGB 是不同色彩空间：同一位置应得到不同的中间色（证明模式确实生效）。
+        val srgb = sampleArgb(colors, 0.25f, GradientMode.Srgb)
+        assertTrue("oklab should differ from srgb", mid != srgb)
+    }
+
+    @Test
+    fun `hue ring walks through yellow between red and green`() {
+        val colors = intArrayOf(red, green)
+        // 红(0°) → 绿(120°) 的色相中点 = 黄(60°)：红绿高、蓝低。
+        val mid = sampleArgb(colors, 0.25f, GradientMode.HueRing)
+        val r = (mid ushr 16) and 0xFF
+        val g = (mid ushr 8) and 0xFF
+        val b = mid and 0xFF
+        assertTrue("expected high red/green: r=$r g=$g", r > 180 && g > 180)
+        assertTrue("expected low blue: $b", b < 80)
     }
 
     @Test
@@ -90,27 +125,13 @@ class AlertPaletteSpecTest {
     }
 
     @Test
-    fun `rainbow spec carries the parameterized ring`() {
-        val source = hunoia.luno.config.model.alert.BuiltinAlertPalettes.Rainbow.copy(
-            rainbowHueOffset = 90,
-            rainbowReverse = true,
-        )
-        val spec = source.toSpec()
-        assertTrue(spec.isRainbow)
-        assertEquals(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors, spec.colors.size)
-        // 环由参数生成，与预览共用同一份色表。
-        assertEquals(source.rainbowRing(), spec.colors)
-    }
-
-    @Test
-    fun `non rainbow spec truncates to palette max`() {
-        val colors = List(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors + 2) { red }
-        val spec = hunoia.luno.config.model.alert.AlertPalette(
+    fun `spec truncates to palette max`() {
+        val colors = List(AlertLimits.MaxPaletteColors + 2) { red }
+        val spec = AlertPalette(
             id = "t",
             name = "t",
             colors = colors,
         ).toSpec()
-        assertEquals(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors, spec.colors.size)
-        assertTrue(!spec.isRainbow)
+        assertEquals(AlertLimits.MaxPaletteColors, spec.colors.size)
     }
 }

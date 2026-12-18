@@ -31,6 +31,9 @@ val PaletteCardStripHeight = 104.dp
 /** 调色板编辑页顶部的「整套效果」色带高度（比列表缩略条更高）。 */
 val PaletteEditorStripHeight = 44.dp
 
+/** 查看页「渐变设置」面板顶部的实时渐变预览高度。 */
+val PaletteGradientPreviewHeight = 96.dp
+
 /** 调色板色块下方 HEX 标签的最小行高；实际行高按 fontScale 放大，避免大字体裁切。 */
 val PaletteHexLabelHeight = 16.dp
 

@@ -78,8 +78,6 @@
     <string name="float_ball_capsule_alert_palette_new">新建调色板</string>
     <string name="float_ball_capsule_alert_palette_default_name">新调色板</string>
     <string name="float_ball_capsule_alert_palette_name">名称</string>
-    <string name="float_ball_capsule_alert_palette_rainbow">彩虹模式</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_subtitle">按色相环循环取色，忽略下方色表</string>
     <string name="float_ball_capsule_alert_palette_colors">颜色</string>
     <string name="float_ball_capsule_alert_palette_delete">删除调色板</string>
     <string name="float_ball_capsule_alert_palette_edit">编辑调色板</string>
@@ -100,8 +98,30 @@
     <string name="float_ball_capsule_alert_palette_color_less">减少颜色</string>
     <string name="float_ball_capsule_alert_palette_color_more">增加颜色</string>
     <string name="float_ball_capsule_alert_palette_shrink_locked">锁定色太多，无法减到目标数量</string>
-    <string name="float_ball_capsule_alert_palette_hard_bands">硬分段</string>
-    <string name="float_ball_capsule_alert_palette_hard_bands_subtitle">每段一个纯色；关闭则沿边 / 角度插值</string>
+    <string name="float_ball_capsule_alert_palette_gradient_mode">渐变方式</string>
+    <string name="float_ball_capsule_alert_palette_gradient_mode_subtitle">多色沿边 / 角度取色时的过渡方式</string>
+    <string name="float_ball_capsule_alert_palette_gradient_settings">渐变设置</string>
+    <string name="float_ball_capsule_alert_palette_gradient_shape">渐变形状</string>
+    <string name="float_ball_capsule_alert_palette_gradient_shape_linear">线性</string>
+    <string name="float_ball_capsule_alert_palette_gradient_shape_radial">径向</string>
+    <string name="float_ball_capsule_alert_palette_gradient_shape_sweep">扫描</string>
+    <string name="float_ball_capsule_alert_palette_gradient_shape_mirror">镜像</string>
+    <string name="float_ball_capsule_alert_palette_gradient_easing">缓动曲线</string>
+    <string name="float_ball_capsule_alert_palette_easing_linear">线性</string>
+    <string name="float_ball_capsule_alert_palette_easing_smooth">柔和</string>
+    <string name="float_ball_capsule_alert_palette_easing_ease_in">缓入</string>
+    <string name="float_ball_capsule_alert_palette_easing_ease_out">缓出</string>
+    <string name="float_ball_capsule_alert_palette_gradient_dither">防色带</string>
+    <string name="float_ball_capsule_alert_palette_gradient_dither_subtitle">轻微抖动消除大屏渐变色带</string>
+    <string name="float_ball_capsule_alert_palette_gradient_hard_hint">当前为硬分段，没有渐变过渡；可在调色板编辑页切换渐变方式</string>
+    <string name="float_ball_capsule_alert_palette_gradient_grain">颗粒质感</string>
+    <string name="float_ball_capsule_alert_palette_gradient_grain_size">颗粒大小</string>
+    <string name="float_ball_capsule_alert_palette_gradient_grain_contrast">颗粒对比度</string>
+    <string name="float_ball_capsule_alert_palette_gradient_hard">硬分段</string>
+    <string name="float_ball_capsule_alert_palette_gradient_srgb">平滑</string>
+    <string name="float_ball_capsule_alert_palette_gradient_linear">线性光</string>
+    <string name="float_ball_capsule_alert_palette_gradient_oklab">感知均匀</string>
+    <string name="float_ball_capsule_alert_palette_gradient_hue">色相环</string>
     <string name="float_ball_capsule_alert_palette_gradient_angle">渐变角度</string>
     <string name="float_ball_capsule_alert_palette_search">搜索名称或分类</string>
     <string name="float_ball_capsule_alert_palette_search_collapse">收起搜索</string>
@@ -113,7 +133,6 @@
     <string name="float_ball_capsule_alert_palette_category_museum">名画与博物馆</string>
     <string name="float_ball_capsule_alert_palette_category_nature">自然与季节</string>
     <string name="float_ball_capsule_alert_palette_category_mood">氛围</string>
-    <string name="float_ball_capsule_alert_palette_category_rainbow">彩虹</string>
     <string name="float_ball_capsule_alert_palette_empty_search">没有匹配的调色板</string>
     <string name="float_ball_capsule_alert_palette_from_image">从图片添加</string>
     <string name="float_ball_capsule_alert_palette_from_wallpaper">从壁纸添加</string>
@@ -130,13 +149,6 @@
     <string name="float_ball_capsule_alert_palette_export_failed">保存失败</string>
     <string name="float_ball_capsule_alert_palette_share_failed">分享失败</string>
     <string name="float_ball_capsule_alert_palette_export_hint">卡片由调色板自身构成，HEX 按底色自动反色</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_params">彩虹参数</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_offset">色相偏移</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_sat_min">饱和度下限</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_sat_max">饱和度上限</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_val_min">亮度下限</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_val_max">亮度上限</string>
-    <string name="float_ball_capsule_alert_palette_rainbow_reverse">反向取色</string>
     <string name="float_ball_capsule_alert_palette_colors_hint">点色块改色；长按锁定 / 复制色值；拖动排序</string>
     <string name="float_ball_capsule_alert_palette_unlock">解锁该色</string>
     <string name="float_ball_capsule_alert_palette_lock">锁定该色</string>
@@ -147,6 +159,10 @@
     <string name="float_ball_capsule_alert_palette_gen_complementary">互补</string>
     <string name="float_ball_capsule_alert_palette_gen_triadic">三色</string>
     <string name="float_ball_capsule_alert_palette_gen_shades">明暗</string>
+    <string name="float_ball_capsule_alert_palette_gen_split">分裂互补</string>
+    <string name="float_ball_capsule_alert_palette_gen_tetradic">四色</string>
+    <string name="float_ball_capsule_alert_palette_gen_mono">单色</string>
+    <string name="float_ball_capsule_alert_palette_gen_huering">色相环</string>
 
 
     <string name="float_ball_capsule_ball_color">球颜色</string>

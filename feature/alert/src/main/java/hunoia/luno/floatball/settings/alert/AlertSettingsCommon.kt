@@ -371,14 +371,12 @@ private enum class PaletteSheetFilter {
     Museum,
     Nature,
     Mood,
-    Rainbow,
 }
 
 /**
  * 调色板单选：点行弹底部 sheet（搜索 + 收藏 / 最近 / 分类筛选 + 单列大卡）。
  * 点卡直接应用并关闭（同时记最近）；[onInspect] 非空时卡片右侧有 ⓘ 进查看页。
- * 预设级（组合调色板）/ 层级（颜色）共用；外观页主题色板选择也走这里
- * （[includeRainbow] = false 过滤彩虹、[followLabel] 换语义）。
+ * 预设级（组合调色板）/ 层级（颜色）共用；外观页主题色板选择也走这里（[followLabel] 换语义）。
  */
 @Composable
 fun AlertPaletteRow(
@@ -388,16 +386,10 @@ fun AlertPaletteRow(
     followLabel: String,
     shape: Shape,
     onSelect: (String?) -> Unit,
-    /** 是否列出彩虹色板（主题选择排除：彩虹没有单 seed）。 */
-    includeRainbow: Boolean = true,
     /** 查看页入口；null = 不显示 ⓘ（默认，保持 sheet 轻量）。 */
     onInspect: ((String) -> Unit)? = null,
 ) {
-    val allPalettes = if (includeRainbow) {
-        library.paletteChoices()
-    } else {
-        library.paletteChoices().filterNot { it.rainbow }
-    }
+    val allPalettes = library.paletteChoices()
     val index = allPalettes.indexOfFirst { it.id == selectedId }
     var showSheet by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -410,7 +402,6 @@ fun AlertPaletteRow(
         PaletteCategory.Museum to stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_museum),
         PaletteCategory.Nature to stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_nature),
         PaletteCategory.Mood to stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_mood),
-        PaletteCategory.Rainbow to stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_rainbow),
         PaletteCategory.Custom to stringResource(FloatBallR.string.float_ball_capsule_alert_palette_custom),
     )
 
@@ -426,7 +417,6 @@ fun AlertPaletteRow(
         PaletteSheetFilter.Museum -> categoryOf(palette) == PaletteCategory.Museum
         PaletteSheetFilter.Nature -> categoryOf(palette) == PaletteCategory.Nature
         PaletteSheetFilter.Mood -> categoryOf(palette) == PaletteCategory.Mood
-        PaletteSheetFilter.Rainbow -> categoryOf(palette) == PaletteCategory.Rainbow
     }
 
     fun matchesQuery(palette: hunoia.luno.config.model.alert.AlertPalette): Boolean {
@@ -496,11 +486,7 @@ fun AlertPaletteRow(
                         modifier = Modifier.fillMaxHeight(),
                     )
                 }
-                val filters = if (includeRainbow) {
-                    PaletteSheetFilter.entries.toList()
-                } else {
-                    PaletteSheetFilter.entries.filterNot { it == PaletteSheetFilter.Rainbow }
-                }
+                val filters = PaletteSheetFilter.entries.toList()
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
                     items(filters, key = { it.name }) { option ->
                         PressFilterChip(
@@ -518,7 +504,6 @@ fun AlertPaletteRow(
                                         PaletteSheetFilter.Museum -> stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_museum)
                                         PaletteSheetFilter.Nature -> stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_nature)
                                         PaletteSheetFilter.Mood -> stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_mood)
-                                        PaletteSheetFilter.Rainbow -> stringResource(FloatBallR.string.float_ball_capsule_alert_palette_category_rainbow)
                                     },
                                 )
                             },

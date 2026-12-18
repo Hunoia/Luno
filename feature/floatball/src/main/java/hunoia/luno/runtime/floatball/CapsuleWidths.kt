@@ -51,6 +51,15 @@ internal object CapsuleWidths {
      */
     fun notificationSurfaceWidthPx(rowWidthsPx: List<Int>, rowHeightPx: Int): Int = max(rowHeightPx, rowWidthsPx.maxOrNull() ?: 0)
 
+    /**
+     * 单行目标宽：内容宽（文本自然宽）先夹到「整行上限 − 装饰宽」，再加回图标 / 间距 / 内距。
+     * 分组行头与通知行共用同一口径，保证行宽与窗口宽收敛到同一个值、不越上限。
+     */
+    fun cappedRowWidthPx(contentWidthPx: Int, decorationPx: Int, maxRowWidthPx: Int): Int {
+        val maxContent = (maxRowWidthPx - decorationPx).coerceAtLeast(0)
+        return contentWidthPx.coerceAtMost(maxContent) + decorationPx
+    }
+
     /** 屏缘留白（dp）。 */
     const val EdgeInsetDp = 16f
 }

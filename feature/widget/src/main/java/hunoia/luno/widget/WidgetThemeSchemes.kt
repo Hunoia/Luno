@@ -3,6 +3,7 @@ package hunoia.luno.widget
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.glance.color.ColorProviders
 import androidx.glance.unit.ColorProvider
 import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.ui.theme.LunoPaletteScheme
@@ -22,6 +23,58 @@ internal class WidgetThemeSchemes(
 ) {
     /** 主题角色 → Glance day/night ColorProvider（切换深浅色由宿主即时生效）。 */
     fun roleColor(key: ThemeColorKey): ColorProvider = androidx.glance.color.ColorProvider(key.resolveColor(day), key.resolveColor(night))
+
+    /** error 角色不在 [ThemeColorKey] 里，单独取应用 scheme 的 error。 */
+    fun errorColor(): ColorProvider = androidx.glance.color.ColorProvider(day.error, night.error)
+}
+
+/**
+ * 主题角色色 → Glance ColorProvider：非 System 主题按应用色板 scheme 解析，
+ * System 模式回退 Glance 动态色。部件里的图标 / 强调色都走这一处，保证与应用内一致。
+ */
+internal fun resolveRoleColor(
+    key: ThemeColorKey,
+    colors: ColorProviders,
+    schemes: WidgetThemeSchemes?,
+): ColorProvider = schemes?.roleColor(key) ?: themeColor(key, colors)
+
+/** error 角色解析：同上，非 System 走应用 scheme，System 回退 Glance 动态色。 */
+internal fun resolveErrorColor(
+    colors: ColorProviders,
+    schemes: WidgetThemeSchemes?,
+): ColorProvider = schemes?.errorColor() ?: colors.error
+
+/** 主题角色 → Glance 色；Glance 1.2 无 surfaceContainer* / outlineVariant，回退 surfaceVariant / outline。 */
+private fun themeColor(key: ThemeColorKey, colors: ColorProviders): ColorProvider = when (key) {
+    ThemeColorKey.Primary -> colors.primary
+
+    ThemeColorKey.PrimaryContainer -> colors.primaryContainer
+
+    ThemeColorKey.Secondary -> colors.secondary
+
+    ThemeColorKey.SecondaryContainer -> colors.secondaryContainer
+
+    ThemeColorKey.Tertiary -> colors.tertiary
+
+    ThemeColorKey.TertiaryContainer -> colors.tertiaryContainer
+
+    ThemeColorKey.Surface -> colors.surface
+
+    ThemeColorKey.SurfaceVariant -> colors.surfaceVariant
+
+    ThemeColorKey.OnSurface -> colors.onSurface
+
+    ThemeColorKey.OnSurfaceVariant -> colors.onSurfaceVariant
+
+    ThemeColorKey.Outline -> colors.outline
+
+    ThemeColorKey.OutlineVariant -> colors.outline
+
+    ThemeColorKey.SurfaceContainerLow,
+    ThemeColorKey.SurfaceContainer,
+    ThemeColorKey.SurfaceContainerHigh,
+    ThemeColorKey.SurfaceContainerHighest,
+    -> colors.surfaceVariant
 }
 
 /**

@@ -88,4 +88,13 @@ class CapsuleWidthTest {
         // 空行集合：回落到球宽。
         assertEquals(56, CapsuleWidths.notificationSurfaceWidthPx(emptyList(), rowHeightPx = 56))
     }
+
+    @Test
+    fun `row width caps content but keeps decoration`() {
+        // 组头 / 通知行：装饰宽（图标+间距+内距）不可压，文本列夹到整行上限内。
+        assertEquals(80, CapsuleWidths.cappedRowWidthPx(contentWidthPx = 40, decorationPx = 40, maxRowWidthPx = 200))
+        assertEquals(200, CapsuleWidths.cappedRowWidthPx(contentWidthPx = 300, decorationPx = 40, maxRowWidthPx = 200))
+        // 上限比装饰还窄时仍只保留装饰宽，不出现负文本宽。
+        assertEquals(40, CapsuleWidths.cappedRowWidthPx(contentWidthPx = 30, decorationPx = 40, maxRowWidthPx = 20))
+    }
 }

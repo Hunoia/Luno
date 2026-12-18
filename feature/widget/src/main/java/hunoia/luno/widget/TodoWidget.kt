@@ -42,6 +42,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import hunoia.luno.config.model.ThemeColorKey
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.records.TodoExtras
 import hunoia.luno.records.domain.TodoCenter
@@ -81,8 +82,9 @@ private val TodoIdParam = ActionParameters.Key<String>(TodoExtras.EXTRA_TODO_ID)
  * 点行文字打开该条编辑弹窗；「+」打开新增弹窗（都直达弹窗 Activity，不进应用页面）。
  * 完成即从部件消失（管理页仍可撤销）。
  *
- * 配色：主色/文字走 `GlanceTheme.colors`（系统 Material You 动态主题）。桌面部件不跟应用内
- * 主题色板：自选色板 / 风格只在 Compose 面板生效，部件始终取系统动态色。
+ * 配色：背景 / 正文 chrome 走 `GlanceTheme.colors`（系统 Material You 动态主题）；
+ * 主题角色色（主色圆点 / `+` 按钮 / 提醒与图标色）按应用色板生成的 day/night scheme 解析
+ * （System 模式回退 Glance 动态色），与应用内一致。
  * 数据源 [TodoCenter.todoConfig]（MultiProcess DataStore），经 domain 门面订阅；
  * 写回走 [TodoCenter.toggleTodo]（应用内状态变更，不走 Dispatcher，architecture §7.5）。
  */
@@ -136,7 +138,11 @@ private fun TodoContent(
     emptyText: String,
 ) {
     val colors = GlanceTheme.colors
-    val accent = colors.primary
+    val schemes = rememberWidgetThemeSchemes()
+    val accent = resolveRoleColor(ThemeColorKey.Primary, colors, schemes)
+    val error = resolveErrorColor(colors, schemes)
+    // 图标色也跟应用色板走（不跟随 chrome 的系统动态色）。
+    val iconNeutral = resolveRoleColor(ThemeColorKey.OnSurface, colors, schemes)
     val onSurface = colors.onSurface
     val onSurfaceVariant = colors.onSurfaceVariant
     // 部件内宽（扣左右内边距）：窄宽时行内隐藏提醒时间文案，把宽度让回正文。
@@ -212,6 +218,9 @@ private fun TodoContent(
                             now = now,
                             showReminderLabel = showReminderLabel,
                             onSurface = onSurface,
+                            accent = accent,
+                            error = error,
+                            iconNeutral = iconNeutral,
                         )
                     }
                 }
@@ -227,6 +236,9 @@ private fun TodoRowContent(
     now: Long,
     showReminderLabel: Boolean,
     onSurface: ColorProvider,
+    accent: ColorProvider,
+    error: ColorProvider,
+    iconNeutral: ColorProvider,
 ) {
     val openDesc = context.getString(R.string.widget_todo_open, todo.text)
     val completeDesc = context.getString(R.string.widget_todo_complete, todo.text)
@@ -257,7 +269,7 @@ private fun TodoRowContent(
                 provider = ImageProvider(R.drawable.widget_ring),
                 contentDescription = null,
                 modifier = GlanceModifier.fillMaxSize(),
-                colorFilter = ColorFilter.tint(onSurface.alpha(context, 0.40f)),
+                colorFilter = ColorFilter.tint(iconNeutral.alpha(context, 0.40f)),
             )
         }
         Spacer(GlanceModifier.width(8.dp))
@@ -283,9 +295,9 @@ private fun TodoRowContent(
         todo.reminder?.let { reminder ->
             // 与待办页同一套三态色调：过期红 / 今明主色 / 其它中性。
             val tint = when (reminder.tone(now)) {
-                ReminderTone.Overdue -> GlanceTheme.colors.error
-                ReminderTone.Soon -> GlanceTheme.colors.primary
-                ReminderTone.Neutral -> onSurface.alpha(context, 0.65f)
+                ReminderTone.Overdue -> error
+                ReminderTone.Soon -> accent
+                ReminderTone.Neutral -> iconNeutral.alpha(context, 0.65f)
             }
             Spacer(GlanceModifier.width(4.dp))
             Image(

@@ -3,6 +3,7 @@ package hunoia.luno.config.model
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPalette
 import hunoia.luno.config.model.alert.BuiltinAlertPalettes
+import hunoia.luno.config.model.alert.GradientMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -27,28 +28,26 @@ class BuiltinPaletteCatalogTest {
     fun `every builtin palette has 1 to max colors`() {
         BuiltinAlertPalettes.all.forEach { palette ->
             assertTrue(palette.id, palette.name.isNotBlank())
-            if (!palette.rainbow) {
-                assertTrue(palette.id, palette.colors.isNotEmpty())
-                assertTrue(palette.id, palette.colors.size <= AlertLimits.MaxPaletteColors)
-            }
+            assertTrue(palette.id, palette.colors.isNotEmpty())
+            assertTrue(palette.id, palette.colors.size <= AlertLimits.MaxPaletteColors)
         }
     }
 
     @Test
     fun `builtin palettes keep varied color counts and both sampling modes`() {
-        val solid = BuiltinAlertPalettes.all.filterNot { it.rainbow }
+        val all = BuiltinAlertPalettes.all
         assertTrue(
             "色数至少要出现 3 种不同值，避免退回全部 5 色",
-            solid.map { it.colors.size }.distinct().size >= 3,
+            all.map { it.colors.size }.distinct().size >= 3,
         )
-        assertTrue("至少要有一套硬分段色卡", solid.any { it.hardBands })
-        assertTrue("至少要有一套渐变色卡", solid.any { !it.hardBands })
+        assertTrue("至少要有一套硬分段色卡", all.any { it.gradientMode == GradientMode.HardBands })
+        assertTrue("至少要有一套渐变色卡", all.any { it.gradientMode != GradientMode.HardBands })
     }
 
     @Test
     fun `gradient and hard palettes stay in usable color ranges`() {
-        BuiltinAlertPalettes.all.filterNot { it.rainbow }.forEach { palette ->
-            val range = if (palette.hardBands) 3..6 else 3..8
+        BuiltinAlertPalettes.all.filterNot { it.id == BuiltinAlertPalettes.Rainbow.id }.forEach { palette ->
+            val range = if (palette.gradientMode == GradientMode.HardBands) 3..6 else 3..8
             assertTrue("${palette.id} 色数 ${palette.colors.size}", palette.colors.size in range)
             assertEquals(
                 "${palette.id} 存在重复色",
@@ -72,7 +71,8 @@ class BuiltinPaletteCatalogTest {
 
     @Test
     fun `custom and rainbow categories are derived`() {
-        assertEquals(PaletteCategory.Rainbow, categoryOf(BuiltinAlertPalettes.Rainbow))
+        // 彩虹是一条普通色相环色表，归氛围（不再是独立分类）。
+        assertEquals(PaletteCategory.Mood, categoryOf(BuiltinAlertPalettes.Rainbow))
         assertEquals(
             PaletteCategory.Custom,
             categoryOf(AlertPalette(id = "custom_x", name = "x", colors = listOf(1))),

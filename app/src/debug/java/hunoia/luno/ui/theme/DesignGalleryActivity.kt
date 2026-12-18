@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.alert.BuiltinAlertPalettes
 import hunoia.luno.home.HomeStatusGallery
+import hunoia.luno.records.todo.TodoSwipeGallery
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LoadingState
@@ -75,6 +76,7 @@ private fun DesignGalleryScreen() {
     LunoPage(title = "组件画廊") {
         LunoPageList {
             block { HomeStatusGallery() }
+            block { TodoSwipeGallery() }
             section(title = "行") {
                 row(
                     title = "设置行",

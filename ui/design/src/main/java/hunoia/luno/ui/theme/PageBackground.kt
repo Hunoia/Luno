@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
@@ -20,7 +21,12 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.materialkolor.hct.Hct
 import hunoia.luno.config.model.alert.AlertPalette
-import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.alert.GradientEasing
+import hunoia.luno.config.model.alert.GradientGrainContrastDefault
+import hunoia.luno.config.model.alert.GradientGrainSizeDefault
+import hunoia.luno.config.model.alert.GradientMode
+import hunoia.luno.config.model.alert.GradientShape
+import hunoia.luno.config.model.alert.gradientStops
 import hunoia.luno.config.model.appearance.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.appearance.PageBackgroundMaxBlurDp
 import hunoia.luno.config.model.appearance.PageBackgroundMaxStrength
@@ -33,6 +39,7 @@ import hunoia.luno.config.model.appearance.normalizeGradientAngle
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -75,6 +82,27 @@ fun PageBackground(modifier: Modifier = Modifier) {
             ?.let(::normalizeGradientAngle)
             ?: PageBackgroundDefaultGradientAngle
     }
+    val shape = remember(settings.paletteId, UiAppearance.paletteGradientShapes) {
+        settings.paletteId?.let { UiAppearance.paletteGradientShapes[it] }
+            ?: GradientShape.Linear
+    }
+    val easing = remember(settings.paletteId, UiAppearance.paletteGradientEasings) {
+        settings.paletteId?.let { UiAppearance.paletteGradientEasings[it] }
+            ?: GradientEasing.Linear
+    }
+    val dither = remember(settings.paletteId, UiAppearance.paletteGradientDither) {
+        settings.paletteId?.let { UiAppearance.paletteGradientDither[it] } ?: false
+    }
+    val grain = remember(settings.paletteId, UiAppearance.paletteGradientGrains) {
+        settings.paletteId?.let { UiAppearance.paletteGradientGrains[it] } ?: 0
+    }
+    val grainSize = remember(settings.paletteId, UiAppearance.paletteGradientGrainSizes) {
+        settings.paletteId?.let { UiAppearance.paletteGradientGrainSizes[it] } ?: GradientGrainSizeDefault
+    }
+    val grainContrast = remember(settings.paletteId, UiAppearance.paletteGradientGrainContrasts) {
+        settings.paletteId?.let { UiAppearance.paletteGradientGrainContrasts[it] } ?: GradientGrainContrastDefault
+    }
+    val mode = palette?.gradientMode ?: GradientMode.Srgb
 
     val strength = settings.strength.coerceIn(PageBackgroundMinStrength, PageBackgroundMaxStrength)
     val scrimAlpha = backgroundScrimAlpha(strength)
@@ -91,11 +119,16 @@ fun PageBackground(modifier: Modifier = Modifier) {
             } else {
                 adapted.getOrElse(settings.colorIndex.coerceIn(0, adapted.lastIndex)) { page }
             }
-            Box(modifier = modifier.background(color).then(scrim(Modifier)))
+            Box(modifier = modifier.background(color).grainOverlay(grain, grainSize = grainSize, grainContrast = grainContrast).then(scrim(Modifier)))
         }
 
         PageBackgroundMode.Gradient -> {
-            Box(modifier = modifier.gradientBackground(adapted, angle).then(scrim(Modifier)))
+            Box(
+                modifier = modifier
+                    .gradientBackground(adapted, angle, shape, mode, easing)
+                    .grainOverlay(grain, dither, grainSize, grainContrast)
+                    .then(scrim(Modifier)),
+            )
         }
 
         PageBackgroundMode.Image -> {
@@ -131,8 +164,8 @@ fun PageBackground(modifier: Modifier = Modifier) {
     }
 }
 
-/** 调色板用于渲染的颜色表：彩虹取色相环，普通色板按存色顺序。 */
-internal fun AlertPalette.displayColors(): List<Int> = if (rainbow) rainbowRing() else colors
+/** 调色板用于渲染的颜色表：按存色顺序。 */
+internal fun AlertPalette.displayColors(): List<Int> = colors
 
 /**
  * 把调色板颜色按 [themeAdapt] 拉向当前页面亮度：保留色相，色度封顶（固定可读性规则），
@@ -182,21 +215,60 @@ internal const val MaxImageTintAlpha = 0.30f
 private const val MaxBackgroundChroma = 40.0
 
 /**
- * 通用渐变底：按角度从一边铺到另一边。0° = 左→右，90° = 上→下。
- * 调色板查看页与页面背景共用同一套端点计算，预览与真实背景不会因角度定义分叉。
+ * 通用渐变底：按形状铺满整个矩形。
+ * - [GradientShape.Linear]：0° = 左→右，90° = 上→下；调色板查看页与页面背景共用端点计算。
+ * - [GradientShape.Mirror]：沿角度半跨度平铺并在两端镜像，形成对称渐变。
+ * - [GradientShape.Radial]：从中心向外。
+ * - [GradientShape.Sweep]：绕中心一圈（无视角度）。
  */
 fun Modifier.gradientBackground(
     colors: List<Color>,
     angleDeg: Int,
+    shape: GradientShape = GradientShape.Linear,
+    mode: GradientMode = GradientMode.Srgb,
+    easing: GradientEasing = GradientEasing.Linear,
 ): Modifier = drawBehind {
     if (colors.isEmpty()) return@drawBehind
     if (colors.size == 1) {
         drawRect(colors.first())
         return@drawBehind
     }
-    val angle = normalizeGradientAngle(angleDeg)
-    val (start, end) = gradientEndpoints(angle, size.width, size.height)
-    drawRect(Brush.linearGradient(colors = colors, start = start, end = end))
+    val stops = gradientStops(
+        colors = colors.map { it.toArgb() },
+        mode = mode,
+        easing = easing,
+        samples = 64,
+        ring = shape == GradientShape.Sweep,
+    ).map { Color(it) }
+    val center = Offset(size.width / 2f, size.height / 2f)
+    when (shape) {
+        GradientShape.Linear -> {
+            val (start, end) = gradientEndpoints(angleDeg, size.width, size.height)
+            drawRect(Brush.linearGradient(colors = stops, start = start, end = end))
+        }
+
+        GradientShape.Mirror -> {
+            val (start, end) = gradientEndpoints(angleDeg, size.width, size.height)
+            // 半跨度 + Mirror 平铺：颜色在一张图内来回反射，形成对称渐变。
+            val s = Offset(center.x + (start.x - center.x) * 0.5f, center.y + (start.y - center.y) * 0.5f)
+            val e = Offset(center.x + (end.x - center.x) * 0.5f, center.y + (end.y - center.y) * 0.5f)
+            drawRect(Brush.linearGradient(colors = stops, start = s, end = e, tileMode = TileMode.Mirror))
+        }
+
+        GradientShape.Radial -> {
+            drawRect(
+                Brush.radialGradient(
+                    colors = stops,
+                    center = center,
+                    radius = hypot(size.width / 2f, size.height / 2f),
+                ),
+            )
+        }
+
+        GradientShape.Sweep -> {
+            drawRect(Brush.sweepGradient(colors = stops, center = center))
+        }
+    }
 }
 
 /** 渐变端点：沿角度方向覆盖整个矩形（投影半径 = 宽高在方向上的半投影和）。 */

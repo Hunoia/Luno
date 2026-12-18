@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -53,7 +54,9 @@ import androidx.compose.ui.zIndex
 import hunoia.luno.config.model.PaletteCategory
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPalette
-import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.alert.GradientEasing
+import hunoia.luno.config.model.alert.GradientMode
+import hunoia.luno.config.model.alert.gradientStops
 import hunoia.luno.config.model.categoryOf
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
@@ -68,10 +71,7 @@ import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.PaletteCardStripHeight
 import hunoia.luno.ui.theme.PaletteColorGap
-import hunoia.luno.ui.theme.PaletteDotSize
-import hunoia.luno.ui.theme.PaletteDotSpacing
 import hunoia.luno.ui.theme.PaletteHexLabelHeight
-import hunoia.luno.ui.theme.PalettePreviewHeight
 import hunoia.luno.ui.theme.PaletteStripHeight
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.cardSurfaceColor
@@ -82,63 +82,7 @@ import hunoia.luno.floatball.R as FloatBallR
 private const val PaletteColumns = 5
 
 /**
- * 调色板缩略预览：非彩虹 = 一排 / 两排色点（最多 10 色），彩虹 = 色相环渐变条。
- *
- * 10 色时按 5 列换行，不缩小色点（设置行的前置槽位因此会占两行高）。
- */
-@Composable
-internal fun PalettePreview(
-    palette: AlertPalette,
-    modifier: Modifier = Modifier,
-) {
-    if (palette.rainbow) {
-        val ring = palette.rainbowRing().map { Color(it) }
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(PalettePreviewHeight)
-                .clip(CapsuleShape)
-                .background(brush = Brush.horizontalGradient(ring + ring.first())),
-        ) {}
-        return
-    }
-    val colors = palette.colors.take(AlertLimits.MaxPaletteColors)
-    if (colors.isEmpty()) {
-        SingleColorDot(Color(0xFF9E9E9E), modifier)
-        return
-    }
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(PaletteDotSpacing),
-    ) {
-        colors.chunked(PaletteColumns).forEach { rowColors ->
-            Row(horizontalArrangement = Arrangement.spacedBy(PaletteDotSpacing)) {
-                rowColors.forEach { argb ->
-                    Box(
-                        modifier = Modifier
-                            .size(PaletteDotSize)
-                            .clip(CircleShape)
-                            .background(Color(argb)),
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 单色色点（「跟随动效颜色」预览用）。 */
-@Composable
-internal fun SingleColorDot(color: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(PaletteDotSize)
-            .clip(CircleShape)
-            .background(color),
-    )
-}
-
-/**
- * 完整色带**示意**：硬分段 = 逐段硬切；渐变 / 彩虹 = 水平渐变（首尾相接）。
+ * 完整色带**示意**：硬分段 = 逐段硬切；平滑 / 线性光 / OKLab / 色相环 = 水平渐变（首尾相接）。
  * 管理卡、查看页与编辑页 hero 共用。色带按颜色表完整展开，不代表屏缘角度的真实采样；
  * 硬分段与播放同口径，渐变仅表示插值方向。
  */
@@ -148,12 +92,9 @@ internal fun PaletteBands(
     modifier: Modifier = Modifier,
     height: Dp = PaletteStripHeight,
     shape: androidx.compose.ui.graphics.Shape = CapsuleShape,
+    easing: GradientEasing = GradientEasing.Linear,
 ) {
-    val colors = if (palette.rainbow) {
-        palette.rainbowRing()
-    } else {
-        palette.colors.take(AlertLimits.MaxPaletteColors)
-    }
+    val colors = palette.colors.take(AlertLimits.MaxPaletteColors)
     if (colors.isEmpty()) {
         Row(
             modifier = modifier
@@ -163,14 +104,14 @@ internal fun PaletteBands(
         ) {}
         return
     }
-    val gradient = palette.rainbow || !palette.hardBands
+    val gradient = palette.gradientMode != GradientMode.HardBands
     if (gradient && colors.size > 1) {
-        val ring = colors.map { Color(it) }
+        val stops = gradientStops(colors, palette.gradientMode, easing, samples = 64, ring = true).map { Color(it) }
         Row(
             modifier = modifier
                 .height(height)
                 .clip(shape)
-                .background(brush = Brush.horizontalGradient(ring + ring.first())),
+                .background(brush = Brush.horizontalGradient(stops)),
         ) {}
     } else {
         Row(
@@ -186,7 +127,7 @@ internal fun PaletteBands(
     }
 }
 
-/** 紧凑色条预览（选择行右侧）：彩虹 = 渐变条，其余 = 最多 10 段。 */
+/** 紧凑色条预览（选择行右侧）：最多 10 段，平滑模式为渐变条。 */
 @Composable
 internal fun PaletteSwatchStrip(
     palette: AlertPalette,
@@ -199,21 +140,23 @@ internal fun PaletteSwatchStrip(
     )
 }
 
-/** 逐色硬分段条（编辑页顶部效果条；[gradient] 时改为插值渐变）。 */
+/** 逐色硬分段条（编辑页顶部效果条；非硬分段时按 [mode] 插值渐变）。 */
 @Composable
 internal fun PaletteStrip(
     colors: List<Color>,
     modifier: Modifier = Modifier,
     height: Dp = PaletteStripHeight,
-    gradient: Boolean = false,
+    mode: GradientMode = GradientMode.HardBands,
+    easing: GradientEasing = GradientEasing.Linear,
 ) {
     val list = colors.ifEmpty { listOf(Color(0xFF9E9E9E)) }
-    if (gradient && list.size > 1) {
+    if (mode != GradientMode.HardBands && list.size > 1) {
+        val stops = gradientStops(list.map { it.toArgb() }, mode, easing, samples = 64, ring = true).map { Color(it) }
         Row(
             modifier = modifier
                 .height(height)
                 .clip(CapsuleShape)
-                .background(brush = Brush.horizontalGradient(list + list.first())),
+                .background(brush = Brush.horizontalGradient(stops)),
         ) {}
     } else {
         Row(
@@ -298,7 +241,6 @@ internal fun paletteCategoryLabelRes(category: PaletteCategory): Int = when (cat
     PaletteCategory.Museum -> FloatBallR.string.float_ball_capsule_alert_palette_category_museum
     PaletteCategory.Nature -> FloatBallR.string.float_ball_capsule_alert_palette_category_nature
     PaletteCategory.Mood -> FloatBallR.string.float_ball_capsule_alert_palette_category_mood
-    PaletteCategory.Rainbow -> FloatBallR.string.float_ball_capsule_alert_palette_category_rainbow
     PaletteCategory.Custom -> FloatBallR.string.float_ball_capsule_alert_palette_custom
 }
 

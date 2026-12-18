@@ -38,8 +38,6 @@ fun AppTheme(
         remember(
             palette.id,
             palette.colors,
-            palette.rainbow,
-            palette.rainbowHueOffset,
             appearance.theme.seedIndex,
             appearance.theme.variant,
             appearance.theme.contrast,

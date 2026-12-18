@@ -93,7 +93,6 @@ private enum class PaletteFilter {
     Museum,
     Nature,
     Mood,
-    Rainbow,
 }
 
 private sealed interface LibraryEntry {
@@ -245,7 +244,6 @@ fun AlertPaletteManagerScreen(
         PaletteFilter.Museum -> categoryOf(palette) == PaletteCategory.Museum
         PaletteFilter.Nature -> categoryOf(palette) == PaletteCategory.Nature
         PaletteFilter.Mood -> categoryOf(palette) == PaletteCategory.Mood
-        PaletteFilter.Rainbow -> categoryOf(palette) == PaletteCategory.Rainbow
     }
 
     fun matchesQuery(palette: AlertPalette): Boolean {
@@ -319,7 +317,6 @@ fun AlertPaletteManagerScreen(
                                             PaletteFilter.Museum -> stringResource(paletteCategoryLabelRes(PaletteCategory.Museum))
                                             PaletteFilter.Nature -> stringResource(paletteCategoryLabelRes(PaletteCategory.Nature))
                                             PaletteFilter.Mood -> stringResource(paletteCategoryLabelRes(PaletteCategory.Mood))
-                                            PaletteFilter.Rainbow -> stringResource(paletteCategoryLabelRes(PaletteCategory.Rainbow))
                                         },
                                     )
                                 },
@@ -414,17 +411,15 @@ fun AlertPaletteManagerScreen(
                                                     },
                                                     onClick = { exportTarget = palette },
                                                 )
-                                                if (!palette.rainbow) {
-                                                    LunoDropdownMenuItem(
-                                                        text = stringResource(
-                                                            FloatBallR.string.float_ball_capsule_alert_palette_set_theme,
-                                                        ),
-                                                        leadingIcon = {
-                                                            Icon(LunoIcons.Palette.vector, contentDescription = null)
-                                                        },
-                                                        onClick = { onSetTheme(palette.id) },
-                                                    )
-                                                }
+                                                LunoDropdownMenuItem(
+                                                    text = stringResource(
+                                                        FloatBallR.string.float_ball_capsule_alert_palette_set_theme,
+                                                    ),
+                                                    leadingIcon = {
+                                                        Icon(LunoIcons.Palette.vector, contentDescription = null)
+                                                    },
+                                                    onClick = { onSetTheme(palette.id) },
+                                                )
                                                 if (custom) {
                                                     LunoDropdownMenuItem(
                                                         text = stringResource(

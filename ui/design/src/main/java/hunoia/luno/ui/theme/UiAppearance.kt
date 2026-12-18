@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.alert.AlertPalette
+import hunoia.luno.config.model.alert.GradientEasing
+import hunoia.luno.config.model.alert.GradientShape
 import hunoia.luno.config.model.appearance.BlurSetting
 import hunoia.luno.config.model.appearance.ShadowStrength
 import hunoia.luno.config.model.appearance.ShapeMode
@@ -106,6 +108,27 @@ object UiAppearance {
      * 背景渲染与调色板查看页共用这一份；缺省取 `PageBackgroundDefaultGradientAngle`。
      */
     var paletteGradientAngles: Map<String, Int> by mutableStateOf(emptyMap())
+
+    /**
+     * 调色板渐变形状覆盖（paletteId → [GradientShape]），由 `App` 订阅 `AlertLibrary.gradientShapes` 写入。
+     * 背景渲染与调色板查看页共用这一份；缺省 [GradientShape.Linear]。
+     */
+    var paletteGradientShapes: Map<String, GradientShape> by mutableStateOf(emptyMap())
+
+    /** 调色板渐变缓动覆盖（paletteId → [GradientEasing]），由 `App` 订阅 `AlertLibrary.gradientEasings` 写入；缺省线性。 */
+    var paletteGradientEasings: Map<String, GradientEasing> by mutableStateOf(emptyMap())
+
+    /** 调色板防色带 dither 开关（paletteId → 是否开启），由 `App` 订阅 `AlertLibrary.gradientDither` 写入；缺省关。 */
+    var paletteGradientDither: Map<String, Boolean> by mutableStateOf(emptyMap())
+
+    /** 调色板颗粒质感强度（paletteId → 0..100），由 `App` 订阅 `AlertLibrary.gradientGrains` 写入；缺省 0。 */
+    var paletteGradientGrains: Map<String, Int> by mutableStateOf(emptyMap())
+
+    /** 调色板颗粒大小（paletteId → 1..6 px），由 `App` 订阅 `AlertLibrary.gradientGrainSizes` 写入；缺省 3。 */
+    var paletteGradientGrainSizes: Map<String, Int> by mutableStateOf(emptyMap())
+
+    /** 调色板颗粒对比度（paletteId → 0..100），由 `App` 订阅 `AlertLibrary.gradientGrainContrasts` 写入；缺省 100。 */
+    var paletteGradientGrainContrasts: Map<String, Int> by mutableStateOf(emptyMap())
 
     // 形状按（角色, 形态, 半径）缓存：设置不变时与固定 Shape 等价，改设置才重建。
     private val cache = HashMap<ShapeKey, Shape>()

@@ -2719,7 +2719,7 @@ internal class BallCapsuleWindow(
                 group.count,
             )
             val textW = textMeasurer.measure(countText, titleStyle, constraints = Constraints()).size.width
-            return textW + iconPx + rowGapPx + rowPadPx * 2
+            return CapsuleWidths.cappedRowWidthPx(textW, iconPx + rowGapPx + rowPadPx * 2, maxContentWidthPx)
         }
         // 窗口宽度的唯一收敛入口（通知 / 分组 / 结果共用一份口径）：
         // - 通知胶囊：按**投影行**（分组后是组头，展开后是成员）算内容宽，取最长行；
@@ -2823,7 +2823,7 @@ internal class BallCapsuleWindow(
                                 is CapsuleRow.Group -> {
                                     Row(
                                         modifier = Modifier
-                                            .widthIn(max = maxRowWidth)
+                                            .width(maxRowWidth) // 组头行铺满窗口宽，避免留下透明可点区。
                                             .height(rowHeight)
                                             .onSizeChanged { onRowMeasured(row.id, it.width) }
                                             .clip(shape)
@@ -2983,7 +2983,7 @@ internal class BallCapsuleWindow(
         val density = LocalDensity.current
         // 动效颜色：选调色板用 [layer.palette] 解析，否则单色回退 [colorSpec]（未设跟随主题主色）。
         val palette = layer.palette?.toColors(colorSpec.toMarkColor())
-            ?: AlertPaletteColors(listOf(colorSpec.toMarkColor()), rainbow = false)
+            ?: AlertPaletteColors(listOf(colorSpec.toMarkColor()))
         // 行宽贴内容后各行实测宽度不同：按**投影行**逐行生成描边路径（分组时组头一行一份）。
         val rowWidths = rows.map { rowWidthsPx[it.id] ?: capsuleWidthPx }
         val rowPaths = remember(rowWidths, rowHeightPx) {

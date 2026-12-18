@@ -7,6 +7,7 @@ import hunoia.luno.config.model.alert.AlertLibrary
 import hunoia.luno.config.model.alert.AlertPlaybackPolicy
 import hunoia.luno.config.model.alert.AlertPreset
 import hunoia.luno.config.model.alert.AlertRandomPresetId
+import hunoia.luno.config.model.alert.gradientEasingOf
 import hunoia.luno.config.model.alert.paletteById
 import hunoia.luno.core.effect.AlertConcurrency
 import hunoia.luno.core.effect.AlertContent
@@ -143,7 +144,9 @@ object AlertPlanFactory {
                 colors = ref.colors.take(hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors),
             )
 
-            ref.paletteId != null -> library.paletteById(ref.paletteId)?.toSpec()
+            ref.paletteId != null -> ref.paletteId?.let { paletteId ->
+                library.paletteById(paletteId)?.toSpec(library.gradientEasingOf(paletteId))
+            }
 
             else -> null
         }

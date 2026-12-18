@@ -499,7 +499,6 @@ private fun iconPackLabels(): List<String> = IconPackId.entries.map { id ->
  * 色板选择统一走到达提示的 [AlertPaletteRow] sheet（跟随系统 = 「跟随」卡语义）；
  * 色板只存 id，定义仍在到达提示素材库。Palette 模式下可继续调：主色（取色板第几色
  * 作 seed）、M3 风格与对比度，全部即时生效，不需要额外预览按钮。
- * 彩虹色板没有单一 seed，不进主题选择器。
  */
 @Composable
 private fun ThemeSection(
@@ -518,7 +517,6 @@ private fun ThemeSection(
                 selectedId = if (isPalette) theme.paletteId else null,
                 followLabel = stringResource(R.string.appearance_theme_system),
                 shape = shape,
-                includeRainbow = false,
                 onInspect = onInspectPalette,
                 onSelect = { paletteId ->
                     onChange(

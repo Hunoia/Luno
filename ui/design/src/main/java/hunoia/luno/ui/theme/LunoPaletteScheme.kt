@@ -20,7 +20,6 @@ import com.materialkolor.scheme.SchemeTonalSpot
 import com.materialkolor.scheme.SchemeVibrant
 import hunoia.luno.config.model.alert.AlertPalette
 import hunoia.luno.config.model.alert.BuiltinAlertPalettes
-import hunoia.luno.config.model.alert.rainbowRing
 import hunoia.luno.config.model.appearance.ThemeContrast
 import hunoia.luno.config.model.appearance.ThemePaletteSetting
 import hunoia.luno.config.model.appearance.ThemeVariant
@@ -29,29 +28,27 @@ import hunoia.luno.config.model.appearance.ThemeVariant
  * 色板 → M3 `ColorScheme`：单 seed 走 HCT / tonal palette，再铺满全部语义角色。
  *
  * 色板第 `seedIndex` 色作 seed（越界 clamp 回色板范围）；风格（[ThemeVariant]）与
- * 对比度（[ThemeContrast]）由主题设置选择。彩虹色板没有单 seed（主题选择器会禁用），
- * 兜底取彩虹环首色，保证任何数据都不空主题。结果只依赖输入与明暗，可缓存。
+ * 对比度（[ThemeContrast]）由主题设置选择。空色表兜底固定紫，保证任何数据都不空主题。
+ * 结果只依赖输入与明暗，可缓存。
  */
 @OptIn(InternalMaterialKolorApi::class)
 object LunoPaletteScheme {
 
     fun seedOf(palette: AlertPalette): Int {
-        val rgb = palette.colors.firstOrNull()
-            ?: palette.rainbowRing().firstOrNull()
-            ?: 0xFF6750A4.toInt()
+        val rgb = palette.colors.firstOrNull() ?: 0xFF6750A4.toInt()
         return rgb or 0xFF000000.toInt()
     }
 
     /** 色板内第 [index] 色的 ARGB；越界 clamp 回范围，空色表回退首色。 */
     private fun seedAt(palette: AlertPalette, index: Int): Int {
-        val colors = palette.colors.ifEmpty { palette.rainbowRing() }
+        val colors = palette.colors
         if (colors.isEmpty()) return seedOf(palette)
         return colors[index.coerceIn(0, colors.lastIndex)] or 0xFF000000.toInt()
     }
 
     /** 色板环上 [index] 的下一色（首尾回绕）；单色色板返回同色。 */
     private fun nextSeedAt(palette: AlertPalette, index: Int): Int {
-        val colors = palette.colors.ifEmpty { palette.rainbowRing() }
+        val colors = palette.colors
         if (colors.size < 2) return seedAt(palette, index)
         val clamped = index.coerceIn(0, colors.lastIndex)
         return colors[(clamped + 1) % colors.size] or 0xFF000000.toInt()

@@ -23,7 +23,6 @@ import hunoia.luno.config.model.RippleIndicator
 import hunoia.luno.config.model.WaveIndicator
 import hunoia.luno.config.model.alert.AlertLibrary
 import hunoia.luno.config.model.alert.paletteById
-import hunoia.luno.config.model.alert.rainbowRing
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.theme.MarkColorSize
@@ -467,7 +466,7 @@ internal fun IndicatorAppearanceGroup(
     fun applyPalette(id: String?) {
         val colors = id
             ?.let { library.paletteById(it) }
-            ?.let { palette -> if (palette.rainbow) palette.rainbowRing() else palette.colors }
+            ?.let { palette -> palette.colors }
             ?.filter { it != 0 }
             .orEmpty()
         onUpdate(

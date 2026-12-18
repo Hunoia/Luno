@@ -243,6 +243,10 @@ class App :
         hunoia.luno.ui.theme.UiAppearance.settings
         hunoia.luno.ui.theme.UiAppearance.customPalettes
         hunoia.luno.ui.theme.UiAppearance.paletteGradientAngles
+        hunoia.luno.ui.theme.UiAppearance.paletteGradientShapes
+        hunoia.luno.ui.theme.UiAppearance.paletteGradientEasings
+        hunoia.luno.ui.theme.UiAppearance.paletteGradientDither
+        hunoia.luno.ui.theme.UiAppearance.paletteGradientGrains
         // 应用图标包：桥接层在首次取图标前先拿一份真实设置（配置流随后覆盖），
         // 并注册包变更监听（图标包安装 / 更新 / 卸载后缓存失效）。
         hunoia.luno.bridge.system.AppIconPacks.init(applicationContext)
@@ -324,6 +328,12 @@ class App :
                 val previousPalettes = hunoia.luno.ui.theme.UiAppearance.customPalettes
                 hunoia.luno.ui.theme.UiAppearance.customPalettes = library.palettes
                 hunoia.luno.ui.theme.UiAppearance.paletteGradientAngles = library.gradientAngles
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientShapes = library.gradientShapes
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientEasings = library.gradientEasings
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientDither = library.gradientDither
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientGrains = library.gradientGrains
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientGrainSizes = library.gradientGrainSizes
+                hunoia.luno.ui.theme.UiAppearance.paletteGradientGrainContrasts = library.gradientGrainContrasts
                 // 自定义色板定义变了：引用它的主题 / 部件取色要按新定义重绘。
                 if (library.palettes != previousPalettes) {
                     hunoia.luno.widget.WidgetSync.refreshAll(applicationContext)

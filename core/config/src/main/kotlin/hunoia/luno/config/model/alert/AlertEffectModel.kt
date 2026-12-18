@@ -192,6 +192,16 @@ data class AlertColorRef(
     val colors: List<Int> = emptyList(),
 )
 
+/** 调色板渐变形状：线性 / 径向 / 扫描 / 镜像往返。角度只对线性与镜像生效。 */
+@Serializable
+@Keep
+enum class GradientShape {
+    Linear,
+    Radial,
+    Sweep,
+    Mirror,
+}
+
 /** 素材库：调色板 + 用户预设；独立于 `alert` 子树，样式换代不重置。 */
 @Serializable
 @Keep
@@ -207,6 +217,21 @@ data class AlertLibrary(
      * 内置色板不可改定义，所以角度单独存这里；本机展示偏好，不进素材库导出。
      */
     val gradientAngles: Map<String, Int> = emptyMap(),
+    /**
+     * 调色板渐变形状覆盖（paletteId → [GradientShape]，缺省 [GradientShape.Linear]）。
+     * 与 [gradientAngles] 一样是调色板级展示偏好，由调色板查看页设置、背景等调用方只读消费。
+     */
+    val gradientShapes: Map<String, GradientShape> = emptyMap(),
+    /** 调色板渐变缓动曲线覆盖（paletteId → [GradientEasing]，缺省 [GradientEasing.Linear]）。 */
+    val gradientEasings: Map<String, GradientEasing> = emptyMap(),
+    /** 调色板防色带 dither 开关（paletteId → 是否开启，缺省 false）。 */
+    val gradientDither: Map<String, Boolean> = emptyMap(),
+    /** 调色板颗粒质感强度（paletteId → 0..[GradientGrainMax]，缺省 0）。 */
+    val gradientGrains: Map<String, Int> = emptyMap(),
+    /** 调色板颗粒大小（paletteId → [GradientGrainSizeMin]..[GradientGrainSizeMax] px，缺省 [GradientGrainSizeDefault]）。 */
+    val gradientGrainSizes: Map<String, Int> = emptyMap(),
+    /** 调色板颗粒对比度（paletteId → 0..[GradientGrainContrastMax]，缺省 [GradientGrainContrastDefault]）。 */
+    val gradientGrainContrasts: Map<String, Int> = emptyMap(),
 )
 
 /** 该调色板的渐变角度：覆盖值优先，否则缺省 90°，一律归一到 0..359。 */
@@ -217,6 +242,80 @@ fun AlertLibrary.withGradientAngle(
     paletteId: String,
     angle: Int,
 ): AlertLibrary = copy(gradientAngles = gradientAngles + (paletteId to normalizeGradientAngle(angle)))
+
+/** 该调色板的渐变形状：覆盖值优先，否则缺省线性。 */
+fun AlertLibrary.gradientShapeOf(paletteId: String): GradientShape = gradientShapes[paletteId] ?: GradientShape.Linear
+
+/** 写入一个调色板的渐变形状。 */
+fun AlertLibrary.withGradientShape(
+    paletteId: String,
+    shape: GradientShape,
+): AlertLibrary = copy(gradientShapes = gradientShapes + (paletteId to shape))
+
+/** 该调色板的渐变缓动曲线：覆盖值优先，否则缺省线性。 */
+fun AlertLibrary.gradientEasingOf(paletteId: String): GradientEasing = gradientEasings[paletteId] ?: GradientEasing.Linear
+
+/** 写入一个调色板的渐变缓动曲线。 */
+fun AlertLibrary.withGradientEasing(
+    paletteId: String,
+    easing: GradientEasing,
+): AlertLibrary = copy(gradientEasings = gradientEasings + (paletteId to easing))
+
+/** 该调色板是否开启防色带 dither（缺省关）。 */
+fun AlertLibrary.gradientDitherOf(paletteId: String): Boolean = gradientDither[paletteId] ?: false
+
+/** 写入一个调色板的防色带 dither 开关。 */
+fun AlertLibrary.withGradientDither(
+    paletteId: String,
+    enabled: Boolean,
+): AlertLibrary = copy(gradientDither = gradientDither + (paletteId to enabled))
+
+/** 颗粒质感强度上限（0..100）。 */
+const val GradientGrainMax = 100
+
+/** 该调色板的颗粒质感强度（0..[GradientGrainMax]，缺省 0）。 */
+fun AlertLibrary.gradientGrainOf(paletteId: String): Int = (gradientGrains[paletteId] ?: 0).coerceIn(0, GradientGrainMax)
+
+/** 写入一个调色板的颗粒质感强度（clamp 到 0..[GradientGrainMax]）。 */
+fun AlertLibrary.withGradientGrain(
+    paletteId: String,
+    grain: Int,
+): AlertLibrary = copy(gradientGrains = gradientGrains + (paletteId to grain.coerceIn(0, GradientGrainMax)))
+
+/** 颗粒大小范围（物理像素，1 = 最细、6 = 最粗）与缺省值。 */
+const val GradientGrainSizeMin = 1
+const val GradientGrainSizeMax = 6
+const val GradientGrainSizeDefault = 3
+
+/** 颗粒对比度范围（0 = 无噪点、100 = 满幅）与缺省值。 */
+const val GradientGrainContrastMin = 0
+const val GradientGrainContrastMax = 100
+const val GradientGrainContrastDefault = 100
+
+/** 该调色板的颗粒大小（px，缺省 [GradientGrainSizeDefault]）。 */
+fun AlertLibrary.gradientGrainSizeOf(paletteId: String): Int = (gradientGrainSizes[paletteId] ?: GradientGrainSizeDefault)
+    .coerceIn(GradientGrainSizeMin, GradientGrainSizeMax)
+
+/** 写入一个调色板的颗粒大小（clamp 到 [GradientGrainSizeMin]..[GradientGrainSizeMax]）。 */
+fun AlertLibrary.withGradientGrainSize(
+    paletteId: String,
+    size: Int,
+): AlertLibrary = copy(
+    gradientGrainSizes = gradientGrainSizes + (paletteId to size.coerceIn(GradientGrainSizeMin, GradientGrainSizeMax)),
+)
+
+/** 该调色板的颗粒对比度（缺省 [GradientGrainContrastDefault]）。 */
+fun AlertLibrary.gradientGrainContrastOf(paletteId: String): Int = (gradientGrainContrasts[paletteId] ?: GradientGrainContrastDefault)
+    .coerceIn(GradientGrainContrastMin, GradientGrainContrastMax)
+
+/** 写入一个调色板的颗粒对比度（clamp 到 [GradientGrainContrastMin]..[GradientGrainContrastMax]）。 */
+fun AlertLibrary.withGradientGrainContrast(
+    paletteId: String,
+    contrast: Int,
+): AlertLibrary = copy(
+    gradientGrainContrasts = gradientGrainContrasts +
+        (paletteId to contrast.coerceIn(GradientGrainContrastMin, GradientGrainContrastMax)),
+)
 
 /**
  * 预设选择里的「随机」哨兵：不是真实预设 id。
@@ -926,5 +1025,5 @@ data class AlertLibraryExport(
     val favoritePaletteIds: List<String> = emptyList(),
 )
 
-/** 当前导出格式版本（v8 = 调色板 10 色 / 硬分段 / 收藏）。 */
-const val AlertLibraryExportVersion: Int = 8
+/** 当前导出格式版本（v9 = 调色板以 `GradientMode` 取代硬分段布尔、移除彩虹独立属性）。 */
+const val AlertLibraryExportVersion: Int = 9

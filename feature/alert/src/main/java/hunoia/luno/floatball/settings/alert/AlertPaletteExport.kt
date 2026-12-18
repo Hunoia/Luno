@@ -1,11 +1,16 @@
 package hunoia.luno.floatball.settings.alert
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SweepGradient
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,13 +33,20 @@ import hunoia.luno.bridge.system.ImageOutput
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPalette
-import hunoia.luno.config.model.alert.rainbowRing
+import hunoia.luno.config.model.alert.GradientEasing
+import hunoia.luno.config.model.alert.GradientGrainContrastDefault
+import hunoia.luno.config.model.alert.GradientGrainContrastMax
+import hunoia.luno.config.model.alert.GradientGrainSizeDefault
+import hunoia.luno.config.model.alert.GradientMode
+import hunoia.luno.config.model.alert.GradientShape
+import hunoia.luno.config.model.alert.gradientStops
 import hunoia.luno.config.model.appearance.PageBackgroundDefaultGradientAngle
 import hunoia.luno.config.model.relativeLuminance
 import hunoia.luno.ui.component.PressButton
 import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.theme.CardInnerSpacing
+import hunoia.luno.ui.theme.GrainNoise
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetContentTopPadding
 import hunoia.luno.ui.theme.SmallShape
@@ -42,6 +54,7 @@ import hunoia.luno.ui.theme.gradientEndpoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import hunoia.luno.floatball.R as FloatBallR
 
@@ -75,19 +88,29 @@ internal object AlertPaletteExport {
         page: PaletteCardPage,
         size: PaletteCardSize,
         gradientAngleDeg: Int = PageBackgroundDefaultGradientAngle,
+        gradientShape: GradientShape = GradientShape.Linear,
+        gradientEasing: GradientEasing = GradientEasing.Linear,
+        gradientDither: Boolean = false,
+        gradientGrain: Int = 0,
+        gradientGrainSize: Int = GradientGrainSizeDefault,
+        gradientGrainContrast: Int = GradientGrainContrastDefault,
     ): Bitmap {
         val height = (Width * size.aspect).roundToInt()
         val bitmap = createBitmap(Width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        val colors = if (palette.rainbow) {
-            palette.rainbowRing()
-        } else {
-            palette.colors.take(AlertLimits.MaxPaletteColors).ifEmpty { listOf(FallbackColor) }
-        }
+        val colors = palette.colors.take(AlertLimits.MaxPaletteColors).ifEmpty { listOf(FallbackColor) }
         when (page) {
-            PaletteCardPage.All -> drawAll(canvas, colors, palette.rainbow, height)
+            PaletteCardPage.All -> drawAll(canvas, colors, height)
 
-            PaletteCardPage.Gradient -> drawGradient(canvas, colors, gradientAngleDeg, height)
+            PaletteCardPage.Gradient -> drawGradient(
+                canvas = canvas,
+                colors = colors,
+                angleDeg = gradientAngleDeg,
+                shape = gradientShape,
+                mode = palette.gradientMode,
+                easing = gradientEasing,
+                height = height,
+            )
 
             is PaletteCardPage.Single -> drawSingle(
                 canvas = canvas,
@@ -97,6 +120,19 @@ internal object AlertPaletteExport {
                 height = height,
             )
         }
+        // 颗粒 / 防色带叠在画面内容之上、文字标识之下（保持文字清晰）。
+        val ditherActive = gradientDither && page is PaletteCardPage.Gradient
+        if (gradientGrain > 0 || ditherActive) {
+            drawNoiseOverlay(
+                canvas = canvas,
+                width = Width.toFloat(),
+                height = height.toFloat(),
+                grain = gradientGrain,
+                grainSize = gradientGrainSize,
+                grainContrast = gradientGrainContrast,
+                dither = ditherActive,
+            )
+        }
         if (page is PaletteCardPage.All || page is PaletteCardPage.Gradient) {
             drawNameBadge(canvas, palette.name, contrastFor(colors.first()))
         }
@@ -104,11 +140,64 @@ internal object AlertPaletteExport {
         return bitmap
     }
 
-    /** 渐变卡：与查看页 / 页面背景共用 [gradientEndpoints] 的角度定义。 */
+    /** 纹理叠加：与 Compose 侧共用同一份确定性颗粒瓦片 / Bayer 抖动瓦片。 */
+    private fun drawNoiseOverlay(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        grain: Int,
+        grainSize: Int,
+        grainContrast: Int,
+        dither: Boolean,
+    ) {
+        val grainAlpha = GrainNoise.grainAlpha(grain)
+        if (grainAlpha > 0f) {
+            val contrast = GrainNoise.grainContrast(grainContrast)
+            val filter = if (contrast >= GradientGrainContrastMax) {
+                null
+            } else {
+                ColorMatrixColorFilter(ColorMatrix(GrainNoise.grainContrastMatrix(contrast)))
+            }
+            drawTile(
+                canvas = canvas,
+                width = width,
+                height = height,
+                tile = GrainNoise.grainBitmap(grainSize),
+                alpha = grainAlpha,
+                blendMode = android.graphics.BlendMode.OVERLAY,
+                colorFilter = filter,
+            )
+        }
+        if (dither) drawTile(canvas, width, height, GrainNoise.ditherBitmap, GrainNoise.DitherAlpha)
+    }
+
+    private fun drawTile(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        tile: Bitmap,
+        alpha: Float,
+        blendMode: android.graphics.BlendMode? = null,
+        colorFilter: android.graphics.ColorFilter? = null,
+    ) {
+        val shader = BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.shader = shader
+            this.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
+            if (blendMode != null) this.blendMode = blendMode
+            if (colorFilter != null) this.colorFilter = colorFilter
+        }
+        canvas.drawRect(0f, 0f, width, height, paint)
+    }
+
+    /** 渐变卡：与查看页 / 页面背景共用 [gradientEndpoints] 的角度定义与 [GradientShape]/[GradientMode]。 */
     private fun drawGradient(
         canvas: Canvas,
         colors: List<Int>,
         angleDeg: Int,
+        shape: GradientShape,
+        mode: GradientMode,
+        easing: GradientEasing,
         height: Int,
     ) {
         if (colors.isEmpty()) return
@@ -116,42 +205,48 @@ internal object AlertPaletteExport {
             canvas.drawColor(colors.first())
             return
         }
-        val (start, end) = gradientEndpoints(angleDeg, Width.toFloat(), height.toFloat())
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                start.x,
-                start.y,
-                end.x,
-                end.y,
-                colors.toIntArray(),
-                null,
-                Shader.TileMode.CLAMP,
-            )
+        val w = Width.toFloat()
+        val h = height.toFloat()
+        val cx = w / 2f
+        val cy = h / 2f
+        val argb = gradientStops(
+            colors = colors,
+            mode = mode,
+            easing = easing,
+            samples = 64,
+            ring = shape == GradientShape.Sweep,
+        ).toIntArray()
+        val gradientShader = when (shape) {
+            GradientShape.Linear -> {
+                val (start, end) = gradientEndpoints(angleDeg, w, h)
+                LinearGradient(start.x, start.y, end.x, end.y, argb, null, Shader.TileMode.CLAMP)
+            }
+
+            GradientShape.Mirror -> {
+                val (start, end) = gradientEndpoints(angleDeg, w, h)
+                // 半跨度 + MIRROR 平铺：颜色在卡内来回反射，与 Compose 侧同口径。
+                val sX = cx + (start.x - cx) * 0.5f
+                val sY = cy + (start.y - cy) * 0.5f
+                val eX = cx + (end.x - cx) * 0.5f
+                val eY = cy + (end.y - cy) * 0.5f
+                LinearGradient(sX, sY, eX, eY, argb, null, Shader.TileMode.MIRROR)
+            }
+
+            GradientShape.Radial -> RadialGradient(cx, cy, hypot(w / 2f, h / 2f), argb, null, Shader.TileMode.CLAMP)
+
+            GradientShape.Sweep -> SweepGradient(cx, cy, argb, null)
         }
-        canvas.drawRect(0f, 0f, Width.toFloat(), height.toFloat(), paint)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = gradientShader
+        }
+        canvas.drawRect(0f, 0f, w, h, paint)
     }
 
     private fun drawAll(
         canvas: Canvas,
         colors: List<Int>,
-        rainbow: Boolean,
         height: Int,
     ) {
-        if (rainbow && colors.size > 1) {
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(
-                    0f,
-                    0f,
-                    Width.toFloat(),
-                    height.toFloat(),
-                    colors.toIntArray(),
-                    null,
-                    Shader.TileMode.CLAMP,
-                )
-            }
-            canvas.drawRect(0f, 0f, Width.toFloat(), height.toFloat(), paint)
-            return
-        }
         val band = height.toFloat() / colors.size
         val hexPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
@@ -259,6 +354,12 @@ internal fun PaletteExportSheet(
     page: PaletteCardPage,
     onDismiss: () -> Unit,
     gradientAngleDeg: Int = PageBackgroundDefaultGradientAngle,
+    gradientShape: GradientShape = GradientShape.Linear,
+    gradientEasing: GradientEasing = GradientEasing.Linear,
+    gradientDither: Boolean = false,
+    gradientGrain: Int = 0,
+    gradientGrainSize: Int = GradientGrainSizeDefault,
+    gradientGrainContrast: Int = GradientGrainContrastDefault,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -270,7 +371,18 @@ internal fun PaletteExportSheet(
     fun export(share: Boolean) {
         scope.launch {
             val savedUri = withContext(Dispatchers.IO) {
-                val bitmap = AlertPaletteExport.render(palette, page, size, gradientAngleDeg)
+                val bitmap = AlertPaletteExport.render(
+                    palette = palette,
+                    page = page,
+                    size = size,
+                    gradientAngleDeg = gradientAngleDeg,
+                    gradientShape = gradientShape,
+                    gradientEasing = gradientEasing,
+                    gradientDither = gradientDither,
+                    gradientGrain = gradientGrain,
+                    gradientGrainSize = gradientGrainSize,
+                    gradientGrainContrast = gradientGrainContrast,
+                )
                 try {
                     if (share) {
                         ImageOutput.savePngToCache(context, bitmap, "palette")

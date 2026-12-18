@@ -7,14 +7,11 @@ import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
 /**
- * 到达提示·调色板：1–[AlertLimits.MaxPaletteColors] 色（ARGB，[ColorSpec.customColor] 同构）
- * 或彩虹模式。
+ * 到达提示·调色板：1–[AlertLimits.MaxPaletteColors] 色（ARGB，[ColorSpec.customColor] 同构）。
  *
- * [rainbow] 打开时按参数化色相环取色（见 [rainbowRing]），[colors] 只当「彩虹之外的偏移色」
- * 可空；单色（[colors].size == 1 且非 [rainbow]）= 纯色，其余按周长 / 序号采样。
- *
- * 彩虹参数（[rainbowHueOffset]…[rainbowReverse]）默认值 = 原固定色相环（全饱和 / 全亮度 /
- * 无偏移），旧数据零迁移无缝兼容。
+ * 单色（[colors].size == 1）= 纯色；多色按 [gradientMode] 沿周长 / 角度取色。彩虹不再是独立
+ * 模式，而是一条普通色表 + [GradientMode.HueRing]（或由 `PaletteGenerateAlgo.HueRing` 生成）：
+ * 渲染端与设置页预览共用同一份色表，不存在第二套实现。
  *
  * [id]：内置 `builtin_*`（[BuiltinAlertPalettes]，不落盘），自定义 `custom_*`（存
  * [AlertLibrary.palettes]）。改 id 视为换调色板，不做迁移。
@@ -25,47 +22,58 @@ data class AlertPalette(
     val id: String,
     val name: String,
     val colors: List<Int> = emptyList(),
-    val rainbow: Boolean = false,
-    /** 彩虹色相偏移（0–359°）。 */
-    val rainbowHueOffset: Int = 0,
-    /** 彩虹饱和度范围（0–100）。 */
-    val rainbowSatMin: Int = 100,
-    val rainbowSatMax: Int = 100,
-    /** 彩虹亮度范围（0–100）。 */
-    val rainbowValMin: Int = 100,
-    val rainbowValMax: Int = 100,
-    /** 彩虹取色方向（默认顺时针）。 */
-    val rainbowReverse: Boolean = false,
-    /**
-     * 多色取色口径：true = 硬分段（每段一个纯色，默认）；
-     * false = 沿边 / 角度相邻两色线性插值。彩虹恒插值，忽略本开关。
-     */
-    val hardBands: Boolean = true,
+    /** 多色取色口径：硬分段 / 平滑（sRGB）/ 线性光 / 感知均匀（OKLab）/ 色相环。 */
+    val gradientMode: GradientMode = GradientMode.HardBands,
 )
 
 /**
- * 彩虹参数 → 色相环采样（ARGB，数量 = [AlertLimits.MaxPaletteColors]）。纯 JVM，可单测。
- *
- * 渲染端（[AlertPaletteSpec.toColors]）与设置页预览共用同一份色表：预览条与实际播放必须
- * 同色，否则「预览里是紫红、播出来是蓝」这类差异只能靠肉眼发现。多色取色在相邻两色之间
- * 线性插值（首尾相接），所以采样在屏缘上读作连续色相环，而不是几段硬色带。
- * 饱和度 / 亮度在环上从 min 到 max 线性渐变，给环加深度；[rainbowReverse] 反转方向。
+ * 多色取色口径（渲染端 Kotlin 采样与 AGSL shader 必须同口径）：
+ * - [HardBands]：每段一个纯色（与 AGSL `paletteNth` 同口径，默认）。
+ * - [Srgb]：相邻两色在 sRGB 通道上线性插值（旧的「插值」行为）。
+ * - [LinearLight]：先转线性光再插值，过渡更亮、无中间发灰。
+ * - [Oklab]：感知均匀空间插值，无脏中间色（Material 推荐）。
+ * - [HueRing]：色相短弧插值，任意两色之间自动走出彩虹感。
  */
-fun AlertPalette.rainbowRing(): List<Int> {
-    val n = AlertLimits.MaxPaletteColors
-    val satMin = rainbowSatMin.coerceIn(0, 100) / 100f
-    val satMax = rainbowSatMax.coerceIn(0, 100) / 100f
-    val valMin = rainbowValMin.coerceIn(0, 100) / 100f
-    val valMax = rainbowValMax.coerceIn(0, 100) / 100f
+@Serializable
+@Keep
+enum class GradientMode { HardBands, Srgb, LinearLight, Oklab, HueRing }
+
+/**
+ * 渐变缓动曲线（相邻两色衔接）：作用于每段局部比例，[GradientMode.HardBands] 忽略。
+ * - [Linear]：线性（默认）。
+ * - [Smooth]：smoothstep，两端缓、中间快，色标处无折线感。
+ * - [EaseIn]：缓入（f²）。
+ * - [EaseOut]：缓出（1−(1−f)²）。
+ */
+@Serializable
+@Keep
+enum class GradientEasing { Linear, Smooth, EaseIn, EaseOut }
+
+/**
+ * 生成一条 [count] 色的色相环（ARGB），用作「彩虹」内置与 HueRing 生成器。纯 JVM，可单测。
+ *
+ * [hueOffsetDeg] 是首色色相，其余等距铺满 360°；饱和度 / 亮度可在环上从 min 到 max 线性渐变
+ * 给环加深度；[reverse] 反转方向。
+ */
+fun hueRingArgb(
+    hueOffsetDeg: Float,
+    count: Int = AlertLimits.MaxPaletteColors,
+    satMin: Float = 1f,
+    satMax: Float = 1f,
+    valMin: Float = 1f,
+    valMax: Float = 1f,
+    reverse: Boolean = false,
+): List<Int> {
+    val n = count.coerceIn(1, AlertLimits.MaxPaletteColors)
     val ring =
         List(n) { i ->
             val t = i.toFloat() / n
-            val hue = (((rainbowHueOffset % 360) + 360) % 360 + t * 360f) % 360f
+            val hue = (((hueOffsetDeg % 360f) + 360f) % 360f + t * 360f) % 360f
             val sat = satMin + (satMax - satMin) * t
             val value = valMin + (valMax - valMin) * t
             hsvToArgb(hue, sat, value)
         }
-    return if (rainbowReverse) ring.reversed() else ring
+    return if (reverse) ring.reversed() else ring
 }
 
 /** HSV → ARGB（纯 JVM；h∈[0,360)，s、v∈[0,1]），与 Compose / android.graphics 无关，可单测。 */
@@ -236,20 +244,14 @@ object BuiltinAlertPalettes {
             listOf(0xFF2196F3.toInt(), 0xFF4CAF50.toInt(), 0xFFFFEB3B.toInt(), 0xFFFF9800.toInt(), 0xFFF44336.toInt()),
         )
 
-    /** 彩虹：参数化色相环（默认全饱和 / 全亮度 / 无偏移），按 [AlertPalette.rainbowRing] 取色。 */
+    /** 彩虹：一条普通色相环色表 + [GradientMode.HueRing]（不再是独立模式）。 */
     val Rainbow =
         AlertPalette(
             "builtin_rainbow",
             "彩虹",
-            colors = emptyList(),
-            rainbow = true,
+            colors = hueRingArgb(0f, AlertLimits.MaxPaletteColors),
+            gradientMode = GradientMode.HueRing,
         )
-
-    /**
-     * 默认色相环（参数全默认）：设置页预览与渲染端共用同一份色表（见 [AlertPalette.rainbowRing]）。
-     * 多色取色在相邻两色之间线性插值（首尾相接），所以采样在屏缘上读作连续色相环。
-     */
-    val rainbowColors: List<Int> get() = Rainbow.rainbowRing()
 
     /** 内置全集（顺序即设置页展示顺序：终端主题 → 灵感库 → 彩虹）。 */
     val all: List<AlertPalette> =

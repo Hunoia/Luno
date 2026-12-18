@@ -46,7 +46,8 @@ enum class PageBackgroundMode {
  * - [listOpacity]：列表卡片 / 行容器不透明度（0–100%，默认 100% = 完全不透明）。
  * - [imagePath]：图片绝对路径（复制到 filesDir 后的结果）；文件失效时渲染端回退纯色。
  *
- * 渐变角度不在这里：它按调色板存入 `AlertLibrary.gradientAngles`（本机展示偏好，不进导出）。
+ * 渐变角度 / 形状不在这里：它们按调色板存入 `AlertLibrary.gradientAngles` / `gradientShapes`
+ * （本机展示偏好，不进导出），由调色板查看页设置、背景只读消费。
  */
 @Serializable
 @Keep
