@@ -5,7 +5,6 @@ import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.recognition.RecognitionNotificationPlaceholders
 import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.records.reminder.todo.TodoReminderNotifier
-import hunoia.luno.records.reminder.trend.TrendReminderNotifier
 
 /**
  * 通知类型 → 调用方声明的模板占位。
@@ -17,8 +16,7 @@ import hunoia.luno.records.reminder.trend.TrendReminderNotifier
 internal fun notificationPlaceholders(kind: NotificationKind): List<NotificationPlaceholder> = when (kind) {
     NotificationKind.REMINDER ->
         HabitReminderNotifier.placeholders +
-            TodoReminderNotifier.placeholders +
-            TrendReminderNotifier.placeholders
+            TodoReminderNotifier.placeholders
 
     NotificationKind.RECOGNITION -> RecognitionNotificationPlaceholders.placeholders
 

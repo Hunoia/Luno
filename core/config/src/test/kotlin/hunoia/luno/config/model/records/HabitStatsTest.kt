@@ -61,7 +61,7 @@ class HabitStatsTest {
 
     @Test
     fun `窗口外的打卡不计入完成数与星期分布`() {
-        val old = today - HabitDetailDays - 10
+        val old = today - EntryDetailDays - 10
         val stats = habitStats(setOf(old), today, interval = 1)
         assertEquals(0, stats.checkCount)
         assertEquals(List(7) { 0 }, stats.weekdayCounts)

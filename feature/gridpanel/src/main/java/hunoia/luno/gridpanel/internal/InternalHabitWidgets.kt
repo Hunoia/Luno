@@ -42,18 +42,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import hunoia.luno.config.model.records.EntryWidgetParams
 import hunoia.luno.config.model.records.HabitDayState
-import hunoia.luno.config.model.records.HabitWidgetParams
 import hunoia.luno.config.model.records.canCheck
+import hunoia.luno.config.model.records.currentStreakOf
+import hunoia.luno.config.model.records.dayLedger
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.config.model.records.lastNDaysDots
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
-import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.common.rememberTodayEpochDay
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.habit.HabitDayMarkIcon
 import hunoia.luno.records.habit.HabitDayPalette
 import hunoia.luno.records.habit.HabitProgressArc
@@ -77,17 +80,17 @@ import hunoia.luno.records.R as RecordsR
 /**
  * 习惯部件：历史（HabitHistoryCell）。
  *
- * 数据源 [HabitCenter.habitConfig]（JSON DataStore，MultiProcess），经 domain 门面订阅。
- * 打卡写回走 [HabitCenter.incrementHabit]——应用内状态变更，不走 Dispatcher（architecture §1.3）。
+ * 数据源 [EntryCenter.config]（Room 事件仓库），经 domain 门面订阅。
+ * 打卡写回走 [EntryCenter.addEvent]——应用内状态变更，不走 Dispatcher（architecture §1.3）。
  * 编辑态 [enabled] = false：部件点按让给层根拖拽。
  * 交互：标题点击拉起主应用对应编辑页；点阵区点击进入打卡确认（确认态隐藏点阵、
  * 只留中央倒计时环，窗口内再点打卡）。
  */
 
 /** 解析每实例 params（JSON），失败 / 未配置返回 null。 */
-internal fun parseHabitWidgetParams(params: String?): HabitWidgetParams? {
+internal fun parseHabitWidgetParams(params: String?): EntryWidgetParams? {
     if (params.isNullOrBlank()) return null
-    return runCatching { JsonSerializer.decodeFromString<HabitWidgetParams>(params) }.getOrNull()
+    return runCatching { JsonSerializer.decodeFromString<EntryWidgetParams>(params) }.getOrNull()
 }
 
 @Composable
@@ -100,21 +103,22 @@ internal fun HabitHistoryCell(
     /** 指向的习惯被删 / 未配置且面板里有习惯时，点击空态 → 打开选择页原位重选。 */
     onReconfigure: (() -> Unit)? = null,
 ) {
-    val config by HabitCenter.habitConfig.collectAsState(initial = HabitCenter.latestHabitConfig())
-    val habit = config.habitById(parseHabitWidgetParams(params)?.habitId.orEmpty())
+    val config by EntryCenter.config.collectAsState(initial = EntryCenter.latestConfig())
+    val habit = config.entryById(parseHabitWidgetParams(params)?.entryId.orEmpty())?.takeIf { it.hasCalendarSemantics }
     val onCard = gridPanelOnCardColor
     if (habit == null) {
         EmptyHabitCell(
             modifier = modifier,
-            configHasHabits = config.hasHabits,
+            configHasHabits = config.entries.any { it.hasCalendarSemantics },
             enabled = enabled,
             onReconfigure = onReconfigure,
         )
         return
     }
     val today = rememberTodayEpochDay()
-    val checks = config.checks[habit.id].orEmpty()
-    val streak = config.currentStreakOf(habit.id, today)
+    val ledger = config.dayLedger(habit)
+    val checks = ledger.checks
+    val streak = config.currentStreakOf(habit, today)
     val habitColor = habit.colorSpec.toColor()
     val palette = habitDayPalette(primary = habitColor, neutral = onCard)
     val context = LocalContext.current
@@ -145,13 +149,13 @@ internal fun HabitHistoryCell(
         val contentW = (maxWidth - WidgetInnerPadding * 2).coerceAtLeast(24.dp)
         val contentH = (maxHeight - WidgetInnerPadding * 2).coerceAtLeast(24.dp)
         val grid = habitGridGeometry(contentW, contentH)
-        val target = habit.safeDailyTarget
+        val target = habit.safeDailyTarget.toInt().coerceAtLeast(1)
         val dots = lastNDaysDots(
             checks = checks,
             today = today,
             interval = habit.interval,
             n = grid.cols * grid.rows,
-            counts = config.counts[habit.id].orEmpty(),
+            counts = ledger.counts,
             target = target,
         )
         // sp → dp 需要 fontScale；圆点高度限制用实际日期文本高度，避免大字体下裁剪。
@@ -170,7 +174,7 @@ internal fun HabitHistoryCell(
                     .then(
                         if (enabled) {
                             Modifier.pressClickable {
-                                context.startActivity(HabitExtras.detailIntent(context, habit.id))
+                                context.startActivity(EntryExtras.detailIntent(context, habit.id))
                                 closePanel()
                             }
                         } else {
@@ -208,13 +212,13 @@ internal fun HabitHistoryCell(
                             Modifier.pressClickable {
                                 when {
                                     !canCheckToday -> {
-                                        context.startActivity(HabitExtras.detailIntent(context, habit.id))
+                                        context.startActivity(EntryExtras.detailIntent(context, habit.id))
                                         closePanel()
                                     }
 
                                     pending -> {
                                         pending = false
-                                        scope.launch { HabitCenter.incrementHabit(habit.id, today) }
+                                        scope.launch { EntryCenter.addEvent(hunoia.luno.config.model.records.EntryEvent.of(habit.id, System.currentTimeMillis(), value = 1.0, day = today)) }
                                     }
 
                                     else -> pending = true

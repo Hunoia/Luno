@@ -46,8 +46,9 @@ import hunoia.luno.actions.select.ActionSelect
 import hunoia.luno.bridge.launcher.LauncherInfo
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.GridPanelGeometry
-import hunoia.luno.config.model.records.HabitWidgetParams
-import hunoia.luno.config.model.records.TrendWidgetParams
+import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryWidgetParams
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.core.Paths
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
@@ -60,10 +61,7 @@ import hunoia.luno.gridpanel.widget.loadWidgetProviderGroups
 import hunoia.luno.gridpanel.widget.widgetSpanFor
 import hunoia.luno.picker.R
 import hunoia.luno.quickaccess.search.QuickLaunchFacade
-import hunoia.luno.records.domain.HabitCenter
-import hunoia.luno.records.domain.TrendCenter
-import hunoia.luno.records.habit.HabitPickerDialog
-import hunoia.luno.records.trend.TrendPickerDialog
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.icon.LunoIcons
@@ -127,14 +125,10 @@ fun ActionSelectContent(
         // 多选模式下返回键先退出多选（不提交），再按才收页；搜索框展开时由底栏 BackHandler 先收搜索。
         BackHandler(enabled = uiState.selectedRecord.multiSelect) { vm.toggleMultiSelect() }
 
-        // 习惯部件（历史 / 热力图）选择：指定目标习惯后落盘（params 见 architecture §9.2）。
-        var pendingHabitWidgetId by remember { mutableStateOf<String?>(null) }
-        val habitConfig by HabitCenter.habitConfig
-            .collectAsStateWithLifecycle(initialValue = HabitCenter.latestHabitConfig())
-        // 趋势部件选择：指定目标指标后落盘（params 同上）。
-        var pendingTrendWidgetId by remember { mutableStateOf<String?>(null) }
-        val trendConfig by TrendCenter.trendConfig
-            .collectAsStateWithLifecycle(initialValue = TrendCenter.latestTrendConfig())
+        // 记录项部件（历史 / 热力图 / 记数）选择：指定目标记录项后落盘（params 见 architecture §9.2）。
+        val entryConfig by EntryCenter.config
+            .collectAsStateWithLifecycle(initialValue = EntryCenter.latestConfig())
+        var pendingEntryWidgetId by remember { mutableStateOf<String?>(null) }
         // 当前 chip 提升到宿主：顶栏才能按「应用tab」显示系统应用开关。
         var selectedType by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -196,33 +190,26 @@ fun ActionSelectContent(
                 }
             },
             dialogs = {
-                // 习惯部件：选目标习惯后把 habitId 写进 Kind.Internal.params（architecture §9.2）。
-                // 选中后不在这里卸弹层：由 HabitPickerDialog 播完退场再回调 onDismiss，
-                // 同步置空会把退场动画跳过（退化为瞬时消失）。
-                val pending = pendingHabitWidgetId
-                if (pending != null) {
-                    HabitPickerDialog(
-                        habits = habitConfig.habits,
-                        onSelect = { habit ->
+                // 记录项部件：选目标记录项后把 entryId 写进 Kind.Internal.params（architecture §9.2）。
+                val pendingEntry = pendingEntryWidgetId
+                if (pendingEntry != null) {
+                    val candidates = when (pendingEntry) {
+                        InternalWidgetIds.HABIT_HISTORY, InternalWidgetIds.HABIT_HEATMAP ->
+                            entryConfig.entries.filter { it.hasCalendarSemantics }
+
+                        InternalWidgetIds.TREND -> entryConfig.entries.filter { it.form == EntryForm.NUMBER }
+
+                        else -> entryConfig.entries
+                    }
+                    hunoia.luno.records.record.EntryPickerDialog(
+                        entries = candidates,
+                        onSelect = { entry ->
                             vm.commitInternalWidget(
-                                pending,
-                                JsonSerializer.encodeToString(HabitWidgetParams(habit.id)),
+                                pendingEntry,
+                                JsonSerializer.encodeToString(EntryWidgetParams(entry.id)),
                             )
                         },
-                        onDismiss = { pendingHabitWidgetId = null },
-                    )
-                }
-                val pendingTrend = pendingTrendWidgetId
-                if (pendingTrend != null) {
-                    TrendPickerDialog(
-                        metrics = trendConfig.metrics,
-                        onSelect = { metric ->
-                            vm.commitInternalWidget(
-                                pendingTrend,
-                                JsonSerializer.encodeToString(TrendWidgetParams(metric.id)),
-                            )
-                        },
-                        onDismiss = { pendingTrendWidgetId = null },
+                        onDismiss = { pendingEntryWidgetId = null },
                     )
                 }
             },
@@ -464,11 +451,10 @@ fun ActionSelectContent(
                             onSelectWidget = ::pickWidget,
                             onSelectInternalWidget = { id ->
                                 if (id == InternalWidgetIds.HABIT_HISTORY ||
-                                    id == InternalWidgetIds.HABIT_HEATMAP
+                                    id == InternalWidgetIds.HABIT_HEATMAP ||
+                                    id == InternalWidgetIds.TREND
                                 ) {
-                                    pendingHabitWidgetId = id
-                                } else if (id == InternalWidgetIds.TREND) {
-                                    pendingTrendWidgetId = id
+                                    pendingEntryWidgetId = id
                                 } else {
                                     vm.commitInternalWidget(id)
                                 }

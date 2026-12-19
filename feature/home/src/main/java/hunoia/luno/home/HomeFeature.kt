@@ -25,19 +25,16 @@ import hunoia.luno.home.settings.HomeDockSettingsScreen
 import hunoia.luno.home.settings.HomeFeatureSettingsScreen
 import hunoia.luno.home.settings.LauncherIconSettingsScreen
 import hunoia.luno.home.settings.OverscrollPageSettingsScreen
-import hunoia.luno.records.HabitDetail
-import hunoia.luno.records.HabitEdit
-import hunoia.luno.records.HabitList
+import hunoia.luno.records.EntryDetail
+import hunoia.luno.records.EntryEdit
+import hunoia.luno.records.EntryList
 import hunoia.luno.records.LedgerAccountDetail
 import hunoia.luno.records.LedgerCategories
 import hunoia.luno.records.LedgerStats
 import hunoia.luno.records.NoteEdit
 import hunoia.luno.records.NotesArchive
 import hunoia.luno.records.TodoSettings
-import hunoia.luno.records.TrendBatchRecord
 import hunoia.luno.records.TrendCompare
-import hunoia.luno.records.TrendDetail
-import hunoia.luno.records.TrendEdit
 import hunoia.luno.ui.icon.LunoIcons
 
 /**
@@ -103,26 +100,17 @@ object HomeFeature :
                 onNavToGlobalZoneEditor = { zoneId ->
                     guardedNavigate(GlobalGestureZoneEditor(zoneId))
                 },
-                onNavToHabitEdit = { habitId ->
-                    guardedNavigate(HabitEdit(habitId ?: ""))
+                onNavToEntryEdit = { entryId ->
+                    guardedNavigate(EntryEdit(entryId ?: ""))
                 },
-                onNavToHabitDetail = { habitId ->
-                    guardedNavigate(HabitDetail(habitId))
+                onNavToEntryDetail = { entryId ->
+                    guardedNavigate(EntryDetail(entryId))
                 },
-                onNavToHabitList = {
-                    guardedNavigate(HabitList)
+                onNavToEntryList = {
+                    guardedNavigate(EntryList)
                 },
                 onNavToTodoSettings = {
                     guardedNavigate(TodoSettings)
-                },
-                onNavToTrendEdit = { metricId ->
-                    guardedNavigate(TrendEdit(metricId ?: ""))
-                },
-                onNavToTrendDetail = { metricId ->
-                    guardedNavigate(TrendDetail(metricId))
-                },
-                onNavToTrendBatch = {
-                    guardedNavigate(TrendBatchRecord)
                 },
                 onNavToTrendCompare = {
                     guardedNavigate(TrendCompare)

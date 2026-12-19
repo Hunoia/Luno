@@ -151,13 +151,10 @@ fun HomeScreen(
     onNavToGestureButtonSettings: (GestureButton) -> Unit,
     onNavToSubGestureEditor: (String) -> Unit,
     onNavToGlobalZoneEditor: (String) -> Unit = {},
-    onNavToHabitEdit: (habitId: String?) -> Unit = {},
-    onNavToHabitDetail: (habitId: String) -> Unit = {},
-    onNavToHabitList: () -> Unit = {},
+    onNavToEntryEdit: (entryId: String?) -> Unit = {},
+    onNavToEntryDetail: (entryId: String) -> Unit = {},
+    onNavToEntryList: () -> Unit = {},
     onNavToTodoSettings: () -> Unit = {},
-    onNavToTrendEdit: (metricId: String?) -> Unit = {},
-    onNavToTrendDetail: (metricId: String) -> Unit = {},
-    onNavToTrendBatch: () -> Unit = {},
     onNavToTrendCompare: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
     onNavToLedgerAccountDetail: (accountId: String) -> Unit = {},
@@ -453,14 +450,6 @@ fun HomeScreen(
                             ),
                         )
                     }
-                    PressIconButton(onClick = onNavToTrendBatch) {
-                        Icon(
-                            imageVector = LunoIcons.Edit.vector,
-                            contentDescription = stringResource(
-                                hunoia.luno.records.R.string.trend_batch_title,
-                            ),
-                        )
-                    }
                 }
                 if (mainTab == MainTab.Notes) {
                     PressIconButton(onClick = { searchActiveTab = MainTab.Notes }) {
@@ -672,12 +661,11 @@ fun HomeScreen(
 
                                 MainTab.Records -> RecordAddMenu(
                                     state = recordAddMenu,
-                                    onHabit = { onNavToHabitEdit(null) },
+                                    onEntry = { onNavToEntryEdit(null) },
                                     onTodo = {
                                         selectTab(MainTab.Todos)
                                         todoAddRequest++
                                     },
-                                    onMetric = { onNavToTrendEdit(null) },
                                     onNote = {
                                         selectTab(MainTab.Notes)
                                         notesAddRequest++
@@ -849,12 +837,10 @@ fun HomeScreen(
                     MainTab.Records -> {
                         val navBottom = navigationWindowInsets.asPaddingValues().calculateBottomPadding()
                         RecordCenterScreen(
-                            onOpenHabit = onNavToHabitDetail,
-                            onOpenMetric = onNavToTrendDetail,
-                            onOpenHabitList = onNavToHabitList,
+                            onOpenEntry = onNavToEntryDetail,
+                            onOpenEntryList = onNavToEntryList,
                             onOpenTodosTab = { selectTab(MainTab.Todos) },
-                            onNewHabit = { onNavToHabitEdit(null) },
-                            onNewMetric = { onNavToTrendEdit(null) },
+                            onNewEntry = { onNavToEntryEdit(null) },
                             onOpenLedger = { selectTab(MainTab.Ledger) },
                             onOpenNotes = { selectTab(MainTab.Notes) },
                             // 快记：切到记账 tab 并直接弹录入层。

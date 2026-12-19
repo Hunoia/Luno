@@ -4,9 +4,10 @@ import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.config.model.data.BackupVersions
-import hunoia.luno.config.model.records.HabitConfig
-import hunoia.luno.config.model.records.TrendConfig
-import hunoia.luno.config.model.records.TrendMetric
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryConfig
+import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -60,6 +61,10 @@ class BackupDomainRegistryTest {
         assertEquals(BackupVersions.FORMAT, tune.backupFormatVersion)
     }
 
+    private fun entryConfigWith(name: String = "体重") = EntryConfig(
+        entries = listOf(Entry(id = "m1", name = name, form = EntryForm.NUMBER, target = EntryTarget.LOG_ONLY)),
+    )
+
     @Test
     fun `plan skips a newer-schema domain and keeps the rest`() {
         ensureBuiltins()
@@ -68,16 +73,16 @@ class BackupDomainRegistryTest {
             Backup(
                 backupFormatVersion = BackupVersions.FORMAT,
                 gestureSchemaVersion = BackupVersions.GESTURE,
-                trendSchemaVersion = BackupVersions.TREND + 1,
+                entrySchemaVersion = BackupVersions.ENTRY + 1,
                 initialSettings = InitialSettings(),
-                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
+                entryConfig = entryConfigWith(),
             )
 
         val plan = BackupDomainRegistry.plan(backup)
         assertNotNull("可恢复域必须保留", plan.allowed.initialSettings)
-        assertNull("更高版本的趋势域必须整域丢弃", plan.allowed.trendConfig)
+        assertNull("更高版本的记录项域必须整域丢弃", plan.allowed.entryConfig)
         assertEquals(
-            listOf(RestoreSkip(BackupDomain.TREND, RestoreSkipReason.VersionTooNew)),
+            listOf(RestoreSkip(BackupDomain.ENTRY, RestoreSkipReason.VersionTooNew)),
             plan.skipped,
         )
         assertFalse(plan.isEmpty)
@@ -135,10 +140,10 @@ class BackupDomainRegistryTest {
         ensureBuiltins()
 
         assertTrue(BackupDomainRegistry.isEmpty(Backup()))
-        // 旧实现的 Backup.isEmpty 只看前 10 个段，只有习惯/待办/标注/剪贴板的备份会被误判为空。
+        // 旧实现的 Backup.isEmpty 只看前 10 个段，只有记录项 / 待办 / 标注 / 剪贴板的备份会被误判为空。
         assertFalse(
             BackupDomainRegistry.isEmpty(
-                Backup(habitSchemaVersion = BackupVersions.HABIT, habitConfig = HabitConfig()),
+                Backup(entrySchemaVersion = BackupVersions.ENTRY, entryConfig = EntryConfig()),
             ),
         )
     }
@@ -147,7 +152,7 @@ class BackupDomainRegistryTest {
     fun `restore verification skips domains absent from an old backup`() {
         ensureBuiltins()
 
-        // 趋势之前的备份：没有 trendConfig。恢复语义是保留本机趋势数据，不应判失败。
+        // 旧备份：没有 entryConfig。恢复语义是保留本机记录项数据，不应判失败。
         val oldBackup =
             Backup(
                 backupFormatVersion = BackupVersions.FORMAT - 1,
@@ -157,7 +162,7 @@ class BackupDomainRegistryTest {
             Backup(
                 backupFormatVersion = BackupVersions.FORMAT,
                 initialSettings = InitialSettings(),
-                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
+                entryConfig = entryConfigWith(),
             )
         assertEquals(
             emptyList<BackupDomain>(),
@@ -172,17 +177,42 @@ class BackupDomainRegistryTest {
         val backup =
             Backup(
                 backupFormatVersion = BackupVersions.FORMAT,
-                trendSchemaVersion = BackupVersions.TREND,
-                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "体重"))),
+                entrySchemaVersion = BackupVersions.ENTRY,
+                entryConfig = entryConfigWith("体重"),
             )
         val restored =
             Backup(
                 backupFormatVersion = BackupVersions.FORMAT,
-                trendSchemaVersion = BackupVersions.TREND,
-                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "腰围"))),
+                entrySchemaVersion = BackupVersions.ENTRY,
+                entryConfig = entryConfigWith("腰围"),
             )
         assertEquals(
-            listOf(BackupDomain.TREND),
+            listOf(BackupDomain.ENTRY),
+            BackupDomainRegistry.mismatchedAfterRestore(backup, restored),
+        )
+    }
+
+    @Test
+    fun `restore verification ignores entry schema version metadata`() {
+        ensureBuiltins()
+
+        val config = hunoia.luno.config.model.records.EntryConfig()
+        val backup =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                entrySchemaVersion = BackupVersions.ENTRY,
+                entryConfig = config,
+            )
+        // 恢复后的快照版本元信息按本机当前版本填，不得因版本字段差异误报 ENTRY 不一致。
+        val restored =
+            Backup(
+                backupFormatVersion = BackupVersions.FORMAT,
+                entrySchemaVersion = BackupVersions.ENTRY + 1,
+                entryConfig = config,
+            )
+
+        assertEquals(
+            emptyList<BackupDomain>(),
             BackupDomainRegistry.mismatchedAfterRestore(backup, restored),
         )
     }
@@ -197,11 +227,11 @@ class BackupDomainRegistryTest {
                 backupFormatVersion = BackupVersions.FORMAT,
                 ledgerSchemaVersion = BackupVersions.LEDGER,
                 ledgerConfig = config,
-                trendConfig = TrendConfig(),
+                entryConfig = EntryConfig(),
             )
         val ledger = BackupDomainRegistry.snapshot(full, BackupDomain.LEDGER)
         assertEquals(config, ledger.ledgerConfig)
-        assertNull(ledger.trendConfig)
+        assertNull(ledger.entryConfig)
         // v1（支付方式旧模型）读不进 v2 账户体系：该域跳过，不拒整份备份。
         assertNull(
             BackupDomainRegistry
@@ -221,21 +251,21 @@ class BackupDomainRegistryTest {
     fun `older schema backup still imports with old fields discarded`() {
         ensureBuiltins()
 
-        // 1.7 起不写旧数据迁移，也不按版本拒收旧备份：v1 趋势段照常通过，只是旧字段回默认。
-        val oldTrend =
+        // 不按版本拒收旧备份：更旧版本的记录项段照常通过。
+        val oldEntry =
             Backup(
                 backupFormatVersion = BackupVersions.FORMAT,
-                trendSchemaVersion = BackupVersions.TREND - 1,
-                trendConfig = TrendConfig(metrics = listOf(TrendMetric(id = "m1", name = "腰围"))),
+                entrySchemaVersion = 0,
+                entryConfig = entryConfigWith("腰围"),
             )
-        val plan = BackupDomainRegistry.plan(oldTrend)
+        val plan = BackupDomainRegistry.plan(oldEntry)
         assertTrue("更旧的版本不是跳过理由", plan.skipped.isEmpty())
-        assertNotNull(plan.allowed.trendConfig)
+        assertNotNull(plan.allowed.entryConfig)
 
-        // 没带趋势段的旧备份同样是合法形态。
-        val noTrend = Backup(backupFormatVersion = BackupVersions.FORMAT)
-        assertTrue(BackupDomainRegistry.isEmpty(noTrend))
-        assertTrue(BackupDomainRegistry.plan(noTrend).skipped.isEmpty())
+        // 没带记录项段的旧备份同样是合法形态。
+        val noEntry = Backup(backupFormatVersion = BackupVersions.FORMAT)
+        assertTrue(BackupDomainRegistry.isEmpty(noEntry))
+        assertTrue(BackupDomainRegistry.plan(noEntry).skipped.isEmpty())
     }
 
     @Test

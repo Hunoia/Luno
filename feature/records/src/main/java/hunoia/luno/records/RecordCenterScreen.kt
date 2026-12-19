@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,27 +23,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.hapticTick
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.config.model.records.EntryEvent
+import hunoia.luno.config.model.records.EntryForm
 import hunoia.luno.config.model.records.epochDayOf
-import hunoia.luno.config.model.records.trendEntry
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.notes.NotesSummaryTile
 import hunoia.luno.records.R
 import hunoia.luno.records.calendar.CalendarAgendaSection
 import hunoia.luno.records.calendar.rememberCalendarAgendaState
 import hunoia.luno.records.common.rememberTodayEpochDay
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.domain.TodoCenter
-import hunoia.luno.records.domain.TrendCenter
-import hunoia.luno.records.habit.HabitTodayTile
-import hunoia.luno.records.habit.PendingHabitCheck
-import hunoia.luno.records.habit.groupHabitsToday
-import hunoia.luno.records.habit.toPendingCheck
 import hunoia.luno.records.ledger.LedgerSummaryTile
+import hunoia.luno.records.record.EntryRecordDialog
+import hunoia.luno.records.record.EntryTodayTile
+import hunoia.luno.records.record.PendingEntryCheck
+import hunoia.luno.records.record.groupEntriesToday
+import hunoia.luno.records.record.toPendingCheck
 import hunoia.luno.records.todo.TodoCard
 import hunoia.luno.records.todo.TodoEditDialog
 import hunoia.luno.records.todo.TodoUrgency
 import hunoia.luno.records.todo.groupPending
 import hunoia.luno.records.todo.rememberNow
-import hunoia.luno.records.trend.TrendRecordDialog
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoUndoHost
@@ -65,20 +65,17 @@ import java.time.ZoneId
 private const val CenterPreviewCount = 5
 
 /**
- * 记录中心：替换原趋势 tab 的跨域执行面。
+ * 记录中心：跨域执行面（统一记录项 / 待办 / 记账 / 笔记）。
  *
- * 习惯/待办只展示「今天」的摘要与轻操作：习惯「查看全部」进二级列表页，待办切到待办 tab；
- * 趋势是主内容。摘要用三个环替代整句统计，趋势卡用全宽 sparkline 替代文字串；所有写入
- * 走各自 domain 门面。
+ * 记录项（打卡 / 步进 / 记数 / 随记）只展示「今天」的摘要与轻操作：卡片组 + 「查看全部」进
+ * 二级列表页；记数另列成卡片交给 [EntryNumberCard]。所有写入走 [EntryCenter]。
  */
 @Composable
 fun RecordCenterScreen(
-    onOpenHabit: (String) -> Unit,
-    onOpenMetric: (String) -> Unit,
-    onOpenHabitList: () -> Unit,
+    onOpenEntry: (String) -> Unit,
+    onOpenEntryList: () -> Unit,
     onOpenTodosTab: () -> Unit,
-    onNewHabit: () -> Unit,
-    onNewMetric: () -> Unit,
+    onNewEntry: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenLedger: () -> Unit = {},
     onQuickAddLedger: () -> Unit = onOpenLedger,
@@ -87,9 +84,8 @@ fun RecordCenterScreen(
     bottomContentPadding: Dp = ContentBottom,
     undoBarBottomInset: Dp = ListItemVerticalPadding,
 ) {
-    val habitConfig by HabitCenter.habitConfig.collectAsStateWithLifecycle(initialValue = HabitCenter.latestHabitConfig())
+    val entryConfig by EntryCenter.config.collectAsStateWithLifecycle(initialValue = EntryCenter.latestConfig())
     val todoConfig by TodoCenter.todoConfig.collectAsStateWithLifecycle(initialValue = TodoCenter.latestTodoConfig())
-    val trendConfig by TrendCenter.trendConfig.collectAsStateWithLifecycle(initialValue = TrendCenter.latestTrendConfig())
     val today = rememberTodayEpochDay()
     val now = rememberNow()
     val zone = remember { ZoneId.systemDefault() }
@@ -98,7 +94,19 @@ fun RecordCenterScreen(
     // 日程状态上提到页面层：列表项回收不重查，靠 ContentObserver / resume 刷新。
     val calendarAgendaState = rememberCalendarAgendaState()
 
-    val habitGroups = remember(habitConfig, today) { groupHabitsToday(habitConfig, today) }
+    val entryGroups = remember(entryConfig, today) { groupEntriesToday(entryConfig, today) }
+    val habitEntryIds = remember(entryConfig) {
+        entryConfig.entries
+            .filter { it.hasCalendarSemantics && it.form != EntryForm.NUMBER }
+            .map { it.id }
+            .toSet()
+    }
+    val numberEntries = remember(entryConfig) {
+        entryConfig.entries.filter { it.form == EntryForm.NUMBER }
+    }
+    val dueTiles = remember(entryGroups, habitEntryIds) {
+        entryGroups.due.filter { it.entryId in habitEntryIds }
+    }
     val pendingTodos = remember(todoConfig.todos, now) {
         groupPending(todoConfig.todos.filterNot { it.done }, now)
             .filter { it.urgency == TodoUrgency.Overdue || it.urgency == TodoUrgency.Today }
@@ -109,28 +117,24 @@ fun RecordCenterScreen(
             groupPending(listOf(todo), now).any { it.urgency == TodoUrgency.Overdue }
         }
     }
-    val trendRows = remember(trendConfig, today, zone) {
-        trendConfig.metrics.map { metric ->
-            val entries = trendConfig.entriesOf(metric.id)
-            val recordedToday = entries.any { epochDayOf(it.atMillis, zone) == today }
-            metric to recordedToday
+    val recordedTodayByEntry = remember(entryConfig, today) {
+        entryConfig.entries.associate { entry ->
+            entry.id to entryConfig.eventsOf(entry.id).any { it.day == today }
         }
     }
-    val recordedTodayByMetric = remember(trendRows) { trendRows.associate { it.first.id to it.second } }
-    val habitDone = habitGroups.done.size
-    val habitTotal = habitDone + habitGroups.due.size
-    // 今天没有应打卡的习惯时也要留入口：判据用「有没有习惯」，不是「今天有没有事」。
-    val habitCount = remember(habitConfig) { habitConfig.habits.size }
+    val entryDone = entryGroups.done.count { it.entryId in habitEntryIds }
+    val entryTotal = entryDone + dueTiles.size
+    val entryCount = entryConfig.entries.size
     val todoDoneToday = remember(todoConfig.todos, today, zone) {
         todoConfig.todos.count { todo ->
             todo.done && todo.completedAt?.let { epochDayOf(it, zone) == today } == true
         }
     }
-    val metricDone = trendRows.count { it.second }
+    val numberDone = numberEntries.count { recordedTodayByEntry[it.id] == true }
 
-    var pendingHabit by remember { mutableStateOf<PendingHabitCheck?>(null) }
+    var pendingEntry by remember { mutableStateOf<PendingEntryCheck?>(null) }
     var editingTodoId by remember { mutableStateOf<String?>(null) }
-    var recordingMetricId by remember { mutableStateOf<String?>(null) }
+    var recordingEntryId by remember { mutableStateOf<String?>(null) }
     val undo = rememberLunoUndoState<CenterUndo>()
 
     fun complete(todo: hunoia.luno.config.model.records.TodoItem) {
@@ -144,8 +148,9 @@ fun RecordCenterScreen(
         }
     }
 
-    val recordingMetric = recordingMetricId?.let { trendConfig.metricById(it) }
-    val hasAny = habitTotal > 0 || pendingTodos.isNotEmpty() || trendConfig.metrics.isNotEmpty()
+    val recordingEntry = recordingEntryId?.let { entryConfig.entryById(it) }
+    val hasSummary = entryTotal > 0 || pendingTodos.isNotEmpty() || todoDoneToday > 0 || numberEntries.isNotEmpty()
+    val hasAny = hasSummary || entryCount > 0
     // 方形卡列数：常规两列，大字号单列（判据见 recordGridColumns）。
     val gridColumns = recordGridColumns(LocalDensity.current.fontScale)
 
@@ -155,30 +160,30 @@ fun RecordCenterScreen(
             state = state,
         ) {
             lazy {
-                if (hasAny) {
+                if (hasSummary) {
                     item(key = "record_summary") {
                         group {
                             item { shape ->
                                 RecordSummaryGauges(
                                     shape = shape,
-                                    habitDone = habitDone,
-                                    habitTotal = habitTotal,
+                                    habitDone = entryDone,
+                                    habitTotal = entryTotal,
                                     todoDone = todoDoneToday,
                                     todoTotal = pendingTodos.size + todoDoneToday,
                                     todoOverdue = overdueTodos.size,
-                                    metricDone = metricDone,
-                                    metricTotal = trendConfig.metrics.size,
+                                    metricDone = numberDone,
+                                    metricTotal = numberEntries.size,
                                 )
                             }
                         }
                     }
-                } else {
+                } else if (!hasAny) {
                     item(key = "record_empty") {
                         EmptyState(
                             message = stringResource(R.string.record_center_empty),
                             action = {
-                                PressTextButton(onClick = onNewMetric) {
-                                    Text(stringResource(R.string.trend_add))
+                                PressTextButton(onClick = onNewEntry) {
+                                    Text(stringResource(R.string.entry_add))
                                 }
                             },
                         )
@@ -208,17 +213,17 @@ fun RecordCenterScreen(
                         },
                     )
                 }
-                if (habitCount > 0) {
-                    item(key = "record_habits_header") {
-                        // 习惯不再占一级 tab：整页入口恒在（回滑 / 全部完成时也能进完整列表）。
-                        val viewAllLabel = stringResource(R.string.record_center_view_all_badge, habitCount)
+                if (entryCount > 0) {
+                    item(key = "record_entries_header") {
+                        // 统一记录项不再占一级 tab：整页入口恒在（回滑 / 全部完成时也能进完整列表）。
+                        val viewAllLabel = stringResource(R.string.record_center_view_all_badge, entryCount)
                         LunoSectionTitle(
-                            title = stringResource(R.string.habit_list_title),
+                            title = stringResource(R.string.entry_list_title),
                             trailing = {
                                 Box(
                                     modifier = Modifier.pressClickable(
                                         onClickLabel = viewAllLabel,
-                                        onClick = onOpenHabitList,
+                                        onClick = onOpenEntryList,
                                     ),
                                 ) {
                                     SectionBadge(text = viewAllLabel)
@@ -226,21 +231,28 @@ fun RecordCenterScreen(
                             },
                         )
                     }
-                    if (habitGroups.due.isNotEmpty()) {
-                        item(key = "record_habits_grid") {
+                    if (dueTiles.isNotEmpty()) {
+                        item(key = "record_entries_grid") {
                             RecordTileGrid(
-                                items = habitGroups.due.take(CenterPreviewCount),
+                                items = dueTiles.take(CenterPreviewCount),
                                 columns = gridColumns,
                             ) { row, tileModifier ->
-                                HabitTodayTile(
+                                EntryTodayTile(
                                     row = row,
-                                    onOpen = { onOpenHabit(row.habitId) },
+                                    onOpen = { onOpenEntry(row.entryId) },
                                     onCheck = {
-                                        if (row.target == 1 && !row.checkedToday) {
-                                            view.hapticTick()
-                                            scope.launch { HabitCenter.incrementHabit(row.habitId, today) }
-                                        } else {
-                                            pendingHabit = row.toPendingCheck()
+                                        when {
+                                            row.form == EntryForm.STEP || row.checkedToday -> pendingEntry = row.toPendingCheck()
+
+                                            else -> {
+                                                view.hapticTick()
+                                                scope.launch {
+                                                    val ok = EntryCenter.addEvent(
+                                                        EntryEvent.of(row.entryId, System.currentTimeMillis(), value = 1.0, day = today),
+                                                    )
+                                                    if (!ok) showToast(R.string.trend_record_full)
+                                                }
+                                            }
                                         }
                                     },
                                     modifier = tileModifier.heightIn(min = RecordHabitTileMinHeight),
@@ -281,24 +293,22 @@ fun RecordCenterScreen(
                         }
                     }
                 }
-                if (trendConfig.metrics.isNotEmpty()) {
-                    item(key = "record_trends_header") {
-                        LunoSectionTitle(stringResource(R.string.trend_list_title))
+                if (numberEntries.isNotEmpty()) {
+                    item(key = "record_numbers_header") {
+                        LunoSectionTitle(stringResource(R.string.entry_number_section))
                     }
-                    val metrics = trendRows
-                        .sortedBy { it.second }
-                        .map { it.first }
-                    // 趋势是主内容：每张卡独立成卡、sparkline 保持全宽，不并入两列网格。
-                    items(metrics, key = { "record-metric-${it.id}" }) { metric ->
-                        TrendMetricCard(
-                            metric = metric,
-                            entries = trendConfig.entriesOf(metric.id),
-                            recordedToday = recordedTodayByMetric[metric.id] == true,
+                    val entries = numberEntries.sortedBy { recordedTodayByEntry[it.id] == true }
+                    // 记数卡片独立成卡、sparkline 保持全宽，不并入两列网格。
+                    items(entries, key = { "record-number-${it.id}" }) { entry ->
+                        EntryNumberCard(
+                            entry = entry,
+                            events = entryConfig.eventsOf(entry.id),
+                            recordedToday = recordedTodayByEntry[entry.id] == true,
                             today = today,
                             zone = zone,
                             shape = LargeShape,
-                            onOpen = { onOpenMetric(metric.id) },
-                            onRecord = { recordingMetricId = metric.id },
+                            onOpen = { onOpenEntry(entry.id) },
+                            onRecord = { recordingEntryId = entry.id },
                         )
                     }
                 }
@@ -323,7 +333,7 @@ fun RecordCenterScreen(
         )
     }
 
-    pendingHabit?.let { action ->
+    pendingEntry?.let { action ->
         ConfirmDialog(
             title = stringResource(
                 if (action.checked) R.string.habit_today_check_confirm_title else R.string.habit_today_uncheck_confirm_title,
@@ -342,14 +352,35 @@ fun RecordCenterScreen(
                 if (action.checked) R.string.habit_today_check_confirm_action else R.string.habit_today_uncheck_confirm_action,
             ),
             destructive = !action.checked,
-            onDismissRequest = { pendingHabit = null },
+            onDismissRequest = { pendingEntry = null },
             onConfirm = {
                 if (action.checked) {
-                    scope.launch { HabitCenter.incrementHabit(action.habitId, today) }
+                    scope.launch {
+                        val entry = EntryCenter.getConfig().entryById(action.entryId)
+                        val step = if (entry?.form == EntryForm.STEP) {
+                            entry.safeSteps.getOrNull(entry.safeStepIndex)?.step ?: entry.primaryStep
+                        } else {
+                            1.0
+                        }
+                        val ok = EntryCenter.addEvent(
+                            EntryEvent.of(
+                                action.entryId,
+                                System.currentTimeMillis(),
+                                value = step,
+                                day = today,
+                            ),
+                        )
+                        if (!ok) showToast(R.string.trend_record_full)
+                    }
                 } else {
-                    scope.launch { HabitCenter.setHabitCheck(action.habitId, today, false) }
+                    scope.launch {
+                        val live = EntryCenter.getConfig()
+                        live.eventsOfDay(action.entryId, today).forEach { ev ->
+                            if (ev.text == null) EntryCenter.removeEvent(ev.id)
+                        }
+                    }
                 }
-                pendingHabit = null
+                pendingEntry = null
             },
         )
     }
@@ -361,19 +392,16 @@ fun RecordCenterScreen(
         )
     }
 
-    recordingMetric?.let { metric ->
-        TrendRecordDialog(
-            metric = metric,
-            onDismiss = { recordingMetricId = null },
-            onSave = { values, atMillis, note, recordedAt ->
+    if (recordingEntry != null && recordingEntry.form == EntryForm.NUMBER) {
+        EntryRecordDialog(
+            entry = recordingEntry,
+            onDismiss = { recordingEntryId = null },
+            onSave = { event ->
                 scope.launch {
-                    val added = TrendCenter.addEntry(
-                        metric.id,
-                        trendEntry(atMillis, values, note = note, recordedAt = recordedAt),
-                    )
-                    if (!added) showToast(R.string.trend_record_full)
-                    recordingMetricId = null
+                    val ok = EntryCenter.addEvent(event)
+                    if (!ok) showToast(R.string.trend_record_full)
                 }
+                recordingEntryId = null
             },
         )
     }

@@ -9,9 +9,9 @@ class TrendCompareTest {
     @Test
     fun `normalization produces zero mean and unit variance`() {
         val samples = listOf(
-            TrendSample(1, 10.0),
-            TrendSample(2, 20.0),
-            TrendSample(3, 30.0),
+            EntrySample(1, 10.0),
+            EntrySample(2, 20.0),
+            EntrySample(3, 30.0),
         )
         val normalized = normalizeSamples(samples)
         assertEquals(0.0, normalized.map { it.value }.average(), 0.0001)
@@ -21,7 +21,7 @@ class TrendCompareTest {
 
     @Test
     fun `zero variance becomes a flat zero line`() {
-        val normalized = normalizeSamples(listOf(TrendSample(1, 5.0), TrendSample(2, 5.0)))
+        val normalized = normalizeSamples(listOf(EntrySample(1, 5.0), EntrySample(2, 5.0)))
         assertTrue(normalized.all { it.value == 0.0 })
     }
 
@@ -57,9 +57,9 @@ class TrendCompareTest {
         val zone = java.time.ZoneId.of("UTC")
         val day = 86_400_000L
         val samples = listOf(
-            TrendSample(day + 1_000, 1.0),
-            TrendSample(day + 5_000, 2.0),
-            TrendSample(day * 2 + 1_000, 3.0),
+            EntrySample(day + 1_000, 1.0),
+            EntrySample(day + 5_000, 2.0),
+            EntrySample(day * 2 + 1_000, 3.0),
         )
         val daily = dailyLastValues(samples, zone)
         assertEquals(2.0, daily.getValue(1L), 0.0001)

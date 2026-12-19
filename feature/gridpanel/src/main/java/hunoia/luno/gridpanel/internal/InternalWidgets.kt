@@ -39,16 +39,16 @@ object InternalWidgetIds {
     /** 整页快速启动：搜索键盘 + 候选行 + 应用网格，仅作为单功能面板内容。 */
     const val QUICK_LAUNCH = hunoia.luno.config.model.SinglePanelIds.QUICK_LAUNCH
 
-    /** 习惯历史：近 N 天点阵 + 连续天数（params 存 HabitWidgetParams）。 */
+    /** 习惯历史：近 N 天点阵 + 连续天数（params 存 EntryWidgetParams）。 */
     const val HABIT_HISTORY = "internal.habitHistory"
 
-    /** 习惯热力图：近 90 天热力格 + 连续天数（params 存 HabitWidgetParams）。 */
+    /** 习惯热力图：近 90 天热力格 + 连续天数（params 存 EntryWidgetParams）。 */
     const val HABIT_HEATMAP = "internal.habitHeatmap"
 
     /** 代办列表：未完成项可勾选 + 未完成数（无 params）。 */
     const val TODO = "internal.todo"
 
-    /** 趋势记录：最新值 + 迷你曲线（params 存 TrendWidgetParams）。 */
+    /** 趋势记录：最新值 + 迷你曲线（params 存 EntryWidgetParams）。 */
     const val TREND = "internal.trend"
 
     /** 资源监控：系统内存/CPU + 各应用进程级占用列表（无 params）。 */

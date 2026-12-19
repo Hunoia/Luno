@@ -10,11 +10,10 @@ import hunoia.luno.config.model.InitialSettings
 import hunoia.luno.config.model.QuickAppLauncherSettings
 import hunoia.luno.config.model.QuickSearchSettings
 import hunoia.luno.config.model.data.GestureButton
-import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.NoteConfig
 import hunoia.luno.config.model.records.TodoConfig
-import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.core.data.R
 import hunoia.luno.core.domain.ActionLibrarySettings
 import kotlinx.serialization.Serializable
@@ -41,7 +40,6 @@ object BackupVersions {
      */
     const val ACTION = 4
     const val SEARCH = 1
-    const val HABIT = 2
 
     /** 2：待办提醒（`TodoItem.reminder`）与全局推迟时长（`TodoConfig.reminderSnoozeMinutes`）。 */
     const val TODO = 2
@@ -51,19 +49,16 @@ object BackupVersions {
     const val CLIPBOARD = 2
     const val APP_CONTROL = 1
 
-    /**
-     * 2：趋势从「槽位 + 单公式」升级为「测量字段 + 派生字段」，记录值从列表改为字段映射。
-     *
-     * v1 的读时惰性归一化已删除（1.7 起不写旧数据兼容）：v1 备份不拒整份，只是旧字段读不回来，
-     * 指标 / 记录会落成「有指标、没有字段值」的空壳（该域回默认），其它域照常恢复。
-     */
-    const val TREND = 2
-
     /** 2：记账域改为账户体系（账户 + 期初余额 + 转账 + 识别来源键）。开发期重建。 */
     const val LEDGER = 2
 
     /** 1：笔记域（标题 + 正文纯文本，Room 存储，删除走归档）。 */
     const val NOTES = 1
+
+    /**
+     * 1：统一记录项（打卡 / 步进 / 记数 / 随记）+ 事件日志，Room 存储。
+     */
+    const val ENTRY = 1
 }
 
 /**
@@ -79,14 +74,13 @@ enum class BackupDomain(
     TUNE(R.string.backup_domain_tune),
     ACTION(R.string.backup_domain_action),
     SEARCH(R.string.backup_domain_search),
-    HABIT(R.string.backup_domain_habit),
     TODO(R.string.backup_domain_todo),
     ANNOTATE(R.string.backup_domain_annotate),
     CLIPBOARD(R.string.backup_domain_clipboard),
     APP_CONTROL(R.string.backup_domain_app_control),
-    TREND(R.string.backup_domain_trend),
     LEDGER(R.string.backup_domain_ledger),
     NOTES(R.string.backup_domain_notes),
+    ENTRY(R.string.backup_domain_entry),
 }
 
 @Serializable
@@ -98,14 +92,13 @@ data class Backup(
     val tuneSchemaVersion: Int = 1,
     val actionSchemaVersion: Int = 1,
     val searchSchemaVersion: Int = 1,
-    val habitSchemaVersion: Int = 1,
     val todoSchemaVersion: Int = 1,
     val annotateSchemaVersion: Int = 1,
     val clipboardSchemaVersion: Int = 1,
     val appControlSchemaVersion: Int = 1,
-    val trendSchemaVersion: Int = 1,
     val ledgerSchemaVersion: Int = 1,
     val notesSchemaVersion: Int = 1,
+    val entrySchemaVersion: Int = 1,
     val initialSettings: InitialSettings? = null,
     val advancedSettings: AdvancedSettings? = null,
     val gestureSettings: GestureSettings? = null,
@@ -117,7 +110,6 @@ data class Backup(
     val subGestureSettings: SubGestureSettings? = null,
     val actionLibrarySettings: ActionLibrarySettings? = null,
     val quickSearchSettings: QuickSearchSettings? = null,
-    val habitConfig: HabitConfig? = null,
     val todoConfig: TodoConfig? = null,
     val annotateSettings: AnnotateSettings? = null,
     /** 剪贴板设置（记录开关 / 未固定上限）：随备份走。 */
@@ -126,10 +118,9 @@ data class Backup(
     val clipboardPinned: List<ClipboardEntry>? = null,
     /** 应用冻结：一键冻结名单。当前哪些包被禁用是系统状态，刻意不进备份。 */
     val appControlSettings: AppControlSettings? = null,
-    /** 趋势记录：指标定义 + 数值时间序列。 */
-    val trendConfig: TrendConfig? = null,
     /** 记账：分类/账户定义 + 条目（Room 存储，§11.5）。 */
     val ledgerConfig: LedgerConfig? = null,
     /** 笔记：标题 + 正文（Room 存储，§11.7）。 */
     val notesConfig: NoteConfig? = null,
+    val entryConfig: EntryConfig? = null,
 )

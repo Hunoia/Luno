@@ -13,17 +13,14 @@ import hunoia.luno.design.navigation.myComposable
 import hunoia.luno.design.navigation.rememberGuardedNavigate
 import hunoia.luno.notes.NoteEditScreen
 import hunoia.luno.notes.NotesArchiveScreen
-import hunoia.luno.records.habit.HabitDetailScreen
-import hunoia.luno.records.habit.HabitEditScreen
-import hunoia.luno.records.habit.HabitListScreen
 import hunoia.luno.records.ledger.LedgerAccountDetailScreen
 import hunoia.luno.records.ledger.LedgerCategoriesScreen
 import hunoia.luno.records.ledger.LedgerStatsScreen
+import hunoia.luno.records.record.EntryDetailScreen
+import hunoia.luno.records.record.EntryEditScreen
+import hunoia.luno.records.record.EntryListScreen
 import hunoia.luno.records.todo.TodoSettingsScreen
-import hunoia.luno.records.trend.TrendBatchRecordScreen
 import hunoia.luno.records.trend.TrendCompareScreen
-import hunoia.luno.records.trend.TrendDetailScreen
-import hunoia.luno.records.trend.TrendEditScreen
 import java.time.YearMonth
 
 /**
@@ -69,12 +66,12 @@ object RecordsFeature : PageContributor, NavContributor {
     )
 
     override fun NavGraphBuilder.graph(navController: NavHostController) {
-        myComposable<HabitList> {
+        myComposable<EntryList> {
             val guardedNavigate = rememberGuardedNavigate(navController)
-            HabitListScreen(
+            EntryListScreen(
                 onBack = { navController.popBackStack() },
-                onOpenHabit = { habitId -> guardedNavigate(HabitDetail(habitId)) },
-                onNewHabit = { guardedNavigate(HabitEdit("")) },
+                onOpenEntry = { entryId -> guardedNavigate(EntryDetail(entryId)) },
+                onNewEntry = { guardedNavigate(EntryEdit("")) },
             )
         }
         myComposable<NoteEdit> {
@@ -86,41 +83,25 @@ object RecordsFeature : PageContributor, NavContributor {
         myComposable<NotesArchive> {
             NotesArchiveScreen(onBack = { navController.popBackStack() })
         }
-        myComposable<HabitEdit> {
-            HabitEditScreen(
-                habitId = it.toRoute<HabitEdit>().habitId.takeIf { id -> id.isNotBlank() },
+        myComposable<EntryEdit> {
+            EntryEditScreen(
+                entryId = it.toRoute<EntryEdit>().entryId.takeIf { id -> id.isNotBlank() },
                 onBack = { navController.popBackStack() },
             )
         }
-        myComposable<HabitDetail> {
+        myComposable<EntryDetail> {
             val guardedNavigate = rememberGuardedNavigate(navController)
-            HabitDetailScreen(
-                habitId = it.toRoute<HabitDetail>().habitId,
+            val route = it.toRoute<EntryDetail>()
+            EntryDetailScreen(
+                entryId = route.entryId,
                 onBack = { navController.popBackStack() },
-                onEdit = { habitId -> guardedNavigate(HabitEdit(habitId)) },
+                onEdit = { entryId -> guardedNavigate(EntryEdit(entryId)) },
+                onOpenCompare = { guardedNavigate(TrendCompare) },
+                openRecord = route.openRecord,
             )
         }
         myComposable<TodoSettings> {
             TodoSettingsScreen(onBack = { navController.popBackStack() })
-        }
-        myComposable<TrendDetail> {
-            val guardedNavigate = rememberGuardedNavigate(navController)
-            val route = it.toRoute<TrendDetail>()
-            TrendDetailScreen(
-                metricId = route.metricId,
-                openRecord = route.openRecord,
-                onBack = { navController.popBackStack() },
-                onEditMetric = { metricId -> guardedNavigate(TrendEdit(metricId)) },
-            )
-        }
-        myComposable<TrendEdit> {
-            TrendEditScreen(
-                metricId = it.toRoute<TrendEdit>().metricId.takeIf { id -> id.isNotBlank() },
-                onBack = { navController.popBackStack() },
-            )
-        }
-        myComposable<TrendBatchRecord> {
-            TrendBatchRecordScreen(onBack = { navController.popBackStack() })
         }
         myComposable<TrendCompare> {
             TrendCompareScreen(onBack = { navController.popBackStack() })

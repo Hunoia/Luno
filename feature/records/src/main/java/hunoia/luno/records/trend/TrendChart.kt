@@ -40,7 +40,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.records.TrendSample
+import hunoia.luno.config.model.records.EntrySample
 import hunoia.luno.records.R
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.theme.CardInnerSpacing
@@ -72,7 +72,7 @@ private val ChartTooltipGap = 10.dp
 
 /** 一条折线：一个字段的样本 + 颜色 + 可选目标。 */
 data class TrendSeries(
-    val samples: List<TrendSample>,
+    val samples: List<EntrySample>,
     val color: Color,
     val label: String = "",
     val target: Double? = null,
@@ -107,7 +107,7 @@ private data class TrendNearestPoint(val seriesIndex: Int, val point: TrendPlotP
  * @param onShowAll 当前范围内没有记录但历史有数据时的「查看全部」去向。
  */
 @Composable
-fun TrendSeriesChart(
+fun EntrySeriesChart(
     series: List<TrendSeries>,
     decimals: Int,
     unit: String,
@@ -453,7 +453,7 @@ fun TrendSeriesChart(
 /** 列表 / 面板部件用的小曲线：不画坐标轴、目标和网格，只保留走势。 */
 @Composable
 fun TrendMiniChart(
-    samples: List<TrendSample>,
+    samples: List<EntrySample>,
     color: Color,
     modifier: Modifier = Modifier,
     range: TrendRange = TrendRange.ALL,
@@ -502,8 +502,8 @@ fun TrendMiniChart(
  * 图表本身是装饰性图形，读数由调用方的 [contentDescription] 与独立文字承担。
  */
 @Composable
-fun TrendSparkline(
-    samples: List<TrendSample>,
+fun EntrySparkline(
+    samples: List<EntrySample>,
     color: Color,
     modifier: Modifier = Modifier,
     target: Double? = null,

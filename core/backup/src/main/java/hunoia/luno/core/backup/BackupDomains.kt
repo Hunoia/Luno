@@ -105,7 +105,7 @@ object BackupDomainRegistry {
      * 恢复后逐域比对，返回内容不一致的域。
      *
      * 只比备份里**实际携带**的域：旧备份不含后来新增的域（例如趋势之前的备份没有
-     * `TREND`），restore 的语义是「保留本机现有数据」而非清空；拿空投影去比对会把
+     * `TREND` 等后来删除的域），restore 的语义是「保留本机现有数据」而非清空；拿空投影去比对会把
      * 合法恢复误判成失败。
      */
     fun mismatchedAfterRestore(backup: Backup, restored: Backup): List<BackupDomain> {
@@ -131,14 +131,13 @@ internal fun Backup.schemaVersionOf(domain: BackupDomain): Int = when (domain) {
     BackupDomain.TUNE -> tuneSchemaVersion
     BackupDomain.ACTION -> actionSchemaVersion
     BackupDomain.SEARCH -> searchSchemaVersion
-    BackupDomain.HABIT -> habitSchemaVersion
     BackupDomain.TODO -> todoSchemaVersion
     BackupDomain.ANNOTATE -> annotateSchemaVersion
     BackupDomain.CLIPBOARD -> clipboardSchemaVersion
     BackupDomain.APP_CONTROL -> appControlSchemaVersion
-    BackupDomain.TREND -> trendSchemaVersion
     BackupDomain.LEDGER -> ledgerSchemaVersion
     BackupDomain.NOTES -> notesSchemaVersion
+    BackupDomain.ENTRY -> entrySchemaVersion
 }
 
 /** 清空某域的全部内容字段（版本元信息保留不动）。 */
@@ -157,8 +156,6 @@ private fun Backup.withoutDomain(domain: BackupDomain): Backup = when (domain) {
 
     BackupDomain.SEARCH -> copy(quickAppLauncherSettings = null, quickSearchSettings = null)
 
-    BackupDomain.HABIT -> copy(habitConfig = null)
-
     BackupDomain.TODO -> copy(todoConfig = null)
 
     BackupDomain.ANNOTATE -> copy(annotateSettings = null)
@@ -167,11 +164,11 @@ private fun Backup.withoutDomain(domain: BackupDomain): Backup = when (domain) {
 
     BackupDomain.APP_CONTROL -> copy(appControlSettings = null)
 
-    BackupDomain.TREND -> copy(trendConfig = null)
-
     BackupDomain.LEDGER -> copy(ledgerConfig = null)
 
     BackupDomain.NOTES -> copy(notesConfig = null)
+
+    BackupDomain.ENTRY -> copy(entryConfig = null)
 }
 
 /** 去掉版本元信息，只留各域内容；用于恢复后的内容比对。 */
@@ -181,14 +178,13 @@ private fun Backup.withoutVersionMetadata(): Backup = copy(
     tuneSchemaVersion = 0,
     actionSchemaVersion = 0,
     searchSchemaVersion = 0,
-    habitSchemaVersion = 0,
     todoSchemaVersion = 0,
     annotateSchemaVersion = 0,
     clipboardSchemaVersion = 0,
     appControlSchemaVersion = 0,
-    trendSchemaVersion = 0,
     ledgerSchemaVersion = 0,
     notesSchemaVersion = 0,
+    entrySchemaVersion = 0,
 )
 
 /** 内置备份域：按语义分组的全部可备份配置。 */
@@ -220,9 +216,6 @@ internal object BuiltinBackupDomains {
         register(domain = BackupDomain.SEARCH, schemaVersion = BackupVersions.SEARCH) {
             it.quickAppLauncherSettings == null && it.quickSearchSettings == null
         }
-        register(domain = BackupDomain.HABIT, schemaVersion = BackupVersions.HABIT) {
-            it.habitConfig == null
-        }
         register(domain = BackupDomain.TODO, schemaVersion = BackupVersions.TODO) {
             it.todoConfig == null
         }
@@ -235,11 +228,6 @@ internal object BuiltinBackupDomains {
         register(domain = BackupDomain.APP_CONTROL, schemaVersion = BackupVersions.APP_CONTROL) {
             it.appControlSettings?.isEmpty() != false
         }
-        register(
-            domain = BackupDomain.TREND,
-            schemaVersion = BackupVersions.TREND,
-            maxExportBytes = 32L * 1024 * 1024,
-        ) { it.trendConfig == null }
         register(
             domain = BackupDomain.LEDGER,
             schemaVersion = BackupVersions.LEDGER,
@@ -255,6 +243,12 @@ internal object BuiltinBackupDomains {
             // 笔记是用户数据（大量长文），上限比照趋势 / 记账域。
             maxExportBytes = 32L * 1024 * 1024,
         ) { it.notesConfig == null }
+        register(
+            domain = BackupDomain.ENTRY,
+            schemaVersion = BackupVersions.ENTRY,
+            // 记录项事件是用户数据（多年打卡 / 随记），上限比照趋势 / 记账 / 笔记域。
+            maxExportBytes = 32L * 1024 * 1024,
+        ) { it.entryConfig == null }
     }
 
     private fun register(

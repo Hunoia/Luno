@@ -29,26 +29,20 @@ internal class DockFunctionBall(
 @Composable
 internal fun RecordAddMenu(
     state: LunoMenuState,
-    onHabit: () -> Unit,
+    onEntry: () -> Unit,
     onTodo: () -> Unit,
-    onMetric: () -> Unit,
     onNote: () -> Unit,
 ) {
     LunoDropdownMenu(state = state) {
         LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.habit_add),
+            text = stringResource(hunoia.luno.records.R.string.entry_add),
             leadingIcon = { Icon(LunoIcons.AddTask.vector, contentDescription = null) },
-            onClick = onHabit,
+            onClick = onEntry,
         )
         LunoDropdownMenuItem(
             text = stringResource(hunoia.luno.records.R.string.todo_add),
             leadingIcon = { Icon(LunoIcons.PlaylistAdd.vector, contentDescription = null) },
             onClick = onTodo,
-        )
-        LunoDropdownMenuItem(
-            text = stringResource(hunoia.luno.records.R.string.trend_add),
-            leadingIcon = { Icon(LunoIcons.AddChart.vector, contentDescription = null) },
-            onClick = onMetric,
         )
         LunoDropdownMenuItem(
             text = stringResource(hunoia.luno.notes.R.string.note_add),

@@ -52,13 +52,16 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import hunoia.luno.config.model.ColorSource
-import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
 import hunoia.luno.config.model.records.canCheck
+import hunoia.luno.config.model.records.currentStreakOf
+import hunoia.luno.config.model.records.dayLedger
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.config.model.records.lastNDaysDots
-import hunoia.luno.records.HabitExtras
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.EntryExtras
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.habit.HabitDayMark
 import hunoia.luno.records.habit.HabitDayMarkTint
 import hunoia.luno.records.habit.HabitDayRole
@@ -90,8 +93,8 @@ internal val WidgetOuterTop = 14.dp
  * 配色：主色 = `habit.colorSpec` 实时解析（自定义 ARGB 直接取；主题角色按应用色板生成的
  * day/night scheme 解析，与页面内 `ColorSpec.toColor` 一致），文字/背景仍走 `GlanceTheme.colors`
  * （系统 Material You 动态主题），点阵状态色复刻内置 `HabitDayVisual`（fill / border / mark）。
- * 数据源 [HabitCenter.habitConfig]（MultiProcess DataStore），经 domain 门面订阅；
- * 写回走 [HabitCenter.incrementHabit]（应用内状态变更，不走 Dispatcher，architecture §7.5）。
+ * 数据源 [EntryCenter.config]（Room 事件仓库），经 domain 门面订阅；
+ * 写回走 [EntryCenter.addEvent]（应用内状态变更，不走 Dispatcher，architecture §7.5）。
  */
 class HabitWidget : GlanceAppWidget() {
 
@@ -107,7 +110,7 @@ class HabitWidget : GlanceAppWidget() {
             // （打卡后仍停在旧点阵 / 待办完成后行不消失）。
             // 首帧用 null 表示「数据流还没到」，不能拿默认空配置冒充已加载：
             // 否则已绑定的部件会先闪一下「习惯已删除」。
-            val config by HabitCenter.habitConfig.collectAsState(initial = null)
+            val config by EntryCenter.config.collectAsState(initial = null)
             val prefs = currentState<Preferences>()
             val loaded = config
             if (loaded == null) {
@@ -123,13 +126,14 @@ class HabitWidget : GlanceAppWidget() {
                 }
             } else {
                 val habitId = prefs[WidgetStateKeys.HABIT_ID].orEmpty()
-                val habit = loaded.habitById(habitId)
+                val habit = loaded.entryById(habitId)?.takeIf { it.hasCalendarSemantics }
                 val today = LocalDate.now().toEpochDay()
-                val checks = habit?.let { loaded.checks[it.id].orEmpty() }.orEmpty()
-                val counts = habit?.let { loaded.counts[it.id].orEmpty() }.orEmpty()
-                val target = habit?.safeDailyTarget ?: 1
+                val ledger = habit?.let { loaded.dayLedger(it) }
+                val checks = ledger?.checks.orEmpty()
+                val counts = ledger?.counts.orEmpty()
+                val target = habit?.safeDailyTarget?.toInt()?.coerceAtLeast(1) ?: 1
                 val interval = habit?.interval ?: 1
-                val streak = habit?.let { loaded.currentStreakOf(it.id, today) } ?: 0L
+                val streak = habit?.let { loaded.currentStreakOf(it, today) } ?: 0L
                 // 未绑定（放置配置被取消 / 旧版本没写入 id）不能报「习惯已删除」。
                 val emptyText = context.getString(
                     if (habitId.isNotEmpty()) R.string.widget_habit_missing else R.string.widget_habit_unconfigured,
@@ -156,7 +160,7 @@ class HabitWidget : GlanceAppWidget() {
 
 /** 习惯色 → Glance ColorProvider：主题角色优先按应用色板 scheme 解析，System 模式回退 [ColorProviders]。 */
 internal fun habitColor(
-    habit: Habit,
+    habit: Entry,
     colors: ColorProviders,
     schemes: WidgetThemeSchemes? = null,
 ): ColorProvider = when (habit.colorSpec.source) {
@@ -167,7 +171,7 @@ internal fun habitColor(
 @Composable
 private fun HabitContent(
     context: Context,
-    habit: Habit?,
+    habit: Entry?,
     checks: Set<Long>,
     counts: Map<Long, Int>,
     target: Int,
@@ -226,7 +230,7 @@ private fun HabitContent(
 @Composable
 private fun HabitBody(
     context: Context,
-    habit: Habit,
+    habit: Entry,
     checks: Set<Long>,
     counts: Map<Long, Int>,
     target: Int,
@@ -268,7 +272,7 @@ private fun HabitBody(
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .clickable(onClick = actionStartActivity(HabitExtras.detailIntent(context, habit.id))),
+                .clickable(onClick = actionStartActivity(EntryExtras.detailIntent(context, habit.id))),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -308,7 +312,7 @@ private fun HabitBody(
                 ),
             )
         } else {
-            actionStartActivity(HabitExtras.detailIntent(context, habit.id))
+            actionStartActivity(EntryExtras.detailIntent(context, habit.id))
         }
         Box(
             modifier = GlanceModifier
@@ -521,6 +525,6 @@ private fun drawProgressArc(progress: Float, sizePx: Int): Bitmap {
 
 /** 打开 Luno 主界面（无目标习惯，进主页）。 */
 internal fun openAppIntent(context: Context): Intent = Intent().apply {
-    component = ComponentName(context.packageName, HabitExtras.ACTIVITY_MAIN)
+    component = ComponentName(context.packageName, EntryExtras.ACTIVITY_MAIN)
     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 }

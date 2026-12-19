@@ -26,9 +26,8 @@ import hunoia.luno.floatball.FloatBallResultCapsule
 import hunoia.luno.home.Home
 import hunoia.luno.home.MainTab
 import hunoia.luno.home.PendingHomeTab
-import hunoia.luno.records.HabitDetail
+import hunoia.luno.records.EntryDetail
 import hunoia.luno.records.NoteEdit
-import hunoia.luno.records.TrendDetail
 import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.settings.LogSettings
 import hunoia.luno.settings.PendingIncidentView
@@ -42,10 +41,9 @@ import hunoia.luno.ui.navigation.CapsuleTarget
 import hunoia.luno.ui.navigation.PageRouter
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
-import hunoia.luno.ui.navigation.PendingHabitDetail
+import hunoia.luno.ui.navigation.PendingEntryDetail
 import hunoia.luno.ui.navigation.PendingNote
 import hunoia.luno.ui.navigation.PendingPage
-import hunoia.luno.ui.navigation.PendingTrendRecord
 import hunoia.luno.ui.navigation.actions.LocalActionLibraryEntries
 import hunoia.luno.ui.navigation.actions.LocalActionPanels
 import hunoia.luno.ui.navigation.actions.LocalGridPanels
@@ -70,12 +68,18 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
         // 设置列表视觉风格：全局开关，LunoGroup 读取后决定分段式 / 大卡分割线。
         val advancedSettings by TuneConfig.advanced
             .collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
-        // 习惯部件 / 提醒通知「打开详情页」：跨进程 Intent → [PendingHabitDetail]，消费一次就跳详情页。
-        val pendingHabitDetailId by PendingHabitDetail.habitId.collectAsStateWithLifecycle()
-        LaunchedEffect(pendingHabitDetailId) {
-            val habitId = pendingHabitDetailId ?: return@LaunchedEffect
-            PendingHabitDetail.consume()
-            navController.navigate(HabitDetail(habitId)) { launchSingleTop = true }
+        // 记录项部件 / 提醒通知「打开详情页」：跨进程 Intent → [PendingEntryDetail]，消费一次就跳详情页。
+        val pendingEntryOpen by PendingEntryDetail.open.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingEntryOpen) {
+            val open = pendingEntryOpen ?: return@LaunchedEffect
+            PendingEntryDetail.consume()
+            val entryId = open.entryId
+            if (entryId == null) {
+                PendingHomeTab.request(MainTab.Records)
+                navController.popBackStack(Home, inclusive = false)
+            } else {
+                navController.navigate(EntryDetail(entryId, open.openRecord)) { launchSingleTop = true }
+            }
         }
         // 快速搜索「笔记」：跨进程 Intent → [PendingNote]，消费一次就进编辑页。
         val pendingNoteId by PendingNote.noteId.collectAsStateWithLifecycle()
@@ -83,19 +87,6 @@ fun SideGestureApp(navController: NavHostController = rememberNavController()) {
             val noteId = pendingNoteId ?: return@LaunchedEffect
             PendingNote.consume()
             navController.navigate(hunoia.luno.records.NoteEdit(noteId)) { launchSingleTop = true }
-        }
-        // 趋势部件 / 提醒通知 → [PendingTrendRecord]：有指标进详情（可自动弹快速记录），无指标回主页趋势 tab。
-        val pendingTrendOpen by PendingTrendRecord.open.collectAsStateWithLifecycle()
-        LaunchedEffect(pendingTrendOpen) {
-            val open = pendingTrendOpen ?: return@LaunchedEffect
-            PendingTrendRecord.consume()
-            val metricId = open.metricId
-            if (metricId == null) {
-                PendingHomeTab.request(MainTab.Records)
-                navController.popBackStack(Home, inclusive = false)
-            } else {
-                navController.navigate(TrendDetail(metricId, open.openRecord)) { launchSingleTop = true }
-            }
         }
         // 代办面板部件「打开代办列表页」：跨进程 Intent → [TodoListRequests]，回主页代办 tab。
         // consume 由嵌入的代办内容完成（它读 todoId 决定开添加/编辑弹窗）；这里只负责导航。

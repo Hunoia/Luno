@@ -17,7 +17,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.view.WindowCompat
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.config.model.records.dayLedger
+import hunoia.luno.config.model.records.hasCalendarSemantics
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.ui.component.sheet.ConfirmDialogContent
 import hunoia.luno.ui.theme.SideGestureTheme
@@ -168,13 +170,20 @@ private fun ConfirmScreen(
 }
 
 private suspend fun confirmHabitCheck(context: Context, habitId: String) {
-    val config = HabitCenter.getHabitConfig()
-    val habit = config.habitById(habitId) ?: return
+    val config = EntryCenter.getConfig()
+    val habit = config.entryById(habitId)?.takeIf { it.hasCalendarSemantics } ?: return
     val today = LocalDate.now().toEpochDay()
-    val checks = config.checks[habit.id].orEmpty()
+    val checks = config.dayLedger(habit).checks
     if (!canCheck(checks, today, habit.interval, today)) return
-    // 多次习惯只 +1，不直接填满今日目标。
-    HabitCenter.incrementHabit(habit.id, today)
+    // 多次记录项只 +1，不直接填满今日目标。
+    EntryCenter.addEvent(
+        hunoia.luno.config.model.records.EntryEvent.of(
+            habit.id,
+            System.currentTimeMillis(),
+            value = habit.primaryStep,
+            day = today,
+        ),
+    )
     WidgetSync.updateHabitWidgets(context)
 }
 

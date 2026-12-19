@@ -36,13 +36,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hunoia.luno.config.model.records.canCheck
+import hunoia.luno.config.model.records.currentStreakOf
+import hunoia.luno.config.model.records.dayLedger
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
 import hunoia.luno.gridpanel.geometry.ItemCorner
 import hunoia.luno.gridpanel.ui.gridPanelOnCardColor
-import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.common.rememberTodayEpochDay
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.habit.HabitHeatmapGrid
 import hunoia.luno.records.habit.HabitTitleGap
 import hunoia.luno.records.habit.HabitTitleHeight
@@ -59,7 +62,7 @@ import kotlinx.coroutines.launch
  * 底层所有有效日淡色、上层按完成度 1–5 档叠习惯色；几何 / 分档共用
  * [hunoia.luno.records.habit.HabitHeatmapGeometry]（architecture §7.5）。
  *
- * 数据源 [HabitCenter.habitConfig]；打卡写回走 [HabitCenter.incrementHabit]（应用内状态变更，
+ * 数据源 [EntryCenter.config]；打卡写回走 [EntryCenter.addEvent]（应用内状态变更，
  * 不走 Dispatcher）。交互与点阵部件一致：标题 → 编辑页；网格区今天可打卡 → 内联倒计时环
  * 确认（确认态隐藏热力图、只留中央环，窗口内再点 +1），否则 → 编辑页。
  * 编辑态 [enabled] = false：点按让给层根拖拽。
@@ -72,23 +75,24 @@ internal fun HabitHeatmapCell(
     /** 指向的习惯被删 / 未配置且面板里有习惯时，点击空态 → 打开选择页原位重选。 */
     onReconfigure: (() -> Unit)? = null,
 ) {
-    val config by HabitCenter.habitConfig.collectAsState(initial = HabitCenter.latestHabitConfig())
-    val habit = config.habitById(parseHabitWidgetParams(params)?.habitId.orEmpty())
+    val config by EntryCenter.config.collectAsState(initial = EntryCenter.latestConfig())
+    val habit = config.entryById(parseHabitWidgetParams(params)?.entryId.orEmpty())?.takeIf { it.hasCalendarSemantics }
     val onCard = gridPanelOnCardColor
     if (habit == null) {
         EmptyHabitCell(
             modifier = modifier,
-            configHasHabits = config.hasHabits,
+            configHasHabits = config.entries.any { it.hasCalendarSemantics },
             enabled = enabled,
             onReconfigure = onReconfigure,
         )
         return
     }
     val today = rememberTodayEpochDay()
-    val checks = config.checks[habit.id].orEmpty()
-    val counts = config.counts[habit.id].orEmpty()
-    val target = habit.safeDailyTarget
-    val streak = config.currentStreakOf(habit.id, today)
+    val ledger = config.dayLedger(habit)
+    val checks = ledger.checks
+    val counts = ledger.counts
+    val target = habit.safeDailyTarget.toInt().coerceAtLeast(1)
+    val streak = config.currentStreakOf(habit, today)
     val habitColor = habit.colorSpec.toColor()
     val context = LocalContext.current
     val closePanel = LocalGridPanelClose.current
@@ -130,7 +134,7 @@ internal fun HabitHeatmapCell(
                     .then(
                         if (enabled) {
                             Modifier.pressClickable {
-                                context.startActivity(HabitExtras.detailIntent(context, habit.id))
+                                context.startActivity(EntryExtras.detailIntent(context, habit.id))
                                 closePanel()
                             }
                         } else {
@@ -166,13 +170,13 @@ internal fun HabitHeatmapCell(
                             Modifier.pressClickable {
                                 when {
                                     !canCheckToday -> {
-                                        context.startActivity(HabitExtras.detailIntent(context, habit.id))
+                                        context.startActivity(EntryExtras.detailIntent(context, habit.id))
                                         closePanel()
                                     }
 
                                     pending -> {
                                         pending = false
-                                        scope.launch { HabitCenter.incrementHabit(habit.id, today) }
+                                        scope.launch { EntryCenter.addEvent(hunoia.luno.config.model.records.EntryEvent.of(habit.id, System.currentTimeMillis(), value = 1.0, day = today)) }
                                     }
 
                                     else -> pending = true

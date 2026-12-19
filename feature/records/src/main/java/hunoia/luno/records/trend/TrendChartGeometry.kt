@@ -1,6 +1,6 @@
 package hunoia.luno.records.trend
 
-import hunoia.luno.config.model.records.TrendSample
+import hunoia.luno.config.model.records.EntrySample
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -35,7 +35,7 @@ private const val DayMillis = 24L * 60L * 60L * 1000L
  * - 单点（首尾相同）向两侧各扩半天，保证 x 归一化不除零、点落在中间。
  */
 fun trendWindow(
-    samples: List<TrendSample>,
+    samples: List<EntrySample>,
     range: TrendRange,
     now: Long,
 ): LongRange {
@@ -71,7 +71,7 @@ data class TrendPlotPoint(
 data class TrendAxisTick(val fraction: Float, val label: String)
 
 /** 只截取视窗内的样本（输入按时间升序）。 */
-fun samplesInWindow(samples: List<TrendSample>, window: LongRange): List<TrendSample> = samples.filter { it.atMillis in window.first..window.last }
+fun samplesInWindow(samples: List<EntrySample>, window: LongRange): List<EntrySample> = samples.filter { it.atMillis in window.first..window.last }
 
 /**
  * 按像素桶做 min/max 降采样：每个桶保留最早的最小值点与最大值点（按时间排序）。
@@ -80,22 +80,22 @@ fun samplesInWindow(samples: List<TrendSample>, window: LongRange): List<TrendSa
  * min/max 能把每个像素列的真实上下边界都保住。首尾点始终保留，保证线不断在视窗外。
  */
 fun downsampleForWidth(
-    samples: List<TrendSample>,
+    samples: List<EntrySample>,
     window: LongRange,
     widthPx: Float,
     maxPoints: Int = 600,
-): List<TrendSample> {
+): List<EntrySample> {
     if (samples.size <= maxPoints) return samples
     val span = (window.last - window.first).coerceAtLeast(1L)
     val buckets = widthPx.roundToInt().coerceIn(1, maxPoints / 2)
-    val grouped = LinkedHashMap<Int, MutableList<TrendSample>>()
+    val grouped = LinkedHashMap<Int, MutableList<EntrySample>>()
     samples.forEach { sample ->
         val index = (((sample.atMillis - window.first).toDouble() / span) * buckets)
             .toInt()
             .coerceIn(0, buckets - 1)
         grouped.getOrPut(index) { mutableListOf() } += sample
     }
-    val result = ArrayList<TrendSample>(grouped.size * 2)
+    val result = ArrayList<EntrySample>(grouped.size * 2)
     grouped.values.forEach { bucket ->
         var minSample = bucket.first()
         var maxSample = bucket.first()
@@ -156,7 +156,7 @@ data class TrendChartLayout(
  * @param widthPx 画布宽度，用于决定降采样桶数；传 0 时按 [defaultWidthPx] 处理。
  */
 fun buildTrendChartLayout(
-    seriesSamples: List<List<TrendSample>>,
+    seriesSamples: List<List<EntrySample>>,
     range: TrendRange,
     now: Long,
     targets: List<Double?> = emptyList(),

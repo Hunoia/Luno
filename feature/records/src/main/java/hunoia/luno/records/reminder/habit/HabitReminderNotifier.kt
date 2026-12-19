@@ -8,9 +8,10 @@ import hunoia.luno.config.ConfigProvider
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.config.model.recognition.referencedNotifyPresetIds
-import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryMaxSnoozeMinutes
 import hunoia.luno.config.model.records.HabitDayState
-import hunoia.luno.config.model.records.HabitMaxSnoozeMinutes
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandCapability
@@ -21,7 +22,7 @@ import hunoia.luno.core.domain.NotificationContent
 import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationProgressSpec
 import hunoia.luno.core.domain.NotificationSpec
-import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.R
 
 /**
@@ -64,7 +65,26 @@ object HabitReminderNotifier {
     private val notifier: LunoNotifier by lazy { LunoNotifier.get(hunoia.luno.core.AppContext.get()) }
 
     /** 测试通知（假 habit id）——接收器据此跳过配置写入并只给轻反馈。 */
+
+    /** 测试通知（假 id）：不写任何配置 / 事件，只给轻反馈。 */
     fun isTestHabit(habitId: String): Boolean = habitId == TEST_HABIT_ID || habitId == TEST_PROGRESS_HABIT_ID
+
+    /**
+     * 通知层的记录项视图：把统一记录项投影成通知器需要的字段（id / 名称 / 颜色 / 目标 / 推迟时长），
+     * 不绑定具体存储域（旧习惯或新 Entry 事件都能用同一套提醒呈现）。
+     */
+    fun Entry.toReminderTarget(): EntryReminderTarget = EntryReminderTarget(
+        id = id,
+        name = name,
+        color = color,
+        target = if (target == hunoia.luno.config.model.records.EntryTarget.TARGET) {
+            safeDailyTarget.toInt().coerceAtLeast(1)
+        } else {
+            1
+        },
+        snoozeMinutes = snoozeMinutes,
+        quickOnly = !hasCalendarSemantics,
+    )
 
     /** 进度测试通知：点「+1」只在内存里递增，不写配置（验进度组件 / 自动移除链路用）。 */
     fun isProgressTestHabit(habitId: String): Boolean = habitId == TEST_PROGRESS_HABIT_ID
@@ -77,7 +97,7 @@ object HabitReminderNotifier {
 
     suspend fun show(
         context: Context,
-        habit: Habit,
+        habit: EntryReminderTarget,
         day: Long,
         status: HabitReminderStatus?,
         slotMinutes: Int = 0,
@@ -101,10 +121,11 @@ object HabitReminderNotifier {
         if (progress) {
             testProgressCount = count.coerceIn(1, TEST_PROGRESS_TARGET)
         }
-        val habit = Habit(
+        val habit = Entry(
             id = if (progress) TEST_PROGRESS_HABIT_ID else TEST_HABIT_ID,
             name = app.getString(R.string.habit_reminder_test_name),
-            dailyTarget = if (progress) TEST_PROGRESS_TARGET else 1,
+            dailyTarget = if (progress) TEST_PROGRESS_TARGET.toDouble() else 1.0,
+            target = if (progress) hunoia.luno.config.model.records.EntryTarget.TARGET else hunoia.luno.config.model.records.EntryTarget.DONE,
         )
         val day = java.time.LocalDate.now().toEpochDay()
         val status = if (progress) {
@@ -117,7 +138,7 @@ object HabitReminderNotifier {
         } else {
             null
         }
-        post(context, habit, day, status = status, slotMinutes = 0, test = true, style = style)
+        post(context, habit.toReminderTarget(), day, status = status, slotMinutes = 0, test = true, style = style)
     }
 
     /**
@@ -147,7 +168,7 @@ object HabitReminderNotifier {
      */
     suspend fun refreshProgress(
         context: Context,
-        habit: Habit,
+        habit: EntryReminderTarget,
         day: Long,
         status: HabitReminderStatus?,
         slotMinutes: Int,
@@ -170,7 +191,7 @@ object HabitReminderNotifier {
 
     private suspend fun post(
         context: Context,
-        habit: Habit,
+        habit: EntryReminderTarget,
         day: Long,
         status: HabitReminderStatus?,
         slotMinutes: Int,
@@ -188,12 +209,12 @@ object HabitReminderNotifier {
         LunoLog.i(LOG_TAG, "habit reminder show: habit=${habit.id} day=$day slot=$slotMinutes test=$test id=$notificationId")
 
         val name = habit.name.ifBlank { app.getString(R.string.habit_reminder_title) }
-        val body = if (test && status == null) {
-            app.getString(R.string.habit_reminder_test_body)
-        } else {
-            statusText(app, status)
+        val body = when {
+            test && status == null -> app.getString(R.string.habit_reminder_test_body)
+            habit.quickOnly -> app.getString(R.string.entry_reminder_quick_body, name)
+            else -> statusText(app, status)
         }
-        val target = status?.target ?: habit.safeDailyTarget
+        val target = status?.target ?: habit.target
         val count = status?.count ?: 0
         val spec =
             NotificationSpec(
@@ -216,14 +237,14 @@ object HabitReminderNotifier {
                 timeoutSeconds = if (test) TEST_TIMEOUT_SECONDS else null,
                 autoExpandOverride = autoExpandOverride,
                 expandedSecondsOverride = expandedSecondsOverride,
-                contentIntentUri = detailIntentUri(app, habit.id, test),
+                contentIntentUri = detailIntentUri(app, habit.id, test, openRecord = habit.quickOnly),
                 share = IslandShareSpec(
                     title = name,
                     content = body,
                     shareContent = app.getString(R.string.habit_reminder_share_content, name, body),
                 ),
-                actions = buildActions(app, habit, day, slotMinutes, test),
-                progress = if (target > 1) {
+                actions = if (habit.quickOnly) emptyList() else buildActions(app, habit, day, slotMinutes, test),
+                progress = if (!habit.quickOnly && target > 1) {
                     NotificationProgressSpec(count = count, target = target, color = habit.color)
                 } else {
                     null
@@ -237,7 +258,7 @@ object HabitReminderNotifier {
 
     private fun buildActions(
         app: Context,
-        habit: Habit,
+        habit: EntryReminderTarget,
         day: Long,
         slotMinutes: Int,
         test: Boolean,
@@ -270,8 +291,9 @@ object HabitReminderNotifier {
     }
 
     /** 胶囊摘要：多次习惯带上进度（`2/5 喝水`）；长度截断由门面按设置统一处理。 */
-    private fun capsuleText(app: Context, habit: Habit, status: HabitReminderStatus?): String {
+    private fun capsuleText(app: Context, habit: EntryReminderTarget, status: HabitReminderStatus?): String {
         val name = habit.name.ifBlank { app.getString(R.string.habit_reminder_capsule) }
+        if (habit.quickOnly) return name
         val target = status?.target ?: 1
         return if (status != null && target > 1) {
             "${status.count.coerceIn(0, target)}/$target $name"
@@ -281,8 +303,8 @@ object HabitReminderNotifier {
     }
 
     /** 动作文案：单次习惯点下去就是完成，多次习惯才是「+1」。 */
-    private fun doneLabel(app: Context, habit: Habit): String = app.getString(
-        if (habit.safeDailyTarget > 1) R.string.habit_reminder_done else R.string.habit_reminder_complete,
+    private fun doneLabel(app: Context, habit: EntryReminderTarget): String = app.getString(
+        if (habit.target > 1) R.string.habit_reminder_done else R.string.habit_reminder_complete,
     )
 
     /** 展开态正文：状态 + 连续天数；多次习惯显示今日进度。 */
@@ -309,12 +331,12 @@ object HabitReminderNotifier {
         }
     }
 
-    private fun detailIntentUri(app: Context, habitId: String, test: Boolean): String? {
+    private fun detailIntentUri(app: Context, habitId: String, test: Boolean, openRecord: Boolean = false): String? {
         val intent = if (test) {
             Intent().setClassName(app, "hunoia.luno.ui.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         } else {
-            HabitExtras.detailIntent(app, habitId)
+            EntryExtras.detailIntent(app, habitId, openRecord = openRecord)
         }
         return runCatching { intent.toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
     }
@@ -336,10 +358,10 @@ object HabitReminderNotifier {
     }
 
     /** 「推迟 N 分钟」按钮文案（N 来自习惯设置，支持到 6 小时）。 */
-    private fun snoozeLabel(app: Context, habit: Habit): String = formatSnoozeDuration(app, habit.snoozeMinutes)
+    private fun snoozeLabel(app: Context, habit: EntryReminderTarget): String = formatSnoozeDuration(app, habit.snoozeMinutes)
 
     private fun formatSnoozeDuration(app: Context, minutes: Int): String {
-        val safe = minutes.coerceIn(1, HabitMaxSnoozeMinutes)
+        val safe = minutes.coerceIn(1, EntryMaxSnoozeMinutes)
         val hours = safe / 60
         val rest = safe % 60
         return when {
@@ -349,7 +371,7 @@ object HabitReminderNotifier {
         }
     }
 
-    private fun snoozeActionUri(app: Context, habit: Habit, day: Long, slotMinutes: Int): String? {
+    private fun snoozeActionUri(app: Context, habit: EntryReminderTarget, day: Long, slotMinutes: Int): String? {
         val intent = Intent(app, HabitReminderReceiver::class.java).apply {
             action = HabitReminderScheduler.ACTION_SNOOZE
             putExtra(HabitReminderScheduler.EXTRA_HABIT_ID, habit.id)
@@ -357,7 +379,7 @@ object HabitReminderNotifier {
             putExtra(HabitReminderScheduler.EXTRA_SLOT, slotMinutes)
             putExtra(
                 HabitReminderScheduler.EXTRA_SNOOZE_MINUTES,
-                habit.snoozeMinutes.coerceIn(1, HabitMaxSnoozeMinutes),
+                habit.snoozeMinutes.coerceIn(1, EntryMaxSnoozeMinutes),
             )
         }
         return runCatching { intent.toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()
@@ -379,6 +401,17 @@ object HabitReminderNotifier {
 
     /** 「+1」进度重投时大岛停留秒数：够看清进度变化，又不让岛赖着不走。 */
     private const val PROGRESS_CONFIRM_SECONDS = 2
+
+    /** 提醒层最小的记录项形状（[Entry] 映射到这里）。 */
+    data class EntryReminderTarget(
+        val id: String,
+        val name: String,
+        val color: Int,
+        val target: Int,
+        val snoozeMinutes: Int,
+        /** 记数 / 随记等只记录型：只提醒「今天还没记录」，不带 +1 / 推迟动作。 */
+        val quickOnly: Boolean = false,
+    )
 }
 
 /** 一条提醒所需的习惯状态快照（接收器从配置派生，通知器只负责排版）。 */

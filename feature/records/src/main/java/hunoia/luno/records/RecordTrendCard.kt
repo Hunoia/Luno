@@ -29,17 +29,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import hunoia.luno.config.model.records.TrendEntry
-import hunoia.luno.config.model.records.TrendGoalDirection
-import hunoia.luno.config.model.records.TrendMetric
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryEvent
+import hunoia.luno.config.model.records.EntryField
+import hunoia.luno.config.model.records.EntryGoalDirection
+import hunoia.luno.config.model.records.entryFieldStats
+import hunoia.luno.config.model.records.formatValue
 import hunoia.luno.config.model.records.samplesFor
-import hunoia.luno.config.model.records.trendFieldStats
-import hunoia.luno.records.R
-import hunoia.luno.records.trend.TrendSparkline
-import hunoia.luno.records.trend.formatTrendValue
+import hunoia.luno.records.trend.EntrySparkline
+import hunoia.luno.records.trend.entryFieldLabel
 import hunoia.luno.records.trend.trendDeltaArrow
 import hunoia.luno.records.trend.trendDeltaColor
-import hunoia.luno.records.trend.trendFieldLabel
 import hunoia.luno.records.trend.trendSeriesColor
 import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.pressClickable
@@ -49,28 +49,28 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.toColor
 import java.time.ZoneId
 
-/** 趋势卡自绘元素：主色点、今日记录状态点与全宽 sparkline。 */
-private val TrendCardVerticalPadding = 10.dp
-private val TrendCardSpacing = 4.dp
-private val TrendCardDotSize = 9.dp
-private val TrendCardSmallDotSize = 6.dp
-private val TrendCardStatusDotSize = 10.dp
-private val TrendCardDotGap = 6.dp
-private val TrendCardInlineGap = 4.dp
-private val TrendCardStatusStroke = 1.dp
-private val TrendCardStatusRingStroke = 1.5.dp
-private val TrendSparklineHeight = 84.dp
-private val TrendLegendGap = 10.dp
-private val TrendLegendDotGap = 3.dp
+/** 数值卡自绘元素：主色点、今日记录状态点与全宽 sparkline。 */
+private val EntryCardVerticalPadding = 10.dp
+private val EntryCardSpacing = 4.dp
+private val EntryCardDotSize = 9.dp
+private val EntryCardSmallDotSize = 6.dp
+private val EntryCardStatusDotSize = 10.dp
+private val EntryCardDotGap = 6.dp
+private val EntryCardInlineGap = 4.dp
+private val EntryCardStatusStroke = 1.dp
+private val EntryCardStatusRingStroke = 1.5.dp
+private val EntrySparklineHeight = 84.dp
+private val EntryLegendGap = 10.dp
+private val EntryLegendDotGap = 3.dp
 
 /**
- * 趋势卡片：名称 + 主值 + 涨跌箭头 + 全宽 sparkline；派生字段只留图例点。
- * 今天未记录用空心点表示，不再写「今天未记录」。
+ * 记数卡片：名称 + 主值 + 涨跌箭头 + 全宽 sparkline；派生字段只留图例点。
+ * 今天未记录用空心点表示。
  */
 @Composable
-internal fun TrendMetricCard(
-    metric: hunoia.luno.config.model.records.TrendMetric,
-    entries: List<hunoia.luno.config.model.records.TrendEntry>,
+internal fun EntryNumberCard(
+    entry: Entry,
+    events: List<EntryEvent>,
     recordedToday: Boolean,
     today: Long,
     zone: ZoneId,
@@ -78,11 +78,12 @@ internal fun TrendMetricCard(
     onOpen: () -> Unit,
     onRecord: () -> Unit,
 ) {
-    val primary = metric.primaryField
-    val samples = primary?.let { metric.samplesFor(entries, it) }.orEmpty()
-    val stats = remember(metric, samples, today, zone) {
+    val fields = entry.effectiveFields
+    val primary: EntryField? = fields.firstOrNull { it.isMeasured }
+    val samples = primary?.let { entry.samplesFor(events, it) }.orEmpty()
+    val stats = remember(entry, samples, today, zone) {
         primary?.let {
-            trendFieldStats(
+            entryFieldStats(
                 samples = samples,
                 target = it.target,
                 direction = it.goalDirection,
@@ -91,25 +92,25 @@ internal fun TrendMetricCard(
             )
         }
     }
-    val color = metric.colorSpec.toColor()
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val color = entry.colorSpec.toColor()
+    val dark = isSystemInDarkTheme()
     val latest = stats?.latest
     val delta = stats?.deltaFromPrevious
-    val direction = primary?.goalDirection ?: TrendGoalDirection.NEUTRAL
+    val direction = primary?.goalDirection ?: EntryGoalDirection.NEUTRAL
     val latestText = when {
-        latest != null -> formatTrendValue(latest, metric.safeDecimals) + metric.unit
-        entries.isEmpty() -> stringResource(R.string.trend_detail_no_entries)
+        latest != null -> entry.formatValue(latest)
+        events.isEmpty() -> stringResource(R.string.trend_detail_no_entries)
         else -> "—"
     }
     val recordedLabel = stringResource(R.string.trend_today_recorded)
     val unrecordedLabel = stringResource(R.string.trend_not_recorded_today)
     val tertiary = MaterialTheme.colorScheme.tertiary
     val targetA11y = primary?.target?.let {
-        stringResource(R.string.trend_card_target_a11y, formatTrendValue(it, metric.safeDecimals) + metric.unit)
+        stringResource(R.string.trend_card_target_a11y, entry.formatValue(it))
     }.orEmpty()
     val sparklineDescription = stringResource(
         R.string.trend_card_chart_a11y,
-        metric.name,
+        entry.name,
         latestText,
         targetA11y,
     )
@@ -119,19 +120,19 @@ internal fun TrendMetricCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .pressClickable(onClick = onOpen)
-                .padding(horizontal = PageGutter, vertical = TrendCardVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(TrendCardSpacing),
+                .padding(horizontal = PageGutter, vertical = EntryCardVerticalPadding),
+            verticalArrangement = Arrangement.spacedBy(EntryCardSpacing),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .size(TrendCardDotSize)
+                        .size(EntryCardDotSize)
                         .clip(CircleShape)
                         .background(color),
                 )
-                Spacer(Modifier.width(TrendCardDotGap))
+                Spacer(Modifier.width(EntryCardDotGap))
                 Text(
-                    text = metric.name,
+                    text = entry.name,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -141,26 +142,26 @@ internal fun TrendMetricCard(
                 if (!recordedToday) {
                     Canvas(
                         modifier = Modifier
-                            .size(TrendCardStatusDotSize)
+                            .size(EntryCardStatusDotSize)
                             .semantics { contentDescription = unrecordedLabel },
                     ) {
                         drawCircle(
                             color = tertiary,
-                            radius = size.minDimension / 2f - TrendCardStatusStroke.toPx(),
-                            style = Stroke(width = TrendCardStatusRingStroke.toPx()),
+                            radius = size.minDimension / 2f - EntryCardStatusStroke.toPx(),
+                            style = Stroke(width = EntryCardStatusRingStroke.toPx()),
                         )
                     }
-                    Spacer(Modifier.width(TrendCardInlineGap))
+                    Spacer(Modifier.width(EntryCardInlineGap))
                 } else {
-                    Spacer(Modifier.width(TrendCardInlineGap))
+                    Spacer(Modifier.width(EntryCardInlineGap))
                     Canvas(
                         modifier = Modifier
-                            .size(TrendCardSmallDotSize)
+                            .size(EntryCardSmallDotSize)
                             .semantics { contentDescription = recordedLabel },
                     ) {
                         drawCircle(color = color, radius = size.minDimension / 2f)
                     }
-                    Spacer(Modifier.width(TrendCardInlineGap))
+                    Spacer(Modifier.width(EntryCardInlineGap))
                 }
                 PressIconButton(onClick = onRecord) {
                     Icon(
@@ -172,7 +173,7 @@ internal fun TrendMetricCard(
             }
             Row(
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(TrendCardDotGap),
+                horizontalArrangement = Arrangement.spacedBy(EntryCardDotGap),
             ) {
                 Text(
                     text = latestText,
@@ -181,44 +182,44 @@ internal fun TrendMetricCard(
                 )
                 if (delta != null) {
                     Text(
-                        text = trendDeltaArrow(delta, metric.safeDecimals) + metric.unit,
+                        text = trendDeltaArrow(delta, entry.decimals) + entry.unit,
                         style = MaterialTheme.typography.labelMedium,
                         color = trendDeltaColor(delta, direction),
                     )
                 }
             }
             if (samples.isNotEmpty()) {
-                TrendSparkline(
+                EntrySparkline(
                     samples = samples,
                     color = color,
                     target = primary?.target,
-                    decimals = metric.safeDecimals,
-                    unit = metric.unit,
+                    decimals = entry.decimals,
+                    unit = entry.unit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(TrendSparklineHeight),
+                        .height(EntrySparklineHeight),
                     contentDescription = sparklineDescription,
                 )
             }
-            if (metric.fields.size > 1) {
+            if (fields.size > 1) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(TrendLegendGap),
+                    horizontalArrangement = Arrangement.spacedBy(EntryLegendGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    metric.fields.filter { it.id != primary?.id }.take(4).forEach { field ->
-                        val index = metric.fields.indexOf(field)
+                    fields.filter { it.id != primary?.id }.take(4).forEach { field ->
+                        val index = fields.indexOf(field)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(TrendLegendDotGap),
+                            horizontalArrangement = Arrangement.spacedBy(EntryLegendDotGap),
                         ) {
                             Box(
                                 Modifier
-                                    .size(TrendCardSmallDotSize)
+                                    .size(EntryCardSmallDotSize)
                                     .clip(CircleShape)
-                                    .background(trendSeriesColor(color, index, metric.fields.size, dark)),
+                                    .background(trendSeriesColor(color, index, fields.size, dark)),
                             )
                             Text(
-                                text = trendFieldLabel(metric, field, index),
+                                text = entryFieldLabel(entry, field, index),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

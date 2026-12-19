@@ -13,8 +13,8 @@ class HabitConfigTest {
 
     @Test
     fun `snooze default is within the selectable range`() {
-        val habit = Habit(name = "cap")
-        assertTrue(habit.snoozeMinutes in HabitMinSnoozeMinutes..HabitMaxSnoozeMinutes)
+        val entry = Entry(name = "cap")
+        assertTrue(entry.snoozeMinutes in EntryMinSnoozeMinutes..EntryMaxSnoozeMinutes)
     }
 
     // ---------- currentStreak ----------
@@ -193,177 +193,32 @@ class HabitConfigTest {
         )
     }
 
-    // ---------- HabitConfig 操作 ----------
-
-    @Test
-    fun `with and without check are idempotent`() {
-        val id = "h1"
-        val cfg = HabitConfig()
-        val checked = cfg.withCheck(id, today)
-        assertTrue(checked.isChecked(id, today))
-        assertTrue(checked.withCheck(id, today) === checked) // 已存在原样返回
-
-        val cleared = checked.withoutCheck(id, today)
-        assertFalse(cleared.isChecked(id, today))
-        assertTrue(cleared.withoutCheck(id, today) === cleared) // 不存在原样返回
-    }
-
-    @Test
-    fun `delete habit removes its checks`() {
-        val id = "h1"
-        val cfg =
-            HabitConfig(habits = listOf(Habit(id = id, name = "run")))
-                .withCheck(id, today)
-        val after = cfg.deleteHabit(id)
-        assertFalse(after.habits.any { it.id == id })
-        assertTrue(after.checks.isEmpty())
-    }
-
-    @Test
-    fun `update habit replaces in place`() {
-        val id = "h1"
-        val cfg = HabitConfig(habits = listOf(Habit(id = id, name = "run", interval = 1)))
-        val renamed = cfg.updateHabit(Habit(id = id, name = "run2", interval = 3))
-        assertEquals(1, renamed.habits.size)
-        assertEquals("run2", renamed.habits.first().name)
-        assertEquals(3, renamed.habits.first().interval)
-    }
-
-    @Test
-    fun `set checked unified write and clear`() {
-        val id = "h1"
-        val cfg = HabitConfig().setChecked(id, today, true)
-        assertTrue(cfg.isChecked(id, today))
-        val cleared = cfg.setChecked(id, today, false)
-        assertFalse(cleared.isChecked(id, today))
-    }
-
-    // ---------- pruneChecks ----------
-
-    @Test
-    fun `prune keeps recent and drops old within retention`() {
-        val id = "h1"
-        val cfg =
-            HabitConfig()
-                .withCheck(id, today) // 今天
-                .withCheck(id, today - 1) // 昨天
-                .withCheck(id, today - 5) // 5 天前（保留）
-                .withCheck(id, today - 91) // 91 天前（裁掉，> 90）
-        val pruned = cfg.pruneChecks(today, 90)
-        assertTrue(pruned.isChecked(id, today))
-        assertTrue(pruned.isChecked(id, today - 5))
-        assertFalse(pruned.isChecked(id, today - 91))
-    }
-
-    @Test
-    fun `prune keeps boundary day exactly at cutoff`() {
-        val id = "h1"
-        val cfg = HabitConfig().withCheck(id, today - 90) // 边界：today - retention
-        val pruned = cfg.pruneChecks(today, 90)
-        assertTrue(pruned.isChecked(id, today - 90))
-    }
-
-    @Test
-    fun `prune removes habit key when all checks dropped`() {
-        val id = "h1"
-        val cfg = HabitConfig().withCheck(id, today - 91)
-        val pruned = cfg.pruneChecks(today, 90)
-        assertTrue(id !in pruned.checks)
-    }
-
-    @Test
-    fun `prune is no-op when nothing older than retention`() {
-        val id = "h1"
-        val cfg = HabitConfig().withCheck(id, today).withCheck(id, today - 3)
-        val pruned = cfg.pruneChecks(today, 90)
-        assertTrue(pruned === cfg) // 无变化原样返回
-    }
-
-    // ---------- daily target / increment ----------
+    // ---------- daily target / reminders ----------
 
     @Test
     fun `safe daily target is clamped`() {
-        assertEquals(1, Habit(dailyTarget = 0).safeDailyTarget)
-        assertEquals(HabitMaxDailyTarget, Habit(dailyTarget = 999).safeDailyTarget)
+        assertEquals(1e-9, Entry(form = EntryForm.STEP, target = EntryTarget.TARGET, dailyTarget = 0.0).safeDailyTarget, 1e-12)
+        assertEquals(EntryMaxValue, Entry(form = EntryForm.STEP, target = EntryTarget.TARGET, dailyTarget = 1e12).safeDailyTarget, 1e-12)
     }
-
-    @Test
-    fun `increment accumulates partial counts then completes`() {
-        val id = "h1"
-        var cfg = HabitConfig()
-        cfg = cfg.withIncrement(id, today, 3)
-        assertEquals(1, cfg.countOf(id, today, 3))
-        assertFalse(cfg.isChecked(id, today))
-        cfg = cfg.withIncrement(id, today, 3)
-        assertEquals(2, cfg.countOf(id, today, 3))
-        cfg = cfg.withIncrement(id, today, 3)
-        assertTrue(cfg.isChecked(id, today))
-        assertEquals(3, cfg.countOf(id, today, 3))
-        // 达标后只保留完成集合，不再留部分进度。
-        assertFalse(cfg.counts[id]?.containsKey(today) == true)
-    }
-
-    @Test
-    fun `increment on completed day is idempotent`() {
-        val id = "h1"
-        val cfg = HabitConfig().withCheck(id, today)
-        assertTrue(cfg.withIncrement(id, today, 3) === cfg)
-    }
-
-    @Test
-    fun `partial completion is not checked and does not start streak`() {
-        val id = "h1"
-        val cfg = HabitConfig().withIncrement(id, today, 3)
-        assertFalse(cfg.isChecked(id, today))
-        assertEquals(0L, currentStreak(cfg.checks[id].orEmpty(), today, 1))
-    }
-
-    @Test
-    fun `setting checked clears partial progress`() {
-        val id = "h1"
-        val cfg = HabitConfig().withIncrement(id, today, 3)
-        val filled = cfg.setChecked(id, today, true)
-        assertTrue(filled.isChecked(id, today))
-        assertFalse(filled.counts[id]?.containsKey(today) == true)
-    }
-
-    @Test
-    fun `without check clears partial progress`() {
-        val id = "h1"
-        val cfg = HabitConfig().withIncrement(id, today, 3)
-        val cleared = cfg.withoutCheck(id, today)
-        assertEquals(0, cleared.countOf(id, today, 3))
-        assertFalse(cleared.counts[id]?.containsKey(today) == true)
-    }
-
-    @Test
-    fun `prune drops old partial counts`() {
-        val id = "h1"
-        val cfg = HabitConfig().withIncrement(id, today - 91, 3)
-        val pruned = cfg.pruneChecks(today, 90)
-        assertTrue(id !in pruned.counts)
-    }
-
-    // ---------- reminders ----------
 
     @Test
     fun `reminder times are normalized sorted deduped and capped`() {
-        val times = (0..8).map { HabitReminderTime(hour = 23 - it, minute = it) }
-        val normalized = normalizeReminderTimes(times + HabitReminderTime(23, 0))
-        assertEquals(HabitMaxReminders, normalized.size)
+        val times = (0..8).map { EntryReminderTime(hour = 23 - it, minute = it) }
+        val normalized = normalizeReminderTimes(times + EntryReminderTime(23, 0))
+        assertEquals(EntryMaxReminders, normalized.size)
         assertEquals(normalized.sortedBy { it.minutesOfDay }, normalized)
         assertEquals(normalized.distinctBy { it.minutesOfDay }.size, normalized.size)
     }
 
     @Test
     fun `disabled reminders expose no times`() {
-        val habit =
-            Habit(
+        val entry =
+            Entry(
                 reminderEnabled = false,
-                reminders = listOf(HabitReminderTime(8, 0)),
+                reminders = listOf(EntryReminderTime(8, 0)),
             )
-        assertTrue(habit.reminderTimes.isEmpty())
-        assertTrue(habit.copy(reminderEnabled = true).reminderTimes.isNotEmpty())
+        assertTrue(entry.reminderTimes.isEmpty())
+        assertTrue(entry.copy(reminderEnabled = true).reminderTimes.isNotEmpty())
     }
 
     // ---------- dots with progress ----------
@@ -382,35 +237,5 @@ class HabitConfigTest {
         assertEquals(3, yesterdayDot.count)
         assertFalse(yesterdayDot.isPartial)
         assertEquals(1f, yesterdayDot.progress, 0.0001f)
-    }
-
-    // ---------- 序列化 ----------
-
-    @Test
-    fun `config with counts and reminders round trips through json`() {
-        val habit =
-            Habit(
-                id = "h1",
-                name = "喝水",
-                dailyTarget = 3,
-                reminderEnabled = true,
-                reminders = listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 30)),
-            )
-        val config =
-            HabitConfig(habits = listOf(habit))
-                .withIncrement("h1", today, 3)
-                .withCheck("h1", today - 1)
-        val json =
-            kotlinx.serialization.json.Json
-                .encodeToString(HabitConfig.serializer(), config)
-        val restored =
-            kotlinx.serialization.json.Json
-                .decodeFromString(HabitConfig.serializer(), json)
-        assertEquals(config, restored)
-        assertEquals(1, restored.countOf("h1", today, 3))
-        assertEquals(
-            listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 30)),
-            restored.habits.first().reminderTimes,
-        )
     }
 }

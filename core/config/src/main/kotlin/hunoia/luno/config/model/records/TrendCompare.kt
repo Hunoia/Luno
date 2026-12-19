@@ -5,7 +5,7 @@ import kotlin.math.sqrt
 
 /** 按本地日期取当天最后一条；输入按时间升序。 */
 fun dailyLastValues(
-    samples: List<TrendSample>,
+    samples: List<EntrySample>,
     zone: ZoneId = ZoneId.systemDefault(),
 ): Map<Long, Double> {
     val result = LinkedHashMap<Long, Double>()
@@ -16,7 +16,7 @@ fun dailyLastValues(
 }
 
 /** z-score 归一化；标准差为 0 时全部置 0（保持时间轴，不伪造波动）。 */
-fun normalizeSamples(samples: List<TrendSample>): List<TrendSample> {
+fun normalizeSamples(samples: List<EntrySample>): List<EntrySample> {
     if (samples.isEmpty()) return emptyList()
     val values = samples.map { it.value }
     val mean = values.average()

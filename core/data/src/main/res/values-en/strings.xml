@@ -6,12 +6,11 @@
     <string name="backup_domain_tune">Tuning</string>
     <string name="backup_domain_action">Actions</string>
     <string name="backup_domain_search">Search</string>
-    <string name="backup_domain_habit">Habits</string>
     <string name="backup_domain_todo">Todos</string>
     <string name="backup_domain_annotate">Annotation</string>
     <string name="backup_domain_clipboard">Clipboard</string>
     <string name="backup_domain_app_control">App freeze</string>
-    <string name="backup_domain_trend">Trends</string>
     <string name="backup_domain_ledger">Ledger</string>
     <string name="backup_domain_notes">Notes</string>
+    <string name="backup_domain_entry">Entries</string>
 </resources>

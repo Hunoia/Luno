@@ -1,6 +1,6 @@
 package hunoia.luno.records.trend
 
-import hunoia.luno.config.model.records.TrendSample
+import hunoia.luno.config.model.records.EntrySample
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,7 +14,7 @@ class TrendChartGeometryTest {
 
     private fun at(day: Int, hour: Int = 9): Long = LocalDate.of(2026, 1, day).atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
 
-    private fun sample(day: Int, value: Double, hour: Int = 9) = TrendSample(atMillis = at(day, hour), value = value)
+    private fun sample(day: Int, value: Double, hour: Int = 9) = EntrySample(atMillis = at(day, hour), value = value)
 
     @Test
     fun `fixed range ends at now`() {
@@ -51,7 +51,7 @@ class TrendChartGeometryTest {
     @Test
     fun `downsample keeps peaks and endpoints`() {
         val samples = (0 until 100).map { i ->
-            TrendSample(atMillis = i * 1000L, value = if (i == 50) 999.0 else i.toDouble())
+            EntrySample(atMillis = i * 1000L, value = if (i == 50) 999.0 else i.toDouble())
         }
         val sampled = downsampleForWidth(
             samples = samples,

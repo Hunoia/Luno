@@ -37,12 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryField
 import hunoia.luno.config.model.records.dailyLastValues
 import hunoia.luno.config.model.records.normalizeSamples
 import hunoia.luno.config.model.records.pearsonCorrelation
 import hunoia.luno.config.model.records.samplesFor
 import hunoia.luno.records.R
-import hunoia.luno.records.domain.TrendCenter
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
@@ -68,12 +70,12 @@ private val CompareMarkerStroke = 1.dp
 private val CompareMarkerHalf = 4.dp
 private val CompareDotRadius = 4.dp
 
-private data class CompareKey(val metricId: String, val fieldId: String)
+private data class CompareKey(val entryId: String, val fieldId: String)
 
 private data class CompareItem(
     val key: CompareKey,
     val label: String,
-    val samples: List<hunoia.luno.config.model.records.TrendSample>,
+    val samples: List<hunoia.luno.config.model.records.EntrySample>,
     val colorSpec: ColorSpec,
 )
 
@@ -90,22 +92,25 @@ private data class CompareItem(
 fun TrendCompareScreen(
     onBack: () -> Unit,
 ) {
-    val config by TrendCenter.trendConfig.collectAsStateWithLifecycle(initialValue = TrendCenter.latestTrendConfig())
+    val config by EntryCenter.config.collectAsStateWithLifecycle(initialValue = EntryCenter.latestConfig())
     val zone = remember { ZoneId.systemDefault() }
     var range by remember { mutableStateOf(TrendRange.DAYS_30) }
     var selected by remember { mutableStateOf<List<CompareKey>>(emptyList()) }
+    val numberEntries = remember(config) {
+        config.entries.filter { it.form == hunoia.luno.config.model.records.EntryForm.NUMBER }
+    }
     val now = remember(config, selected, range) { System.currentTimeMillis() }
 
     val items = remember(config, selected) {
         selected.mapNotNull { key ->
-            val metric = config.metricById(key.metricId) ?: return@mapNotNull null
-            val field = metric.fieldById(key.fieldId) ?: return@mapNotNull null
-            val samples = metric.samplesFor(config.entriesOf(metric.id), field)
+            val entry = config.entryById(key.entryId) ?: return@mapNotNull null
+            val field = entry.effectiveFields.firstOrNull { it.id == key.fieldId } ?: return@mapNotNull null
+            val samples = entry.samplesFor(config.eventsOf(entry.id), field)
             CompareItem(
                 key = key,
-                label = listOf(metric.name, field.name.trim()).filter { it.isNotBlank() }.joinToString(" · "),
+                label = listOf(entry.name, field.name.trim()).filter { it.isNotBlank() }.joinToString(" · "),
                 samples = samples,
-                colorSpec = metric.colorSpec,
+                colorSpec = entry.colorSpec,
             )
         }
     }
@@ -133,10 +138,13 @@ fun TrendCompareScreen(
     val baselineLabel = windowed.firstOrNull()?.first?.label.orEmpty()
 
     fun toggle(key: CompareKey) {
+        val valid = selected.filter { item ->
+            config.entryById(item.entryId)?.effectiveFields?.any { it.id == item.fieldId } == true
+        }
         selected = when {
-            key in selected -> selected - key
-            selected.size >= 4 -> selected
-            else -> selected + key
+            key in valid -> valid - key
+            valid.size >= 4 -> valid
+            else -> valid + key
         }
         if (selected.size >= 4 && key !in selected) showToast(R.string.trend_compare_max)
     }
@@ -153,19 +161,19 @@ fun TrendCompareScreen(
                             horizontalArrangement = Arrangement.spacedBy(ListSpacing),
                             verticalArrangement = Arrangement.spacedBy(ListSpacing),
                         ) {
-                            config.metrics.forEach { metric ->
-                                metric.fields.forEachIndexed { index, field ->
-                                    val key = CompareKey(metric.id, field.id)
+                            numberEntries.forEach { entry ->
+                                entry.effectiveFields.forEachIndexed { index, field ->
+                                    val key = CompareKey(entry.id, field.id)
                                     PressFilterChip(
                                         selected = key in selected,
                                         onClick = { toggle(key) },
                                         label = {
                                             Text(
                                                 compareFieldLabel(
-                                                    metric = metric,
+                                                    entry = entry,
                                                     field = field,
                                                     index = index,
-                                                    includeMetric = config.metrics.size > 1,
+                                                    includeEntry = numberEntries.size > 1,
                                                 ),
                                             )
                                         },
@@ -210,11 +218,12 @@ fun TrendCompareScreen(
                                     .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
                                 verticalArrangement = Arrangement.spacedBy(ListSpacing),
                             ) {
-                                TrendSeriesChart(
+                                EntrySeriesChart(
                                     series = series,
                                     decimals = 2,
                                     unit = "",
                                     range = range,
+                                    onShowAll = { range = TrendRange.ALL },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(CompareChartHeight),
@@ -379,11 +388,11 @@ private fun CorrelationBar(
 
 @Composable
 private fun compareFieldLabel(
-    metric: hunoia.luno.config.model.records.TrendMetric,
-    field: hunoia.luno.config.model.records.TrendField,
+    entry: Entry,
+    field: EntryField,
     index: Int,
-    includeMetric: Boolean,
+    includeEntry: Boolean,
 ): String {
-    val label = trendFieldLabel(metric, field, index)
-    return if (includeMetric && label != metric.name) "${metric.name} · $label" else label
+    val label = entryFieldLabel(entry, field, index)
+    return if (includeEntry && label != entry.name) "${entry.name} · $label" else label
 }

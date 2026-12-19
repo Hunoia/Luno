@@ -1,29 +1,29 @@
-# :feature:records — 待办 / 习惯 / 趋势 / 记账
+# :feature:records — 待办 / 记录项 / 记账
 
-模块契约在 `docs/architecture.md` §11.4（趋势）、§11.5（记账判据）、§11.6（模块归属）、§11.7（笔记域）与 `docs/ui-guidelines.md` §4.1（待办页例外）、§4.1.1（记录中心硬规则）；本页放记账域的字段、页面与规则细节；笔记域见 `:feature:notes`。
+模块契约在 `docs/architecture.md` §11.4（记录项）、§11.5（记账判据）、§11.6（模块归属）、§11.7（笔记域）与 `docs/ui-guidelines.md` §4.1（待办页例外）、§4.1.1（记录中心硬规则）；本页放记账域的字段、页面与规则细节；笔记域见 `:feature:notes`。
 
 ## 职责
 
-四个记录功能（待办 / 习惯 / 趋势 / 记账）的唯一实现（笔记域已抽到 `:feature:notes`）：域门面 + 页面 + 提醒调度 + 记录中心页。存储在 `:core:data`（记账为 Room），**模块自身不持有持久化**。
+四个记录功能（待办 / 记录项 / 记账）的唯一实现（笔记域已抽到 `:feature:notes`）：域门面 + 页面 + 提醒调度 + 记录中心页。记录项与记账均为 Room（`:core:data` 的 `entries/`、`ledger/`），**模块自身不持有持久化**。
 
 ## 公开入口（规范点名的契约；签名以源码为准）
 
 | 入口 | 作用 |
 |---|---|
-| `TodoCenter` / `HabitCenter` / `LedgerCenter` | 各域门面（记账门面签名不绑定 Room） |
+| `TodoCenter` / `EntryCenter` / `LedgerCenter` | 各域门面（记账门面签名不绑定 Room） |
 | `LedgerStats` / `LedgerConfig`（纯函数，`:core:config`） | 统计、配置校验 |
 | `LedgerCsv`（纯函数，本模块 `ledger/`） | CSV 编解码 |
 | `TodoQuadrant`（纯函数，`:core:config`） | 重要性 × 紧迫性投影；列表与矩阵的唯一分组来源 |
-| `HabitScore` / `HabitHistory`（纯函数，`:core:config`） | 习惯强度 EMA 评分 + 明细裁剪后的长期统计摘要 |
+| `EntryConfig` / `EntryStats` / `EntryScore`（纯函数，`:core:config`） | 统一记录项模型（事件日志）+ 派生统计 / 强度 EMA 评分 |
 | `LedgerWritePort` | `:service` 写入记账的契约（实现 `LedgerWriteClient` 在 `:core:data`） |
-| `HabitGridGeometry` / `HabitDayVisual` / `HabitHeatmapGeometry` | 习惯点阵 / 热力图几何，面板部件与桌面部件共用 |
+| `HabitGridGeometry` / `HabitDayVisual` / `HabitHeatmapGeometry` | 记录项点阵 / 热力图几何，面板部件与桌面部件共用 |
 | `TodoReminderFormat` / `SnoozeDurationDialog` / `rememberTodayEpochDay` | 记录共用件（面板与桌面部件复用） |
 
 依赖：`core:*`、`:ui:design`、`:feature:actions`（图标选择）、`:capability:notify`。被 `gridpanel` / `widget` / `picker` 依赖；**不得反向依赖 gridpanel**。
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitCompactionTest` / `HabitConfigSizeTest`、`NoteConfigTest`、`MainActivityClassNameTest`。
+`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`EntryConfigTest` / `EntryGroupsTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendFormulaTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitStatsTest`、`NoteConfigTest`、`MainActivityClassNameTest`、`LegacyTypeReferenceGateTest`。
 
 ## 待办（优先级 / 截止日 / 四象限）
 
@@ -32,12 +32,13 @@
 - **两个视图同源**：待办页页头用**一个图标按钮**在「列表 / 矩阵」间切换；列表用 `groupPending`，象限投影 `quadrantTodos` 在列表页只算一次、矩阵复用同一份，都不在页面里自己排序 / 分组（门禁 `TodoViewSingleSourceTest`）。矩阵是 2×2 摘要格（计数 + 前 2 条），点象限给**同一份列表加筛选**（不是另起一页，选中整格描边 + 排序提示）；已完成用「已完成 N ›」回列表；卡片第二行把截止日 / 优先级 / 提醒合成一条可换行的 meta 行，点卡统一打开编辑详情（优先级 / 截止日在弹窗顶部）。
 - 不做跨象限拖拽：手机 2×2 格子小，点选更好用也更好测。
 
-## 习惯（次数型 / 强度评分 / 历史分层）
+## 记录项（统一 Entry 模型）
 
-- **次数型**：`HabitType.COUNT` + `dailyTarget`；编辑页用「按次数记录」开关切换，布尔习惯强制目标 1。
-- **评分**：`habitScore` 是 Loop Habit Tracker 的 EMA 口径——先按滚动窗口算完成比例（非每日习惯窗口 2N 天、需 2 次），再套 `0.5^(sqrt(freq)/13)`；漏一天只衰减一部分，休整日不扣分。`habitScoreHistory` 出 90 天曲线，`habitScoreDropIfMissed` 给「再漏一天 −N 分」。
-- **历史分层**：明细保留 `HabitDetailDays`（365 天）；更早的统计折进 `HabitHistory`（最长连击 / 累计次数 / 周内分布 / 跨窗口链头），**统计口径无时间上限**。`pruneChecks` 裁剪前先折叠；`bestStreak` 按「曾经达到过」单调保存。
-- 门禁：`HabitCompactionTest`（随机三年 + 逐日裁剪，与不裁剪参考实现逐项比对）、`HabitConfigSizeTest`（20 习惯 × 365 天 JSON 体积上限）。
+- **统一模型**：`Entry`（打卡 / 步进 / 记数 / 随记四种 `EntryForm`）把旧习惯与趋势合并；`EntryEvent` 是唯一写入形态（Room `entries` / `entry_events` 两张表），撤销 = 删最后一条事件。`EntryCenter` 是唯一门面。
+- **派生统计**：`dayLedger` 把事件折成逐日 `checks` / `counts`，口径与旧习惯 `Loop Habit Tracker EMA` 一致（`EntryScore` / `EntryStats`）：连击、强度分 `scoreOf`、完成率、点阵 `lastNDaysDotsOf`、记数序列 `dailySeriesOf`、随记时间轴 `timelineOf`。
+- **记数多字段**：`Entry.effectiveFields` 支持 1..4 测量字段 + 0..2 派生字段（`EntryField`，公式口径 `{f1}-{f2}`，`evaluateEntryFormula` / `checkEntryFormula`）；`Entry.samplesFor` 投影成 `EntrySample` 供曲线 / 统计 / 对比。
+- **提醒**：`HabitReminderScheduler` 基于 `EntryCenter.config` 的 `Entry` 日程重排；通知「+1」写 `EntryCenter.addEvent`。
+- **旧类型清零**：`HabitConfig` / `TrendConfig` / `HabitCenter` / `TrendCenter` / `RecordEntryMigration*` 已删除，`LegacyTypeReferenceGateTest` 断言全仓零引用。
 
 ## 已知债务
 

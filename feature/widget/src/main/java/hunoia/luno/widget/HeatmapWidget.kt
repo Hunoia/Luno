@@ -43,10 +43,13 @@ import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.records.HabitExtras
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.config.model.records.currentStreakOf
+import hunoia.luno.config.model.records.dayLedger
+import hunoia.luno.config.model.records.hasCalendarSemantics
+import hunoia.luno.records.EntryExtras
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.habit.HabitHeatmapGeometry
 import hunoia.luno.records.habit.HabitHeatmapLevelAlpha
 import hunoia.luno.records.habit.HabitHeatmapMaxDays
@@ -83,7 +86,7 @@ class HeatmapWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            val config by HabitCenter.habitConfig.collectAsState(initial = null)
+            val config by EntryCenter.config.collectAsState(initial = null)
             val prefs = currentState<Preferences>()
             val loaded = config
             if (loaded == null) {
@@ -99,13 +102,14 @@ class HeatmapWidget : GlanceAppWidget() {
                 }
             } else {
                 val habitId = prefs[WidgetStateKeys.HABIT_ID].orEmpty()
-                val habit = loaded.habitById(habitId)
+                val habit = loaded.entryById(habitId)?.takeIf { it.hasCalendarSemantics }
                 val today = LocalDate.now().toEpochDay()
-                val checks = habit?.let { loaded.checks[it.id].orEmpty() }.orEmpty()
-                val counts = habit?.let { loaded.counts[it.id].orEmpty() }.orEmpty()
-                val target = habit?.safeDailyTarget ?: 1
+                val ledger = habit?.let { loaded.dayLedger(it) }
+                val checks = ledger?.checks.orEmpty()
+                val counts = ledger?.counts.orEmpty()
+                val target = habit?.safeDailyTarget?.toInt()?.coerceAtLeast(1) ?: 1
                 val interval = habit?.interval ?: 1
-                val streak = habit?.let { loaded.currentStreakOf(it.id, today) } ?: 0L
+                val streak = habit?.let { loaded.currentStreakOf(it, today) } ?: 0L
                 val emptyText = context.getString(
                     if (habitId.isNotEmpty()) {
                         R.string.widget_habit_missing
@@ -135,7 +139,7 @@ class HeatmapWidget : GlanceAppWidget() {
 @Composable
 private fun HeatmapContent(
     context: Context,
-    habit: Habit?,
+    habit: Entry?,
     checks: Set<Long>,
     counts: Map<Long, Int>,
     target: Int,
@@ -193,7 +197,7 @@ private fun HeatmapContent(
 @Composable
 private fun HeatmapBody(
     context: Context,
-    habit: Habit,
+    habit: Entry,
     checks: Set<Long>,
     counts: Map<Long, Int>,
     target: Int,
@@ -225,7 +229,7 @@ private fun HeatmapBody(
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .clickable(onClick = actionStartActivity(HabitExtras.detailIntent(context, habit.id))),
+                .clickable(onClick = actionStartActivity(EntryExtras.detailIntent(context, habit.id))),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -264,7 +268,7 @@ private fun HeatmapBody(
                 ),
             )
         } else {
-            actionStartActivity(HabitExtras.detailIntent(context, habit.id))
+            actionStartActivity(EntryExtras.detailIntent(context, habit.id))
         }
         Box(
             modifier = GlanceModifier

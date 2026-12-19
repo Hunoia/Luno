@@ -16,13 +16,13 @@ import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GlobalGestureSettings
 import hunoia.luno.config.model.data.SubGestureSettings
 import hunoia.luno.config.model.mergePinned
-import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.LedgerConfig
 import hunoia.luno.config.model.records.NoteConfig
 import hunoia.luno.config.model.records.TodoConfig
-import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.config.store.SettingsStores
+import hunoia.luno.core.data.entries.EntriesRepository
 import hunoia.luno.core.data.ledger.LedgerRepository
 import hunoia.luno.core.data.notes.NotesRepository
 import hunoia.luno.core.domain.ActionLibrarySettings
@@ -75,6 +75,7 @@ internal class BackupWriteContext(
     val stores: SettingsStores,
     val ledger: LedgerRepository,
     val notes: NotesRepository,
+    val entries: EntriesRepository,
 )
 
 internal object BackupSections {
@@ -164,14 +165,6 @@ internal object BackupSections {
                 persist = { context, value -> context.stores._quickSearchSettings.updateData { value } },
             ),
             BackupSection(
-                key = "habitConfig",
-                domain = BackupDomain.HABIT,
-                serializer = HabitConfig.serializer(),
-                read = { it.habitConfig },
-                write = { backup, value -> backup.copy(habitConfig = value) },
-                persist = { context, value -> context.stores._habitConfig.updateData { value } },
-            ),
-            BackupSection(
                 key = "todoConfig",
                 domain = BackupDomain.TODO,
                 serializer = TodoConfig.serializer(),
@@ -213,14 +206,6 @@ internal object BackupSections {
                 write = { backup, value -> backup.copy(appControlSettings = value) },
                 persist = { context, value -> context.stores._appControlSettings.updateData { value } },
             ),
-            BackupSection(
-                key = "trendConfig",
-                domain = BackupDomain.TREND,
-                serializer = TrendConfig.serializer(),
-                read = { it.trendConfig },
-                write = { backup, value -> backup.copy(trendConfig = value) },
-                persist = { context, value -> context.stores._trendConfig.updateData { value } },
-            ),
             // 记账恢复是 Room 整域覆盖；空域跳过（旧备份没有 LEDGER 段 = 保留本机数据）。
             BackupSection(
                 key = "ledgerConfig",
@@ -238,6 +223,15 @@ internal object BackupSections {
                 read = { it.notesConfig },
                 write = { backup, value -> backup.copy(notesConfig = value) },
                 persist = { context, value -> context.notes.replaceAll(value) },
+            ),
+            // 统一记录项（打卡 / 步进 / 记数 / 随记）+ 事件：Room 整域覆盖；缺段保留本机数据。
+            BackupSection(
+                key = "entryConfig",
+                domain = BackupDomain.ENTRY,
+                serializer = EntryConfig.serializer(),
+                read = { it.entryConfig },
+                write = { backup, value -> backup.copy(entryConfig = value) },
+                persist = { context, value -> context.entries.replaceAll(value) },
             ),
         )
 

@@ -37,9 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.lifecycleScope
-import hunoia.luno.config.model.records.Habit
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.core.LunoLog
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.sheet.DialogScrim
 import hunoia.luno.ui.theme.SideGestureTheme
@@ -96,7 +97,7 @@ class HabitWidgetConfigActivity : ComponentActivity() {
 
 @Composable
 private fun HabitPickerDialog(appWidgetId: Int, onSelect: (String) -> Unit) {
-    val config by HabitCenter.habitConfig.collectAsState(initial = HabitCenter.latestHabitConfig())
+    val config by EntryCenter.config.collectAsState(initial = EntryCenter.latestConfig())
     val title = stringResource(R.string.widget_habit_picker_title)
     val empty = stringResource(R.string.widget_habit_picker_empty)
     val unnamed = stringResource(R.string.widget_habit_picker_unnamed)
@@ -118,7 +119,8 @@ private fun HabitPickerDialog(appWidgetId: Int, onSelect: (String) -> Unit) {
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.height(8.dp))
-                    if (config.habits.isEmpty()) {
+                    val candidates = config.entries.filter { it.hasCalendarSemantics }
+                    if (candidates.isEmpty()) {
                         Text(
                             text = empty,
                             modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
@@ -127,7 +129,7 @@ private fun HabitPickerDialog(appWidgetId: Int, onSelect: (String) -> Unit) {
                         )
                     } else {
                         LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
-                            items(config.habits, key = { it.id }) { habit ->
+                            items(candidates, key = { it.id }) { habit ->
                                 HabitRow(
                                     habit = habit,
                                     unnamed = unnamed,
@@ -143,7 +145,7 @@ private fun HabitPickerDialog(appWidgetId: Int, onSelect: (String) -> Unit) {
 }
 
 @Composable
-private fun HabitRow(habit: Habit, unnamed: String, onClick: () -> Unit) {
+private fun HabitRow(habit: Entry, unnamed: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

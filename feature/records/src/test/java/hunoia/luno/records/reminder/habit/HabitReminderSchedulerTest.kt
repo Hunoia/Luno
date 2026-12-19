@@ -1,7 +1,9 @@
 package hunoia.luno.records.reminder.habit
 
-import hunoia.luno.config.model.records.Habit
-import hunoia.luno.config.model.records.HabitReminderTime
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryReminderTime
+import hunoia.luno.config.model.records.EntryTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -19,15 +21,17 @@ class HabitReminderSchedulerTest {
 
     private fun now(day: Long, hour: Int, minute: Int): Long = millis(day, hour, minute)
 
-    /** 单提醒习惯（默认 20:00）；多提醒用 [reminders]。 */
+    /** 单提醒打卡记录项（默认 20:00）；多提醒用 [reminders]。 */
     private fun habit(
         interval: Int = 1,
         hour: Int = 20,
         minute: Int = 0,
-        reminders: List<HabitReminderTime> = listOf(HabitReminderTime(hour, minute)),
-    ): Habit = Habit(
+        reminders: List<EntryReminderTime> = listOf(EntryReminderTime(hour, minute)),
+    ): Entry = Entry(
         id = "h",
         name = "跑步",
+        form = EntryForm.CHECK,
+        target = EntryTarget.DONE,
         interval = interval,
         reminderEnabled = true,
         reminders = reminders,
@@ -157,9 +161,9 @@ class HabitReminderSchedulerTest {
     @Test
     fun `multiple slots each fire at their own time today`() {
         val reminders = listOf(
-            HabitReminderTime(8, 0),
-            HabitReminderTime(13, 30),
-            HabitReminderTime(20, 0),
+            EntryReminderTime(8, 0),
+            EntryReminderTime(13, 30),
+            EntryReminderTime(20, 0),
         )
         val habit = habit(reminders = reminders)
         val checks = setOf(today - 1)
@@ -179,7 +183,7 @@ class HabitReminderSchedulerTest {
 
     @Test
     fun `multiple slots already passed roll to tomorrow individually`() {
-        val habit = habit(reminders = listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 0)))
+        val habit = habit(reminders = listOf(EntryReminderTime(8, 0), EntryReminderTime(20, 0)))
         val checks = setOf(today - 1)
         assertEquals(
             millis(today + 1, 8, 0),
@@ -195,7 +199,7 @@ class HabitReminderSchedulerTest {
 
     @Test
     fun `catch up - no checks and time passed returns latest past slot`() {
-        val habit = habit(reminders = listOf(HabitReminderTime(8, 0), HabitReminderTime(20, 0)))
+        val habit = habit(reminders = listOf(EntryReminderTime(8, 0), EntryReminderTime(20, 0)))
         val result = HabitReminderScheduler.latestCatchUpSlot(
             habit,
             emptySet(),
@@ -210,9 +214,9 @@ class HabitReminderSchedulerTest {
     fun `catch up - only latest past slot not all missed`() {
         val habit = habit(
             reminders = listOf(
-                HabitReminderTime(8, 0),
-                HabitReminderTime(12, 0),
-                HabitReminderTime(20, 0),
+                EntryReminderTime(8, 0),
+                EntryReminderTime(12, 0),
+                EntryReminderTime(20, 0),
             ),
         )
         val result = HabitReminderScheduler.latestCatchUpSlot(
@@ -267,7 +271,7 @@ class HabitReminderSchedulerTest {
     fun `catch up - later slot already notified suppresses earlier snoozed slot`() {
         // 推迟的是 20:00，但 21:30 的提醒已弹过：不再用旧槽补弹。
         val result = HabitReminderScheduler.latestCatchUpSlot(
-            habit(reminders = listOf(HabitReminderTime(20, 0), HabitReminderTime(21, 30))),
+            habit(reminders = listOf(EntryReminderTime(20, 0), EntryReminderTime(21, 30))),
             emptySet(),
             today,
             now(today, 22, 0),

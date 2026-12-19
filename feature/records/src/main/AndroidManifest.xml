@@ -14,11 +14,6 @@
             android:name=".reminder.todo.TodoReminderReceiver"
             android:exported="false" />
 
-        <!-- 趋势记录提醒：AlarmManager 触发；当天已记录则静默跳过并排下一天。 -->
-        <receiver
-            android:name=".reminder.trend.TrendReminderReceiver"
-            android:exported="false" />
-
     </application>
 
 </manifest>

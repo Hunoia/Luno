@@ -55,7 +55,7 @@ data class GridPanelItem(
          * 不走 AppWidget：跨进程宿主、常驻、授权对自家部件是纯开销。
          *
          * [params] 是每实例配置（JSON 串，见 architecture §9.2）：无参部件保持 null，
-         * 有参部件（如习惯部件存 `HabitWidgetParams`）按需解析；注册表不感知具体字段。
+         * 有参部件（如记录项部件存 `EntryWidgetParams`）按需解析；注册表不感知具体字段。
          */
         @Serializable
         @Keep

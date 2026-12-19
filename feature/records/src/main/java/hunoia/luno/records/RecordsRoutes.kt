@@ -9,23 +9,24 @@ import kotlinx.serialization.Serializable
  * 与 [RecordsFeature] 的 `PageEntry` 一起构成「页面身份 + 导航目标」的单一来源。
  */
 
-/** 习惯编辑；habitId 空 = 新增。 */
+/** 记录项编辑；entryId 空 = 新增。 */
 @Keep
 @Serializable
-data class HabitEdit(
-    val habitId: String = "",
+data class EntryEdit(
+    val entryId: String = "",
 )
 
-/** 习惯列表整页：记录中心「查看全部」的落点（习惯不再占一级 tab）。 */
+/** 记录项列表整页：记录中心「查看全部」的落点。 */
 @Keep
 @Serializable
-data object HabitList
+data object EntryList
 
-/** 习惯详情：近 30 天补卡 / 改历史 + 90 天热力图（与设置分开）。 */
+/** 记录项详情：补卡 / 改历史 / 热力图 / 随记时间轴 / 记数曲线（与设置分开）。 */
 @Keep
 @Serializable
-data class HabitDetail(
-    val habitId: String = "",
+data class EntryDetail(
+    val entryId: String = "",
+    val openRecord: Boolean = false,
 )
 
 /** 待办设置：推迟时长 / 已完成保留 / 清空。 */
@@ -33,27 +34,7 @@ data class HabitDetail(
 @Serializable
 data object TodoSettings
 
-/** 趋势详情；[openRecord] = 进页即弹快速记录（部件主体 / 提醒通知）。 */
-@Keep
-@Serializable
-data class TrendDetail(
-    val metricId: String = "",
-    val openRecord: Boolean = false,
-)
-
-/** 趋势指标编辑；metricId 空 = 新增。 */
-@Keep
-@Serializable
-data class TrendEdit(
-    val metricId: String = "",
-)
-
-/** 批量记录：一屏填多个指标，一次保存。 */
-@Keep
-@Serializable
-data object TrendBatchRecord
-
-/** 多指标/字段对比：归一化叠加 + 相关性。 */
+/** 多记录项 / 字段对比：归一化叠加 + 相关性。 */
 @Keep
 @Serializable
 data object TrendCompare

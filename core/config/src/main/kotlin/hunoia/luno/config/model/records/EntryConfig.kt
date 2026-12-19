@@ -1,0 +1,354 @@
+package hunoia.luno.config.model.records
+
+import androidx.annotation.Keep
+import hunoia.luno.config.model.ColorSource
+import hunoia.luno.config.model.ColorSpec
+import hunoia.luno.config.model.ThemeColorKey
+import kotlinx.serialization.Serializable
+import java.util.UUID
+
+/**
+ * 记录项统一模型（记录中心 / 趋势 / 习惯的唯一数据形状）。
+ *
+ * 写入只有一种事件 [EntryEvent]；打卡、今日进度、完成态、连击、强度分、热力图、时间轴
+ * 全部由事件派生，撤销 = 删除最后一条事件（见 [EntryConfig] 与 `EntryStats.kt`）。
+ *
+ * 一个记录项用三个正交维度描述：
+ * - [EntryForm]：列表卡片渲染方式（打卡 / 步进计数 / 单值记数 / 随记）；
+ * - [EntryTarget]：怎么算「完成」（一次点击 / 达到数值目标 / 只记录不算完成）；
+ * - 时间粒度：按天聚合（`TARGET` / `DONE`）或按时刻事件（`LOG_ONLY`）。
+ */
+
+/** 单个记录项最多保留的事件条数；达到上限拒绝新增（第一版不做窗口裁剪）。 */
+const val EntryMaxEventsPerEntry = 20_000
+
+/** 单指标小数位上限。 */
+const val EntryMaxDecimals = 4
+
+/** 单个记录项最多几个测量字段（记数高级配置）。 */
+const val EntryMaxMeasuredFields = 4
+
+/** 单个记录项最多几个派生字段（记数高级配置）。 */
+const val EntryMaxDerivedFields = 2
+
+/** 每条记录备注长度上限。 */
+const val EntryMaxNoteLength = 500
+
+/** 每条事件备注 / 随记正文长度上限。 */
+const val EntryMaxTextLength = 10_000
+
+/** 单个记录项最多定义几个标签。 */
+const val EntryMaxTags = 12
+
+/** 单个记录项最多几步进档位。 */
+const val EntryMaxSteps = 4
+
+/** 单条数值上限（避免按错小数点把统计撑爆）。 */
+const val EntryMaxValue = 1_000_000_000.0
+
+/** 记录时间早于保存时间超过这个阈值，视为补录。 */
+const val EntryBackfillThresholdMillis = 60L * 60L * 1000L
+
+/** 记录项列表卡片渲染方式。 */
+@Serializable
+@Keep
+enum class EntryForm {
+    /** 打卡：点按即完成。 */
+    CHECK,
+
+    /** 步进计数：+ / − 步长按钮，进度 = 当前 / 目标。 */
+    STEP,
+
+    /** 单值记数：数字键盘录入，可带单位与目标方向；多字段 / 公式是高级配置。 */
+    NUMBER,
+
+    /** 随记：时间轴卡片，一条事件是一段文字。 */
+    NOTE,
+}
+
+/** 记录项怎么算「完成」。 */
+@Serializable
+@Keep
+enum class EntryTarget {
+    /** 一次点击即完成（打卡）。 */
+    DONE,
+
+    /** 数值达到 [Entry.dailyTarget] 为完成，否则只是进度。 */
+    TARGET,
+
+    /** 只记录，不判断完成。 */
+    LOG_ONLY,
+}
+
+/** 目标方向：只影响涨跌颜色与「是否达标」，不影响数值本身。 */
+@Serializable
+@Keep
+enum class EntryGoalDirection {
+    LOWER_IS_BETTER,
+    HIGHER_IS_BETTER,
+    NEUTRAL,
+}
+
+/** 步进档位：一个记录项可配多个步长（默认主按钮用 [Entry.stepIndex] 指向那档）。 */
+@Serializable
+@Keep
+data class EntryStep(
+    val step: Double = 1.0,
+)
+
+/** 字段类型：测量字段直接录入；派生字段由公式算出（公式口径 `{f1}-{f2}`）。 */
+@Serializable
+@Keep
+enum class EntryFieldKind {
+    MEASURED,
+    DERIVED,
+}
+
+/** 记数记录项的字段（测量 + 派生）。 */
+@Serializable
+@Keep
+data class EntryField(
+    val id: String,
+    val name: String = "",
+    val kind: EntryFieldKind = EntryFieldKind.MEASURED,
+    val formula: String = "",
+    val target: Double? = null,
+    val goalDirection: EntryGoalDirection = EntryGoalDirection.NEUTRAL,
+    val visible: Boolean = true,
+) {
+    val isMeasured: Boolean get() = kind == EntryFieldKind.MEASURED
+
+    val isDerived: Boolean get() = kind == EntryFieldKind.DERIVED
+}
+
+/** 一个记录项。 */
+@Serializable
+@Keep
+data class Entry(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String = "",
+    val colorSource: ColorSource = ColorSource.Custom,
+    val colorThemeKey: ThemeColorKey = ThemeColorKey.Primary,
+    val color: Int = 0xFF4CAF50.toInt(),
+    val form: EntryForm = EntryForm.CHECK,
+    val target: EntryTarget = EntryTarget.DONE,
+    /** 每日目标（`TARGET` 用；计数型整数）。 */
+    val dailyTarget: Double = 1.0,
+    /** 展示单位（杯 / kg / %……），空串表示只显示数字。 */
+    val unit: String = "",
+    /** 展示小数位，0..[EntryMaxDecimals]。 */
+    val decimals: Int = 1,
+    /** 目标方向（记数 / 步进可选）。 */
+    val goalDirection: EntryGoalDirection = EntryGoalDirection.NEUTRAL,
+    /** 步进档位（`STEP` 用）；空用默认 `[EntryStep(1.0)]`。 */
+    val steps: List<EntryStep> = emptyList(),
+    /** 主按钮当前选中的步进档位下标。 */
+    val stepIndex: Int = 0,
+    /** 是否允许负向修正（`STEP` 用）。 */
+    val allowNegative: Boolean = true,
+    /**
+     * 打卡频率：每 [interval] 日滑动式判定（沿用习惯口径）；`LOG_ONLY` 忽略。
+     */
+    val interval: Int = 1,
+    /** 记数高级配置：1..[EntryMaxMeasuredFields] 测量字段 + 0..[EntryMaxDerivedFields] 派生字段。 */
+    val fields: List<EntryField> = emptyList(),
+    /** 随记可用标签（记录项级定义一组固定标签，单条事件勾选）。 */
+    val tags: List<String> = emptyList(),
+    /** 提醒总开关；关闭时保留 [reminders] 列表。 */
+    val reminderEnabled: Boolean = false,
+    val reminders: List<EntryReminderTime> = emptyList(),
+    /** 推迟时长（分钟）。 */
+    val snoozeMinutes: Int = EntryDefaultSnoozeMinutes,
+    val createdAt: Long = 0L,
+) {
+    /** 渲染端统一入口：按 [colorSource] 解析，主题切换时实时跟随。 */
+    val colorSpec: ColorSpec
+        get() = ColorSpec(colorSource, colorThemeKey, color)
+
+    /** 实际参与调度的提醒时间（已排序 / 去重 / 限流）；未设时间时按默认 20:00 兜底。 */
+    val reminderTimes: List<EntryReminderTime>
+        get() = if (reminderEnabled) normalizeReminderTimes(reminders.ifEmpty { listOf(EntryReminderTime()) }) else emptyList()
+
+    /** 安全的目标值：`DONE` / `TARGET` 至少 1（计数上限），`LOG_ONLY` 可 0。 */
+    val safeDailyTarget: Double
+        get() = when (target) {
+            EntryTarget.DONE -> 1.0
+            EntryTarget.TARGET -> dailyTarget.coerceIn(1e-9, EntryMaxValue)
+            EntryTarget.LOG_ONLY -> 0.0
+        }
+
+    /** 目标是否为计数型（整数值展示，不显示小数）。 */
+    val isCountTarget: Boolean
+        get() = form == EntryForm.STEP || (target == EntryTarget.DONE)
+
+    /** 安全的步进档位（非空，步长钳到正值）。 */
+    val safeSteps: List<EntryStep>
+        get() = steps.take(EntryMaxSteps).map { EntryStep(it.step.coerceIn(1e-9, EntryMaxValue)) }
+            .ifEmpty { listOf(EntryStep(1.0)) }
+
+    val safeStepIndex: Int
+        get() = stepIndex.coerceIn(0, safeSteps.lastIndex)
+
+    val primaryStep: Double
+        get() = safeSteps[safeStepIndex].step
+
+    /** 测量字段（记数高级配置）；UI 至少展示一个。 */
+    val measuredFields: List<EntryField>
+        get() = fields.filter { it.isMeasured }
+
+    val derivedFields: List<EntryField>
+        get() = fields.filter { it.isDerived }
+
+    /** 有效字段：未配置多字段时视为单值字段 `f1`。 */
+    val effectiveFields: List<EntryField>
+        get() = fields.ifEmpty { listOf(EntryField(id = "f1")) }
+
+    /** 归一化：钳制字段 / 步长 / 标签 / 提醒，保证写盘形状稳定。 */
+    fun normalized(): Entry {
+        val measured = fields.filter { it.isMeasured }.take(EntryMaxMeasuredFields)
+        val derived = fields.filter { it.isDerived }.take(EntryMaxDerivedFields)
+        val fieldsSafe = if (fields.isEmpty()) fields else measured + derived
+        return copy(
+            name = name.trim().take(80),
+            dailyTarget = when (target) {
+                EntryTarget.DONE -> 1.0
+                EntryTarget.TARGET -> dailyTarget.coerceIn(1e-9, EntryMaxValue)
+                EntryTarget.LOG_ONLY -> 0.0
+            },
+            decimals = decimals.coerceIn(0, EntryMaxDecimals),
+            interval = interval.coerceIn(1, 30),
+            steps = if (form == EntryForm.STEP) {
+                steps.take(EntryMaxSteps).map { EntryStep(it.step.coerceIn(1e-9, EntryMaxValue)) }
+                    .ifEmpty { listOf(EntryStep(1.0)) }
+            } else {
+                emptyList()
+            },
+            stepIndex = stepIndex.coerceAtLeast(0),
+            fields = fieldsSafe,
+            tags = tags.map { it.trim().take(20) }.filter { it.isNotEmpty() }.distinct().take(EntryMaxTags),
+            reminders = if (reminderEnabled) normalizeReminderTimes(reminders.ifEmpty { listOf(EntryReminderTime()) }) else reminders,
+            snoozeMinutes = snoozeMinutes.coerceIn(EntryMinSnoozeMinutes, EntryMaxSnoozeMinutes),
+        )
+    }
+}
+
+/**
+ * 一条记录事件：唯一的写入形态。
+ *
+ * - 打卡：`value = 1.0`；
+ * - 步进：`value = ±step`（负向修正保留为一条 `-step` 事件）；
+ * - 记数：`value` 非空（多字段时按字段 id 存在 [EntryEvent.values]）；
+ * - 随记：`text` 非空，可带 [tags]。
+ */
+@Serializable
+@Keep
+data class EntryEvent(
+    val id: String = UUID.randomUUID().toString(),
+    val entryId: String,
+    /** 事件发生时刻（epoch millis）；补记时为补记的那段时间。 */
+    val ts: Long,
+    /** ts 所属本地 epochDay（冗余存储，便于按天索引与统计）。 */
+    val day: Long,
+    /** 单值 / 步进事件的值；打卡固定 1.0；随记为 null。 */
+    val value: Double? = null,
+    /** 多字段记数的字段值（key = 字段 id）；单值记数可只填 [value]。 */
+    val values: Map<String, Double> = emptyMap(),
+    /** 随记正文。 */
+    val text: String? = null,
+    /** 随记勾选的标签（记录项级定义的子集）。 */
+    val tags: List<String> = emptyList(),
+    /** 数值事件的备注。 */
+    val note: String? = null,
+    /** 保存时刻（epoch millis）。 */
+    val recordedAt: Long = ts,
+) {
+    /** 是否补录（事件时间明显早于保存时间）。 */
+    val isBackfill: Boolean
+        get() = recordedAt - ts > EntryBackfillThresholdMillis
+
+    /** 该事件对「标量值」的贡献：单值取 [value]，多字段取主测量字段（`f1`）。 */
+    fun primaryValue(): Double? = value ?: values.values.firstOrNull()
+
+    companion object {
+        /** 依据 [ts] 的本地日期构造事件（day 由调用方用当前时区给出，见 [epochDayOf]）。 */
+        fun of(
+            entryId: String,
+            ts: Long,
+            value: Double? = null,
+            values: Map<String, Double> = emptyMap(),
+            text: String? = null,
+            tags: List<String> = emptyList(),
+            note: String? = null,
+            recordedAt: Long = System.currentTimeMillis(),
+            day: Long = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay(),
+        ): EntryEvent = EntryEvent(
+            entryId = entryId,
+            ts = ts,
+            day = day,
+            value = value,
+            values = values,
+            text = text,
+            tags = tags,
+            note = note,
+            recordedAt = recordedAt,
+        )
+    }
+}
+
+/** 记录项的统一投影（`EntryConfig` 的读写入口）。 */
+@Serializable
+@Keep
+data class EntryConfig(
+    val entries: List<Entry> = emptyList(),
+    val events: List<EntryEvent> = emptyList(),
+) {
+    val hasEntries: Boolean get() = entries.isNotEmpty()
+
+    fun entryById(id: String): Entry? = entries.firstOrNull { it.id == id }
+
+    /** 某记录项的全部事件（按时刻升序，同刻按 recordedAt 升序）。 */
+    fun eventsOf(entryId: String): List<EntryEvent> = events
+        .filter { it.entryId == entryId }
+        .sortedWith(compareBy<EntryEvent>({ it.ts }, { it.recordedAt }))
+
+    /** 某记录项某天的事件。 */
+    fun eventsOfDay(entryId: String, day: Long): List<EntryEvent> = eventsOf(entryId).filter { it.day == day }
+
+    /** 删除记录项并连带清理其全部事件。 */
+    fun deleteEntry(entryId: String): EntryConfig = copy(
+        entries = entries.filterNot { it.id == entryId },
+        events = events.filterNot { it.entryId == entryId },
+    )
+
+    /**
+     * 追加一条事件；超过 [EntryMaxEventsPerEntry] 或记录项不存在时返回 null（调用方提示）。
+     */
+    fun addEvent(event: EntryEvent): EntryConfig? {
+        if (entryById(event.entryId) == null) return null
+        if (events.count { it.entryId == event.entryId } >= EntryMaxEventsPerEntry) return null
+        return copy(events = events + event)
+    }
+
+    /** 撤销最后一条事件（按 ts / recordedAt 倒序）；没有事件返回 this。 */
+    fun undoLast(entryId: String): EntryConfig {
+        val last = eventsOf(entryId).lastOrNull() ?: return this
+        return copy(events = events.filterNot { it.id == last.id })
+    }
+
+    /** 删除指定事件（改历史 / 删除单条）。 */
+    fun removeEvent(eventId: String): EntryConfig = copy(events = events.filterNot { it.id == eventId })
+
+    /** 新增 / 覆盖一个记录项（id 相同即覆盖）。 */
+    fun upsertEntry(entry: Entry): EntryConfig {
+        val safe = entry.normalized()
+        val exists = entries.any { it.id == safe.id }
+        val next = entries.map { if (it.id == safe.id) safe else it } + if (exists) emptyList() else listOf(safe)
+        return copy(entries = next)
+    }
+
+    /** 批量覆盖（迁移 / 备份恢复用）。 */
+    fun replaceAll(entries: List<Entry>, events: List<EntryEvent>): EntryConfig = EntryConfig(
+        entries = entries.map { it.normalized() },
+        events = events,
+    )
+}

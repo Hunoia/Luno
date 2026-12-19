@@ -190,9 +190,6 @@ class App :
             // 待办提醒镜像到系统日历：配置一变更就把 Luno 待办本地日历里的镜像事件对齐。
             hunoia.luno.records.calendar.TodoCalendarSync
                 .startObserving(applicationContext)
-            // 趋势提醒只按「每指标每天一次」调度，配置变更（开关 / 时间 / 删除）即时重排。
-            hunoia.luno.records.reminder.trend.TrendReminderScheduler
-                .startObserving(applicationContext)
         }
         // Surface 动作统一进 Dispatcher：进程级门面不依赖无障碍服务生命周期。
         hunoia.luno.runtime.SurfaceActionRuntime

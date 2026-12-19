@@ -6,14 +6,15 @@ import android.content.Intent
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import hunoia.luno.bridge.system.AlarmScheduler
-import hunoia.luno.config.model.records.Habit
-import hunoia.luno.config.model.records.HabitConfig
+import hunoia.luno.config.model.records.EntryConfig
+import hunoia.luno.config.model.records.EntryMaxSnoozeMinutes
 import hunoia.luno.config.model.records.HabitDayState
-import hunoia.luno.config.model.records.HabitMaxSnoozeMinutes
+import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.habitDayState
+import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.EntryCenter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -108,7 +109,7 @@ object HabitReminderScheduler {
         if (!observing.compareAndSet(false, true)) return
         val app = context.applicationContext
         scope.launch {
-            HabitCenter.habitConfig.collectLatest { config ->
+            EntryCenter.config.collectLatest { config ->
                 rescheduleAll(app, config)
             }
         }
@@ -118,7 +119,7 @@ object HabitReminderScheduler {
     fun rescheduleAll(context: Context) {
         val app = context.applicationContext
         scope.launch {
-            val config = runCatching { HabitCenter.getHabitConfig() }.getOrNull()
+            val config = runCatching { EntryCenter.getConfig() }.getOrNull()
             if (config == null) {
                 LunoLog.w(LOG_TAG, "habit reminder reschedule: config load failed")
                 return@launch
@@ -127,80 +128,94 @@ object HabitReminderScheduler {
         }
     }
 
-    /** 同步重排：调用方已持有配置（接收器触发后滚动到下一次用）。 */
-    fun rescheduleAll(context: Context, config: HabitConfig) {
+    /** 同步重排：调用方已持有统一记录项配置（接收器触发后滚动到下一次用）。 */
+    fun rescheduleAll(context: Context, config: hunoia.luno.config.model.records.EntryConfig) {
         val app = context.applicationContext
         val now = System.currentTimeMillis()
         val today = LocalDate.now().toEpochDay()
         synchronized(lock) {
             val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val currentIds = config.habits.map { it.id }.toSet()
+            val reminderEntries = config.entries.filter { it.reminderTimes.isNotEmpty() }
+            val currentIds = reminderEntries.map { it.id }.toSet()
             val knownIds = prefs.getStringSet(KEY_KNOWN_IDS, emptySet()).orEmpty()
             val scheduledIds = prefs.all.keys
                 .filter { it.startsWith(KEY_SCHEDULED_SLOTS_PREFIX) }
                 .map { it.removePrefix(KEY_SCHEDULED_SLOTS_PREFIX) }
                 .toSet()
-            // 上次调度过的所有槽位先取消；即使习惯已删 / 时间已改也收得干净。
-            (currentIds + knownIds + scheduledIds).forEach { habitId ->
-                scheduledSlots(prefs, habitId).forEach { slot -> cancelAlarm(app, habitId, slot) }
-                prefs.edit { remove(scheduledKey(habitId)) }
+            // 上次调度过的所有槽位先取消；即使记录项已删 / 时间已改也收得干净。
+            (currentIds + knownIds + scheduledIds).forEach { entryId ->
+                scheduledSlots(prefs, entryId).forEach { slot -> cancelAlarm(app, entryId, slot) }
+                prefs.edit { remove(scheduledKey(entryId)) }
             }
-            // 已删除的习惯：配置里已经没有它，只能按上次集合补收通知 / 推迟。
-            (knownIds - currentIds).forEach { habitId ->
-                cancelSnooze(app, habitId)
-                HabitReminderNotifier.cancel(app, habitId)
+            (knownIds - currentIds).forEach { entryId ->
+                cancelSnooze(app, entryId)
+                HabitReminderNotifier.cancel(app, entryId)
                 prefs.edit {
-                    remove(lastNotifiedKey(habitId))
-                    remove(lastNotifiedSlotKey(habitId))
+                    remove(lastNotifiedKey(entryId))
+                    remove(lastNotifiedSlotKey(entryId))
                 }
             }
             var anyReminder = false
-            config.habits.forEach { habit ->
-                val checks = config.checks[habit.id].orEmpty()
-                val state = habitDayState(checks, today, habit.interval, today)
-                // 今天已完成 / 今天是跳过日：在屏的提醒通知应随之收起。
-                if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) {
-                    HabitReminderNotifier.cancel(app, habit.id)
-                    cancelSnooze(app, habit.id)
+            reminderEntries.forEach { entry ->
+                val isCalendar = entry.hasCalendarSemantics
+                val view = hunoia.luno.config.model.records.EntryConfig(
+                    entries = config.entries,
+                    events = config.eventsOf(entry.id),
+                )
+                val ledger = view.dayLedger(entry)
+                val recordedToday = !isCalendar && view.eventsOfDay(entry.id, today).any {
+                    it.text != null || it.value != null || it.values.isNotEmpty()
                 }
-                val slots = habit.reminderTimes
+                if (isCalendar) {
+                    val state = hunoia.luno.config.model.records.habitDayState(ledger.checks, today, entry.interval, today)
+                    if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) {
+                        HabitReminderNotifier.cancel(app, entry.id)
+                        cancelSnooze(app, entry.id)
+                    }
+                } else if (recordedToday) {
+                    HabitReminderNotifier.cancel(app, entry.id)
+                    cancelSnooze(app, entry.id)
+                }
+                val slots = entry.reminderTimes
                 if (slots.isEmpty()) {
-                    // 用户关掉提醒 / 没设时间：仍在屏的常驻通知与在途的推迟闹钟一并收起。
-                    HabitReminderNotifier.cancel(app, habit.id)
-                    cancelSnooze(app, habit.id)
+                    HabitReminderNotifier.cancel(app, entry.id)
+                    cancelSnooze(app, entry.id)
                     return@forEach
                 }
                 anyReminder = true
-                val lastNotified = prefs.getLong(lastNotifiedKey(habit.id), Long.MIN_VALUE)
-                val lastSlot = prefs.getInt(lastNotifiedSlotKey(habit.id), Int.MIN_VALUE)
-                val catchUpSlot = if (HabitReminderNotifier.isShowing(app, habit.id)) {
+                val lastNotified = prefs.getLong(lastNotifiedKey(entry.id), Long.MIN_VALUE)
+                val lastSlot = prefs.getInt(lastNotifiedSlotKey(entry.id), Int.MIN_VALUE)
+                val catchUpSlot = if (HabitReminderNotifier.isShowing(app, entry.id)) {
                     null
+                } else if (isCalendar) {
+                    latestCatchUpSlot(entry, ledger.checks, today, now, lastNotified, lastSlot)
                 } else {
-                    latestCatchUpSlot(habit, checks, today, now, lastNotified, lastSlot)
+                    latestCatchUpSlotQuick(entry, recordedToday, today, now, lastNotified, lastSlot)
                 }
                 val scheduled = mutableSetOf<Int>()
                 slots.forEach { reminder ->
                     val slot = reminder.minutesOfDay
                     val trigger = if (slot == catchUpSlot) {
                         now + CATCH_UP_DELAY_MS
+                    } else if (isCalendar) {
+                        nextTriggerMillis(entry, ledger.checks, today, now, slot)
                     } else {
-                        nextTriggerMillis(habit, checks, today, now, slot)
+                        nextTriggerMillisQuick(recordedToday, today, now, slot)
                     }
                     if (trigger == null) return@forEach
-                    setAlarm(app, habit.id, slot, trigger)
+                    setAlarm(app, entry.id, slot, trigger)
                     scheduled += slot
                     LunoLog.i(
                         LOG_TAG,
-                        "habit reminder scheduled: habit=${habit.id} slot=$slot trigger=$trigger " +
+                        "habit reminder scheduled: entry=${entry.id} slot=$slot trigger=$trigger " +
                             "catchUp=${slot == catchUpSlot} (${java.time.Instant.ofEpochMilli(trigger)})",
                     )
                 }
                 prefs.edit(commit = true) {
-                    putStringSet(scheduledKey(habit.id), scheduled.map { it.toString() }.toSet())
+                    putStringSet(scheduledKey(entry.id), scheduled.map { it.toString() }.toSet())
                 }
             }
             if (anyReminder) {
-                // 每天 0 点统一收起昨天的提醒：常驻通知不跨天。
                 setExpiryAlarm(app)
             } else {
                 cancelExpiryAlarm(app)
@@ -211,7 +226,7 @@ object HabitReminderScheduler {
 
     /** 某提醒槽下一次触发时刻；无未来应打卡日返回 null。 */
     fun nextTriggerMillis(
-        habit: Habit,
+        entry: hunoia.luno.config.model.records.Entry,
         checks: Set<Long>,
         todayEpochDay: Long,
         now: Long,
@@ -226,7 +241,7 @@ object HabitReminderScheduler {
                 triggerAtMillis(todayEpochDay + 1, slotMinutes, zone)
             }
         }
-        val interval = habit.interval.coerceAtLeast(1)
+        val interval = entry.interval.coerceAtLeast(1)
         var day = todayEpochDay
         while (day <= todayEpochDay + LOOKAHEAD_DAYS) {
             // 应打卡日（DUE）与逾期日（OVERDUE，仍可补打）都要提醒；跳过日（SKIPPED）是休整日不提醒。
@@ -244,24 +259,61 @@ object HabitReminderScheduler {
         return null
     }
 
+    /** 只记录型（记数 / 随记）：今天没记录则今天该槽提醒，已记录则顺延到明天。 */
+    fun nextTriggerMillisQuick(
+        recordedToday: Boolean,
+        todayEpochDay: Long,
+        now: Long,
+        slotMinutes: Int,
+    ): Long? {
+        val zone = ZoneId.systemDefault()
+        val day = if (recordedToday) todayEpochDay + 1 else todayEpochDay
+        val trigger = triggerAtMillis(day, slotMinutes, zone)
+        return if (trigger > now) {
+            trigger
+        } else {
+            triggerAtMillis(day + 1, slotMinutes, zone)
+        }
+    }
+
+    /** 只记录型（记数 / 随记）的补弹槽：今天已记录就不补弹。 */
+    fun latestCatchUpSlotQuick(
+        entry: hunoia.luno.config.model.records.Entry,
+        recordedToday: Boolean,
+        todayEpochDay: Long,
+        now: Long,
+        lastNotifiedDay: Long,
+        lastNotifiedSlot: Int = Int.MIN_VALUE,
+    ): Int? {
+        if (recordedToday) return null
+        val slots = entry.reminderTimes
+        if (slots.isEmpty()) return null
+        val zone = ZoneId.systemDefault()
+        val latestPast = slots.lastOrNull { reminder ->
+            triggerAtMillis(todayEpochDay, reminder.minutesOfDay, zone) <= now
+        } ?: return null
+        val slot = latestPast.minutesOfDay
+        return if (lastNotifiedDay == todayEpochDay && lastNotifiedSlot == slot) null else slot
+    }
+
     /**
      * 当天最近一个已过的提醒槽、且该槽还没补弹过时，返回该槽（分钟）；否则 null。
      * 只看最近一个已过槽：用户下午打开应用时，不会把上午所有错过的提醒一次弹完。
      */
     fun latestCatchUpSlot(
-        habit: Habit,
+        entry: hunoia.luno.config.model.records.Entry,
         checks: Set<Long>,
         todayEpochDay: Long,
         now: Long,
         lastNotifiedDay: Long,
         lastNotifiedSlot: Int = Int.MIN_VALUE,
     ): Int? {
-        val slots = habit.reminderTimes
+        val slots = entry.reminderTimes
         if (slots.isEmpty()) return null
         val state = habitDayState(
             checks,
             todayEpochDay,
-            habit.interval.coerceAtLeast(1),
+            entry.interval.coerceAtLeast(1),
             todayEpochDay,
         )
         if (state == HabitDayState.CHECKED || state == HabitDayState.SKIPPED) return null
@@ -332,7 +384,7 @@ object HabitReminderScheduler {
 
     /** 「推迟」到点重弹：独立闹钟，不动每日调度。 */
     fun scheduleSnooze(context: Context, habitId: String, minutes: Int, slot: Int) {
-        val safeMinutes = minutes.coerceIn(1, HabitMaxSnoozeMinutes)
+        val safeMinutes = minutes.coerceIn(1, EntryMaxSnoozeMinutes)
         val trigger = System.currentTimeMillis() + safeMinutes.toLong() * 60_000L
         AlarmScheduler.setExactFallback(context, trigger, snoozePendingIntent(context, habitId, slot), "habit snooze")
         LunoLog.i(LOG_TAG, "habit snooze scheduled: habit=$habitId minutes=$safeMinutes slot=$slot")

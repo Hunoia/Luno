@@ -16,9 +16,7 @@ import hunoia.luno.config.model.data.AutoBackupSettings
 import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GlobalGestureSettings
 import hunoia.luno.config.model.data.SubGestureSettings
-import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.TodoConfig
-import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.system.BatteryHistory
 import hunoia.luno.config.model.withUniqueEngineTriggers
@@ -46,9 +44,7 @@ class SettingsStores(
     val _batteryHistory: DataStore<BatteryHistory>,
     val _clipboardHistory: DataStore<ClipboardHistory>,
     val _clipboardSettings: DataStore<ClipboardSettings>,
-    val _habitConfig: DataStore<HabitConfig>,
     val _todoConfig: DataStore<TodoConfig>,
-    val _trendConfig: DataStore<TrendConfig>,
     val _annotateSettings: DataStore<AnnotateSettings>,
     val _autoBackup: DataStore<AutoBackupSettings>,
     val _appControlSettings: DataStore<AppControlSettings>,
@@ -72,9 +68,7 @@ class SettingsStores(
     val batteryHistory: Flow<BatteryHistory> = _batteryHistory.data
     val clipboardHistory: Flow<ClipboardHistory> = _clipboardHistory.data
     val clipboardSettings: Flow<ClipboardSettings> = _clipboardSettings.data.map { it.coerced() }
-    val habitConfig: Flow<HabitConfig> = _habitConfig.data
     val todoConfig: Flow<TodoConfig> = _todoConfig.data
-    val trendConfig: Flow<TrendConfig> = _trendConfig.data
     val annotateSettings: Flow<AnnotateSettings> = _annotateSettings.data
 
     /** 定时自动备份状态：设备本地，不进备份、不被「恢复默认设置」清掉。 */
@@ -111,9 +105,7 @@ class SettingsStores(
                 _batteryHistory = ctx.dataStore(DataStoreFiles.BATTERY_HISTORY, BatteryHistory()),
                 _clipboardHistory = ctx.dataStore(DataStoreFiles.CLIPBOARD_HISTORY, ClipboardHistory()),
                 _clipboardSettings = ctx.dataStore(DataStoreFiles.CLIPBOARD_SETTINGS, ClipboardSettings()),
-                _habitConfig = ctx.dataStore(DataStoreFiles.HABITS, HabitConfig()),
                 _todoConfig = ctx.dataStore(DataStoreFiles.TODOS, TodoConfig()),
-                _trendConfig = ctx.dataStore(DataStoreFiles.TRENDS, TrendConfig()),
                 _annotateSettings = ctx.dataStore(DataStoreFiles.ANNOTATE_SETTINGS, AnnotateSettings()),
                 _autoBackup = ctx.dataStore(DataStoreFiles.AUTO_BACKUP, AutoBackupSettings()),
                 _appControlSettings = ctx.dataStore(DataStoreFiles.APP_CONTROL_SETTINGS, AppControlSettings()),

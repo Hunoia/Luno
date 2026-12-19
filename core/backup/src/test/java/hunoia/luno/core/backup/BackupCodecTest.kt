@@ -18,28 +18,28 @@ class BackupCodecTest {
 
     @Test
     fun `valid backup decodes without unreadable domains`() {
-        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"habitConfig":{}}""")
+        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"entryConfig":{}}""")
         assertNotNull(decoded)
         assertNotNull(decoded!!.backup.initialSettings)
-        assertNotNull(decoded.backup.habitConfig)
+        assertNotNull(decoded.backup.entryConfig)
         assertTrue(decoded.unreadableDomains.isEmpty())
     }
 
     @Test
     fun `broken section is dropped without touching the others`() {
-        // habitConfig 期望对象，给了数字：整份解不出，但只有这一段坏。
-        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"habitConfig":123}""")
+        // entryConfig 期望对象，给了数字：整份解不出，但只有这一段坏。
+        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"entryConfig":123}""")
         assertNotNull(decoded)
         assertNotNull("可读段必须保留", decoded!!.backup.initialSettings)
-        assertNull("坏段必须置空", decoded.backup.habitConfig)
-        assertEquals(setOf(BackupDomain.HABIT), decoded.unreadableDomains)
+        assertNull("坏段必须置空", decoded.backup.entryConfig)
+        assertEquals(setOf(BackupDomain.ENTRY), decoded.unreadableDomains)
     }
 
     @Test
     fun `explicit null section is not a decode failure`() {
-        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"habitConfig":null}""")
+        val decoded = decode("""{"backupFormatVersion":3,"initialSettings":{},"entryConfig":null}""")
         assertNotNull(decoded)
-        assertNull(decoded!!.backup.habitConfig)
+        assertNull(decoded!!.backup.entryConfig)
         assertTrue(decoded.unreadableDomains.isEmpty())
     }
 

@@ -126,10 +126,10 @@ class BackupOperatorPrecheckTest {
 
     @Test
     fun `one unreadable section does not reject the whole backup`() {
-        // habitConfig 写坏（数字代替对象）：只丢该段，其余段照常恢复。
-        // habitConfig 是默认值 null，encodeDefaults=false 不会写出来：手工追加一个坏段。
+        // entryConfig 写坏（数字代替对象）：只丢该段，其余段照常恢复。
+        // entryConfig 是默认值 null，encodeDefaults=false 不会写出来：手工追加一个坏段。
         val json = JsonSerializer.encodeToString(validBackup).trimEnd().removeSuffix("}")
-        val broken = "$json,\"habitConfig\":123}"
+        val broken = "$json,\"entryConfig\":123}"
         val zip = zipWith("backup" to Base64.getEncoder().encode(broken.toByteArray()))
         assertEquals(RestorePrecheckResult.Passed, BackupOperator.precheckRestoreFile(zip))
     }

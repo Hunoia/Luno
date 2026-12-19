@@ -21,14 +21,8 @@ import hunoia.luno.config.model.data.withResolvedName
 import hunoia.luno.config.model.record
 import hunoia.luno.config.model.records.CalendarConflictPolicy
 import hunoia.luno.config.model.records.CalendarReminderMode
-import hunoia.luno.config.model.records.Habit
-import hunoia.luno.config.model.records.HabitConfig
-import hunoia.luno.config.model.records.HabitDetailDays
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
-import hunoia.luno.config.model.records.TrendConfig
-import hunoia.luno.config.model.records.TrendEntry
-import hunoia.luno.config.model.records.TrendMetric
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.system.BatteryHistory
 import hunoia.luno.config.model.system.BatterySample
@@ -46,7 +40,6 @@ import hunoia.luno.core.domain.HomeSwitchSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.time.LocalDate
 
 object ConfigProvider {
     private val stores by lazy { SettingsStoreRegistry.instance }
@@ -64,9 +57,7 @@ object ConfigProvider {
     private val quickSearchCache = SettingsFlowCache { QuickSearchSettings() }
     private val quickAppLauncherCache = SettingsFlowCache { QuickAppLauncherSettings() }
     private val globalGestureCache = SettingsFlowCache { GlobalGestureSettings() }
-    private val habitCache = SettingsFlowCache { HabitConfig() }
     private val todoCache = SettingsFlowCache { TodoConfig() }
-    private val trendCache = SettingsFlowCache { TrendConfig() }
 
     fun latestInitialSettings(): InitialSettings = initialCache.latest()
 
@@ -88,11 +79,7 @@ object ConfigProvider {
 
     fun latestGlobalGestureSettings(): GlobalGestureSettings = globalGestureCache.latest()
 
-    fun latestHabitConfig(): HabitConfig = habitCache.latest()
-
     fun latestTodoConfig(): TodoConfig = todoCache.latest()
-
-    fun latestTrendConfig(): TrendConfig = trendCache.latest()
 
     val initialSettings: Flow<InitialSettings> = initialCache.observe(stores.initialSettings)
     val advancedSettings: Flow<AdvancedSettings> = advancedCache.observe(stores.advancedSettings.map { it.withValidHomeNavigation() })
@@ -132,13 +119,11 @@ object ConfigProvider {
     val dynamicShortcutRefs: Flow<DynamicShortcutRefs> = stores.dynamicShortcutRefs
 
     /** 习惯配置：习惯定义 + 打卡记录。部件与管理页都订阅它。 */
-    val habitConfig: Flow<HabitConfig> = habitCache.observe(stores.habitConfig)
 
     /** 代办配置：代办列表（一次性任务）。部件与管理页都订阅它。 */
     val todoConfig: Flow<TodoConfig> = todoCache.observe(stores.todoConfig)
 
     /** 趋势配置：指标定义 + 按指标分组的数值记录。部件与管理页都订阅它。 */
-    val trendConfig: Flow<TrendConfig> = trendCache.observe(stores.trendConfig)
 
     suspend fun getInitialSettings(): InitialSettings = stores._initialSettings.data.first()
 
@@ -304,6 +289,13 @@ object ConfigProvider {
         hunoia.luno.core.data.notes.NotesRepository.get(hunoia.luno.core.AppContext.get())
     }
 
+    // ---------- 统一记录项域 ----------
+    // 打卡 / 步进 / 记数 / 随记的统一模型（Room，与记账 / 笔记共用库）：门面在 :feature:records 的 EntryCenter。
+
+    val entriesRepository: hunoia.luno.core.data.entries.EntriesRepository by lazy {
+        hunoia.luno.core.data.entries.EntriesRepository.get(hunoia.luno.core.AppContext.get())
+    }
+
     // ---------- 电池历史域 ----------
     // 电量 / 功率采样是设备本地派生数据，不进备份；写入不走 Dispatcher（§1.3）。
 
@@ -315,52 +307,6 @@ object ConfigProvider {
         val current = stores._batteryHistory.data.first()
         if (current.appended(sample) == current) return
         stores._batteryHistory.updateData { it.appended(sample) }
-    }
-
-    // ---------- 习惯域 ----------
-    // 打卡 / 增删改是应用内状态变更（配置写入），走 domain 门面写回；
-    // 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
-
-    suspend fun getHabitConfig(): HabitConfig = stores._habitConfig.data.first()
-
-    suspend fun updateHabitConfig(transform: suspend (HabitConfig) -> HabitConfig) {
-        stores._habitConfig.updateData(transform)
-    }
-
-    /** 打卡 +1：未达标累加次数，达标移入完成集合；已完成再调是幂等。写后按保留天数惰性裁剪。 */
-    suspend fun incrementHabit(
-        habitId: String,
-        day: Long,
-    ) {
-        updateHabitConfig { config ->
-            val target = config.habitById(habitId)?.safeDailyTarget ?: return@updateHabitConfig config
-            config
-                .withIncrement(habitId, day, target)
-                .pruneChecks(LocalDate.now().toEpochDay(), HabitDetailDays)
-        }
-    }
-
-    /** 管理页补 / 改历史（近 30 天）：统一写入 / 清除。写后按保留天数惰性裁剪。 */
-    suspend fun setHabitCheck(
-        habitId: String,
-        day: Long,
-        checked: Boolean,
-    ) {
-        updateHabitConfig {
-            it.setChecked(habitId, day, checked).pruneChecks(LocalDate.now().toEpochDay(), HabitDetailDays)
-        }
-    }
-
-    suspend fun addHabit(habit: Habit) {
-        updateHabitConfig { it.addHabit(habit) }
-    }
-
-    suspend fun updateHabit(habit: Habit) {
-        updateHabitConfig { it.updateHabit(habit) }
-    }
-
-    suspend fun deleteHabit(habitId: String) {
-        updateHabitConfig { it.deleteHabit(habitId) }
     }
 
     // ---------- 代办域 ----------
@@ -446,65 +392,6 @@ object ConfigProvider {
     /** 记录中心展示系统日历日程：开关。 */
     suspend fun setCalendarAgendaEnabled(enabled: Boolean) {
         updateTodoConfig { it.copy(calendarAgendaEnabled = enabled) }
-    }
-
-    // ---------- 趋势域 ----------
-    // 记录 / 增删改是应用内状态变更（配置写入），走 domain 门面写回；
-    // 不走 Dispatcher / SurfaceDispatch（architecture §1.3 配置写入不是 Action）。
-
-    suspend fun getTrendConfig(): TrendConfig = stores._trendConfig.data.first()
-
-    suspend fun updateTrendConfig(transform: suspend (TrendConfig) -> TrendConfig) {
-        stores._trendConfig.updateData { current ->
-            transform(current)
-        }
-    }
-
-    suspend fun addTrendMetric(metric: TrendMetric) {
-        updateTrendConfig { it.addMetric(metric) }
-    }
-
-    suspend fun updateTrendMetric(metric: TrendMetric) {
-        updateTrendConfig { it.updateMetric(metric) }
-    }
-
-    suspend fun deleteTrendMetric(metricId: String) {
-        updateTrendConfig { it.deleteMetric(metricId) }
-    }
-
-    /** 追加记录；指标不存在或达到单指标上限时返回 false。 */
-    suspend fun addTrendEntry(
-        metricId: String,
-        entry: TrendEntry,
-    ): Boolean {
-        var added = false
-        updateTrendConfig { config ->
-            config.addEntry(metricId, entry)?.also { added = true } ?: config
-        }
-        return added
-    }
-
-    /** 批量追加；只触发一次写盘。返回实际写入的条数。 */
-    suspend fun addTrendEntries(items: List<Pair<String, TrendEntry>>): Int {
-        var added = 0
-        updateTrendConfig { config ->
-            items.fold(config) { acc, (metricId, entry) ->
-                acc.addEntry(metricId, entry)?.also { added++ } ?: acc
-            }
-        }
-        return added
-    }
-
-    /** 更新一条记录的值 / 时间 / 备注。 */
-    suspend fun updateTrendEntry(metricId: String, entry: TrendEntry) {
-        updateTrendConfig { it.updateEntry(metricId, entry) }
-    }
-
-    suspend fun deleteTrendEntry(
-        metricId: String,
-        entryId: String,
-    ) {
-        updateTrendConfig { it.deleteEntry(metricId, entryId) }
     }
 
     /**

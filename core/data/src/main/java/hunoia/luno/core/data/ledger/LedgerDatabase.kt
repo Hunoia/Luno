@@ -12,12 +12,17 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabase.JournalMode
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import hunoia.luno.config.model.records.LedgerAccountType
 import hunoia.luno.config.model.records.LedgerDefinition
 import hunoia.luno.config.model.records.LedgerDefinitionKind
 import hunoia.luno.config.model.records.LedgerDirection
 import hunoia.luno.config.model.records.LedgerEntry
 import hunoia.luno.config.model.records.LedgerEntryKind
+import hunoia.luno.core.data.entries.EntryDao
+import hunoia.luno.core.data.entries.EntryEntity
+import hunoia.luno.core.data.entries.EntryEventEntity
 import hunoia.luno.core.data.notes.NoteDao
 import hunoia.luno.core.data.notes.NoteEntity
 import kotlinx.coroutines.flow.Flow
@@ -166,12 +171,18 @@ interface LedgerDao {
 }
 
 /**
- * 记录数据库（schema v4：记账 v2 + 笔记 v2 置顶）。**项目唯一的 Room 数据库**
+ * 记录数据库（schema v5：记账 v2 + 笔记 v2 置顶 + 统一记录项 / 事件）。**项目唯一的 Room 数据库**
  * （`RecordsStorageBoundaryTest` 守）：记账跨进程写入经 AIDL 写入口，笔记只在主进程读写。
  */
 @Database(
-    entities = [LedgerEntryEntity::class, LedgerDefinitionEntity::class, NoteEntity::class],
-    version = 4,
+    entities = [
+        LedgerEntryEntity::class,
+        LedgerDefinitionEntity::class,
+        NoteEntity::class,
+        EntryEntity::class,
+        EntryEventEntity::class,
+    ],
+    version = 5,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -179,8 +190,51 @@ abstract class LedgerDatabase : RoomDatabase() {
 
     abstract fun noteDao(): NoteDao
 
+    abstract fun entryDao(): EntryDao
+
     companion object {
         const val NAME = "ledger.db"
+
+        /**
+         * v4 → v5：只加表（统一记录项 `entries` + 事件 `entry_events`），不破坏记账 / 笔记旧表。
+         *
+         * 记账流水与笔记共用这个库，**不能用破坏性重建**（清库会连记账数据一起清掉）。
+         * 新表结构与 `EntryEntity` / `EntryEventEntity` 的 Room 生成表一致。
+         */
+        val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `entries` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `form` TEXT NOT NULL,
+                        `target` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        `spec` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `entry_events` (
+                        `id` TEXT NOT NULL,
+                        `entryId` TEXT NOT NULL,
+                        `ts` INTEGER NOT NULL,
+                        `day` INTEGER NOT NULL,
+                        `value` REAL,
+                        `valuesJson` TEXT,
+                        `text` TEXT,
+                        `tagsJson` TEXT,
+                        `note` TEXT,
+                        `recordedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
 
         @Volatile
         private var instance: LedgerDatabase? = null
@@ -193,8 +247,8 @@ abstract class LedgerDatabase : RoomDatabase() {
                     LedgerDatabase::class.java,
                     NAME,
                 )
-                    // 开发期重建：schema 变化直接清库，不做历史迁移（architecture §11.2）。
-                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    // 记账 / 笔记 / 统一记录项共库：只允许显式增量迁移，不再用破坏性重建清库。
+                    .addMigrations(MIGRATION_4_5)
                     // 跨进程写入口（AIDL）只在主进程落库；WAL 显式打开，给备份/读并发留余量。
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .build()

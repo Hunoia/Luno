@@ -17,9 +17,7 @@ import hunoia.luno.config.model.data.GestureButton
 import hunoia.luno.config.model.data.GlobalGestureSettings
 import hunoia.luno.config.model.data.SubGestureSettings
 import hunoia.luno.config.model.exportablePinned
-import hunoia.luno.config.model.records.HabitConfig
 import hunoia.luno.config.model.records.TodoConfig
-import hunoia.luno.config.model.records.TrendConfig
 import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.config.model.system.BatteryHistory
 import hunoia.luno.config.store.SettingsStores
@@ -45,6 +43,11 @@ internal class ConfigBackupRepository(
         hunoia.luno.core.data.notes.NotesRepository.get(hunoia.luno.core.AppContext.get())
     }
 
+    /** 统一记录项的 Room 仓库（打卡 / 步进 / 记数 / 随记事件）。 */
+    private val entriesRepository by lazy {
+        hunoia.luno.core.data.entries.EntriesRepository.get(hunoia.luno.core.AppContext.get())
+    }
+
     suspend fun snapshotAll(): Backup = coroutineScope {
         val initialDeferred = async { stores._initialSettings.data.first() }
         val advancedDeferred = async { stores._advancedSettings.data.first() }
@@ -56,29 +59,27 @@ internal class ConfigBackupRepository(
         val subGestureDeferred = async { stores._subGestureSettings.data.first() }
         val actionLibraryDeferred = async { stores._actionLibrarySettings.data.first() }
         val quickSearchDeferred = async { stores._quickSearchSettings.data.first() }
-        val habitDeferred = async { stores._habitConfig.data.first() }
         val todoDeferred = async { stores._todoConfig.data.first() }
-        val trendDeferred = async { stores._trendConfig.data.first() }
         val annotateDeferred = async { stores._annotateSettings.data.first() }
         val clipboardSettingsDeferred = async { stores._clipboardSettings.data.first() }
         val clipboardHistoryDeferred = async { stores._clipboardHistory.data.first() }
         val appControlDeferred = async { stores._appControlSettings.data.first() }
         val ledgerDeferred = async { ledgerRepository.configOnce() }
         val notesDeferred = async { notesRepository.configOnce() }
+        val entryDeferred = async { entriesRepository.configOnce() }
         Backup(
             backupFormatVersion = BackupVersions.FORMAT,
             gestureSchemaVersion = BackupVersions.GESTURE,
             tuneSchemaVersion = BackupVersions.TUNE,
             actionSchemaVersion = BackupVersions.ACTION,
             searchSchemaVersion = BackupVersions.SEARCH,
-            habitSchemaVersion = BackupVersions.HABIT,
             todoSchemaVersion = BackupVersions.TODO,
             annotateSchemaVersion = BackupVersions.ANNOTATE,
             clipboardSchemaVersion = BackupVersions.CLIPBOARD,
             appControlSchemaVersion = BackupVersions.APP_CONTROL,
-            trendSchemaVersion = BackupVersions.TREND,
             ledgerSchemaVersion = BackupVersions.LEDGER,
             notesSchemaVersion = BackupVersions.NOTES,
+            entrySchemaVersion = BackupVersions.ENTRY,
             initialSettings = initialDeferred.await(),
             advancedSettings = advancedDeferred.await(),
             gestureSettings = gestureDeferred.await(),
@@ -89,15 +90,14 @@ internal class ConfigBackupRepository(
             subGestureSettings = subGestureDeferred.await(),
             actionLibrarySettings = actionLibraryDeferred.await(),
             quickSearchSettings = quickSearchDeferred.await(),
-            habitConfig = habitDeferred.await(),
             todoConfig = todoDeferred.await(),
-            trendConfig = trendDeferred.await(),
             annotateSettings = annotateDeferred.await(),
             clipboardSettings = clipboardSettingsDeferred.await(),
             clipboardPinned = clipboardHistoryDeferred.await().exportablePinned().ifEmpty { null },
             appControlSettings = appControlDeferred.await(),
             ledgerConfig = ledgerDeferred.await(),
             notesConfig = notesDeferred.await(),
+            entryConfig = entryDeferred.await(),
         )
     }
 
@@ -110,7 +110,7 @@ internal class ConfigBackupRepository(
      * 段自己的读时归一化（搜索引擎去重 / 剪贴板 clamp）在段描述符里完成。
      */
     private suspend fun writeAll(backup: Backup) = coroutineScope {
-        val context = BackupWriteContext(stores, ledgerRepository, notesRepository)
+        val context = BackupWriteContext(stores, ledgerRepository, notesRepository, entriesRepository)
         BackupSections.all.forEach { section ->
             launch {
                 try {
@@ -173,9 +173,7 @@ internal class ConfigBackupRepository(
         launch { stores._subGestureSettings.updateData { SubGestureSettings() } }
         launch { stores._actionLibrarySettings.updateData { ActionLibrarySettings() } }
         launch { stores._quickSearchSettings.updateData { QuickSearchSettings() } }
-        launch { stores._habitConfig.updateData { HabitConfig() } }
         launch { stores._todoConfig.updateData { TodoConfig() } }
-        launch { stores._trendConfig.updateData { TrendConfig() } }
         launch { stores._annotateSettings.updateData { AnnotateSettings() } }
         launch { stores._appControlSettings.updateData { AppControlSettings() } }
         launch { ledgerRepository.resetToSeed() }

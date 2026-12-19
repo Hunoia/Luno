@@ -24,9 +24,8 @@ import hunoia.luno.facade.LocalFacades
 import hunoia.luno.home.MainTab
 import hunoia.luno.home.PendingHomeTab
 import hunoia.luno.home.shortcut.LauncherShortcuts
-import hunoia.luno.records.HabitExtras
+import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.TodoExtras
-import hunoia.luno.records.TrendExtras
 import hunoia.luno.records.reminder.habit.HabitReminderNotifier
 import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.settings.PendingIncidentView
@@ -34,8 +33,7 @@ import hunoia.luno.ui.SideGestureApp
 import hunoia.luno.ui.navigation.CapsuleTarget
 import hunoia.luno.ui.navigation.PendingCapsuleSettings
 import hunoia.luno.ui.navigation.PendingDynamicShortcuts
-import hunoia.luno.ui.navigation.PendingHabitDetail
-import hunoia.luno.ui.navigation.PendingTrendRecord
+import hunoia.luno.ui.navigation.PendingEntryDetail
 import hunoia.luno.ui.shortcut.ShortcutImportHomeActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -69,9 +67,8 @@ class MainActivity : ComponentActivity() {
             HabitReminderNotifier.warmupIsland(applicationContext)
         }
 
-        handleHabitDetailIntent(intent)
+        handleEntryDetailIntent(intent)
         handleTodoListIntent(intent)
-        handleTrendIntent(intent)
         handleIncidentIntent(intent)
         handleDynamicShortcutIntent(intent)
         handleLauncherShortcutIntent(intent)
@@ -114,9 +111,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleHabitDetailIntent(intent)
+        handleEntryDetailIntent(intent)
         handleTodoListIntent(intent)
-        handleTrendIntent(intent)
         handleIncidentIntent(intent)
         handleDynamicShortcutIntent(intent)
         handleLauncherShortcutIntent(intent)
@@ -191,16 +187,17 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 习惯部件 / 提醒通知的「打开详情页」：`HabitExtras.EXTRA_DETAIL_HABIT_ID` 带 habit id。
-     * 导航由 [SideGestureApp] 消费 [PendingHabitDetail] 完成；这里只负责收件。
+     * 记录项部件 / 提醒通知的「打开详情页」：`EntryExtras.EXTRA_DETAIL_ENTRY_ID` 带 entry id。
+     * 导航由 [SideGestureApp] 消费 [PendingEntryDetail] 完成；这里只负责收件。
      */
-    private fun handleHabitDetailIntent(intent: Intent?) {
-        val habitId = intent?.getStringExtra(HabitExtras.EXTRA_DETAIL_HABIT_ID) ?: return
-        intent.removeExtra(HabitExtras.EXTRA_DETAIL_HABIT_ID)
+    private fun handleEntryDetailIntent(intent: Intent?) {
+        val entryId = intent?.getStringExtra(EntryExtras.EXTRA_DETAIL_ENTRY_ID) ?: return
+        val openRecord = intent.getBooleanExtra(EntryExtras.EXTRA_OPEN_RECORD, false)
+        intent.removeExtra(EntryExtras.EXTRA_DETAIL_ENTRY_ID)
+        intent.removeExtra(EntryExtras.EXTRA_OPEN_RECORD)
         // 同步写目标 tab：HomeScreen 冷启动的初始值在首帧前读它，避免先画主页再切 / 推页面。
-        // 习惯不再占一级 tab：底层落在记录页（习惯区块仍在那儿），详情页在它之上推入。
         PendingHomeTab.request(MainTab.Records)
-        PendingHabitDetail.request(habitId)
+        PendingEntryDetail.request(entryId, openRecord)
     }
 
     /**
@@ -216,23 +213,6 @@ class MainActivity : ComponentActivity() {
         // 同步写目标 tab：HomeScreen 冷启动的初始值在首帧前读它，避免先画主页再切。
         PendingHomeTab.request(MainTab.Todos)
         TodoListRequests.request(todoId)
-    }
-
-    /**
-     * 趋势部件 / 提醒通知：`TrendExtras.EXTRA_OPEN_TREND` 标记存在即触发；
-     * `EXTRA_TREND_METRIC_ID` 存在 = 进该指标详情，`EXTRA_TREND_OPEN_RECORD` = 自动弹快速记录。
-     * 导航由 [SideGestureApp] 消费 [PendingTrendRecord] 完成；这里只负责收件。
-     */
-    private fun handleTrendIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(TrendExtras.EXTRA_OPEN_TREND, false) != true) return
-        val metricId = intent.getStringExtra(TrendExtras.EXTRA_TREND_METRIC_ID)
-        val openRecord = intent.getBooleanExtra(TrendExtras.EXTRA_TREND_OPEN_RECORD, false)
-        intent.removeExtra(TrendExtras.EXTRA_OPEN_TREND)
-        intent.removeExtra(TrendExtras.EXTRA_TREND_METRIC_ID)
-        intent.removeExtra(TrendExtras.EXTRA_TREND_OPEN_RECORD)
-        // 同步写目标 tab：冷启动首帧就落在记录页；详情页在它之上推入，返回也回到记录页。
-        PendingHomeTab.request(MainTab.Records)
-        PendingTrendRecord.request(metricId, openRecord)
     }
 
     /** 故障通知点击：导航到运行日志页并展开故障记录。 */

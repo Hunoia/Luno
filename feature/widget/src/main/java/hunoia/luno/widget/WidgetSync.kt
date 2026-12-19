@@ -8,13 +8,13 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import hunoia.luno.core.AppContext
-import hunoia.luno.records.domain.HabitCenter
+import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.domain.TodoCenter
 import kotlinx.coroutines.launch
 import hunoia.luno.core.LunoLog as Log
 
 /**
- * 桌面小部件实时同步：订阅习惯 / 待办配置流，任一变化就重绘所有相关部件。
+ * 桌面小部件实时同步：订阅记录项 / 待办配置流，任一变化就重绘所有相关部件。
  *
  * 进程被回收后由系统周期更新（updatePeriodMillis）+ 开机广播兜底；本单例在进程
  * 存活期间保证「应用内 / 面板打卡 → 部件立即变」。数据流是 MultiProcess DataStore，
@@ -58,8 +58,8 @@ object WidgetSync {
         // 分开订阅：习惯变化只重绘习惯部件，待办变化只重绘待办部件。
         // 两边都刷新会让每次改动都碰一遍另一个 provider。
         scope.launch {
-            HabitCenter.habitConfig.collect {
-                Log.i(TAG, "habit config change: habits=${it.habits.size}")
+            EntryCenter.config.collect {
+                Log.i(TAG, "entry config change: entries=${it.entries.size}")
                 updateHabitWidgets(app)
             }
         }

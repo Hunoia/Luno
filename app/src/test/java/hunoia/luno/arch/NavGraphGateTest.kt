@@ -95,7 +95,7 @@ class NavGraphGateTest {
         )
         val records = file("feature/records/src/main/java/hunoia/luno/records/RecordsFeature.kt").codeText()
         assertTrue("RecordsFeature 必须实现 NavContributor", "NavContributor" in records)
-        assertTrue("记录域页面必须由模块自己注册", "myComposable<HabitList>" in records)
+        assertTrue("记录域页面必须由模块自己注册", "myComposable<EntryList>" in records)
         val gridpanel = file("feature/gridpanel/src/main/java/hunoia/luno/gridpanel/GridPanelFeature.kt").codeText()
         assertTrue("面板页面必须由 gridpanel 自己注册", "myComposable<ActionPanelList>" in gridpanel)
         val home = file("feature/home/src/main/java/hunoia/luno/home/HomeFeature.kt").codeText()

@@ -6,9 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import hunoia.luno.config.model.records.TrendField
-import hunoia.luno.config.model.records.TrendGoalDirection
-import hunoia.luno.config.model.records.TrendMetric
+import hunoia.luno.config.model.records.Entry
+import hunoia.luno.config.model.records.EntryField
+import hunoia.luno.config.model.records.EntryGoalDirection
 import hunoia.luno.records.R
 import java.time.Instant
 import java.time.LocalDate
@@ -19,11 +19,11 @@ import java.util.Locale
 import kotlin.math.abs
 
 @Composable
-fun trendGoalLabel(direction: TrendGoalDirection): String = stringResource(
+fun trendGoalLabel(direction: EntryGoalDirection): String = stringResource(
     when (direction) {
-        TrendGoalDirection.LOWER_IS_BETTER -> R.string.trend_goal_lower
-        TrendGoalDirection.HIGHER_IS_BETTER -> R.string.trend_goal_higher
-        TrendGoalDirection.NEUTRAL -> R.string.trend_goal_neutral
+        EntryGoalDirection.LOWER_IS_BETTER -> R.string.trend_goal_lower
+        EntryGoalDirection.HIGHER_IS_BETTER -> R.string.trend_goal_higher
+        EntryGoalDirection.NEUTRAL -> R.string.trend_goal_neutral
     },
 )
 
@@ -38,29 +38,30 @@ fun trendRangeLabel(range: TrendRange): String = stringResource(
     },
 )
 
-/** 字段展示名：派生字段允许空名，回落「计算值」；测量字段单值时回落指标名。 */
+/** 字段展示名：派生字段允许空名，回落「计算值」；测量字段单值时回落记录项名。 */
 @Composable
-fun trendFieldLabel(metric: TrendMetric, field: TrendField, index: Int): String = field.name.trim().ifEmpty {
+fun entryFieldLabel(entry: Entry, field: EntryField, index: Int): String = field.name.trim().ifEmpty {
+    val measured = entry.effectiveFields.filter { it.isMeasured }
     if (field.isDerived) {
         stringResource(R.string.trend_field_default_derived)
-    } else if (metric.measuredFields.size <= 1) {
-        metric.name
+    } else if (measured.size <= 1) {
+        entry.name
     } else {
-        val measuredIndex = metric.measuredFields.indexOfFirst { it.id == field.id }
+        val measuredIndex = measured.indexOfFirst { it.id == field.id }
         stringResource(R.string.trend_slot_value, (measuredIndex.takeIf { it >= 0 } ?: index) + 1)
     }
 }
 
 /** 涨跌颜色：朝目标方向是好（主色），反方向是坏（错误色），中立/无变化用次级文字色。 */
 @Composable
-fun trendDeltaColor(delta: Double?, direction: TrendGoalDirection): Color {
-    if (delta == null || delta == 0.0 || direction == TrendGoalDirection.NEUTRAL) {
+fun trendDeltaColor(delta: Double?, direction: EntryGoalDirection): Color {
+    if (delta == null || delta == 0.0 || direction == EntryGoalDirection.NEUTRAL) {
         return MaterialTheme.colorScheme.onSurfaceVariant
     }
     val good = when (direction) {
-        TrendGoalDirection.LOWER_IS_BETTER -> delta < 0
-        TrendGoalDirection.HIGHER_IS_BETTER -> delta > 0
-        TrendGoalDirection.NEUTRAL -> true
+        EntryGoalDirection.LOWER_IS_BETTER -> delta < 0
+        EntryGoalDirection.HIGHER_IS_BETTER -> delta > 0
+        EntryGoalDirection.NEUTRAL -> true
     }
     return if (good) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
 }
