@@ -60,6 +60,8 @@ internal fun ColorSwatchCard(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 单选色板用 RadioButton；点选即应用的提取色卡用 Button（动作语义，不伪装选中项）。 */
+    role: Role = Role.RadioButton,
 ) {
     val scheme = MaterialTheme.colorScheme
     val selectedDesc = stringResource(R.string.color_picker_swatch_selected, name)
@@ -75,7 +77,7 @@ internal fun ColorSwatchCard(
                 color = if (selected) scheme.primary else scheme.outlineVariant,
                 shape = LargeShape,
             )
-            .pressClickable(onClick = onClick, role = Role.RadioButton)
+            .pressClickable(onClick = onClick, role = role)
             .semantics {
                 if (selected) contentDescription = selectedDesc
             }

@@ -210,6 +210,19 @@
     <string name="float_ball_custom_icon_reset">Restore default icon</string>
     <string name="float_ball_custom_icon_crop_title">Adjust icon</string>
     <string name="float_ball_custom_icon_crop_hint">Drag to position, pinch to zoom; the area outside the circle is not shown</string>
+    <string name="float_ball_custom_icon_crop_preview">Icon crop preview</string>
+    <string name="format_percent">%1$d%%</string>
+    <string name="format_dp_int">%1$d dp</string>
+    <string name="format_dp_decimal">%1$.1f dp</string>
+    <string name="format_layer_speed">%1$.2f screens/s</string>
+    <string name="format_layer_launch_height">%1$d%% of screen height</string>
+    <string name="format_layer_sway_cycles">%1$.1f times</string>
+    <string name="format_layer_trail_scale">%1$.1f×</string>
+    <string name="format_layer_direction_deg">%1$d° %2$s</string>
+    <string name="unit_percent" formatted="false">%</string>
+    <string name="unit_ms">\u0020ms</string>
+    <string name="unit_dp">\u0020dp</string>
+    <string name="unit_degree">°</string>
     <string name="float_ball_custom_icon_copy_failed">Failed to save icon</string>
     <string name="float_ball_custom_icon_alpha">Icon opacity</string>
     <string name="float_ball_custom_icon_pause_when_idle">Pause animation when idle</string>

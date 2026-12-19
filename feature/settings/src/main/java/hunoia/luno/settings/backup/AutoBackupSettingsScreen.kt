@@ -4,6 +4,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +27,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.data.AutoBackupSettings
+import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.core.backup.AutoBackupFile
 import hunoia.luno.core.backup.AutoBackupRepository
-import hunoia.luno.core.backup.RestorePrecheckResult
+import hunoia.luno.core.backup.BackupFileNameTemplate
+import hunoia.luno.core.backup.RestoreInspection
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.settings.R
 import hunoia.luno.ui.component.feedback.LunoIconButton
@@ -37,6 +43,7 @@ import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.SheetListMaxHeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -46,6 +53,7 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 private val statusFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+private val shortTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm")
 
 /** 打开目录选择器的意图：选完目录后把对应开关一并打开。 */
 private enum class TreeAction {
@@ -59,9 +67,22 @@ private enum class TreeAction {
     ENABLE_UPGRADE,
 }
 
+/** 正在编辑的文件名模板。 */
+private enum class FileNameKind {
+    AUTO,
+    MANUAL,
+}
+
+/** 恢复选域的进行态：已选文件、其包含的域、当前勾选。 */
+private data class RestorePrompt(
+    val uri: Uri,
+    val inspection: RestoreInspection,
+    val selected: Set<BackupDomain>,
+)
+
 /**
  * 备份与恢复设置页：定时自动备份（开关、时间、保留份数、更新快照、目录、状态、
- * 立即备份、从自动备份恢复），以及手动备份/从文件恢复；重置入口在右上角。
+ * 立即备份、从自动备份恢复）、备份文件名模板，以及手动备份/从文件恢复；重置入口在右上角。
  *
  * 全部经 `LocalFacades.backup`（自动备份状态 / 调度 + 打包恢复），
  * 页面本身不碰 DataStore、WorkManager 与 SAF 细节。
@@ -82,13 +103,40 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     var treeAction by remember { mutableStateOf(TreeAction.BROWSE) }
     var keepDraft by remember { mutableStateOf<Float?>(null) }
     var showTimePicker by remember { mutableStateOf(false) }
-    var pendingRestore by remember { mutableStateOf<Uri?>(null) }
-    var showRestoreConfirm by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
 
+    // 恢复选域：单个状态对象持有「已选文件 + 域清单 + 勾选」，收进一处，避免散成多个 remember。
+    var restorePrompt by remember { mutableStateOf<RestorePrompt?>(null) }
+
+    // 文件名模板编辑。
+    var fileNameEdit by remember { mutableStateOf<FileNameKind?>(null) }
+
+    suspend fun refresh() {
+        val uri = facades.backup.autoBackupTreeUri()
+        // provider 不给显示名时退回 uri 尾段，别让「已选目录」显示成「未选择」。
+        treeName = uri?.let { facades.backup.autoBackupTreeDisplayName(context, it) ?: it.lastPathSegment }
+        val listed = runCatching { facades.backup.listAutoBackups(context) }
+        backups = listed.getOrDefault(emptyList())
+        listFailed = uri != null && listed.isFailure
+    }
+
+    /** 读取备份包含的域并弹「选择要恢复的域」；读不了直接提示失败原因。 */
+    suspend fun prepareRestore(uri: Uri) {
+        val inspection = withContext(Dispatchers.IO) { facades.backup.inspectRestore(context, uri) }
+        val failure = inspection.failure
+        if (failure != null) {
+            showToast(failure.stringRes)
+            return
+        }
+        restorePrompt =
+            RestorePrompt(
+                uri = uri,
+                inspection = inspection,
+                selected = inspection.domains.filter { it.restorable }.map { it.domain }.toSet(),
+            )
+    }
+
     val appName = resources.getString(context.applicationInfo.labelRes)
-    val dateStamp = java.time.LocalDateTime.now()
-        .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
     val createFileLauncher = rememberLauncherForActivityResult(
         contract = CreateDocument("application/zip"),
     ) { uri ->
@@ -106,19 +154,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         contract = ActivityResultContracts.GetContent(),
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                facades.backup.precheckRestore(context, uri)
-            }
-            when (result) {
-                RestorePrecheckResult.Passed -> {
-                    pendingRestore = uri
-                    showRestoreConfirm = true
-                }
-
-                is RestorePrecheckResult.Failed -> showToast(result.reason.stringRes)
-            }
-        }
+        scope.launch { prepareRestore(uri) }
     }
 
     val treePicker = rememberLauncherForActivityResult(
@@ -143,15 +179,6 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                 showToast(R.string.auto_backup_fail_create)
             }
         }
-    }
-
-    suspend fun refresh() {
-        val uri = facades.backup.autoBackupTreeUri()
-        // provider 不给显示名时退回 uri 尾段，别让「已选目录」显示成「未选择」。
-        treeName = uri?.let { facades.backup.autoBackupTreeDisplayName(context, it) ?: it.lastPathSegment }
-        val listed = runCatching { facades.backup.listAutoBackups(context) }
-        backups = listed.getOrDefault(emptyList())
-        listFailed = uri != null && listed.isFailure
     }
 
     // 立即备份是异步入队：worker 写完文件后只更新 lastSuccess / lastFailure，备份目录
@@ -181,6 +208,8 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     val current = settings
     val timeOfDay = current?.timeOfDayMinutes ?: AutoBackupSettings.DEFAULT_TIME_OF_DAY_MINUTES
     val keepCount = current?.keepCount ?: AutoBackupSettings.DEFAULT_KEEP_COUNT
+    val autoTemplate = current?.autoFileNameTemplate ?: AutoBackupSettings.DEFAULT_AUTO_FILE_NAME_TEMPLATE
+    val manualTemplate = current?.manualFileNameTemplate ?: AutoBackupSettings.DEFAULT_MANUAL_FILE_NAME_TEMPLATE
     val statusText = when {
         current == null -> ""
 
@@ -299,11 +328,27 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     },
                 )
             }
+            section(title = stringResource(R.string.auto_backup_file_name_section)) {
+                row(
+                    title = stringResource(R.string.auto_backup_file_name_auto),
+                    subtitle = BackupFileNameTemplate.render(autoTemplate, appName, System.currentTimeMillis()),
+                    onClick = { fileNameEdit = FileNameKind.AUTO },
+                )
+                row(
+                    title = stringResource(R.string.auto_backup_file_name_manual),
+                    subtitle = BackupFileNameTemplate.render(manualTemplate, appName, System.currentTimeMillis()),
+                    onClick = { fileNameEdit = FileNameKind.MANUAL },
+                )
+            }
             section(title = stringResource(R.string.backup_manual_group)) {
                 row(
                     title = stringResource(R.string.backup_to_file),
                     subtitle = stringResource(R.string.backup_to_file_hint),
-                    onClick = { createFileLauncher.launch("${appName}_$dateStamp.zip") },
+                    onClick = {
+                        createFileLauncher.launch(
+                            BackupFileNameTemplate.render(manualTemplate, appName, System.currentTimeMillis()),
+                        )
+                    },
                 )
                 row(
                     title = stringResource(R.string.restore_from_file),
@@ -327,23 +372,9 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
                     } else {
                         backups.forEach { file ->
                             row(
-                                title = file.name,
+                                title = backupTitle(file),
                                 subtitle = backupSubtitle(file, current?.lastUpgradeBackupName),
-                                onClick = {
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) {
-                                            facades.backup.precheckRestore(context, file.uri)
-                                        }
-                                        when (result) {
-                                            RestorePrecheckResult.Passed -> {
-                                                pendingRestore = file.uri
-                                                showRestoreConfirm = true
-                                            }
-
-                                            is RestorePrecheckResult.Failed -> showToast(result.reason.stringRes)
-                                        }
-                                    }
-                                },
+                                onClick = { scope.launch { prepareRestore(file.uri) } },
                             )
                         }
                     }
@@ -364,22 +395,48 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
         )
     }
 
-    // 组合期捕获：确认时 onDismissRequest 已先清掉 pendingRestore。
-    val restoreUri = pendingRestore
-    if (showRestoreConfirm && restoreUri != null) {
-        ConfirmDialog(
-            title = stringResource(R.string.restore_confirm_title),
-            text = stringResource(R.string.restore_confirm_desc),
-            onDismissRequest = {
-                showRestoreConfirm = false
-                pendingRestore = null
+    fileNameEdit?.let { kind ->
+        FileNameTemplateDialog(
+            titleRes = if (kind == FileNameKind.AUTO) {
+                R.string.auto_backup_file_name_dialog_auto
+            } else {
+                R.string.auto_backup_file_name_dialog_manual
             },
+            initial = if (kind == FileNameKind.AUTO) autoTemplate else manualTemplate,
+            appName = appName,
+            onDismiss = { fileNameEdit = null },
+            onConfirm = { template ->
+                fileNameEdit = null
+                scope.launch {
+                    if (kind == FileNameKind.AUTO) {
+                        facades.backup.setAutoBackupFileNameTemplate(template)
+                    } else {
+                        facades.backup.setManualBackupFileNameTemplate(template)
+                    }
+                }
+            },
+        )
+    }
+
+    val prompt = restorePrompt
+    if (prompt != null) {
+        RestoreDomainDialog(
+            inspection = prompt.inspection,
+            selected = prompt.selected,
+            onToggle = { domain, on ->
+                restorePrompt =
+                    prompt.copy(
+                        selected = if (on) prompt.selected + domain else prompt.selected - domain,
+                    )
+            },
+            onDismiss = { restorePrompt = null },
             onConfirm = {
-                showRestoreConfirm = false
-                pendingRestore = null
+                val domains = prompt.selected
+                restorePrompt = null
+                if (domains.isEmpty()) return@RestoreDomainDialog
                 scope.launch {
                     runCatching {
-                        withContext(Dispatchers.IO) { facades.backup.restore(context, restoreUri) }
+                        withContext(Dispatchers.IO) { facades.backup.restoreSelected(context, prompt.uri, domains) }
                     }.onSuccess { outcome ->
                         if (outcome.isComplete) {
                             showToast(R.string.restore_success)
@@ -396,6 +453,7 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
             },
         )
     }
+
     if (showResetConfirm) {
         ConfirmDialog(
             title = stringResource(R.string.reset_default_settings_warning),
@@ -415,25 +473,74 @@ fun AutoBackupSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-/** 恢复列表的一行副标题：更新快照加标记，再拼修改时间 / 提示。 */
+/** 恢复列表标题：去掉 `.zip` 后即用户自定义的文件名。 */
+private fun backupTitle(file: AutoBackupFile): String = if (file.name.endsWith(".zip", ignoreCase = true)) file.name.dropLast(4) else file.name
+
+/** 恢复列表的一行副标题：日期在前（保证不被长名字截断），再拼短标签。 */
 @Composable
 private fun backupSubtitle(
     file: AutoBackupFile,
     upgradeName: String?,
 ): String {
-    val parts = buildList {
-        if (upgradeName != null && file.name == upgradeName) {
-            add(stringResource(R.string.auto_backup_tag_upgrade))
+    val tag = when {
+        file.isLegacy -> stringResource(R.string.auto_backup_tag_legacy)
+        upgradeName != null && file.name == upgradeName -> stringResource(R.string.auto_backup_tag_upgrade)
+        else -> stringResource(R.string.auto_backup_tag_auto)
+    }
+    val date = if (file.lastModifiedMs > 0) formatShortTime(file.lastModifiedMs) else ""
+    return if (date.isNotEmpty()) "$date · $tag" else tag
+}
+
+/** 「选择要恢复的域」多选弹层。 */
+@Composable
+private fun RestoreDomainDialog(
+    inspection: RestoreInspection,
+    selected: Set<BackupDomain>,
+    onToggle: (BackupDomain, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
+        Text(
+            text = stringResource(R.string.restore_select_domains_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            text = stringResource(R.string.restore_select_domains_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Column(
+            modifier = androidx.compose.ui.Modifier
+                .heightIn(max = SheetListMaxHeight)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            group {
+                inspection.domains.forEach { option ->
+                    val reason =
+                        option.skipReason?.let { stringResource(skipReasonRes(it)) }.orEmpty()
+                    switchRow(
+                        title = stringResource(option.domain.labelRes),
+                        subtitle = reason,
+                        subtitleColor = MaterialTheme.colorScheme.error,
+                        checked = option.domain in selected,
+                        enabled = option.restorable,
+                        onCheckedChange = { on -> onToggle(option.domain, on) },
+                        key = option.domain,
+                    )
+                }
+            }
         }
-        add(
-            if (file.lastModifiedMs > 0) {
-                formatStatusTime(file.lastModifiedMs)
-            } else {
-                stringResource(R.string.auto_backup_restore_hint)
+        SheetActionButtons(
+            onDismiss = dismiss,
+            onConfirm = {
+                onConfirm()
+                dismiss()
             },
+            confirmEnabled = selected.isNotEmpty(),
         )
     }
-    return parts.joinToString(" · ")
 }
 
 /** 时间选择：M3 表盘装在底部锚定卡片里（ui-guidelines §4.4 禁止默认居中弹窗）。 */
@@ -465,3 +572,5 @@ private fun AutoBackupTimePickerDialog(
 private fun formatTimeOfDay(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 
 private fun formatStatusTime(epochMs: Long): String = statusFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))
+
+private fun formatShortTime(epochMs: Long): String = shortTimeFormatter.format(Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()))

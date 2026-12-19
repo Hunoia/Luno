@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -125,9 +124,9 @@ internal fun NoteFormatBar(
                             icon = action.icon,
                             contentDescription = stringResource(action.labelRes),
                             onClick = { onAction(action) },
-                            modifier = Modifier.size(CompactToolbarHeight),
                             tint = contentColor,
                             iconSize = CompactControlIconSize,
+                            hitSize = CompactToolbarHeight,
                         )
                     }
                 }

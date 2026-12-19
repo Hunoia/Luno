@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -17,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -26,13 +24,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import dev.chrisbanes.haze.HazeState
 import hunoia.luno.design.R
 import hunoia.luno.ui.icon.LunoIcons
@@ -52,13 +52,13 @@ import hunoia.luno.ui.theme.TopBarCapsuleBlurRadius
 import hunoia.luno.ui.theme.TopBarCapsuleHazeAlpha
 import hunoia.luno.ui.theme.TopBarHazeAlpha
 import hunoia.luno.ui.theme.TopBarTitlePadding
-import hunoia.luno.ui.theme.appHazeEffect
-import hunoia.luno.ui.theme.hazeSurfaceColor
+import hunoia.luno.ui.theme.dynamicHazeEffect
 import hunoia.luno.ui.theme.pageSurfaceColor
 import hunoia.luno.ui.theme.raisedSurfaceColor
 import hunoia.luno.ui.theme.topBarMask
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * 悬浮顶栏宿主：把顶栏画在内容**之上**，并量出它（含自身状态栏让位）的完整高度
@@ -205,12 +205,14 @@ fun rememberLunoTopBarScrollBehavior(): LunoTopBarScrollBehavior {
 /**
  * 顶栏提供的模糊上下文：收拢进度 + haze，供 [TopBarActionGroup] 读。
  * 页面在顶栏动作槽里自建的动作组（如删除胶囊）也自动跟随，无需逐页传参。
+ * 只持有状态对象；进度在 Haze style / draw 回调里读取，不在组合期取浮点值。
  */
-@Immutable
 internal class TopBarBlurState(
     val hazeState: HazeState?,
-    val collapsedFraction: Float,
-)
+    private val state: LunoTopBarState,
+) {
+    val fraction: Float get() = state.fraction
+}
 
 internal val LocalTopBarBlur = compositionLocalOf<TopBarBlurState?> { null }
 
@@ -230,25 +232,39 @@ internal val LocalTopBarBlur = compositionLocalOf<TopBarBlurState?> { null }
 @Composable
 fun TopBarActionGroup(
     modifier: Modifier = Modifier,
-    /** 胶囊底色：仅收拢后使用（展开态透明）；随收拢在 `pageSurfaceColor`(页面) ↔ `raisedSurfaceColor`(抬升) 间过渡。 */
-    color: Color = raisedSurfaceColor(),
+    /** 静态底色；null 且处于顶栏上下文时按收拢进度在页面层 ↔ 抬升层之间插值。 */
+    color: Color? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val blurState = LocalTopBarBlur.current
-    val background = if (blurState != null && blurState.hazeState != null) {
-        val fraction = blurState.collapsedFraction
-        // 展开（fraction=0）时胶囊底全透明、不铺页色；仅收拢后淡入模糊。
-        // 收起态目标不透明度：关掉模糊（0 档）时必须不透明，半透明没糊反而更花。
-        val collapsedAlpha = if (TopBarCapsuleBlurRadius <= 0.dp) 1f else TopBarCapsuleHazeAlpha
-        val alpha = collapsedAlpha * fraction
-        Modifier.appHazeEffect(
-            state = blurState.hazeState,
-            background = color.copy(alpha = alpha),
-            blurRadius = TopBarCapsuleBlurRadius * fraction,
-            solidBackground = color.copy(alpha = alpha),
-        )
-    } else {
-        Modifier.background(color)
+    val staticColor = color
+    val pageColor = pageSurfaceColor()
+    val raisedColor = raisedSurfaceColor()
+    val capsuleBlurRadius = TopBarCapsuleBlurRadius
+    // 收起态目标不透明度：关掉模糊（0 档）时必须不透明，半透明没糊反而更花。
+    val collapsedAlpha = if (capsuleBlurRadius <= 0.dp) 1f else TopBarCapsuleHazeAlpha
+    val background = when {
+        blurState == null -> Modifier.background(staticColor ?: raisedColor)
+
+        blurState.hazeState == null -> Modifier.drawBehind {
+            val fraction = blurState.fraction
+            drawRect(staticColor ?: lerp(pageColor, raisedColor, fraction))
+        }
+
+        capsuleBlurRadius > 0.dp -> Modifier.dynamicHazeEffect(blurState.hazeState) {
+            val fraction = blurState.fraction
+            val base = staticColor ?: lerp(pageColor, raisedColor, fraction)
+            val alpha = collapsedAlpha * fraction
+            blurEnabled(fraction > 0f)
+            blurRadius(capsuleBlurRadius * fraction)
+            backgroundColor(base.copy(alpha = alpha))
+        }
+
+        else -> Modifier.drawBehind {
+            val fraction = blurState.fraction
+            val base = staticColor ?: lerp(pageColor, raisedColor, fraction)
+            drawRect(base.copy(alpha = collapsedAlpha * fraction))
+        }
     }
     Row(
         modifier = modifier
@@ -285,48 +301,59 @@ fun TopBar(
     scrollBehavior: LunoTopBarScrollBehavior,
     hazeState: HazeState? = null,
 ) {
-    val fraction = scrollBehavior.collapsedFraction
+    // 滚动进度只在 layout / draw / graphicsLayer / Haze style 回调里读，不进入组合（§5.1）。
+    val topBarState = scrollBehavior.state
     val density = LocalDensity.current
     val statusBarInset = with(density) {
         TopAppBarDefaults.windowInsets.getTop(this).toDp()
     }
     val expandedHeight = TopAppBarDefaults.MediumAppBarExpandedHeight
     val collapsedHeight = TopAppBarDefaults.MediumAppBarCollapsedHeight
-    val barHeight = statusBarInset + expandedHeight + (collapsedHeight - expandedHeight) * fraction
-    // 模糊背景随收拢淡入：顶部（fraction=0）完全透明且**不模糊**（blur=0），上滑后才起模糊。
-    val surfaceColor = hazeSurfaceColor(alpha = TopBarHazeAlpha * fraction)
-    val blurRadius = TopBarBlurRadius * fraction
-    // 1b：标题收拢时 titleLarge → titleMedium（只缩字号，不隐藏、不换行）。
+    // 1b：标题收拢时按 titleLarge → titleMedium 的字号比例在 graphicsLayer 里缩放（不逐帧重组文本）。
     val collapsedTitle = MaterialTheme.typography.titleMedium
-    val effectiveTitle = if (fraction <= 0f) {
-        titleStyle
-    } else {
-        titleStyle.copy(
-            fontSize = lerp(titleStyle.fontSize, collapsedTitle.fontSize, fraction),
-            lineHeight = lerp(titleStyle.lineHeight, collapsedTitle.lineHeight, fraction),
-        )
+    val titleScale = run {
+        val from = titleStyle.fontSize.value
+        val to = collapsedTitle.fontSize.value
+        if (from > 0f && from.isFinite() && to > 0f && to.isFinite()) to / from else 1f
     }
-    // 图标胶囊底色：未收起 = 页面底色（顶栏透明时它坐在页面上），收起 = 抬升层色
-    // （= 顶栏模糊底，胶囊融进去），随收拢插值。
-    val groupColor = lerp(pageSurfaceColor(), raisedSurfaceColor(), fraction)
-    // 标题随收拢淡出：收起后只留返回 / 动作胶囊。模糊 0 档或弱模糊时，缩到 64dp 的标题
-    // 会和从顶栏底下穿过的列表文字叠在一起（实测很脏）；收起态本来也不靠标题认页。
-    val titleAlpha = (1f - fraction).coerceIn(0f, 1f)
+    val blurBase = TopBarBlurRadius
+    val blurEnabledAtAll = blurBase > 0.dp
+    val hazeAlpha = TopBarHazeAlpha
+    val raisedColor = raisedSurfaceColor()
+    val maskBrush = topBarMask()
+    val backgroundModifier = when {
+        hazeState == null -> Modifier
+
+        // 0 档（关闭模糊）：底色按收拢比例淡入，不透明，不再羽化。
+        !blurEnabledAtAll -> Modifier.drawBehind {
+            drawRect(raisedColor.copy(alpha = topBarState.fraction))
+        }
+
+        else -> Modifier.dynamicHazeEffect(state = hazeState, mask = maskBrush) {
+            val fraction = topBarState.fraction
+            blurEnabled(fraction > 0f)
+            blurRadius(blurBase * fraction)
+            backgroundColor(raisedColor.copy(alpha = hazeAlpha * fraction))
+        }
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(barHeight)
-            .appHazeEffect(
-                state = hazeState,
-                background = surfaceColor,
-                blurRadius = blurRadius,
-                mask = topBarMask(),
-                // 0 档（关闭模糊）：底色按收拢比例淡入，不透明，不再羽化。
-                solidBackground = raisedSurfaceColor().copy(alpha = fraction),
-            ),
+            .layout { measurable, constraints ->
+                val fraction = topBarState.fraction
+                val barHeight = (statusBarInset + expandedHeight + (collapsedHeight - expandedHeight) * fraction)
+                    .toPx()
+                    .roundToInt()
+                    .coerceAtLeast(0)
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = barHeight, maxHeight = barHeight),
+                )
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+            .then(backgroundModifier),
     ) {
         CompositionLocalProvider(
-            LocalTopBarBlur provides TopBarBlurState(hazeState, fraction),
+            LocalTopBarBlur provides TopBarBlurState(hazeState, topBarState),
         ) {
             Row(
                 modifier = Modifier
@@ -336,7 +363,7 @@ fun TopBar(
             ) {
                 if (showBackIcon && onBack != null) {
                     // 返回键：与动作组同款单胶囊底（问题 2）。
-                    TopBarActionGroup(color = groupColor) {
+                    TopBarActionGroup {
                         PressIconButton(onClick = onBack) {
                             Icon(
                                 imageVector = LunoIcons.ArrowBack.vector,
@@ -349,22 +376,31 @@ fun TopBar(
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = TopBarTitlePadding)
-                        .alpha(titleAlpha),
+                        .graphicsLayer {
+                            alpha = (1f - topBarState.fraction).coerceIn(0f, 1f)
+                        },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (titleContent != null) {
                         titleContent()
                     } else {
                         Text(
-                            modifier = Modifier.then(
-                                if (onTitleClick == null) {
-                                    Modifier
-                                } else {
-                                    Modifier.pressClickable(onClick = onTitleClick)
+                            modifier = Modifier
+                                .then(
+                                    if (onTitleClick == null) {
+                                        Modifier
+                                    } else {
+                                        Modifier.pressClickable(onClick = onTitleClick)
+                                    },
+                                )
+                                .graphicsLayer {
+                                    val scale = 1f + (titleScale - 1f) * topBarState.fraction
+                                    scaleX = scale
+                                    scaleY = scale
+                                    transformOrigin = TransformOrigin(0f, 0.5f)
                                 },
-                            ),
                             text = title,
-                            style = effectiveTitle,
+                            style = titleStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -374,7 +410,7 @@ fun TopBar(
                 val act = actions
                 if (act != null) {
                     if (groupActions) {
-                        TopBarActionGroup(color = groupColor) { act() }
+                        TopBarActionGroup { act() }
                     } else {
                         act()
                     }

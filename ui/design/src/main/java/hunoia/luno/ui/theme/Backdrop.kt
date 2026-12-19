@@ -24,6 +24,7 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeBlurStyleScope
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -94,6 +95,31 @@ fun Modifier.appHazeEffect(
             noiseFactor(0f)
             progressive(blend)
             mask(brush)
+        },
+    )
+}
+
+/**
+ * 动态态 Haze：样式 lambda 在 Haze 的 snapshot 观察回调里执行，滚动进度 / 动画值等高频状态
+ * 在 lambda 内读取即可跟手更新，不进入 Composable 组合（ui-guidelines §5.1 高频状态不进组合）。
+ * 0 档由调用方在 style 里用 `blurEnabled(false)` 关掉模糊，不再组合期按值分支。
+ */
+fun Modifier.dynamicHazeEffect(
+    state: HazeState?,
+    mask: Brush? = null,
+    progressive: HazeProgressive? = null,
+    style: HazeBlurStyleScope.() -> Unit,
+): Modifier {
+    if (state == null) return this
+    val brush = mask
+    val blend = progressive
+    return hazeBlur(
+        HazeInput.Sources(state),
+        HazeBlurStyle {
+            noiseFactor(0f)
+            if (brush != null) mask(brush)
+            if (blend != null) progressive(blend)
+            style()
         },
     )
 }

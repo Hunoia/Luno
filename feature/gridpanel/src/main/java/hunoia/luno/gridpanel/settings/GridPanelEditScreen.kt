@@ -30,6 +30,7 @@ import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.RowIconSize
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -88,9 +89,31 @@ fun GridPanelEditScreen(
         }
     }
 
+    // 名称输入只改本地草稿，停止输入后一次性写盘，避免每键重写整份配置。
+    var nameDraft by remember(panelId) { mutableStateOf(current.name) }
+    LaunchedEffect(current.name) { nameDraft = current.name }
+    fun commitName(name: String, onDone: () -> Unit = {}) {
+        if (name == current.name) {
+            onDone()
+            return
+        }
+        scope.launch {
+            TuneConfig.updateAction { settings ->
+                val latest = settings.actionGridPanels.panelById(panelId) ?: return@updateAction settings
+                settings.copy(actionGridPanels = settings.actionGridPanels.withPanel(latest.copy(name = name)))
+            }
+            onDone()
+        }
+    }
+    LaunchedEffect(nameDraft) {
+        if (nameDraft == current.name) return@LaunchedEffect
+        delay(400L)
+        commitName(nameDraft)
+    }
+
     LunoPage(
         title = current.name.ifBlank { stringResource(hunoia.luno.actions.R.string.grid_panel_unnamed) },
-        onBack = onBack,
+        onBack = { commitName(nameDraft, onBack) },
         actions = {
             // 删除从列表页移到编辑页右上角：带确认，删后返回。
             LunoIconButton(
@@ -153,8 +176,8 @@ fun GridPanelEditScreen(
                     group(modifier = Modifier.padding(vertical = CardInnerSpacing)) {
                         inputRow(
                             label = stringResource(R.string.action_panel_name_hint),
-                            value = current.name,
-                            onValueChange = { name -> update { it.copy(name = name) } },
+                            value = nameDraft,
+                            onValueChange = { nameDraft = it },
                         )
                     }
                 }

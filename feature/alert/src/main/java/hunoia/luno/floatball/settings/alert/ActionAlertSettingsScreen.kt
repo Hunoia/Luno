@@ -209,7 +209,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                 label = stringResource(FloatBallR.string.action_alert_intensity),
                                 value = actionAlert.intensityPercent,
                                 range = ActionIntensityRange,
-                                display = { "${it.toInt()}%" },
+                                display = { stringResource(FloatBallR.string.format_percent, it.toInt()) },
                                 shape = shape,
                                 onCommit = { value -> update { it.copy(intensityPercent = value) } },
                             )
@@ -219,7 +219,7 @@ fun ActionAlertSettingsScreen(onBack: () -> Unit) {
                                 label = stringResource(FloatBallR.string.action_alert_speed),
                                 value = actionAlert.speedPercent,
                                 range = ActionSpeedRange,
-                                display = { "${it.toInt()}%" },
+                                display = { stringResource(FloatBallR.string.format_percent, it.toInt()) },
                                 shape = shape,
                                 onCommit = { value -> update { it.copy(speedPercent = value) } },
                             )

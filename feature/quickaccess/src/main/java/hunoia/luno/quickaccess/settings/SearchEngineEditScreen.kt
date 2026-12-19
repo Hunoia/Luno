@@ -26,10 +26,11 @@ import hunoia.luno.search.query.toSearchAction
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.sheet.AppPickerRequest
 import hunoia.luno.ui.component.sheet.AppPickerSlot
-import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.navigation.actions.ConsumeAppPickerResult
 import kotlinx.coroutines.launch
@@ -134,7 +135,6 @@ fun SearchEngineEditScreen(
     }
     var showAppPicker by remember { mutableStateOf(false) }
     var showImageAppPicker by remember { mutableStateOf(false) }
-    var showDiscardConfirm by remember { mutableStateOf(false) }
     // 应用选择器回传：选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁，
     // 草稿靠 rememberSaveable / EngineEditStateSaver 存活；结果经本 entry 的 savedStateHandle
     // 回传，回页时各按自己的 resultKey 消费一次（主目标应用 / 图片目标应用分开）。
@@ -146,7 +146,10 @@ fun SearchEngineEditScreen(
     }
     val valid = editState.valid(targetPackage)
     val dirty = editState.isDirty() || targetPackage != initialPackage
-    val guardedBack = { if (dirty) showDiscardConfirm = true else onBack() }
+    val editGuard = rememberEditPageGuard(
+        dirty = dirty,
+        onBack = onBack,
+    )
     fun save() {
         val result = editState.result(targetPackage)
         scope.launch {
@@ -195,7 +198,7 @@ fun SearchEngineEditScreen(
         title = stringResource(
             if (addMode) R.string.search_engine_add else R.string.search_engine_edit,
         ),
-        onBack = guardedBack,
+        onBack = editGuard.guardedBack,
         bottomBar = { hazeState ->
             LunoActionBar(hazeState) {
                 // 次要操作：模板 / 目标应用就绪即可试，名称不拦（与动作库编辑页同口径）。
@@ -224,17 +227,7 @@ fun SearchEngineEditScreen(
             }
         },
         dialogs = {
-            if (showDiscardConfirm) {
-                ConfirmDialog(
-                    onDismissRequest = { showDiscardConfirm = false },
-                    title = stringResource(hunoia.luno.actions.R.string.action_library_discard_title),
-                    text = stringResource(hunoia.luno.actions.R.string.action_library_discard_desc),
-                    onConfirm = {
-                        showDiscardConfirm = false
-                        onBack()
-                    },
-                )
-            }
+            EditDiscardDialog(editGuard)
         },
         sheets = {
             if (showAppPicker) {

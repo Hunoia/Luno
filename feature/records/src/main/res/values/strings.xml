@@ -449,6 +449,7 @@
     <string name="entry_delete_confirm">将删除该记录项及其全部记录，无法恢复</string>
     <string name="entry_name">名称</string>
     <string name="entry_name_hint">如：跑步、喝水、体重、随记</string>
+    <string name="entry_name_required">请先填写名称</string>
     <string name="entry_color">颜色</string>
     <string name="entry_form">记录方式</string>
     <string name="entry_form_check">打卡</string>

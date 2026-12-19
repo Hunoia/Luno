@@ -41,8 +41,21 @@ class AutoBackupWorker(
         }
 
         val tree = settings.treeUri.toUri()
+        val appName =
+            runCatching {
+                applicationContext.packageManager
+                    .getApplicationLabel(applicationContext.applicationInfo)
+                    .toString()
+            }.getOrDefault("luno")
         return try {
-            val name = AutoBackupRepository.writeBackup(applicationContext, tree, settings.keepCount)
+            val name =
+                AutoBackupRepository.writeBackup(
+                    applicationContext,
+                    tree,
+                    settings.keepCount,
+                    settings.autoFileNameTemplate,
+                    appName,
+                )
             ConfigProvider.updateAutoBackup {
                 it.copy(
                     lastSuccessAtMs = System.currentTimeMillis(),

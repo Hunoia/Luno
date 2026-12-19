@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
@@ -78,8 +79,9 @@ import hunoia.luno.ui.theme.subtleSurfaceColor
 
 /**
  * 列表行的唯一实现，三种预设共用：内边距由页面 gutter 或 [LunoGroup] 提供，
- * 触控区统一 ≥ 48dp（命中区下限）。`leading` 与 icon/iconBitmap/iconModel/textIcon
- * 互斥（自定义优先）；四种图标参数是唯一允许的图标入口。
+ * 行高下界 `ListRowMinHeight`，命中区按 ui-guidelines §1 第 6 条三档判据。
+ * `leading` 与 icon/iconBitmap/iconModel/textIcon 互斥（自定义优先）；
+ * 四种图标参数是唯一允许的图标入口。
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -107,6 +109,9 @@ internal fun LunoRowBase(
     onSelectedChange: ((Boolean) -> Unit)? = null,
     selected: Boolean = false,
     selectionRole: Role = Role.Checkbox,
+    /** 整行开关：非空时整行 toggleable(Role.Switch)，内部开关只做视觉展示。 */
+    toggleChecked: Boolean? = null,
+    onToggleChange: ((Boolean) -> Unit)? = null,
     containerColor: Color? = null,
     selectedContainerColor: Color? = null,
     /** 可展开行等需要播报「已展开 / 已收起」时传入；null = 不额外播报。 */
@@ -146,6 +151,34 @@ internal fun LunoRowBase(
         // 下拉菜单触发器：按下即开、按住滑选，不再挂 clickable（见 LunoMenuTrigger）。
         menuState != null -> Modifier.lunoMenuTrigger(menuState, enabled = enabled)
 
+        // 整行开关：由行承担 Role.Switch + 开关状态，内部 Switch 清空语义且不可独立点击。
+        toggleChecked != null && onToggleChange != null -> Modifier.toggleable(
+            value = toggleChecked,
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onToggleChange,
+        )
+
+        // 可选行：点击切选中；带长按时也必须保留 selectionRole 与选中态（不能丢进普通组合点击分支）。
+        selectable && onLongClick != null -> Modifier.combinedClickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            role = selectionRole,
+            onClick = { onSelectedChange(!selected) },
+            onLongClick = onLongClick,
+        )
+
+        selectable -> Modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            role = selectionRole,
+            onClick = { onSelectedChange(!selected) },
+        )
+
         onLongClick != null && onClick != null -> Modifier.combinedClickable(
             interactionSource = interactionSource,
             indication = null,
@@ -168,14 +201,6 @@ internal fun LunoRowBase(
             enabled = enabled,
             onClick = {},
             onLongClick = onLongClick,
-        )
-
-        selectable -> Modifier.clickable(
-            interactionSource = interactionSource,
-            indication = null,
-            enabled = enabled,
-            role = selectionRole,
-            onClick = { onSelectedChange(!selected) },
         )
 
         else -> Modifier
@@ -324,7 +349,57 @@ fun LunoSettingsRow(
     )
 }
 
-/** 可选中行：用于选择器、快速搜索结果等。 */
+/**
+ * 单次动作行：搜索 / 历史 / 剪贴板 / 创建入口 / 选择器跳转等「点击即执行」的行。
+ * 无选择态、无导航箭头，语义保持普通可点击；不要套 [LunoSelectableRow] + `selected = false`
+ * 顶替（那会被读屏播报成复选框 / 单选框，ui-guidelines §4.1）。
+ */
+@Composable
+fun LunoActionRow(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String = "",
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    headline: (@Composable () -> Unit)? = null,
+    marquee: Boolean = false,
+    icon: LunoIcon? = null,
+    iconBitmap: androidx.compose.ui.graphics.ImageBitmap? = null,
+    iconModel: Any? = null,
+    textIcon: hunoia.luno.core.domain.TextIcon? = null,
+    iconColorFilter: ColorFilter? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
+    shape: Shape = LargeShape,
+    enabled: Boolean = true,
+    containerColor: Color? = null,
+    muted: Boolean = false,
+) {
+    LunoRowBase(
+        title = title,
+        modifier = modifier,
+        shape = shape,
+        enabled = enabled,
+        muted = muted,
+        subtitle = subtitle,
+        subtitleColor = subtitleColor,
+        headline = headline,
+        marquee = marquee,
+        icon = icon,
+        iconBitmap = iconBitmap,
+        iconModel = iconModel,
+        textIcon = textIcon,
+        iconColorFilter = iconColorFilter,
+        leading = leading,
+        trailing = trailing,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        containerColor = containerColor,
+    )
+}
+
+/** 可选中行：用于选择器、快速搜索结果等真正有选中态的场景；单次动作行走 [LunoActionRow]。 */
 @Composable
 fun LunoSelectableRow(
     selected: Boolean,
@@ -364,7 +439,6 @@ fun LunoSelectableRow(
         textIcon = textIcon,
         leading = leading,
         trailing = trailing,
-        onClick = onLongClick?.let { { onSelectedChange(!selected) } },
         onLongClick = onLongClick,
         onSelectedChange = onSelectedChange,
         selected = selected,
@@ -375,8 +449,9 @@ fun LunoSelectableRow(
 }
 
 /**
- * 开关行。`onClick` 与 `onCheckedChange` 可并存：前者表示整行是导航入口
- * （此时不给 Role.Switch，行与开关是两个焦点）；只给后者时整行即开关。
+ * 开关行。`onClick == null` 时整行即开关：行承担 `Role.Switch` 与开 / 关状态，
+ * 行尾 `LunoSwitch` 只做视觉展示（`onCheckedChange = null`，不产生第二个焦点）。
+ * 只有给 `onClick`（整行是导航入口）时才拆成「行导航 + 独立开关」两个焦点。
  */
 @Composable
 fun LunoSwitchRow(
@@ -395,6 +470,7 @@ fun LunoSwitchRow(
     shape: Shape = LargeShape,
     enabled: Boolean = true,
 ) {
+    val wholeRowToggle = onClick == null
     LunoRowBase(
         title = title,
         modifier = modifier,
@@ -408,9 +484,15 @@ fun LunoSwitchRow(
         textIcon = textIcon,
         leading = leading,
         trailing = {
-            LunoSwitch(enabled = enabled, checked = checked, onCheckedChange = onCheckedChange)
+            LunoSwitch(
+                enabled = enabled,
+                checked = checked,
+                onCheckedChange = if (wholeRowToggle) null else onCheckedChange,
+            )
         },
-        onClick = onClick ?: { onCheckedChange(!checked) },
+        onClick = onClick,
+        toggleChecked = if (wholeRowToggle) checked else null,
+        onToggleChange = if (wholeRowToggle) onCheckedChange else null,
     )
 }
 

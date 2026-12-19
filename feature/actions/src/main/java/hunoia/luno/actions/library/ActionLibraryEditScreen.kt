@@ -47,7 +47,9 @@ import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.chunkedGroup
 import hunoia.luno.ui.component.row.group
@@ -83,7 +85,6 @@ fun ActionLibraryEditScreen(
     var showAppPicker by remember { mutableStateOf<ParameterDefinition?>(null) }
     var showActivityPicker by remember { mutableStateOf<ParameterDefinition?>(null) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showDiscardConfirm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var shellResult by remember { mutableStateOf<ShellResult?>(null) }
     var shellRunning by remember { mutableStateOf(false) }
@@ -97,14 +98,16 @@ fun ActionLibraryEditScreen(
     // 滑入期间数据就绪即切表单（entranceSettledLoading 已废）：新建是内存构造、编辑走
     // 本地 DataStore，都在 1–2 帧内就绪，不再为此锁 320ms 加载页。
     val loading = draft == null || definition == null
-    val guardedBack: () -> Unit = {
-        if (state.isDirty) showDiscardConfirm = true else onBack()
-    }
+    val editGuard = rememberEditPageGuard(
+        dirty = state.isDirty,
+        enabled = !state.isSaving,
+        onBack = onBack,
+    )
     LunoPage(
         title = stringResource(
             if (draft?.id == null) R.string.action_library_add else R.string.action_library_edit,
         ),
-        onBack = guardedBack,
+        onBack = editGuard.guardedBack,
         bottomBar = { hazeState ->
             if (draft != null) {
                 LunoActionBar(hazeState) {
@@ -183,6 +186,7 @@ fun ActionLibraryEditScreen(
             }
         },
         dialogs = {
+            EditDiscardDialog(editGuard)
             if (showDeleteConfirm) {
                 ConfirmDialog(
                     title = stringResource(R.string.action_library_delete_title),
@@ -194,14 +198,6 @@ fun ActionLibraryEditScreen(
                         showDeleteConfirm = false
                         onBack()
                     },
-                )
-            }
-            if (showDiscardConfirm) {
-                ConfirmDialog(
-                    title = stringResource(R.string.action_library_discard_title),
-                    text = stringResource(R.string.action_library_discard_desc),
-                    onDismissRequest = { showDiscardConfirm = false },
-                    onConfirm = { onBack() },
                 )
             }
             showAppPicker?.let { paramDef ->

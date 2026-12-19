@@ -18,6 +18,7 @@
     <string name="long1">长滑</string>
     <string name="mini_window_position_short">小窗</string>
     <string name="row_settings_reset">重置</string>
+    <string name="action_row_settings">行设置</string>
     <string name="save_failure">保存失败</string>
     <string name="save_success">保存成功</string>
     <string name="search_collapse_cd">收起搜索</string>

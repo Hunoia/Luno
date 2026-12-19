@@ -6,9 +6,11 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import hunoia.luno.ui.component.input.LunoTextSlider
 import hunoia.luno.ui.component.row.LunoDropdownRow
 import kotlin.math.roundToInt
+import hunoia.luno.floatball.R as FloatBallR
 
 /**
  * 层编辑器的参数控件：浮点滑杆 / 整数滑杆 / 单选下拉。
@@ -24,7 +26,7 @@ internal fun LayerFloatSlider(
     range: ClosedFloatingPointRange<Float>,
     decimals: Int = 2,
     shape: Shape,
-    display: ((Float) -> String)? = null,
+    display: (@Composable (Float) -> String)? = null,
     /** 滑轨两端的方向提示（左 = 区间小端，右 = 大端）；标题说清就不给。 */
     hints: Pair<String, String>? = null,
     onCommit: (Float) -> Unit,
@@ -71,13 +73,19 @@ internal fun LayerIntSlider(
  *
  * 非整数保留一位小数——细线条的 0.5–2dp 区间四舍五入会把 1.5 读成 2。
  */
+@Composable
 internal fun dpDisplay(value: Float): String {
     val rounded = value.roundToInt()
-    return if (kotlin.math.abs(value - rounded) < 0.05f) "$rounded dp" else "%.1f dp".format(value)
+    return if (kotlin.math.abs(value - rounded) < 0.05f) {
+        stringResource(FloatBallR.string.format_dp_int, rounded)
+    } else {
+        stringResource(FloatBallR.string.format_dp_decimal, value)
+    }
 }
 
 /** 比例类滑杆的统一显示：0..1 直接读成百分比。 */
-internal fun percentDisplay(value: Float): String = "${(value * 100).roundToInt()}%"
+@Composable
+internal fun percentDisplay(value: Float): String = stringResource(FloatBallR.string.format_percent, (value * 100).roundToInt())
 
 /** 枚举 / 可空枚举的单选下拉：行尾显示当前值，点开菜单选。 */
 @Composable

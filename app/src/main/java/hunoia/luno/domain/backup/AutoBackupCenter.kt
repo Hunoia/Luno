@@ -117,6 +117,16 @@ object AutoBackupCenter {
         ConfigProvider.updateAutoBackup { it.copy(keepCount = count).coerced() }
     }
 
+    /** 改自动备份文件名模板：只落库，下一次备份生效。 */
+    suspend fun setAutoFileNameTemplate(template: String) = withContext(Dispatchers.IO) {
+        ConfigProvider.updateAutoBackup { it.copy(autoFileNameTemplate = template).coerced() }
+    }
+
+    /** 改手动备份默认文件名模板：只落库，下一次「备份到文件」生效。 */
+    suspend fun setManualFileNameTemplate(template: String) = withContext(Dispatchers.IO) {
+        ConfigProvider.updateAutoBackup { it.copy(manualFileNameTemplate = template).coerced() }
+    }
+
     /** 改「应用更新时自动备份」：只落库；不开定时开关也生效。 */
     suspend fun setBackupOnUpgrade(
         context: Context,

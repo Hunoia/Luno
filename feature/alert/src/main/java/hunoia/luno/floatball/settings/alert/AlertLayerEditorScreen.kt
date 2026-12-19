@@ -331,7 +331,7 @@ fun AlertLayerEditorScreen(
                                 label = stringResource(FloatBallR.string.float_ball_layer_base_millis),
                                 value = layer.timing.baseMillis,
                                 range = 200..4000,
-                                suffix = " ms",
+                                suffix = stringResource(FloatBallR.string.unit_ms),
                                 shape = shape,
                                 onCommit = { value ->
                                     update { it.copy(timing = it.timing.copy(baseMillis = value)) }
@@ -354,7 +354,7 @@ fun AlertLayerEditorScreen(
                                 label = stringResource(FloatBallR.string.float_ball_layer_delay),
                                 value = layer.timing.delayMillis,
                                 range = 0..AlertLimits.MaxDelayMillis,
-                                suffix = " ms",
+                                suffix = stringResource(FloatBallR.string.unit_ms),
                                 shape = shape,
                                 onCommit = { value ->
                                     update { it.copy(timing = it.timing.copy(delayMillis = value)) }
@@ -366,7 +366,7 @@ fun AlertLayerEditorScreen(
                                 label = stringResource(FloatBallR.string.float_ball_layer_layer_speed),
                                 value = layer.timing.speedPercent,
                                 range = 25..300,
-                                suffix = "%",
+                                suffix = stringResource(FloatBallR.string.unit_percent),
                                 shape = shape,
                                 onCommit = { value ->
                                     update {
@@ -727,7 +727,7 @@ private fun EdgeParamsBlock(
                             stringResource(FloatBallR.string.float_ball_layer_hint_tail_length_high),
                         value = params.sweep.tailPercent,
                         range = 0..60,
-                        suffix = "%",
+                        suffix = stringResource(FloatBallR.string.unit_percent),
                         shape = shape,
                         onCommit = { value ->
                             set { it.copy(sweep = it.sweep.copy(tailPercent = value)) }
@@ -931,7 +931,7 @@ private fun EdgeParamsBlock(
                         label = stringResource(FloatBallR.string.float_ball_layer_bolt_reach),
                         value = params.lightning.reachPercent,
                         range = 10..90,
-                        suffix = "%",
+                        suffix = stringResource(FloatBallR.string.unit_percent),
                         shape = shape,
                         onCommit = { value ->
                             set { it.copy(lightning = it.lightning.copy(reachPercent = value)) }
@@ -1026,7 +1026,13 @@ private fun ParticleParamsBlock(
                     range = 0f..360f,
                     decimals = 0,
                     shape = shape,
-                    display = { value -> "${value.roundToInt()}° ${directionArrow(value)}" },
+                    display = { value ->
+                        stringResource(
+                            FloatBallR.string.format_layer_direction_deg,
+                            value.roundToInt(),
+                            directionArrow(value),
+                        )
+                    },
                     onCommit = { value ->
                         set { it.copy(emitter = it.emitter.copy(directionDeg = value)) }
                     },
@@ -1050,7 +1056,7 @@ private fun ParticleParamsBlock(
         item { shape ->
             LayerFloatSlider(
                 label = stringResource(FloatBallR.string.float_ball_layer_speed),
-                display = { value -> "%.2f 屏高/秒".format(value) },
+                display = { value -> stringResource(FloatBallR.string.format_layer_speed, value) },
                 value = params.emitter.speed,
                 range = 0.05f..2.5f,
                 decimals = 2,
@@ -1137,7 +1143,12 @@ private fun ParticleParamsBlock(
             item { shape ->
                 LayerFloatSlider(
                     label = stringResource(FloatBallR.string.float_ball_layer_launch_height),
-                    display = { value -> "${(value * 100).toInt()}% 屏高" },
+                    display = { value ->
+                        stringResource(
+                            FloatBallR.string.format_layer_launch_height,
+                            (value * 100).toInt(),
+                        )
+                    },
                     value = cluster.launchHeight,
                     range = 0f..0.9f,
                     decimals = 2,
@@ -1356,7 +1367,7 @@ private fun ParticleParamsBlock(
                 item { shape ->
                     LayerFloatSlider(
                         label = stringResource(FloatBallR.string.float_ball_layer_motion_sway_cycles),
-                        display = { "%.1f 次".format(it) },
+                        display = { stringResource(FloatBallR.string.format_layer_sway_cycles, it) },
                         value = params.motion.free.swayCycles,
                         range = 0.5f..4f,
                         decimals = 1,
@@ -1651,7 +1662,7 @@ private fun ParticleParamsBlock(
             item { shape ->
                 LayerFloatSlider(
                     label = stringResource(FloatBallR.string.float_ball_layer_blink_cycles),
-                    display = { "%.1f 次".format(it) },
+                    display = { stringResource(FloatBallR.string.format_layer_sway_cycles, it) },
                     value = params.look.blinkCycles,
                     range = 0.5f..6f,
                     decimals = 1,
@@ -1719,7 +1730,7 @@ private fun RingParamsBlock(
                     stringResource(FloatBallR.string.float_ball_layer_hint_travel_percent_high),
                 value = params.travelPercent,
                 range = 0..300,
-                suffix = "%",
+                suffix = stringResource(FloatBallR.string.unit_percent),
                 shape = shape,
                 onCommit = { value -> set { it.copy(travelPercent = value) } },
             )
@@ -1823,7 +1834,7 @@ private fun CapsuleParamsBlock(
                         label = stringResource(FloatBallR.string.float_ball_layer_band),
                         value = params.sweep.bandPercent,
                         range = 5..90,
-                        suffix = "%",
+                        suffix = stringResource(FloatBallR.string.unit_percent),
                         shape = shape,
                         onCommit = { value ->
                             set { it.copy(sweep = it.sweep.copy(bandPercent = value)) }
@@ -1848,7 +1859,7 @@ private fun CapsuleParamsBlock(
                 item { shape ->
                     LayerFloatSlider(
                         label = stringResource(FloatBallR.string.float_ball_layer_trail_scale),
-                        display = { "%.1f×".format(it) },
+                        display = { stringResource(FloatBallR.string.format_layer_trail_scale, it) },
                         value = params.sweep.trailScale,
                         range = 0f..4f,
                         decimals = 2,
@@ -1953,7 +1964,7 @@ private fun CapsuleParamsBlock(
                         label = stringResource(FloatBallR.string.float_ball_layer_flip_degrees),
                         value = params.flip.degrees,
                         range = 0..360,
-                        suffix = "°",
+                        suffix = stringResource(FloatBallR.string.unit_degree),
                         shape = shape,
                         onCommit = { value ->
                             set { it.copy(flip = it.flip.copy(degrees = value)) }
@@ -2027,7 +2038,7 @@ private fun WashParamsBlock(
                         label = stringResource(FloatBallR.string.float_ball_layer_zoom),
                         value = params.ring.zoomPercent,
                         range = 0..40,
-                        suffix = "%",
+                        suffix = stringResource(FloatBallR.string.unit_percent),
                         shape = shape,
                         onCommit = { value ->
                             set { it.copy(ring = it.ring.copy(zoomPercent = value)) }
@@ -2067,7 +2078,7 @@ private fun RevealParamsBlock(
                     stringResource(FloatBallR.string.float_ball_layer_hint_stagger_high),
                 value = params.staggerPercent,
                 range = 0..90,
-                suffix = "%",
+                suffix = stringResource(FloatBallR.string.unit_percent),
                 shape = shape,
                 onCommit = { value -> set { it.copy(staggerPercent = value) } },
             )

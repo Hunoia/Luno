@@ -6,6 +6,7 @@ import hunoia.luno.config.model.data.AutoBackupSettings
 import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.core.backup.AutoBackupFile
+import hunoia.luno.core.backup.RestoreInspection
 import hunoia.luno.core.backup.RestoreOutcome
 import hunoia.luno.core.backup.RestorePrecheckResult
 import kotlinx.coroutines.flow.Flow
@@ -40,10 +41,23 @@ interface BackupFacade {
         restoreFrom: Uri,
     ): RestorePrecheckResult
 
+    /** 检查备份并列出其中包含的域（供「恢复时选域」弹选择框）。 */
+    fun inspectRestore(
+        context: Context,
+        restoreFrom: Uri,
+    ): RestoreInspection
+
     /** 恢复整机备份；返回被跳过的域（空 = 完整恢复），UI 必须把跳过告知用户。 */
     suspend fun restore(
         context: Context,
         restoreFrom: Uri,
+    ): RestoreOutcome
+
+    /** 只恢复 [domains] 选中的域；未选中的域保留本机当前值。 */
+    suspend fun restoreSelected(
+        context: Context,
+        restoreFrom: Uri,
+        domains: Set<BackupDomain>,
     ): RestoreOutcome
 
     suspend fun exportDomain(
@@ -96,6 +110,12 @@ interface BackupFacade {
         context: Context,
         enabled: Boolean,
     )
+
+    /** 改自动备份文件名模板（占位符见 `AutoBackupSettings`）。 */
+    suspend fun setAutoBackupFileNameTemplate(template: String)
+
+    /** 改手动「备份到文件」默认文件名模板。 */
+    suspend fun setManualBackupFileNameTemplate(template: String)
 
     /** 「立即备份」：入队一次性任务。 */
     fun runAutoBackupNow(context: Context)

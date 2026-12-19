@@ -21,8 +21,6 @@
     <string name="action_editor_delete_desc">删除后会清理引用该动作的配置，且不可恢复。是否继续？</string>
     <string name="action_library_add">新增动作库条目</string>
     <string name="action_library_delete_title">删除动作库条目？</string>
-    <string name="action_library_discard_desc">返回后本次修改将丢失。</string>
-    <string name="action_library_discard_title">放弃未保存的修改？</string>
     <string name="action_library_edit">编辑条目</string>
     <string name="action_library_empty">暂无动作库条目</string>
     <string name="action_library_loading">正在读取动作…</string>

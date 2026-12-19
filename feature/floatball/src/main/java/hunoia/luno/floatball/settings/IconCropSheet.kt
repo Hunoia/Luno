@@ -64,6 +64,7 @@ fun IconCropSheet(
     var pendingConfirm by remember { mutableStateOf<Triple<Float, Float, Float>?>(null) }
     // pan 是像素，需换算为归一化偏移；密度在组合内读，不能进 pointerInput 的非组合 lambda。
     val pxPerUnit = with(LocalDensity.current) { IconCropPreviewSize.toPx() }
+    val previewDescription = stringResource(R.string.float_ball_custom_icon_crop_preview)
 
     AnchoredDialog(
         onDismiss = {
@@ -85,7 +86,7 @@ fun IconCropSheet(
             Box(
                 modifier = Modifier
                     .size(IconCropPreviewSize)
-                    .semantics { contentDescription = "icon crop preview" }
+                    .semantics { contentDescription = previewDescription }
                     .pointerInput(Unit) {
                         detectTransformGestures { _, pan, zoom, _ ->
                             scale = (scale * zoom).coerceIn(MinScale, MaxScale)

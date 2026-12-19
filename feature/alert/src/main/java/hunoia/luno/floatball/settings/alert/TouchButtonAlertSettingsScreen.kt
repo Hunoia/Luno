@@ -345,7 +345,7 @@ fun TouchButtonAlertSettingsScreen(
                                 label = stringResource(FloatBallR.string.button_alert_intensity),
                                 value = alert.intensityPercent,
                                 range = ButtonIntensityRange,
-                                display = { "${it.toInt()}%" },
+                                display = { stringResource(FloatBallR.string.format_percent, it.toInt()) },
                                 shape = shape,
                                 onCommit = { value ->
                                     updateAlert { it.copy(intensityPercent = value) }
@@ -357,7 +357,7 @@ fun TouchButtonAlertSettingsScreen(
                                 label = stringResource(FloatBallR.string.button_alert_speed),
                                 value = alert.speedPercent,
                                 range = ButtonSpeedRange,
-                                display = { "${it.toInt()}%" },
+                                display = { stringResource(FloatBallR.string.format_percent, it.toInt()) },
                                 shape = shape,
                                 onCommit = { value -> updateAlert { it.copy(speedPercent = value) } },
                             )

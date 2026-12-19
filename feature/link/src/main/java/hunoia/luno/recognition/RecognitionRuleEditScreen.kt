@@ -67,7 +67,9 @@ import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.menu.PlaceholderMenuButton
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.group
@@ -190,7 +192,6 @@ fun RecognitionRuleEditScreen(
     var promptInsert by remember(ruleId) { mutableStateOf<String?>(null) }
     var testText by rememberSaveable(ruleId) { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showDiscardConfirm by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
     var showIconPicker by remember { mutableStateOf(false) }
 
@@ -227,7 +228,10 @@ fun RecognitionRuleEditScreen(
     }
     val valid = !regexError && sources.isNotEmpty() && draft.isValid
     val dirty = draft != initial
-    val guardedBack = { if (dirty) showDiscardConfirm = true else onBack() }
+    val editGuard = rememberEditPageGuard(
+        dirty = dirty,
+        onBack = onBack,
+    )
 
     fun save() {
         scope.launch {
@@ -263,7 +267,7 @@ fun RecognitionRuleEditScreen(
         title = stringResource(
             if (addMode) R.string.recognition_rule_add_title else R.string.recognition_rule_edit,
         ),
-        onBack = guardedBack,
+        onBack = editGuard.guardedBack,
         actions = {
             if (!addMode) {
                 PressIconButton(onClick = { showDeleteConfirm = true }) {
@@ -290,6 +294,7 @@ fun RecognitionRuleEditScreen(
             }
         },
         dialogs = {
+            EditDiscardDialog(editGuard)
             if (showDeleteConfirm) {
                 ConfirmDialog(
                     onDismissRequest = { showDeleteConfirm = false },
@@ -304,17 +309,6 @@ fun RecognitionRuleEditScreen(
                             }
                             onBack()
                         }
-                    },
-                )
-            }
-            if (showDiscardConfirm) {
-                ConfirmDialog(
-                    onDismissRequest = { showDiscardConfirm = false },
-                    title = stringResource(hunoia.luno.actions.R.string.action_library_discard_title),
-                    text = stringResource(hunoia.luno.actions.R.string.action_library_discard_desc),
-                    onConfirm = {
-                        showDiscardConfirm = false
-                        onBack()
                     },
                 )
             }

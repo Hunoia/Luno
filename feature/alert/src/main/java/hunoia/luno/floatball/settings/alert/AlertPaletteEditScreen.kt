@@ -1,6 +1,5 @@
 package hunoia.luno.floatball.settings.alert
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,10 +15,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.bridge.ui.showToast
@@ -30,9 +29,15 @@ import hunoia.luno.config.model.alert.AlertLimits
 import hunoia.luno.config.model.alert.AlertPalette
 import hunoia.luno.config.model.alert.GradientMode
 import hunoia.luno.config.model.alert.removePalette
+import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.domain.tune.TuneConfig
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditDraft
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.row.LunoDropdownRow
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoInputRow
@@ -44,23 +49,25 @@ import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.PaletteEditorStripHeight
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import hunoia.luno.floatball.R as FloatBallR
 
 /**
- * 名称落盘防抖（ms）：输入框每键落盘会把整份 actionSettings 重写一遍，中文 IME 组合期
- * 还会因为写盘回推与组合区刷新打架（丢字 / 光标跳）。停止输入后一次性写。
- */
-private const val PaletteNameCommitDebounceMs = 400L
-
-/**
  * 新建调色板 → 编辑页的等待窗口（ms）：写盘刚完成、配置流可能还没回推到本页，
  * 这里等一次真值再判定「已删除」，避免刚建好就被弹回管理页。
  */
 private const val PaletteAppearWaitMs = 900L
+
+private val AlertPaletteDraftSaver = Saver<AlertPalette, Any>(
+    save = { JsonSerializer.encodeToString(it) },
+    restore = { raw ->
+        runCatching {
+            JsonSerializer.decodeFromString<AlertPalette>(raw as String)
+        }.getOrNull()
+    },
+)
 
 /**
  * 到达提示·调色板编辑页（自定义）：名称、1–10 色步进器、5×2 色块网格
@@ -77,10 +84,10 @@ fun AlertPaletteEditScreen(
 ) {
     val scope = rememberCoroutineScope()
     val editor = rememberAlertEditor()
-    val palette = editor.library.palettes.firstOrNull { it.id == paletteId }
+    val persistedPalette = editor.library.palettes.firstOrNull { it.id == paletteId }
 
     LaunchedEffect(paletteId) {
-        if (palette == null) {
+        if (persistedPalette == null) {
             val appeared = withTimeoutOrNull(PaletteAppearWaitMs) {
                 TuneConfig.action.first { current ->
                     current.floatBall.notificationCapsule.alertLibrary.palettes.any { it.id == paletteId }
@@ -89,14 +96,29 @@ fun AlertPaletteEditScreen(
             if (appeared == null) onBack() else editor.refresh()
         }
     }
-    if (palette == null) return
+    if (persistedPalette == null) return
 
+    val draftState = rememberEditDraft(
+        paletteId,
+        saver = AlertPaletteDraftSaver,
+    ) {
+        if (persistedPalette.colors.isEmpty()) {
+            persistedPalette.copy(colors = listOf(DefaultNewPaletteColor))
+        } else {
+            persistedPalette
+        }
+    }
+    val palette = draftState.draft
     var editingColorIndex by remember { mutableIntStateOf(-1) }
-    var nameDraft by remember(paletteId) { mutableStateOf(palette.name) }
     // 生成 / 增色时不被覆盖的下标（生成期 UI 态，不落盘）；随 id 重置。
     var lockedColors by remember(paletteId) { mutableStateOf(setOf<Int>()) }
-    var leaving by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    val editGuard = rememberEditPageGuard(
+        dirty = draftState.dirty,
+        enabled = !saving,
+        onBack = onBack,
+    )
 
     val colorLimitHint = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_color_limit)
     val lockedTooManyHint = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_shrink_locked)
@@ -111,67 +133,48 @@ fun AlertPaletteEditScreen(
     )
 
     fun updatePalette(transform: (AlertPalette) -> AlertPalette) {
-        editor.updateLibrary { current ->
-            current.copy(
-                palettes = current.palettes.map { p ->
-                    if (p.id == paletteId) transform(p) else p
-                },
-            )
-        }
+        draftState.update(transform)
     }
 
-    // 历史 / 外部导入的空色表：至少保留一色，否则步进器与渲染都没有可编辑对象。
-    LaunchedEffect(paletteId, palette.colors.isEmpty()) {
-        if (palette.colors.isEmpty()) {
-            updatePalette { it.copy(colors = listOf(DefaultNewPaletteColor)) }
-        }
-    }
-
-    /** 待落盘的名称：空 = 无改动（输入被清空时回落原名）。 */
-    fun pendingName(): String? {
-        val name = nameDraft.trim()
-        return if (name.isNotEmpty() && name != palette.name) name else null
-    }
-
-    fun commitName() {
-        val name = pendingName()
-        if (name == null) {
-            if (nameDraft.trim().isEmpty()) nameDraft = palette.name
-            return
-        }
-        nameDraft = name
-        updatePalette { it.copy(name = name) }
-    }
-
-    fun commitNameAndBack() {
-        if (leaving) return
-        leaving = true
-        val name = pendingName()
-        if (name == null) {
+    fun save() {
+        if (saving) return
+        val current = draftState.draft
+        val target = current.copy(name = current.name.trim().ifEmpty { draftState.initial.name })
+        if (target == draftState.initial) {
             onBack()
             return
         }
+        saving = true
         scope.launch {
-            persistLibraryNow { current ->
-                current.copy(
-                    palettes = current.palettes.map {
-                        if (it.id == paletteId) it.copy(name = name) else it
-                    },
-                )
+            try {
+                editor.commitLibrary { currentLibrary ->
+                    currentLibrary.copy(
+                        palettes = currentLibrary.palettes.map {
+                            if (it.id == paletteId) target else it
+                        },
+                    )
+                }
+                TuneConfig.syncActionSnapshot()
+                draftState.commit()
+                onBack()
+            } finally {
+                saving = false
             }
-            TuneConfig.syncActionSnapshot()
-            onBack()
         }
     }
 
     fun confirmDelete() {
-        if (leaving) return
-        leaving = true
+        if (saving) return
+        saving = true
         scope.launch {
-            persistLibraryNow { it.removePalette(paletteId) }
-            clearIndicatorPaletteRefs(paletteId)
-            TuneConfig.syncActionSnapshot()
-            onBack()
+            try {
+                editor.commitLibrary { it.removePalette(paletteId) }
+                clearIndicatorPaletteRefs(paletteId)
+                TuneConfig.syncActionSnapshot()
+                onBack()
+            } finally {
+                saving = false
+            }
         }
     }
 
@@ -199,20 +202,25 @@ fun AlertPaletteEditScreen(
         updatePalette { it.copy(colors = next) }
     }
 
-    LaunchedEffect(nameDraft, palette.id) {
-        if (pendingName() != null) {
-            delay(PaletteNameCommitDebounceMs)
-            commitName()
-        }
-    }
-
-    BackHandler { commitNameAndBack() }
-
     LunoPage(
         title = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_edit),
-        onBack = { commitNameAndBack() },
+        onBack = editGuard.guardedBack,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = ::save,
+                    icon = LunoIcons.Save,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.save),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    enabled = !saving,
+                )
+            }
+        },
         actions = {
-            PressIconButton(onClick = { showDeleteConfirm = true }) {
+            PressIconButton(
+                onClick = { if (!saving) showDeleteConfirm = true },
+                enabled = !saving,
+            ) {
                 Icon(
                     imageVector = LunoIcons.Delete.vector,
                     contentDescription = stringResource(
@@ -222,11 +230,12 @@ fun AlertPaletteEditScreen(
             }
         },
         dialogs = {
+            EditDiscardDialog(editGuard)
             if (showDeleteConfirm) {
                 ConfirmDialog(
                     title = stringResource(
                         FloatBallR.string.float_ball_capsule_alert_palette_delete_confirm_title,
-                        palette.name,
+                        draftState.initial.name,
                     ),
                     text = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_delete_subtitle),
                     confirmLabel = stringResource(
@@ -276,15 +285,14 @@ fun AlertPaletteEditScreen(
                         item { shape ->
                             LunoInputRow(
                                 label = stringResource(FloatBallR.string.float_ball_capsule_alert_palette_name),
-                                value = nameDraft,
-                                onValueChange = { nameDraft = it },
+                                value = palette.name,
+                                onValueChange = { name ->
+                                    if (!saving) updatePalette { it.copy(name = name) }
+                                },
                                 placeholder = stringResource(
                                     FloatBallR.string.float_ball_capsule_alert_palette_default_name,
                                 ),
                                 shape = shape,
-                                modifier = Modifier.onFocusChanged {
-                                    if (!it.isFocused) commitName()
-                                },
                             )
                         }
                         item { shape ->

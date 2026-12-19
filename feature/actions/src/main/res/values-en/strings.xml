@@ -21,8 +21,6 @@
     <string name="action_editor_delete_desc">Deleting will clear the configuration referencing this action and cannot be undone. Continue?</string>
     <string name="action_library_add">Add library entry</string>
     <string name="action_library_delete_title">Delete library entry?</string>
-    <string name="action_library_discard_desc">This change will be lost after going back.</string>
-    <string name="action_library_discard_title">Discard unsaved changes?</string>
     <string name="action_library_edit">Edit entry</string>
     <string name="action_library_empty">No library entries</string>
     <string name="action_library_loading">Loading…</string>

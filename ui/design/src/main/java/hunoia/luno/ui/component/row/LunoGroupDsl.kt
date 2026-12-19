@@ -124,6 +124,43 @@ class LunoGroupScope @PublishedApi internal constructor() {
         )
     }
 
+    /** 单次动作行（点击即执行；shape 自动注入）。 */
+    fun actionRow(
+        title: String,
+        onClick: () -> Unit,
+        subtitle: String = "",
+        icon: LunoIcon? = null,
+        iconBitmap: ImageBitmap? = null,
+        iconModel: Any? = null,
+        textIcon: TextIcon? = null,
+        iconColorFilter: ColorFilter? = null,
+        subtitleColor: Color? = null,
+        leading: (@Composable () -> Unit)? = null,
+        trailing: (@Composable () -> Unit)? = null,
+        onLongClick: (() -> Unit)? = null,
+        enabled: Boolean = true,
+        muted: Boolean = false,
+        key: Any? = null,
+    ) = add(key) { shape ->
+        LunoActionRow(
+            title = title,
+            onClick = onClick,
+            subtitle = subtitle,
+            icon = icon,
+            iconBitmap = iconBitmap,
+            iconModel = iconModel,
+            textIcon = textIcon,
+            iconColorFilter = iconColorFilter,
+            subtitleColor = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            leading = leading,
+            trailing = trailing,
+            onLongClick = onLongClick,
+            shape = shape,
+            enabled = enabled,
+            muted = muted,
+        )
+    }
+
     /** 开关行（shape 自动注入）。 */
     fun switchRow(
         title: String,

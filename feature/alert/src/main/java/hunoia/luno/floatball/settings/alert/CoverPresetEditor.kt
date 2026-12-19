@@ -363,7 +363,7 @@ internal fun CoverTimingGroup(
             labelRes = FloatBallR.string.float_ball_layer_base_millis,
             value = preset.effectiveBaseMillis,
             range = CoverPreset.BaseMillisMin..CoverPreset.BaseMillisMax,
-            suffix = " ms",
+            suffix = stringResource(FloatBallR.string.unit_ms),
         ) { value -> onUpdate(preset.copy(baseMillis = value)) }
         intRow(
             labelRes = FloatBallR.string.float_ball_layer_cycles,

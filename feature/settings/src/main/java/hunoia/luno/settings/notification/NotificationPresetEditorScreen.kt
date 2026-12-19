@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +33,11 @@ import hunoia.luno.config.model.notification.NotificationDisplaySettings
 import hunoia.luno.config.model.notification.NotificationIslandStyle
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationMode
+import hunoia.luno.config.model.notification.NotificationPreset
 import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.core.AppContext
+import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.records.reminder.entry.EntryReminderNotifier
 import hunoia.luno.settings.R
@@ -47,7 +50,10 @@ import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuButton
 import hunoia.luno.ui.component.menu.PlaceholderMenuButton
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditDraft
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
@@ -70,6 +76,15 @@ import kotlinx.coroutines.withContext
  * 且投递时桌面切换必须已结束；1s 足够 HOME 动画（约 300-500ms）完成。
  */
 internal const val TEST_AWAY_DELAY_MS = 1000L
+
+private val NotificationPresetDraftSaver = Saver<NotificationPreset, Any>(
+    save = { JsonSerializer.encodeToString(it) },
+    restore = { raw ->
+        runCatching {
+            JsonSerializer.decodeFromString<NotificationPreset>(raw as String)
+        }.getOrNull()
+    },
+)
 
 /**
  * 试发前回桌面。
@@ -108,7 +123,12 @@ fun NotificationPresetEditorScreen(
     val action by TuneConfig.action.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())
     val display = advanced.notificationDisplay
     val preset = display.preset(presetId) ?: display.effectivePreset(presetId)
-    val style = preset.style
+    val draftState = rememberEditDraft(
+        presetId,
+        saver = NotificationPresetDraftSaver,
+    ) { preset }
+    val draft = draftState.draft
+    val style = draft.style
     val rulesUsingPreset = action.recognition.rules.filter { rule ->
         (rule.output as? RecognitionOutput.Notify)?.spec?.presetId == preset.id
     }
@@ -122,7 +142,7 @@ fun NotificationPresetEditorScreen(
     val placeholders = placeholderKinds
         .flatMap(::notificationPlaceholders)
         .distinctBy { it.token }
-    val copyName = stringResource(R.string.notification_preset_copy_name, preset.name)
+    val copyName = stringResource(R.string.notification_preset_copy_name, draft.name)
     val menuState = rememberLunoMenuState()
     var showIconPicker by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
@@ -131,47 +151,69 @@ fun NotificationPresetEditorScreen(
     var titleInsert by remember(preset.id) { mutableStateOf<String?>(null) }
     var textInsert by remember(preset.id) { mutableStateOf<String?>(null) }
     var capsuleInsert by remember(preset.id) { mutableStateOf<String?>(null) }
-    var nameDraft by remember(preset.id) { mutableStateOf(preset.name) }
     var buttonIconTarget by remember { mutableStateOf<NotificationButtonIcon?>(null) }
     var buttonColorTarget by remember { mutableStateOf<NotificationButtonColor?>(null) }
     var cardColorTarget by remember { mutableStateOf<NotificationCardColor?>(null) }
     var previewField by remember { mutableStateOf<IslandPreviewField?>(null) }
     var previewCollapsed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var pendingIconPaths by remember { mutableStateOf(setOf<String>()) }
+    val editGuard = rememberEditPageGuard(
+        dirty = draftState.dirty,
+        enabled = !saving,
+        onBack = onBack,
+        onDiscard = {
+            val orphaned = pendingIconPaths - draftState.initial.style.iconPaths()
+            pendingIconPaths = emptySet()
+            if (orphaned.isEmpty()) {
+                onBack()
+            } else {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        orphaned.forEach { NotificationIconFiles.delete(it) }
+                    }
+                    onBack()
+                }
+            }
+        },
+    )
 
     fun write(transform: (NotificationStyle) -> NotificationStyle) {
-        scope.launch {
-            TuneConfig.updateAdvanced { current ->
-                current.copy(
-                    notificationDisplay = current.notificationDisplay.updatePresetStyle(preset.id, transform),
-                )
-            }
-        }
+        if (!saving) draftState.update { it.copy(style = transform(it.style)) }
     }
 
     fun rename(name: String) {
-        nameDraft = name
-        scope.launch {
-            TuneConfig.updateAdvanced { current ->
-                current.copy(notificationDisplay = current.notificationDisplay.renamePreset(preset.id, name))
-            }
-        }
+        if (!saving) draftState.update { it.copy(name = name) }
     }
 
-    // 另存为副本：完整复制样式，已有引用不动；复制完直接进副本继续改。
+    // 另存为副本：完整复制当前草稿样式，已有引用不动；复制完直接进副本继续改。
     fun duplicate() {
+        if (saving) return
+        saving = true
         val id = "p${System.currentTimeMillis()}"
         val name = copyName
+        val source = draft.copy(name = draft.name.trim().ifEmpty { draftState.initial.name })
         scope.launch {
-            TuneConfig.updateAdvanced { current ->
-                current.copy(
-                    notificationDisplay = current.notificationDisplay.duplicatePreset(preset.id, id, name),
-                )
+            try {
+                TuneConfig.updateAdvanced { current ->
+                    val display = current.notificationDisplay
+                    val withSource = display.copy(
+                        presets = display.presets.map {
+                            if (it.id == presetId) source else it
+                        },
+                    )
+                    current.copy(
+                        notificationDisplay = withSource.duplicatePreset(presetId, id, name),
+                    )
+                }
+                onOpenPreset(id)
+            } finally {
+                saving = false
             }
-            onOpenPreset(id)
         }
     }
 
-    // 试发：走真实发布链路，用当前预设的完整样式；岛 / 胶囊要先切桌面才浮出。
+    // 试发：走真实发布链路，用当前草稿预设的完整样式；岛 / 胶囊要先切桌面才浮出。
     fun sendTrial() {
         val app = context.applicationContext
         val away = style.mode != NotificationMode.STANDARD
@@ -182,31 +224,80 @@ fun NotificationPresetEditorScreen(
         }
     }
 
-    fun delete() {
-        scope.launch {
-            TuneConfig.updateAdvanced { current ->
-                current.copy(
-                    notificationDisplay = current.notificationDisplay.deletePreset(preset.id),
-                )
-            }
-            // 规则引用跨域存在 ActionSettings 里：删预设时一起清成「跟随识别类型」，
-            // 否则规则会留下悬空 id（读时虽能兜底，但使用数 / 删除确认都会失真）。
-            TuneConfig.updateAction { current ->
-                val recognition = current.recognition
-                current.copy(
-                    recognition = recognition.copy(
-                        rules = recognition.rules.map { rule ->
-                            val output = rule.output
-                            if (output is RecognitionOutput.Notify && output.spec.presetId == preset.id) {
-                                rule.copy(output = RecognitionOutput.Notify(output.spec.copy(presetId = null)))
-                            } else {
-                                rule
-                            }
-                        },
-                    ),
-                )
-            }
+    fun save() {
+        if (saving) return
+        val current = draftState.draft
+        val target = current.copy(name = current.name.trim().ifEmpty { draftState.initial.name })
+        if (target == draftState.initial) {
             onBack()
+            return
+        }
+        saving = true
+        scope.launch {
+            try {
+                TuneConfig.updateAdvanced { currentSettings ->
+                    val display = currentSettings.notificationDisplay
+                    val presets = if (display.preset(presetId) != null) {
+                        display.presets.map { if (it.id == presetId) target else it }
+                    } else {
+                        display.presets + target
+                    }
+                    currentSettings.copy(notificationDisplay = display.copy(presets = presets))
+                }
+                val orphaned =
+                    (draftState.initial.style.iconPaths() + pendingIconPaths) - target.style.iconPaths()
+                if (orphaned.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        orphaned.forEach { NotificationIconFiles.delete(it) }
+                    }
+                }
+                draftState.set(target)
+                draftState.commit()
+                onBack()
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    fun delete() {
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                TuneConfig.updateAdvanced { current ->
+                    current.copy(
+                        notificationDisplay = current.notificationDisplay.deletePreset(preset.id),
+                    )
+                }
+                // 规则引用跨域存在 ActionSettings 里：删预设时一起清成「跟随识别类型」，
+                // 否则规则会留下悬空 id（读时虽能兜底，但使用数 / 删除确认都会失真）。
+                TuneConfig.updateAction { current ->
+                    val recognition = current.recognition
+                    current.copy(
+                        recognition = recognition.copy(
+                            rules = recognition.rules.map { rule ->
+                                val output = rule.output
+                                if (output is RecognitionOutput.Notify && output.spec.presetId == preset.id) {
+                                    rule.copy(output = RecognitionOutput.Notify(output.spec.copy(presetId = null)))
+                                } else {
+                                    rule
+                                }
+                            },
+                        ),
+                    )
+                }
+                val orphaned = pendingIconPaths - draftState.initial.style.iconPaths()
+                pendingIconPaths = emptySet()
+                if (orphaned.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        orphaned.forEach { NotificationIconFiles.delete(it) }
+                    }
+                }
+                onBack()
+            } finally {
+                saving = false
+            }
         }
     }
 
@@ -223,10 +314,8 @@ fun NotificationPresetEditorScreen(
     }
 
     fun pickIcon(key: String?) {
-        val previousPath = style.iconPath
         if (key == null) {
             write { it.copy(icon = null, iconPath = null) }
-            NotificationIconFiles.delete(previousPath)
             return
         }
         scope.launch {
@@ -236,8 +325,8 @@ fun NotificationPresetEditorScreen(
                     ?: IconRasterizer.text(key)
                 NotificationIconFiles.save(context, bitmap, key)
             }
+            if (path != null) pendingIconPaths = pendingIconPaths + path
             write { it.copy(icon = key, iconPath = path) }
-            if (previousPath != null && previousPath != path) NotificationIconFiles.delete(previousPath)
         }
     }
 
@@ -250,6 +339,7 @@ fun NotificationPresetEditorScreen(
                     ?: IconRasterizer.text(key)
                 NotificationIconFiles.save(context, bitmap, key)
             }
+            if (path != null) pendingIconPaths = pendingIconPaths + path
             when (target) {
                 is NotificationButtonIcon.Slot ->
                     write { it.withSlot(target.index) { slot -> slot.copy(iconPath = path) } }
@@ -261,8 +351,8 @@ fun NotificationPresetEditorScreen(
     }
 
     LunoPage(
-        title = stringResource(R.string.notification_preset_editor_title, nameDraft),
-        onBack = onBack,
+        title = stringResource(R.string.notification_preset_editor_title, draft.name),
+        onBack = editGuard.guardedBack,
         actions = {
             LunoMenuButton(state = menuState) {
                 Icon(
@@ -283,7 +373,7 @@ fun NotificationPresetEditorScreen(
                         text = stringResource(R.string.notification_preset_delete),
                         leadingIcon = { Icon(LunoIcons.Delete.vector, contentDescription = null) },
                         isError = true,
-                        onClick = { showDeleteConfirm = true },
+                        onClick = { if (!saving) showDeleteConfirm = true },
                     )
                 }
             }
@@ -295,9 +385,17 @@ fun NotificationPresetEditorScreen(
                     icon = LunoIcons.NotificationsActive,
                     contentDescription = stringResource(R.string.notification_preset_trial),
                 )
+                LunoActionBarItem(
+                    onClick = ::save,
+                    icon = LunoIcons.Save,
+                    contentDescription = stringResource(hunoia.luno.design.R.string.save),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    enabled = !saving,
+                )
             }
         },
         dialogs = {
+            EditDiscardDialog(editGuard)
             if (showIconPicker) {
                 IconPickerSheet(
                     onDismissRequest = { showIconPicker = false },
@@ -425,7 +523,7 @@ fun NotificationPresetEditorScreen(
             }
             if (showDeleteConfirm) {
                 ConfirmDialog(
-                    title = stringResource(R.string.notification_preset_delete_confirm_title, preset.name),
+                    title = stringResource(R.string.notification_preset_delete_confirm_title, draft.name),
                     text = stringResource(R.string.notification_preset_delete_hint),
                     destructive = true,
                     onDismissRequest = { showDeleteConfirm = false },
@@ -441,7 +539,7 @@ fun NotificationPresetEditorScreen(
             section(title = stringResource(R.string.notification_preset_name)) {
                 inputRow(
                     label = stringResource(R.string.notification_preset_name_label),
-                    value = nameDraft,
+                    value = draft.name,
                     onValueChange = { rename(it) },
                     placeholder = stringResource(R.string.notification_preset_name_placeholder),
                 )
@@ -1314,6 +1412,12 @@ private fun LunoGroupScope.triStateSilentRow(
             }
         },
     )
+}
+
+private fun NotificationStyle.iconPaths(): Set<String> = buildSet {
+    iconPath?.let { add(it) }
+    actions.slots.forEach { slot -> slot.iconPath?.let { add(it) } }
+    actions.presetActions.forEach { action -> action.iconPath?.let { add(it) } }
 }
 
 /** 深链到系统的通道通知设置；拿不到具体通道时退回应用通知设置。 */

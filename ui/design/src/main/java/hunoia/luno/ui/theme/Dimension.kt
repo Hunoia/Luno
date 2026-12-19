@@ -25,9 +25,15 @@ val MinInteractiveSize = 48.dp
 
 /**
  * 紧凑命中区下限：密排自绘命中区（月历格、时间表盘刻度、多列网格）与卡片内纯图标工具条共用。
- * 使用前提见 ui-guidelines §1.6（相邻命中区不重叠、边界可辨、存在替代入口）。
+ * 使用前提见 ui-guidelines §1 第 6 条（相邻命中区不重叠、边界可辨、存在替代入口）。
  */
 val SubMinInteractiveSize = 36.dp
+
+/**
+ * 最小命中区硬下限：仅限次要、可恢复、非破坏性的图标按钮 / 角标菜单 / 自绘小控件，
+ * 使用前提见 ui-guidelines §1 第 6 条（不重叠、边界 / 图标可辨、有替代入口或可撤销）。
+ */
+val CompactInteractiveSize = 24.dp
 
 // 卡片内纯图标工具条的紧凑尺寸：仅在内容空间受挤压时使用（见 ui-guidelines §4.8，36–48dp 档）
 val CompactToolbarHeight = SubMinInteractiveSize
@@ -438,7 +444,7 @@ const val MotionConfirmCountdown = 1200
 // 两条宿主（屏幕标注浮层窗口 / 图片编辑页）共用，宽度按 屏宽 − 2 × 本值 推。
 val AnnotateCardEdgeMargin = 16.dp
 
-// 习惯日历点阵：编辑页近 30 天日历与网格面板部件共用语义（命中区 48dp 见 §1.6）。
+// 习惯日历点阵：编辑页近 30 天日历与网格面板部件共用语义（命中区 48dp 见 §1 第 6 条）。
 val HabitDayCellMinHeight = 48.dp
 
 // 待办提醒展开后是三列滚轮（日期 / 时 / 分），行高随字体推出、宽度按列权重分，
@@ -455,7 +461,7 @@ val HabitDayTextAlpha = 0.6f
 val HabitWeekdayAlpha = 0.7f
 
 // 主页「今日习惯」行内近 7 天点阵：比日历格（HabitDayDotSize）更密，行尾只有一个打卡按钮，
-// 点阵本身不可点，因此点径可以小于 48dp 基线（ui-guidelines §1.6 的密排网格判据）。
+// 点阵本身不可点，因此可以小于 48dp 基线（ui-guidelines §1 第 6 条的密排网格判据）。
 val HabitTodayDotSize = 10.dp
 val HabitTodayDotMarkSize = 6.dp
 val HabitTodayDotGap = 3.dp

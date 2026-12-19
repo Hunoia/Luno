@@ -6,6 +6,7 @@ import hunoia.luno.config.model.data.Backup
 import hunoia.luno.config.model.data.BackupDomain
 import hunoia.luno.core.backup.BackupOperator
 import hunoia.luno.core.backup.ConfigBackup
+import hunoia.luno.core.backup.RestoreInspection
 import hunoia.luno.core.backup.RestoreOutcome
 import hunoia.luno.core.backup.RestorePrecheckResult
 import hunoia.luno.facade.BackupFacade
@@ -64,6 +65,14 @@ object BackupCenter : BackupFacade {
         AutoBackupCenter.setBackupOnUpgrade(context, enabled)
     }
 
+    override suspend fun setAutoBackupFileNameTemplate(template: String) {
+        AutoBackupCenter.setAutoFileNameTemplate(template)
+    }
+
+    override suspend fun setManualBackupFileNameTemplate(template: String) {
+        AutoBackupCenter.setManualFileNameTemplate(template)
+    }
+
     override fun runAutoBackupNow(context: Context) = AutoBackupCenter.runNow(context)
 
     override suspend fun listAutoBackups(context: Context): List<hunoia.luno.core.backup.AutoBackupFile> = AutoBackupCenter.listBackups(context)
@@ -119,11 +128,27 @@ object BackupCenter : BackupFacade {
         restoreFrom: Uri,
     ): RestorePrecheckResult = BackupOperator.precheckRestore(context, restoreFrom)
 
+    override fun inspectRestore(
+        context: Context,
+        restoreFrom: Uri,
+    ): RestoreInspection = BackupOperator.inspect(context, restoreFrom)
+
     override suspend fun restore(
         context: Context,
         restoreFrom: Uri,
     ): RestoreOutcome = withContext(Dispatchers.IO) {
         val outcome = BackupOperator.restore(context, restoreFrom)
+        PanelResources.cleanup()
+        syncRuntimeAfterRestore()
+        outcome
+    }
+
+    override suspend fun restoreSelected(
+        context: Context,
+        restoreFrom: Uri,
+        domains: Set<BackupDomain>,
+    ): RestoreOutcome = withContext(Dispatchers.IO) {
+        val outcome = BackupOperator.restore(context, restoreFrom, domains)
         PanelResources.cleanup()
         syncRuntimeAfterRestore()
         outcome

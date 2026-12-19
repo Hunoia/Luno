@@ -17,6 +17,26 @@ class AutoBackupSettingsTest {
         assertEquals(7, defaults.keepCount)
         assertEquals(true, defaults.backupOnUpgrade)
         assertEquals("", defaults.lastUpgradeBackupName)
+        assertEquals(AutoBackupSettings.DEFAULT_AUTO_FILE_NAME_TEMPLATE, defaults.autoFileNameTemplate)
+        assertEquals(AutoBackupSettings.DEFAULT_MANUAL_FILE_NAME_TEMPLATE, defaults.manualFileNameTemplate)
+    }
+
+    @Test
+    fun `coerced falls back to default templates when blank`() {
+        val raw = AutoBackupSettings(autoFileNameTemplate = "   ", manualFileNameTemplate = "").coerced()
+        assertEquals(AutoBackupSettings.DEFAULT_AUTO_FILE_NAME_TEMPLATE, raw.autoFileNameTemplate)
+        assertEquals(AutoBackupSettings.DEFAULT_MANUAL_FILE_NAME_TEMPLATE, raw.manualFileNameTemplate)
+    }
+
+    @Test
+    fun `coerced trims templates and keeps custom values`() {
+        val raw =
+            AutoBackupSettings(
+                autoFileNameTemplate = "  我的备份-{yyyyMMdd}  ",
+                manualFileNameTemplate = "{name}-{HH}{mm}",
+            ).coerced()
+        assertEquals("我的备份-{yyyyMMdd}", raw.autoFileNameTemplate)
+        assertEquals("{name}-{HH}{mm}", raw.manualFileNameTemplate)
     }
 
     @Test

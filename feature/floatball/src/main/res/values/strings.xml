@@ -210,6 +210,19 @@
     <string name="float_ball_custom_icon_reset">恢复默认图标</string>
     <string name="float_ball_custom_icon_crop_title">调整图标</string>
     <string name="float_ball_custom_icon_crop_hint">拖动调整位置，双指缩放大小；圆形外区域不会显示</string>
+    <string name="float_ball_custom_icon_crop_preview">图标裁剪预览</string>
+    <string name="format_percent">%1$d%%</string>
+    <string name="format_dp_int">%1$d dp</string>
+    <string name="format_dp_decimal">%1$.1f dp</string>
+    <string name="format_layer_speed">%1$.2f 屏高/秒</string>
+    <string name="format_layer_launch_height">%1$d%% 屏高</string>
+    <string name="format_layer_sway_cycles">%1$.1f 次</string>
+    <string name="format_layer_trail_scale">%1$.1f×</string>
+    <string name="format_layer_direction_deg">%1$d° %2$s</string>
+    <string name="unit_percent" formatted="false">%</string>
+    <string name="unit_ms">\u0020ms</string>
+    <string name="unit_dp">\u0020dp</string>
+    <string name="unit_degree">°</string>
     <string name="float_ball_custom_icon_copy_failed">图标保存失败</string>
     <string name="float_ball_custom_icon_alpha">图标透明度</string>
     <string name="float_ball_custom_icon_pause_when_idle">静置时暂停动图</string>

@@ -178,11 +178,11 @@ object GestureSettingsFeature :
                 profileId = entry.toRoute<ButtonVisibilityEdit>().profileId,
                 onBack = { navController.popBackStack() },
                 appPicker = { request -> NavigatingAppPicker(request) },
-                onPickTriggerAction = { profileId, enter ->
+                onPickTriggerAction = { token, resultKey ->
                     guardedNavigate(
                         ActionSelect(
-                            visibilityProfileId = profileId,
-                            visibilityEnter = enter,
+                            pickActionToken = token,
+                            pickActionResultKey = resultKey,
                         ),
                     )
                 },

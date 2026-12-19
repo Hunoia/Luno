@@ -60,6 +60,9 @@
     <!-- Sheet drag handle: tap toggles between the medium and large detents. -->
     <string name="sheet_drag_handle">Expand or collapse sheet</string>
     <string name="save">Save</string>
+    <string name="discard_unsaved_title">Discard unsaved changes?</string>
+    <string name="discard_unsaved_desc">Your changes will be lost if you leave this page.</string>
+    <string name="discard_changes">Discard</string>
     <string name="more_options">More options</string>
     <string name="copied">Copied</string>
     <!-- The three margins for overlays following the trigger point (shared control for grid panel / quick launch / mini window). -->

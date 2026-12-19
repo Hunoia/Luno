@@ -7,23 +7,26 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import hunoia.luno.core.LOG_TAG
 import java.io.File
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.coroutines.cancellation.CancellationException
 import hunoia.luno.core.LunoLog as Log
 
 /**
- * 定时自动备份的 SAF 落盘：在用户选定的目录里建 zip、按保留策略滚动清理。
+ * 定时自动备份的 SAF 落盘：在用户选定目录下建一个**受管子目录**，把整机备份写进去，
+ * 并按修改时间滚动清理。
  *
- * 与手动备份（`BackupOperator.backup`）共用同一套打包逻辑，区别只有两件事：
- * 目标是「目录树里的新建文档」而不是用户当场选的文件，以及写完要清理旧份。
+ * 为什么用子目录：文件名支持用户自定义模板（完全自由），无法再靠文件名前缀识别"这是我们的
+ * 文件"。把备份集中到受管子目录 `LunoBackup/` 后，只管理该目录内的 `*.zip` 即可，既支持自由
+ * 命名，也绝不会误删用户放在同一父目录里的其它文件。
  *
- * 清理只碰**本模块命名规则**（见 [isAutoBackupName]）的文件，用户放进同一目录的
- * 其他文件一律不动——共享目录不是我们的地盘。
+ * 老版本把 `luno-backup-*.zip` 直接写在所选目录根部：[listBackups] 仍会**只读**列出它们
+ * （可恢复），但清理只发生在受管子目录内，绝不会自动删这些老文件。
  */
 object AutoBackupRepository {
-    /** 自动备份文件名前缀；识别、清理、恢复列表都以它为准。 */
+    /** 受管子目录名（所选目录 / LunoBackup / *.zip）。 */
+    const val SUBFOLDER = "LunoBackup"
+
+    /** 旧版自动备份文件名前缀（仅用于识别根部历史文件，只读列出，不清理）。 */
     const val FILE_PREFIX = "luno-backup-"
 
     const val ZIP_MIME = "application/zip"
@@ -63,22 +66,8 @@ object AutoBackupRepository {
         cause: Throwable? = null,
     ) : Exception("auto backup failed: $failure", cause)
 
-    private val nameFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
-
-    /** `luno-backup-20261108-031500.zip`：秒级时间戳，同秒互撞再走 [uniqueName]。 */
-    fun newDisplayName(nowMs: Long): String {
-        val stamp = nameFormatter.format(Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()))
-        return "$FILE_PREFIX$stamp.zip"
-    }
-
-    /**
-     * 是否是我们产出的自动备份文件名。
-     *
-     * 形如 `luno-backup-<yyyyMMdd>-<HHmmss>[-<序号>].zip`：序号是同名撞车时由
-     * [uniqueName] 追加的，必须一并认下——否则这些文件永远躲过保留清理，会无限堆积。
-     */
-    fun isAutoBackupName(name: String): Boolean {
+    /** `luno-backup-<yyyyMMdd>-<HHmmss>[-序号].zip` 这类旧命名的历史文件；只读列出用。 */
+    internal fun isLegacyAutoBackupName(name: String): Boolean {
         if (!name.startsWith(FILE_PREFIX) || !name.endsWith(".zip")) return false
         val stamp = name.removePrefix(FILE_PREFIX).removeSuffix(".zip")
         val parts = stamp.split("-")
@@ -93,9 +82,17 @@ object AutoBackupRepository {
         return true
     }
 
+    /** 按模板生成一个（尚未去重的）文件名，含 `.zip`。 */
+    fun newDisplayName(
+        template: String,
+        appName: String,
+        nowMs: Long,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): String = BackupFileNameTemplate.render(template, appName, nowMs, zone)
+
     /**
      * 同名不覆盖：时钟回拨 / 同秒重试会撞名，追加 `-1`、`-2`…直到不撞。
-     * 返回的是完整文件名（含前缀与扩展名）。
+     * 返回的是完整文件名（含扩展名）。
      */
     fun uniqueName(
         base: String,
@@ -113,19 +110,29 @@ object AutoBackupRepository {
         return "$stem-${System.currentTimeMillis()}$suffix"
     }
 
+    /** 目录里的一份文件（名 + 修改时间），清理排序用。 */
+    data class BackupEntry(
+        val name: String,
+        val lastModifiedMs: Long,
+    )
+
     /**
-     * 需要删除的文件名（超出 [KEEP] 的最旧若干份）。
+     * 需要删除的文件名（受管子目录里超出 [keep] 的最旧若干份）。
      *
-     * 纯函数：入参是目录里所有文件名，只返回匹配我们命名规则的、除最新 [keep] 份之外的名字。
-     * 文件名含时间戳且定长，字典序 == 时间序，故按名称降序即按新旧排序。
+     * 按修改时间倒序（拿不到 mtime 时按名字倒序兜底），只认 `.zip`。受管子目录里的文件
+     * 都是我们写的，不存在"误删用户文件"的问题。
      */
     fun selectPrunable(
-        names: Collection<String>,
+        entries: Collection<BackupEntry>,
         keep: Int = KEEP,
-    ): List<String> = names
-        .filter { isAutoBackupName(it) }
-        .sortedDescending()
+    ): List<String> = entries
+        .filter { it.name.endsWith(".zip", ignoreCase = true) }
+        .sortedWith(
+            compareByDescending<BackupEntry> { it.lastModifiedMs }
+                .thenByDescending { it.name },
+        )
         .drop(keep.coerceAtLeast(0))
+        .map { it.name }
 
     /** 持久化授权是否还持有该 tree（系统可能在存储清理时回收）。 */
     fun hasPersistedTree(
@@ -144,12 +151,7 @@ object AutoBackupRepository {
         treeUri: Uri,
     ): String? {
         if (treeUri.authority == null) return null
-        // tree 派生的 document URI：查询用（受 tree 授权覆盖，比裸 document URI 稳）。
-        val docUri =
-            DocumentsContract.buildDocumentUriUsingTree(
-                treeUri,
-                DocumentsContract.getTreeDocumentId(treeUri),
-            )
+        val docUri = rootDocumentUri(treeUri)
         return runCatching {
             context.contentResolver
                 .query(
@@ -166,17 +168,33 @@ object AutoBackupRepository {
 
     /**
      * 目录里的自动备份列表（新 → 旧）。
-     * 用于子页「从自动备份恢复」；查询失败按空列表处理，调用方据此提示。
+     *
+     * 优先列受管子目录里的文件；再补上根部旧命名（`luno-backup-*.zip`）的历史文件（只读，
+     * [AutoBackupFile.isLegacy] = true）。用于子页「从自动备份恢复」。
      */
     fun listBackups(
         context: Context,
         treeUri: Uri,
     ): List<AutoBackupFile> {
-        val authority = treeUri.authority ?: return emptyList()
-        return childDocs(context, treeUri)
-            .filter { isAutoBackupName(it.name) }
-            .map { AutoBackupFile(it.name, it.documentUri(treeUri), it.lastModifiedMs) }
-            .sortedByDescending { it.name }
+        if (treeUri.authority == null) return emptyList()
+        val result = mutableListOf<AutoBackupFile>()
+        val subDocId = findSubfolderDocId(context, treeUri)
+        if (subDocId != null) {
+            childDocs(context, treeUri, subDocId)
+                .filter { it.isFile && it.name.endsWith(".zip", ignoreCase = true) }
+                .forEach {
+                    result += AutoBackupFile(it.name, it.documentUri(treeUri), it.lastModifiedMs, isLegacy = false)
+                }
+        }
+        childDocs(context, treeUri, rootDocumentId(treeUri))
+            .filter { it.isFile && isLegacyAutoBackupName(it.name) }
+            .forEach {
+                result += AutoBackupFile(it.name, it.documentUri(treeUri), it.lastModifiedMs, isLegacy = true)
+            }
+        return result.sortedWith(
+            compareByDescending<AutoBackupFile> { it.lastModifiedMs }
+                .thenByDescending { it.name },
+        )
     }
 
     /** 目录里全部条目（含用户自己的文件）：撞名判定要看得见别人，不能只看自己产出的。 */
@@ -184,6 +202,7 @@ object AutoBackupRepository {
         val docId: String,
         val name: String,
         val lastModifiedMs: Long,
+        val isDir: Boolean,
     ) {
         /**
          * tree 授权覆盖的 document URI：必须用 `buildDocumentUriUsingTree` 从 tree 派生。
@@ -191,18 +210,21 @@ object AutoBackupRepository {
          * `FileSystemProvider.checkFileOpenPermission` 拒为 SecurityException（MANAGE_DOCUMENTS）。
          */
         fun documentUri(treeUri: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
+
+        val isFile: Boolean get() = !isDir
     }
+
+    private fun rootDocumentId(treeUri: Uri): String = DocumentsContract.getTreeDocumentId(treeUri)
+
+    private fun rootDocumentUri(treeUri: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocumentId(treeUri))
 
     private fun childDocs(
         context: Context,
         treeUri: Uri,
+        parentDocId: String,
     ): List<ChildDoc> {
         // 子树查询必须用 tree 形式（标准 API）；该形式在本 ROM 上已验证可查询。
-        val children =
-            DocumentsContract.buildChildDocumentsUriUsingTree(
-                treeUri,
-                DocumentsContract.getTreeDocumentId(treeUri),
-            )
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocId)
         val result = mutableListOf<ChildDoc>()
         context.contentResolver
             .query(
@@ -211,6 +233,7 @@ object AutoBackupRepository {
                     DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                     DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
                 ),
                 null,
                 null,
@@ -220,78 +243,103 @@ object AutoBackupRepository {
                     val docId = cursor.getString(0) ?: continue
                     val name = cursor.getString(1) ?: continue
                     val modified = if (cursor.isNull(2)) 0L else cursor.getLong(2)
-                    result += ChildDoc(docId, name, modified)
+                    val mime = if (cursor.isNull(3)) "" else cursor.getString(3)
+                    result += ChildDoc(docId, name, modified, isDir = mime == DocumentsContract.Document.MIME_TYPE_DIR)
                 }
             }
         return result
     }
 
+    /** 受管子目录的 docId；不存在返回 null（不创建）。 */
+    private fun findSubfolderDocId(
+        context: Context,
+        treeUri: Uri,
+    ): String? = childDocs(context, treeUri, rootDocumentId(treeUri))
+        .firstOrNull { it.isDir && it.name == SUBFOLDER }
+        ?.docId
+
+    /** 找到或创建受管子目录，返回其 docId；provider 不支持时返回 null（走直写兜底）。 */
+    private fun findOrCreateSubfolder(
+        context: Context,
+        treeUri: Uri,
+    ): String? {
+        findSubfolderDocId(context, treeUri)?.let { return it }
+        val parentDocId = rootDocumentId(treeUri)
+        val created = createDocument(context, treeUri, parentDocId, DocumentsContract.Document.MIME_TYPE_DIR, SUBFOLDER)
+        return created?.let { runCatching { DocumentsContract.getDocumentId(it) }.getOrNull() }
+    }
+
     /**
-     * 在 [treeUri] 目录里新建一份整机备份，返回写入的文件名。
+     * 在 [treeUri] 目录里新建一份整机备份（写入受管子目录），返回写入的文件名。
      *
      * 写完立即按保留策略清理旧份；清理失败只记日志，不影响「这次备份成功」的结论。
-     *
-     * SAF 建文档失败时（个别 ROM 的 provider 无法通过授权创建，见 [createBackupDocument]）
-     * 走**直写兜底**：把 tree 解析成真实路径直接写文件（仅 primary 卷、需「所有文件访问」）。
+     * SAF 建目录 / 建文档失败时（个别 ROM 的 provider 无法通过授权创建）走**直写兜底**：
+     * 把 tree 解析成真实路径直接写文件（仅 primary 卷、需「所有文件访问」）。
      */
     suspend fun writeBackup(
         context: Context,
         treeUri: Uri,
         keep: Int = KEEP,
+        template: String,
+        appName: String,
     ): String {
         if (!hasPersistedTree(context, treeUri)) {
             throw AutoBackupException(Failure.PERMISSION_LOST)
         }
-        // 撞名判定要看得见目录里所有文件（含用户自己放的），不能只看我们产出的。
-        val existing =
-            runCatching { childDocs(context, treeUri).map { it.name } }
-                .getOrElse { emptyList() }
-        val name = uniqueName(newDisplayName(System.currentTimeMillis()), existing)
-
-        val safDoc = createBackupDocument(context, treeUri, name)
-        if (safDoc != null) {
-            try {
-                BackupOperator.backup(context, safDoc)
-            } catch (e: CancellationException) {
-                // 写盘中途被取消：清掉半成品文档后原样上抛，不误标为 WRITE_FAILED。
-                runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
-                throw e
-            } catch (e: SecurityException) {
-                runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
-                throw AutoBackupException(Failure.PERMISSION_LOST, e)
-            } catch (e: BackupOperator.ExportTooLargeException) {
-                runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
-                throw AutoBackupException(Failure.TOO_LARGE, e)
-            } catch (e: Exception) {
-                runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
-                throw AutoBackupException(Failure.WRITE_FAILED, e)
+        val nowMs = System.currentTimeMillis()
+        val subDocId = runCatching { findOrCreateSubfolder(context, treeUri) }.getOrNull()
+        if (subDocId != null) {
+            val existing =
+                runCatching { childDocs(context, treeUri, subDocId).map { it.name } }
+                    .getOrElse { emptyList() }
+            val name = uniqueName(newDisplayName(template, appName, nowMs), existing)
+            val safDoc = createDocument(context, treeUri, subDocId, ZIP_MIME, name)
+            if (safDoc != null) {
+                try {
+                    BackupOperator.backup(context, safDoc)
+                } catch (e: CancellationException) {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
+                    throw e
+                } catch (e: SecurityException) {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
+                    throw AutoBackupException(Failure.PERMISSION_LOST, e)
+                } catch (e: BackupOperator.ExportTooLargeException) {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
+                    throw AutoBackupException(Failure.TOO_LARGE, e)
+                } catch (e: Exception) {
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, safDoc) }
+                    throw AutoBackupException(Failure.WRITE_FAILED, e)
+                }
+                runCatching { prune(context, treeUri, subDocId, keep, protectName = name) }
+                    .onFailure { Log.w(LOG_TAG, "auto backup prune failed: ${it.message}") }
+                return name
             }
-            runCatching { prune(context, treeUri, keep) }
-                .onFailure { Log.w(LOG_TAG, "auto backup prune failed: ${it.message}") }
-        } else {
-            writeDirect(context, treeUri, name, keep)
         }
-        return name
+        return writeDirect(context, treeUri, keep, template, appName, nowMs)
     }
 
-    /** 直写兜底：SAF 建文档不可用时的文件系统写入 + 文件级清理。 */
+    /** 直写兜底：SAF 建目录 / 建文档不可用时的文件系统写入 + 文件级清理。 */
     private suspend fun writeDirect(
         context: Context,
         treeUri: Uri,
-        name: String,
         keep: Int,
-    ) {
+        template: String,
+        appName: String,
+        nowMs: Long,
+    ): String {
         val dir =
-            resolvePrimaryDir(treeUri)
+            resolvePrimaryDir(treeUri)?.let { File(it, SUBFOLDER) }
                 ?: throw AutoBackupException(Failure.UNSUPPORTED_LOCATION)
         if (!Environment.isExternalStorageManager()) {
             throw AutoBackupException(Failure.NEED_ALL_FILES)
         }
+        dir.mkdirs()
+        val existing = dir.list()?.toList().orEmpty()
+        val name = uniqueName(newDisplayName(template, appName, nowMs), existing)
         val target = File(dir, name)
         try {
             BackupOperator.backupToFile(context, target)
         } catch (e: CancellationException) {
-            // 写盘中途被取消：清掉半成品文件后原样上抛，不误标为 WRITE_FAILED。
             target.delete()
             throw e
         } catch (e: SecurityException) {
@@ -303,7 +351,8 @@ object AutoBackupRepository {
             target.delete()
             throw AutoBackupException(Failure.WRITE_FAILED, e)
         }
-        pruneDirect(dir, keep)
+        pruneDirect(dir, keep, protectName = name)
+        return name
     }
 
     /**
@@ -321,21 +370,24 @@ object AutoBackupRepository {
         return File(Environment.getExternalStorageDirectory(), relative)
     }
 
-    /** 文件级保留清理（直写路径）；只删我们命名规则内的旧文件。 */
+    /** 文件级保留清理（直写路径）；只删受管子目录内的旧 zip，永不删刚写好的那份。 */
     private fun pruneDirect(
         dir: File,
         keep: Int,
+        protectName: String,
     ) {
-        val files = dir.listFiles().orEmpty()
+        val files = dir.listFiles().orEmpty().filter { it.isFile }
         val byName = files.associateBy { it.name }
-        for (name in selectPrunable(files.map { it.name }, keep)) {
+        val entries = files.map { BackupEntry(it.name, it.lastModified()) }
+        for (name in selectPrunable(entries, keep)) {
+            if (name == protectName) continue
             runCatching { byName[name]?.delete() }
                 .onFailure { Log.w(LOG_TAG, "auto backup delete $name failed: ${it.message}") }
         }
     }
 
     /**
-     * 新建文档，返回可直接写入的 document URI。
+     * 新建文档（文件或目录），返回可用的 URI。
      *
      * 先走标准形式（framework API，parent 走 call uri + extras）。部分 ROM 的
      * `DocumentsProvider.callUnchecked` 会做 `enforceTreeForExtraUris`，其中 `enforceTree`
@@ -345,22 +397,18 @@ object AutoBackupRepository {
      * parent 继续由 call uri 携带——与 AOSP 语义等价，正常设备同样成立。
      * 返回的仍是可直接 `openOutputStream` 的 document URI（tree 授权覆盖其下 document URI）。
      */
-    private fun createBackupDocument(
+    private fun createDocument(
         context: Context,
         treeUri: Uri,
+        parentDocId: String,
+        mime: String,
         name: String,
     ): Uri? {
         val resolver = context.contentResolver
-        val parent =
-            DocumentsContract.buildDocumentUriUsingTree(
-                treeUri,
-                DocumentsContract.getTreeDocumentId(treeUri),
-            )
+        val parent = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocId)
         val standard =
             runCatching {
-                // createDocument 的 parent 必须是 document URI（tree URI 会被 provider 的
-                // getDocumentId 判为 Invalid URI），这里从 tree 派生。
-                DocumentsContract.createDocument(resolver, parent, ZIP_MIME, name)
+                DocumentsContract.createDocument(resolver, parent, mime, name)
             }.getOrElse { e ->
                 Log.w(LOG_TAG, "createDocument(tree) failed: ${e::class.simpleName}: ${e.message}")
                 null
@@ -373,7 +421,7 @@ object AutoBackupRepository {
                 // DocumentsContract.EXTRA_MIME_TYPE / EXTRA_DISPLAY_NAME / EXTRA_PARENT_URI /
                 // METHOD_CREATE_DOCUMENT。parent 必须给（call 语义要求），且得是 tree 派生的
                 // document URI——裸 document URI 过不了 enforceTree 校验。
-                putString("android.provider.extra.MIME_TYPE", ZIP_MIME)
+                putString("android.provider.extra.MIME_TYPE", mime)
                 putString("android.provider.extra.DISPLAY_NAME", name)
                 putParcelable("android.provider.extra.PARENT_URI", parent)
             }
@@ -389,15 +437,19 @@ object AutoBackupRepository {
         return created
     }
 
-    /** 只删超出保留份数的、匹配我们命名规则的旧备份。 */
+    /** 只删受管子目录里超出保留份数的旧备份，永不删刚写好的那份。 */
     private fun prune(
         context: Context,
         treeUri: Uri,
+        parentDocId: String,
         keep: Int,
+        protectName: String,
     ) {
-        val docs = childDocs(context, treeUri)
+        val docs = childDocs(context, treeUri, parentDocId)
         val byName = docs.associateBy { it.name }
-        for (name in selectPrunable(docs.map { it.name }, keep)) {
+        val entries = docs.filter { it.isFile }.map { BackupEntry(it.name, it.lastModifiedMs) }
+        for (name in selectPrunable(entries, keep)) {
+            if (name == protectName) continue
             val doc = byName[name] ?: continue
             runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc.documentUri(treeUri)) }
                 .onFailure { Log.w(LOG_TAG, "auto backup delete $name failed: ${it.message}") }
@@ -407,10 +459,12 @@ object AutoBackupRepository {
 
 /** 目录里的一份自动备份。 */
 data class AutoBackupFile(
-    /** 文件名（`luno-backup-*.zip`）。 */
+    /** 文件名（受管子目录里的自由命名 zip，或根部旧 `luno-backup-*.zip`）。 */
     val name: String,
     /** tree 派生的 document URI（`content://…/tree/<id>/document/<docId>`）：可直接交给 precheck / restore。 */
     val uri: Uri,
     /** provider 报告的最后修改时刻（epoch ms）；拿不到为 0。 */
     val lastModifiedMs: Long,
+    /** 是否为旧版写在目录根部、仅只读列出的历史备份。 */
+    val isLegacy: Boolean = false,
 )

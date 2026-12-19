@@ -1,7 +1,6 @@
 package hunoia.luno.quickaccess.panel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,9 +17,10 @@ import hunoia.luno.search.query.SearchBadge
 import hunoia.luno.search.query.SearchIcon
 import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.component.feedback.LunoIconButton
-import hunoia.luno.ui.component.row.LunoSelectableRow
+import hunoia.luno.ui.component.row.LunoActionRow
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.overlayBlurColor
 import androidx.compose.ui.graphics.Color as ComposeColor
 /**
@@ -96,9 +96,6 @@ private class FadeNode(
 @Composable
 internal fun searchRowContainer(): ComposeColor = overlayBlurColor()
 
-@Composable
-private fun searchRowSelectedContainer(): ComposeColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-
 /**
  * 行标题预览：取首行 + 上限截断。全文进 StaticLayout 会在主线程量数秒
  * （剪贴板大段文字直接 ANR 被杀），展示只取头部；长按复制仍用全文。
@@ -125,15 +122,12 @@ internal fun ClipboardRow(
     onTogglePin: () -> Unit = {},
     menu: (@Composable () -> Unit)? = null,
 ) {
-    LunoSelectableRow(
+    LunoActionRow(
         title = rowPreview(text),
-        subtitle = "",
-        selected = false,
-        onSelectedChange = { onClick() },
+        onClick = onClick,
         shape = shape,
         icon = LunoIcons.ContentPaste,
         containerColor = searchRowContainer(),
-        selectedContainerColor = searchRowSelectedContainer(),
         onLongClick = onLongClick,
         trailing = {
             Box {
@@ -143,7 +137,7 @@ internal fun ClipboardRow(
                         if (pinned) R.string.quick_search_unpin else R.string.quick_search_pin,
                     ),
                     onClick = onTogglePin,
-                    modifier = Modifier.size(32.dp),
+                    hitSize = SubMinInteractiveSize,
                     tint = if (pinned) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -165,16 +159,13 @@ internal fun HistoryRow(
     icon: LunoIcon = LunoIcons.Search,
     textIcon: TextIcon? = null,
 ) {
-    LunoSelectableRow(
+    LunoActionRow(
         title = rowPreview(text),
-        subtitle = "",
-        selected = false,
-        onSelectedChange = { onClick() },
+        onClick = onClick,
         shape = shape,
         icon = icon,
         textIcon = textIcon,
         containerColor = searchRowContainer(),
-        selectedContainerColor = searchRowSelectedContainer(),
         onLongClick = onLongClick,
     )
 }
@@ -187,7 +178,7 @@ internal fun ResultRow(
     onLongClick: (() -> Unit)? = null,
     menu: (@Composable () -> Unit)? = null,
 ) {
-    LunoSelectableRow(
+    LunoActionRow(
         title = result.title,
         subtitle = result.subtitle,
         headline = if (result.badge == SearchBadge.DisabledApp) {
@@ -211,8 +202,7 @@ internal fun ResultRow(
         } else {
             null
         },
-        selected = false,
-        onSelectedChange = { onClick() },
+        onClick = onClick,
         shape = shape,
         // 图标解析只有一份：行与卡片都走 SearchIconView（六分支：矢量 / 位图 / 应用图标 / 请求 / 文字 / 无）。
         // 着色跟行内图标同口径（onSurfaceVariant，与 LunoRowBase 的 iconTint 一致）；
@@ -229,7 +219,6 @@ internal fun ResultRow(
             }
         },
         containerColor = searchRowContainer(),
-        selectedContainerColor = searchRowSelectedContainer(),
         onLongClick = onLongClick,
         trailing = menu?.let { anchor ->
             {

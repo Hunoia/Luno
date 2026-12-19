@@ -123,7 +123,7 @@ fun AlertSettingsScreen(
                                 label = stringResource(FloatBallR.string.float_ball_alert_intensity),
                                 value = alert.intensityPercent,
                                 range = AlertIntensityRange,
-                                display = { "${it.toInt()}%" },
+                                display = { stringResource(FloatBallR.string.format_percent, it.toInt()) },
                                 shape = shape,
                                 onCommit = { value ->
                                     editor.update { it.copy(intensityPercent = value) }
@@ -135,7 +135,7 @@ fun AlertSettingsScreen(
                                 label = stringResource(FloatBallR.string.float_ball_alert_speed),
                                 value = alert.speedPercent,
                                 range = AlertSpeedRange,
-                                display = { "${it.toInt()}%" },
+                                display = { stringResource(FloatBallR.string.format_percent, it.toInt()) },
                                 shape = shape,
                                 onCommit = { value ->
                                     editor.update { it.copy(speedPercent = value) }

@@ -902,12 +902,10 @@ private fun AddTriggerSheet(
         ) {
             group(title = stringResource(GestureR.string.gesture_global_trigger_kind)) {
                 GlobalGestureKind.entries.forEach { kind ->
-                    selectableRow(
+                    actionRow(
                         title = kindLabel(kind),
-                        selected = false,
-                        singleSelect = true,
                         // 点选即建：手指数用 create() 的形态默认值，编辑页「触发行为」里再改。
-                        onSelectedChange = { onCreate(kind) },
+                        onClick = { onCreate(kind) },
                     )
                 }
             }

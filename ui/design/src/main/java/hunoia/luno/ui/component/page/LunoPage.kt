@@ -171,10 +171,10 @@ fun LunoPage(
         if (showTopBar) {
             FloatingTopBar(
                 onHeightChange = { height ->
-                    // 只收「未收拢」时的实测高。顶栏跟手收拢时高度逐帧变（TopBar 读 collapsedFraction），
-                    // 把它写回 env 会让整页内容每拖一帧重组一次：CompositionLocal 换值 → 页面 DSL 重跑
-                    // → LazyColumn 的 item provider 失效 + contentPadding.top 变化 → 整表重排。
-                    // 顶部让位只需要展开高（内容本来就是从顶栏底下穿过的），收拢区间不影响它。
+                    // 只收「未收拢」时的实测高。顶栏收拢区间高度由 TopBar 在 layout 回调里
+                    // 读 fraction 逐帧算（不再让整个 TopBar 逐帧重组），但内容顶部让位只需要
+                    // 展开高（内容本来就是从顶栏底下穿过的）；只在 fraction==0 时回写，
+                    // 避免把收拢中的高度写回 CompositionLocal 让整页内容每帧重排。
                     if (scrollBehavior.collapsedFraction == 0f) topBarHeight.value = height
                 },
             ) {

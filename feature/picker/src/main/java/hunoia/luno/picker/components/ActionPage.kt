@@ -912,7 +912,7 @@ private fun PickerActionRow(
                 PressIconButton(onClick = onGear) {
                     Icon(
                         imageVector = LunoIcons.Settings.vector,
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.action_row_settings),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

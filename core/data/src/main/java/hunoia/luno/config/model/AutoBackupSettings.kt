@@ -33,6 +33,15 @@ data class AutoBackupSettings(
      */
     val backupOnUpgrade: Boolean = true,
     /**
+     * 自动备份文件名模板（占位符 `{yyyy} {MM} {dd} {HH} {mm} {ss} {name}`，扩展名统一补 `.zip`）。
+     *
+     * 自动备份落在所选目录的受管子目录里，只管理该目录内的 zip，因此文件名可完全自定义、
+     * 清理按修改时间排序，不依赖文件名前缀。模板本身由读侧 [coerced] 收敛。
+     */
+    val autoFileNameTemplate: String = DEFAULT_AUTO_FILE_NAME_TEMPLATE,
+    /** 手动「备份到文件」时预填的默认文件名模板（同样支持上述占位符）。 */
+    val manualFileNameTemplate: String = DEFAULT_MANUAL_FILE_NAME_TEMPLATE,
+    /**
      * 最近一次记录到的 `versionCode`；0 = 还没记录过（首装）。
      *
      * 更新兜底检测用：`ACTION_MY_PACKAGE_REPLACED` 被 ROM 拦掉时，主进程启动按它比对。
@@ -58,6 +67,8 @@ data class AutoBackupSettings(
     fun coerced(): AutoBackupSettings = copy(
         timeOfDayMinutes = timeOfDayMinutes.coerceIn(0, MINUTES_PER_DAY - 1),
         keepCount = keepCount.coerceIn(MIN_KEEP_COUNT, MAX_KEEP_COUNT),
+        autoFileNameTemplate = normalizeTemplate(autoFileNameTemplate, DEFAULT_AUTO_FILE_NAME_TEMPLATE),
+        manualFileNameTemplate = normalizeTemplate(manualFileNameTemplate, DEFAULT_MANUAL_FILE_NAME_TEMPLATE),
     )
 
     companion object {
@@ -71,5 +82,19 @@ data class AutoBackupSettings(
         const val MIN_KEEP_COUNT = 1
 
         const val MAX_KEEP_COUNT = 30
+
+        /** 自动备份默认文件名（保留旧版可读的 `luno-backup-` 前缀，便于用户辨认）。 */
+        const val DEFAULT_AUTO_FILE_NAME_TEMPLATE = "luno-backup-{yyyy}{MM}{dd}-{HH}{mm}{ss}"
+
+        /** 手动备份默认文件名，含应用名，贴近旧版 `应用名_时间.zip` 观感。 */
+        const val DEFAULT_MANUAL_FILE_NAME_TEMPLATE = "{name}_{yyyy}{MM}{dd}_{HH}{mm}{ss}"
+
+        /** 模板长度上限：文件名过长会被部分 SAF provider 拒绝。 */
+        const val MAX_FILE_NAME_TEMPLATE_LENGTH = 120
+
+        private fun normalizeTemplate(
+            raw: String,
+            fallback: String,
+        ): String = raw.trim().take(MAX_FILE_NAME_TEMPLATE_LENGTH).ifBlank { fallback }
     }
 }

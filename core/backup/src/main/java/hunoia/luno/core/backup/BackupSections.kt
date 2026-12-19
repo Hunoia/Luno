@@ -243,4 +243,9 @@ internal object BackupSections {
     fun snapshotOf(domain: BackupDomain, full: Backup): Backup = all.fold(full) { acc, section ->
         if (section.domain == domain) acc else section.clearIn(acc)
     }
+
+    /** 按多域投影：只留 [domains] 里各域的段，其余内容置空（恢复时按用户勾选裁剪用）。 */
+    fun snapshotOf(domains: Set<BackupDomain>, full: Backup): Backup = all.fold(full) { acc, section ->
+        if (section.domain in domains) acc else section.clearIn(acc)
+    }
 }

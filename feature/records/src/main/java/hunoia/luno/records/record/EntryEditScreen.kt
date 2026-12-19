@@ -1,7 +1,6 @@
 package hunoia.luno.records.record
 
 import android.os.Bundle
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -22,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.ColorSource
@@ -54,10 +51,13 @@ import hunoia.luno.records.habit.HabitTimePickerDialog
 import hunoia.luno.records.habit.nextReminderTime
 import hunoia.luno.records.ui.SnoozeDurationDialog
 import hunoia.luno.records.ui.snoozeDurationLabel
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.input.LunoDialogField
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
 import hunoia.luno.ui.component.sheet.ConfirmDialog
@@ -68,11 +68,7 @@ import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.toColor
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.encodeToString
 import java.util.UUID
@@ -87,11 +83,13 @@ import kotlin.math.roundToInt
  * - 记数：单位、目标方向、提醒；
  * - 随记：标签（记录项级定义）、是否定时提醒（点击打开快速输入）。
  *
- * **即时保存**：没有保存按钮。字段改动防抖 400ms 写盘，返回 / 系统返回 / onStop 都会先 flush；
- * 新建在名字首次非空时立即创建（空名退出不落库）。删除前先停自动保存。
+ * **显式保存草稿**：字段改动只更新本地草稿，不自动写盘；底栏「保存」校验名称后落盘并返回，
+ * 新建只在保存时创建，编辑只提交一次；有未保存改动时返回会确认是否放弃修改。
  *
  * 第一期底层仍分别落在旧习惯 / 旧趋势域（迁移后切换到 [EntryCenter] 的 Room 事件）。
  */
+private const val ENTRY_NEW_DRAFT_ID = "__new_entry_draft__"
+
 @Composable
 fun EntryEditScreen(
     entryId: String?,
@@ -99,12 +97,10 @@ fun EntryEditScreen(
 ) {
     val liveConfig by EntryCenter.config.collectAsStateWithLifecycle(initialValue = EntryCenter.latestConfig())
     val scope = rememberCoroutineScope()
-    val writeMutex = remember { Mutex() }
-    val flushHolder = remember { FlushJobHolder() }
     val state = rememberSaveable(entryId, saver = EntryEditStateSaver) { EntryEditState() }
     val isNew = entryId == null
-    val persistedId = state.createdId ?: entryId
-    val baseEntry = persistedId?.let { liveConfig.entryById(it) }
+    val baseEntry = entryId?.let { liveConfig.entryById(it) }
+    var saving by remember { mutableStateOf(false) }
 
     val shownName = state.name ?: baseEntry?.name.orEmpty()
     val shownColorSpec = ColorSpec(
@@ -139,13 +135,7 @@ fun EntryEditScreen(
         ?: baseEntry?.fields?.ifEmpty { null }
         ?: listOf(EntryField(id = "f1", name = shownName))
 
-    fun draftEntry(base: Entry?, newId: String? = null): Entry {
-        val seed = base ?: Entry(
-            id = newId ?: UUID.randomUUID().toString(),
-            createdAt = System.currentTimeMillis(),
-        )
-        val typedName = state.name ?: seed.name
-        val name = typedName.trim().ifBlank { seed.name }
+    fun buildEntry(seed: Entry): Entry {
         val colorSpec = ColorSpec(
             source = state.colorSourceName?.let { ColorSource.valueOf(it) } ?: seed.colorSource,
             themeKey = state.colorThemeKeyName?.let { ThemeColorKey.valueOf(it) } ?: seed.colorThemeKey,
@@ -153,17 +143,14 @@ fun EntryEditScreen(
         )
         val form = state.form?.let { EntryForm.valueOf(it) } ?: seed.form
         val target = state.targetMode?.let { EntryTarget.valueOf(it) } ?: seed.target
-        val dailyTarget = state.dailyTarget?.toInt()
-            ?: seed.dailyTarget.toInt().coerceAtLeast(1)
+        val dailyTarget = state.dailyTarget ?: seed.dailyTarget.coerceAtLeast(1.0)
         val steps = state.steps
             ?: seed.safeSteps.map { it.step }.ifEmpty { null }
             ?: listOf(1.0)
-        val fields = state.fields
-            ?: seed.fields?.ifEmpty { null }
-            ?: listOf(EntryField(id = "f1", name = name))
+        val fields = state.fields ?: seed.fields
         val reminderEnabled = state.reminderEnabled ?: seed.reminderEnabled
         return seed.copy(
-            name = name,
+            name = (state.name ?: seed.name).trim(),
             color = colorSpec.customColor,
             colorSource = colorSpec.source,
             colorThemeKey = colorSpec.themeKey,
@@ -171,7 +158,7 @@ fun EntryEditScreen(
             target = target,
             interval = (state.interval ?: seed.interval).coerceIn(1, 30),
             dailyTarget = when (target) {
-                EntryTarget.TARGET -> dailyTarget.coerceIn(1, EntryMaxDailyTarget).toDouble()
+                EntryTarget.TARGET -> dailyTarget.coerceIn(1.0, EntryMaxDailyTarget.toDouble())
                 EntryTarget.DONE -> 1.0
                 EntryTarget.LOG_ONLY -> 0.0
             },
@@ -181,7 +168,7 @@ fun EntryEditScreen(
             decimals = state.decimals ?: seed.decimals,
             goalDirection = state.direction?.let { EntryGoalDirection.valueOf(it) } ?: seed.goalDirection,
             allowNegative = state.allowNegative ?: seed.allowNegative,
-            fields = if (form == EntryForm.NUMBER) fields else seed.fields.orEmpty(),
+            fields = if (form == EntryForm.NUMBER) fields else emptyList(),
             tags = state.tags ?: seed.tags,
             reminderEnabled = reminderEnabled,
             reminders = if (reminderEnabled) {
@@ -194,38 +181,48 @@ fun EntryEditScreen(
         ).normalized()
     }
 
-    suspend fun flush() {
-        if (state.deleted) return
-        writeMutex.withLock {
-            if (state.deleted) return
-            val latest = runCatching { EntryCenter.getConfig() }.getOrNull() ?: return
-            val targetId = state.createdId ?: entryId
-            val base = targetId?.let { latest.entryById(it) }
-            // 正在编辑的既有记录项被外部删除了：不要把它重新创建出来。
-            if (entryId != null && state.createdId == null && base == null) return
-            val draft = draftEntry(base = base, newId = state.createdId)
-            if (draft.name.isBlank()) return
-            if (base != null) {
-                val updated = draft.copy(id = base.id, createdAt = base.createdAt)
-                if (updated != base) EntryCenter.upsertEntry(updated)
-            } else if (state.createdId != null && !state.createdPersisted) {
-                EntryCenter.upsertEntry(draft)
-                state.createdPersisted = true
+    val baseline = baseEntry ?: Entry(
+        id = entryId ?: ENTRY_NEW_DRAFT_ID,
+        createdAt = 0L,
+    )
+    val dirty = buildEntry(baseline) != baseline
+
+    fun save() {
+        if (saving) return
+        val name = (state.name ?: baseEntry?.name).orEmpty().trim()
+        if (name.isEmpty()) {
+            showToast(R.string.entry_name_required)
+            return
+        }
+        saving = true
+        scope.launch {
+            try {
+                val seed = if (entryId == null) {
+                    Entry(
+                        id = UUID.randomUUID().toString(),
+                        createdAt = System.currentTimeMillis(),
+                    )
+                } else {
+                    val latest = runCatching { EntryCenter.getConfig() }.getOrNull()
+                    val current = if (latest != null) {
+                        latest.entryById(entryId)
+                    } else {
+                        baseEntry
+                    }
+                    if (current == null) {
+                        showToast(R.string.entry_missing)
+                        onBack()
+                        return@launch
+                    }
+                    current
+                }
+                val entry = buildEntry(seed)
+                if (entryId == null || entry != seed) EntryCenter.upsertEntry(entry)
+                onBack()
+            } finally {
+                saving = false
             }
         }
-    }
-
-    fun scheduleFlush(delayMs: Long = 400L) {
-        flushHolder.job?.cancel()
-        flushHolder.job = scope.launch {
-            delay(delayMs)
-            flush()
-        }
-    }
-
-    fun flushNow() {
-        flushHolder.job?.cancel()
-        flushHolder.job = scope.launch { flush() }
     }
 
     fun moveField(field: EntryField, delta: Int) {
@@ -240,36 +237,36 @@ fun EntryEditScreen(
         next[targetIndex] = tmp
         state.fields = next
         editingField = null
-        flushNow()
     }
 
-    fun handleBack() {
-        flushHolder.job?.cancel()
-        scope.launch {
-            flush()
-            onBack()
-        }
-    }
-
-    // 应用退到后台 / 被系统收起时也要把最后一次编辑落盘。
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { flushNow() }
-    BackHandler(onBack = ::handleBack)
+    val editGuard = rememberEditPageGuard(
+        dirty = dirty,
+        enabled = !saving,
+        onBack = onBack,
+    )
 
     val scheme = MaterialTheme.colorScheme
 
     LunoPage(
         title = stringResource(
-            if (isNew && state.createdId == null) {
-                R.string.entry_create_title
-            } else {
-                R.string.entry_edit_title
-            },
+            if (isNew) R.string.entry_create_title else R.string.entry_edit_title,
         ),
-        onBack = ::handleBack,
+        onBack = editGuard.guardedBack,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = ::save,
+                    icon = LunoIcons.Save,
+                    contentDescription = stringResource(R.string.entry_save_now),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    enabled = !saving,
+                )
+            }
+        },
         actions = {
             if (baseEntry != null) {
                 PressIconButton(
-                    onClick = { state.dialog = EntryEditDialog.Delete },
+                    onClick = { if (!saving) state.dialog = EntryEditDialog.Delete },
                 ) {
                     Icon(
                         imageVector = LunoIcons.Delete.vector,
@@ -279,6 +276,7 @@ fun EntryEditScreen(
             }
         },
         dialogs = {
+            EditDiscardDialog(editGuard)
             if (state.dialog == EntryEditDialog.Delete) {
                 if (baseEntry != null) {
                     ConfirmDialog(
@@ -287,8 +285,6 @@ fun EntryEditScreen(
                         destructive = true,
                         onDismissRequest = { state.dialog = null },
                         onConfirm = {
-                            state.deleted = true
-                            flushHolder.job?.cancel()
                             scope.launch {
                                 EntryCenter.deleteEntry(baseEntry.id)
                                 onBack()
@@ -316,7 +312,6 @@ fun EntryEditScreen(
                         }
                         state.reminders = normalizeReminderTimes(updated)
                         state.dialog = null
-                        flushNow()
                     },
                 )
             }
@@ -335,7 +330,6 @@ fun EntryEditScreen(
                             currentFields + next
                         }
                         editingField = null
-                        flushNow()
                     },
                     onMoveUp = if (existing && posInKind > 0) ({ moveField(field, -1) }) else null,
                     onMoveDown = if (existing && posInKind in 0 until sameKindIndices.lastIndex) ({ moveField(field, 1) }) else null,
@@ -348,7 +342,6 @@ fun EntryEditScreen(
                     onConfirm = { minutes ->
                         state.snoozeMinutes = minutes
                         state.dialog = null
-                        flushNow()
                     },
                 )
             }
@@ -364,7 +357,6 @@ fun EntryEditScreen(
                             null
                         } else {
                             state.tags = (shownTags + tag).distinct().take(hunoia.luno.config.model.records.EntryMaxTags)
-                            flushNow()
                             tag
                         }
                     },
@@ -388,7 +380,6 @@ fun EntryEditScreen(
                         } else {
                             state.steps = (shownSteps + step).distinct().sorted().take(EntryMaxSteps)
                             state.stepIndex = 0
-                            flushNow()
                             step.toString()
                         }
                     },
@@ -410,7 +401,6 @@ fun EntryEditScreen(
                         state.colorSourceName = colorSpec.source.name
                         state.colorThemeKeyName = colorSpec.themeKey.name
                         state.dialog = null
-                        scheduleFlush()
                     },
                 )
             }
@@ -435,7 +425,6 @@ fun EntryEditScreen(
                                 }
                                 state.steps = if (form == EntryForm.STEP) listOf(1.0) else null
                                 state.stepIndex = 0
-                                scheduleFlush()
                             }
                         },
                     )
@@ -447,14 +436,6 @@ fun EntryEditScreen(
                     value = shownName,
                     onValueChange = { value ->
                         state.name = value
-                        val needsCreate = state.createdId == null && isNew && value.trim().isNotEmpty()
-                        if (needsCreate) {
-                            state.createdId = UUID.randomUUID().toString()
-                            state.createdPersisted = false
-                            flushNow()
-                        } else {
-                            scheduleFlush()
-                        }
                     },
                     placeholder = stringResource(R.string.entry_name_hint),
                 )
@@ -482,7 +463,6 @@ fun EntryEditScreen(
                             } else {
                                 EntryTarget.TARGET.name
                             }
-                            scheduleFlush()
                         },
                     )
                     if (shownTargetMode == EntryTarget.TARGET) {
@@ -490,7 +470,6 @@ fun EntryEditScreen(
                             value = shownDailyTarget.toFloat(),
                             onValueChange = {
                                 state.dailyTarget = it.roundToInt().coerceIn(1, EntryMaxDailyTarget).toDouble()
-                                scheduleFlush()
                             },
                             text = pluralStringResource(R.plurals.habit_daily_target_summary, shownDailyTarget, shownDailyTarget),
                             valueRange = 1f..EntryMaxDailyTarget.toFloat(),
@@ -509,7 +488,6 @@ fun EntryEditScreen(
                                 if (next.isNotEmpty()) {
                                     state.steps = next.sorted()
                                     state.stepIndex = 0
-                                    scheduleFlush()
                                 }
                             },
                         )
@@ -526,7 +504,6 @@ fun EntryEditScreen(
                         checked = shownAllowNegative,
                         onCheckedChange = {
                             state.allowNegative = it
-                            scheduleFlush()
                         },
                     )
                 }
@@ -542,7 +519,6 @@ fun EntryEditScreen(
                             } else {
                                 EntryTarget.TARGET.name
                             }
-                            scheduleFlush()
                         },
                     )
                     if (shownTargetMode == EntryTarget.TARGET) {
@@ -550,7 +526,6 @@ fun EntryEditScreen(
                             value = shownDailyTarget.toFloat(),
                             onValueChange = {
                                 state.dailyTarget = it.roundToInt().coerceIn(1, EntryMaxDailyTarget).toDouble()
-                                scheduleFlush()
                             },
                             text = pluralStringResource(R.plurals.habit_daily_target_summary, shownDailyTarget, shownDailyTarget),
                             valueRange = 1f..EntryMaxDailyTarget.toFloat(),
@@ -564,7 +539,6 @@ fun EntryEditScreen(
                         value = shownUnit,
                         onValueChange = {
                             state.unit = it
-                            scheduleFlush()
                         },
                         placeholder = stringResource(R.string.entry_unit_hint),
                     )
@@ -577,7 +551,6 @@ fun EntryEditScreen(
                                 EntryGoalDirection.HIGHER_IS_BETTER -> EntryGoalDirection.LOWER_IS_BETTER
                                 EntryGoalDirection.LOWER_IS_BETTER -> EntryGoalDirection.NEUTRAL
                             }.name
-                            scheduleFlush()
                         },
                     )
                     dropdownRow(
@@ -588,7 +561,6 @@ fun EntryEditScreen(
                         selectedIndex = shownDecimals.coerceIn(0, EntryMaxDecimals),
                         onSelect = {
                             state.decimals = it
-                            scheduleFlush()
                         },
                     )
                 }
@@ -616,7 +588,6 @@ fun EntryEditScreen(
                                             showToast(R.string.trend_field_keep_one)
                                         } else {
                                             state.fields = currentFields.filterNot { it.id == field.id }
-                                            scheduleFlush()
                                         }
                                     }) {
                                         Icon(
@@ -655,7 +626,6 @@ fun EntryEditScreen(
                         value = shownInterval.toFloat(),
                         onValueChange = {
                             state.interval = it.roundToInt().coerceIn(1, 30)
-                            scheduleFlush()
                         },
                         text = pluralStringResource(R.plurals.habit_interval_summary, shownInterval, shownInterval),
                         valueRange = 1f..30f,
@@ -671,7 +641,6 @@ fun EntryEditScreen(
                             trailing = {
                                 PressIconButton(onClick = {
                                     state.tags = shownTags - tag
-                                    flushNow()
                                 }) {
                                     Icon(
                                         imageVector = LunoIcons.Close.vector,
@@ -704,7 +673,6 @@ fun EntryEditScreen(
                         if (enabled && shownReminders.isEmpty()) {
                             state.reminders = listOf(EntryReminderTime())
                         }
-                        scheduleFlush()
                     },
                 )
                 if (shownReminderEnabled) {
@@ -723,7 +691,6 @@ fun EntryEditScreen(
                                         state.reminders = normalizeReminderTimes(
                                             shownReminders.filterIndexed { i, _ -> i != index },
                                         )
-                                        flushNow()
                                     },
                                 ) {
                                     Icon(
@@ -749,11 +716,6 @@ fun EntryEditScreen(
                             onClick = { state.dialog = EntryEditDialog.Snooze },
                         )
                     }
-                }
-            }
-            section {
-                PressTextButton(onClick = { flushNow() }) {
-                    Text(stringResource(R.string.entry_save_now))
                 }
             }
         }
@@ -822,10 +784,6 @@ private fun EntryTextInputDialog(
     }
 }
 
-private class FlushJobHolder {
-    var job: Job? = null
-}
-
 internal sealed interface EntryEditDialog {
     data object Delete : EntryEditDialog
     data object Snooze : EntryEditDialog
@@ -837,9 +795,6 @@ internal sealed interface EntryEditDialog {
 
 @Stable
 internal class EntryEditState {
-    var createdId by mutableStateOf<String?>(null)
-    var createdPersisted by mutableStateOf(false)
-    var deleted by mutableStateOf(false)
     var name by mutableStateOf<String?>(null)
     var colorArgb by mutableStateOf<Int?>(null)
     var colorSourceName by mutableStateOf<String?>(null)
@@ -865,9 +820,6 @@ internal class EntryEditState {
 private val EntryEditStateSaver: Saver<EntryEditState, Bundle> = Saver(
     save = { state ->
         Bundle().apply {
-            putString("createdId", state.createdId)
-            putBoolean("createdPersisted", state.createdPersisted)
-            putBoolean("deleted", state.deleted)
             putString("name", state.name)
             putInt("colorArgb", state.colorArgb ?: 0)
             putString("colorSourceName", state.colorSourceName)
@@ -902,9 +854,6 @@ private val EntryEditStateSaver: Saver<EntryEditState, Bundle> = Saver(
             }.getOrNull()
         }
         EntryEditState().apply {
-            createdId = bundle.getString("createdId")
-            createdPersisted = bundle.getBoolean("createdPersisted", false)
-            deleted = bundle.getBoolean("deleted", false)
             name = bundle.getString("name")
             colorArgb = bundle.getInt("colorArgb", 0).takeIf { it != 0 }
             colorSourceName = bundle.getString("colorSourceName")

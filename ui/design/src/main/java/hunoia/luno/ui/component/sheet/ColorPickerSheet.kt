@@ -668,6 +668,7 @@ private fun ExtractColorEntry(
                     selected = false,
                     onClick = { onSelect(argb) },
                     modifier = cardModifier,
+                    role = Role.Button,
                 )
             }
         }

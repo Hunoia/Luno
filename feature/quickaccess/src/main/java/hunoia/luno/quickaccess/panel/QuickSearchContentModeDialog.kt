@@ -27,20 +27,18 @@ internal fun ContentModeDialog(
             color = MaterialTheme.colorScheme.onSurface,
         )
         group {
-            selectableRow(
+            actionRow(
                 title = stringResource(R.string.search_engine_content_text),
                 subtitle = stringResource(R.string.search_engine_content_text_desc),
-                selected = false,
-                onSelectedChange = {
+                onClick = {
                     dismiss()
                     onTextSearch()
                 },
             )
-            selectableRow(
+            actionRow(
                 title = stringResource(R.string.search_engine_content_image),
                 subtitle = stringResource(R.string.search_engine_content_image_desc),
-                selected = false,
-                onSelectedChange = {
+                onClick = {
                     dismiss()
                     onShareImage()
                 },

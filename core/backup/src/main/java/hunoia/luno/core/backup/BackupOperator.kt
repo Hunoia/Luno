@@ -271,9 +271,91 @@ object BackupOperator {
         return RestorePrecheckResult.Passed
     }
 
+    /**
+     * 读取并解析备份，返回可供「恢复时选域」的域清单（含每域是否可恢复）。
+     *
+     * 与 [precheckRestore] 的区别：这里不只回答"能不能恢复"，还把**备份里实际包含哪些域**
+     * 摊开给 UI，让用户在恢复前勾选。失败时 [RestoreInspection.failure] 给出原因。
+     */
+    fun inspect(
+        context: Context,
+        restoreFrom: Uri,
+    ): RestoreInspection {
+        val restoreDirFile = File(restoreDir).also { it.mkdirs() }
+        val tempFile =
+            File(restoreDirFile, "$ZIP_BACKUP.inspect").also {
+                it.delete()
+                it.createNewFile()
+            }
+        try {
+            val inputStream =
+                runCatching { context.contentResolver.openInputStream(restoreFrom) }
+                    .getOrNull() ?: return RestoreInspection(failure = RestorePrecheckFailure.CannotReadFile)
+            try {
+                inputStream.use { stream ->
+                    tempFile.outputStream().use { out -> stream.copyToLimited(out, MAX_IMPORT_BYTES, "import") }
+                }
+            } catch (_: Exception) {
+                return RestoreInspection(failure = RestorePrecheckFailure.CannotReadFile)
+            }
+            return inspectFile(tempFile)
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    private fun inspectFile(zipFile: File): RestoreInspection {
+        if (!zipFile.isFile || zipFile.length() == 0L) {
+            return RestoreInspection(failure = RestorePrecheckFailure.CannotReadFile)
+        }
+        val backupBytes =
+            runCatching { scanZipEntries(zipFile) }
+                .getOrElse {
+                    hunoia.luno.core.LunoLog
+                        .w(LOG_TAG, "inspect: ${it::class.simpleName}: ${it.message}")
+                    return RestoreInspection(failure = RestorePrecheckFailure.InvalidFormat)
+                }
+                ?: return RestoreInspection(failure = RestorePrecheckFailure.InvalidFormat)
+        val decoded =
+            BackupCodec.decode(backupBytes)
+                ?: return RestoreInspection(failure = RestorePrecheckFailure.VerificationFailed)
+        return inspectDecoded(decoded)
+    }
+
+    internal fun inspectDecoded(decoded: DecodedBackup): RestoreInspection {
+        val present =
+            BackupDomain.entries.filter { domain ->
+                BackupDomainRegistry.contains(domain) &&
+                    !BackupDomainRegistry.spec(domain).isEmpty(decoded.backup)
+            }
+        if (present.isEmpty()) {
+            return RestoreInspection(
+                failure =
+                if (decoded.unreadableDomains.isEmpty()) {
+                    RestorePrecheckFailure.EmptyBackup
+                } else {
+                    RestorePrecheckFailure.VerificationFailed
+                },
+            )
+        }
+        val plan = BackupDomainRegistry.plan(decoded.backup, decoded.unreadableDomains)
+        val skipByDomain = plan.skipped.associateBy { it.domain }
+        val options =
+            present.map { domain ->
+                val skip = skipByDomain[domain]
+                RestoreDomainOption(
+                    domain = domain,
+                    restorable = skip == null,
+                    skipReason = skip?.reason,
+                )
+            }
+        return RestoreInspection(domains = options)
+    }
+
     suspend fun restore(
         context: Context,
         restoreFrom: Uri,
+        domains: Set<BackupDomain>? = null,
     ): RestoreOutcome {
         try {
             val restoreDirFile = File(restoreDir).also { it.mkdirs() }
@@ -309,6 +391,7 @@ object BackupOperator {
                                 file.readBytes().also {
                                     if (it.size > MAX_ENTRY_BYTES) throw EntryTooLargeException(file.name)
                                 },
+                                domains,
                             )
                     }
 
@@ -466,7 +549,10 @@ object BackupOperator {
         return Base64.getEncoder().encode(json.toByteArray())
     }
 
-    private suspend fun restoreBackupFromBytes(bytes: ByteArray): RestoreOutcome {
+    private suspend fun restoreBackupFromBytes(
+        bytes: ByteArray,
+        domains: Set<BackupDomain>? = null,
+    ): RestoreOutcome {
         val decoded =
             BackupCodec.decode(bytes)
                 ?: throw IllegalStateException("restore failed: backup decode failed")
@@ -478,24 +564,30 @@ object BackupOperator {
         if (plan.isEmpty) {
             throw IllegalStateException("restore failed: backup contains no restorable settings")
         }
-        ConfigBackup.restoreAll(plan.allowed)
+        // 恢复时可选域：只保留用户勾选的域，其余段置空（恢复语义仍是"缺段保留本机"）。
+        val scoped = if (domains == null) plan.allowed else BackupSections.snapshotOf(domains, plan.allowed)
+        if (BackupDomainRegistry.isEmpty(scoped)) {
+            throw IllegalStateException("restore failed: no restorable settings for selected domains")
+        }
+        ConfigBackup.restoreAll(scoped)
         val verified = ConfigBackup.snapshotAll()
         // 逐域比较注册表的快照投影：新增备份域时无需再往这里补一条手工字段。
-        // 用 plan.allowed 而不是原始 backup：被跳过的域本就不写盘，拿它比对必然误报。
+        // 用 scoped 而不是原始 backup：被跳过的 / 未勾选的域本就不写盘，拿它比对必然误报。
         val mismatched =
             BackupDomainRegistry
-                .mismatchedAfterRestore(plan.allowed, verified)
+                .mismatchedAfterRestore(scoped, verified)
                 .map { it.name }
         if (mismatched.isNotEmpty()) {
             throw IllegalStateException("restore failed: mismatch after restoreAll: ${mismatched.joinToString()}")
         }
-        if (plan.skipped.isNotEmpty()) {
+        val skipped = if (domains == null) plan.skipped else plan.skipped.filter { it.domain in domains }
+        if (skipped.isNotEmpty()) {
             hunoia.luno.core.LunoLog.w(
                 LOG_TAG,
-                "restore skipped domains: ${plan.skipped.joinToString { "${it.domain}(${it.reason})" }}",
+                "restore skipped domains: ${skipped.joinToString { "${it.domain}(${it.reason})" }}",
             )
         }
-        return RestoreOutcome(plan.skipped)
+        return RestoreOutcome(skipped)
     }
 
     private fun Backup.isEmpty(): Boolean = BackupDomainRegistry.isEmpty(this)

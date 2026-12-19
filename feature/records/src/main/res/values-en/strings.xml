@@ -455,6 +455,7 @@
     <string name="entry_delete_confirm">This deletes the entry and all its records. It cannot be undone.</string>
     <string name="entry_name">Name</string>
     <string name="entry_name_hint">e.g. Run, Water, Weight, Note</string>
+    <string name="entry_name_required">Enter a name first</string>
     <string name="entry_color">Color</string>
     <string name="entry_form">Record type</string>
     <string name="entry_form_check">Check</string>

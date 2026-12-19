@@ -41,7 +41,9 @@ import hunoia.luno.gesture.settings.visibility.ButtonVisibilityText.label
 import hunoia.luno.ui.component.actions.actionText
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
+import hunoia.luno.ui.component.page.rememberEditPageGuard
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.AppPickerRequest
@@ -65,8 +67,11 @@ fun ButtonVisibilityEditScreen(
     onBack: () -> Unit,
     /** 应用选择器由 `:app` 注入（与动作库 / 链接设置同一插槽）。 */
     appPicker: AppPickerSlot? = null,
-    /** 挑选触发动作：先落盘草稿再导航，调用方起动作选择页（visibilityProfile 槽）。 */
-    onPickTriggerAction: (profileId: String, enter: Boolean) -> Unit = { _, _ -> },
+    /**
+     * 挑选触发动作：只挑一个动作回传本页草稿，不写配置（选择页是独立路由，
+     * 结果写在当前 entry 的 [resultKey] 上，回页由 [ConsumePickedAction] 消费）。
+     */
+    onPickTriggerAction: (token: String, resultKey: String) -> Unit = { _, _ -> },
     /**
      * 挑选胶囊的点击动作：按「只挑一个动作」起选择页，结果写在调用方 entry 的
      * [resultKey] 上，回页由 [ConsumePickedAction] 消费。
@@ -85,21 +90,19 @@ fun ButtonVisibilityEditScreen(
     )
     val scope = rememberCoroutineScope()
     val isNew = profileId == NEW_VISIBILITY_PROFILE_ID
-    // 新建流程：添加触发动作前会把草稿落盘，返回后按这个真实 id 找回配置；
-    // 路由参数仍是 "new"，不能拿它当查找键。
-    // activeId / persisted 必须 saveable：跳动作选择页会销毁本页组合，返回时
-    // remember 会重新生成 uuid、persisted 归零 → 起一份空白新草稿，保存后与
-    // 先前落盘的那条并存（列表里多出重复场景）。saveable 后按原 uuid 从配置
-    // 流找回草稿，写回与保存都落在同一条上。
-    // draft / loaded 也 saveable：应用选择器（AppPicker 路由）push 时会销毁本页组合，
-    // 返回后靠它们恢复未落盘的编辑——loaded=true 挡掉 LaunchedEffect 的配置重载
-    // （否则配置里的旧值会把恢复的草稿覆盖回去）。
+    // 新建流程也只在点保存时才写入配置；动作选择页只把结果回传到草稿，
+    // 不提前落盘，避免未保存场景出现在列表或已有场景被顺带写入。
+    // activeId / draft / baseline / loaded 必须 saveable：跳动作选择页会销毁本页组合，
+    // 返回后按原 uuid 恢复草稿与未保存判定；loaded=true 挡掉配置重载覆盖草稿。
     val activeId = rememberSaveable { if (isNew) UUID.randomUUID().toString() else profileId }
-    var persisted by rememberSaveable { mutableStateOf(!isNew) }
     var draft by rememberSaveable(stateSaver = VisibilityProfileSaver) {
         mutableStateOf<VisibilityProfile?>(null)
     }
+    var baseline by rememberSaveable(stateSaver = VisibilityProfileSaver) {
+        mutableStateOf<VisibilityProfile?>(null)
+    }
     var loaded by rememberSaveable(profileId) { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var showAppPicker by remember { mutableStateOf(false) }
     var showScreenPicker by remember { mutableStateOf(false) }
     var showEffectPicker by remember { mutableStateOf(false) }
@@ -109,20 +112,16 @@ fun ButtonVisibilityEditScreen(
     // 胶囊 sheet 跨「挑点击动作」的选择页存活：回来时自动重开。
     var showCapsuleSheet by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(activeId, initial.buttonVisibility.profiles, persisted) {
+    LaunchedEffect(activeId, initial.buttonVisibility.profiles) {
         if (loaded) return@LaunchedEffect
-        if (!persisted) {
-            // 未落盘的新草稿：直接以空场景起稿，保存 / 添加动作时才写配置。
-            draft = VisibilityProfile(id = activeId)
-            loaded = true
-            return@LaunchedEffect
+        val profile = if (isNew) {
+            VisibilityProfile(id = activeId)
+        } else {
+            initial.buttonVisibility.profiles.find { it.id == activeId } ?: return@LaunchedEffect
         }
-        val existing = initial.buttonVisibility.profiles.find { it.id == activeId }
-        if (existing != null) {
-            draft = existing
-            loaded = true
-        }
-        // persisted 且还没在配置里出现：配置流尚未就绪，继续等下一帧。
+        draft = profile
+        baseline = profile
+        loaded = true
     }
 
     val current = draft
@@ -151,13 +150,21 @@ fun ButtonVisibilityEditScreen(
     // 应用选择器回传：选择器是独立导航路由（统一页面切换动画），push 时本页组合被销毁、
     // 草稿靠 rememberSaveable 存活；结果经本 entry 的 savedStateHandle 回传，回页时消费一次。
     ConsumeAppPickerResult { result ->
-        draft = current.copy(packageNames = result.packageNames.toSet())
+        draft = draft?.copy(packageNames = result.packageNames.toSet())
     }
 
     // 胶囊点击动作回传：选择页是独立路由，结果写在当前 entry 的 savedStateHandle，
     // 回页消费一次；sheet 用 rememberSaveable，回来时自动重开。
     ConsumePickedAction(CAPSULE_ACTION_RESULT) { action ->
-        draft = current.copy(capsule = current.capsule?.copy(clickAction = action))
+        draft = draft?.let { it.copy(capsule = it.capsule?.copy(clickAction = action)) }
+    }
+
+    // 触发动作只回填草稿，不写配置；保存按钮统一提交整份场景。
+    ConsumePickedAction(TRIGGER_ENTER_ACTION_RESULT) { action ->
+        draft = draft?.let { it.copy(enterActions = it.enterActions + action) }
+    }
+    ConsumePickedAction(TRIGGER_EXIT_ACTION_RESULT) { action ->
+        draft = draft?.let { it.copy(exitActions = it.exitActions + action) }
     }
 
     fun pickCapsuleAction() {
@@ -167,33 +174,41 @@ fun ButtonVisibilityEditScreen(
         )
     }
 
-    // 启用了胶囊就必须有文案：结果胶囊行只显示一行，空文案等于弹了个空白条。
-    val capsuleValid = current.capsule?.let { it.text.isNotBlank() } ?: true
-
-    /** 落盘当前草稿后执行 [onDone]；添加触发动作前也走这里，保证选择页写回能找到场景。 */
-    fun persistDraft(onDone: () -> Unit) {
-        val profile = current
-        scope.launch {
-            GestureConfig.updateInitial { settings ->
-                val profiles = settings.buttonVisibility.profiles
-                val index = profiles.indexOfFirst { it.id == profile.id }
-                val next = if (index >= 0) {
-                    profiles.toMutableList().also { it[index] = profile }
-                } else {
-                    profiles + profile
-                }
-                settings.copy(buttonVisibility = settings.buttonVisibility.copy(profiles = next))
-            }
-            persisted = true
-            onDone()
-        }
+    fun pickTriggerAction(resultKey: String) {
+        onPickTriggerAction(UUID.randomUUID().toString(), resultKey)
     }
 
+    // 启用了胶囊就必须有文案：结果胶囊行只显示一行，空文案等于弹了个空白条。
+    val capsuleValid = current.capsule?.let { it.text.isNotBlank() } ?: true
+    val dirty = baseline != null && current != baseline
+    val editGuard = rememberEditPageGuard(
+        dirty = dirty,
+        enabled = !saving,
+        onBack = onBack,
+    )
+
     fun save() {
-        val hasCapsule = current.capsule != null
-        persistDraft {
-            onSaved(hasCapsule)
-            onBack()
+        if (saving) return
+        saving = true
+        val profile = current
+        val hasCapsule = profile.capsule != null
+        scope.launch {
+            try {
+                GestureConfig.updateInitial { settings ->
+                    val profiles = settings.buttonVisibility.profiles
+                    val index = profiles.indexOfFirst { it.id == profile.id }
+                    val next = if (index >= 0) {
+                        profiles.toMutableList().also { it[index] = profile }
+                    } else {
+                        profiles + profile
+                    }
+                    settings.copy(buttonVisibility = settings.buttonVisibility.copy(profiles = next))
+                }
+                onSaved(hasCapsule)
+                onBack()
+            } finally {
+                saving = false
+            }
         }
     }
 
@@ -211,6 +226,7 @@ fun ButtonVisibilityEditScreen(
         }
     }
 
+    EditDiscardDialog(editGuard)
     if (showDeleteConfirm) {
         ConfirmDialog(
             title = stringResource(GestureR.string.button_visibility_delete_title),
@@ -228,20 +244,20 @@ fun ButtonVisibilityEditScreen(
         title = stringResource(
             if (isNew) GestureR.string.button_visibility_new else GestureR.string.button_visibility_edit,
         ),
-        onBack = onBack,
+        onBack = editGuard.guardedBack,
         actions = {
-            if (!isNew || persisted) {
+            if (!isNew) {
                 LunoIconButton(
                     icon = LunoIcons.Delete,
                     contentDescription = stringResource(hunoia.luno.design.R.string.delete),
                     tint = MaterialTheme.colorScheme.error,
-                    onClick = { showDeleteConfirm = true },
+                    onClick = { if (!saving) showDeleteConfirm = true },
                 )
             }
             LunoIconButton(
                 icon = LunoIcons.Check,
                 contentDescription = stringResource(hunoia.luno.design.R.string.save),
-                enabled = capsuleValid,
+                enabled = capsuleValid && !saving,
                 onClick = { save() },
             )
         },
@@ -450,7 +466,7 @@ fun ButtonVisibilityEditScreen(
                         title = stringResource(GestureR.string.button_visibility_trigger_enter),
                         actions = current.enterActions,
                         libraryEntries = librarySettings.entries,
-                        onAdd = { persistDraft { onPickTriggerAction(current.id, true) } },
+                        onAdd = { pickTriggerAction(TRIGGER_ENTER_ACTION_RESULT) },
                         onDelete = { index ->
                             draft = current.copy(
                                 enterActions = current.enterActions.filterIndexed { i, _ -> i != index },
@@ -463,7 +479,7 @@ fun ButtonVisibilityEditScreen(
                         title = stringResource(GestureR.string.button_visibility_trigger_exit),
                         actions = current.exitActions,
                         libraryEntries = librarySettings.entries,
-                        onAdd = { persistDraft { onPickTriggerAction(current.id, false) } },
+                        onAdd = { pickTriggerAction(TRIGGER_EXIT_ACTION_RESULT) },
                         onDelete = { index ->
                             draft = current.copy(
                                 exitActions = current.exitActions.filterIndexed { i, _ -> i != index },
@@ -633,6 +649,10 @@ private fun TargetPickerSheet(
 
 /** 胶囊点击动作回传的 SavedStateHandle 键。 */
 private const val CAPSULE_ACTION_RESULT = "capsule_action_result"
+
+/** 进入 / 退出场景的触发动作回传键（动作选择页只回传，不写配置）。 */
+private const val TRIGGER_ENTER_ACTION_RESULT = "visibility_trigger_enter_action_result"
+private const val TRIGGER_EXIT_ACTION_RESULT = "visibility_trigger_exit_action_result"
 
 // 草稿的 rememberSaveable Saver：应用选择器是独立导航路由（统一页面切换动画），
 // push 时本页组合被销毁，草稿靠它跨销毁存活；回页后经 ConsumeAppPickerResult 还原。

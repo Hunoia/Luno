@@ -47,6 +47,7 @@ import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.SearchIconCache
+import hunoia.luno.ui.theme.CompactInteractiveSize
 import hunoia.luno.ui.theme.ContainerRadius
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.SmallShape
@@ -287,8 +288,8 @@ internal fun MiniCard(
         }
         if (onMenuClick != null) {
             Box(
-                // 叠放是设计意图（角标 / ⋮ 压在正文上，ui-guidelines §4.8）：内缩 12dp 让
-                // 系统外扩的 48dp 命中区留在本卡内，不与相邻卡的命中区重叠。
+                // 叠放是设计意图（角标 / ⋮ 压在正文上，ui-guidelines §4.8）：24dp 紧凑命中区
+                // 留在本卡内且不与相邻卡目标重叠，整卡点击仍是替代入口（§1 第 6 条硬下限档）。
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(12.dp),
@@ -297,7 +298,7 @@ internal fun MiniCard(
                     icon = LunoIcons.MoreVert,
                     contentDescription = stringResource(R.string.more),
                     onClick = onMenuClick,
-                    modifier = Modifier.size(24.dp),
+                    hitSize = CompactInteractiveSize,
                 )
                 menu?.invoke()
             }

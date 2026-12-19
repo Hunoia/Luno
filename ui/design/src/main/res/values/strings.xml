@@ -60,6 +60,9 @@
     <!-- 拖拽手柄：点按在 medium / large 之间切换，TalkBack 需要动作名。 -->
     <string name="sheet_drag_handle">展开或收起弹层</string>
     <string name="save">保存</string>
+    <string name="discard_unsaved_title">放弃未保存的修改？</string>
+    <string name="discard_unsaved_desc">返回后本次修改将丢失。</string>
+    <string name="discard_changes">放弃</string>
     <string name="more_options">更多选项</string>
     <string name="copied">已复制</string>
     <!-- 浮层跟随触发点的三个边距（网格面板 / 快捷启动 / 小窗共用控件）。 -->

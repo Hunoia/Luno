@@ -489,7 +489,7 @@ internal fun IndicatorAppearanceGroup(
                 label = stringResource(FloatBallR.string.button_alert_indicator_size),
                 value = preset.effectiveSizePercent,
                 range = GestureSettingsDefaults.SwipeIndicatorSizeMinPercent..GestureSettingsDefaults.SwipeIndicatorSizeMaxPercent,
-                suffix = "%",
+                suffix = stringResource(FloatBallR.string.unit_percent),
                 shape = shape,
                 onCommit = { onUpdate(preset.copy(sizePercent = it)) },
             )
@@ -499,7 +499,7 @@ internal fun IndicatorAppearanceGroup(
                 label = stringResource(FloatBallR.string.swipe_indicator_opacity),
                 value = preset.effectiveOpacityPercent,
                 range = 20..100,
-                suffix = "%",
+                suffix = stringResource(FloatBallR.string.unit_percent),
                 shape = shape,
                 onCommit = { onUpdate(preset.copy(opacityPercent = it)) },
             )
@@ -563,7 +563,7 @@ internal fun IndicatorAppearanceGroup(
                 label = stringResource(FloatBallR.string.button_alert_indicator_stroke),
                 value = preset.effectiveStrokeWidthDp,
                 range = GestureSettingsDefaults.SwipeIndicatorStrokeMinDp..GestureSettingsDefaults.SwipeIndicatorStrokeMaxDp,
-                suffix = " dp",
+                suffix = stringResource(FloatBallR.string.unit_dp),
                 shape = shape,
                 onCommit = { onUpdate(preset.copy(strokeWidthDp = it)) },
             )
@@ -591,7 +591,7 @@ internal fun IndicatorHandfeelGroup(
                 label = stringResource(FloatBallR.string.button_alert_indicator_max_drag),
                 value = preset.effectiveMaxDragDp,
                 range = GestureSettingsDefaults.SwipeIndicatorMaxDragMinDp..GestureSettingsDefaults.SwipeIndicatorMaxDragMaxDp,
-                suffix = " dp",
+                suffix = stringResource(FloatBallR.string.unit_dp),
                 shape = shape,
                 onCommit = { onUpdate(preset.copy(maxDragDp = it)) },
             )
@@ -601,7 +601,7 @@ internal fun IndicatorHandfeelGroup(
                 label = stringResource(FloatBallR.string.swipe_indicator_reveal_in),
                 value = preset.effectiveRevealInMs,
                 range = 0..600,
-                suffix = " ms",
+                suffix = stringResource(FloatBallR.string.unit_ms),
                 shape = shape,
                 onCommit = { onUpdate(preset.copy(revealInMs = it)) },
             )
@@ -611,7 +611,7 @@ internal fun IndicatorHandfeelGroup(
                 label = stringResource(FloatBallR.string.swipe_indicator_reveal_out),
                 value = preset.effectiveRevealOutMs,
                 range = 0..600,
-                suffix = " ms",
+                suffix = stringResource(FloatBallR.string.unit_ms),
                 shape = shape,
                 onCommit = { onUpdate(preset.copy(revealOutMs = it)) },
             )

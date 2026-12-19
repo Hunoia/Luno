@@ -3,7 +3,7 @@ app/src/main/java/hunoia/luno/runtime/GestureCoordinator.kt|1694
 app/src/main/java/hunoia/luno/ui/ocr/OcrResultActivity.kt|1553
 capability/alert-effects/src/main/java/hunoia/luno/runtime/floatball/alert/AlertEffects.kt|1942
 capability/launch/src/main/java/hunoia/luno/quickaccess/launch/Launcher.kt|1533
-feature/alert/src/main/java/hunoia/luno/floatball/settings/alert/AlertLayerEditorScreen.kt|2139
+feature/alert/src/main/java/hunoia/luno/floatball/settings/alert/AlertLayerEditorScreen.kt|2150
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/BallCapsuleWindow.kt|3385
 feature/floatball/src/main/java/hunoia/luno/runtime/floatball/FloatBallService.kt|3022
 feature/gesture-runtime/src/main/java/hunoia/luno/runtime/overlay/ScreenPickOverlay.kt|2360
