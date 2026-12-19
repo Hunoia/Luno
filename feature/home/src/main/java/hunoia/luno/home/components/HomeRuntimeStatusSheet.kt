@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.home.R
-import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcons
@@ -15,9 +14,11 @@ import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SheetContentTopPadding
 
 /**
- * 「运行状态」明细弹层：运行状态卡整卡点击（运行正常时）/ 长按的落点。
+ * 「运行状态」明细弹层：运行状态卡卡体点击（主行动）/ 长按的落点。
  *
- * 卡面不再放开关，手势总闸与保活的 on/off 收在这里；保活跟随总闸（关总闸时禁用）。
+ * 卡面不再放开关；手势总闸与保活的 on/off 收在这里；保活跟随总闸（关总闸时禁用）。
+ * 无障碍在这里是**开关**（不再只是跳转入口）：有写安全设置权限时直接启停无障碍服务，
+ * 否则点按跳系统无障碍设置，返回后按真实态回弹。
  * 只列运行三项，不掺 Shizuku / 权限（那是权限状态卡的事）。
  */
 @Composable
@@ -27,7 +28,7 @@ fun HomeRuntimeStatusSheet(
     onGestureSwitchChange: (Boolean) -> Unit,
     isKeepAliveEnabled: Boolean,
     onKeepAliveChange: (Boolean) -> Unit,
-    onOpenAccessibility: () -> Unit,
+    onAccessibilityChange: (Boolean) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     val accessibilityOn =
@@ -43,7 +44,7 @@ fun HomeRuntimeStatusSheet(
                 .padding(top = SheetContentTopPadding, bottom = PageGutter),
         ) {
             group {
-                row(
+                switchRow(
                     title = stringResource(R.string.home_status_sheet_accessibility),
                     subtitle = if (accessibilityOn) {
                         stringResource(R.string.home_status_sheet_accessibility_on)
@@ -51,19 +52,8 @@ fun HomeRuntimeStatusSheet(
                         stringResource(R.string.home_status_accessibility_desc)
                     },
                     icon = LunoIcons.Accessibility,
-                    onClick = onOpenAccessibility,
-                    trailing = {
-                        SectionBadge(
-                            text = stringResource(
-                                if (accessibilityOn) {
-                                    R.string.home_status_sheet_accessibility_on
-                                } else {
-                                    R.string.home_status_sheet_accessibility_off
-                                },
-                            ),
-                            error = !accessibilityOn,
-                        )
-                    },
+                    checked = accessibilityOn,
+                    onCheckedChange = onAccessibilityChange,
                 )
                 switchRow(
                     title = stringResource(R.string.home_status_sheet_gesture),

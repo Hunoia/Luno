@@ -21,6 +21,16 @@ interface SystemFacade {
 
     suspend fun enableAccessibility(context: Context): Boolean
 
+    /**
+     * 启停本应用的无障碍服务（需 `WRITE_SECURE_SETTINGS`，一般经 Shizuku）。
+     * 返回 false 表示无写权限或写入失败，调用方应降级跳系统无障碍设置。
+     * 只动本应用的组件，保留其它无障碍组件。
+     */
+    suspend fun setAccessibilityEnabled(
+        context: Context,
+        enabled: Boolean,
+    ): Boolean
+
     fun setFloatBallEnabled(context: Context, enabled: Boolean)
     fun refreshFloatBall(context: Context)
 

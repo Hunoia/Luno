@@ -95,8 +95,9 @@ fun rememberStatusMorphShape(preset: ExpressiveShapePreset): Shape {
 /**
  * 状态卡外壳：M3 Expressive 变体形状 + 卡片基色 + 状态色描边 + 整卡可点（按压回弹、无 ripple）。
  *
- * 仅供状态类卡片复用（运行状态 / 权限状态）；内容与文字由调用方提供。整卡命中、无卡内
- * 开关——点击语义由 `onClick` 决定，长按可给次级入口（如「查看详情」）。
+ * 仅供状态类卡片复用（运行状态 / 权限状态）；内容与文字由调用方提供。整卡命中（`onClick`
+ * 非空）时给按压回弹、无 ripple 的整卡点击语义；也可以不传 `onClick`，由内容自己划分命中区
+ * （如运行状态卡：徽标=总闸开关、卡体=主行动）。长按可给次级入口（如「查看详情」）。
  */
 @Composable
 fun ExpressiveStatusCard(

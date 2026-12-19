@@ -425,6 +425,36 @@ class HomeVM(
         }
     }
 
+    /**
+     * 明细里的无障碍开关：有写安全设置权限（一般经 Shizuku）时直接启停无障碍服务；
+     * 否则回调 `onNeedsSettings` 跳系统无障碍设置，返回后按真实态回弹（不制造假开关）。
+     */
+    fun setAccessibilityEnabled(
+        enabled: Boolean,
+        onNeedsSettings: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            val context = AppContext.get()
+            var wss = context.hasWriteSecureSettingsPermission()
+            if (!wss) {
+                val granted = runCatching { ShizukuManager.requestPermission() }.getOrDefault(false)
+                if (granted) {
+                    runCatching { ShizukuManager.ensureWriteSecureSettings() }
+                    wss = context.hasWriteSecureSettingsPermission()
+                }
+            }
+            if (!wss) {
+                withContext(Dispatchers.Main) { onNeedsSettings() }
+                return@launch
+            }
+            val ok = runCatching { facades.system.setAccessibilityEnabled(context, enabled) }.getOrDefault(false)
+            if (!ok) {
+                withContext(Dispatchers.Main) { onNeedsSettings() }
+            }
+            updatePermissionState()
+        }
+    }
+
     private fun observeShizukuStatus() {
         viewModelScope.launch {
             ShizukuManager.statusFlow.collectLatest { status ->

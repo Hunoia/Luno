@@ -21,6 +21,11 @@ object SystemUseCases : SystemFacade {
 
     override suspend fun enableAccessibility(context: Context): Boolean = EnableAccessibilityUseCase.enable(context, forceRebind = true)
 
+    override suspend fun setAccessibilityEnabled(
+        context: Context,
+        enabled: Boolean,
+    ): Boolean = SetAccessibilityEnabledUseCase.setEnabled(context, enabled)
+
     override fun setFloatBallEnabled(
         context: Context,
         enabled: Boolean,

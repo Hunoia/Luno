@@ -518,7 +518,9 @@ fun HomeScreen(
                         },
                         isKeepAliveEnabled = uiState.isKeepAliveEnabled,
                         onKeepAliveChange = { enabled -> vm.setKeepAlive(enabled) },
-                        onOpenAccessibility = { context.gotoAccessibilitySettings() },
+                        onAccessibilityChange = { enabled ->
+                            vm.setAccessibilityEnabled(enabled) { context.gotoAccessibilitySettings() }
+                        },
                         onDismissRequest = { showRuntimeSheet = false },
                     )
                 }
@@ -704,6 +706,9 @@ fun HomeScreen(
 
                                         HomePrimaryIssue.None -> showRuntimeSheet = true
                                     }
+                                },
+                                onToggleMaster = { enabled ->
+                                    vm.onGestureSwitchChange(enabled) { context.gotoAccessibilitySettings() }
                                 },
                                 onOpenDetail = { showRuntimeSheet = true },
                             )

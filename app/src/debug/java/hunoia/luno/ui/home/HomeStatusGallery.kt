@@ -74,6 +74,7 @@ fun HomeStatusGallery(modifier: Modifier = Modifier) {
             HomeRuntimeStatusCard(
                 runtimeStatus = status,
                 onPrimaryAction = {},
+                onToggleMaster = {},
                 onOpenDetail = {},
                 modifier = Modifier.padding(horizontal = PageGutter),
             )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -114,6 +115,31 @@ fun Modifier.pressCombinedClickable(
         onLongClickLabel = onLongClickLabel,
         onLongClick = onLongClick,
         onClick = onClick,
+    )
+
+/**
+ * [Modifier.toggleable] 的替代：开关语义（`Role.Switch` / 开态由 `value` 驱动，读屏自动播报
+ * 开 / 关）+ 按压缩放，**不画 ripple**。
+ *
+ * 只给「自身即开关、且开关本体是自绘图形」的场景用（如运行状态卡的方形徽标总闸）；
+ * 标准设置行仍走 `LunoSwitchRow`。`contentDescription` 由调用点用 `Modifier.semantics` 补。
+ */
+@Composable
+fun Modifier.pressToggleable(
+    value: Boolean,
+    onValueChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    role: Role? = Role.Switch,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    debounceMillis: Long = PressFeedbackDebounceMillis,
+): Modifier = pressScale(interactionSource, debounceMillis)
+    .toggleable(
+        value = value,
+        interactionSource = interactionSource,
+        indication = null,
+        enabled = enabled,
+        role = role,
+        onValueChange = onValueChange,
     )
 
 /** 全局关掉 ripple 后给仍然会走 `LocalIndication` 的组件用的空指示（不画任何东西）。 */

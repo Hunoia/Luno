@@ -199,7 +199,6 @@
     <string name="home_status_sheet_title">运行状态</string>
     <string name="home_status_sheet_accessibility">无障碍服务</string>
     <string name="home_status_sheet_accessibility_on">已开启</string>
-    <string name="home_status_sheet_accessibility_off">未开启</string>
     <string name="home_status_sheet_gesture">手势总闸</string>
     <string name="home_status_sheet_gesture_desc">关闭后侧边手势停止响应</string>
     <string name="home_status_sheet_keepalive">保持运行</string>

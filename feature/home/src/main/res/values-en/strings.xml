@@ -200,7 +200,6 @@
     <string name="home_status_sheet_title">Runtime status</string>
     <string name="home_status_sheet_accessibility">Accessibility service</string>
     <string name="home_status_sheet_accessibility_on">On</string>
-    <string name="home_status_sheet_accessibility_off">Off</string>
     <string name="home_status_sheet_gesture">Gesture master switch</string>
     <string name="home_status_sheet_gesture_desc">Turning it off stops side gestures</string>
     <string name="home_status_sheet_keepalive">Keep running</string>
