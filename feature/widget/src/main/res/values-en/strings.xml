@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Habit widget -->
-    <string name="widget_habit_title">Habits</string>
-    <string name="widget_habit_heatmap_title">Habit heatmap</string>
+    <string name="widget_habit_title">Entries</string>
+    <string name="widget_habit_heatmap_title">Entry heatmap</string>
     <plurals name="widget_habit_streak">
         <item quantity="one">%1$s · %2$d day</item>
         <item quantity="other">%1$s · %2$d days</item>
     </plurals>
     <!-- Unconfigured (config cancelled / old version without id) is separate from deleted: the missing state reuses the built-in panel wording (grid_panel_habit_missing), unconfigured cannot be called "deleted". -->
-    <string name="widget_habit_unconfigured">No habit selected</string>
-    <string name="widget_habit_missing">Habit deleted</string>
+    <string name="widget_habit_unconfigured">No entry selected</string>
+    <string name="widget_habit_missing">Entry deleted</string>
     <string name="widget_habit_check">Check in "%1$s"</string>
     <string name="widget_habit_edit">Edit "%1$s"</string>
     <!-- Widget confirm dialog -->
@@ -26,9 +26,9 @@
     <string name="widget_habit_day_overdue">Missed, can make up</string>
     <string name="widget_habit_day_inactive">Not started</string>
     <!-- Habit placement picker dialog -->
-    <string name="widget_habit_picker_title">Select habit</string>
-    <string name="widget_habit_picker_empty">No habits yet; create one in the app first</string>
-    <string name="widget_habit_picker_unnamed">Unnamed habit</string>
+    <string name="widget_habit_picker_title">Select entry</string>
+    <string name="widget_habit_picker_empty">No entries yet; create one in the app first</string>
+    <string name="widget_habit_picker_unnamed">Unnamed entry</string>
 
     <!-- Todo widget -->
     <string name="widget_todo_title">Todos · %1$d</string>

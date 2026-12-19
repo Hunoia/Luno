@@ -39,9 +39,9 @@ import hunoia.luno.config.model.badgeText
 import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.core.domain.TextIcon
-import hunoia.luno.domain.search.SearchCenter
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchSourceRegistry
+import hunoia.luno.search.SearchCenter
+import hunoia.luno.search.query.SearchSourceRegistry
 import hunoia.luno.ui.component.DragReorderHandle
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="grid_panel_habit_missing">Habit deleted</string>
+    <string name="grid_panel_habit_missing">Entry deleted</string>
     <string name="habit_day_checked">Checked</string>
     <string name="habit_day_due">Due</string>
     <string name="habit_day_skipped">Skipped</string>
@@ -443,7 +443,7 @@
         <item>Sat</item>
         <item>Sun</item>
     </string-array>
-    <string name="grid_panel_habit_missing_reselect">Habit deleted, tap to reselect</string>
+    <string name="grid_panel_habit_missing_reselect">Entry deleted, tap to reselect</string>
 
     <!-- Unified entries (check / step / number / note) -->
     <string name="entry_list_title">Entries</string>
@@ -513,6 +513,11 @@
     <string name="entry_note_empty">No notes yet; write one from the list</string>
     <string name="entry_backfill">Backfill</string>
     <string name="entry_expand_to_note">Open as note</string>
+    <string name="entry_expand_to_note_saved">Saved as note</string>
+    <string name="entry_import_from_note">Import from notes</string>
+    <string name="entry_import_note_title">Select note</string>
+    <string name="entry_import_note_empty">No notes yet; write one on the Notes tab</string>
+    <string name="entry_import_note_truncated">Note was too long and has been truncated</string>
     <string name="entry_day_today">Today</string>
     <string name="entry_day_yesterday">Yesterday</string>
     <string name="entry_day_label">%1$d/%2$d</string>

@@ -100,7 +100,7 @@ fun AppIconPackSettingsScreen(onBack: () -> Unit) {
         withContext(Dispatchers.IO) {
             packs = AppIconPacks.installed(context)
             apps =
-                runCatching { AppCatalog.query(context, includeDisabled = false).apps }
+                runCatching { AppCatalog.query(context, includeDisabled = false, systemVisibility = hunoia.luno.search.SearchCenter.latestShowSystemApps()).apps }
                     .getOrDefault(emptyList())
                     .sortedBy { it.label.lowercase() }
         }

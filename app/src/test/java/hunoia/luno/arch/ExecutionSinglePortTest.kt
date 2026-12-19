@@ -155,7 +155,7 @@ class ExecutionSinglePortTest {
             listOf(
                 "hunoia.luno.gesture.",
                 "hunoia.luno.runtime.recognition.",
-                "hunoia.luno.quickaccess.query.",
+                "hunoia.luno.search.query.",
                 "hunoia.luno.runtime.button.",
             )
         val offenders =

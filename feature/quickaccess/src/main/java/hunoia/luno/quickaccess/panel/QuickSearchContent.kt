@@ -43,13 +43,13 @@ import hunoia.luno.config.model.visibleHistory
 import hunoia.luno.config.model.withUniqueEngineTriggers
 import hunoia.luno.core.domain.ClipPools
 import hunoia.luno.quickaccess.BuildConfig
-import hunoia.luno.quickaccess.query.QuickSearchIndex
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchIcon
-import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.quickaccess.query.pinnedKeyList
-import hunoia.luno.quickaccess.query.searchOutcome
-import hunoia.luno.quickaccess.query.topUsed
+import hunoia.luno.search.query.QuickSearchIndex
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchIcon
+import hunoia.luno.search.query.SearchResult
+import hunoia.luno.search.query.pinnedKeyList
+import hunoia.luno.search.query.searchOutcome
+import hunoia.luno.search.query.topUsed
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
 import hunoia.luno.ui.icon.SearchIconCache
 import hunoia.luno.ui.permission.rememberPermissionState
@@ -167,16 +167,16 @@ internal fun QuickSearchContent(
     onOpenAppSettings: () -> Unit,
     initialQuery: String = "",
 ) {
-    val libraryFlow = remember { hunoia.luno.domain.search.SearchCenter.actionLibrary }
-    val libraryState by libraryFlow.collectAsState(initial = hunoia.luno.domain.search.SearchCenter.latestActionLibrary())
+    val libraryFlow = remember { hunoia.luno.search.SearchCenter.actionLibrary }
+    val libraryState by libraryFlow.collectAsState(initial = hunoia.luno.search.SearchCenter.latestActionLibrary())
     val entries = libraryState.entries
-    val usageFlow = remember { hunoia.luno.domain.search.SearchCenter.appUsage }
+    val usageFlow = remember { hunoia.luno.search.SearchCenter.appUsage }
     val usageStats by usageFlow.collectAsState(initial = AppUsageStats())
-    val searchSettingsFlow = remember { hunoia.luno.domain.search.SearchCenter.search }
+    val searchSettingsFlow = remember { hunoia.luno.search.SearchCenter.search }
     // initial 必须是归一化后的：未归一化的 seed 引擎 id 全为空串，首帧那几帧里引擎条按 id 做
     // LazyRow 的 item key 会撞成三个 ""（Key "" was already used 直接崩面板）。
     val searchSettings by searchSettingsFlow.collectAsState(
-        initial = hunoia.luno.domain.search.SearchCenter.latestSearch().withUniqueEngineTriggers(),
+        initial = hunoia.luno.search.SearchCenter.latestSearch().withUniqueEngineTriggers(),
     )
     // 剪贴板池：唯一来源是 ClipboardCenter 的搜索投影；搜索层只吃结果，不再自己拼历史。
     val clips by ClipboardCenter.searchTexts.collectAsState(initial = ClipPools())
@@ -300,7 +300,7 @@ internal fun QuickSearchContent(
     val deleteHistory: (String) -> Unit = { h ->
         scope.launch {
             runCatching {
-                hunoia.luno.domain.search.SearchCenter.updateSearch {
+                hunoia.luno.search.SearchCenter.updateSearch {
                     it.copy(recentQueries = it.recentQueries.filterNot { q -> q == h })
                 }
             }

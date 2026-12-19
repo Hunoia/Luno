@@ -24,9 +24,10 @@ class ConfigBoundaryTest {
             "feature/records/src/main/java/hunoia/luno/records/domain/TodoCenter.kt",
             "feature/records/src/main/java/hunoia/luno/records/domain/LedgerCenter.kt",
             "feature/notes/src/main/java/hunoia/luno/notes/NotesCenter.kt",
+            "feature/search/src/main/java/hunoia/luno/search/SearchCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/domain/BatteryHistoryCenter.kt",
             "feature/gridpanel/src/main/java/hunoia/luno/gridpanel/PanelResources.kt",
-            "feature/records/src/main/java/hunoia/luno/records/reminder/habit/HabitReminderNotifier.kt",
+            "feature/records/src/main/java/hunoia/luno/records/reminder/entry/EntryReminderNotifier.kt",
             "feature/annotate/src/main/java/hunoia/luno/annotate/store/AnnotateSettingsCenter.kt",
             // 识别器宿主：配置只用于「哪些应用参与识别」的白名单读取
             "feature/link/src/main/java/hunoia/luno/recognition/AppRecognitionHost.kt",

@@ -25,12 +25,12 @@ import hunoia.luno.core.runtime.PanelShownEvent
 import hunoia.luno.quickaccess.BuildConfig
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.panel.QuickSearchContent
-import hunoia.luno.quickaccess.query.QuickSearchIndexProvider
-import hunoia.luno.quickaccess.query.SOURCE_CALC
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchResult
 import hunoia.luno.runtime.dispatch.ActionDispatch
 import hunoia.luno.runtime.environment.BroadcastObserver
+import hunoia.luno.search.query.QuickSearchIndexProvider
+import hunoia.luno.search.query.SOURCE_CALC
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.theme.SideGestureTheme
 import hunoia.luno.ui.theme.UiAppearance
@@ -165,8 +165,7 @@ class QuickSearchActivity : ComponentActivity() {
         }
         // 系统应用开关变化时重扫索引（搜索面板可能在服务进程里长时间存在）。
         lifecycleScope.launch(Dispatchers.IO) {
-            hunoia.luno.domain.search.SearchCenter.showSystemApps.collect { visibility ->
-                hunoia.luno.quickaccess.query.catalog.AppCatalog.setSystemAppsVisibility(visibility)
+            hunoia.luno.search.SearchCenter.showSystemApps.collect { visibility ->
                 index.invalidateApps()
             }
         }

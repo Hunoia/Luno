@@ -191,5 +191,8 @@ object DisabledAppQuery {
 
     fun queryDisabledApplications(context: Context): List<AppInfo> = queryDisabledEntries(context).map { it.app }
 
-    fun queryQuickAppLauncherApps(context: Context): QuickAppLauncherAppList = AppCatalog.query(context, includeDisabled = true)
+    fun queryQuickAppLauncherApps(
+        context: Context,
+        systemVisibility: SystemAppsVisibility = SystemAppsVisibility(),
+    ): QuickAppLauncherAppList = AppCatalog.query(context, includeDisabled = true, systemVisibility = systemVisibility)
 }

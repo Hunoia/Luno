@@ -38,7 +38,7 @@ import coil3.compose.AsyncImage
 import hunoia.luno.bridge.ui.hapticTap
 import hunoia.luno.core.domain.AppInfo
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
+import hunoia.luno.search.QuickLaunchFacade
 import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.AppIconDecodeSize

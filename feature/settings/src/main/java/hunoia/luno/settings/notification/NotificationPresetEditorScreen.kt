@@ -36,7 +36,7 @@ import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.core.AppContext
 import hunoia.luno.domain.tune.TuneConfig
-import hunoia.luno.records.reminder.habit.HabitReminderNotifier
+import hunoia.luno.records.reminder.entry.EntryReminderNotifier
 import hunoia.luno.settings.R
 import hunoia.luno.ui.component.IconRasterizer
 import hunoia.luno.ui.component.LunoActionBar
@@ -178,7 +178,7 @@ fun NotificationPresetEditorScreen(
         if (away) goHome(context)
         AppContext.applicationScope?.launch {
             if (away) delay(TEST_AWAY_DELAY_MS)
-            HabitReminderNotifier.showTest(app, style = style)
+            EntryReminderNotifier.showTest(app, style = style)
         }
     }
 

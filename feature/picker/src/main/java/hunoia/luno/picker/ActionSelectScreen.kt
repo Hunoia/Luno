@@ -60,8 +60,8 @@ import hunoia.luno.gridpanel.widget.WidgetSpan
 import hunoia.luno.gridpanel.widget.loadWidgetProviderGroups
 import hunoia.luno.gridpanel.widget.widgetSpanFor
 import hunoia.luno.picker.R
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import hunoia.luno.records.domain.EntryCenter
+import hunoia.luno.search.QuickLaunchFacade
 import hunoia.luno.ui.component.SystemAppsMenuButton
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.icon.LunoIcons
@@ -194,6 +194,10 @@ fun ActionSelectContent(
                 val pendingEntry = pendingEntryWidgetId
                 if (pendingEntry != null) {
                     val candidates = when (pendingEntry) {
+                        InternalWidgetIds.ENTRY -> entryConfig.entries.filter {
+                            it.form != EntryForm.NOTE && (it.form == EntryForm.NUMBER || it.hasCalendarSemantics)
+                        }
+
                         InternalWidgetIds.HABIT_HISTORY, InternalWidgetIds.HABIT_HEATMAP ->
                             entryConfig.entries.filter { it.hasCalendarSemantics }
 
@@ -450,7 +454,8 @@ fun ActionSelectContent(
                             widgetSpanOf = { info -> widgetSpanFor(info, gridColumns, gridRows) },
                             onSelectWidget = ::pickWidget,
                             onSelectInternalWidget = { id ->
-                                if (id == InternalWidgetIds.HABIT_HISTORY ||
+                                if (id == InternalWidgetIds.ENTRY ||
+                                    id == InternalWidgetIds.HABIT_HISTORY ||
                                     id == InternalWidgetIds.HABIT_HEATMAP ||
                                     id == InternalWidgetIds.TREND
                                 ) {

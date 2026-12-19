@@ -26,6 +26,7 @@ dependencies {
     // 面板内嵌的记录小部件（待办/习惯/趋势）复用记录域门面与可视化原语。
     implementation(project(":feature:records"))
     implementation(project(":feature:quickaccess"))
+    implementation(project(":feature:search"))
     implementation(project(":capability:launch"))
     implementation(project(":capability:notify"))
     implementation(project(":capability:appcatalog"))

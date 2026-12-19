@@ -34,7 +34,7 @@ import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.model.qualifiedName
 import hunoia.luno.quickaccess.model.qualifiedNameWithIntents
 import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
+import hunoia.luno.search.QuickLaunchFacade
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

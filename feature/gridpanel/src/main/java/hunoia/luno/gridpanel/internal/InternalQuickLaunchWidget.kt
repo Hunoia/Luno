@@ -23,8 +23,8 @@ import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.quickaccess.panel.QuickLaunchBody
 import hunoia.luno.quickaccess.panel.QuickLaunchContentState
-import hunoia.luno.quickaccess.query.catalog.AppListRepository
 import hunoia.luno.runtime.surface.SurfaceDispatch
+import hunoia.luno.search.AppListRepository
 import hunoia.luno.bridge.ui.showActionToast as showToast
 
 private const val TAG = "QuickLaunchWidget"
@@ -47,7 +47,7 @@ fun QuickLaunchPanelCell(
     val scope = rememberCoroutineScope()
     val closePanel = LocalGridPanelClose.current
     val panelAnchor = LocalGridPanelAnchor.current
-    val settings by hunoia.luno.domain.search.SearchCenter.launcher
+    val settings by hunoia.luno.search.SearchCenter.launcher
         .collectAsState(initial = null)
     val initialSettings = settings ?: return
 

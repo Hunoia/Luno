@@ -6,6 +6,7 @@
 
 - 手势子系统：触钮 / 识别区 / 子手势的识别与判定（Trigger + Resolve 的手势策略）、触钮显隐派生、滑动指示条。
 - 识屏取词（`accessibility.screenPick` 的执行侧）、幽灵卡与边缘工具条、情景识别（读屏 + 链接特权补充）。
+- 识别归属：读屏扫描 / 情景扫描与识屏执行侧在本模块，识别内核与执行分流在 `:core:runtime`，识别规则 / 输出与规则设置页在 `:feature:link`（链接识别是内置识别规则，故不另拆 feature）；`feature:settings` 的识屏设置页只留识屏自身参数与运行环境。
 - 包根目前与模块名不对应（`hunoia.luno.runtime.gesturepanel` / `overlay` / `scene` 等，见审查记录 A1）；新增代码按现有包归位，不要另起第三套前缀。
 
 ## 公开入口（规范点名的契约；签名以源码为准）

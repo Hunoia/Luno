@@ -43,11 +43,11 @@ import hunoia.luno.config.model.effectiveTrigger
 import hunoia.luno.config.model.visibleHistory
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.quickaccess.query.SearchSourceRegistry
-import hunoia.luno.quickaccess.query.appDetailsAction
-import hunoia.luno.quickaccess.query.clipResult
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchResult
+import hunoia.luno.search.query.SearchSourceRegistry
+import hunoia.luno.search.query.appDetailsAction
+import hunoia.luno.search.query.clipResult
 import hunoia.luno.search.searchSourceTitle
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.icon.LunoIcons

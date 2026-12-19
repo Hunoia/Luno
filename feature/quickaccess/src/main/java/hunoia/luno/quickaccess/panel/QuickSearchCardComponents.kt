@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.imageLoader
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchIcon
-import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
+import hunoia.luno.search.QuickLaunchFacade
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchIcon
+import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.component.TextIconGlyph
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.pressCombinedClickable

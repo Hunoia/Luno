@@ -56,9 +56,6 @@ import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
 import hunoia.luno.config.model.records.canCheck
-import hunoia.luno.config.model.records.currentStreakOf
-import hunoia.luno.config.model.records.dayLedger
-import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.config.model.records.lastNDaysDots
 import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.domain.EntryCenter
@@ -125,33 +122,17 @@ class HabitWidget : GlanceAppWidget() {
                     ) {}
                 }
             } else {
-                val habitId = prefs[WidgetStateKeys.HABIT_ID].orEmpty()
-                val habit = loaded.entryById(habitId)?.takeIf { it.hasCalendarSemantics }
-                val today = LocalDate.now().toEpochDay()
-                val ledger = habit?.let { loaded.dayLedger(it) }
-                val checks = ledger?.checks.orEmpty()
-                val counts = ledger?.counts.orEmpty()
-                val target = habit?.safeDailyTarget?.toInt()?.coerceAtLeast(1) ?: 1
-                val interval = habit?.interval ?: 1
-                val streak = habit?.let { loaded.currentStreakOf(it, today) } ?: 0L
-                // 未绑定（放置配置被取消 / 旧版本没写入 id）不能报「习惯已删除」。
-                val emptyText = context.getString(
-                    if (habitId.isNotEmpty()) R.string.widget_habit_missing else R.string.widget_habit_unconfigured,
-                )
-                val titleText = habit?.let {
-                    context.resources.getQuantityString(R.plurals.widget_habit_streak, streak.toInt(), it.name, streak)
-                } ?: ""
-
+                val binding = bindWidgetEntry(context, loaded, prefs)
                 HabitContent(
                     context = context,
-                    habit = habit,
-                    checks = checks,
-                    counts = counts,
-                    target = target,
-                    interval = interval,
-                    today = today,
-                    titleText = titleText,
-                    emptyText = emptyText,
+                    habit = binding.entry,
+                    checks = binding.checks,
+                    counts = binding.counts,
+                    target = binding.target,
+                    interval = binding.interval,
+                    today = binding.today,
+                    titleText = binding.titleText,
+                    emptyText = binding.emptyText,
                 )
             }
         }

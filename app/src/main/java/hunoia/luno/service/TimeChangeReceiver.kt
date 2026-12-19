@@ -7,8 +7,7 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.domain.backup.AutoBackupCenter
-import hunoia.luno.records.reminder.habit.HabitReminderScheduler
-import hunoia.luno.records.reminder.todo.TodoReminderScheduler
+import hunoia.luno.records.reminder.RecordReminders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -31,8 +30,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             -> {
                 LunoLog.i(LOG_TAG, "time changed (${intent.action}), rescheduling wall-clock reminders")
-                HabitReminderScheduler.rescheduleAll(context)
-                TodoReminderScheduler.rescheduleAll(context)
+                RecordReminders.rescheduleAll(context)
                 // 自动备份按墙钟时刻入队：绝对时刻随新时间/时区变化，重排。
                 AppContext.applicationScope?.launch(Dispatchers.IO) {
                     AutoBackupCenter.rescheduleAfterTimeChange(context.applicationContext)

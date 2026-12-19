@@ -26,11 +26,11 @@ import hunoia.luno.config.model.SRC_MUSIC
 import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SOURCE_CALC
-import hunoia.luno.quickaccess.query.SOURCE_ENGINE
-import hunoia.luno.quickaccess.query.SOURCE_URL
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchResult
+import hunoia.luno.search.query.SOURCE_CALC
+import hunoia.luno.search.query.SOURCE_ENGINE
+import hunoia.luno.search.query.SOURCE_URL
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.PageGutter

@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.core.domain.TextIcon
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchBadge
-import hunoia.luno.quickaccess.query.SearchIcon
-import hunoia.luno.quickaccess.query.SearchResult
+import hunoia.luno.search.query.SearchBadge
+import hunoia.luno.search.query.SearchIcon
+import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.component.feedback.LunoIconButton
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.icon.LunoIcon

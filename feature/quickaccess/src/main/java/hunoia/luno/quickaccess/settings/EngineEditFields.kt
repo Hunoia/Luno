@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.EngineContentMode
 import hunoia.luno.config.model.EngineIconType
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchSourceRegistry
+import hunoia.luno.search.query.SearchSourceRegistry
 import hunoia.luno.ui.component.row.LunoCardInput
 import hunoia.luno.ui.component.row.LunoSelectableRow
 import hunoia.luno.ui.component.row.LunoSettingsRow

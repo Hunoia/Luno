@@ -1,6 +1,6 @@
 package hunoia.luno.quickaccess.panel
 
-import hunoia.luno.quickaccess.query.clipResult
+import hunoia.luno.search.query.clipResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

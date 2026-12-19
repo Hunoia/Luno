@@ -18,11 +18,11 @@ import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.effectiveTrigger
-import hunoia.luno.domain.search.SearchCenter
 import hunoia.luno.quickaccess.R
 import hunoia.luno.quickaccess.launchSearchAction
-import hunoia.luno.quickaccess.query.SearchSourceRegistry
-import hunoia.luno.quickaccess.query.toSearchAction
+import hunoia.luno.search.SearchCenter
+import hunoia.luno.search.query.SearchSourceRegistry
+import hunoia.luno.search.query.toSearchAction
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.feedback.EmptyState

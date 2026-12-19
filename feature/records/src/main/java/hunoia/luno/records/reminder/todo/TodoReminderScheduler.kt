@@ -2,10 +2,8 @@ package hunoia.luno.records.reminder.todo
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import hunoia.luno.bridge.system.AlarmScheduler
 import hunoia.luno.bridge.system.CalendarStore
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
@@ -17,13 +15,9 @@ import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.records.calendar.TodoCalendarSync
 import hunoia.luno.records.domain.TodoCenter
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import hunoia.luno.records.reminder.ReminderAlarms
+import hunoia.luno.records.reminder.ReminderEngine
 import java.time.ZoneId
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 待办提醒调度：每个未完成待办最多一个一次性闹钟。
@@ -64,32 +58,18 @@ object TodoReminderScheduler {
     private const val KEY_SNOOZE_PREFIX = "snooze_"
     private const val KEY_NOTIFIED_PREFIX = "notified_"
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val observing = AtomicBoolean(false)
-
-    /** 配置流与接收器可能并发重排；闹钟 / 通知 / prefs 都按同一把锁串行化。 */
-    private val lock = Any()
+    private val engine = ReminderEngine<TodoConfig>(logName = "todo")
 
     /** 订阅待办配置：增删改 / 完成 / 撤销后按最新配置重排（进程内一次）。 */
     fun startObserving(context: Context) {
-        if (!observing.compareAndSet(false, true)) return
-        val app = context.applicationContext
-        scope.launch {
-            TodoCenter.todoConfig.collectLatest { config ->
-                rescheduleAll(app, config)
-            }
+        engine.startObserving(context, TodoCenter.todoConfig) { app, config ->
+            rescheduleAll(app, config)
         }
     }
 
     /** 入口：加载配置后重排（开机 / 应用更新 / 时间变化 / 应用打开）。 */
     fun rescheduleAll(context: Context) {
-        val app = context.applicationContext
-        scope.launch {
-            val config = runCatching { TodoCenter.getTodoConfig() }.getOrNull()
-            if (config == null) {
-                LunoLog.w(LOG_TAG, "todo reminder reschedule: config load failed")
-                return@launch
-            }
+        engine.rescheduleAll(context, TodoCenter::getTodoConfig) { app, config ->
             rescheduleAll(app, config)
         }
     }
@@ -109,7 +89,7 @@ object TodoReminderScheduler {
             CalendarStore.hasWritePermission(app)
         val catchUps = mutableListOf<TodoItem>()
         val snoozeCatchUps = mutableListOf<TodoItem>()
-        synchronized(lock) {
+        synchronized(engine.lock) {
             val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val currentIds = config.todos.map { it.id }.toSet()
             val knownIds = prefs.getStringSet(KEY_KNOWN_IDS, emptySet()).orEmpty()
@@ -294,47 +274,31 @@ object TodoReminderScheduler {
     private fun snoozeKey(todoId: String): String = KEY_SNOOZE_PREFIX + todoId
 
     private fun setReminderAlarm(context: Context, todoId: String, triggerMillis: Long) {
-        AlarmScheduler.setExactFallback(context, triggerMillis, reminderPendingIntent(context, todoId), "todo reminder")
+        ReminderAlarms.set(context, triggerMillis, reminderPendingIntent(context, todoId), "todo reminder")
     }
 
     private fun cancelReminderAlarm(context: Context, todoId: String) {
-        AlarmScheduler.cancel(context, reminderPendingIntent(context, todoId))
+        ReminderAlarms.cancel(context, reminderPendingIntent(context, todoId))
     }
 
     private fun setSnoozeAlarm(context: Context, todoId: String, triggerMillis: Long) {
-        AlarmScheduler.setExactFallback(context, triggerMillis, snoozePendingIntent(context, todoId), "todo snooze")
+        ReminderAlarms.set(context, triggerMillis, snoozePendingIntent(context, todoId), "todo snooze")
     }
 
     private fun cancelSnoozeAlarm(context: Context, todoId: String) {
-        AlarmScheduler.cancel(context, snoozePendingIntent(context, todoId))
+        ReminderAlarms.cancel(context, snoozePendingIntent(context, todoId))
     }
 
-    private fun reminderPendingIntent(context: Context, todoId: String): PendingIntent {
-        val intent = Intent(context, TodoReminderReceiver::class.java).apply {
-            action = ACTION_REMINDER
-            data = "luno://todo-reminder/$todoId".toUri()
-            putExtra(EXTRA_TODO_ID, todoId)
-        }
-        return PendingIntent.getBroadcast(
-            context,
-            requestCode(todoId),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+    private fun reminderPendingIntent(context: Context, todoId: String): PendingIntent = ReminderAlarms.broadcast(context, TodoReminderReceiver::class.java, requestCode(todoId)) {
+        action = ACTION_REMINDER
+        data = "luno://todo-reminder/$todoId".toUri()
+        putExtra(EXTRA_TODO_ID, todoId)
     }
 
-    private fun snoozePendingIntent(context: Context, todoId: String): PendingIntent {
-        val intent = Intent(context, TodoReminderReceiver::class.java).apply {
-            action = ACTION_SNOOZE_FIRE
-            data = "luno://todo-reminder-snooze/$todoId".toUri()
-            putExtra(EXTRA_TODO_ID, todoId)
-        }
-        return PendingIntent.getBroadcast(
-            context,
-            snoozeRequestCode(todoId),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+    private fun snoozePendingIntent(context: Context, todoId: String): PendingIntent = ReminderAlarms.broadcast(context, TodoReminderReceiver::class.java, snoozeRequestCode(todoId)) {
+        action = ACTION_SNOOZE_FIRE
+        data = "luno://todo-reminder-snooze/$todoId".toUri()
+        putExtra(EXTRA_TODO_ID, todoId)
     }
 }
 

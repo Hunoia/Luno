@@ -33,10 +33,10 @@ import hunoia.luno.config.model.MAX_QUERY_CHARS
 import hunoia.luno.config.model.SearchEngine
 import hunoia.luno.config.model.SearchLaunch
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.enginePrimaryAction
-import hunoia.luno.quickaccess.query.engineRowIcon
-import hunoia.luno.quickaccess.query.imageTarget
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.enginePrimaryAction
+import hunoia.luno.search.query.engineRowIcon
+import hunoia.luno.search.query.imageTarget
 import hunoia.luno.ui.component.LunoSearchField
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.feedback.LunoIconButton

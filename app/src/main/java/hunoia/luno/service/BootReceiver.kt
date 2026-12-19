@@ -5,8 +5,7 @@ import android.content.Context
 import android.content.Intent
 import hunoia.luno.core.AppContext
 import hunoia.luno.launch.PackageControl
-import hunoia.luno.records.reminder.habit.HabitReminderScheduler
-import hunoia.luno.records.reminder.todo.TodoReminderScheduler
+import hunoia.luno.records.reminder.RecordReminders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -27,10 +26,9 @@ class BootReceiver : BroadcastReceiver() {
     ) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             ServiceAutoStart.restore(context)
-            // 习惯 / 待办 / 趋势提醒闹钟是系统持久化之外的（AlarmManager 在重启后清空），开机重建。
-            // 待办调度器同时负责「错过提醒」补弹：标记还在、时间已过 → 静默补一条通知。
-            HabitReminderScheduler.rescheduleAll(context)
-            TodoReminderScheduler.rescheduleAll(context)
+            // 记录提醒闹钟不跨重启（AlarmManager 在重启后清空），开机重建；
+            // 补弹由各域调度器负责（标记还在且已过期 → 静默补一条通知）。
+            RecordReminders.rescheduleAll(context)
             // 一键冻结名单里的已卸载包：开机清理一次；页面进入时还会再兜一次。
             AppContext.applicationScope?.launch(Dispatchers.IO) {
                 runCatching { PackageControl.pruneUninstalledFromOneKey() }

@@ -202,7 +202,7 @@
   一次性事件同时设 `setAutoCancel` 与 `setTimeoutAfter`，岛与通知栏一起收走。
 - **展开必须 ongoing（真机结论，勿回退）**：HyperOS 把非 ongoing 的焦点通知当瞬时 toast
   按**小胶囊**渲染，`enableFloat` / `islandFirstFloat` 的展开指令被忽略——想「首发展开大岛」
-  （识别「挂到超级岛」）必须 `ongoing=true`，与习惯提醒同路；`ongoing=false` 只留给设计上
+  （识别「挂到超级岛」）必须 `ongoing=true`，与记录项提醒同路；`ongoing=false` 只留给设计上
   就弹胶囊的一次性事件（备份失败）。代价：`setTimeoutAfter` 只在 `!ongoing` 时设，所以
   `ongoing=true` 的岛设了 `timeoutSeconds>0` 时，岛到点收起、通知栏条目留到用户点「完成」。
 - **小图标**：默认 `:core:bridge` 的 `ic_notification_luno`（单色）；类型设置或调用方给了
@@ -240,13 +240,12 @@
 
 ## 使用方
 
-- `HabitReminderNotifier`（`:feature:records`）：REMINDER，两个 broadcast 动作——「完成」（打卡，幂等）、
-  「推迟 N 分钟」（N 取自习惯设置，收起当前提醒并挂一次性闹钟）。多次习惯的「+1」声明
+- `EntryReminderNotifier`（`:feature:records`）：REMINDER，两个 broadcast 动作——「完成」（打卡，幂等）、
+  「推迟 N 分钟」（N 取自记录项设置，收起当前提醒并挂一次性闹钟）。多次记录项的「+1」声明
   `collapseOnClick = false`（预设槽位没强制时生效），点击后由调用方重投新进度；「点击后到时移除」由
   `ProgressNotificationDismisser` 编排（延时读该类型引用预设的 `progressDismissSeconds`），
-  不属于本模块。
+  不属于本模块。记录项（打卡 / 步进 / 记数 / 随记）的定时提醒共用它。
 - `TodoReminderNotifier`（`:feature:records`）：REMINDER，常驻，「完成」/「推迟」两个动作。
-- `TrendReminderNotifier`（`:feature:records`）：REMINDER，一次性、默认标准通知，可被用户改成岛/实时。
 - `AutoBackupNotifier`（`:app`）：SYSTEM，一次性短岛（「岛超时 = 不限」时兜底 5 分钟），无动作。
 - `IncidentNotifier`（`:app`）：SYSTEM，崩溃 / ANR 汇总成一条，文案不开放模板。
 - `RecognitionNotifier`（`:feature:link`）：RECOGNITION，每规则模板与**预设引用**；
@@ -271,7 +270,7 @@ debug 变体里有独立的通知探针页 `NotificationProbeActivity`（不写�
 adb shell am start -n hunoia.luno.debug/hunoia.luno.notification.NotificationProbeActivity
 ```
 
-设置页不再提供测试发送入口；习惯提醒的进度组件 / 多动作布局 / 自动移除由该探针的进度选项
+设置页不再提供测试发送入口；记录项提醒的进度组件 / 多动作布局 / 自动移除由该探针的进度选项
 覆盖（`NotificationProbeSender`）。
 
 日志 tag：`NotifyPresenter`（判定链 / 结果）、`XmsfGate`（防火墙链与恢复）、

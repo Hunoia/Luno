@@ -2,7 +2,6 @@ package hunoia.luno.records.reminder.todo
 
 import android.content.Context
 import android.content.Intent
-import hunoia.luno.capability.notify.LunoNotifier
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.records.TodoConfig
 import hunoia.luno.config.model.records.TodoItem
@@ -18,6 +17,7 @@ import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.core.domain.NotificationSpec
 import hunoia.luno.records.R
 import hunoia.luno.records.TodoExtras
+import hunoia.luno.records.reminder.ReminderNotifications
 import hunoia.luno.records.todo.TodoReminderFormat
 
 /**
@@ -36,8 +36,6 @@ object TodoReminderNotifier {
         NotificationPlaceholder("text", R.string.todo_placeholder_text),
         NotificationPlaceholder("due", R.string.todo_placeholder_due),
     )
-
-    private val notifier: LunoNotifier by lazy { LunoNotifier.get(hunoia.luno.core.AppContext.get()) }
 
     /**
      * 发布 / 刷新一条待办提醒。
@@ -85,7 +83,7 @@ object TodoReminderNotifier {
                 actions = buildActions(app, todo.id, snoozeMinutes),
                 silent = silent,
             )
-        val result = notifier.post(spec)
+        val result = ReminderNotifications.post(app, notificationId, spec)
         LunoLog.i(LOG_TAG, "todo reminder posted: id=$notificationId result=$result silent=$silent")
         return result.delivered
     }
@@ -116,11 +114,11 @@ object TodoReminderNotifier {
     }
 
     /** 当前是否已有该待办的通知在通知栏（避免配置流重排时重复补弹 / 覆盖在屏通知）。 */
-    fun isShowing(context: Context, todoId: String): Boolean = notifier.isActive(TodoReminderScheduler.notificationId(todoId))
+    fun isShowing(context: Context, todoId: String): Boolean = ReminderNotifications.isActive(TodoReminderScheduler.notificationId(todoId))
 
     /** 收起通知（完成 / 删除 / 提醒被清除时）。 */
     fun cancel(context: Context, todoId: String) {
-        notifier.cancel(TodoReminderScheduler.notificationId(todoId))
+        ReminderNotifications.cancel(context, TodoReminderScheduler.notificationId(todoId))
     }
 
     private fun editIntentUri(app: Context, todoId: String): String? = runCatching { TodoExtras.editIntent(app, todoId).toUri(Intent.URI_INTENT_SCHEME) }.getOrNull()

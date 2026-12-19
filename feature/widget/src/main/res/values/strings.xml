@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 习惯部件 -->
-    <string name="widget_habit_title">习惯</string>
-    <string name="widget_habit_heatmap_title">习惯热力图</string>
+    <string name="widget_habit_title">记录项</string>
+    <string name="widget_habit_heatmap_title">记录项热力图</string>
     <plurals name="widget_habit_streak">
         <item quantity="one">%1$s · %2$d 天</item>
         <item quantity="other">%1$s · %2$d 天</item>
     </plurals>
     <!-- 未绑定（配置被取消 / 旧版本无 id）与已删除分开：缺失态沿用内置面板同词（grid_panel_habit_missing），
          未绑定不能说成「已删除」。 -->
-    <string name="widget_habit_unconfigured">未选择习惯</string>
-    <string name="widget_habit_missing">习惯已删除</string>
+    <string name="widget_habit_unconfigured">未选择记录项</string>
+    <string name="widget_habit_missing">记录项已删除</string>
     <string name="widget_habit_check">打卡「%1$s」</string>
     <string name="widget_habit_edit">编辑「%1$s」</string>
     <!-- 部件确认弹窗 -->
@@ -27,9 +27,9 @@
     <string name="widget_habit_day_overdue">断签，可补打</string>
     <string name="widget_habit_day_inactive">未开始</string>
     <!-- 习惯放置选择弹窗 -->
-    <string name="widget_habit_picker_title">选择习惯</string>
-    <string name="widget_habit_picker_empty">还没有习惯，先到应用里创建</string>
-    <string name="widget_habit_picker_unnamed">未命名习惯</string>
+    <string name="widget_habit_picker_title">选择记录项</string>
+    <string name="widget_habit_picker_empty">还没有记录项，先到应用里创建</string>
+    <string name="widget_habit_picker_unnamed">未命名记录项</string>
 
     <!-- 待办部件 -->
     <string name="widget_todo_title">待办 · %1$d</string>

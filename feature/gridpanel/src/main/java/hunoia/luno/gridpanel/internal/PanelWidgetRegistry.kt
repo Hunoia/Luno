@@ -216,18 +216,36 @@ object PanelWidgetRegistry {
         )
         register(
             PanelWidget(
-                id = InternalWidgetIds.HABIT_HISTORY,
-                labelRes = R.string.grid_panel_internal_habit_history,
+                id = InternalWidgetIds.ENTRY,
+                labelRes = R.string.grid_panel_internal_entry,
                 icon = LunoIcons.CheckCircle,
                 defaultSpanX = 2,
                 defaultSpanY = 2,
                 minSpanX = 2,
                 minSpanY = 2,
             ) { scope ->
-                HabitHistoryCell(
+                EntryWidgetCell(
                     modifier = scope.modifier,
-                    spanX = scope.spanX,
-                    spanY = scope.spanY,
+                    enabled = scope.enabled,
+                    params = scope.params,
+                    onReconfigure = scope.onReconfigure,
+                )
+            },
+        )
+        // 旧 id：已保存的面板继续渲染同一统一部件，选择页不再露出。
+        register(
+            PanelWidget(
+                id = InternalWidgetIds.HABIT_HISTORY,
+                labelRes = R.string.grid_panel_internal_entry,
+                icon = LunoIcons.CheckCircle,
+                defaultSpanX = 2,
+                defaultSpanY = 2,
+                minSpanX = 2,
+                minSpanY = 2,
+                availableAsGridItem = false,
+            ) { scope ->
+                EntryWidgetCell(
+                    modifier = scope.modifier,
                     enabled = scope.enabled,
                     params = scope.params,
                     onReconfigure = scope.onReconfigure,
@@ -244,7 +262,7 @@ object PanelWidgetRegistry {
                 minSpanX = 2,
                 minSpanY = 2,
             ) { scope ->
-                HabitHeatmapCell(
+                EntryHeatmapCell(
                     modifier = scope.modifier,
                     enabled = scope.enabled,
                     params = scope.params,
@@ -309,17 +327,19 @@ object PanelWidgetRegistry {
                 )
             },
         )
+        // 旧 id：已保存的记数部件继续渲染同一统一部件，选择页不再露出。
         register(
             PanelWidget(
                 id = InternalWidgetIds.TREND,
-                labelRes = R.string.grid_panel_internal_trend,
+                labelRes = R.string.grid_panel_internal_entry,
                 icon = LunoIcons.AddChart,
                 defaultSpanX = 2,
                 defaultSpanY = 2,
                 minSpanX = 1,
                 minSpanY = 1,
+                availableAsGridItem = false,
             ) { scope ->
-                TrendWidgetCell(
+                EntryWidgetCell(
                     modifier = scope.modifier,
                     enabled = scope.enabled,
                     params = scope.params,

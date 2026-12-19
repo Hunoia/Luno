@@ -26,7 +26,7 @@ import hunoia.luno.home.PendingHomeTab
 import hunoia.luno.home.shortcut.LauncherShortcuts
 import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.TodoExtras
-import hunoia.luno.records.reminder.habit.HabitReminderNotifier
+import hunoia.luno.records.reminder.entry.EntryReminderNotifier
 import hunoia.luno.records.todo.TodoListRequests
 import hunoia.luno.settings.PendingIncidentView
 import hunoia.luno.ui.SideGestureApp
@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         // 超级岛鉴权预热：配置里真的会用到岛时跑一次（内部自检能力 / 通道 / Shizuku），
         // 让 SystemUI 提前缓存本包的焦点鉴权结果，首次提醒不必等 XMSF 回包。失败静默。
         lifecycleScope.launch(Dispatchers.IO) {
-            HabitReminderNotifier.warmupIsland(applicationContext)
+            EntryReminderNotifier.warmupIsland(applicationContext)
         }
 
         handleEntryDetailIntent(intent)

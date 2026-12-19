@@ -15,8 +15,8 @@
     <string name="grid_panel_internal_clipboard">Clipboard</string>
     <string name="grid_panel_internal_app_drawer">App drawer</string>
     <string name="grid_panel_internal_quick_launch">Quick launch</string>
-    <string name="grid_panel_internal_habit_history">Habit history</string>
-    <string name="grid_panel_internal_habit_heatmap">Habit heatmap</string>
+    <string name="grid_panel_internal_entry">Entry</string>
+    <string name="grid_panel_internal_habit_heatmap">Entry heatmap</string>
     <string name="grid_panel_internal_todo">Todos</string>
     <string name="grid_panel_internal_sys_monitor">Resource monitor</string>
     <string name="grid_panel_internal_power_stats">Power usage</string>
@@ -99,9 +99,9 @@
     <string name="grid_panel_power_comp_wakelock">Wakelock</string>
     <string name="grid_panel_power_comp_camera">Camera</string>
     <string name="grid_panel_power_comp_gnss">GPS</string>
-    <string name="grid_panel_habit_empty">No habit configured</string>
-    <string name="grid_panel_habit_confirm_hint">Tap again to confirm check-in</string>
-    <string name="grid_panel_habit_edit_hint">Edit habit</string>
+    <string name="grid_panel_habit_empty">No entries yet</string>
+    <string name="grid_panel_habit_confirm_hint">Tap again to confirm</string>
+    <string name="grid_panel_habit_edit_hint">Edit entry</string>
     <plurals name="grid_panel_habit_title">
         <item quantity="one">%1$s · %2$d day</item>
         <item quantity="other">%1$s · %2$d days</item>
@@ -182,10 +182,6 @@
 
 
     <!-- Trend -->
-    <string name="grid_panel_internal_trend">Trend</string>
-    <string name="grid_panel_trend_empty">No trend metrics</string>
-    <string name="grid_panel_trend_missing">Metric deleted</string>
-    <string name="grid_panel_trend_missing_reselect">Tap to choose a metric</string>
     <string name="grid_panel_trend_record_hint">Quick record</string>
 
     <!-- Record center / trend v2 -->

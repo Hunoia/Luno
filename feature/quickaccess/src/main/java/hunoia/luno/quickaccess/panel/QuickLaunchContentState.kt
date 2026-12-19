@@ -11,10 +11,10 @@ import hunoia.luno.config.model.system.AppUsageStats
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.quickaccess.query.catalog.AppListRepository
 import hunoia.luno.quickaccess.query.catalog.AppSearch.sortApps
 import hunoia.luno.quickaccess.query.catalog.QuickAppLauncherAppList
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
+import hunoia.luno.search.AppListRepository
+import hunoia.luno.search.QuickLaunchFacade
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -72,13 +72,13 @@ class QuickLaunchContentState(
 
     init {
         coroutineScope.launch {
-            hunoia.luno.domain.search.SearchCenter.launcher.collectLatest {
+            hunoia.luno.search.SearchCenter.launcher.collectLatest {
                 launcherSettings = it
                 previewSettings = null
             }
         }
         coroutineScope.launch {
-            hunoia.luno.domain.search.SearchCenter.appUsage.collectLatest { usageStats = it }
+            hunoia.luno.search.SearchCenter.appUsage.collectLatest { usageStats = it }
         }
         // 应用列表走进程级共享仓（与网格面板的抽屉部件同一份，见 AppListRepository）：
         // 扫包与包变更广播只注册一次，面板/启动器各自只订阅结果。

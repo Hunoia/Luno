@@ -6,8 +6,7 @@ import android.content.Intent
 import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.domain.backup.AutoBackupCenter
-import hunoia.luno.records.reminder.habit.HabitReminderScheduler
-import hunoia.luno.records.reminder.todo.TodoReminderScheduler
+import hunoia.luno.records.reminder.RecordReminders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import hunoia.luno.core.LunoLog as Log
@@ -31,9 +30,8 @@ class PackageReplacedReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Log.i(TAG, "package replaced: restoring services")
         ServiceAutoStart.restore(context)
-        // 包替换后 AlarmManager 里旧包闹钟被系统清空，重建习惯 / 待办 / 趋势提醒。
-        HabitReminderScheduler.rescheduleAll(context)
-        TodoReminderScheduler.rescheduleAll(context)
+        // 包替换后 AlarmManager 里旧包闹钟被系统清空，重建记录提醒。
+        RecordReminders.rescheduleAll(context)
         // 更新后立即快照（内容等价于更新前配置；真正的「安装前」平台不允许）。
         // goAsync 保证入队完成前进程不被系统回收。
         val scope = AppContext.applicationScope

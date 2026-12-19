@@ -23,9 +23,9 @@ import hunoia.luno.config.model.SRC_SHORTCUT
 import hunoia.luno.config.model.SRC_SMS
 import hunoia.luno.config.model.allEngines
 import hunoia.luno.config.model.effectiveTrigger
-import hunoia.luno.domain.search.SearchCenter
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchSourceRegistry
+import hunoia.luno.search.SearchCenter
+import hunoia.luno.search.query.SearchSourceRegistry
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.TextInputDialog

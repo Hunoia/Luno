@@ -43,8 +43,8 @@ fun QuickLauncherSettingsContent() {
 internal fun QuickAppLauncherAdjustPanel(
     onSettingsChanged: (QuickAppLauncherSettings) -> Unit,
 ) {
-    val settings by hunoia.luno.domain.search.SearchCenter.launcher
-        .collectAsState(initial = hunoia.luno.domain.search.SearchCenter.latestLauncher())
+    val settings by hunoia.luno.search.SearchCenter.launcher
+        .collectAsState(initial = hunoia.luno.search.SearchCenter.latestLauncher())
     val coroutineScope = rememberCoroutineScope()
     // 当前朝向：横屏下调的就是横屏那份内容布局，实时跟随旋转。
     val landscape = LocalConfiguration.current.orientation ==
@@ -56,7 +56,7 @@ internal fun QuickAppLauncherAdjustPanel(
     }
     fun commit() {
         coroutineScope.launch {
-            hunoia.luno.domain.search.SearchCenter.updateLauncherLayout(pending.value, landscape)
+            hunoia.luno.search.SearchCenter.updateLauncherLayout(pending.value, landscape)
         }
     }
 
@@ -100,7 +100,7 @@ internal fun QuickAppLauncherAdjustPanel(
                 checked = settings.tapOpensMiniWindow,
                 onCheckedChange = { checked ->
                     coroutineScope.launch {
-                        hunoia.luno.domain.search.SearchCenter.updateLauncher {
+                        hunoia.luno.search.SearchCenter.updateLauncher {
                             it.copy(tapOpensMiniWindow = checked)
                         }
                     }

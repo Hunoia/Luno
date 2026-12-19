@@ -1,7 +1,7 @@
 package hunoia.luno.quickaccess.panel
 
 import hunoia.luno.config.model.ClipboardEntry
-import hunoia.luno.quickaccess.query.SearchResult
+import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 

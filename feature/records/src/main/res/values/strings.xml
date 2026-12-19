@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="grid_panel_habit_missing">习惯已删除</string>
+    <string name="grid_panel_habit_missing">记录项已删除</string>
     <string name="habit_day_checked">已打卡</string>
     <string name="habit_day_due">待打卡</string>
     <string name="habit_day_skipped">跳过</string>
@@ -437,7 +437,7 @@
         <item>六</item>
         <item>日</item>
     </string-array>
-    <string name="grid_panel_habit_missing_reselect">习惯已删除，点击重选</string>
+    <string name="grid_panel_habit_missing_reselect">记录项已删除，点击重选</string>
 
     <!-- 统一记录项（打卡 / 步进 / 记数 / 随记） -->
     <string name="entry_list_title">记录</string>
@@ -507,6 +507,11 @@
     <string name="entry_note_empty">还没有随记，去列表里写一条</string>
     <string name="entry_backfill">补录</string>
     <string name="entry_expand_to_note">展开为笔记</string>
+    <string name="entry_expand_to_note_saved">已保存为笔记</string>
+    <string name="entry_import_from_note">从笔记导入</string>
+    <string name="entry_import_note_title">选择笔记</string>
+    <string name="entry_import_note_empty">还没有笔记，先到笔记页写一条</string>
+    <string name="entry_import_note_truncated">笔记正文过长，已截断导入</string>
     <string name="entry_day_today">今天</string>
     <string name="entry_day_yesterday">昨天</string>
     <string name="entry_day_label">%1$d 月 %2$d 日</string>

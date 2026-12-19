@@ -13,8 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.QuickSearchListStyle
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchResult
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchResult
 import hunoia.luno.ui.component.row.segmentedShape
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap

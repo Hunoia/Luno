@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,10 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryEvent
+import hunoia.luno.config.model.records.Note
 import hunoia.luno.config.model.records.timelineOf
 import hunoia.luno.notes.NotesCenter
 import hunoia.luno.records.R
@@ -42,6 +46,8 @@ import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
+import hunoia.luno.ui.component.row.LunoSettingsRow
+import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
@@ -49,6 +55,8 @@ import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.RowTrailingGap
+import hunoia.luno.ui.theme.SheetListMaxHeight
+import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
@@ -59,7 +67,11 @@ import java.time.format.DateTimeFormatter
 
 /**
  * 随记详情页：按天分组的时间轴卡片流，可按标签过滤；每条可点开编辑 / 删除，
- * 顶栏可直接记一条。展开为笔记 = 在 `:feature:notes` 新建一条笔记（标题 = 记录项名，正文 = 随记文本）。
+ * 顶栏可直接记一条。
+ *
+ * 与笔记互转（保持双模型，不改表）：
+ * - 随记 → 笔记：卡片「展开为笔记」在 `:feature:notes` 新建一条笔记（标题 = 记录项名，正文 = 随记文本）；
+ * - 笔记 → 随记：顶栏「从笔记导入」选一条现有笔记，经 [noteToEntryImport] 追加为当前记录项的一条事件。
  */
 @Composable
 fun EntryNoteDetailScreen(
@@ -76,6 +88,7 @@ fun EntryNoteDetailScreen(
         if (openRecord) showRecord = true
     }
     var editingEventId by remember(entry.id) { mutableStateOf<String?>(null) }
+    var showNotePicker by remember(entry.id) { mutableStateOf(false) }
     val timeline = remember(config, entry, filterTag) { config.timelineOf(entry.id, filterTag) }
     val scope = rememberCoroutineScope()
     val zone = remember { ZoneId.systemDefault() }
@@ -92,6 +105,12 @@ fun EntryNoteDetailScreen(
                 Icon(
                     imageVector = LunoIcons.Add.vector,
                     contentDescription = stringResource(R.string.entry_note_add),
+                )
+            }
+            PressIconButton(onClick = { showNotePicker = true }) {
+                Icon(
+                    imageVector = LunoIcons.Description.vector,
+                    contentDescription = stringResource(R.string.entry_import_from_note),
                 )
             }
             PressIconButton(onClick = { onEdit(entry.id) }) {
@@ -147,9 +166,10 @@ fun EntryNoteDetailScreen(
                                         },
                                         onExpand = {
                                             scope.launch {
-                                                NotesCenter.saveNote(null, entry.name, ev.text.orEmpty())
+                                                val saved = NotesCenter.saveNote(null, entry.name, ev.text.orEmpty())
+                                                if (saved != null) showToast(R.string.entry_expand_to_note_saved)
+                                                onBack()
                                             }
-                                            onBack()
                                         },
                                     )
                                 }
@@ -159,6 +179,30 @@ fun EntryNoteDetailScreen(
                 }
             }
         }
+    }
+
+    if (showNotePicker) {
+        NotesImportDialog(
+            onPick = { note ->
+                showNotePicker = false
+                val imported = noteToEntryImport(note) ?: return@NotesImportDialog
+                scope.launch {
+                    val ok = EntryCenter.addEvent(
+                        EntryEvent.of(
+                            entryId = entry.id,
+                            ts = System.currentTimeMillis(),
+                            text = imported.text,
+                            day = today,
+                        ),
+                    )
+                    when {
+                        !ok -> showToast(R.string.trend_record_full)
+                        imported.truncated -> showToast(R.string.entry_import_note_truncated)
+                    }
+                }
+            },
+            onDismiss = { showNotePicker = false },
+        )
     }
 
     if (showRecord) {
@@ -187,6 +231,61 @@ fun EntryNoteDetailScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun NotesImportDialog(
+    onPick: (Note) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val config by NotesCenter.config.collectAsStateWithLifecycle(initialValue = NotesCenter.latestConfig())
+    val notes = config.active
+    AnchoredDialog(onDismiss = onDismiss) { dismiss ->
+        Text(
+            text = stringResource(R.string.entry_import_note_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (notes.isEmpty()) {
+            Text(
+                text = stringResource(R.string.entry_import_note_empty),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = SheetListMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                notes.forEach { note ->
+                    val firstLine = note.body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty()
+                    val preview = note.body.lineSequence()
+                        .filter { it.isNotBlank() }
+                        .take(2)
+                        .joinToString(" ")
+                        .take(60)
+                    LunoSettingsRow(
+                        title = note.title.ifBlank { firstLine },
+                        subtitle = if (note.title.isNotBlank()) preview else "",
+                        modifier = Modifier.fillMaxWidth(),
+                        trailing = {},
+                        shape = SmallShape,
+                        onClick = {
+                            onPick(note)
+                            dismiss()
+                        },
+                    )
+                }
+            }
+        }
+        PressTextButton(
+            onClick = dismiss,
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            Text(stringResource(hunoia.luno.design.R.string.cancel))
+        }
     }
 }
 

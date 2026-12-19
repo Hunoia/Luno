@@ -24,11 +24,11 @@ import hunoia.luno.core.domain.gridPanelId
 import hunoia.luno.gridpanel.LastMediaApp
 import hunoia.luno.quickaccess.launch.DisabledPackageEnabler
 import hunoia.luno.quickaccess.launch.Launcher
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
 import hunoia.luno.runtime.GestureCoordinator
 import hunoia.luno.runtime.gesture.GestureHost
 import hunoia.luno.runtime.overlay.RuntimePanelOverlay
 import hunoia.luno.runtime.overlay.ScreenPickOverlay
+import hunoia.luno.search.QuickLaunchFacade
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel

@@ -57,7 +57,7 @@ import hunoia.luno.quickaccess.model.getIcon
 import hunoia.luno.quickaccess.model.identity
 import hunoia.luno.quickaccess.query.catalog.AppDrawerSections
 import hunoia.luno.quickaccess.query.catalog.SystemAppsVisibility
-import hunoia.luno.quickaccess.search.QuickLaunchFacade
+import hunoia.luno.search.QuickLaunchFacade
 import hunoia.luno.ui.component.IndexBar
 import hunoia.luno.ui.component.IndexBarEntry
 import hunoia.luno.ui.component.IndexBarOrientation

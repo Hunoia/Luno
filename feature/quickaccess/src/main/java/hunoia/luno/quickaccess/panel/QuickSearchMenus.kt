@@ -4,10 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchAction
-import hunoia.luno.quickaccess.query.SearchActionLabel
-import hunoia.luno.quickaccess.query.SearchResult
-import hunoia.luno.quickaccess.query.isPinnable
+import hunoia.luno.search.query.SearchAction
+import hunoia.luno.search.query.SearchActionLabel
+import hunoia.luno.search.query.SearchResult
+import hunoia.luno.search.query.isPinnable
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.rememberLunoMenuState

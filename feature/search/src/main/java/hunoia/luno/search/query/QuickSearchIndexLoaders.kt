@@ -1,0 +1,405 @@
+package hunoia.luno.search.query
+import hunoia.luno.quickaccess.query.catalog.AppSearch
+
+fun QuickSearchIndex.hasContactsPermission(): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(
+    context,
+    android.Manifest.permission.READ_CONTACTS,
+) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/**
+ * 联系人加载：必须在后台线程调（调用方 LaunchedEffect + IO）。
+ * 无权限直接记空（调用方展示授权行）；按人聚合去重，cap 2000 防大通讯录卡顿。
+ */
+fun QuickSearchIndex.ensureContacts() {
+    if (contactsLoaded) return
+    contactsLoaded = true
+    if (!hasContactsPermission()) return
+    val list = mutableListOf<ContactRow>()
+    runCatching {
+        val uri = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        val projection = arrayOf(
+            android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+        )
+        context.contentResolver.query(
+            uri,
+            projection,
+            null,
+            null,
+            "${android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC",
+        )?.use { cursor ->
+            val nameIdx = cursor.getColumnIndex(
+                android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+            )
+            val numIdx = cursor.getColumnIndex(
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER,
+            )
+            while (cursor.moveToNext() && list.size < 2000) {
+                val name = cursor.getString(nameIdx)?.trim().orEmpty()
+                val number = cursor.getString(numIdx)?.trim().orEmpty()
+                if (name.isNotEmpty() && number.isNotEmpty()) {
+                    list.add(ContactRow(name, number))
+                }
+            }
+        }
+    }
+    contacts = list.distinctBy { it.name to it.number }
+    for (c in contacts) {
+        AppSearch.buildIndex(c.name)
+        AppSearch.buildIndex(c.number)
+    }
+}
+
+/** 联系人是否已就绪（权限 + 加载完成）：search 只查内存，权限读快照。 */
+fun QuickSearchIndex.contactsReady(): Boolean = contactsLoaded && permSnapshot.contacts
+
+/** 快搜笔记快照条数上限：与主进程 `NotesReadService` 的钳制同值（结果再被面板截断）。 */
+private const val NotesSnapshotLimit = 500
+
+/**
+ * 笔记快照：笔记 Room 只在主进程打开，这里经 [hunoia.luno.config.model.records.NotesReadPort]
+ * 向主进程要一份不可变快照（architecture §6 / §11.7）；必须在 IO 线程调。
+ *
+ * 失败时留日志、该来源不出结果，不阻塞其他搜索来源；下次打开面板（会话过期）重试。
+ */
+suspend fun QuickSearchIndex.ensureNotes() {
+    if (notesTried) return
+    notesTried = true
+    when (val result = hunoia.luno.config.model.records.NotesReadPorts.current.recent(NotesSnapshotLimit)) {
+        is hunoia.luno.config.model.records.NotesReadResult.Success -> notes = result.notes
+
+        is hunoia.luno.config.model.records.NotesReadResult.Failure -> {
+            hunoia.luno.core.LunoLog.w(hunoia.luno.core.LOG_TAG, "notes snapshot unavailable: ${result.reason}")
+            notes = emptyList()
+        }
+    }
+}
+
+fun QuickSearchIndex.hasMediaPermission(kind: String): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(context, kind) ==
+    android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/** 媒体权限的搜索期读法：走快照，避免每源一次 IPC。 */
+fun QuickSearchIndex.mediaPermissionCached(kind: String): Boolean = when (kind) {
+    android.Manifest.permission.READ_MEDIA_AUDIO -> permSnapshot.mediaAudio
+    android.Manifest.permission.READ_MEDIA_IMAGES -> permSnapshot.mediaImage
+    android.Manifest.permission.READ_MEDIA_VIDEO -> permSnapshot.mediaVideo
+    android.Manifest.permission.READ_CALENDAR -> permSnapshot.calendar
+    android.Manifest.permission.READ_SMS -> permSnapshot.sms
+    android.Manifest.permission.READ_CALL_LOG -> permSnapshot.calls
+    else -> hasMediaPermission(kind)
+}
+
+fun QuickSearchIndex.hasAllFilesAccess(): Boolean = android.os.Environment.isExternalStorageManager()
+
+/**
+ * 音乐 + 图片视频 + 文档加载：必须在后台线程调。
+ * 有啥权限装啥（部分授权也认）；文档只取非媒体 mime，避开跟图库/音乐重复行。
+ */
+fun QuickSearchIndex.ensureMedia(
+    loadAudio: Boolean,
+    loadGallery: Boolean,
+    loadDocs: Boolean,
+) {
+    // 只装载实际开启的来源：只开「文件」时没必要把整个图库和音乐库也查进来。
+    val audioOk = loadAudio && hasMediaPermission(android.Manifest.permission.READ_MEDIA_AUDIO)
+    val imageOk = loadGallery && hasMediaPermission(android.Manifest.permission.READ_MEDIA_IMAGES)
+    val videoOk = loadGallery && hasMediaPermission(android.Manifest.permission.READ_MEDIA_VIDEO)
+    if (audioOk && !audioTried) {
+        audioTried = true
+        val list = mutableListOf<AudioTrackRow>()
+        runCatching {
+            val uri = android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+            val projection = arrayOf(
+                android.provider.MediaStore.Audio.Media._ID,
+                android.provider.MediaStore.Audio.Media.TITLE,
+                android.provider.MediaStore.Audio.Media.ARTIST,
+            )
+            val sort = "${android.provider.MediaStore.Audio.Media.TITLE} ASC"
+            context.contentResolver.query(uri, projection, null, null, sort)?.use { c ->
+                val idIdx = c.getColumnIndex(android.provider.MediaStore.Audio.Media._ID)
+                val titleIdx = c.getColumnIndex(android.provider.MediaStore.Audio.Media.TITLE)
+                val artistIdx = c.getColumnIndex(android.provider.MediaStore.Audio.Media.ARTIST)
+                while (c.moveToNext() && list.size < 3000) {
+                    val title = c.getString(titleIdx)?.trim().orEmpty()
+                    if (title.isEmpty()) continue
+                    val id = c.getLong(idIdx)
+                    val artist = c.getString(artistIdx)?.trim().orEmpty()
+                    val contentUri = android.content.ContentUris.withAppendedId(uri, id).toString()
+                    list.add(AudioTrackRow(title, artist, contentUri))
+                }
+            }
+        }
+        tracks = list.distinctBy { it.title to it.artist }
+        for (t in tracks) {
+            AppSearch.buildIndex(t.title)
+            AppSearch.buildIndex(t.artist)
+        }
+    }
+    if ((imageOk || videoOk) && !galleryTried) {
+        galleryTried = true
+        val list = mutableListOf<MediaFileRow>()
+        runCatching {
+            val uri = android.provider.MediaStore.Files.getContentUri("external")
+            val projection = arrayOf(
+                android.provider.MediaStore.Files.FileColumns._ID,
+                android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
+                android.provider.MediaStore.Files.FileColumns.MIME_TYPE,
+                android.provider.MediaStore.MediaColumns.BUCKET_DISPLAY_NAME,
+                android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED,
+            )
+            // 图库只取图片/视频（音频归音乐，文档归 DocFile，三方互斥不重复）。
+            val sel = StringBuilder("(")
+            if (imageOk) sel.append("${android.provider.MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'image/%'")
+            if (imageOk && videoOk) sel.append(" OR ")
+            if (videoOk) sel.append("${android.provider.MediaStore.Files.FileColumns.MIME_TYPE} LIKE 'video/%'")
+            sel.append(")")
+            val sort = "${android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
+            context.contentResolver.query(uri, projection, sel.toString(), null, sort)?.use { c ->
+                val idIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns._ID)
+                val nameIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME)
+                val mimeIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.MIME_TYPE)
+                val bucketIdx = c.getColumnIndex(android.provider.MediaStore.MediaColumns.BUCKET_DISPLAY_NAME)
+                val modIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED)
+                while (c.moveToNext() && list.size < 5000) {
+                    val name = c.getString(nameIdx)?.trim().orEmpty()
+                    if (name.isEmpty()) continue
+                    val id = c.getLong(idIdx)
+                    val mime = c.getString(mimeIdx).orEmpty()
+                    val bucket = c.getString(bucketIdx)?.trim().orEmpty()
+                    val contentUri = android.content.ContentUris.withAppendedId(uri, id).toString()
+                    list.add(MediaFileRow(name, bucket, contentUri, mime, c.getLong(modIdx)))
+                }
+            }
+        }
+        mediaFiles = list.distinctBy { it.uri }
+        for (f in mediaFiles) AppSearch.buildIndex(f.name)
+    }
+    if (loadDocs && hasAllFilesAccess() && !docsTried) {
+        docsTried = true
+        val list = mutableListOf<DocFileRow>()
+        runCatching {
+            val uri = android.provider.MediaStore.Files.getContentUri("external")
+            val projection = arrayOf(
+                android.provider.MediaStore.Files.FileColumns._ID,
+                android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME,
+                android.provider.MediaStore.Files.FileColumns.MIME_TYPE,
+                android.provider.MediaStore.Files.FileColumns.SIZE,
+                android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED,
+            )
+            val mt = android.provider.MediaStore.Files.FileColumns.MIME_TYPE
+            val sel = "($mt NOT LIKE 'image/%' AND $mt NOT LIKE 'video/%' AND $mt NOT LIKE 'audio/%')"
+            val sort = "${android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED} DESC"
+            context.contentResolver.query(uri, projection, sel, null, sort)?.use { c ->
+                val idIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns._ID)
+                val nameIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DISPLAY_NAME)
+                val mimeIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.MIME_TYPE)
+                val sizeIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.SIZE)
+                val modIdx = c.getColumnIndex(android.provider.MediaStore.Files.FileColumns.DATE_MODIFIED)
+                while (c.moveToNext() && list.size < 5000) {
+                    val name = c.getString(nameIdx)?.trim().orEmpty()
+                    if (name.isEmpty()) continue
+                    val id = c.getLong(idIdx)
+                    val mime = c.getString(mimeIdx).orEmpty()
+                    val sizeText = formatSize(c.getLong(sizeIdx))
+                    val contentUri = android.content.ContentUris.withAppendedId(uri, id).toString()
+                    list.add(DocFileRow(name, sizeText, contentUri, mime, c.getLong(modIdx)))
+                }
+            }
+        }
+        docs = list.distinctBy { it.uri }
+        for (d in docs) AppSearch.buildIndex(d.name)
+    }
+}
+
+data class PermSnapshot(
+    val contacts: Boolean,
+    val calendar: Boolean,
+    val sms: Boolean,
+    val calls: Boolean,
+    val mediaAudio: Boolean,
+    val mediaImage: Boolean,
+    val mediaVideo: Boolean,
+    val allFiles: Boolean,
+) {
+    companion object {
+        val NONE = PermSnapshot(false, false, false, false, false, false, false, false)
+    }
+}
+
+/**
+ * 权限快照：一次 search 里各源就绪判定共用，避免每源一次 checkSelfPermission（各自一次 IPC）。
+ * 由面板在权限/tick 变化时调 [refreshPermissionCache]；未刷新前为全 false（保守：宁可不参展，
+ * 也不展示已撤销权限的数据）。Kotlin 扩展属性没有 backing field、不能挂 @Volatile，故实体放顶层。
+ */
+@Volatile private var permSnapshotHolder: PermSnapshot = PermSnapshot.NONE
+
+val QuickSearchIndex.permSnapshot: PermSnapshot
+    get() = permSnapshotHolder
+
+/** 刷新权限快照：必须在后台线程调（8 次 IPC）。 */
+fun QuickSearchIndex.refreshPermissionCache() {
+    permSnapshotHolder = PermSnapshot(
+        contacts = hasContactsPermission(),
+        calendar = hasMediaPermission(android.Manifest.permission.READ_CALENDAR),
+        sms = hasMediaPermission(android.Manifest.permission.READ_SMS),
+        calls = hasMediaPermission(android.Manifest.permission.READ_CALL_LOG),
+        mediaAudio = hasMediaPermission(android.Manifest.permission.READ_MEDIA_AUDIO),
+        mediaImage = hasMediaPermission(android.Manifest.permission.READ_MEDIA_IMAGES),
+        mediaVideo = hasMediaPermission(android.Manifest.permission.READ_MEDIA_VIDEO),
+        allFiles = hasAllFilesAccess(),
+    )
+}
+
+fun QuickSearchIndex.calendarReady(): Boolean = calendarTried && permSnapshot.calendar
+fun QuickSearchIndex.smsReady(): Boolean = smsTried && permSnapshot.sms
+fun QuickSearchIndex.callsReady(): Boolean = callsTried && permSnapshot.calls
+
+/** 日历前后各 30 天：必须在后台线程调。平台读取收口在 `CalendarStore`（不再直连 ContentResolver）。 */
+fun QuickSearchIndex.ensureCalendar() {
+    if (calendarTried) return
+    calendarTried = true
+    if (!hasMediaPermission(android.Manifest.permission.READ_CALENDAR)) return
+    val now = System.currentTimeMillis()
+    val day = 86400000L
+    val list = hunoia.luno.bridge.system.CalendarStore.queryInstances(
+        context,
+        beginMillis = now - 30 * day,
+        endMillis = now + 30 * day,
+        limit = 500,
+    ).map { e ->
+        CalendarRow(
+            title = e.title,
+            timeText = formatTime(e.beginMillis),
+            location = e.location,
+            eventId = e.eventId,
+            beginMillis = e.beginMillis,
+        )
+    }
+    events = list.distinctBy { it.eventId to it.timeText }
+    for (e in events) {
+        AppSearch.buildIndex(e.title)
+        AppSearch.buildIndex(e.location)
+    }
+}
+
+/** 收件箱 500 条：必须在后台线程调。 */
+fun QuickSearchIndex.ensureSms() {
+    if (smsTried) return
+    smsTried = true
+    if (!hasMediaPermission(android.Manifest.permission.READ_SMS)) return
+    val list = mutableListOf<SmsRow>()
+    runCatching {
+        val uri = android.provider.Telephony.Sms.Inbox.CONTENT_URI
+        val proj = arrayOf(
+            android.provider.Telephony.Sms.ADDRESS,
+            android.provider.Telephony.Sms.BODY,
+            android.provider.Telephony.Sms.DATE,
+        )
+        context.contentResolver.query(
+            uri,
+            proj,
+            null,
+            null,
+            "${android.provider.Telephony.Sms.DATE} DESC",
+        )?.use { c ->
+            val aIdx = c.getColumnIndex(android.provider.Telephony.Sms.ADDRESS)
+            val bIdx = c.getColumnIndex(android.provider.Telephony.Sms.BODY)
+            val dIdx = c.getColumnIndex(android.provider.Telephony.Sms.DATE)
+            while (c.moveToNext() && list.size < 500) {
+                val body = c.getString(bIdx)?.trim().orEmpty()
+                if (body.isEmpty()) continue
+                list.add(
+                    SmsRow(
+                        c.getString(aIdx)?.trim().orEmpty(),
+                        body,
+                        formatTime(c.getLong(dIdx)),
+                    ),
+                )
+            }
+        }
+    }
+    smsList = list
+    for (m in smsList) {
+        AppSearch.buildIndex(m.address)
+        AppSearch.buildIndex(m.body)
+    }
+}
+
+/** 通话记录 200 条：必须在后台线程调。 */
+fun QuickSearchIndex.ensureCalls() {
+    if (callsTried) return
+    callsTried = true
+    if (!hasMediaPermission(android.Manifest.permission.READ_CALL_LOG)) return
+    val list = mutableListOf<CallRow>()
+    runCatching {
+        val uri = android.provider.CallLog.Calls.CONTENT_URI
+        val proj = arrayOf(
+            android.provider.CallLog.Calls.CACHED_NAME,
+            android.provider.CallLog.Calls.NUMBER,
+            android.provider.CallLog.Calls.TYPE,
+            android.provider.CallLog.Calls.DATE,
+        )
+        context.contentResolver.query(
+            uri,
+            proj,
+            null,
+            null,
+            "${android.provider.CallLog.Calls.DATE} DESC",
+        )?.use { c ->
+            val nIdx = c.getColumnIndex(android.provider.CallLog.Calls.CACHED_NAME)
+            val numIdx = c.getColumnIndex(android.provider.CallLog.Calls.NUMBER)
+            val tIdx = c.getColumnIndex(android.provider.CallLog.Calls.TYPE)
+            val dIdx = c.getColumnIndex(android.provider.CallLog.Calls.DATE)
+            while (c.moveToNext() && list.size < 200) {
+                val number = c.getString(numIdx)?.trim().orEmpty()
+                if (number.isEmpty()) continue
+                val typeText = when (c.getInt(tIdx)) {
+                    android.provider.CallLog.Calls.INCOMING_TYPE -> "呼入"
+                    android.provider.CallLog.Calls.OUTGOING_TYPE -> "呼出"
+                    android.provider.CallLog.Calls.MISSED_TYPE -> "未接"
+                    android.provider.CallLog.Calls.REJECTED_TYPE -> "拒接"
+                    else -> ""
+                }
+                list.add(
+                    CallRow(
+                        c.getString(nIdx)?.trim().orEmpty(),
+                        number,
+                        typeText,
+                        formatTime(c.getLong(dIdx)),
+                    ),
+                )
+            }
+        }
+    }
+    callList = list
+    for (c in callList) {
+        AppSearch.buildIndex(c.name)
+        AppSearch.buildIndex(c.number)
+    }
+}
+
+/** 通话/日历行的时间格式化：不缓存静态 SDF（非线程安全，且 Locale 变化后要跟着变）。 */
+private fun QuickSearchIndex.formatTime(millis: Long): String = runCatching {
+    java.text.SimpleDateFormat("M月d日 HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
+}.getOrDefault("")
+
+/**
+ * 最近文件（空态段）：图库 + 文档按修改时间倒序取前 N。只排序内存，不碰 MediaStore；
+ * 权限走快照（每次 4 次 IPC → 0）。
+ */
+fun QuickSearchIndex.recentFiles(limit: Int = 10): List<SearchResult> {
+    val out = mutableListOf<Pair<Long, SearchResult>>()
+    val galleryOk = permSnapshot.mediaImage || permSnapshot.mediaVideo
+    if (galleryOk) for (f in mediaFiles) out.add(f.modified to f.toResult())
+    if (permSnapshot.allFiles) for (d in docs) out.add(d.modified to d.toResult())
+    return out.sortedByDescending { it.first }.take(limit).map { it.second }
+}
+
+private fun QuickSearchIndex.formatSize(bytes: Long): String {
+    if (bytes <= 0) return ""
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "${if (kb < 10) String.format(java.util.Locale.getDefault(), "%.1f", kb) else kb.toLong()} KB"
+    val mb = kb / 1024.0
+    if (mb < 1024) return "${if (mb < 10) String.format(java.util.Locale.getDefault(), "%.1f", mb) else mb.toLong()} MB"
+    return "${String.format(java.util.Locale.getDefault(), "%.1f", mb / 1024.0)} GB"
+}

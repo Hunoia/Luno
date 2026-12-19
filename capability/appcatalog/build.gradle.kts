@@ -19,7 +19,6 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:domain"))
     implementation(project(":core:bridge"))
-    implementation(project(":core:data"))
     // AppInfo 的 Compose 图标投影（rememberAppDrawable）依赖设计系统。
     implementation(project(":ui:design"))
 

@@ -22,9 +22,9 @@ import hunoia.luno.core.AppContext
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.quickaccess.BuildConfig
 import hunoia.luno.quickaccess.R
-import hunoia.luno.quickaccess.query.SearchAction
 import hunoia.luno.runtime.surface.GestureCommand
 import hunoia.luno.runtime.surface.WebCardDispatch
+import hunoia.luno.search.query.SearchAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -177,7 +177,7 @@ internal fun QuickSearchActivity.recordQuery(text: String) {
     if (text.length > MAX_QUERY_CHARS) return
     lifecycleScope.launch {
         runCatching {
-            hunoia.luno.domain.search.SearchCenter.updateSearch {
+            hunoia.luno.search.SearchCenter.updateSearch {
                 it.copy(
                     recentQueries = (listOf(text) + it.recentQueries)
                         .distinct()
@@ -191,12 +191,12 @@ internal fun QuickSearchActivity.recordQuery(text: String) {
 
 /** 结果级 Pin：同一 query 下切换固定状态，写回最近使用顺序。 */
 internal fun QuickSearchActivity.toggleResultPin(query: String, key: String) {
-    val normalized = hunoia.luno.quickaccess.query.normalizePinQuery(query)
+    val normalized = hunoia.luno.search.query.normalizePinQuery(query)
     if (normalized.isEmpty()) return
     lifecycleScope.launch {
         runCatching {
             var pinned = false
-            hunoia.luno.domain.search.SearchCenter.updateSearch { current ->
+            hunoia.luno.search.SearchCenter.updateSearch { current ->
                 val existing = current.pinnedResults[normalized].orEmpty()
                 pinned = key !in existing
                 val next = if (pinned) {

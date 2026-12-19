@@ -23,7 +23,7 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`EntryConfigTest` / `EntryGroupsTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendFormulaTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitStatsTest`、`NoteConfigTest`、`MainActivityClassNameTest`、`LegacyTypeReferenceGateTest`。
+`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`EntryConfigTest` / `EntryGroupsTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendFormulaTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitStatsTest`、`EntryNoteBridgeTest`、`NoteConfigTest`、`MainActivityClassNameTest`、`LegacyTypeReferenceGateTest`。
 
 ## 待办（优先级 / 截止日 / 四象限）
 
@@ -37,7 +37,9 @@
 - **统一模型**：`Entry`（打卡 / 步进 / 记数 / 随记四种 `EntryForm`）把旧习惯与趋势合并；`EntryEvent` 是唯一写入形态（Room `entries` / `entry_events` 两张表），撤销 = 删最后一条事件。`EntryCenter` 是唯一门面。
 - **派生统计**：`dayLedger` 把事件折成逐日 `checks` / `counts`，口径与旧习惯 `Loop Habit Tracker EMA` 一致（`EntryScore` / `EntryStats`）：连击、强度分 `scoreOf`、完成率、点阵 `lastNDaysDotsOf`、记数序列 `dailySeriesOf`、随记时间轴 `timelineOf`。
 - **记数多字段**：`Entry.effectiveFields` 支持 1..4 测量字段 + 0..2 派生字段（`EntryField`，公式口径 `{f1}-{f2}`，`evaluateEntryFormula` / `checkEntryFormula`）；`Entry.samplesFor` 投影成 `EntrySample` 供曲线 / 统计 / 对比。
-- **提醒**：`HabitReminderScheduler` 基于 `EntryCenter.config` 的 `Entry` 日程重排；通知「+1」写 `EntryCenter.addEvent`。
+- **提醒**：`RecordReminders` 是统一入口（`startObserving` / `rescheduleAll`）；`reminder/entry/EntryReminderScheduler` 基于 `EntryCenter.config` 的 `Entry` 日程重排（纯时间策略在 `EntryReminderPolicy`），`EntryReminderNotifier` 负责通知语义；通知「+1」写 `EntryCenter.addEvent`。与待办提醒共用 `ReminderEngine`（生命周期 / 串行锁）、`ReminderAlarms`（闹钟与 PendingIntent）与 `ReminderNotifications`（LunoNotifier 投递 / 互斥计时）。
+- **提醒升级身份**：`HabitReminderReceiver` 类名 / 包名、action 字符串、SharedPreferences 文件名与键、通知 id / 请求码种子保持不变（已装机的 PendingIntent 与系统通知身份）；只改内部实现与 Entry 命名。
+- **与笔记互转（双模型不变）**：随记详情卡「展开为笔记」经 `NotesCenter.saveNote` 新建笔记（标题 = 记录项名）；顶栏「从笔记导入」选现有笔记，经 `noteToEntryImport`（纯函数：标题与正文空行拼接、超 `EntryMaxTextLength` 截断并提示）追加为当前记录项的一条 `EntryEvent`，只走既有 `records → notes` 单向依赖。
 - **旧类型清零**：`HabitConfig` / `TrendConfig` / `HabitCenter` / `TrendCenter` / `RecordEntryMigration*` 已删除，`LegacyTypeReferenceGateTest` 断言全仓零引用。
 
 ## 已知债务

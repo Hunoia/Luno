@@ -5,7 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import hunoia.luno.quickaccess.query.SearchResult
+import hunoia.luno.search.query.SearchResult
 
 /** 菜单被外部点击收起后，同一锚点在此时长内的再次打开视为「同一次点击」。 */
 private const val MenuReopenSuppressMs = 400L

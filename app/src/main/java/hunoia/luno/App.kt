@@ -181,11 +181,9 @@ class App :
                     )
                 }
             }
-            hunoia.luno.records.reminder.habit.HabitReminderScheduler
-                .startObserving(applicationContext)
-            // 待办提醒同理：配置流一变更（设 / 改 / 删 / 完成 / 撤销）就重排，
+            // 记录提醒统一入口：配置流一变更（记录项写入 / 待办设改删完成撤销）就重排，
             // 首次订阅同时负责「应用打开时补弹错过提醒」。
-            hunoia.luno.records.reminder.todo.TodoReminderScheduler
+            hunoia.luno.records.reminder.RecordReminders
                 .startObserving(applicationContext)
             // 待办提醒镜像到系统日历：配置一变更就把 Luno 待办本地日历里的镜像事件对齐。
             hunoia.luno.records.calendar.TodoCalendarSync
@@ -375,7 +373,7 @@ class App :
         hunoia.luno.launch.LaunchCapability.telemetry = hunoia.luno.config.DataLaunchTelemetry
         // 冻结/解冻写入成功后显式重扫应用清单：包广播是兜底，部分 ROM 对 pm disable 不发。
         hunoia.luno.launch.LaunchCapability.onPackageStateChanged = {
-            hunoia.luno.quickaccess.query.catalog.AppListRepository
+            hunoia.luno.search.AppListRepository
                 .refresh()
         }
         Thread.setDefaultUncaughtExceptionHandler(CrashHandler)

@@ -1460,9 +1460,9 @@ class GestureCoordinator(
             host.coroutineScope.launch(Dispatchers.IO) {
                 // 用面板真正展示的那份查询（allowRepeatPackage=false，含禁用应用/分身/系统包开关），
                 // 而不是 queryApps —— 后者列表不同，预热出来的索引对不上。
-                hunoia.luno.quickaccess.query.catalog.AppCatalog
-                    .refreshSystemSetting()
-                val list = DisabledAppQuery.queryQuickAppLauncherApps(host.context)
+                val visibility =
+                    hunoia.luno.search.SearchCenter.latestShowSystemApps()
+                val list = DisabledAppQuery.queryQuickAppLauncherApps(host.context, visibility)
                 ConfigProvider.writeQuickAppSnapshot(
                     QuickAppSnapshot(
                         apps = list.apps,

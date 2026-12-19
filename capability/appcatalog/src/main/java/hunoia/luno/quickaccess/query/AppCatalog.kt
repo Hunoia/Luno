@@ -5,11 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.os.Process
-import hunoia.luno.config.ConfigProvider
 import hunoia.luno.core.domain.AppInfo
-import hunoia.luno.domain.tune.TuneConfig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * 应用清单里「无桌面入口的系统包」的两类显示开关，各自独立、默认都关。
@@ -30,14 +26,10 @@ data class SystemAppsVisibility(
  * 区分；匹配类配置仍只存包名（分身与主应用共享规则）。
  */
 object AppCatalog {
-    /** 无桌面入口系统包的两类开关；UI 改动后 [refreshSystemSetting] / [setSystemAppsVisibility] 同步。 */
-    @Volatile
-    private var systemVisibilityCache: SystemAppsVisibility? = null
-
     fun query(
         context: Context,
         includeDisabled: Boolean = true,
-        systemVisibility: SystemAppsVisibility = systemAppsVisibility(),
+        systemVisibility: SystemAppsVisibility,
     ): QuickAppLauncherAppList {
         // 清单**包含 Luno 自己**：搜索 / 抽屉 / 选择弹层都要能搜到本应用，
         // 这里一旦排除，用户就永远搜不到 Luno。
@@ -170,31 +162,5 @@ object AppCatalog {
             }
         }
         return result
-    }
-
-    fun systemAppsVisibility(): SystemAppsVisibility {
-        systemVisibilityCache?.let { return it }
-        // 同步读首帧值：SettingsFlowCache 已有 latest* 快照，不必为一次开关读配置阻塞线程。
-        val value =
-            runCatching {
-                val settings = TuneConfig.latestAction()
-                SystemAppsVisibility(settings.showUILessSystemComponents, settings.showNoEntrySystemApps)
-            }.getOrDefault(SystemAppsVisibility())
-        systemVisibilityCache = value
-        return value
-    }
-
-    fun setSystemAppsVisibility(value: SystemAppsVisibility) {
-        systemVisibilityCache = value
-    }
-
-    suspend fun refreshSystemSetting() {
-        systemVisibilityCache =
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val s = ConfigProvider.getActionSettings()
-                    SystemAppsVisibility(s.showUILessSystemComponents, s.showNoEntrySystemApps)
-                }.getOrDefault(SystemAppsVisibility())
-            }
     }
 }
