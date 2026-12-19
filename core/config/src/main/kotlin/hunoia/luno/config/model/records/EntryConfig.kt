@@ -302,17 +302,32 @@ data class EntryConfig(
     val entries: List<Entry> = emptyList(),
     val events: List<EntryEvent> = emptyList(),
 ) {
+    /** 事件量大（单记录项上限 2 万），按记录项分桶一次；所有读取都复用这份索引。 */
+    private val entriesById: Map<String, Entry> by lazy { entries.associateBy { it.id } }
+
+    private val eventsByEntry: Map<String, List<EntryEvent>> by lazy { events.groupBy { it.entryId } }
+
+    private val sortedEventsByEntry: Map<String, List<EntryEvent>> by lazy {
+        eventsByEntry.mapValues { (_, list) ->
+            list.sortedWith(compareBy<EntryEvent>({ it.ts }, { it.recordedAt }))
+        }
+    }
+
     val hasEntries: Boolean get() = entries.isNotEmpty()
 
-    fun entryById(id: String): Entry? = entries.firstOrNull { it.id == id }
+    fun entryById(id: String): Entry? = entriesById[id]
 
     /** 某记录项的全部事件（按时刻升序，同刻按 recordedAt 升序）。 */
-    fun eventsOf(entryId: String): List<EntryEvent> = events
-        .filter { it.entryId == entryId }
+    fun eventsOf(entryId: String): List<EntryEvent> = sortedEventsByEntry[entryId].orEmpty()
+
+    /** 某记录项某天的事件（只排序当天子集，不扫全量历史）。 */
+    fun eventsOfDay(entryId: String, day: Long): List<EntryEvent> = eventsByEntry[entryId]
+        .orEmpty()
+        .filter { it.day == day }
         .sortedWith(compareBy<EntryEvent>({ it.ts }, { it.recordedAt }))
 
-    /** 某记录项某天的事件。 */
-    fun eventsOfDay(entryId: String, day: Long): List<EntryEvent> = eventsOf(entryId).filter { it.day == day }
+    /** 某记录项某天是否存在任意事件；只做分桶命中，不排序。 */
+    fun hasEventOn(entryId: String, day: Long): Boolean = eventsByEntry[entryId].orEmpty().any { it.day == day }
 
     /** 删除记录项并连带清理其全部事件。 */
     fun deleteEntry(entryId: String): EntryConfig = copy(
@@ -325,7 +340,12 @@ data class EntryConfig(
      */
     fun addEvent(event: EntryEvent): EntryConfig? {
         if (entryById(event.entryId) == null) return null
-        if (events.count { it.entryId == event.entryId } >= EntryMaxEventsPerEntry) return null
+        // 总量都未到上限时无需按记录项计数，避免测试 / 批量补录时的 O(E²)。
+        if (events.size >= EntryMaxEventsPerEntry &&
+            events.count { it.entryId == event.entryId } >= EntryMaxEventsPerEntry
+        ) {
+            return null
+        }
         return copy(events = events + event)
     }
 

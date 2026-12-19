@@ -182,7 +182,7 @@ interface LedgerDao {
         EntryEntity::class,
         EntryEventEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -236,6 +236,19 @@ abstract class LedgerDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v5 → v6：给事件表补索引（`EntryEventEntity` 的 `indices`）。
+         *
+         * `entry_events` 允许单记录项 2 万条，`allEvents` 的 ts 倒序、`eventCount` /
+         * `deleteEventsOf` 的 entryId 查询都必须走索引；只建表不建索引会全表扫。
+         */
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_entry_events_entryId_day ON entry_events(entryId, day)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_entry_events_ts_recordedAt ON entry_events(ts, recordedAt)")
+            }
+        }
+
         @Volatile
         private var instance: LedgerDatabase? = null
 
@@ -248,7 +261,7 @@ abstract class LedgerDatabase : RoomDatabase() {
                     NAME,
                 )
                     // 记账 / 笔记 / 统一记录项共库：只允许显式增量迁移，不再用破坏性重建清库。
-                    .addMigrations(MIGRATION_4_5)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                     // 跨进程写入口（AIDL）只在主进程落库；WAL 显式打开，给备份/读并发留余量。
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .build()

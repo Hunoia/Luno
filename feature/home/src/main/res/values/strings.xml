@@ -24,11 +24,6 @@
     <string name="action_settings_appearance_group">外观</string>
     <string name="appearance_settings_entry_hint">主题、背景、形状、模糊、动效、图标与主页</string>
     <string name="action_settings_effect_group">动效</string>
-    <string name="action_settings_external_link_group">外部调用</string>
-    <string name="action_settings_external_link_title">允许其他应用触发动作</string>
-    <string name="action_settings_external_link_hint">其他应用或网页可通过 luno://action 执行动作库条目；关闭时该入口不执行任何动作</string>
-    <string name="action_settings_external_link_inline_title">允许内联任意动作</string>
-    <string name="action_settings_external_link_inline_hint">放行 luno://action?data= 形式的任意动作（不限于动作库条目）；仅在上方开关打开时生效</string>
     <string name="action_settings_action_group">动作</string>
     <string name="action_settings_system_group">系统</string>
     <string name="font_scale_entry">字体缩放</string>

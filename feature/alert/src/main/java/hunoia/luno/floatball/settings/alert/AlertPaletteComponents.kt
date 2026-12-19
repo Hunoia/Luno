@@ -106,12 +106,15 @@ internal fun PaletteBands(
     }
     val gradient = palette.gradientMode != GradientMode.HardBands
     if (gradient && colors.size > 1) {
-        val stops = gradientStops(colors, palette.gradientMode, easing, samples = 64, ring = true).map { Color(it) }
+        val brush = remember(colors, palette.gradientMode, easing) {
+            val stops = gradientStops(colors, palette.gradientMode, easing, samples = 64, ring = true).map { Color(it) }
+            Brush.horizontalGradient(stops)
+        }
         Row(
             modifier = modifier
                 .height(height)
                 .clip(shape)
-                .background(brush = Brush.horizontalGradient(stops)),
+                .background(brush = brush),
         ) {}
     } else {
         Row(
@@ -151,12 +154,15 @@ internal fun PaletteStrip(
 ) {
     val list = colors.ifEmpty { listOf(Color(0xFF9E9E9E)) }
     if (mode != GradientMode.HardBands && list.size > 1) {
-        val stops = gradientStops(list.map { it.toArgb() }, mode, easing, samples = 64, ring = true).map { Color(it) }
+        val brush = remember(list, mode, easing) {
+            val stops = gradientStops(list.map { it.toArgb() }, mode, easing, samples = 64, ring = true).map { Color(it) }
+            Brush.horizontalGradient(stops)
+        }
         Row(
             modifier = modifier
                 .height(height)
                 .clip(CapsuleShape)
-                .background(brush = Brush.horizontalGradient(stops)),
+                .background(brush = brush),
         ) {}
     } else {
         Row(

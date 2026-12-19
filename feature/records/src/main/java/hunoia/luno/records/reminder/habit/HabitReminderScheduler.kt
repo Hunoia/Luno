@@ -158,12 +158,9 @@ object HabitReminderScheduler {
             var anyReminder = false
             reminderEntries.forEach { entry ->
                 val isCalendar = entry.hasCalendarSemantics
-                val view = hunoia.luno.config.model.records.EntryConfig(
-                    entries = config.entries,
-                    events = config.eventsOf(entry.id),
-                )
-                val ledger = view.dayLedger(entry)
-                val recordedToday = !isCalendar && view.eventsOfDay(entry.id, today).any {
+                // 直接复用同一份 EntryConfig：不再为每个提醒项复制 entries + 事件列表。
+                val ledger = config.dayLedger(entry)
+                val recordedToday = !isCalendar && config.eventsOfDay(entry.id, today).any {
                     it.text != null || it.value != null || it.values.isNotEmpty()
                 }
                 if (isCalendar) {

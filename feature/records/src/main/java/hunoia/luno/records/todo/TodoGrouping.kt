@@ -78,14 +78,19 @@ fun groupPending(
     todos: List<TodoItem>,
     nowMillis: Long,
     zone: ZoneId = ZoneId.systemDefault(),
-): List<TodoGroup> = TodoUrgency.entries
-    .mapNotNull { urgency ->
-        todos
-            .filter { it.urgency(nowMillis, zone) == urgency }
-            .sortedWith(todoDisplayComparator(nowMillis, zone))
-            .takeIf { it.isNotEmpty() }
+): List<TodoGroup> {
+    // 先按紧迫度分桶：每个待办只判一次 urgency（原实现每个分组各扫一遍、同一待办重复判 4 次）。
+    val buckets = HashMap<TodoUrgency, MutableList<TodoItem>>()
+    todos.forEach { todo ->
+        buckets.getOrPut(todo.urgency(nowMillis, zone)) { mutableListOf() } += todo
+    }
+    return TodoUrgency.entries.mapNotNull { urgency ->
+        buckets[urgency]
+            ?.sortedWith(todoDisplayComparator(nowMillis, zone))
+            ?.takeIf { it.isNotEmpty() }
             ?.let { TodoGroup(urgency, it) }
     }
+}
 
 /**
  * 未完成分区是否要画标题：只有一个非空分区时省掉标题。

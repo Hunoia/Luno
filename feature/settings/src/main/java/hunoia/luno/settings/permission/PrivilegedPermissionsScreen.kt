@@ -22,6 +22,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
+import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.PERMISSION_GET_INSTALLED_APPS
 import hunoia.luno.facade.PrivilegedPermission
@@ -126,6 +127,7 @@ fun PrivilegedPermissionsScreen(
     var bulkBusy by remember { mutableStateOf(false) }
     val shizukuStatus by ShizukuManager.statusFlow.collectAsStateWithLifecycle()
     val shizukuReady = shizukuStatus.isReady
+    val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
 
     // 从系统设置页回来时重查（授权与撤销都要跟手），顺带刷新 Shizuku 连接态。
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -357,6 +359,36 @@ fun PrivilegedPermissionsScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+            block {
+                group(title = stringResource(R.string.external_link_group)) {
+                    switchRow(
+                        title = stringResource(R.string.external_link_title),
+                        subtitle = stringResource(R.string.external_link_hint),
+                        checked = advanced.externalActionLink.enabled,
+                        onCheckedChange = { checked ->
+                            scope.launch {
+                                TuneConfig.updateAdvanced {
+                                    it.copy(externalActionLink = it.externalActionLink.copy(enabled = checked))
+                                }
+                            }
+                        },
+                    )
+                    if (advanced.externalActionLink.enabled) {
+                        switchRow(
+                            title = stringResource(R.string.external_link_inline_title),
+                            subtitle = stringResource(R.string.external_link_inline_hint),
+                            checked = advanced.externalActionLink.inlineEnabled,
+                            onCheckedChange = { checked ->
+                                scope.launch {
+                                    TuneConfig.updateAdvanced {
+                                        it.copy(externalActionLink = it.externalActionLink.copy(inlineEnabled = checked))
+                                    }
+                                }
+                            },
+                        )
                     }
                 }
             }

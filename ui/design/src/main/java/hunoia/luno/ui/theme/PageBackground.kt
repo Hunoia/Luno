@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -227,12 +227,13 @@ fun Modifier.gradientBackground(
     shape: GradientShape = GradientShape.Linear,
     mode: GradientMode = GradientMode.Srgb,
     easing: GradientEasing = GradientEasing.Linear,
-): Modifier = drawBehind {
-    if (colors.isEmpty()) return@drawBehind
+): Modifier = drawWithCache {
+    if (colors.isEmpty()) return@drawWithCache onDrawBehind { }
     if (colors.size == 1) {
-        drawRect(colors.first())
-        return@drawBehind
+        val only = colors.first()
+        return@drawWithCache onDrawBehind { drawRect(only) }
     }
+    // 64 次采样只在尺寸 / 参数变化时重算；滚动、动画重绘不重复做纯 CPU 的色标生成。
     val stops = gradientStops(
         colors = colors.map { it.toArgb() },
         mode = mode,
@@ -241,10 +242,10 @@ fun Modifier.gradientBackground(
         ring = shape == GradientShape.Sweep,
     ).map { Color(it) }
     val center = Offset(size.width / 2f, size.height / 2f)
-    when (shape) {
+    val brush = when (shape) {
         GradientShape.Linear -> {
             val (start, end) = gradientEndpoints(angleDeg, size.width, size.height)
-            drawRect(Brush.linearGradient(colors = stops, start = start, end = end))
+            Brush.linearGradient(colors = stops, start = start, end = end)
         }
 
         GradientShape.Mirror -> {
@@ -252,23 +253,20 @@ fun Modifier.gradientBackground(
             // 半跨度 + Mirror 平铺：颜色在一张图内来回反射，形成对称渐变。
             val s = Offset(center.x + (start.x - center.x) * 0.5f, center.y + (start.y - center.y) * 0.5f)
             val e = Offset(center.x + (end.x - center.x) * 0.5f, center.y + (end.y - center.y) * 0.5f)
-            drawRect(Brush.linearGradient(colors = stops, start = s, end = e, tileMode = TileMode.Mirror))
+            Brush.linearGradient(colors = stops, start = s, end = e, tileMode = TileMode.Mirror)
         }
 
         GradientShape.Radial -> {
-            drawRect(
-                Brush.radialGradient(
-                    colors = stops,
-                    center = center,
-                    radius = hypot(size.width / 2f, size.height / 2f),
-                ),
+            Brush.radialGradient(
+                colors = stops,
+                center = center,
+                radius = hypot(size.width / 2f, size.height / 2f),
             )
         }
 
-        GradientShape.Sweep -> {
-            drawRect(Brush.sweepGradient(colors = stops, center = center))
-        }
+        GradientShape.Sweep -> Brush.sweepGradient(colors = stops, center = center)
     }
+    onDrawBehind { drawRect(brush) }
 }
 
 /** 渐变端点：沿角度方向覆盖整个矩形（投影半径 = 宽高在方向上的半投影和）。 */

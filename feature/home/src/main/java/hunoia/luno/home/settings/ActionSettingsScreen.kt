@@ -12,7 +12,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,7 +29,6 @@ import hunoia.luno.core.extension.SettingsGroup
 import hunoia.luno.core.extension.SettingsSubtitle
 import hunoia.luno.design.navigation.LocalNavController
 import hunoia.luno.design.navigation.openPage
-import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.facade.PrivilegedPermission
 import hunoia.luno.home.R
@@ -40,15 +38,14 @@ import hunoia.luno.ui.component.page.LunoPageList
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.icon.LunoIcons
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * 设置 tab：功能 / 效果 / 外链 / 动作 / 系统。
+ * 设置 tab：功能 / 动效 / 动作 / 系统。
  *
  * 入口行来自各模块的 `SettingsContributor`（文案、图标、目标页都归自己），这里只按
- * 分组聚合渲染、点击 = `openPage(pageId)`。留在本页的只有真正带状态的控件：
- * 「只能从这里进入」的一级页、外链开关、字号调节。
+ * 分组聚合渲染、点击 = `openPage(pageId)`。本页只放入口行与开 sheet 的入口：
+ * 「只能从这里进入」的一级页、字号调节；带状态的开关下沉到各自二级页（如外部调用在「授权」页）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,8 +63,6 @@ fun ActionSettingsTab(
 ) {
     val facades = LocalFacades.current
     val navController = LocalNavController.current
-    val scope = rememberCoroutineScope()
-    val advanced by TuneConfig.advanced.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAdvanced())
     val context = LocalContext.current
     var showFontScale by remember { mutableStateOf(false) }
     var fontScale by remember { mutableFloatStateOf(facades.system.fontScale(context)) }
@@ -153,31 +148,6 @@ fun ActionSettingsTab(
                 title = stringResource(R.string.action_settings_effect_group),
             ) {
                 settingsRows(SettingsGroup.EFFECTS, entries, navController::openPage)
-            }
-            section(
-                key = "external_link",
-                title = stringResource(R.string.action_settings_external_link_group),
-            ) {
-                switchRow(
-                    title = stringResource(R.string.action_settings_external_link_title),
-                    subtitle = stringResource(R.string.action_settings_external_link_hint),
-                    checked = advanced.externalActionLink.enabled,
-                    onCheckedChange = { checked ->
-                        scope.launch { TuneConfig.updateAdvanced { it.copy(externalActionLink = it.externalActionLink.copy(enabled = checked)) } }
-                    },
-                )
-                if (advanced.externalActionLink.enabled) {
-                    switchRow(
-                        title = stringResource(R.string.action_settings_external_link_inline_title),
-                        subtitle = stringResource(R.string.action_settings_external_link_inline_hint),
-                        checked = advanced.externalActionLink.inlineEnabled,
-                        onCheckedChange = { checked ->
-                            scope.launch { TuneConfig.updateAdvanced { it.copy(externalActionLink = it.externalActionLink.copy(inlineEnabled = checked)) } }
-                        },
-                    )
-                }
-                // 五个分组都要有出口：模块在任一组声明入口，这里不会悄悄吞掉。
-                settingsRows(SettingsGroup.EXTERNAL_LINK, entries, navController::openPage)
             }
             section(
                 key = "actions",

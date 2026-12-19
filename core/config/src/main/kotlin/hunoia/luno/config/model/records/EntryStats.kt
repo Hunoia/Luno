@@ -128,11 +128,8 @@ fun Entry.progressOf(count: Int, done: Boolean): Float = when {
     else -> (count.toFloat() / safeDailyTarget.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
 }
 
-/** 某天是否有任意事件（今日摘要 / 已记录判断）。 */
-fun EntryConfig.hasEventOn(entryId: String, day: Long): Boolean = events.any { it.entryId == entryId && it.day == day }
-
 /** 某天某记录项的事件（时间轴 / 详情用）。 */
-fun EntryConfig.dayEvents(entryId: String, day: Long): List<EntryEvent> = eventsOf(entryId).filter { it.day == day }
+fun EntryConfig.dayEvents(entryId: String, day: Long): List<EntryEvent> = eventsOfDay(entryId, day)
 
 /** 时间轴分组：一天一组，天内按时刻倒序（新的在前）。 */
 @Keep

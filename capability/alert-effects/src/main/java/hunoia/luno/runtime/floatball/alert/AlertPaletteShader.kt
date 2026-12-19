@@ -1,7 +1,6 @@
 package hunoia.luno.runtime.floatball.alert
 
 import android.graphics.RuntimeShader
-import androidx.compose.ui.graphics.toArgb
 
 /**
  * 调色板 AGSL 声明与取色助手：`paletteCount` + [hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors] 色
@@ -142,7 +141,7 @@ internal fun setPaletteUniforms(shader: RuntimeShader, palette: AlertPaletteColo
     shader.setFloatUniform("paletteCount", n.toFloat())
     shader.setFloatUniform("paletteMode", palette.gradientMode.ordinal.toFloat())
     shader.setFloatUniform("paletteEasing", palette.gradientEasing.ordinal.toFloat())
-    val argb = palette.colors.map { it.copy(alpha = 1f).toArgb() }
+    val argb = palette.opaqueArgb
     for (i in 0 until hunoia.luno.config.model.alert.AlertLimits.MaxPaletteColors) {
         shader.setColorUniform("palette$i", argb[i % argb.size])
     }

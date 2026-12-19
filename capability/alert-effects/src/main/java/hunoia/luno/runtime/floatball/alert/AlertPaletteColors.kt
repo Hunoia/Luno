@@ -25,6 +25,9 @@ class AlertPaletteColors(
     /** 预转 ARGB：绘制期按周长采样是逐帧热路径，不在每帧做 Color → Int 往返。 */
     private val argb: IntArray = IntArray(colors.size) { colors[it].toArgb() }
 
+    /** 不透明 ARGB：AGSL color uniform 每帧复用，避免在绘制期构造 `colors.map { ... }`。 */
+    val opaqueArgb: IntArray = IntArray(colors.size) { colors[it].copy(alpha = 1f).toArgb() }
+
     val isSingle: Boolean get() = colors.size == 1
 
     /** 归一化位置（周长 / 相位）取色；单色返回唯一色，多色按 [gradientMode] 插值或分桶。 */

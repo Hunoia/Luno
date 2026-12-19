@@ -5,10 +5,10 @@ import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryForm
 import hunoia.luno.config.model.records.EntryTarget
 import hunoia.luno.config.model.records.HabitDayState
-import hunoia.luno.config.model.records.currentStreakOf
+import hunoia.luno.config.model.records.currentStreak
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.habitDayState
-import hunoia.luno.config.model.records.lastNDaysDotsOf
+import hunoia.luno.config.model.records.lastNDaysDots
 import hunoia.luno.config.model.records.progressOf
 import hunoia.luno.config.model.records.todayValueOf
 
@@ -89,14 +89,7 @@ internal data class EntryTodayGroups(
     val skipped: List<EntryToday>,
 )
 
-/**
- * 统一今日分组（旧习惯 + 旧趋势 → 统一的 [EntryToday] 行）。
- *
- * 新事件模型（[groupEntriesToday] 的另一重载）与这里共用 [EntryToday] 的形状与文案；
- * 旧域适配只做只读投影，迁移完成后删除。
- */
-
-/** 新事件模型（[EntryConfig]）的今日分组。 */
+/** 统一今日分组：按 [EntryConfig] 派生 [EntryToday] 行。 */
 internal fun groupEntriesToday(config: EntryConfig, today: Long): EntryTodayGroups {
     val due = mutableListOf<EntryToday>()
     val done = mutableListOf<EntryToday>()
@@ -113,11 +106,12 @@ internal fun groupEntriesToday(config: EntryConfig, today: Long): EntryTodayGrou
 }
 
 private fun entryTodayRow(config: EntryConfig, entry: Entry, today: Long): EntryToday {
+    // dayLedger 只算一次：连击 / 点阵直接复用同一份 checks / counts，避免每个记录项重复扫事件。
     val ledger = config.dayLedger(entry)
     val isCalendar = entry.form != EntryForm.NOTE && entry.target != EntryTarget.LOG_ONLY
     val target = if (entry.target == EntryTarget.DONE) 1 else entry.safeDailyTarget.toInt().coerceAtLeast(1)
     val count = if (isCalendar) ledger.countOf(today, target) else 0
-    val recorded = config.events.any { it.entryId == entry.id && it.day == today }
+    val recorded = config.hasEventOn(entry.id, today)
     return EntryToday(
         entry = entry,
         dayLedgerChecks = ledger.checks,
@@ -126,8 +120,12 @@ private fun entryTodayRow(config: EntryConfig, entry: Entry, today: Long): Entry
         checkedToday = isCalendar && today in ledger.checks,
         count = count,
         target = target,
-        streak = if (isCalendar) config.currentStreakOf(entry, today) else 0L,
-        dots = if (isCalendar) config.lastNDaysDotsOf(entry, today, EntryTodayDotMaxCount) else emptyList(),
+        streak = if (isCalendar) currentStreak(ledger.checks, today, entry.interval) else 0L,
+        dots = if (isCalendar) {
+            lastNDaysDots(ledger.checks, today, entry.interval, EntryTodayDotMaxCount, ledger.counts, target)
+        } else {
+            emptyList()
+        },
         recordedToday = recorded,
         todayValue = config.todayValueOf(entry, today),
         stepIndex = entry.safeStepIndex,

@@ -44,7 +44,7 @@ jobs:
         # baseline 吸收存量问题；总数只减不增，新问题必须修而不是写进 baseline。
         run: |
           total="$(cat $(git ls-files '*/lint-baseline.xml') | grep -c '<issue')"
-          limit=176
+          limit=0
           if (( total > limit )); then
             echo "error: lint 基线共 $total 条，超过上限 $limit" >&2
             exit 1

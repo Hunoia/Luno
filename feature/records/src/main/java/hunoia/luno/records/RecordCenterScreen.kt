@@ -107,19 +107,20 @@ fun RecordCenterScreen(
     val dueTiles = remember(entryGroups, habitEntryIds) {
         entryGroups.due.filter { it.entryId in habitEntryIds }
     }
-    val pendingTodos = remember(todoConfig.todos, now) {
+    val pendingGroups = remember(todoConfig.todos, now) {
         groupPending(todoConfig.todos.filterNot { it.done }, now)
+    }
+    val pendingTodos = remember(pendingGroups) {
+        pendingGroups
             .filter { it.urgency == TodoUrgency.Overdue || it.urgency == TodoUrgency.Today }
             .flatMap { it.todos }
     }
-    val overdueTodos = remember(pendingTodos) {
-        pendingTodos.filter { todo ->
-            groupPending(listOf(todo), now).any { it.urgency == TodoUrgency.Overdue }
-        }
+    val overdueTodos = remember(pendingGroups) {
+        pendingGroups.firstOrNull { it.urgency == TodoUrgency.Overdue }?.todos.orEmpty()
     }
     val recordedTodayByEntry = remember(entryConfig, today) {
         entryConfig.entries.associate { entry ->
-            entry.id to entryConfig.eventsOf(entry.id).any { it.day == today }
+            entry.id to entryConfig.hasEventOn(entry.id, today)
         }
     }
     val entryDone = entryGroups.done.count { it.entryId in habitEntryIds }

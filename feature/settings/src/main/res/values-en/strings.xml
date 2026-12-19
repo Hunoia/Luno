@@ -50,7 +50,12 @@
         <item quantity="one">%1$d item not granted; retry or set manually</item>
         <item quantity="other">%1$d items not granted; retry or set manually</item>
     </plurals>
-    <string name="perm_page_title">Permissions</string>
+    <string name="perm_page_title">Permissions &amp; external access</string>
+    <string name="external_link_group">External access</string>
+    <string name="external_link_title">Let other apps trigger actions</string>
+    <string name="external_link_hint">Other apps or web pages can run library entries through luno://action. When off, this entry runs nothing</string>
+    <string name="external_link_inline_title">Allow inline actions</string>
+    <string name="external_link_inline_hint">Allow arbitrary actions passed as luno://action?data= (not limited to library entries). Only applies when the switch above is on</string>
     <string name="perm_shizuku_not_authorized">Shizuku is not authorized</string>
     <string name="perm_shizuku_not_running">Shizuku is not running</string>
     <string name="perm_state_granted">Granted</string>

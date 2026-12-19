@@ -49,7 +49,12 @@
     <plurals name="privileged_grant_partial">
         <item quantity="other">%1$d 项未授权，可重试或手动开</item>
     </plurals>
-    <string name="perm_page_title">授权</string>
+    <string name="perm_page_title">授权与外部调用</string>
+    <string name="external_link_group">外部调用</string>
+    <string name="external_link_title">允许其他应用触发动作</string>
+    <string name="external_link_hint">其他应用或网页可通过 luno://action 执行动作库条目；关闭时该入口不执行任何动作</string>
+    <string name="external_link_inline_title">允许内联任意动作</string>
+    <string name="external_link_inline_hint">放行 luno://action?data= 形式的任意动作（不限于动作库条目）；仅在上方开关打开时生效</string>
     <string name="perm_shizuku_not_authorized">Shizuku 未授权</string>
     <string name="perm_shizuku_not_running">Shizuku 未运行</string>
     <string name="perm_state_granted">已授权</string>

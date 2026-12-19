@@ -3,6 +3,7 @@ package hunoia.luno.core.data.entries
 import android.content.Context
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
@@ -39,7 +40,13 @@ data class EntryEntity(
 /**
  * 事件表：唯一写入形态。按 (entryId, day) 建索引，时间轴按 ts 倒序查。
  */
-@Entity(tableName = "entry_events")
+@Entity(
+    tableName = "entry_events",
+    indices = [
+        Index(value = ["entryId", "day"]),
+        Index(value = ["ts", "recordedAt"]),
+    ],
+)
 data class EntryEventEntity(
     @PrimaryKey val id: String,
     val entryId: String,

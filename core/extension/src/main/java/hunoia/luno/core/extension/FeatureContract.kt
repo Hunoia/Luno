@@ -44,7 +44,7 @@ data class HomeCard(
 )
 
 /** 设置页的分组；顺序即渲染顺序（见 [SettingsGroup] 的声明顺序）。 */
-enum class SettingsGroup { FEATURES, EFFECTS, EXTERNAL_LINK, ACTIONS, SYSTEM }
+enum class SettingsGroup { FEATURES, EFFECTS, ACTIONS, SYSTEM }
 
 /**
  * 设置页里的一条功能入口。
