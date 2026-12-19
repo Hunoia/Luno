@@ -173,6 +173,81 @@ class HomeDockStateTest {
     }
 
     @Test
+    fun `页内跳转打开的一级页返回先回来源页`() {
+        // 记录中心笔记卡 → 笔记 tab：返回回记录页，而不是配置主页。
+        assertEquals(
+            MainTab.Records,
+            homeBackTargetTab(
+                MainTab.Notes,
+                overlayOpen = false,
+                homeTab = MainTab.Home,
+                linkOrigin = MainTab.Records,
+            ),
+        )
+        // 来源页恰好是配置主页时结果相同；来源页不是配置主页时不能被配置主页抢走。
+        assertEquals(
+            MainTab.Settings,
+            homeBackTargetTab(
+                MainTab.Notes,
+                overlayOpen = false,
+                homeTab = MainTab.Home,
+                linkOrigin = MainTab.Settings,
+            ),
+        )
+    }
+
+    @Test
+    fun `页内跳转来路比越界来路优先`() {
+        // 从 Home 越界到 Records，再从记录中心笔记卡进 Notes：返回先回 Records（刚离开的页），
+        // 再从 Records 返回才按越界来路回 Home。
+        assertEquals(
+            MainTab.Records,
+            homeBackTargetTab(
+                MainTab.Notes,
+                overlayOpen = false,
+                homeTab = MainTab.Settings,
+                overscrollOrigin = MainTab.Home,
+                linkOrigin = MainTab.Records,
+            ),
+        )
+        assertEquals(
+            MainTab.Home,
+            homeBackTargetTab(
+                MainTab.Records,
+                overlayOpen = false,
+                homeTab = MainTab.Settings,
+                overscrollOrigin = MainTab.Home,
+                linkOrigin = MainTab.Records,
+            ),
+        )
+    }
+
+    @Test
+    fun `页内跳转来路与当前页相同时按普通规则`() {
+        assertEquals(
+            MainTab.Home,
+            homeBackTargetTab(
+                MainTab.Records,
+                overlayOpen = false,
+                homeTab = MainTab.Home,
+                linkOrigin = MainTab.Records,
+            ),
+        )
+    }
+
+    @Test
+    fun `弹层比页内跳转来路优先`() {
+        assertNull(
+            homeBackTargetTab(
+                MainTab.Notes,
+                overlayOpen = true,
+                homeTab = MainTab.Home,
+                linkOrigin = MainTab.Records,
+            ),
+        )
+    }
+
+    @Test
     fun `主页枚举与一级 tab 一一对应`() {
         for (tab in MainTab.entries) {
             assertEquals(tab, tab.toHomeTab().toMainTab())

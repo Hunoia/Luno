@@ -129,7 +129,9 @@ val OverscrollScope: Set<MainTab> = MainTab.entries.toSet()
 /**
  * 系统返回键在主页外壳里的落点：
  * - 弹层开着 → null，先关弹层（ui-guidelines §3.2 第 5 条：返回键先关弹层再退页面）；
- * - 越界滑开的页 → 原页（`overscrollOrigin` 非空时优先，与「顶部继续下滑」同一条落点）；
+ * - 页内跳转打开的一级页（记录中心聚合卡 / 记录页添加菜单 / 设置页无入口页入口）→ 来源页
+ *   （最近一次导航优先于越界来路：从越界进来的来源页再点卡片进另一页，返回先回那张来源页）；
+ * - 越界滑开的页 → 原页（`overscrollOrigin` 非空时优先于配置主页，与「顶部继续下滑」同一条落点）；
  * - 非配置主页 tab → 配置主页；
  * - 已停在配置主页 → null，不拦截，交给系统退出应用。
  */
@@ -138,8 +140,10 @@ fun homeBackTargetTab(
     overlayOpen: Boolean,
     homeTab: MainTab,
     overscrollOrigin: MainTab? = null,
+    linkOrigin: MainTab? = null,
 ): MainTab? = when {
     overlayOpen -> null
+    linkOrigin != null && linkOrigin != current -> linkOrigin
     overscrollOrigin != null && overscrollOrigin != current -> overscrollOrigin
     current != homeTab -> homeTab
     else -> null
@@ -262,16 +266,14 @@ fun HomeScreen(
     ) { mutableStateOf(plan.all.toSet()) }
     val context = LocalContext.current
 
-    // 边缘继续滑打开页面：越界打开时记下来路，顶部继续下滑 / 返回键都回这一页。
-    // 只记一层（见 OverscrollNav）：越界打开是「顺手瞥一眼」，不做导航栈。
-    var overscrollOrigin by rememberSaveable(
+    // 一级页来路（越界打开 / 页内跳转）：顶部继续下滑 / 系统返回键都先回来源页。
+    // 只记一层：越界是「顺手瞥一眼」，页内跳转也只是「从这张卡进那一页」。
+    var origins by rememberSaveable(
         stateSaver = Saver(
-            save = { it?.name ?: "" },
-            restore = { name ->
-                name.takeIf { it.isNotEmpty() }?.let { runCatching { MainTab.valueOf(it) }.getOrNull() }
-            },
+            save = { it.encode() },
+            restore = { HomeTabOrigins.decode(it) },
         ),
-    ) { mutableStateOf<MainTab?>(null) }
+    ) { mutableStateOf(HomeTabOrigins()) }
     // 本次切页的轴向：越界滑开 / 回原页是纵向，其余（底栏、返回键回默认页）是横向。
     // 与 mainTab 在同一次事件里一起改，保证转场读到的轴向和落点是一致的。
     var tabAxis by remember { mutableStateOf<TabSwitchAxis>(TabSwitchAxis.Horizontal) }
@@ -286,10 +288,13 @@ fun HomeScreen(
         }
     }
 
-    // 选页统一入口：底栏 / 返回键 / 外部请求都走这里，横向翻页并清空越界来路。
-    fun selectTab(tab: MainTab) {
+    // 选页统一入口：底栏 / 返回键 / 外部请求都走这里，横向翻页并清空来路。
+    // [origin] 非空 = 页内跳转（记录中心聚合卡 / 添加菜单 / 设置页入口）：记下来源页，
+    // 系统返回键先回它，而不是直接回配置主页；与目标页相同视为无效来路。
+    fun selectTab(tab: MainTab, origin: MainTab? = null) {
         tabAxis = TabSwitchAxis.Horizontal
-        overscrollOrigin = null
+        val link = origin?.takeIf { it != tab }
+        origins = if (link == null) HomeTabOrigins() else origins.copy(link = link)
         moveToTab(tab)
     }
 
@@ -299,13 +304,15 @@ fun HomeScreen(
             current = mainTab,
             edge = edge,
             settings = advancedSettings.overscrollPage,
-            nav = overscrollOrigin?.let(::OverscrollNav),
+            nav = origins.overscroll?.let(::OverscrollNav),
         ) ?: return
         // 打开：新页从越界那一侧进来。回原页：统一从顶部进来（与手势同向）。
         tabAxis = TabSwitchAxis.Vertical(
             fromTop = if (decision.nextNav == null) true else decision.edge == OverscrollEdge.Top,
         )
-        overscrollOrigin = decision.nextNav?.origin
+        // 越界新开是一次新的导航：旧的页内跳转来路作废（返回只回刚离开的这页）；
+        // 回原页时 nextNav 为空，两类来路一起清掉。
+        origins = HomeTabOrigins(overscroll = decision.nextNav?.origin)
         moveToTab(decision.target)
     }
 
@@ -342,7 +349,7 @@ fun HomeScreen(
                     current = mainTab,
                     edge = edge,
                     settings = advancedSettings.overscrollPage,
-                    nav = overscrollOrigin?.let(::OverscrollNav),
+                    nav = origins.overscroll?.let(::OverscrollNav),
                 )?.let { decision ->
                     OverscrollHint(
                         icon = decision.target.icon,
@@ -392,8 +399,10 @@ fun HomeScreen(
             }
         }
 
-        // 系统返回键：面板开着先关面板；越界滑开的页先回原页；否则非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
-        val originForBack = overscrollOrigin
+        // 系统返回键：面板开着先关面板；越界滑开的页先回原页；页内跳转先回来源页；
+        // 否则非主页 tab 先回主页，主页才退出应用；弹层开着时先关弹层。
+        val overscrollForBack = origins.overscroll?.takeIf { it != mainTab }
+        val linkForBack = origins.link?.takeIf { it != mainTab }
         val homeBackTarget = homeBackTargetTab(
             current = mainTab,
             overlayOpen = colorPickerTarget != null ||
@@ -402,17 +411,27 @@ fun HomeScreen(
                 ledgerAssetsController.visible ||
                 searchActiveTab == mainTab,
             homeTab = configuredHomeTab,
-            overscrollOrigin = originForBack,
+            overscrollOrigin = overscrollForBack,
+            linkOrigin = linkForBack,
         )
         BackHandler(enabled = homeBackTarget != null) {
             val target = homeBackTarget ?: return@BackHandler
-            if (target == originForBack) {
+            when (target) {
+                // 页内跳转来源页：横向翻页，只清掉这一类来路（来源页自己的越界来路留到下一次返回）。
+                linkForBack -> {
+                    tabAxis = TabSwitchAxis.Horizontal
+                    origins = origins.copy(link = null)
+                    moveToTab(target)
+                }
+
                 // 回原页的落点与轴向跟「顶部继续下滑」完全一致：统一从顶部进来。
-                tabAxis = TabSwitchAxis.Vertical(fromTop = true)
-                overscrollOrigin = null
-                moveToTab(target)
-            } else {
-                selectTab(target)
+                overscrollForBack -> {
+                    tabAxis = TabSwitchAxis.Vertical(fromTop = true)
+                    origins = origins.copy(overscroll = null)
+                    moveToTab(target)
+                }
+
+                else -> selectTab(target)
             }
         }
 
@@ -675,11 +694,11 @@ fun HomeScreen(
                                     state = recordAddMenu,
                                     onEntry = { onNavToEntryEdit(null) },
                                     onTodo = {
-                                        selectTab(MainTab.Todos)
+                                        selectTab(MainTab.Todos, origin = MainTab.Records)
                                         todoAddRequest++
                                     },
                                     onNote = {
-                                        selectTab(MainTab.Notes)
+                                        selectTab(MainTab.Notes, origin = MainTab.Records)
                                         notesAddRequest++
                                     },
                                 )
@@ -855,13 +874,15 @@ fun HomeScreen(
                             onOpenEntry = onNavToEntryDetail,
                             onOpenEntryList = onNavToEntryList,
                             onOpenReview = onNavToEntryReview,
-                            onOpenTodosTab = { selectTab(MainTab.Todos) },
+                            // 记录中心的聚合卡 / 全部入口都是页内跳转：记下来源页，
+                            // 从打开的 tab（含其二级页）返回时先回记录页，而不是配置主页。
+                            onOpenTodosTab = { selectTab(MainTab.Todos, origin = MainTab.Records) },
                             onNewEntry = { onNavToEntryEdit(null) },
-                            onOpenLedger = { selectTab(MainTab.Ledger) },
-                            onOpenNotes = { selectTab(MainTab.Notes) },
+                            onOpenLedger = { selectTab(MainTab.Ledger, origin = MainTab.Records) },
+                            onOpenNotes = { selectTab(MainTab.Notes, origin = MainTab.Records) },
                             // 快记：切到记账 tab 并直接弹录入层。
                             onQuickAddLedger = {
-                                selectTab(MainTab.Ledger)
+                                selectTab(MainTab.Ledger, origin = MainTab.Records)
                                 ledgerAddRequest++
                             },
                             state = recordListState,
@@ -893,8 +914,8 @@ fun HomeScreen(
                     MainTab.Settings -> ActionSettingsTab(
                         activeHomeCards = advancedSettings.homeFeatureBar.sanitized().items.toSet(),
                         pagesWithoutEntry = entrylessPages,
-                        // 切外壳 tab：横向翻页，并清掉越界来路（与底栏入口同一条落点）。
-                        onOpenPage = { selectTab(it.toMainTab()) },
+                        // 切外壳 tab：横向翻页；从设置页点进的一级页返回时先回设置页。
+                        onOpenPage = { selectTab(it.toMainTab(), origin = MainTab.Settings) },
                     )
                 }
             }
