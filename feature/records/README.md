@@ -23,7 +23,7 @@
 
 ## 相关门禁（登记在 architecture §14.1）
 
-`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`EntryConfigTest` / `EntryGroupsTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendFormulaTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitStatsTest`、`EntryNoteBridgeTest`、`NoteConfigTest`、`MainActivityClassNameTest`、`LegacyTypeReferenceGateTest`。
+`RecordsBoundaryTest`、`RecordsStorageBoundaryTest`、`EntryConfigTest` / `EntryGroupsTest` / `EntrySemanticsTest` / `EntryAggregateTest` / `EntryReviewTest` / `EntryLowerIsBetterTest` / `EntryCountTimesTest`、`RecordGridTest` / `RecordCenterLayoutGateTest` / `EntryWriteSinglePortTest` / `EntryCountTimesGateTest` / `EntryBatchRecordGateTest`、`TrendFieldsTest` / `TrendStatsTest` / `TrendCompareTest` / `TrendFormulaTest` / `TrendChartGeometryTest`、`Ledger*Test`（统计 / 搜索 / 调整 / 配置 / 金额输入 / 条目 / 写入端口 / CSV / 种子规则）、`TodoQuadrantTest` / `TodoViewSingleSourceTest`、`HabitScoreTest` / `HabitStatsTest`、`EntryNoteBridgeTest`、`NoteConfigTest`、`MainActivityClassNameTest`、`LegacyTypeReferenceGateTest`。
 
 ## 待办（优先级 / 截止日 / 四象限）
 
@@ -35,7 +35,15 @@
 ## 记录项（统一 Entry 模型）
 
 - **统一模型**：`Entry`（打卡 / 步进 / 记数 / 随记四种 `EntryForm`）把旧习惯与趋势合并；`EntryEvent` 是唯一写入形态（Room `entries` / `entry_events` 两张表），撤销 = 删最后一条事件。`EntryCenter` 是唯一门面。
-- **派生统计**：`dayLedger` 把事件折成逐日 `checks` / `counts`，口径与旧习惯 `Loop Habit Tracker EMA` 一致（`EntryScore` / `EntryStats`）：连击、强度分 `scoreOf`、完成率、点阵 `lastNDaysDotsOf`、记数序列 `dailySeriesOf`、随记时间轴 `timelineOf`。
+- **记录方式与录入方式**：`EntryForm` 只有三类（打卡 / 计数 / 随记）；计数再分**录入方式** `EntryInputMode`（直接录入 / 步进，由步长档位派生）——步进是计数的一种记法，不是一类。列表行、详情页、中心页都按记录方式分派，不各写一套；语义与可见性判据见 archive §32，规范口径见 ui-guidelines §4.1.1。
+- **记一笔只有一个写入口**：`EntryCenter.record(entryId)` 按记录项自己决定写什么值（打卡 +1 / 步进 +一步）；直接录入的计数项**不自动写值**（写进去是假测量值），调用方据此打开录入弹层。页面 / 通知 / 面板 / 桌面部件全走它（门禁 `EntryWriteSinglePortTest`）。
+- **计数的日聚合口径**：`Entry.dailyAggregate`（末值 / 均值 / 合计，默认末值）只对直接录入有意义；步进恒为当天增量求和。曲线 / 范围条 / 今日值共用 `Entry.dayValueOf` 一份投影（门禁 `EntryAggregateTest`）。
+- **回顾页**：`EntryReview` 路由 → 周 / 月两档周期；概览段（每个记录项的每日点阵）+ 流水段（跨记录项、按天分组的事件，可按记录项筛）。纯函数在 `:core:config` 的 `EntryReview.kt`（门禁 `EntryReviewTest`）。
+- **打卡的「每日 N 次」**：完成判定两档 —— `EntryTarget.DONE`（一次点击即完成）/ `EntryTarget.TARGET`（每日 N 次，达标才算今天做到，未达标保留部分进度，达标后再点不再累加）。次数型一律整数展示（`Entry.isCountTarget`）；派生口径 `Entry.countTimes`。
+- **补卡 ≠ 记一笔**：补卡走 `EntryCenter.markDone`（把那天置为完成，次数型一次写满目标次数）；记一笔走 `EntryCenter.record`（+1）。混用会让次数型补卡只补到部分进度却算成今天没做到。
+- **批量记录**：`EntryBatchRecord` 路由 → 一屏填多个**直接录入**的计数项，共用一个记录时间，保存走 `EntryCenter.addEvents` 一次事务落盘（门禁 `EntryBatchRecordGateTest`）。
+- **派生统计**：`dayLedger` 把事件折成逐日 `checks` / `counts`，口径与旧习惯 `Loop Habit Tracker EMA` 一致（`EntryScore` / `EntryStats`）：连击、强度分 `scoreOf`、完成率、点阵 `lastNDaysDotsOf`、记数序列 `dailySeriesOf`、随记时间轴 `timelineOf`。数量型详情页的曲线与范围条消费 `Entry.dailyTotalsOf`（步进 = 当天增量求和、负向修正抵扣；记数 = 当天最后一条）。
+- **撤销口径单源**：撤销某天 = 删该记录项当天全部事件（一个记录项只有一种语义，事件不跨语义），实现是 `EntryCenter.clearDay`，列表 / 中心页 / 详情页共用。
 - **记数多字段**：`Entry.effectiveFields` 支持 1..4 测量字段 + 0..2 派生字段（`EntryField`，公式口径 `{f1}-{f2}`，`evaluateEntryFormula` / `checkEntryFormula`）；`Entry.samplesFor` 投影成 `EntrySample` 供曲线 / 统计 / 对比。
 - **提醒**：`RecordReminders` 是统一入口（`startObserving` / `rescheduleAll`）；`reminder/entry/EntryReminderScheduler` 基于 `EntryCenter.config` 的 `Entry` 日程重排（纯时间策略在 `EntryReminderPolicy`），`EntryReminderNotifier` 负责通知语义；通知「+1」写 `EntryCenter.addEvent`。与待办提醒共用 `ReminderEngine`（生命周期 / 串行锁）、`ReminderAlarms`（闹钟与 PendingIntent）与 `ReminderNotifications`（LunoNotifier 投递 / 互斥计时）。
 - **提醒升级身份**：`HabitReminderReceiver` 类名 / 包名、action 字符串、SharedPreferences 文件名与键、通知 id / 请求码种子保持不变（已装机的 PendingIntent 与系统通知身份）；只改内部实现与 Entry 命名。

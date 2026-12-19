@@ -32,6 +32,7 @@ import hunoia.luno.config.model.records.EntryField
 import hunoia.luno.config.model.records.EntryFieldKind
 import hunoia.luno.config.model.records.EntryForm
 import hunoia.luno.config.model.records.EntryGoalDirection
+import hunoia.luno.config.model.records.EntryInputMode
 import hunoia.luno.config.model.records.EntryMaxDailyTarget
 import hunoia.luno.config.model.records.EntryMaxDecimals
 import hunoia.luno.config.model.records.EntryMaxDerivedFields
@@ -43,6 +44,7 @@ import hunoia.luno.config.model.records.EntryMinSnoozeMinutes
 import hunoia.luno.config.model.records.EntryReminderTime
 import hunoia.luno.config.model.records.EntryStep
 import hunoia.luno.config.model.records.EntryTarget
+import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.config.model.records.normalizeReminderTimes
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.records.R
@@ -112,8 +114,12 @@ fun EntryEditScreen(
     )
     val shownForm = state.form?.let { EntryForm.valueOf(it) } ?: baseEntry?.form ?: EntryForm.CHECK
     val shownInterval = state.interval ?: baseEntry?.interval ?: 1
+    // 录入方式由步长档位派生：null = 未改（沿用原记录项），空 = 直接录入，非空 = 步进。
+    val shownInputMode = state.steps?.let {
+        if (it.isEmpty()) EntryInputMode.Direct else EntryInputMode.Step
+    } ?: baseEntry?.inputMode ?: EntryInputMode.Direct
     val shownTargetMode = state.targetMode?.let { EntryTarget.valueOf(it) }
-        ?: baseEntry?.target ?: defaultTargetForForm(shownForm)
+        ?: baseEntry?.target ?: defaultTargetFor(shownForm, shownInputMode)
     val shownDailyTarget = state.dailyTarget?.toInt()
         ?: baseEntry?.dailyTarget?.toInt()?.coerceAtLeast(1)
         ?: 1
@@ -142,11 +148,12 @@ fun EntryEditScreen(
             customColor = state.colorArgb ?: seed.color,
         )
         val form = state.form?.let { EntryForm.valueOf(it) } ?: seed.form
+        val inputMode = state.steps?.let {
+            if (it.isEmpty()) EntryInputMode.Direct else EntryInputMode.Step
+        } ?: seed.inputMode
         val target = state.targetMode?.let { EntryTarget.valueOf(it) } ?: seed.target
         val dailyTarget = state.dailyTarget ?: seed.dailyTarget.coerceAtLeast(1.0)
-        val steps = state.steps
-            ?: seed.safeSteps.map { it.step }.ifEmpty { null }
-            ?: listOf(1.0)
+        val steps = state.steps ?: seed.safeSteps.map { it.step }.ifEmpty { listOf(1.0) }
         val fields = state.fields ?: seed.fields
         val reminderEnabled = state.reminderEnabled ?: seed.reminderEnabled
         return seed.copy(
@@ -162,13 +169,26 @@ fun EntryEditScreen(
                 EntryTarget.DONE -> 1.0
                 EntryTarget.LOG_ONLY -> 0.0
             },
-            steps = if (form == EntryForm.STEP) steps.map { EntryStep(it) } else emptyList(),
-            stepIndex = (state.stepIndex ?: seed.stepIndex).coerceIn(0, (steps.size - 1).coerceAtLeast(0)),
+            steps = if (form == EntryForm.COUNT && inputMode == EntryInputMode.Step) {
+                steps.map { EntryStep(it) }
+            } else {
+                emptyList()
+            },
+            stepIndex = if (form == EntryForm.COUNT && inputMode == EntryInputMode.Step) {
+                (state.stepIndex ?: seed.stepIndex).coerceIn(0, (steps.size - 1).coerceAtLeast(0))
+            } else {
+                0
+            },
             unit = (state.unit ?: seed.unit).trim(),
             decimals = state.decimals ?: seed.decimals,
-            goalDirection = state.direction?.let { EntryGoalDirection.valueOf(it) } ?: seed.goalDirection,
+            // 目标方向只对计数项有意义（打卡只有「做了 / 没做」）。
+            goalDirection = if (form == EntryForm.COUNT) {
+                state.direction?.let { EntryGoalDirection.valueOf(it) } ?: seed.goalDirection
+            } else {
+                EntryGoalDirection.NEUTRAL
+            },
             allowNegative = state.allowNegative ?: seed.allowNegative,
-            fields = if (form == EntryForm.NUMBER) fields else emptyList(),
+            fields = if (form == EntryForm.COUNT) fields else emptyList(),
             tags = state.tags ?: seed.tags,
             reminderEnabled = reminderEnabled,
             reminders = if (reminderEnabled) {
@@ -417,13 +437,18 @@ fun EntryEditScreen(
                         onSelectedChange = {
                             if (form != shownForm) {
                                 state.form = form.name
-                                state.targetMode = defaultTargetForForm(form).name
-                                state.dailyTarget = if (form == EntryForm.STEP) {
+                                val mode = if (form == EntryForm.COUNT) shownInputMode else EntryInputMode.Direct
+                                state.targetMode = defaultTargetFor(form, mode).name
+                                state.dailyTarget = if (form == EntryForm.COUNT && mode == EntryInputMode.Step) {
                                     shownDailyTarget.coerceAtLeast(8).toDouble()
                                 } else {
                                     null
                                 }
-                                state.steps = if (form == EntryForm.STEP) listOf(1.0) else null
+                                state.steps = when {
+                                    form != EntryForm.COUNT -> null
+                                    mode == EntryInputMode.Step -> shownSteps.ifEmpty { listOf(1.0) }
+                                    else -> emptyList()
+                                }
                                 state.stepIndex = 0
                             }
                         },
@@ -452,7 +477,76 @@ fun EntryEditScreen(
                     onClick = { state.dialog = EntryEditDialog.Color },
                 )
             }
-            if (shownForm == EntryForm.STEP) {
+            if (shownForm == EntryForm.CHECK) {
+                // 打卡可以「完成即止」（一次点击）或「每日 N 次」（分几次做完，达标才算今天做到）。
+                section(title = stringResource(R.string.entry_target)) {
+                    selectableRow(
+                        title = stringResource(R.string.entry_target_done),
+                        subtitle = stringResource(R.string.entry_target_done_desc),
+                        selected = shownTargetMode == EntryTarget.DONE,
+                        singleSelect = true,
+                        onSelectedChange = {
+                            if (shownTargetMode != EntryTarget.DONE) {
+                                state.targetMode = EntryTarget.DONE.name
+                                state.dailyTarget = null
+                            }
+                        },
+                    )
+                    selectableRow(
+                        title = stringResource(R.string.entry_target_times),
+                        subtitle = stringResource(R.string.entry_target_times_desc),
+                        selected = shownTargetMode == EntryTarget.TARGET,
+                        singleSelect = true,
+                        onSelectedChange = {
+                            if (shownTargetMode != EntryTarget.TARGET) {
+                                state.targetMode = EntryTarget.TARGET.name
+                                state.dailyTarget = shownDailyTarget.coerceAtLeast(3).toDouble()
+                            }
+                        },
+                    )
+                    if (shownTargetMode == EntryTarget.TARGET) {
+                        sliderRow(
+                            value = shownDailyTarget.toFloat(),
+                            onValueChange = {
+                                state.dailyTarget = it.roundToInt().coerceIn(1, EntryMaxDailyTarget).toDouble()
+                            },
+                            text = pluralStringResource(R.plurals.habit_daily_target_summary, shownDailyTarget, shownDailyTarget),
+                            valueRange = 1f..EntryMaxDailyTarget.toFloat(),
+                            steps = EntryMaxDailyTarget - 2,
+                        )
+                    }
+                }
+            }
+            if (shownForm == EntryForm.COUNT) {
+                section(title = stringResource(R.string.entry_input_mode)) {
+                    EntryInputMode.entries.forEach { mode ->
+                        selectableRow(
+                            title = stringResource(inputModeLabelRes(mode)),
+                            subtitle = stringResource(inputModeDescRes(mode)),
+                            selected = mode == shownInputMode,
+                            singleSelect = true,
+                            onSelectedChange = {
+                                if (mode != shownInputMode) {
+                                    state.targetMode = defaultTargetFor(EntryForm.COUNT, mode).name
+                                    state.dailyTarget = if (mode == EntryInputMode.Step) {
+                                        shownDailyTarget.coerceAtLeast(8).toDouble()
+                                    } else {
+                                        null
+                                    }
+                                    // 步长档位即录入方式：空 = 直接录入，非空 = 步进。
+                                    state.steps = if (mode == EntryInputMode.Step) {
+                                        shownSteps.ifEmpty { listOf(1.0) }
+                                    } else {
+                                        emptyList()
+                                    }
+                                    state.stepIndex = 0
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            if (shownForm == EntryForm.COUNT && shownInputMode == EntryInputMode.Step) {
                 section(title = stringResource(R.string.entry_target)) {
                     row(
                         title = stringResource(R.string.entry_target_mode),
@@ -508,7 +602,7 @@ fun EntryEditScreen(
                     )
                 }
             }
-            if (shownForm == EntryForm.NUMBER) {
+            if (shownForm == EntryForm.COUNT && shownInputMode == EntryInputMode.Direct) {
                 section(title = stringResource(R.string.entry_target)) {
                     row(
                         title = stringResource(R.string.entry_target_mode),
@@ -565,7 +659,7 @@ fun EntryEditScreen(
                     )
                 }
             }
-            if (shownForm == EntryForm.NUMBER) {
+            if (shownForm == EntryForm.COUNT && shownInputMode == EntryInputMode.Direct) {
                 section(title = stringResource(R.string.trend_edit_fields)) {
                     selectableRow(
                         title = stringResource(R.string.entry_advanced_fields),
@@ -620,7 +714,7 @@ fun EntryEditScreen(
                     }
                 }
             }
-            if (shownForm == EntryForm.CHECK || shownForm == EntryForm.STEP) {
+            if (shownForm == EntryForm.CHECK || shownForm == EntryForm.COUNT) {
                 section(title = stringResource(R.string.entry_interval)) {
                     sliderRow(
                         value = shownInterval.toFloat(),
@@ -661,7 +755,7 @@ fun EntryEditScreen(
             section(title = stringResource(R.string.entry_reminder)) {
                 switchRow(
                     title = stringResource(
-                        if (shownForm == EntryForm.NOTE || shownForm == EntryForm.NUMBER) {
+                        if (shownForm == EntryForm.NOTE || shownForm == EntryForm.COUNT) {
                             R.string.entry_reminder_enable_quick
                         } else {
                             R.string.entry_reminder_enable
@@ -709,7 +803,7 @@ fun EntryEditScreen(
                         enabled = !atMax,
                         onClick = { state.dialog = EntryEditDialog.Time(null) },
                     )
-                    if (shownForm == EntryForm.CHECK || shownForm == EntryForm.STEP || shownTargetMode == EntryTarget.TARGET) {
+                    if (shownForm == EntryForm.CHECK || shownForm == EntryForm.COUNT || shownTargetMode == EntryTarget.TARGET) {
                         row(
                             title = stringResource(R.string.habit_snooze),
                             subtitle = snoozeDurationLabel(shownSnoozeMinutes),
@@ -722,24 +816,33 @@ fun EntryEditScreen(
     }
 }
 
-private fun defaultTargetForForm(form: EntryForm): EntryTarget = when (form) {
+/** 新建 / 切换时的默认完成判定：步进默认有目标，直接录入默认只记录。 */
+private fun defaultTargetFor(form: EntryForm, inputMode: EntryInputMode): EntryTarget = when (form) {
     EntryForm.CHECK -> EntryTarget.DONE
-    EntryForm.STEP -> EntryTarget.TARGET
-    EntryForm.NUMBER, EntryForm.NOTE -> EntryTarget.LOG_ONLY
+    EntryForm.COUNT -> if (inputMode == EntryInputMode.Step) EntryTarget.TARGET else EntryTarget.LOG_ONLY
+    EntryForm.NOTE -> EntryTarget.LOG_ONLY
 }
 
 private fun formLabelRes(form: EntryForm): Int = when (form) {
     EntryForm.CHECK -> R.string.entry_form_check
-    EntryForm.STEP -> R.string.entry_form_step
-    EntryForm.NUMBER -> R.string.entry_form_number
+    EntryForm.COUNT -> R.string.entry_form_count
     EntryForm.NOTE -> R.string.entry_form_note
 }
 
 private fun formDescRes(form: EntryForm): Int = when (form) {
     EntryForm.CHECK -> R.string.entry_form_check_desc
-    EntryForm.STEP -> R.string.entry_form_step_desc
-    EntryForm.NUMBER -> R.string.entry_form_number_desc
+    EntryForm.COUNT -> R.string.entry_form_count_desc
     EntryForm.NOTE -> R.string.entry_form_note_desc
+}
+
+private fun inputModeLabelRes(mode: EntryInputMode): Int = when (mode) {
+    EntryInputMode.Direct -> R.string.entry_input_direct
+    EntryInputMode.Step -> R.string.entry_input_step
+}
+
+private fun inputModeDescRes(mode: EntryInputMode): Int = when (mode) {
+    EntryInputMode.Direct -> R.string.entry_input_direct_desc
+    EntryInputMode.Step -> R.string.entry_input_step_desc
 }
 
 internal fun directionLabelRes(direction: EntryGoalDirection): Int = when (direction) {

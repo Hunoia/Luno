@@ -35,7 +35,7 @@ class EntryConfigTest {
         val entry = Entry(
             id = "e2",
             name = "喝水",
-            form = EntryForm.STEP,
+            form = EntryForm.COUNT,
             target = EntryTarget.TARGET,
             dailyTarget = 8.0,
             steps = listOf(EntryStep(1.0), EntryStep(2.0)),
@@ -60,7 +60,7 @@ class EntryConfigTest {
         val entry = Entry(
             id = "e3",
             name = "咖啡",
-            form = EntryForm.STEP,
+            form = EntryForm.COUNT,
             target = EntryTarget.LOG_ONLY,
             steps = listOf(EntryStep(1.0), EntryStep(10.0)),
             allowNegative = true,
@@ -96,7 +96,7 @@ class EntryConfigTest {
         val entry = Entry(
             id = "e5",
             name = "体重",
-            form = EntryForm.NUMBER,
+            form = EntryForm.COUNT,
             target = EntryTarget.LOG_ONLY,
             unit = "kg",
             decimals = 1,
@@ -129,7 +129,7 @@ class EntryConfigTest {
         val raw = Entry(
             id = "e7",
             name = "  name  ",
-            form = EntryForm.STEP,
+            form = EntryForm.COUNT,
             target = EntryTarget.TARGET,
             dailyTarget = -5.0,
             decimals = 99,

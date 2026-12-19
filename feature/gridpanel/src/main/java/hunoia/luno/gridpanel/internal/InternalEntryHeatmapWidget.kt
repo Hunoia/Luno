@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * 底层所有有效日淡色、上层按完成度 1–5 档叠习惯色；几何 / 分档共用
  * [hunoia.luno.records.habit.HabitHeatmapGeometry]（architecture §7.5）。
  *
- * 数据源 [EntryCenter.config]；打卡写回走 [EntryCenter.addEvent]（应用内状态变更，
+ * 数据源 [EntryCenter.config]；打卡写回走 [EntryCenter.record]（应用内状态变更，
  * 不走 Dispatcher）。交互与点阵部件一致：标题 → 编辑页；网格区今天可打卡 → 内联倒计时环
  * 确认（确认态隐藏热力图、只留中央环，窗口内再点 +1），否则 → 编辑页。
  * 编辑态 [enabled] = false：点按让给层根拖拽。
@@ -176,7 +176,7 @@ internal fun EntryHeatmapCell(
 
                                     pending -> {
                                         pending = false
-                                        scope.launch { EntryCenter.addEvent(hunoia.luno.config.model.records.EntryEvent.of(habit.id, System.currentTimeMillis(), value = 1.0, day = today)) }
+                                        scope.launch { EntryCenter.record(habit.id) }
                                     }
 
                                     else -> pending = true

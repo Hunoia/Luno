@@ -195,13 +195,13 @@ fun ActionSelectContent(
                 if (pendingEntry != null) {
                     val candidates = when (pendingEntry) {
                         InternalWidgetIds.ENTRY -> entryConfig.entries.filter {
-                            it.form != EntryForm.NOTE && (it.form == EntryForm.NUMBER || it.hasCalendarSemantics)
+                            it.form != EntryForm.NOTE && (it.form == EntryForm.COUNT || it.hasCalendarSemantics)
                         }
 
                         InternalWidgetIds.HABIT_HISTORY, InternalWidgetIds.HABIT_HEATMAP ->
                             entryConfig.entries.filter { it.hasCalendarSemantics }
 
-                        InternalWidgetIds.TREND -> entryConfig.entries.filter { it.form == EntryForm.NUMBER }
+                        InternalWidgetIds.TREND -> entryConfig.entries.filter { it.form == EntryForm.COUNT }
 
                         else -> entryConfig.entries
                     }

@@ -34,9 +34,9 @@ private fun EntryEvent.isTaskEvent(): Boolean = text == null || value != null
 /**
  * 把某记录项的事件折算成逐日账本（checks / counts）。
  *
- * 计数型（STEP / TARGET / DONE）按天累计：`DONE` 有任意任务事件即达标；
+ * 计数型（TARGET / DONE）按天累计：`DONE` 有任意任务事件即达标；
  * `TARGET` 当日累计值 ≥ 目标计入 checks，否则取整后的部分进度放进 counts（上限 target−1）；
- * `STEP` 的负向修正从当天累计里扣（至少 0，不写 checks），保留修正历史但不让进度变负。
+ * 步进录入的负向修正从当天累计里扣（至少 0，不写 checks），保留修正历史但不让进度变负。
  */
 fun EntryConfig.dayLedger(entry: Entry): EntryDayLedger {
     if (entry.target == EntryTarget.LOG_ONLY || entry.form == EntryForm.NOTE) {
@@ -54,7 +54,10 @@ fun EntryConfig.dayLedger(entry: Entry): EntryDayLedger {
             EntryTarget.TARGET -> {
                 val sum = list.sumOf { it.value ?: 0.0 }
                 if (sum <= 0.0) return@forEach
-                if (sum >= entry.safeDailyTarget - 1e-9) {
+                if (entry.goalDirection == EntryGoalDirection.LOWER_IS_BETTER) {
+                    // 越低越好：没超上限就是达标（超了就是没做到，不进部分进度）。
+                    if (sum <= entry.safeDailyTarget + 1e-9) checks += day
+                } else if (sum >= entry.safeDailyTarget - 1e-9) {
                     checks += day
                 } else {
                     val whole = kotlin.math.floor(sum).toInt()
@@ -171,15 +174,13 @@ fun EntryConfig.dailySeriesOf(entry: Entry, field: String = "f1"): List<Pair<Lon
 /** 多字段事件的字段值（含单值 `value` 视作 `f1` 的兼容读法，只在读侧本地折算）。 */
 fun EntryEvent.fieldValue(fieldId: String): Double? = values[fieldId] ?: if (fieldId == "f1") value else null
 
-/** 记录项某天的全部事件折成「快速记一笔」的标量：步进 / 打卡取 main 值。 */
-fun EntryConfig.todayValueOf(entry: Entry, today: Long): Double {
-    val events = eventsOf(entry.id).filter { it.day == today && it.isTaskEvent() }
-    return if (entry.form == EntryForm.NUMBER) {
-        events.lastOrNull()?.let { it.fieldValue("f1") ?: it.value ?: 0.0 } ?: 0.0
-    } else {
-        events.sumOf { it.value ?: it.values["f1"] ?: 0.0 }
-    }
-}
+/**
+ * 记录项某天的值（今日进度 / 卡片主值共用）。
+ *
+ * 口径按**录入方式**分：直接录入按 [Entry.dailyAggregate]（末值 / 均值 / 合计）；
+ * 步进取当天增量之和。
+ */
+fun EntryConfig.todayValueOf(entry: Entry, today: Long): Double = entry.dayValueOf(eventsOf(entry.id), today) ?: 0.0
 
 /** 某天的正午毫秒：补卡事件不带具体时刻时落在当天中间，避免与真实时刻混淆。 */
 fun noonMillis(day: Long): Long {

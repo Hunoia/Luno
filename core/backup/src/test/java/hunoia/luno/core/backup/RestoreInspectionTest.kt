@@ -23,7 +23,7 @@ class RestoreInspectionTest {
     private fun entryConfig() = EntryConfig(
         entries =
         listOf(
-            Entry(id = "m1", name = "体重", form = EntryForm.NUMBER, target = EntryTarget.LOG_ONLY),
+            Entry(id = "m1", name = "体重", form = EntryForm.COUNT, target = EntryTarget.LOG_ONLY),
         ),
     )
 

@@ -139,6 +139,9 @@ interface EntryDao {
     @Query("DELETE FROM entry_events WHERE entryId = :entryId")
     suspend fun deleteEventsOf(entryId: String)
 
+    @Query("DELETE FROM entry_events WHERE entryId = :entryId AND day = :day")
+    suspend fun deleteEventsOnDay(entryId: String, day: Long)
+
     @Query("DELETE FROM entry_events")
     suspend fun clearEvents()
 
@@ -183,8 +186,30 @@ class EntriesRepository private constructor(private val db: LedgerDatabase) {
         return true
     }
 
+    /**
+     * 批量写入（批量记录页）：**一次事务**写完 N 条，避免每条一次落盘。
+     *
+     * 单记录项事件数达到上限时跳过该条（其余照写），返回实际写入条数。
+     */
+    suspend fun addEvents(events: List<EntryEvent>): Int = db.withTransaction {
+        var added = 0
+        events.forEach { event ->
+            if (dao.eventCount(event.entryId) >= hunoia.luno.config.model.records.EntryMaxEventsPerEntry) return@forEach
+            dao.upsertEvent(event.toEntity())
+            added++
+        }
+        added
+    }
+
     /** 删除单条事件（撤销 / 删除单条 / 改历史）。 */
     suspend fun removeEvent(eventId: String) = dao.deleteEvent(eventId)
+
+    /**
+     * 清掉某记录项某天的全部事件（撤销今天的完成 / 进度）。
+     *
+     * 一天一个语义：一个记录项的事件不跨语义，所以「删当天全部」就是这一语义的撤销。
+     */
+    suspend fun clearDay(entryId: String, day: Long) = dao.deleteEventsOnDay(entryId, day)
 
     /** 覆盖单条事件（编辑已保存记录）。 */
     suspend fun updateEvent(event: EntryEvent) = dao.upsertEvent(event.toEntity())

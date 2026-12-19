@@ -39,6 +39,7 @@ import hunoia.luno.config.model.records.EntryMaxTextLength
 import hunoia.luno.config.model.records.EntryMaxValue
 import hunoia.luno.config.model.records.evaluateEntryFormula
 import hunoia.luno.config.model.records.fieldValue
+import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.records.R
 import hunoia.luno.records.trend.formatTrendValue
 import hunoia.luno.records.trend.roundTrendValue
@@ -249,7 +250,13 @@ fun EntryRecordDialog(
                             texts = texts.toMutableList().also { it[index] = newValue }
                         },
                         label = measuredFieldLabel(entry, measured, index, field),
-                        placeholder = stringResource(R.string.trend_record_hint),
+                        placeholder = stringResource(
+                            if (entry.inputMode == hunoia.luno.config.model.records.EntryInputMode.Step) {
+                                R.string.entry_step_delta_hint
+                            } else {
+                                R.string.trend_record_hint
+                            },
+                        ),
                         trailing = entry.unit.takeIf { it.isNotBlank() }?.let { unit -> { Text(unit) } },
                         focusRequester = focusRequesters.getOrNull(index),
                         isError = fieldInvalid(text),
@@ -369,8 +376,14 @@ private fun measuredFieldLabel(
     measured: List<EntryField>,
     index: Int,
     field: EntryField,
-): String = field.name.trim().ifEmpty {
-    if (measured.size == 1) entry.name else stringResource(R.string.trend_slot_value, index + 1)
+): String {
+    // 步进录入的值是「本次增量」，不是绝对累计：写清楚免得用户以为在改当天总数。
+    if (entry.inputMode == hunoia.luno.config.model.records.EntryInputMode.Step) {
+        return stringResource(R.string.entry_step_delta)
+    }
+    return field.name.trim().ifEmpty {
+        if (measured.size == 1) entry.name else stringResource(R.string.trend_slot_value, index + 1)
+    }
 }
 
 private fun fieldInvalid(text: String): Boolean {

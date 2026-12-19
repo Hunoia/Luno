@@ -154,6 +154,8 @@ fun HomeScreen(
     onNavToEntryEdit: (entryId: String?) -> Unit = {},
     onNavToEntryDetail: (entryId: String) -> Unit = {},
     onNavToEntryList: () -> Unit = {},
+    onNavToEntryBatch: () -> Unit = {},
+    onNavToEntryReview: () -> Unit = {},
     onNavToTodoSettings: () -> Unit = {},
     onNavToTrendCompare: () -> Unit = {},
     onNavToLedgerCategories: () -> Unit = {},
@@ -447,6 +449,14 @@ fun HomeScreen(
                             imageVector = LunoIcons.CompareArrows.vector,
                             contentDescription = stringResource(
                                 hunoia.luno.records.R.string.trend_compare_title,
+                            ),
+                        )
+                    }
+                    PressIconButton(onClick = onNavToEntryBatch) {
+                        Icon(
+                            imageVector = LunoIcons.Edit.vector,
+                            contentDescription = stringResource(
+                                hunoia.luno.records.R.string.entry_batch_title,
                             ),
                         )
                     }
@@ -844,6 +854,7 @@ fun HomeScreen(
                         RecordCenterScreen(
                             onOpenEntry = onNavToEntryDetail,
                             onOpenEntryList = onNavToEntryList,
+                            onOpenReview = onNavToEntryReview,
                             onOpenTodosTab = { selectTab(MainTab.Todos) },
                             onNewEntry = { onNavToEntryEdit(null) },
                             onOpenLedger = { selectTab(MainTab.Ledger) },

@@ -29,6 +29,16 @@ data class EntryDetail(
     val openRecord: Boolean = false,
 )
 
+/** 批量记录：一屏填多个计数项，共用一个记录时间，一次保存。 */
+@Keep
+@Serializable
+data object EntryBatchRecord
+
+/** 回顾：周 / 月概览 + 跨记录项流水。 */
+@Keep
+@Serializable
+data object EntryReview
+
 /** 待办设置：推迟时长 / 已完成保留 / 清空。 */
 @Keep
 @Serializable

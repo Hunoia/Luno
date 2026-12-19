@@ -97,7 +97,7 @@ fun TrendCompareScreen(
     var range by remember { mutableStateOf(TrendRange.DAYS_30) }
     var selected by remember { mutableStateOf<List<CompareKey>>(emptyList()) }
     val numberEntries = remember(config) {
-        config.entries.filter { it.form == hunoia.luno.config.model.records.EntryForm.NUMBER }
+        config.entries.filter { it.form == hunoia.luno.config.model.records.EntryForm.COUNT }
     }
     val now = remember(config, selected, range) { System.currentTimeMillis() }
 

@@ -56,9 +56,10 @@ object BackupVersions {
     const val NOTES = 1
 
     /**
-     * 1：统一记录项（打卡 / 步进 / 记数 / 随记）+ 事件日志，Room 存储。
+     * 2：记录项的 `EntryForm` 收敛为三类（打卡 / 计数 / 随记），步进并入计数的录入方式。
+     * 1 的备份里 form 取值读不出来，恢复时该域跳过并告知（architecture §11.2）。
      */
-    const val ENTRY = 1
+    const val ENTRY = 2
 }
 
 /**

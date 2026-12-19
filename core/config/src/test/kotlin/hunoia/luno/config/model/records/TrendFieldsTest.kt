@@ -9,7 +9,7 @@ class TrendFieldsTest {
         id = "m1",
         name = "胸围",
         unit = "cm",
-        form = EntryForm.NUMBER,
+        form = EntryForm.COUNT,
         target = EntryTarget.LOG_ONLY,
         fields = listOf(
             EntryField(id = "f1", name = "上胸围"),

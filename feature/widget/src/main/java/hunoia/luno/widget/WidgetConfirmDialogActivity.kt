@@ -175,15 +175,8 @@ private suspend fun confirmHabitCheck(context: Context, habitId: String) {
     val today = LocalDate.now().toEpochDay()
     val checks = config.dayLedger(habit).checks
     if (!canCheck(checks, today, habit.interval, today)) return
-    // 多次记录项只 +1，不直接填满今日目标。
-    EntryCenter.addEvent(
-        hunoia.luno.config.model.records.EntryEvent.of(
-            habit.id,
-            System.currentTimeMillis(),
-            value = habit.primaryStep,
-            day = today,
-        ),
-    )
+    // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步），不直接填满今日目标。
+    EntryCenter.record(habit.id)
     WidgetSync.updateHabitWidgets(context)
 }
 

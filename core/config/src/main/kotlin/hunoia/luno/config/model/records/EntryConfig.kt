@@ -14,7 +14,8 @@ import java.util.UUID
  * 全部由事件派生，撤销 = 删除最后一条事件（见 [EntryConfig] 与 `EntryStats.kt`）。
  *
  * 一个记录项用三个正交维度描述：
- * - [EntryForm]：列表卡片渲染方式（打卡 / 步进计数 / 单值记数 / 随记）；
+ * - [EntryForm]：记录方式（打卡 / 计数 / 随记）；
+ * - [EntryInputMode]：录入方式（仅计数项：直接录入 / 步进，见 `EntrySemantics.kt`）；
  * - [EntryTarget]：怎么算「完成」（一次点击 / 达到数值目标 / 只记录不算完成）；
  * - 时间粒度：按天聚合（`TARGET` / `DONE`）或按时刻事件（`LOG_ONLY`）。
  */
@@ -49,18 +50,20 @@ const val EntryMaxValue = 1_000_000_000.0
 /** 记录时间早于保存时间超过这个阈值，视为补录。 */
 const val EntryBackfillThresholdMillis = 60L * 60L * 1000L
 
-/** 记录项列表卡片渲染方式。 */
+/**
+ * 记录项列表卡片渲染方式。
+ *
+ * 三类即产品分类：打卡 / 计数 / 随记。计数项再分**录入方式**
+ * （[EntryInputMode]：直接录入 / 步进），步进不是独立的一类，只是计数的一种记法。
+ */
 @Serializable
 @Keep
 enum class EntryForm {
     /** 打卡：点按即完成。 */
     CHECK,
 
-    /** 步进计数：+ / − 步长按钮，进度 = 当前 / 目标。 */
-    STEP,
-
-    /** 单值记数：数字键盘录入，可带单位与目标方向；多字段 / 公式是高级配置。 */
-    NUMBER,
+    /** 计数：记一个数值（可带单位与目标方向，多字段 / 公式是高级配置）。 */
+    COUNT,
 
     /** 随记：时间轴卡片，一条事件是一段文字。 */
     NOTE,
@@ -140,11 +143,13 @@ data class Entry(
     val decimals: Int = 1,
     /** 目标方向（记数 / 步进可选）。 */
     val goalDirection: EntryGoalDirection = EntryGoalDirection.NEUTRAL,
-    /** 步进档位（`STEP` 用）；空用默认 `[EntryStep(1.0)]`。 */
+    /** 步进档位（计数项选「步进录入」时用）；非空即步进录入，空 = 直接录入。 */
     val steps: List<EntryStep> = emptyList(),
+    /** 计数的日聚合口径（直接录入时一天多条怎么算一个值；默认末值）。 */
+    val dailyAggregate: EntryDailyAggregate = EntryDailyAggregate.Last,
     /** 主按钮当前选中的步进档位下标。 */
     val stepIndex: Int = 0,
-    /** 是否允许负向修正（`STEP` 用）。 */
+    /** 是否允许负向修正（步进录入用）。 */
     val allowNegative: Boolean = true,
     /**
      * 打卡频率：每 [interval] 日滑动式判定（沿用习惯口径）；`LOG_ONLY` 忽略。
@@ -177,9 +182,14 @@ data class Entry(
             EntryTarget.LOG_ONLY -> 0.0
         }
 
-    /** 目标是否为计数型（整数值展示，不显示小数）。 */
+    /**
+     * 目标是否为计数型（整数值展示，不显示小数）。
+     *
+     * 打卡一律整数：一次点击 / 每日 N 次都是次数；计数项的**直接录入**是测量值
+     * （体重 62.5kg），按小数位展示。
+     */
     val isCountTarget: Boolean
-        get() = form == EntryForm.STEP || (target == EntryTarget.DONE)
+        get() = inputMode == EntryInputMode.Step || form == EntryForm.CHECK || target == EntryTarget.DONE
 
     /** 安全的步进档位（非空，步长钳到正值）。 */
     val safeSteps: List<EntryStep>
@@ -217,9 +227,8 @@ data class Entry(
             },
             decimals = decimals.coerceIn(0, EntryMaxDecimals),
             interval = interval.coerceIn(1, 30),
-            steps = if (form == EntryForm.STEP) {
+            steps = if (form == EntryForm.COUNT) {
                 steps.take(EntryMaxSteps).map { EntryStep(it.step.coerceIn(1e-9, EntryMaxValue)) }
-                    .ifEmpty { listOf(EntryStep(1.0)) }
             } else {
                 emptyList()
             },

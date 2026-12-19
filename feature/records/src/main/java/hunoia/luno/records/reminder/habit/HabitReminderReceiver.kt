@@ -171,17 +171,9 @@ class HabitReminderReceiver : BroadcastReceiver() {
                 val day = intent.getLongExtra(EntryReminderScheduler.EXTRA_DAY, -1L)
                     .takeIf { it >= 0 } ?: LocalDate.now().toEpochDay()
                 val entry = EntryCenter.getConfig().entryById(habitId)
-                if (entry != null && !entry.hasCalendarSemantics) return@launch
-                if (entry != null && entry.hasCalendarSemantics) {
-                    val step = if (entry.form == hunoia.luno.config.model.records.EntryForm.STEP) entry.primaryStep else 1.0
-                    EntryCenter.addEvent(
-                        hunoia.luno.config.model.records.EntryEvent.of(
-                            habitId,
-                            System.currentTimeMillis(),
-                            value = step,
-                            day = day,
-                        ),
-                    )
+                // 记一笔按记录项自己决定写什么（打卡 +1 / 步进 +一步）；不能自动写的走不到这里。
+                if (entry != null) {
+                    EntryCenter.record(habitId, day = day)
                 }
                 val after = EntryCenter.getConfig()
                 val done = after.entryById(habitId)

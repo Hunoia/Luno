@@ -25,9 +25,11 @@ import hunoia.luno.home.settings.HomeDockSettingsScreen
 import hunoia.luno.home.settings.HomeFeatureSettingsScreen
 import hunoia.luno.home.settings.LauncherIconSettingsScreen
 import hunoia.luno.home.settings.OverscrollPageSettingsScreen
+import hunoia.luno.records.EntryBatchRecord
 import hunoia.luno.records.EntryDetail
 import hunoia.luno.records.EntryEdit
 import hunoia.luno.records.EntryList
+import hunoia.luno.records.EntryReview
 import hunoia.luno.records.LedgerAccountDetail
 import hunoia.luno.records.LedgerCategories
 import hunoia.luno.records.LedgerStats
@@ -108,6 +110,12 @@ object HomeFeature :
                 },
                 onNavToEntryList = {
                     guardedNavigate(EntryList)
+                },
+                onNavToEntryBatch = {
+                    guardedNavigate(EntryBatchRecord)
+                },
+                onNavToEntryReview = {
+                    guardedNavigate(EntryReview)
                 },
                 onNavToTodoSettings = {
                     guardedNavigate(TodoSettings)

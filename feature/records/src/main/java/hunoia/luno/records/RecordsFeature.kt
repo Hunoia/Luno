@@ -16,9 +16,11 @@ import hunoia.luno.notes.NotesArchiveScreen
 import hunoia.luno.records.ledger.LedgerAccountDetailScreen
 import hunoia.luno.records.ledger.LedgerCategoriesScreen
 import hunoia.luno.records.ledger.LedgerStatsScreen
+import hunoia.luno.records.record.EntryBatchRecordScreen
 import hunoia.luno.records.record.EntryDetailScreen
 import hunoia.luno.records.record.EntryEditScreen
 import hunoia.luno.records.record.EntryListScreen
+import hunoia.luno.records.record.EntryReviewScreen
 import hunoia.luno.records.todo.TodoSettingsScreen
 import hunoia.luno.records.trend.TrendCompareScreen
 import java.time.YearMonth
@@ -98,6 +100,18 @@ object RecordsFeature : PageContributor, NavContributor {
                 onEdit = { entryId -> guardedNavigate(EntryEdit(entryId)) },
                 onOpenCompare = { guardedNavigate(TrendCompare) },
                 openRecord = route.openRecord,
+            )
+        }
+        myComposable<EntryBatchRecord> {
+            EntryBatchRecordScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+        myComposable<EntryReview> {
+            val guardedNavigate = rememberGuardedNavigate(navController)
+            EntryReviewScreen(
+                onBack = { navController.popBackStack() },
+                onOpenEntry = { entryId -> guardedNavigate(EntryDetail(entryId)) },
             )
         }
         myComposable<TodoSettings> {

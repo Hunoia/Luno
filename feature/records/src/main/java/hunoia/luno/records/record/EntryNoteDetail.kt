@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +38,8 @@ import hunoia.luno.notes.NotesCenter
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.EntryCenter
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
 import hunoia.luno.ui.component.page.LunoPage
@@ -59,6 +59,7 @@ import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.TileInnerPadding
+import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -97,26 +98,26 @@ fun EntryNoteDetailScreen(
     LunoPage(
         title = entry.name,
         onBack = onBack,
-        actions = {
-            PressIconButton(onClick = {
-                editingEventId = null
-                showRecord = true
-            }) {
-                Icon(
-                    imageVector = LunoIcons.Add.vector,
-                    contentDescription = stringResource(R.string.entry_note_add),
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = { onEdit(entry.id) },
+                    icon = LunoIcons.Edit,
+                    contentDescription = stringResource(R.string.entry_edit_title),
                 )
-            }
-            PressIconButton(onClick = { showNotePicker = true }) {
-                Icon(
-                    imageVector = LunoIcons.Description.vector,
+                LunoActionBarItem(
+                    onClick = { showNotePicker = true },
+                    icon = LunoIcons.Description,
                     contentDescription = stringResource(R.string.entry_import_from_note),
                 )
-            }
-            PressIconButton(onClick = { onEdit(entry.id) }) {
-                Icon(
-                    imageVector = LunoIcons.Edit.vector,
-                    contentDescription = stringResource(R.string.entry_edit_title),
+                LunoActionBarItem(
+                    onClick = {
+                        editingEventId = null
+                        showRecord = true
+                    },
+                    icon = LunoIcons.Add,
+                    contentDescription = stringResource(R.string.entry_note_add),
+                    contentColor = entry.colorSpec.toColor(),
                 )
             }
         },

@@ -17,11 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -44,20 +46,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hunoia.luno.bridge.ui.hapticTick
+import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
-import hunoia.luno.config.model.records.EntryEvent
 import hunoia.luno.config.model.records.EntryForm
 import hunoia.luno.config.model.records.EntryTarget
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitScoreLevel
 import hunoia.luno.config.model.records.HabitStats
+import hunoia.luno.config.model.records.clearDay
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.formatValue
 import hunoia.luno.config.model.records.habitDayState
 import hunoia.luno.config.model.records.habitScoreLevel
 import hunoia.luno.config.model.records.hasCalendarSemantics
-import hunoia.luno.config.model.records.noonMillis
 import hunoia.luno.config.model.records.scoreDropIfMissed
 import hunoia.luno.config.model.records.scoreHistoryOf
 import hunoia.luno.config.model.records.scoreOf
@@ -80,7 +83,8 @@ import hunoia.luno.records.habit.markTint
 import hunoia.luno.records.habit.visual
 import hunoia.luno.records.trend.trendDayTitle
 import hunoia.luno.records.trend.trendTimeText
-import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.LunoActionBar
+import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.page.LunoPageColumnScope
 import hunoia.luno.ui.component.pressClickable
@@ -118,9 +122,14 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
- * 记录项详情页：按预设渲染 —— 打卡 / 步进（统计 + 热力图 + 补卡）、记数（曲线 + 字段范围条 +
- * 记录表，见 `EntryNumberDetail.kt` 的 `NumberDetailScreen`）、随记（时间轴 + 编辑 / 删除，见
- * `EntryNoteDetailScreen`）。顶栏右侧是编辑入口。
+ * 记录项详情页：按**记录语义**分派三套 IA（不是按 `EntryForm` 四套各写一套）。
+ *
+ * - 打卡（`CHECK`）：完成型 —— 强度分 / 连击 / 完成率 / 星期分布 / 热力图 / 补卡日历。
+ * - 计数（`COUNT`）：数量型 —— 今日值 + 曲线 + 范围条 + 记录表（见 `EntryQuantityDetail.kt`）。
+ *   步进录入与直接录入共用这一套，只是「怎么记」不同。
+ * - 随记（`NOTE`）：文本型 —— 时间轴 + 标签过滤 + 笔记互转（见 `EntryNoteDetail.kt`）。
+ *
+ * 三套页面的主操作都走底部动作栏（编辑 + 记一笔），顶栏不再各挂一套图标。
  */
 @Composable
 fun EntryDetailScreen(
@@ -131,9 +140,6 @@ fun EntryDetailScreen(
     openRecord: Boolean = false,
 ) {
     val config by EntryCenter.config.collectAsStateWithLifecycle(initialValue = EntryCenter.latestConfig())
-    val today = rememberTodayEpochDay()
-    val scope = rememberCoroutineScope()
-    var pendingDay by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
     val entry: Entry? = config.entryById(entryId)
 
     if (entry == null) {
@@ -146,12 +152,10 @@ fun EntryDetailScreen(
         return
     }
 
-    if (entry.form == EntryForm.NOTE) {
-        EntryNoteDetailScreen(entry = entry, config = config, onBack = onBack, onEdit = onEdit, openRecord = openRecord)
-        return
-    }
-    if (entry.form == EntryForm.NUMBER) {
-        NumberDetailScreen(
+    when (entry.form) {
+        EntryForm.NOTE -> EntryNoteDetailScreen(entry = entry, config = config, onBack = onBack, onEdit = onEdit, openRecord = openRecord)
+
+        EntryForm.COUNT -> EntryQuantityDetail(
             entry = entry,
             config = config,
             onBack = onBack,
@@ -159,17 +163,62 @@ fun EntryDetailScreen(
             onOpenCompare = onOpenCompare,
             openRecord = openRecord,
         )
-        return
+
+        EntryForm.CHECK -> CompleteDetailScreen(
+            entry = entry,
+            config = config,
+            onBack = onBack,
+            onEdit = onEdit,
+            openRecord = openRecord,
+        )
+    }
+}
+
+/**
+ * 完成型详情（打卡）：统计 + 补卡网格 + 热力图。
+ *
+ * 动作栏统一为「编辑 + 记一笔」；「记一笔」= 今天补一次完成（与列表 / 中心页同一写入路径）。
+ */
+@Composable
+private fun CompleteDetailScreen(
+    entry: Entry,
+    config: EntryConfig,
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    openRecord: Boolean,
+) {
+    val today = rememberTodayEpochDay()
+    val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    var pendingDay by remember { mutableStateOf<Pair<Long, Boolean>?>(null) }
+    // 「记一笔」与外部拉起的快速记录（面板 / 部件 / 通知）走同一条写入路径。
+    var checkTrigger by remember { mutableIntStateOf(0) }
+    LaunchedEffect(openRecord) {
+        if (openRecord) checkTrigger++
+    }
+    LaunchedEffect(checkTrigger) {
+        if (checkTrigger > 0) {
+            view.hapticTick()
+            val ok = EntryCenter.record(entry.id)
+            if (!ok) showToast(R.string.trend_record_full)
+        }
     }
 
     LunoPage(
         title = entry.name,
         onBack = onBack,
-        actions = {
-            PressIconButton(onClick = { onEdit(entry.id) }) {
-                Icon(
-                    imageVector = LunoIcons.Edit.vector,
+        bottomBar = { hazeState ->
+            LunoActionBar(hazeState) {
+                LunoActionBarItem(
+                    onClick = { onEdit(entry.id) },
+                    icon = LunoIcons.Edit,
                     contentDescription = stringResource(R.string.entry_edit_title),
+                )
+                LunoActionBarItem(
+                    onClick = { checkTrigger++ },
+                    icon = LunoIcons.Add,
+                    contentDescription = stringResource(R.string.entry_today_check_confirm_action),
+                    contentColor = entry.colorSpec.toColor(),
                 )
             }
         },
@@ -184,19 +233,10 @@ fun EntryDetailScreen(
                     onConfirm = {
                         scope.launch {
                             if (targetChecked) {
-                                EntryCenter.addEvent(
-                                    EntryEvent.of(
-                                        entry.id,
-                                        noonMillis(day),
-                                        value = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget,
-                                        day = day,
-                                    ),
-                                )
+                                // 补卡 = 把这天置为完成（次数型一次写满目标次数），不是「再记一笔」。
+                                EntryCenter.markDone(entry.id, day)
                             } else {
-                                val live = EntryCenter.getConfig()
-                                live.eventsOfDay(entry.id, day).forEach { ev ->
-                                    if (ev.text == null) EntryCenter.removeEvent(ev.id)
-                                }
+                                EntryCenter.clearDay(entry.id, day)
                             }
                         }
                         pendingDay = null

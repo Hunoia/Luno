@@ -62,7 +62,7 @@ class BackupDomainRegistryTest {
     }
 
     private fun entryConfigWith(name: String = "体重") = EntryConfig(
-        entries = listOf(Entry(id = "m1", name = name, form = EntryForm.NUMBER, target = EntryTarget.LOG_ONLY)),
+        entries = listOf(Entry(id = "m1", name = name, form = EntryForm.COUNT, target = EntryTarget.LOG_ONLY)),
     )
 
     @Test

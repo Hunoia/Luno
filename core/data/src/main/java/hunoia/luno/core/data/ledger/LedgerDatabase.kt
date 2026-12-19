@@ -182,7 +182,7 @@ interface LedgerDao {
         EntryEntity::class,
         EntryEventEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class LedgerDatabase : RoomDatabase() {
@@ -249,6 +249,20 @@ abstract class LedgerDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v6 → v7：清空统一记录项的两张表（`entries` / `entry_events`）。
+         *
+         * 记录项的 `EntryForm` 收敛为三类（打卡 / 计数 / 随记），步进并入计数的录入方式，
+         * 旧行里的 form 取值读不出来。按 §11.2「不写旧数据兼容」，这里直接清空这两张表，
+         * **不动记账 / 笔记**（三者共库，整体破坏性重建会连用户的账本一起清掉）。
+         */
+        val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DELETE FROM entry_events")
+                db.execSQL("DELETE FROM entries")
+            }
+        }
+
         @Volatile
         private var instance: LedgerDatabase? = null
 
@@ -261,7 +275,7 @@ abstract class LedgerDatabase : RoomDatabase() {
                     NAME,
                 )
                     // 记账 / 笔记 / 统一记录项共库：只允许显式增量迁移，不再用破坏性重建清库。
-                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     // 跨进程写入口（AIDL）只在主进程落库；WAL 显式打开，给备份/读并发留余量。
                     .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                     .build()

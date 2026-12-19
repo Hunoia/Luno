@@ -45,15 +45,16 @@ import androidx.compose.ui.unit.sp
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntrySample
 import hunoia.luno.config.model.records.EntryWidgetParams
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.canCheck
 import hunoia.luno.config.model.records.currentStreakOf
+import hunoia.luno.config.model.records.dailyTotalsOf
 import hunoia.luno.config.model.records.dayLedger
 import hunoia.luno.config.model.records.entryFieldStats
 import hunoia.luno.config.model.records.hasCalendarSemantics
 import hunoia.luno.config.model.records.lastNDaysDots
-import hunoia.luno.config.model.records.samplesFor
 import hunoia.luno.core.domain.JsonSerializer
 import hunoia.luno.gridpanel.LocalGridPanelClose
 import hunoia.luno.gridpanel.R
@@ -83,6 +84,7 @@ import hunoia.luno.ui.theme.containerShape
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 import hunoia.luno.records.R as RecordsR
 
 /** 每实例子部件参数（JSON）：记录项 id。面板部件与桌面部件共用同一形状。 */
@@ -91,8 +93,8 @@ internal fun parseEntryWidgetParams(params: String?): EntryWidgetParams? {
     return runCatching { JsonSerializer.decodeFromString<EntryWidgetParams>(params) }.getOrNull()
 }
 
-/** 记录项能否作为部件目标：随记不参与；记数始终可绑，其余需要打卡 / 目标语义。 */
-internal fun Entry.supportsEntryWidget(): Boolean = form != EntryForm.NOTE && (form == EntryForm.NUMBER || hasCalendarSemantics)
+/** 记录项能否作为部件目标：随记不参与；计数始终可绑，其余需要打卡 / 目标语义。 */
+internal fun Entry.supportsEntryWidget(): Boolean = form != EntryForm.NOTE && (form == EntryForm.COUNT || hasCalendarSemantics)
 
 /**
  * 记录项面板部件统一入口：按绑定的 [Entry.form] 分派到历史点阵 / 数值卡渲染。
@@ -121,7 +123,7 @@ internal fun EntryWidgetCell(
         return
     }
     when (entry.form) {
-        EntryForm.NUMBER -> EntryNumberWidgetContent(
+        EntryForm.COUNT -> EntryNumberWidgetContent(
             entry = entry,
             config = config,
             modifier = modifier,
@@ -256,16 +258,7 @@ private fun EntryHistoryWidgetContent(
 
                                     pending -> {
                                         pending = false
-                                        scope.launch {
-                                            EntryCenter.addEvent(
-                                                hunoia.luno.config.model.records.EntryEvent.of(
-                                                    entry.id,
-                                                    System.currentTimeMillis(),
-                                                    value = 1.0,
-                                                    day = today,
-                                                ),
-                                            )
-                                        }
+                                        scope.launch { EntryCenter.record(entry.id) }
                                     }
 
                                     else -> pending = true
@@ -383,9 +376,10 @@ private fun HabitDotView(
 }
 
 /**
- * 记数型记录项面板部件：最新值 + 迷你曲线。
+ * 计数型记录项面板部件：最新值 + 迷你曲线。
  *
- * 一个实例绑定一个记数记录项（params 存 [EntryWidgetParams]）；标题进详情，主体直接快速记录。
+ * 一个实例绑定一个计数记录项（params 存 [EntryWidgetParams]）；标题进详情，主体直接快速记录。
+ * 步进录入按「当天合计」取点，直接录入按逐次测量取点（与应用内曲线同口径）。
  */
 @Composable
 private fun EntryNumberWidgetContent(
@@ -397,7 +391,13 @@ private fun EntryNumberWidgetContent(
     val onCard = gridPanelOnCardColor
     val events = config.eventsOf(entry.id)
     val primary = entry.effectiveFields.firstOrNull { it.isMeasured }
-    val samples = primary?.let { entry.samplesFor(events, it) }.orEmpty()
+    val zone = remember { ZoneId.systemDefault() }
+    val samples = entry.dailyTotalsOf(events).map { (day, value) ->
+        EntrySample(
+            atMillis = LocalDate.ofEpochDay(day).atStartOfDay(zone).toInstant().toEpochMilli(),
+            value = value,
+        )
+    }
     val stats = primary?.let {
         entryFieldStats(
             samples = samples,

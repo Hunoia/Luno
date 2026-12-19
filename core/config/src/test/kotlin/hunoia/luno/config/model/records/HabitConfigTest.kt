@@ -197,8 +197,8 @@ class HabitConfigTest {
 
     @Test
     fun `safe daily target is clamped`() {
-        assertEquals(1e-9, Entry(form = EntryForm.STEP, target = EntryTarget.TARGET, dailyTarget = 0.0).safeDailyTarget, 1e-12)
-        assertEquals(EntryMaxValue, Entry(form = EntryForm.STEP, target = EntryTarget.TARGET, dailyTarget = 1e12).safeDailyTarget, 1e-12)
+        assertEquals(1e-9, Entry(form = EntryForm.COUNT, target = EntryTarget.TARGET, dailyTarget = 0.0).safeDailyTarget, 1e-12)
+        assertEquals(EntryMaxValue, Entry(form = EntryForm.COUNT, target = EntryTarget.TARGET, dailyTarget = 1e12).safeDailyTarget, 1e-12)
     }
 
     @Test

@@ -14,6 +14,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryInputMode
+import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.ui.component.PressIconButton
@@ -78,7 +80,12 @@ fun EntryListScreen(
 /** 某记录项的「记一笔」入口（记录中心卡片 / 列表共用）。 */
 internal fun Entry.quickRecordLabel(): Int = when (form) {
     EntryForm.CHECK -> R.string.entry_today_check_confirm_title
-    EntryForm.STEP -> R.string.entry_today_check_confirm_action
-    EntryForm.NUMBER -> R.string.entry_record_number
+
+    EntryForm.COUNT -> if (inputMode == hunoia.luno.config.model.records.EntryInputMode.Step) {
+        R.string.entry_today_check_confirm_action
+    } else {
+        R.string.entry_record_number
+    }
+
     EntryForm.NOTE -> R.string.entry_note_add
 }

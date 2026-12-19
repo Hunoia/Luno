@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.records.R
 import hunoia.luno.records.trend.trendGaugeProgress
+import hunoia.luno.ui.component.pressClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.ListRowMinHeight
@@ -51,10 +52,16 @@ private val SummaryRingStroke = 5.dp
 private val SummaryRingDotRadius = 2.5.dp
 private val SummaryRingDotOffset = 2.dp
 
-/** 今日摘要：三个环替代「X 个习惯待打卡 · Y 项待办 · Z/W 个指标未记录」。 */
+/**
+ * 今日摘要：三个环替代「X 个习惯待打卡 · Y 项待办 · Z/W 个指标未记录」。
+ *
+ * 三环按**记录语义**拆：打卡完成率 / 待办完成率 / 今日有记录的数量型 + 文本型。
+ * 步进 / 记数 / 随记不是「打卡」，不进第一环。
+ */
 @Composable
 internal fun RecordSummaryGauges(
     shape: Shape,
+    onClick: () -> Unit = {},
     habitDone: Int,
     habitTotal: Int,
     todoDone: Int,
@@ -70,6 +77,7 @@ internal fun RecordSummaryGauges(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .pressClickable(onClick = onClick)
                 .padding(vertical = RecordSummaryVerticalPadding),
             verticalArrangement = Arrangement.spacedBy(ListItemVerticalPadding),
         ) {
@@ -133,7 +141,7 @@ private fun SummaryRings(
             GaugeTile(
                 modifier = Modifier.weight(1f),
                 progress = trendGaugeProgress(habitDone, habitTotal),
-                label = stringResource(R.string.record_gauge_habits),
+                label = stringResource(R.string.record_gauge_checks),
                 value = "$habitDone/$habitTotal",
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -159,6 +167,7 @@ private fun SummaryRings(
                 label = stringResource(R.string.record_gauge_metrics),
                 value = "$metricDone/$metricTotal",
                 color = MaterialTheme.colorScheme.secondary,
+                doneLabelRes = R.string.record_gauge_recorded_a11y,
             )
             shown++
         }
@@ -185,10 +194,11 @@ private fun GaugeTile(
     color: Color,
     modifier: Modifier = Modifier,
     overdue: Int = 0,
+    doneLabelRes: Int = R.string.record_gauge_a11y,
 ) {
     val error = MaterialTheme.colorScheme.error
     val overdueText = if (overdue > 0) androidx.compose.ui.res.pluralStringResource(R.plurals.record_gauge_overdue_a11y, overdue, overdue) else null
-    val description = stringResource(R.string.record_gauge_a11y, label, value) +
+    val description = stringResource(doneLabelRes, label, value) +
         (overdueText?.let { " · $it" } ?: "")
     val done = progress >= 1f
     val track = trackSurfaceColor()

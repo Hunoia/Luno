@@ -114,6 +114,8 @@ fun EntrySeriesChart(
     range: TrendRange,
     modifier: Modifier = Modifier,
     onShowAll: (() -> Unit)? = null,
+    /** 目标线文案（「目标」/「上限」：越低越好的指标写上限）。 */
+    targetLabelRes: Int = R.string.trend_chart_target,
 ) {
     val now = remember(series, range) { System.currentTimeMillis() }
     val measurer = rememberTextMeasurer()
@@ -179,7 +181,7 @@ fun EntrySeriesChart(
         val drawFill = series.size == 1
         val targetLabels = series.map { item ->
             item.target?.let { target ->
-                stringResource(R.string.trend_chart_target, formatTrendValue(target, decimals) + unit)
+                stringResource(targetLabelRes, formatTrendValue(target, decimals) + unit)
             }
         }
 

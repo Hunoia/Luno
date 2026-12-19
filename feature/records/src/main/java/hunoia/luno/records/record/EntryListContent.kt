@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
@@ -45,10 +46,13 @@ import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryEvent
 import hunoia.luno.config.model.records.EntryForm
+import hunoia.luno.config.model.records.EntryInputMode
+import hunoia.luno.config.model.records.EntryRowStatus
 import hunoia.luno.config.model.records.HabitDayState
 import hunoia.luno.config.model.records.HabitDot
 import hunoia.luno.config.model.records.formatStep
 import hunoia.luno.config.model.records.formatValue
+import hunoia.luno.config.model.records.inputMode
 import hunoia.luno.config.model.records.progressText
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
@@ -79,7 +83,6 @@ import hunoia.luno.ui.theme.HabitDayDotStroke
 import hunoia.luno.ui.theme.HabitTodayDotGap
 import hunoia.luno.ui.theme.HabitTodayDotMarkSize
 import hunoia.luno.ui.theme.HabitTodayDotSize
-import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.PageGutter
@@ -89,9 +92,6 @@ import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.SubMinInteractiveSize
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
-
-/** 方形卡名称与打卡圆之间的呼吸位；比行内间距大一点。 */
-private val EntryTileNameGap = 10.dp
 
 /** 打卡圆与勾的尺寸：命中区仍由外层 48dp 保证。 */
 private val EntryCheckCircleSize = 30.dp
@@ -106,11 +106,12 @@ private val StepPillHorizontalPadding = 8.dp
 /**
  * 统一记录项执行面：记录中心「查看全部」的落点，也是统一列表内容。
  *
- * 四类预设按 [EntryForm] 渲染卡片：
- * - `CHECK`：点按即完成 / 取消（沿用习惯卡片、点阵与连击）；
- * - `STEP`：进度 + 步进按钮（默认步长，长按 / 负号做负向修正，保留为事件）；
- * - `NUMBER`：最近值 + 「记一笔」打开数字键盘弹层；
- * - `NOTE`：时间轴卡片流，列表内一行输入快速随记，点卡片看详情。
+ * 行结构唯一（[EntryRow]）：色点 + 名称 / 状态副标题 / 近 7 天点阵 + 右侧操作区。
+ * 四种记录方式只换「状态口径」与「操作区」，不各写一套行：
+ * - `CHECK`（完成型）：打卡圆，点一下完成 / 再点撤销。
+ * - `STEP`（数量型）：步进胶囊，显示当前 / 目标，点按加当前步长，长按换档位，负号做负向修正。
+ * - `NUMBER`（数量型）：记一笔，打开数字键盘弹层。
+ * - `NOTE`（文本型）：行内快速输入，点行看详情。
  *
  * 所有写入走 [EntryCenter]（事件是唯一写入形态，撤销 = 删最后一条事件）。
  */
@@ -136,26 +137,14 @@ fun EntryListContent(
     val onNegativeStep: (EntryToday) -> Unit = { row ->
         val entry = row.entry
         if (entry.allowNegative) {
-            scope.launch {
-                EntryCenter.addEvent(stepEvent(row.entryId, today, -entry.primaryStep, entry))
-            }
+            scope.launch { EntryCenter.record(row.entryId, delta = -entry.primaryStep) }
         }
     }
     fun writeCheck(row: EntryToday) {
-        if (row.entry.form == EntryForm.STEP) {
-            val step = row.entry.safeSteps.getOrElse(row.stepIndex) { row.entry.safeSteps.first() }.step
-            scope.launch { EntryCenter.addEvent(stepEvent(row.entryId, today, step, row.entry)) }
-        } else {
-            scope.launch { EntryCenter.addEvent(checkEvent(row.entryId, today)) }
-        }
+        scope.launch { EntryCenter.record(row.entryId) }
     }
     fun clearToday(row: EntryToday) {
-        scope.launch {
-            val live = EntryCenter.getConfig()
-            live.eventsOfDay(row.entryId, today).forEach { ev ->
-                if (ev.text == null) EntryCenter.removeEvent(ev.id)
-            }
-        }
+        scope.launch { EntryCenter.clearDay(row.entryId, today) }
     }
 
     LunoPageList(
@@ -185,9 +174,17 @@ fun EntryListContent(
                         when {
                             row.form == EntryForm.NOTE -> Unit
 
-                            row.form == EntryForm.NUMBER -> onRecordNumber(row.entryId)
+                            row.form == EntryForm.COUNT && row.entry.inputMode == EntryInputMode.Direct ->
+                                onRecordNumber(row.entryId)
 
-                            row.form == EntryForm.STEP || row.checkedToday -> pending = row.toPendingCheck()
+                            // 步进：胶囊已写明步长（+10 3/8），点按直接加一步，不再拦确认。
+                            row.entry.inputMode == EntryInputMode.Step -> {
+                                view.hapticTick()
+                                writeCheck(row)
+                            }
+
+                            // 打卡已完成 = 撤销今天（破坏性，走确认）。
+                            row.checkedToday -> pending = row.toPendingCheck()
 
                             else -> {
                                 view.hapticTick()
@@ -209,7 +206,38 @@ fun EntryListContent(
                     onCheck = { row ->
                         when {
                             row.form == EntryForm.NOTE -> Unit
-                            row.form == EntryForm.NUMBER -> onRecordNumber(row.entryId)
+
+                            row.form == EntryForm.COUNT && row.entry.inputMode == EntryInputMode.Direct ->
+                                onRecordNumber(row.entryId)
+
+                            row.entry.inputMode == EntryInputMode.Step -> {
+                                view.hapticTick()
+                                writeCheck(row)
+                            }
+
+                            else -> pending = row.toPendingCheck()
+                        }
+                    },
+                    onNegativeStep = { onNegativeStep(it) },
+                )
+                entryGroupItem(
+                    R.string.entry_group_today_logged,
+                    groups.logged,
+                    config,
+                    today,
+                    onOpenEntry = onOpenEntry,
+                    onCheck = { row ->
+                        when {
+                            row.form == EntryForm.NOTE -> Unit
+
+                            row.form == EntryForm.COUNT && row.entry.inputMode == EntryInputMode.Direct ->
+                                onRecordNumber(row.entryId)
+
+                            row.entry.inputMode == EntryInputMode.Step -> {
+                                view.hapticTick()
+                                writeCheck(row)
+                            }
+
                             else -> pending = row.toPendingCheck()
                         }
                     },
@@ -224,7 +252,15 @@ fun EntryListContent(
                     onCheck = { row ->
                         when {
                             row.form == EntryForm.NOTE -> Unit
-                            row.form == EntryForm.NUMBER -> onRecordNumber(row.entryId)
+
+                            row.form == EntryForm.COUNT && row.entry.inputMode == EntryInputMode.Direct ->
+                                onRecordNumber(row.entryId)
+
+                            row.entry.inputMode == EntryInputMode.Step -> {
+                                view.hapticTick()
+                                writeCheck(row)
+                            }
+
                             else -> pending = row.toPendingCheck()
                         }
                     },
@@ -276,6 +312,7 @@ fun EntryListContent(
             onConfirm = {
                 val row = groups.due.firstOrNull { it.entryId == action.entryId }
                     ?: groups.done.firstOrNull { it.entryId == action.entryId }
+                    ?: groups.logged.firstOrNull { it.entryId == action.entryId }
                     ?: groups.skipped.firstOrNull { it.entryId == action.entryId }
                 if (row != null) {
                     if (action.checked) writeCheck(row) else clearToday(row)
@@ -290,51 +327,39 @@ fun EntryListContent(
 internal fun checkEvent(entryId: String, day: Long, now: Long = System.currentTimeMillis()): EntryEvent = EntryEvent.of(entryId = entryId, ts = now, value = 1.0, day = day)
 
 /** 一条步进事件（值 = ±步长；负向修正原样保留）。 */
-internal fun stepEvent(entryId: String, day: Long, delta: Double, entry: Entry?, now: Long = System.currentTimeMillis()): EntryEvent = EntryEvent.of(entryId = entryId, ts = now, value = if (entry?.form == EntryForm.STEP) delta else 1.0, day = day)
+internal fun stepEvent(entryId: String, day: Long, delta: Double, entry: Entry?, now: Long = System.currentTimeMillis()): EntryEvent = EntryEvent.of(entryId = entryId, ts = now, value = if (entry?.inputMode == EntryInputMode.Step) delta else 1.0, day = day)
 
+/**
+ * 行状态文案：只做「状态 → 文字」的映射，判定在 [EntryToday.rowStatus]。
+ *
+ * 记数（`NUMBER`）显示记到的值而不是次数——记数是测量值，不是次数。
+ */
 @Composable
-internal fun entryStatusText(row: EntryToday): String = when {
-    row.form == EntryForm.NOTE -> if (row.recordedToday) {
-        stringResource(R.string.entry_status_recorded)
-    } else {
+internal fun entryStatusText(row: EntryToday): String = when (val status = row.rowStatus) {
+    EntryRowStatus.NotRecorded -> if (row.form == EntryForm.NOTE) {
         stringResource(R.string.entry_status_note_empty)
-    }
-
-    row.form == EntryForm.NUMBER -> when {
-        !row.isCalendar -> if (row.recordedToday) {
-            stringResource(R.string.entry_status_today_value, row.entry.formatValue(row.todayValue))
-        } else {
-            stringResource(R.string.trend_not_recorded_today)
-        }
-
-        row.recordedToday -> stringResource(
-            R.string.entry_status_progress,
-            row.entry.formatValue(row.todayValue),
-            row.entry.formatValue(row.entry.safeDailyTarget),
-        )
-
-        else -> stringResource(R.string.entry_status_due)
-    }
-
-    !row.isCalendar -> if (row.recordedToday) {
-        stringResource(R.string.entry_status_today_value, row.entry.formatValue(row.todayValue))
     } else {
-        stringResource(R.string.trend_not_recorded_today)
+        stringResource(R.string.entry_status_not_recorded)
     }
 
-    row.checkedToday -> row.entry.progressText(row.count, true) ?: stringResource(R.string.entry_status_done)
-
-    row.state == HabitDayState.SKIPPED -> stringResource(R.string.entry_status_skipped)
-
-    row.state == HabitDayState.OVERDUE -> stringResource(R.string.entry_status_overdue)
-
-    row.entry.target == hunoia.luno.config.model.records.EntryTarget.TARGET -> stringResource(
+    is EntryRowStatus.Progress -> stringResource(
         R.string.entry_status_progress,
-        row.entry.formatValue(row.count.toDouble()),
-        row.entry.formatValue(row.entry.safeDailyTarget),
+        row.entry.formatValue(status.current),
+        row.entry.formatValue(status.target),
     )
 
-    else -> stringResource(R.string.entry_status_due)
+    EntryRowStatus.Done -> stringResource(R.string.entry_status_done)
+
+    EntryRowStatus.Skipped -> stringResource(R.string.entry_status_skipped)
+
+    EntryRowStatus.Overdue -> stringResource(R.string.entry_status_overdue)
+
+    is EntryRowStatus.Recorded -> if (row.form == EntryForm.COUNT) {
+        // 计数项：显示今天记到的值（步进取当日合计，直接录入取当天末值）。
+        stringResource(R.string.entry_status_today_value, row.entry.formatValue(row.todayValue))
+    } else {
+        stringResource(R.string.entry_today_count, status.count)
+    }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.entryGroupItem(
@@ -361,12 +386,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.entryGroupItem(
                             showQuickInput = true,
                         )
 
-                        row.form == EntryForm.STEP -> EntryTodayRow(
+                        row.form == EntryForm.COUNT && row.entry.inputMode == EntryInputMode.Step -> EntryRow(
                             row = row,
                             subtitle = entryStatusText(row),
                             shape = shape,
                             onOpen = { onOpenEntry(row.entryId) },
-                            onCheck = { onCheck(row) },
                             trailing = {
                                 EntryStepCapsule(
                                     row = row,
@@ -377,12 +401,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.entryGroupItem(
                             },
                         )
 
-                        row.form == EntryForm.NUMBER -> EntryTodayRow(
+                        row.form == EntryForm.COUNT -> EntryRow(
                             row = row,
                             subtitle = entryStatusText(row),
                             shape = shape,
                             onOpen = { onOpenEntry(row.entryId) },
-                            onCheck = { onCheck(row) },
                             trailing = {
                                 Box(
                                     modifier = Modifier
@@ -400,12 +423,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.entryGroupItem(
                             },
                         )
 
-                        else -> EntryTodayRow(
+                        else -> EntryRow(
                             row = row,
                             subtitle = entryStatusText(row),
                             shape = shape,
                             onOpen = { onOpenEntry(row.entryId) },
-                            onCheck = { onCheck(row) },
+                            trailing = {
+                                if (row.isCalendar && row.state != HabitDayState.SKIPPED) {
+                                    EntryCheckButton(
+                                        row = row,
+                                        onClick = { onCheck(row) },
+                                        accent = row.entry.colorSpec.toColor(),
+                                    )
+                                }
+                            },
                         )
                     }
                 }
@@ -415,17 +446,18 @@ private fun androidx.compose.foundation.lazy.LazyListScope.entryGroupItem(
 }
 
 /**
- * 记录项行（打卡 / 步进 / 记数共用）：色点 + 名称 / 状态副标题 / 近 7 天点阵 + 右侧操作按钮。
- * 行点按 = 详情页；右侧按钮：打卡 = 打卡圆，步进 = 步进胶囊（点击加、长按 / 负号修正），记数 = 记一笔。
+ * 统一记录项行（完成型 / 数量型 / 文本型共用）：色点 + 名称 / 状态副标题 / 近 7 天点阵 + 右侧操作区。
+ *
+ * 行点按 = 详情页；右侧操作区按记录方式给：打卡圆 / 步进胶囊 / 记一笔。
  */
 @Composable
-internal fun EntryTodayRow(
+internal fun EntryRow(
     row: EntryToday,
     subtitle: String,
     onOpen: () -> Unit,
-    onCheck: () -> Unit,
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.small,
+    shape: Shape = MaterialTheme.shapes.small,
+    extra: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     LunoGroupItem(
@@ -493,73 +525,10 @@ internal fun EntryTodayRow(
                         primary = markColor,
                     )
                 }
+                extra?.invoke()
             }
             Spacer(Modifier.width(CardInnerSpacing))
-            if (trailing != null) {
-                trailing()
-            } else if (row.isCalendar && row.state != HabitDayState.SKIPPED) {
-                EntryCheckButton(
-                    row = row,
-                    onClick = onCheck,
-                    accent = markColor,
-                )
-            }
-        }
-    }
-}
-
-/**
- * 今日记录项的方形卡（记录中心用）：只留名称 + 色点 + 操作按钮。
- *
- * 状态文案、点阵、连击都在详情页看；进度由按钮内的弧 / 胶囊表示。
- */
-@Composable
-internal fun EntryTodayTile(
-    row: EntryToday,
-    onOpen: () -> Unit,
-    onCheck: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val markColor = row.entry.colorSpec.toColor()
-    LunoGroupItem(shape = LargeShape, modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinInteractiveSize)
-                .pressClickable(onClick = onOpen)
-                .padding(horizontal = RowLeadingGap, vertical = CardInnerSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier =
-                Modifier
-                    .size(MarkColorSize)
-                    .clip(SmallShape)
-                    .background(markColor.copy(alpha = if (row.settledToday) 0.10f else 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier
-                        .size(MarkColorSize / 2)
-                        .clip(CircleShape)
-                        .background(markColor.copy(alpha = if (row.settledToday) 0.7f else 1f)),
-                )
-            }
-            Spacer(Modifier.width(EntryTileNameGap))
-            Text(
-                text = row.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = if (row.settledToday) scheme.onSurfaceVariant else scheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            // 跳过日不画按钮（与今日行同口径：避免一个无效的空圈）。
-            if (row.isCalendar && row.state != HabitDayState.SKIPPED) {
-                Spacer(Modifier.width(hunoia.luno.ui.theme.TileInnerPadding))
-                EntryCheckButton(row = row, onClick = onCheck, accent = markColor)
-            }
+            trailing?.invoke()
         }
     }
 }
@@ -780,64 +749,28 @@ internal fun EntryStepCapsule(
 }
 
 /**
- * 随记时间轴卡片：列表内展示今天的随记 + 一行快速输入。
+ * 随记行：统一行外壳 + 今天的随记预览 + 一行快速输入。
  *
- * 轻量时间轴：一行输入写入事件即卡片；点卡片进详情看全文 / 展开为笔记。
+ * 轻量时间轴：一行输入写入事件即卡片；点行进详情看全文 / 展开为笔记。
  */
 @Composable
 internal fun EntryNoteRow(
     row: EntryToday,
     todayEvents: List<EntryEvent>,
-    shape: androidx.compose.ui.graphics.Shape,
+    shape: Shape,
     onOpen: () -> Unit,
     showQuickInput: Boolean = false,
 ) {
-    val events = todayEvents
-    val markColor = row.entry.colorSpec.toColor()
     Column(modifier = Modifier.fillMaxWidth()) {
-        LunoGroupItem(shape = shape) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = PageGutter, vertical = RowTrailingGap),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pressClickable(onClick = onOpen),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(MarkColorSize)
-                            .clip(SmallShape)
-                            .background(markColor.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            Modifier
-                                .size(MarkColorSize / 2)
-                                .clip(CircleShape)
-                                .background(markColor),
-                        )
-                    }
-                    Spacer(Modifier.width(RowLeadingGap))
-                    Text(
-                        text = row.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = stringResource(R.string.entry_today_count, events.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (events.isNotEmpty()) {
+        EntryRow(
+            row = row,
+            subtitle = entryStatusText(row),
+            shape = shape,
+            onOpen = onOpen,
+            extra = {
+                if (todayEvents.isNotEmpty()) {
                     Spacer(Modifier.heightIn(min = CardInnerSpacing))
-                    events.takeLast(3).reversed().forEach { ev ->
+                    todayEvents.takeLast(3).reversed().forEach { ev ->
                         Text(
                             text = ev.text.orEmpty(),
                             style = MaterialTheme.typography.bodyMedium,
@@ -846,16 +779,16 @@ internal fun EntryNoteRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (events.size > 3) {
+                    if (todayEvents.size > 3) {
                         Text(
-                            text = stringResource(R.string.entry_today_more, events.size - 3),
+                            text = stringResource(R.string.entry_today_more, todayEvents.size - 3),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-            }
-        }
+            },
+        )
     }
     if (showQuickInput) {
         NoteQuickInputHost(

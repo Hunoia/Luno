@@ -7,9 +7,10 @@ import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.recognition.referencedNotifyPresetIds
 import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryMaxSnoozeMinutes
+import hunoia.luno.config.model.records.EntryRecordAction
 import hunoia.luno.config.model.records.EntryTarget
 import hunoia.luno.config.model.records.HabitDayState
-import hunoia.luno.config.model.records.hasCalendarSemantics
+import hunoia.luno.config.model.records.recordAction
 import hunoia.luno.core.LOG_TAG
 import hunoia.luno.core.LunoLog
 import hunoia.luno.core.domain.IslandCapability
@@ -79,7 +80,8 @@ object EntryReminderNotifier {
             1
         },
         snoozeMinutes = snoozeMinutes,
-        quickOnly = !hasCalendarSemantics,
+        // 只有能自动写值的记录项才给「+1」动作；直接录入的计数项与随记只能打开录入弹层。
+        quickOnly = recordAction == EntryRecordAction.OpenRecord,
     )
 
     /** 进度测试通知：点「+1」只在内存里递增，不写配置（验进度组件 / 自动移除链路用）。 */
