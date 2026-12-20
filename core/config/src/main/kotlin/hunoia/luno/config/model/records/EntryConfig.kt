@@ -130,9 +130,10 @@ data class EntryField(
 data class Entry(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
-    val colorSource: ColorSource = ColorSource.Custom,
+    val colorSource: ColorSource = ColorSource.Theme,
     val colorThemeKey: ThemeColorKey = ThemeColorKey.Primary,
-    val color: Int = 0xFF4CAF50.toInt(),
+    /** 自定义色快照；主题色来源时渲染端忽略它，仅作旧版本回退。 */
+    val color: Int = 0,
     val form: EntryForm = EntryForm.CHECK,
     val target: EntryTarget = EntryTarget.DONE,
     /** 每日目标（`TARGET` 用；计数型整数）。 */
@@ -215,30 +216,41 @@ data class Entry(
 
     /** 归一化：钳制字段 / 步长 / 标签 / 提醒，保证写盘形状稳定。 */
     fun normalized(): Entry {
-        val measured = fields.filter { it.isMeasured }.take(EntryMaxMeasuredFields)
-        val derived = fields.filter { it.isDerived }.take(EntryMaxDerivedFields)
-        val fieldsSafe = if (fields.isEmpty()) fields else measured + derived
-        return copy(
-            name = name.trim().take(80),
-            dailyTarget = when (target) {
+        val base = migratedLegacyColor()
+        val measured = base.fields.filter { it.isMeasured }.take(EntryMaxMeasuredFields)
+        val derived = base.fields.filter { it.isDerived }.take(EntryMaxDerivedFields)
+        val fieldsSafe = if (base.fields.isEmpty()) base.fields else measured + derived
+        return base.copy(
+            name = base.name.trim().take(80),
+            dailyTarget = when (base.target) {
                 EntryTarget.DONE -> 1.0
-                EntryTarget.TARGET -> dailyTarget.coerceIn(1e-9, EntryMaxValue)
+                EntryTarget.TARGET -> base.dailyTarget.coerceIn(1e-9, EntryMaxValue)
                 EntryTarget.LOG_ONLY -> 0.0
             },
-            decimals = decimals.coerceIn(0, EntryMaxDecimals),
-            interval = interval.coerceIn(1, 30),
-            steps = if (form == EntryForm.COUNT) {
-                steps.take(EntryMaxSteps).map { EntryStep(it.step.coerceIn(1e-9, EntryMaxValue)) }
+            decimals = base.decimals.coerceIn(0, EntryMaxDecimals),
+            interval = base.interval.coerceIn(1, 30),
+            steps = if (base.form == EntryForm.COUNT) {
+                base.steps.take(EntryMaxSteps).map { EntryStep(it.step.coerceIn(1e-9, EntryMaxValue)) }
             } else {
                 emptyList()
             },
-            stepIndex = stepIndex.coerceAtLeast(0),
+            stepIndex = base.stepIndex.coerceAtLeast(0),
             fields = fieldsSafe,
-            tags = tags.map { it.trim().take(20) }.filter { it.isNotEmpty() }.distinct().take(EntryMaxTags),
-            reminders = if (reminderEnabled) normalizeReminderTimes(reminders.ifEmpty { listOf(EntryReminderTime()) }) else reminders,
-            snoozeMinutes = snoozeMinutes.coerceIn(EntryMinSnoozeMinutes, EntryMaxSnoozeMinutes),
+            tags = base.tags.map { it.trim().take(20) }.filter { it.isNotEmpty() }.distinct().take(EntryMaxTags),
+            reminders = if (base.reminderEnabled) normalizeReminderTimes(base.reminders.ifEmpty { listOf(EntryReminderTime()) }) else base.reminders,
+            snoozeMinutes = base.snoozeMinutes.coerceIn(EntryMinSnoozeMinutes, EntryMaxSnoozeMinutes),
         )
     }
+}
+
+/** 旧版本写死的默认色（Custom + 绿）：读 / 写归一化时迁回主题主色。 */
+private const val EntryLegacyDefaultColor = 0xFF4CAF50.toInt()
+
+/** 旧默认色迁移：只有「自定义且仍是旧默认绿」才迁到主题主色，用户改过的颜色原样保留。 */
+fun Entry.migratedLegacyColor(): Entry = if (colorSource == ColorSource.Custom && color == EntryLegacyDefaultColor) {
+    copy(colorSource = ColorSource.Theme, colorThemeKey = ThemeColorKey.Primary, color = 0)
+} else {
+    this
 }
 
 /**

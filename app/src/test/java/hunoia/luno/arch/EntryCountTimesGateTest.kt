@@ -9,7 +9,7 @@ import org.junit.Test
  * 判据本身在 `:core:config` 的 `EntryCountTimesTest`（达标 / 部分进度 / 整数展示）；
  * 本门禁只守「这条能力在结构上可达」，防止又被收编成只能记一次：
  * - 编辑页的打卡分支能选到「每日 N 次」（`EntryTarget.TARGET`）；
- * - 补卡走 `markDone`（一次写满当天），不是「再记一笔」；
+ * - 补卡走 `record(day = …)`（+1，次数型按天钳到目标），不再一次写满；
  * - 「记一笔」对次数型打卡按天钳到目标（达标后再点不累加）。
  */
 class EntryCountTimesGateTest {
@@ -31,11 +31,16 @@ class EntryCountTimesGateTest {
     }
 
     @Test
-    fun `补卡一次写满当天`() {
+    fun `补卡只记一笔且按天钳到目标`() {
         val code = codeOf(detailScreen)
         assertTrue(
-            "$detailScreen 的补卡没有走 markDone：次数型补卡只补到部分进度",
-            code.contains("EntryCenter.markDone("),
+            "$detailScreen 的补卡没有走 EntryCenter.record(day = …)：补卡应与记一笔同口径（+1）",
+            code.contains("EntryCenter.record(entry.id, day = day)"),
+        )
+        val centerCode = codeOf(entryCenter)
+        assertTrue(
+            "$entryCenter 还留着 markDone：补卡不应一次写满目标次数",
+            !centerCode.contains("suspend fun markDone("),
         )
     }
 
@@ -44,7 +49,7 @@ class EntryCountTimesGateTest {
         val code = codeOf(entryCenter)
         val recordBody = code
             .substringAfter("suspend fun record(")
-            .substringBefore("suspend fun markDone(")
+            .substringBefore("suspend fun undoLast(")
         assertTrue(
             "$entryCenter 的 record() 没有按天钳到目标：次数型打卡达标后还会继续累加",
             recordBody.contains("dayCountOf"),

@@ -2,12 +2,14 @@ package hunoia.luno.floatball.settings.alert
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,15 +39,15 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.segmentedRows
 import hunoia.luno.ui.component.sheet.ColorPickerBottomSheet
-import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.component.sheet.toColorSpec
 import hunoia.luno.ui.component.sheet.toInitialSelection
 import hunoia.luno.ui.icon.LunoIcons
@@ -84,8 +86,6 @@ fun TouchButtonAlertSettingsScreen(
     var indicator by remember { mutableStateOf(TuneConfig.latestGesture().swipeIndicator) }
     var pickButtonId by remember { mutableStateOf<String?>(null) }
     var showIndicatorSheet by remember { mutableStateOf(false) }
-    var renameIndicator by remember { mutableStateOf<IndicatorPreset?>(null) }
-    var deleteIndicator by remember { mutableStateOf<IndicatorPreset?>(null) }
     var showColorPicker by rememberSaveable { mutableStateOf(false) }
     var showSecondaryColorPicker by rememberSaveable { mutableStateOf(false) }
     var showStrokeColorPicker by rememberSaveable { mutableStateOf(false) }
@@ -165,6 +165,20 @@ fun TouchButtonAlertSettingsScreen(
         showIndicatorSheet = false
     }
 
+    fun renameIndicatorPreset(target: IndicatorPreset, name: String) {
+        updateIndicator { current ->
+            current.copy(
+                presets = current.presets.map {
+                    if (it.id == target.id) it.copy(name = name.trim()) else it
+                },
+            )
+        }
+    }
+
+    fun deleteIndicatorPreset(target: IndicatorPreset) {
+        updateIndicator { it.withoutPreset(target.id) }
+    }
+
     fun presetName(presetId: String?): String = library.presetSelectionLabel(
         id = presetId,
         context = context,
@@ -240,41 +254,9 @@ fun TouchButtonAlertSettingsScreen(
                     },
                     onRandom = { enabled -> updateIndicator { it.copy(randomize = enabled) } },
                     onCreate = ::createIndicator,
-                    onRename = { renameIndicator = it },
+                    onRename = ::renameIndicatorPreset,
                     onDuplicate = ::duplicateIndicator,
-                    onDelete = { deleteIndicator = it },
-                )
-            }
-            renameIndicator?.let { target ->
-                TextInputDialog(
-                    title = stringResource(FloatBallR.string.motion_preset_rename),
-                    label = stringResource(FloatBallR.string.motion_preset_name),
-                    initialValue = target.name,
-                    onDismissRequest = { renameIndicator = null },
-                    requireNonBlank = true,
-                    onConfirm = { name ->
-                        renameIndicator = null
-                        updateIndicator { current ->
-                            current.copy(
-                                presets = current.presets.map {
-                                    if (it.id == target.id) it.copy(name = name.trim()) else it
-                                },
-                            )
-                        }
-                    },
-                )
-            }
-            deleteIndicator?.let { target ->
-                ConfirmDialog(
-                    title = stringResource(FloatBallR.string.motion_preset_delete_title),
-                    text = stringResource(FloatBallR.string.motion_preset_delete_hint, target.name),
-                    destructive = true,
-                    confirmLabel = stringResource(FloatBallR.string.motion_preset_delete),
-                    onDismissRequest = { deleteIndicator = null },
-                    onConfirm = {
-                        deleteIndicator = null
-                        updateIndicator { it.withoutPreset(target.id) }
-                    },
+                    onDelete = ::deleteIndicatorPreset,
                 )
             }
             if (showColorPicker && indicatorPreset != null) {
@@ -470,6 +452,12 @@ fun TouchButtonAlertSettingsScreen(
     }
 }
 
+private data class PresetSheetEditor(
+    val renameOpen: Boolean = false,
+    val deleteOpen: Boolean = false,
+    val renameName: String = "",
+)
+
 @Composable
 private fun IndicatorPresetSheet(
     indicator: SwipeIndicator,
@@ -478,10 +466,11 @@ private fun IndicatorPresetSheet(
     onSelect: (String) -> Unit,
     onRandom: (Boolean) -> Unit,
     onCreate: () -> Unit,
-    onRename: (IndicatorPreset) -> Unit,
+    onRename: (IndicatorPreset, String) -> Unit,
     onDuplicate: (IndicatorPreset) -> Unit,
     onDelete: (IndicatorPreset) -> Unit,
 ) {
+    var editor by remember(selected?.id) { mutableStateOf(PresetSheetEditor(renameName = selected?.name.orEmpty())) }
     LunoSheet(
         onDismissRequest = onDismiss,
         title = stringResource(FloatBallR.string.swipe_indicator_preset_group),
@@ -533,7 +522,13 @@ private fun IndicatorPresetSheet(
                 group(title = selected.name) {
                     row(
                         title = stringResource(FloatBallR.string.motion_preset_rename),
-                        onClick = { onRename(selected) },
+                        onClick = {
+                            editor = PresetSheetEditor(
+                                renameOpen = !editor.renameOpen,
+                                deleteOpen = false,
+                                renameName = selected.name,
+                            )
+                        },
                     )
                     row(
                         title = stringResource(FloatBallR.string.motion_preset_duplicate),
@@ -541,8 +536,62 @@ private fun IndicatorPresetSheet(
                     )
                     row(
                         title = stringResource(FloatBallR.string.motion_preset_delete),
-                        onClick = { onDelete(selected) },
+                        onClick = {
+                            editor = editor.copy(renameOpen = false, deleteOpen = !editor.deleteOpen)
+                        },
                     )
+                }
+                if (editor.renameOpen) {
+                    LunoDialogField(
+                        value = editor.renameName,
+                        onValueChange = { editor = editor.copy(renameName = it) },
+                        label = stringResource(FloatBallR.string.motion_preset_name),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(SegmentedGap),
+                    ) {
+                        PressTextButton(onClick = { editor = editor.copy(renameOpen = false) }) {
+                            Text(stringResource(hunoia.luno.design.R.string.cancel))
+                        }
+                        PressTextButton(
+                            onClick = {
+                                val name = editor.renameName.trim()
+                                if (name.isNotEmpty()) {
+                                    onRename(selected, name)
+                                    editor = editor.copy(renameOpen = false)
+                                }
+                            },
+                        ) {
+                            Text(stringResource(hunoia.luno.design.R.string.save))
+                        }
+                    }
+                }
+                if (editor.deleteOpen) {
+                    Text(
+                        text = stringResource(FloatBallR.string.motion_preset_delete_hint, selected.name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(SegmentedGap),
+                    ) {
+                        PressTextButton(onClick = { editor = editor.copy(deleteOpen = false) }) {
+                            Text(stringResource(hunoia.luno.design.R.string.cancel))
+                        }
+                        PressTextButton(
+                            onClick = {
+                                onDelete(selected)
+                                editor = editor.copy(deleteOpen = false)
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(FloatBallR.string.motion_preset_delete),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                 }
             }
         }

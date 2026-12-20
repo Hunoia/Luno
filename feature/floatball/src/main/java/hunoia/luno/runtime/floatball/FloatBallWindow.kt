@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
@@ -59,12 +60,12 @@ import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.MotionFamily
 import hunoia.luno.ui.theme.MotionPress
 import hunoia.luno.ui.theme.MotionSettle
+import hunoia.luno.ui.theme.appColorScheme
 import hunoia.luno.ui.theme.motionMillis
 import hunoia.luno.ui.theme.toMarkColor
 import java.io.File
 import kotlin.math.max
 import kotlin.math.roundToInt
-import android.graphics.Color as AndroidColor
 import hunoia.luno.core.LunoLog as Log
 
 /**
@@ -328,14 +329,15 @@ class FloatBallWindow(
     fun attach(): Boolean {
         if (view != null) return true
         ballPx = sizePx(settings)
+        val scheme = appColorScheme(context)
         val badge = TextView(context).apply {
-            setTextColor(AndroidColor.WHITE)
+            setTextColor(scheme.onError.toArgb())
             textSize = 9f
             gravity = Gravity.CENTER
             setPadding(dp(4), 0, dp(4), 0)
             background = GradientDrawable().apply {
                 cornerRadius = dp(8).toFloat()
-                setColor(0xFFE53935.toInt())
+                setColor(scheme.error.toArgb())
             }
             visibility = View.GONE
             isClickable = false

@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -139,13 +140,15 @@ fun AlertPaletteManagerScreen(
     // 系统返回先收搜索框，不直接退页。
     BackHandler(enabled = searchExpanded) { closeSearch() }
 
+    val defaultPaletteColors = rememberDefaultPaletteColors()
+
     fun createNew() {
         if (creating) return
         creating = true
         val newPalette = AlertPalette(
             id = "custom_${UUID.randomUUID()}",
             name = defaultName,
-            colors = DefaultPaletteColors,
+            colors = defaultPaletteColors,
         )
         scope.launch {
             persistLibraryNow { it.copy(palettes = it.palettes + newPalette) }
@@ -588,11 +591,17 @@ private fun uniquePaletteName(base: String, existing: Set<String>): String {
     return "$base ($suffix)"
 }
 
-/** 空白新建的 5 色默认（比原来 3 色更接近一套完整色卡）。 */
-private val DefaultPaletteColors = listOf(
-    0xFFE53935.toInt(),
-    0xFFFB8C00.toInt(),
-    0xFFFDD835.toInt(),
-    0xFF43A047.toInt(),
-    0xFF1E88E5.toInt(),
-)
+/** 空白新建的 5 色默认：全部取自当前主题色板，不写死 ARGB。 */
+@Composable
+private fun rememberDefaultPaletteColors(): List<Int> {
+    val scheme = MaterialTheme.colorScheme
+    return remember(scheme) {
+        listOf(
+            scheme.primary,
+            scheme.secondary,
+            scheme.tertiary,
+            scheme.primaryContainer,
+            scheme.secondaryContainer,
+        ).map { it.toArgb() }
+    }
+}

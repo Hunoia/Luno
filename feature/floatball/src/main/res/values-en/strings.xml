@@ -539,7 +539,6 @@
     <string name="motion_preset_rename">Rename</string>
     <string name="motion_preset_duplicate">Duplicate</string>
     <string name="motion_preset_delete">Delete</string>
-    <string name="motion_preset_delete_title">Delete preset?</string>
     <string name="motion_preset_delete_hint">“%1$s” will be removed from the library.</string>
     <string name="motion_preset_name">Preset name</string>
     <string name="motion_preset_default_name">Preset</string>

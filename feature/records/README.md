@@ -40,7 +40,7 @@
 - **计数的日聚合口径**：`Entry.dailyAggregate`（末值 / 均值 / 合计，默认末值）只对直接录入有意义；步进恒为当天增量求和。曲线 / 范围条 / 今日值共用 `Entry.dayValueOf` 一份投影（门禁 `EntryAggregateTest`）。
 - **回顾页**：`EntryReview` 路由 → 周 / 月两档周期；概览段（每个记录项的每日点阵）+ 流水段（跨记录项、按天分组的事件，可按记录项筛）。纯函数在 `:core:config` 的 `EntryReview.kt`（门禁 `EntryReviewTest`）。
 - **打卡的「每日 N 次」**：完成判定两档 —— `EntryTarget.DONE`（一次点击即完成）/ `EntryTarget.TARGET`（每日 N 次，达标才算今天做到，未达标保留部分进度，达标后再点不再累加）。次数型一律整数展示（`Entry.isCountTarget`）；派生口径 `Entry.countTimes`。
-- **补卡 ≠ 记一笔**：补卡走 `EntryCenter.markDone`（把那天置为完成，次数型一次写满目标次数）；记一笔走 `EntryCenter.record`（+1）。混用会让次数型补卡只补到部分进度却算成今天没做到。
+- **补卡与记一笔同口径**：补卡 = 对那天记一笔（`EntryCenter.record(entryId, day = day)`，+1，次数型按天钳到目标，不一次写满）；记一笔同一条写入口。
 - **批量记录**：`EntryBatchRecord` 路由 → 一屏填多个**直接录入**的计数项，共用一个记录时间，保存走 `EntryCenter.addEvents` 一次事务落盘（门禁 `EntryBatchRecordGateTest`）。
 - **派生统计**：`dayLedger` 把事件折成逐日 `checks` / `counts`，口径与旧习惯 `Loop Habit Tracker EMA` 一致（`EntryScore` / `EntryStats`）：连击、强度分 `scoreOf`、完成率、点阵 `lastNDaysDotsOf`、记数序列 `dailySeriesOf`、随记时间轴 `timelineOf`。数量型详情页的曲线与范围条消费 `Entry.dailyTotalsOf`（步进 = 当天增量求和、负向修正抵扣；记数 = 当天最后一条）。
 - **撤销口径单源**：撤销某天 = 删该记录项当天全部事件（一个记录项只有一种语义，事件不跨语义），实现是 `EntryCenter.clearDay`，列表 / 中心页 / 详情页共用。

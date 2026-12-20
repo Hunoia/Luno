@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -120,9 +121,6 @@ import hunoia.luno.core.LunoLog as Log
 
 /** 框选区域小于该边长（px）视为误操作，按轻点收口。 */
 private const val SCREEN_PICK_MIN_REGION_PX = 12f
-
-/** 可选内容提示框（图片/拖动选框）的主题蓝。 */
-private val PickBlue = Color(0xFF1A73E8)
 
 /** 命中容差（dp）：文字节点 bounds 常比触点小一圈，贴边按会漏。 */
 private const val HitToleranceDp = 6f
@@ -2199,15 +2197,16 @@ private fun ScreenPickScreen(
             )
             // 新拖动优先显示：已有旧框时也要能看见正在画的框。
             val activeRect = dragRect ?: adjustRect
+            val pickColor = MaterialTheme.colorScheme.primary
             activeRect?.let { rect ->
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawRect(
-                        color = PickBlue.copy(alpha = 0.25f),
+                        color = pickColor.copy(alpha = 0.25f),
                         topLeft = rect.topLeft,
                         size = rect.size,
                     )
                     drawRect(
-                        color = PickBlue,
+                        color = pickColor,
                         topLeft = rect.topLeft,
                         size = rect.size,
                         style = Stroke(width = 2.dp.toPx()),

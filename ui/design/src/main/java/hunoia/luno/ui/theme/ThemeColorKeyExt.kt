@@ -1,10 +1,15 @@
 package hunoia.luno.ui.theme
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import hunoia.luno.config.model.ColorSource
 import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.ThemeColorKey
@@ -93,3 +98,33 @@ fun ColorSpec.toMarkColor(scheme: ColorScheme, alpha: Float = 1f): Color = if (i
 
 @Composable
 fun ColorSpec.toMarkColor(alpha: Float = 1f): Color = toMarkColor(MaterialTheme.colorScheme, alpha)
+
+/** 非组合场景（通知 / 原生视图）按当前应用外观与系统深浅色解析出实际 [ColorScheme]。 */
+fun appColorScheme(context: Context): ColorScheme {
+    val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val appearance = UiAppearance.settings
+    val palette = LunoPaletteScheme.resolve(appearance.theme, UiAppearance.customPalettes)
+    return if (palette != null) {
+        LunoPaletteScheme.schemeFor(
+            palette = palette,
+            dark = dark,
+            variant = appearance.theme.variant,
+            contrast = appearance.theme.contrast,
+            seedIndex = appearance.theme.seedIndex,
+        )
+    } else if (dark) {
+        dynamicDarkColorScheme(context)
+    } else {
+        dynamicLightColorScheme(context)
+    }
+}
+
+/**
+ * 非组合场景把 [ColorSpec] 解析成 ARGB：未设置（透明）沿用主题主色，
+ * 与渲染端的 `toMarkColor` 同一口径（通知 / 原生视图用）。
+ */
+fun ColorSpec.resolveArgb(context: Context): Int {
+    val scheme = appColorScheme(context)
+    return if (isUnset) scheme.primary.toArgb() else toColor(scheme).toArgb()
+}

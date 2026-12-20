@@ -3,6 +3,7 @@ package hunoia.luno.records.reminder.entry
 import android.content.Context
 import android.content.Intent
 import hunoia.luno.config.ConfigProvider
+import hunoia.luno.config.model.ColorSpec
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.recognition.referencedNotifyPresetIds
 import hunoia.luno.config.model.records.Entry
@@ -25,6 +26,7 @@ import hunoia.luno.records.EntryExtras
 import hunoia.luno.records.R
 import hunoia.luno.records.reminder.ReminderNotifications
 import hunoia.luno.records.reminder.habit.HabitReminderReceiver
+import hunoia.luno.ui.theme.resolveArgb
 
 /**
  * 记录项（Entry）提醒通知（三种呈现模式 + 回退链，模式语义见 `NotificationMode` / 通用通知设置）。
@@ -73,7 +75,7 @@ object EntryReminderNotifier {
     fun Entry.toReminderTarget(): EntryReminderTarget = EntryReminderTarget(
         id = id,
         name = name,
-        color = color,
+        colorSpec = colorSpec,
         target = if (target == EntryTarget.TARGET) {
             safeDailyTarget.toInt().coerceAtLeast(1)
         } else {
@@ -210,6 +212,7 @@ object EntryReminderNotifier {
         }
         val target = status?.target ?: entry.target
         val count = status?.count ?: 0
+        val accentColor = entry.colorSpec.resolveArgb(app)
         val spec =
             NotificationSpec(
                 kind = NotificationKind.REMINDER,
@@ -226,7 +229,7 @@ object EntryReminderNotifier {
                     ),
                 ),
                 ongoing = true,
-                accentColor = entry.color,
+                accentColor = accentColor,
                 autoCancel = test,
                 timeoutSeconds = if (test) TEST_TIMEOUT_SECONDS else null,
                 autoExpandOverride = autoExpandOverride,
@@ -239,7 +242,7 @@ object EntryReminderNotifier {
                 ),
                 actions = if (entry.quickOnly) emptyList() else buildActions(app, entry, day, slotMinutes, test),
                 progress = if (!entry.quickOnly && target > 1) {
-                    NotificationProgressSpec(count = count, target = target, color = entry.color)
+                    NotificationProgressSpec(count = count, target = target, color = accentColor)
                 } else {
                     null
                 },
@@ -397,7 +400,7 @@ object EntryReminderNotifier {
     data class EntryReminderTarget(
         val id: String,
         val name: String,
-        val color: Int,
+        val colorSpec: ColorSpec,
         val target: Int,
         val snoozeMinutes: Int,
         /** 记数 / 随记等只记录型：只提醒「今天还没记录」，不带 +1 / 推迟动作。 */

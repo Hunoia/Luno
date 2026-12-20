@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -129,7 +130,9 @@ fun AlertPaletteViewScreen(
     }
     if (palette == null) return
 
-    val colors = palette.colors.take(AlertLimits.MaxPaletteColors).ifEmpty { listOf(0xFF9E9E9E.toInt()) }
+    val colors = palette.colors.take(AlertLimits.MaxPaletteColors).ifEmpty {
+        listOf(MaterialTheme.colorScheme.outline.toArgb())
+    }
     val hardBands = palette.gradientMode == GradientMode.HardBands
     val pages = remember(colors) {
         buildList {

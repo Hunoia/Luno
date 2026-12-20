@@ -2,11 +2,14 @@ package hunoia.luno.floatball.settings.alert
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,14 +31,14 @@ import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.facade.LocalFacades
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
+import hunoia.luno.ui.component.PressTextButton
+import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.row.SegmentedRows
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.row.segmentedRows
-import hunoia.luno.ui.component.sheet.ConfirmDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
-import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.PageGutter
 import hunoia.luno.ui.theme.SegmentedGap
@@ -57,8 +60,6 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     val facades = LocalFacades.current
     var alert by remember { mutableStateOf(TuneConfig.latestAction().floatBall.lockAlert) }
     var showPresetSheet by remember { mutableStateOf(false) }
-    var renameTarget by remember { mutableStateOf<CoverPreset?>(null) }
-    var deleteTarget by remember { mutableStateOf<CoverPreset?>(null) }
 
     LifecycleResumeEffect(Unit) {
         val ball = TuneConfig.latestAction().floatBall
@@ -120,6 +121,16 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
         update { it.withoutPreset(target.id) }
     }
 
+    fun renamePreset(target: CoverPreset, name: String) {
+        update { current ->
+            current.copy(
+                presets = current.presets.map {
+                    if (it.id == target.id) it.copy(name = name.trim()) else it
+                },
+            )
+        }
+    }
+
     fun preview() {
         val preset = alert.selectedPreset()
         when {
@@ -155,41 +166,9 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
                     },
                     onRandom = { enabled -> update { it.copy(randomize = enabled) } },
                     onCreate = ::createPreset,
-                    onRename = { renameTarget = it },
+                    onRename = ::renamePreset,
                     onDuplicate = ::duplicatePreset,
-                    onDelete = { deleteTarget = it },
-                )
-            }
-            renameTarget?.let { target ->
-                TextInputDialog(
-                    title = stringResource(FloatBallR.string.motion_preset_rename),
-                    label = stringResource(FloatBallR.string.motion_preset_name),
-                    initialValue = target.name,
-                    onDismissRequest = { renameTarget = null },
-                    requireNonBlank = true,
-                    onConfirm = { name ->
-                        renameTarget = null
-                        update { current ->
-                            current.copy(
-                                presets = current.presets.map {
-                                    if (it.id == target.id) it.copy(name = name.trim()) else it
-                                },
-                            )
-                        }
-                    },
-                )
-            }
-            deleteTarget?.let { target ->
-                ConfirmDialog(
-                    title = stringResource(FloatBallR.string.motion_preset_delete_title),
-                    text = stringResource(FloatBallR.string.motion_preset_delete_hint, target.name),
-                    destructive = true,
-                    confirmLabel = stringResource(FloatBallR.string.motion_preset_delete),
-                    onDismissRequest = { deleteTarget = null },
-                    onConfirm = {
-                        deleteTarget = null
-                        deletePreset(target)
-                    },
+                    onDelete = ::deletePreset,
                 )
             }
         },
@@ -271,6 +250,12 @@ fun LockScreenAlertSettingsScreen(onBack: () -> Unit) {
     }
 }
 
+private data class CoverSheetEditor(
+    val renameOpen: Boolean = false,
+    val deleteOpen: Boolean = false,
+    val renameName: String = "",
+)
+
 @Composable
 private fun CoverPresetSheet(
     alert: MomentAlertSettings,
@@ -279,10 +264,11 @@ private fun CoverPresetSheet(
     onSelect: (String) -> Unit,
     onRandom: (Boolean) -> Unit,
     onCreate: () -> Unit,
-    onRename: (CoverPreset) -> Unit,
+    onRename: (CoverPreset, String) -> Unit,
     onDuplicate: (CoverPreset) -> Unit,
     onDelete: (CoverPreset) -> Unit,
 ) {
+    var editor by remember(selected?.id) { mutableStateOf(CoverSheetEditor(renameName = selected?.name.orEmpty())) }
     LunoSheet(
         onDismissRequest = onDismiss,
         title = stringResource(FloatBallR.string.lock_alert_preset_group),
@@ -334,7 +320,13 @@ private fun CoverPresetSheet(
                 group(title = selected.name) {
                     row(
                         title = stringResource(FloatBallR.string.motion_preset_rename),
-                        onClick = { onRename(selected) },
+                        onClick = {
+                            editor = CoverSheetEditor(
+                                renameOpen = !editor.renameOpen,
+                                deleteOpen = false,
+                                renameName = selected.name,
+                            )
+                        },
                     )
                     row(
                         title = stringResource(FloatBallR.string.motion_preset_duplicate),
@@ -342,8 +334,62 @@ private fun CoverPresetSheet(
                     )
                     row(
                         title = stringResource(FloatBallR.string.motion_preset_delete),
-                        onClick = { onDelete(selected) },
+                        onClick = {
+                            editor = editor.copy(renameOpen = false, deleteOpen = !editor.deleteOpen)
+                        },
                     )
+                }
+                if (editor.renameOpen) {
+                    LunoDialogField(
+                        value = editor.renameName,
+                        onValueChange = { editor = editor.copy(renameName = it) },
+                        label = stringResource(FloatBallR.string.motion_preset_name),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(SegmentedGap),
+                    ) {
+                        PressTextButton(onClick = { editor = editor.copy(renameOpen = false) }) {
+                            Text(stringResource(hunoia.luno.design.R.string.cancel))
+                        }
+                        PressTextButton(
+                            onClick = {
+                                val name = editor.renameName.trim()
+                                if (name.isNotEmpty()) {
+                                    onRename(selected, name)
+                                    editor = editor.copy(renameOpen = false)
+                                }
+                            },
+                        ) {
+                            Text(stringResource(hunoia.luno.design.R.string.save))
+                        }
+                    }
+                }
+                if (editor.deleteOpen) {
+                    Text(
+                        text = stringResource(FloatBallR.string.motion_preset_delete_hint, selected.name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(SegmentedGap),
+                    ) {
+                        PressTextButton(onClick = { editor = editor.copy(deleteOpen = false) }) {
+                            Text(stringResource(hunoia.luno.design.R.string.cancel))
+                        }
+                        PressTextButton(
+                            onClick = {
+                                onDelete(selected)
+                                editor = editor.copy(deleteOpen = false)
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(FloatBallR.string.motion_preset_delete),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                 }
             }
         }

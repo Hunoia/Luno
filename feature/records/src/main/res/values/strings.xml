@@ -110,7 +110,7 @@
     <string name="habit_today_uncheck_confirm_text">撤销今天「%1$s」的打卡与进度？</string>
     <string name="habit_today_uncheck_confirm_action">撤销</string>
     <string name="habit_check_confirm_title">补卡</string>
-    <string name="habit_check_confirm_text">将把 %1$d 月 %2$d 日填满当日目标。</string>
+    <string name="habit_check_confirm_text">将为 %1$d 月 %2$d 日补记一次（+1）。</string>
     <string name="habit_check_confirm_action">补卡</string>
     <string name="habit_uncheck_confirm_title">取消打卡</string>
     <string name="habit_uncheck_confirm_text">将清除 %1$d 月 %2$d 日的打卡与进度，连续天数可能变化。</string>
@@ -306,7 +306,6 @@
     <string name="ledger_account">账户</string>
     <string name="ledger_note">备注</string>
     <string name="ledger_note_hint">备注</string>
-    <string name="ledger_date">日期</string>
     <string name="ledger_expense">支出</string>
     <string name="ledger_month_expense">本月支出</string>
     <string name="ledger_income">收入</string>
@@ -537,21 +536,19 @@
     <!-- restored trend/number detail + record dialog -->
     <string name="trend_detail_records">记录</string>
     <string name="trend_formula_preview">本条内计算 %1$s = %2$s</string>
-    <string name="trend_record_title">记录 %1$s</string>
     <string name="trend_record_hint">输入数值</string>
     <string name="trend_record_save">保存</string>
-    <string name="trend_entry_edit_title">编辑 %1$s 记录</string>
     <string name="trend_entry_delete">删除</string>
-    <string name="trend_entry_delete_confirm_title">删除这条记录？</string>
-    <string name="trend_entry_delete_confirm_text">仅删除 %1$s 这条记录，不影响其他记录。</string>
     <string name="trend_record_full">该记录项记录数已达上限</string>
     <string name="trend_records_load_more">加载更多</string>
     <string name="trend_backfilled">补录</string>
     <string name="trend_record_time_title">记录时间</string>
-    <string name="trend_record_time_value">记录时间 %1$s</string>
+    <string name="trend_record_day_date">%1$d/%2$d/%3$d</string>
     <string name="trend_record_future_time">不能记录未来时间</string>
     <string name="trend_record_note">备注（可选）</string>
     <string name="trend_record_note_hint">如：运动后、饭后</string>
+    <string name="trend_record_note_clear">清除备注</string>
+    <string name="trend_record_deleted">已删除记录</string>
     <string name="trend_record_invalid_number">有输入不是有效数字</string>
     <string name="trend_field_keep_one">至少保留一个测量字段</string>
     <string name="trend_field_too_many">字段数量超出上限</string>

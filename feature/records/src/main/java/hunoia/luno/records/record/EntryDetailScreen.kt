@@ -233,8 +233,8 @@ private fun CompleteDetailScreen(
                     onConfirm = {
                         scope.launch {
                             if (targetChecked) {
-                                // 补卡 = 把这天置为完成（次数型一次写满目标次数），不是「再记一笔」。
-                                EntryCenter.markDone(entry.id, day)
+                                // 补卡 = 对那天记一笔（+1）；次数型按天钳到目标，不一次写满。
+                                EntryCenter.record(entry.id, day = day)
                             } else {
                                 EntryCenter.clearDay(entry.id, day)
                             }

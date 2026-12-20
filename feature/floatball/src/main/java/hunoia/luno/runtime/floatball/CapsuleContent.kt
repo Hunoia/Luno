@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,13 +58,13 @@ internal fun CountBadge(label: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(CountBadgeDiameter)
             .clip(CircleShape)
-            .background(Color(0xFFE53935)),
+            .background(MaterialTheme.colorScheme.error),
         contentAlignment = Alignment.Center,
     ) {
         if (label.isNotEmpty()) {
             Text(
                 text = label,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onError,
                 fontSize = 9.sp,
                 maxLines = 1,
                 style = TextStyle(lineHeight = 9.sp),

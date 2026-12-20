@@ -15,6 +15,7 @@ import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryEvent
 import hunoia.luno.config.model.records.EntryForm
 import hunoia.luno.config.model.records.EntryTarget
+import hunoia.luno.config.model.records.migratedLegacyColor
 import hunoia.luno.core.data.ledger.LedgerDatabase
 import hunoia.luno.core.domain.JsonSerializer
 import kotlinx.coroutines.flow.Flow
@@ -72,6 +73,7 @@ fun EntryEntity.toModel(): Entry {
     val decoded = runCatching { JsonSerializer.globalJson.decodeFromString(Entry.serializer(), spec) }
         .getOrElse { Entry() }
     return decoded.copy(id = id, name = name, form = form, target = target, createdAt = createdAt)
+        .migratedLegacyColor()
 }
 
 fun EntryEvent.toEntity(): EntryEventEntity = EntryEventEntity(

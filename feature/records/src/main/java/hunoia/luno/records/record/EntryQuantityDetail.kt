@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -80,8 +81,11 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressFilterChip
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LunoUndoHost
+import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.group
@@ -259,268 +263,294 @@ fun EntryQuantityDetail(
     // 步进：今日累计（增量求和，负向修正抵扣）。
     val todayTotal = remember(config, viewEntry, todayEpochDay) { config.todayValueOf(viewEntry, todayEpochDay) }
     val todayRecorded = remember(config, entry.id, todayEpochDay) { config.hasEventOn(entry.id, todayEpochDay) }
+    val undo = rememberLunoUndoState<EntryEvent>()
 
-    LunoPage(
-        title = entry.name,
-        onBack = onBack,
-        bottomBar = { hazeState ->
-            LunoActionBar(hazeState) {
-                LunoActionBarItem(
-                    onClick = { onEdit(entry.id) },
-                    icon = LunoIcons.Edit,
-                    contentDescription = stringResource(R.string.entry_edit_title),
-                )
-                LunoActionBarItem(
-                    onClick = {
-                        editingEventId = null
-                        showRecord = true
-                    },
-                    icon = LunoIcons.Add,
-                    contentDescription = stringResource(R.string.trend_record_add),
-                    contentColor = baseColor,
-                )
-            }
-        },
-    ) {
-        column(bottomContentPadding = ContentBottom) {
-            block {
-                LunoGroupItem(shape = LargeShape) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
-                        verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                    ) {
-                        if (isStep) {
-                            StepQuantityHeader(
-                                entry = entry,
-                                todayTotal = todayTotal,
-                                todayRecorded = todayRecorded,
-                                stats = primaryStats,
-                            )
-                        } else {
-                            NumberQuantityHeader(
-                                entry = entry,
-                                stats = primaryStats,
-                                latestEvent = latestEvent,
-                                goalDirection = primaryField?.goalDirection ?: EntryGoalDirection.NEUTRAL,
-                            )
-                        }
-                        Row(
+    fun deleteEvent(ev: EntryEvent) {
+        scope.launch {
+            EntryCenter.removeEvent(ev.id)
+            undo.offer(ev)
+        }
+    }
+
+    fun undoDeleteEvent(ev: EntryEvent) {
+        scope.launch { EntryCenter.addEvent(ev) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LunoPage(
+            title = entry.name,
+            onBack = onBack,
+            bottomBar = { hazeState ->
+                LunoActionBar(hazeState) {
+                    LunoActionBarItem(
+                        onClick = { onEdit(entry.id) },
+                        icon = LunoIcons.Edit,
+                        contentDescription = stringResource(R.string.entry_edit_title),
+                    )
+                    LunoActionBarItem(
+                        onClick = {
+                            editingEventId = null
+                            showRecord = true
+                        },
+                        icon = LunoIcons.Add,
+                        contentDescription = stringResource(R.string.trend_record_add),
+                        contentColor = baseColor,
+                    )
+                }
+            },
+        ) {
+            column(bottomContentPadding = ContentBottom) {
+                block {
+                    LunoGroupItem(shape = LargeShape) {
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                                .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
+                            verticalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                         ) {
-                            TrendRange.entries.forEach { item ->
-                                PressFilterChip(
-                                    selected = item == range,
-                                    onClick = { range = item },
-                                    label = { Text(trendRangeLabel(item)) },
+                            if (isStep) {
+                                StepQuantityHeader(
+                                    entry = entry,
+                                    todayTotal = todayTotal,
+                                    todayRecorded = todayRecorded,
+                                    stats = primaryStats,
+                                )
+                            } else {
+                                NumberQuantityHeader(
+                                    entry = entry,
+                                    stats = primaryStats,
+                                    latestEvent = latestEvent,
+                                    goalDirection = primaryField?.goalDirection ?: EntryGoalDirection.NEUTRAL,
                                 )
                             }
-                        }
-                        if (!isStep) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    text = stringResource(R.string.entry_aggregate_mode),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                EntryDailyAggregate.entries.forEach { item ->
+                                TrendRange.entries.forEach { item ->
                                     PressFilterChip(
-                                        selected = item == aggregate,
-                                        onClick = {
-                                            aggregate = item
-                                            scope.launch {
-                                                EntryCenter.upsertEntry(entry.copy(dailyAggregate = item))
-                                            }
-                                        },
-                                        label = { Text(stringResource(aggregateLabelRes(item))) },
+                                        selected = item == range,
+                                        onClick = { range = item },
+                                        label = { Text(trendRangeLabel(item)) },
                                     )
                                 }
                             }
-                        }
-                        if (!isStep && fields.size > 1) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(ListSpacing),
-                                verticalArrangement = Arrangement.spacedBy(EntryLegendRowGap),
-                            ) {
-                                fields.forEachIndexed { index, field ->
-                                    val visible = field.id in visibleFieldIds
-                                    val shownLabel = stringResource(R.string.trend_field_shown)
-                                    val hiddenLabel = stringResource(R.string.trend_field_hidden)
-                                    Row(
-                                        modifier = Modifier
-                                            .heightIn(min = MinInteractiveSize)
-                                            .pressClickable(
-                                                role = Role.Checkbox,
-                                                onClickLabel = if (visible) hiddenLabel else shownLabel,
-                                                onClick = {
-                                                    visibleFieldIds = if (visible) {
-                                                        visibleFieldIds - field.id
-                                                    } else {
-                                                        visibleFieldIds + field.id
-                                                    }
-                                                },
-                                            )
-                                            .semantics {
-                                                stateDescription = if (visible) shownLabel else hiddenLabel
-                                            }
-                                            .padding(vertical = EntryLegendRowGap),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(EntryLegendRowGap),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(EntryLegendDotSize)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    fieldColors.getValue(field.id).copy(alpha = if (visible) 1f else 0.3f),
-                                                ),
+                            if (!isStep) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.entry_aggregate_mode),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    EntryDailyAggregate.entries.forEach { item ->
+                                        PressFilterChip(
+                                            selected = item == aggregate,
+                                            onClick = {
+                                                aggregate = item
+                                                scope.launch {
+                                                    EntryCenter.upsertEntry(entry.copy(dailyAggregate = item))
+                                                }
+                                            },
+                                            label = { Text(stringResource(aggregateLabelRes(item))) },
                                         )
-                                        Text(
-                                            text = entryFieldLabel(entry, field, index),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                alpha = if (visible) 1f else 0.5f,
-                                            ),
-                                            maxLines = 1,
+                                    }
+                                }
+                            }
+                            if (!isStep && fields.size > 1) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(ListSpacing),
+                                    verticalArrangement = Arrangement.spacedBy(EntryLegendRowGap),
+                                ) {
+                                    fields.forEachIndexed { index, field ->
+                                        val visible = field.id in visibleFieldIds
+                                        val shownLabel = stringResource(R.string.trend_field_shown)
+                                        val hiddenLabel = stringResource(R.string.trend_field_hidden)
+                                        Row(
+                                            modifier = Modifier
+                                                .heightIn(min = MinInteractiveSize)
+                                                .pressClickable(
+                                                    role = Role.Checkbox,
+                                                    onClickLabel = if (visible) hiddenLabel else shownLabel,
+                                                    onClick = {
+                                                        visibleFieldIds = if (visible) {
+                                                            visibleFieldIds - field.id
+                                                        } else {
+                                                            visibleFieldIds + field.id
+                                                        }
+                                                    },
+                                                )
+                                                .semantics {
+                                                    stateDescription = if (visible) shownLabel else hiddenLabel
+                                                }
+                                                .padding(vertical = EntryLegendRowGap),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(EntryLegendRowGap),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(EntryLegendDotSize)
+                                                    .clip(CircleShape)
+                                                    .background(
+                                                        fieldColors.getValue(field.id).copy(alpha = if (visible) 1f else 0.3f),
+                                                    ),
+                                            )
+                                            Text(
+                                                text = entryFieldLabel(entry, field, index),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                                    alpha = if (visible) 1f else 0.5f,
+                                                ),
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            EntrySeriesChart(
+                                series = series,
+                                decimals = entry.decimals,
+                                unit = entry.unit,
+                                range = range,
+                                onShowAll = { range = TrendRange.ALL },
+                                targetLabelRes = if (entry.goalDirection == EntryGoalDirection.LOWER_IS_BETTER) {
+                                    R.string.entry_limit_label
+                                } else {
+                                    R.string.trend_chart_target
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(EntryAnalysisChartHeight),
+                            )
+                        }
+                    }
+                }
+
+                val bandFields = fields.filter { field ->
+                    field.id in visibleFieldIds && statsByField[field.id]?.hasData == true
+                }
+                if (bandFields.isNotEmpty()) {
+                    block {
+                        group {
+                            bandFields.forEach { field ->
+                                val stats = statsByField.getValue(field.id)
+                                item(key = "band-${field.id}") { shape ->
+                                    LunoGroupItem(shape = shape) {
+                                        EntryFieldBandRow(
+                                            name = entryFieldLabel(entry, field, fields.indexOf(field)),
+                                            stats = stats,
+                                            target = bandTargets[field.id],
+                                            decimals = entry.decimals,
+                                            unit = entry.unit,
+                                            color = fieldColors.getValue(field.id),
                                         )
                                     }
                                 }
                             }
                         }
-                        EntrySeriesChart(
-                            series = series,
-                            decimals = entry.decimals,
-                            unit = entry.unit,
-                            range = range,
-                            onShowAll = { range = TrendRange.ALL },
-                            targetLabelRes = if (entry.goalDirection == EntryGoalDirection.LOWER_IS_BETTER) {
-                                R.string.entry_limit_label
-                            } else {
-                                R.string.trend_chart_target
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(EntryAnalysisChartHeight),
-                        )
                     }
                 }
-            }
 
-            val bandFields = fields.filter { field ->
-                field.id in visibleFieldIds && statsByField[field.id]?.hasData == true
-            }
-            if (bandFields.isNotEmpty()) {
                 block {
-                    group {
-                        bandFields.forEach { field ->
-                            val stats = statsByField.getValue(field.id)
-                            item(key = "band-${field.id}") { shape ->
-                                LunoGroupItem(shape = shape) {
-                                    EntryFieldBandRow(
-                                        name = entryFieldLabel(entry, field, fields.indexOf(field)),
-                                        stats = stats,
-                                        target = bandTargets[field.id],
-                                        decimals = entry.decimals,
-                                        unit = entry.unit,
-                                        color = fieldColors.getValue(field.id),
-                                    )
-                                }
+                    LunoSectionTitle(
+                        title = stringResource(R.string.trend_detail_records),
+                        trailing = {
+                            if (entry.unit.isNotBlank()) {
+                                Text(
+                                    text = entry.unit,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                        }
+                        },
+                    )
+                }
+                if (events.isEmpty()) {
+                    block { EmptyState(message = stringResource(R.string.trend_detail_no_entries)) }
+                } else {
+                    if (!isStep && fields.size > 1) {
+                        block { EntryRecordHeader(entry, fields) }
                     }
-                }
-            }
-
-            block {
-                LunoSectionTitle(
-                    title = stringResource(R.string.trend_detail_records),
-                    trailing = {
-                        if (entry.unit.isNotBlank()) {
-                            Text(
-                                text = entry.unit,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                )
-            }
-            if (events.isEmpty()) {
-                block { EmptyState(message = stringResource(R.string.trend_detail_no_entries)) }
-            } else {
-                if (!isStep && fields.size > 1) {
-                    block { EntryRecordHeader(entry, fields) }
-                }
-                dayGroups.forEach { dayGroup ->
-                    block {
-                        group(title = dayGroupTitle(dayGroup, isStep, entry, today)) {
-                            dayGroup.events.asReversed().forEach { ev ->
-                                item(key = ev.id) { shape ->
-                                    LunoGroupItem(shape = shape) {
-                                        if (isStep) {
-                                            StepQuantityRecordRow(
-                                                entry = entry,
-                                                event = ev,
-                                                zone = zone,
-                                                onClick = {
-                                                    editingEventId = ev.id
-                                                    showRecord = true
-                                                },
-                                            )
-                                        } else {
-                                            EntryRecordRow(
-                                                entry = entry,
-                                                fields = fields,
-                                                event = ev,
-                                                zone = zone,
-                                                onClick = {
-                                                    editingEventId = ev.id
-                                                    showRecord = true
-                                                },
-                                            )
+                    dayGroups.forEach { dayGroup ->
+                        block {
+                            group(title = dayGroupTitle(dayGroup, isStep, entry, today)) {
+                                dayGroup.events.asReversed().forEach { ev ->
+                                    item(key = ev.id) { shape ->
+                                        LunoGroupItem(shape = shape) {
+                                            if (isStep) {
+                                                StepQuantityRecordRow(
+                                                    entry = entry,
+                                                    event = ev,
+                                                    zone = zone,
+                                                    onClick = {
+                                                        editingEventId = ev.id
+                                                        showRecord = true
+                                                    },
+                                                    onLongClick = { deleteEvent(ev) },
+                                                )
+                                            } else {
+                                                EntryRecordRow(
+                                                    entry = entry,
+                                                    fields = fields,
+                                                    event = ev,
+                                                    zone = zone,
+                                                    onClick = {
+                                                        editingEventId = ev.id
+                                                        showRecord = true
+                                                    },
+                                                    onLongClick = { deleteEvent(ev) },
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                if (events.size > recordLimit) {
-                    block {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            PressTextButton(onClick = { recordLimit += EntryRecordPageSize }) {
-                                Text(stringResource(R.string.trend_records_load_more))
+                    if (events.size > recordLimit) {
+                        block {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = PageGutter, vertical = CardInnerSpacing),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                PressTextButton(onClick = { recordLimit += EntryRecordPageSize }) {
+                                    Text(stringResource(R.string.trend_records_load_more))
+                                }
                             }
                         }
                     }
                 }
-            }
-            if (onOpenCompare != null && !isStep && fields.size > 1) {
-                block {
-                    PressTextButton(
-                        onClick = onOpenCompare,
-                        modifier = Modifier.padding(horizontal = PageGutter),
-                    ) {
-                        Text(stringResource(R.string.trend_compare_title))
+                if (onOpenCompare != null && !isStep && fields.size > 1) {
+                    block {
+                        PressTextButton(
+                            onClick = onOpenCompare,
+                            modifier = Modifier.padding(horizontal = PageGutter),
+                        ) {
+                            Text(stringResource(R.string.trend_compare_title))
+                        }
                     }
                 }
             }
         }
+
+        LunoUndoHost(
+            state = undo,
+            actionLabel = stringResource(R.string.todo_undo_action),
+            message = { stringResource(R.string.trend_record_deleted) },
+            onUndo = ::undoDeleteEvent,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = PageGutter, end = PageGutter, bottom = ContentBottom),
+        )
     }
 
     if (showRecord) {
@@ -542,11 +572,6 @@ fun EntryQuantityDetail(
                 }
                 showRecord = false
                 editingEventId = null
-            },
-            onDelete = editingEvent?.let { ev ->
-                {
-                    scope.launch { EntryCenter.removeEvent(ev.id) }
-                }
             },
         )
     }
@@ -722,13 +747,19 @@ private fun EntryRecordRow(
     event: EntryEvent,
     zone: ZoneId,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val backfillLabel = stringResource(R.string.trend_backfilled)
+    val deleteLabel = stringResource(R.string.trend_entry_delete)
     val backfillColor = MaterialTheme.colorScheme.tertiary
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .pressClickable(onClick = onClick)
+            .pressCombinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = deleteLabel,
+            )
             .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
         verticalArrangement = Arrangement.spacedBy(EntryRecordLineGap),
     ) {
@@ -799,15 +830,21 @@ private fun StepQuantityRecordRow(
     event: EntryEvent,
     zone: ZoneId,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val backfillLabel = stringResource(R.string.trend_backfilled)
+    val deleteLabel = stringResource(R.string.trend_entry_delete)
     val backfillColor = MaterialTheme.colorScheme.tertiary
     val value = event.value ?: 0.0
     val increment = if (value > 0) "+${entry.formatValue(value)}" else entry.formatValue(value)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .pressClickable(onClick = onClick)
+            .pressCombinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = deleteLabel,
+            )
             .padding(horizontal = PageGutter, vertical = ListItemVerticalPadding),
         verticalArrangement = Arrangement.spacedBy(EntryRecordLineGap),
     ) {

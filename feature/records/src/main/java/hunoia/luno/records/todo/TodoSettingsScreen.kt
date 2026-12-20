@@ -94,7 +94,6 @@ fun TodoSettingsScreen(
     val syncDoneFormat = stringResource(R.string.todo_calendar_sync_done)
 
     var showSnooze by remember { mutableStateOf(false) }
-    var showRetentionSheet by remember { mutableStateOf(false) }
     var showReminderModeSheet by remember { mutableStateOf(false) }
     var showLeadSheet by remember { mutableStateOf(false) }
     // 待确认的降档（天数 + 会被裁掉的条数一起冻结）；null = 无待确认裁剪。
@@ -109,6 +108,10 @@ fun TodoSettingsScreen(
         } else {
             scope.launch { TodoCenter.setDoneRetentionDays(days) }
         }
+    }
+
+    val retentionLabels = RetentionOptions.map { days ->
+        pluralStringResource(R.plurals.todo_done_retention_value, days, days)
     }
 
     LunoPage(
@@ -153,31 +156,6 @@ fun TodoSettingsScreen(
             }
         },
         sheets = {
-            if (showRetentionSheet) {
-                LunoSheet(
-                    onDismissRequest = { showRetentionSheet = false },
-                    title = stringResource(R.string.todo_done_retention),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = SheetContentTopPadding, bottom = PageGutter),
-                    ) {
-                        RetentionOptions.forEach { days ->
-                            LunoSelectableRow(
-                                title = pluralStringResource(R.plurals.todo_done_retention_value, days, days),
-                                selected = config.doneRetentionDays == days,
-                                singleSelect = true,
-                                shape = segmentedShape(RetentionOptions.indexOf(days), RetentionOptions.size),
-                                onSelectedChange = {
-                                    showRetentionSheet = false
-                                    applyRetention(days)
-                                },
-                            )
-                        }
-                    }
-                }
-            }
             if (showReminderModeSheet) {
                 LunoSheet(
                     onDismissRequest = { showReminderModeSheet = false },
@@ -243,10 +221,12 @@ fun TodoSettingsScreen(
                 )
             }
             section(title = stringResource(R.string.todo_settings_group_done)) {
-                row(
+                dropdownRow(
                     title = stringResource(R.string.todo_done_retention),
                     subtitle = pluralStringResource(R.plurals.todo_done_retention_value, config.doneRetentionDays, config.doneRetentionDays),
-                    onClick = { showRetentionSheet = true },
+                    options = retentionLabels,
+                    selectedIndex = RetentionOptions.indexOf(config.doneRetentionDays).coerceAtLeast(0),
+                    onSelect = { index -> applyRetention(RetentionOptions[index]) },
                 )
                 row(
                     title = stringResource(R.string.todo_clear_done),

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.bridge.ui.showToast
 import hunoia.luno.clipboard.ClipboardCenter
@@ -98,12 +99,13 @@ fun AlertPaletteEditScreen(
     }
     if (persistedPalette == null) return
 
+    val defaultNewPaletteColor = MaterialTheme.colorScheme.primary.toArgb()
     val draftState = rememberEditDraft(
         paletteId,
         saver = AlertPaletteDraftSaver,
     ) {
         if (persistedPalette.colors.isEmpty()) {
-            persistedPalette.copy(colors = listOf(DefaultNewPaletteColor))
+            persistedPalette.copy(colors = listOf(defaultNewPaletteColor))
         } else {
             persistedPalette
         }
@@ -253,7 +255,7 @@ fun AlertPaletteEditScreen(
         sheets = {
             if (editingColorIndex >= 0) {
                 val scheme = MaterialTheme.colorScheme
-                val pickerArgb = palette.colors.getOrNull(editingColorIndex) ?: DefaultNewPaletteColor
+                val pickerArgb = palette.colors.getOrNull(editingColorIndex) ?: defaultNewPaletteColor
                 ColorPickerBottomSheet(
                     onDismissRequest = { editingColorIndex = -1 },
                     onCopyColor = { hex -> ClipboardCenter.writeTextImmediate(hex, "Luno color") },
@@ -465,6 +467,3 @@ fun AlertPaletteEditScreen(
         }
     }
 }
-
-/** 新增颜色的起始色（与「新建调色板」的默认色一致）。 */
-private val DefaultNewPaletteColor = 0xFFE53935.toInt()

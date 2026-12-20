@@ -87,7 +87,7 @@ data class FloatBallSettings(
     val enabled: Boolean = FloatBallDefaults.Enabled,
     val sizeDp: Float = FloatBallDefaults.SizeDp,
     val color: Int = FloatBallDefaults.Color,
-    val colorSource: ColorSource = ColorSource.Custom,
+    val colorSource: ColorSource = ColorSource.Theme,
     val colorThemeKey: ThemeColorKey = ThemeColorKey.Primary,
     /** 单击球执行的动作。为 null 表示单击无响应。 */
     val tapAction: StoredAction? = null,
@@ -253,7 +253,7 @@ object FloatBallDefaults {
     const val MinSizeDp = 48f
     const val MaxSizeDp = 96f
 
-    /** 0 = 透明（与 `android.graphics.Color.TRANSPARENT` 同值）。 */
+    /** 自定义色快照占位；默认 [FloatBallSettings.colorSource] = Theme 跟随主题主色。 */
     val Color: Int = 0
 
     /** 静置延时（ms），0 = 关；滑杆上下限与默认值同源。 */

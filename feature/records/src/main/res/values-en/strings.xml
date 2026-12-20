@@ -112,7 +112,7 @@
     <string name="habit_today_uncheck_confirm_text">Undo today\'s check-in and progress for "%1$s"?</string>
     <string name="habit_today_uncheck_confirm_action">Undo</string>
     <string name="habit_check_confirm_title">Make up</string>
-    <string name="habit_check_confirm_text">Will fill %1$d/%2$d to the daily target.</string>
+    <string name="habit_check_confirm_text">Will add one check-in (+1) for %1$d/%2$d.</string>
     <string name="habit_check_confirm_action">Make up</string>
     <string name="habit_uncheck_confirm_title">Undo check-in</string>
     <string name="habit_uncheck_confirm_text">Will clear the check-in and progress for %1$d/%2$d; the streak may change.</string>
@@ -312,7 +312,6 @@
     <string name="ledger_account">Account</string>
     <string name="ledger_note">Note</string>
     <string name="ledger_note_hint">Note</string>
-    <string name="ledger_date">Date</string>
     <string name="ledger_expense">Expense</string>
     <string name="ledger_month_expense">Spent this month</string>
     <string name="ledger_income">Income</string>
@@ -543,21 +542,19 @@
     <!-- restored trend/number detail + record dialog -->
     <string name="trend_detail_records">Records</string>
     <string name="trend_formula_preview">Within entry %1$s = %2$s</string>
-    <string name="trend_record_title">Record %1$s</string>
     <string name="trend_record_hint">Enter a value</string>
     <string name="trend_record_save">Save</string>
-    <string name="trend_entry_edit_title">Edit %1$s record</string>
     <string name="trend_entry_delete">Delete</string>
-    <string name="trend_entry_delete_confirm_title">Delete this record?</string>
-    <string name="trend_entry_delete_confirm_text">Only the record from %1$s will be deleted.</string>
     <string name="trend_record_full">This entry has reached its record limit</string>
     <string name="trend_records_load_more">Load more</string>
     <string name="trend_backfilled">Backfilled</string>
     <string name="trend_record_time_title">Record time</string>
-    <string name="trend_record_time_value">Recorded at %1$s</string>
+    <string name="trend_record_day_date">%1$d/%2$d/%3$d</string>
     <string name="trend_record_future_time">Future time is not allowed</string>
     <string name="trend_record_note">Note (optional)</string>
     <string name="trend_record_note_hint">e.g. after workout, after meal</string>
+    <string name="trend_record_note_clear">Clear note</string>
+    <string name="trend_record_deleted">Record deleted</string>
     <string name="trend_record_invalid_number">Some input is not a valid number</string>
     <string name="trend_field_keep_one">Keep at least one measured field</string>
     <string name="trend_field_too_many">Too many fields</string>

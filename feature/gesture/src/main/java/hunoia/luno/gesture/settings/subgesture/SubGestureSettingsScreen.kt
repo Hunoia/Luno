@@ -47,7 +47,6 @@ import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MarkColorSize
 import hunoia.luno.ui.theme.NoSpacing
 import hunoia.luno.ui.theme.SheetContentTopPadding
-import hunoia.luno.ui.theme.toColor
 import hunoia.luno.ui.theme.toMarkColor
 import hunoia.luno.gesture.R as GestureR
 
@@ -115,7 +114,7 @@ fun SubGestureSettingsScreen(
                             vm.updateAngle(newAngle)
                             showGestureAngles = false
                         },
-                        color = gesture.colorSpec.toColor(),
+                        color = gesture.colorSpec.toMarkColor(),
                     )
                 }
             },

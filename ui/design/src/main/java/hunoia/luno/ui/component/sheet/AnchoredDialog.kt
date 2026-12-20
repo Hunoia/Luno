@@ -96,43 +96,45 @@ fun AnchoredDialog(
     // 动（否则会从透明弹窗后面看到「闪一下」）。
     if (imeAutoShow) FreezePageImeWhileActive()
 
-    Dialog(onDismissRequest = state::dismiss, properties = properties) {
-        // 键盘收起就清焦点：弹窗里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
-        // 放在 Dialog 域内 → 用的是弹窗自己的焦点管理器；只在 IME 已翻转为隐藏后触发，
-        // 与「hide 前不主动 clearFocus」的时序契约不冲突。
-        ClearFocusOnImeHidden()
-        // 自动弹键盘的弹层：等窗口聚焦后显式 show(ime)，不要依赖事后设的
-        // SOFT_INPUT_STATE_ALWAYS_VISIBLE（会跳过 IME 入场动画，见 ShowImeOnOpen）。
-        ShowImeOnOpen(enabled = imeAutoShow)
-        // Dialog 是独立窗口且半透明：ADJUST_NOTHING 让窗口不自己缩放/平移，
-        // 键盘占位统一交给 imePadding()（否则两套让位叠加，内容被顶两截）。
-        val view = LocalView.current
-        val dialogWindow = (view.parent as? DialogWindowProvider)?.window
-        // 窗口属性只在窗口创建时设一次。**不要放进 SideEffect**：遮罩动画每帧重组，逐帧
-        // setSoftInputMode / setDimAmount 都会触发一次窗口属性变更，系统就重算一轮 IME 可见性，
-        // 已实测在关窗时把正在下滑的键盘重新拉起（ImeTracker: CONTROLS_CHANGED show），
-        // 表现就是键盘「往回弹一下」。
-        LaunchedEffect(dialogWindow) {
-            val window = dialogWindow ?: return@LaunchedEffect
-            // 关掉窗口 dim：它不跟退场动画走，会在窗口移除时硬切；遮罩改为 DialogScrim。
-            window.setDimAmount(0f)
-            // 只设一次 ADJUST_NOTHING，键盘由 ShowImeOnOpen 显式拉起。
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-        }
-        // Dialog 是独立窗口根：下拉菜单要挂 `LunoMenuHost` 才能提升到本窗口最上层。
-        // 漏挂时 `LunoDropdownMenu` 会在组合阶段直接抛错（ui-guidelines §4.4.1）。
-        LunoMenuHost {
-            AnchoredDialogSurface(
-                state = state,
-                onDismiss = onDismiss,
-                cardModifier = cardModifier,
-                contentPadding = contentPadding,
-                // 自动弹键盘的弹层等 IME 首次可见再起播：窗口先获得焦点、键盘后到，
-                // 不 gate 就会「先出弹窗、键盘才弹出」，并且首帧 inset=0 会让卡片先画在屏幕底部。
-                // 内容始终参与组合（见 AnchoredDialogSurface），IME 才能被输入框拉起。
-                startOnIme = imeAutoShow,
-                content = content,
-            )
+    ProvideModalLayer {
+        Dialog(onDismissRequest = state::dismiss, properties = properties) {
+            // 键盘收起就清焦点：弹窗里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
+            // 放在 Dialog 域内 → 用的是弹窗自己的焦点管理器；只在 IME 已翻转为隐藏后触发，
+            // 与「hide 前不主动 clearFocus」的时序契约不冲突。
+            ClearFocusOnImeHidden()
+            // 自动弹键盘的弹层：等窗口聚焦后显式 show(ime)，不要依赖事后设的
+            // SOFT_INPUT_STATE_ALWAYS_VISIBLE（会跳过 IME 入场动画，见 ShowImeOnOpen）。
+            ShowImeOnOpen(enabled = imeAutoShow)
+            // Dialog 是独立窗口且半透明：ADJUST_NOTHING 让窗口不自己缩放/平移，
+            // 键盘占位统一交给 imePadding()（否则两套让位叠加，内容被顶两截）。
+            val view = LocalView.current
+            val dialogWindow = (view.parent as? DialogWindowProvider)?.window
+            // 窗口属性只在窗口创建时设一次。**不要放进 SideEffect**：遮罩动画每帧重组，逐帧
+            // setSoftInputMode / setDimAmount 都会触发一次窗口属性变更，系统就重算一轮 IME 可见性，
+            // 已实测在关窗时把正在下滑的键盘重新拉起（ImeTracker: CONTROLS_CHANGED show），
+            // 表现就是键盘「往回弹一下」。
+            LaunchedEffect(dialogWindow) {
+                val window = dialogWindow ?: return@LaunchedEffect
+                // 关掉窗口 dim：它不跟退场动画走，会在窗口移除时硬切；遮罩改为 DialogScrim。
+                window.setDimAmount(0f)
+                // 只设一次 ADJUST_NOTHING，键盘由 ShowImeOnOpen 显式拉起。
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            }
+            // Dialog 是独立窗口根：下拉菜单要挂 `LunoMenuHost` 才能提升到本窗口最上层。
+            // 漏挂时 `LunoDropdownMenu` 会在组合阶段直接抛错（ui-guidelines §4.4.1）。
+            LunoMenuHost {
+                AnchoredDialogSurface(
+                    state = state,
+                    onDismiss = onDismiss,
+                    cardModifier = cardModifier,
+                    contentPadding = contentPadding,
+                    // 自动弹键盘的弹层等 IME 首次可见再起播：窗口先获得焦点、键盘后到，
+                    // 不 gate 就会「先出弹窗、键盘才弹出」，并且首帧 inset=0 会让卡片先画在屏幕底部。
+                    // 内容始终参与组合（见 AnchoredDialogSurface），IME 才能被输入框拉起。
+                    startOnIme = imeAutoShow,
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -168,15 +170,17 @@ fun AnchoredDialogContent(
     // 输入弹层（startOnIme = true）：同 [AnchoredDialog] 的 imeAutoShow，窗口聚焦后显式拉起。
     ShowImeOnOpen(enabled = startOnIme)
     // 透明 Activity 也是独立窗口根：与 [AnchoredDialog] 同口径挂菜单宿主。
-    LunoMenuHost {
-        AnchoredDialogSurface(
-            state = state,
-            onDismiss = onDismiss,
-            cardModifier = cardModifier,
-            contentPadding = contentPadding,
-            startOnIme = startOnIme,
-            content = content,
-        )
+    ProvideModalLayer {
+        LunoMenuHost {
+            AnchoredDialogSurface(
+                state = state,
+                onDismiss = onDismiss,
+                cardModifier = cardModifier,
+                contentPadding = contentPadding,
+                startOnIme = startOnIme,
+                content = content,
+            )
+        }
     }
 }
 

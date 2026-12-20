@@ -62,7 +62,6 @@ class HomeVM(
                     SubGesture(
                         id = id,
                         name = AppContext.get().getString(R.string.sub_gesture_default_name, settings.subGestures.size + 1),
-                        color = android.graphics.Color.argb(255, kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256), kotlin.random.Random.nextInt(256)),
                     )
                 settings.copy(subGestures = settings.subGestures + newGesture)
             }

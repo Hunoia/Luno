@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,9 +37,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,16 +55,16 @@ import hunoia.luno.config.model.records.LedgerEntryKind
 import hunoia.luno.config.model.records.categoriesByRecency
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.LedgerCenter
+import hunoia.luno.ui.component.input.LunoDialogField
+import hunoia.luno.ui.component.input.WheelColumn
 import hunoia.luno.ui.component.menu.LunoDropdownMenu
 import hunoia.luno.ui.component.menu.LunoDropdownMenuItem
 import hunoia.luno.ui.component.menu.LunoMenuState
 import hunoia.luno.ui.component.menu.lunoMenuTrigger
 import hunoia.luno.ui.component.menu.rememberLunoMenuState
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.sheet.LunoDatePickerDialog
 import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.SheetDetent
-import hunoia.luno.ui.component.sheet.TextInputDialog
 import hunoia.luno.ui.icon.BankLogos
 import hunoia.luno.ui.icon.BrandIcon
 import hunoia.luno.ui.icon.LunoIcon
@@ -77,6 +84,7 @@ import hunoia.luno.ui.theme.cardSurfaceColor
 import hunoia.luno.ui.theme.tnum
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** 记账 sheet 的一次性几何：账户行 / 分类格 / 备注 chip 的固定尺寸。 */
 private val EntryAccountRowVerticalPadding = 14.dp
@@ -111,9 +119,41 @@ fun LedgerEntrySheet(
                 ),
         )
     }
-    var showNoteEditor by remember { mutableStateOf(false) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var noteExpanded by remember { mutableStateOf(false) }
+    var dateExpanded by remember { mutableStateOf(false) }
+    var dateDraft by remember { mutableStateOf<Long?>(null) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
+    val noteFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(noteExpanded) {
+        if (noteExpanded) runCatching { noteFocusRequester.requestFocus() }
+    }
+
+    fun toggleDate() {
+        if (dateExpanded) {
+            dateDraft?.let { draft = draft.copy(occurredEpochDay = it) }
+            dateDraft = null
+            dateExpanded = false
+        } else {
+            noteExpanded = false
+            dateDraft = null
+            dateExpanded = true
+        }
+    }
+
+    fun toggleNote() {
+        if (noteExpanded) {
+            draft = draft.copy(note = draft.note.trim())
+            noteExpanded = false
+        } else {
+            if (dateExpanded) {
+                dateDraft?.let { draft = draft.copy(occurredEpochDay = it) }
+                dateDraft = null
+                dateExpanded = false
+            }
+            noteExpanded = true
+        }
+    }
 
     // 账户是异步流：首帧可能还没到，此时默认账户为空。到货后补一次默认值，
     // 不覆盖用户已经选过的（只填空）。
@@ -153,6 +193,9 @@ fun LedgerEntrySheet(
     /** 「再记」：保存后留在弹层，保留方向 / 分类 / 账户 / 日期，只清金额与备注。 */
     fun submitAndAgain() = save {
         draft = draft.copy(amountText = "", note = "")
+        dateExpanded = false
+        dateDraft = null
+        noteExpanded = false
         errorRes = null
     }
 
@@ -248,7 +291,7 @@ fun LedgerEntrySheet(
                     LedgerChip(
                         label = formatShortDate(LocalDate.ofEpochDay(draft.occurredEpochDay)),
                         icon = LunoIcons.DateRange,
-                        onClick = { showDatePicker = true },
+                        onClick = ::toggleDate,
                     )
                     if (draft.kind == LedgerEntryKind.NORMAL) {
                         AccountChip(
@@ -261,7 +304,32 @@ fun LedgerEntrySheet(
                             },
                         )
                     }
-                    NoteChip(note = draft.note, onClick = { showNoteEditor = true })
+                    NoteChip(note = draft.note, onClick = ::toggleNote)
+                }
+
+                if (dateExpanded) {
+                    LedgerDateWheels(
+                        initialEpochDay = draft.occurredEpochDay,
+                        onSelectionChange = { dateDraft = it },
+                    )
+                }
+                if (noteExpanded) {
+                    LunoDialogField(
+                        value = draft.note,
+                        onValueChange = { draft = draft.copy(note = it.take(hunoia.luno.config.model.records.LedgerMaxNoteLength)) },
+                        label = stringResource(R.string.ledger_note),
+                        placeholder = stringResource(R.string.ledger_note_hint),
+                        singleLine = false,
+                        minLines = 2,
+                        focusRequester = noteFocusRequester,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                draft = draft.copy(note = draft.note.trim())
+                                noteExpanded = false
+                            },
+                        ),
+                    )
                 }
 
                 errorRes?.let { res ->
@@ -286,33 +354,46 @@ fun LedgerEntrySheet(
             }
         }
     }
+}
 
-    if (showDatePicker) {
-        LunoDatePickerDialog(
-            title = stringResource(R.string.ledger_date),
-            initialEpochDay = draft.occurredEpochDay,
-            maxEpochDay = LocalDate.now().toEpochDay(),
-            onDismiss = { showDatePicker = false },
-            onConfirm = {
-                draft = draft.copy(occurredEpochDay = it)
-                showDatePicker = false
-            },
-        )
+/** 记账日期滚轮（sheet 内联）：日期一列，可选范围截至今天。 */
+@Composable
+private fun LedgerDateWheels(
+    initialEpochDay: Long,
+    onSelectionChange: (Long) -> Unit,
+) {
+    val resources = LocalResources.current
+    val zone = remember { ZoneId.systemDefault() }
+    val todayEpochDay = remember { LocalDate.now(zone).toEpochDay() }
+    val minDay = LedgerDateMinEpochDay
+    val seed = initialEpochDay.coerceIn(minDay, todayEpochDay)
+    var day by rememberSaveable(initialEpochDay) { mutableLongStateOf(seed) }
+    val days = remember(minDay, todayEpochDay) { (minDay..todayEpochDay).toList() }
+    val todayLabel = resources.getString(R.string.todo_reminder_day_today)
+    val dayLabel: (Long) -> String = remember(resources, todayEpochDay, todayLabel) {
+        { epochDay ->
+            if (epochDay == todayEpochDay) {
+                todayLabel
+            } else {
+                val date = LocalDate.ofEpochDay(epochDay)
+                resources.getString(R.string.todo_reminder_day_date, date.monthValue, date.dayOfMonth)
+            }
+        }
     }
-
-    if (showNoteEditor) {
-        TextInputDialog(
-            title = stringResource(R.string.ledger_note),
-            label = stringResource(R.string.ledger_note),
-            initialValue = draft.note,
-            onDismissRequest = { showNoteEditor = false },
-            onConfirm = {
-                draft = draft.copy(note = it.trim().take(hunoia.luno.config.model.records.LedgerMaxNoteLength))
-                showNoteEditor = false
-            },
+    LaunchedEffect(day) { onSelectionChange(day) }
+    key(initialEpochDay) {
+        WheelColumn(
+            values = days,
+            initialIndex = (day - minDay).coerceIn(0L, days.lastIndex.toLong()).toInt(),
+            onSelected = { day = days[it] },
+            label = dayLabel,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
+
+/** 记账日期滚轮下限：足够覆盖历史补录，不限制未来以外的正常记账日期。 */
+private val LedgerDateMinEpochDay = LocalDate.of(2000, 1, 1).toEpochDay()
 
 /** 收 / 支 / 转账三段。 */
 @Composable

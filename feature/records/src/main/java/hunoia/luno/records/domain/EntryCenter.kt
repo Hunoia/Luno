@@ -65,7 +65,8 @@ object EntryCenter {
      *
      * 打卡「每日 N 次」：当天做满后不再累加（与旧次数型习惯同口径：达标即幂等）。
      *
-     * [day] 给非今天时按补录写（时间落在当天正午，不与真实时刻混淆）。
+     * [day] 给非今天时按补录写（时间落在当天正午，不与真实时刻混淆）；补卡也走这里，
+     * 同样只记一笔（+1），次数型按天钳到目标，不一次写满。
      */
     suspend fun record(entryId: String, delta: Double? = null, day: Long? = null): Boolean {
         val config = getConfig()
@@ -92,29 +93,6 @@ object EntryCenter {
             hunoia.luno.config.model.records.noonMillis(targetDay)
         }
         return addEvent(EntryEvent.of(entryId = entryId, ts = ts, value = value, day = targetDay))
-    }
-
-    /**
-     * 补卡 / 改历史：**把某天直接置为完成**（次数型打卡 = 一次写满目标次数）。
-     *
-     * 与 [record] 分开：补卡是「这天做到了」，不是「再记一笔」——补满当天才不会
-     * 只补到部分进度却算成今天没做到。
-     */
-    suspend fun markDone(entryId: String, day: Long): Boolean {
-        val entry = getConfig().entryById(entryId) ?: return false
-        // 只记录不判完成的项没有「完成」可言（写了 0 值事件也是假数据）。
-        if (entry.target == hunoia.luno.config.model.records.EntryTarget.LOG_ONLY) return false
-        val value = if (entry.target == hunoia.luno.config.model.records.EntryTarget.DONE) {
-            1.0
-        } else {
-            entry.safeDailyTarget
-        }
-        val ts = if (day == todayEpochDay()) {
-            System.currentTimeMillis()
-        } else {
-            hunoia.luno.config.model.records.noonMillis(day)
-        }
-        return addEvent(EntryEvent.of(entryId = entryId, ts = ts, value = value, day = day))
     }
 
     /** 撤销某记录项最后一条事件；返回被撤销的事件（没有则 null）。 */

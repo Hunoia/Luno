@@ -107,7 +107,7 @@ fun EntryEditScreen(
     val shownName = state.name ?: baseEntry?.name.orEmpty()
     val shownColorSpec = ColorSpec(
         source = state.colorSourceName?.let { ColorSource.valueOf(it) }
-            ?: baseEntry?.colorSource ?: ColorSource.Custom,
+            ?: baseEntry?.colorSource ?: Entry().colorSource,
         themeKey = state.colorThemeKeyName?.let { ThemeColorKey.valueOf(it) }
             ?: baseEntry?.colorThemeKey ?: ThemeColorKey.Primary,
         customColor = state.colorArgb ?: baseEntry?.color ?: Entry().color,

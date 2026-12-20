@@ -15,12 +15,6 @@ import hunoia.luno.core.domain.GRID_PANEL_TYPE_ID
 import hunoia.luno.core.domain.StoredAction
 import kotlinx.serialization.Serializable
 import java.util.UUID
-import kotlin.random.Random
-
-private fun randomColor(): Int = (0xFF shl 24) or
-    (Random.nextInt(256) shl 16) or
-    (Random.nextInt(256) shl 8) or
-    Random.nextInt(256)
 
 @Serializable
 @Keep
@@ -59,6 +53,8 @@ object GestureButtonDefaults {
     val LongSlideHoldActions = DirectionActions(
         mapOf(3 to StoredAction.of("internal.quickSearch")),
     )
+
+    /** 自定义色快照占位；默认 [colorSource] = Theme 跟随主题主色。 */
     const val Color = 0
     const val MirrorHorizontal = true
     val SlideTriggerDistance = DensityProvider.dp2px(30f)
@@ -98,7 +94,7 @@ data class GestureButton(
     val doubleTapActions: StoredAction? = null,
     val longPressActions: StoredAction? = null,
     val color: Int = GestureButtonDefaults.Color,
-    val colorSource: ColorSource = ColorSource.Custom,
+    val colorSource: ColorSource = ColorSource.Theme,
     val colorThemeKey: ThemeColorKey = ThemeColorKey.Primary,
     val mirrorHorizontal: Boolean = GestureButtonDefaults.MirrorHorizontal,
     val slideVibrate: Boolean = GestureButtonDefaults.SlideVibrate,
@@ -140,16 +136,12 @@ data class GestureButton(
         const val ID_DEFAULT = GestureButtonDefaults.ID_DEFAULT
         val Defaults: List<GestureButton> get() = GestureButtonDefaults.Defaults
 
-        fun create(name: String = ""): GestureButton {
-            val colorInt = randomColor()
-            return GestureButton(
-                // 时间戳前缀保证按 id 排序仍近似创建顺序（UI 会 sortedBy { it.id }），
-                // UUID 后缀避免同一毫秒内创建两个按钮时撞 id。
-                id = "${System.currentTimeMillis()}-${UUID.randomUUID()}",
-                name = name,
-                color = colorInt,
-            )
-        }
+        fun create(name: String = ""): GestureButton = GestureButton(
+            // 时间戳前缀保证按 id 排序仍近似创建顺序（UI 会 sortedBy { it.id }），
+            // UUID 后缀避免同一毫秒内创建两个按钮时撞 id。
+            id = "${System.currentTimeMillis()}-${UUID.randomUUID()}",
+            name = name,
+        )
     }
 
     val isDefault: Boolean = id == ID_DEFAULT

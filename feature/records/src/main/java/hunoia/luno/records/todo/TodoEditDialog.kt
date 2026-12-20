@@ -2,7 +2,6 @@ package hunoia.luno.records.todo
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,15 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +33,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -49,15 +42,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import hunoia.luno.config.model.records.TodoItem
 import hunoia.luno.config.model.records.TodoPriority
 import hunoia.luno.config.model.records.TodoReminder
 import hunoia.luno.records.R
 import hunoia.luno.records.domain.TodoCenter
-import hunoia.luno.ui.component.PressIconButton
-import hunoia.luno.ui.component.feedback.LunoIconButton
+import hunoia.luno.records.ui.RecordOptionEntry
 import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.input.WheelColumn
@@ -68,14 +59,10 @@ import hunoia.luno.ui.component.sheet.AnchoredDialogContent
 import hunoia.luno.ui.component.sheet.SheetActionButtons
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
-import hunoia.luno.ui.theme.CompactControlIconSize
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.MinInteractiveSize
 import hunoia.luno.ui.theme.MotionContentIn
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.RowIconBadgeSize
-import hunoia.luno.ui.theme.SubMinInteractiveSize
-import hunoia.luno.ui.theme.TileInnerPadding
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -85,7 +72,7 @@ import java.time.ZoneId
 /**
  * 待办编辑弹窗（应用内列表页 / 面板部件 / 桌面部件共用）。
  *
- * [todoId] 为空 = 新增；非空 = 编辑（预填文字与提醒，右上角提供删除，底部只有取消 / 保存）。
+ * [todoId] 为空 = 新增；非空 = 编辑（预填文字与提醒）。
  * 输入框下方一行三个入口：截止 / 提醒 / 优先级。截止与提醒点一下把对应滚轮**内联展开**在卡片里，
  * 再点一次确认并收起；两者同一时间只展开一个。优先级是单按钮，点击直接在高 / 低之间切换。
  * 不换页、不嵌套二级弹层（ui-guidelines §3.2-5 / §4.4）。
@@ -135,7 +122,6 @@ fun TodoEditDialog(
     var dueExpanded by rememberSaveable(todoId) { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
-    val isEdit = existing != null
     val trimmed = textValue.text.trim()
     val focusRequester = remember { FocusRequester() }
     val curOnChanged by rememberUpdatedState(onChanged)
@@ -211,28 +197,6 @@ fun TodoEditDialog(
                 }
                 reminderDraft = null
                 reminderExpanded = true
-            }
-        }
-
-        // 编辑态删除放右上角，底部只留取消 / 保存两个主操作；新建态不渲染这一行，不留空白。
-        if (isEdit) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LunoIconButton(
-                    icon = LunoIcons.Delete,
-                    contentDescription = stringResource(R.string.todo_delete),
-                    tint = MaterialTheme.colorScheme.error,
-                    onClick = {
-                        scope.launch {
-                            TodoCenter.deleteTodo(existing.id)
-                            curOnChanged()
-                            dismiss()
-                        }
-                    },
-                )
             }
         }
 
@@ -369,7 +333,7 @@ private fun TodoEntryRow(
             .heightIn(min = MinInteractiveSize),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TodoIconEntry(
+        RecordOptionEntry(
             imageVector = LunoIcons.DateRange.vector,
             label = dueText,
             expanded = dueExpanded,
@@ -387,7 +351,7 @@ private fun TodoEntryRow(
         // 已完成的待办不提醒：隐藏闹钟入口。
         if (showReminder) {
             Spacer(Modifier.width(CardInnerSpacing))
-            TodoIconEntry(
+            RecordOptionEntry(
                 imageVector = LunoIcons.Alarm.vector,
                 label = reminderText,
                 expanded = reminderExpanded,
@@ -434,83 +398,6 @@ private fun reminderEntryLabel(reminder: TodoReminder): String = if (reminder.is
     stringResource(R.string.todo_reminder_expired_short)
 } else {
     stringResource(R.string.todo_reminder_time, reminder.hour, reminder.minute)
-}
-
-/**
- * 旧提醒入口同款：无底色可点区 + 圆形图标底 + 简短值 + 可选清除键。
- *
- * 按内容宽度排布（空态只占 48dp 命中区），不再等分列宽；展开态图标底加浅主色圆底。
- * 清除键用 36×48 紧凑命中区，和主点击区相邻且命中区不重叠。
- */
-@Composable
-private fun TodoIconEntry(
-    imageVector: ImageVector,
-    label: String?,
-    expanded: Boolean,
-    active: Boolean,
-    labelColor: Color,
-    onClick: () -> Unit,
-    onClickLabel: String,
-    onClear: (() -> Unit)?,
-    clearLabel: String?,
-    modifier: Modifier = Modifier,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = modifier.heightIn(min = MinInteractiveSize),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .widthIn(min = MinInteractiveSize)
-                .heightIn(min = MinInteractiveSize)
-                .pressClickable(onClickLabel = onClickLabel, onClick = onClick),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(RowIconBadgeSize)
-                    .clip(CircleShape)
-                    .background(
-                        if (expanded) scheme.primary.copy(alpha = 0.12f) else Color.Transparent,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = imageVector,
-                    contentDescription = null,
-                    modifier = Modifier.size(CompactControlIconSize),
-                    tint = if (expanded || active) scheme.primary else scheme.onSurfaceVariant,
-                )
-            }
-            if (label != null) {
-                Spacer(Modifier.width(TileInnerPadding))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = labelColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (onClear != null && clearLabel != null) {
-            PressIconButton(
-                onClick = onClear,
-                modifier = Modifier
-                    .width(SubMinInteractiveSize)
-                    .heightIn(min = MinInteractiveSize),
-            ) {
-                Icon(
-                    imageVector = LunoIcons.Close.vector,
-                    contentDescription = clearLabel,
-                    modifier = Modifier.size(CompactControlIconSize),
-                    tint = scheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
 }
 
 /**

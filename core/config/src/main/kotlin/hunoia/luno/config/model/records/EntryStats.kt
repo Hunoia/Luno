@@ -104,17 +104,6 @@ fun EntryConfig.longestStreakOf(entry: Entry): Long {
     return longestStreak(dayLedger(entry).checks, entry.interval)
 }
 
-/** 记录项是否已 [day] 达标（管理页补卡 / 撤销用）。 */
-fun EntryConfig.setDoneOn(entry: Entry, day: Long): EntryConfig = addEvent(
-    EntryEvent.of(
-        entryId = entry.id,
-        ts = noonMillis(day),
-        value = if (entry.target == EntryTarget.DONE) 1.0 else entry.safeDailyTarget,
-        note = null,
-        day = day,
-    ),
-) ?: this
-
 /** 清除某天的全部事件（改历史 / 取消打卡）。 */
 fun EntryConfig.clearDay(entryId: String, day: Long): EntryConfig = copy(
     events = events.filterNot { it.entryId == entryId && it.day == day },

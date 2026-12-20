@@ -152,7 +152,7 @@ internal fun PaletteStrip(
     mode: GradientMode = GradientMode.HardBands,
     easing: GradientEasing = GradientEasing.Linear,
 ) {
-    val list = colors.ifEmpty { listOf(Color(0xFF9E9E9E)) }
+    val list = colors.ifEmpty { listOf(MaterialTheme.colorScheme.outline) }
     if (mode != GradientMode.HardBands && list.size > 1) {
         val brush = remember(list, mode, easing) {
             val stops = gradientStops(list.map { it.toArgb() }, mode, easing, samples = 64, ring = true).map { Color(it) }

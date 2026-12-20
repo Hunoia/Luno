@@ -173,69 +173,71 @@ fun LunoSheet(
         }
     }
 
-    Dialog(
-        onDismissRequest = {
-            when {
-                model.closing -> Unit
+    ProvideModalLayer {
+        Dialog(
+            onDismissRequest = {
+                when {
+                    model.closing -> Unit
 
-                // 两段返回：large 先收 medium，medium 再关（FlClash 同款）。
-                model.detent == SheetDetent.Large -> model.settleToDetent(SheetDetent.Medium)
+                    // 两段返回：large 先收 medium，medium 再关（FlClash 同款）。
+                    model.detent == SheetDetent.Large -> model.settleToDetent(SheetDetent.Medium)
 
-                else -> model.close()
+                    else -> model.close()
+                }
+            },
+            properties = SheetDialogProperties,
+        ) {
+            // 键盘收起就清焦点：sheet 里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
+            // **必须放在 Dialog 域内**——Dialog 是独立窗口，有自己的焦点管理器；放外面拿到的是
+            // 宿主 Activity 的 FocusManager，clearFocus() 清不到 Dialog 窗口里的输入框（颜色
+            // 选择器 hex 输入框踩过：键盘收了、光标还亮着）。只在 IME 已翻转为隐藏后触发，
+            // 与「hide 前不主动 clearFocus」的时序契约不冲突。
+            ClearFocusOnImeHidden()
+            // 平台 dim 不跟退场动画（关窗那一帧会硬切），遮罩统一自己画。
+            val view = LocalView.current
+            val dialogWindow = (view.parent as? DialogWindowProvider)?.window
+            // 只在窗口创建时设一次：重设 SOFT_INPUT_ADJUST_NOTHING 会打断进行中的 IME 动画。
+            LaunchedEffect(Unit) {
+                dialogWindow ?: return@LaunchedEffect
+                dialogWindow.setDimAmount(0f)
+                // 键盘占位统一由 WindowInsets.ime 算；窗口自己再 resize 会顶两截。
+                dialogWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
             }
-        },
-        properties = SheetDialogProperties,
-    ) {
-        // 键盘收起就清焦点：sheet 里的输入框不再保持高亮 / 光标（§4.1 输入指示）。
-        // **必须放在 Dialog 域内**——Dialog 是独立窗口，有自己的焦点管理器；放外面拿到的是
-        // 宿主 Activity 的 FocusManager，clearFocus() 清不到 Dialog 窗口里的输入框（颜色
-        // 选择器 hex 输入框踩过：键盘收了、光标还亮着）。只在 IME 已翻转为隐藏后触发，
-        // 与「hide 前不主动 clearFocus」的时序契约不冲突。
-        ClearFocusOnImeHidden()
-        // 平台 dim 不跟退场动画（关窗那一帧会硬切），遮罩统一自己画。
-        val view = LocalView.current
-        val dialogWindow = (view.parent as? DialogWindowProvider)?.window
-        // 只在窗口创建时设一次：重设 SOFT_INPUT_ADJUST_NOTHING 会打断进行中的 IME 动画。
-        LaunchedEffect(Unit) {
-            dialogWindow ?: return@LaunchedEffect
-            dialogWindow.setDimAmount(0f)
-            // 键盘占位统一由 WindowInsets.ime 算；窗口自己再 resize 会顶两截。
-            dialogWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-        }
-        // 键盘：高度只给「拖拽的滑出距离」（拖拽数学）+ 绘制层的抬升，可见性只给浮起解除；
-        // 两者都**不进** `maxHeight` / `place()`（见下方 `SheetSurface`）。
-        val density = LocalDensity.current
-        val imeInset = WindowInsets.ime
-        LaunchedEffect(imeInset, density) {
-            snapshotFlow { imeInset.getBottom(density) }.collect { px ->
-                model.updateKeyboard(px.toFloat())
+            // 键盘：高度只给「拖拽的滑出距离」（拖拽数学）+ 绘制层的抬升，可见性只给浮起解除；
+            // 两者都**不进** `maxHeight` / `place()`（见下方 `SheetSurface`）。
+            val density = LocalDensity.current
+            val imeInset = WindowInsets.ime
+            LaunchedEffect(imeInset, density) {
+                snapshotFlow { imeInset.getBottom(density) }.collect { px ->
+                    model.updateKeyboard(px.toFloat())
+                }
             }
-        }
-        LunoMenuHost {
-            // reshape 动画期间（弹起 / 收起，卡片逐帧缩放）隐藏**选区手柄 + 选区底**：手柄按
-            // 窗口坐标单独定位、每帧随图层变换重算 → 抖 / 闪。藏掉、落定恢复。**光标不藏**：
-            // 它画在输入框自己的 canvas 里，随图层平滑缩放，不会抖；保留可见，打字反馈不丢。
-            // 焦点不动、键盘不收（区别于 ClearFocusOnImeHidden），不会误关 sheet。
-            // 构造仍在 InputIndicator.kt（门禁白名单），这里只 provides 覆盖、不就地写颜色。
-            CompositionLocalProvider(
-                LocalTextSelectionColors provides lunoSelectionColors(
-                    hidden = model.keyboardHandlesHidden,
-                ),
-            ) {
-                SheetScrim(presentation = { model.presentation }, onClose = { model.close() })
-                CompositionLocalProvider(LocalSheetDragLock provides dragLock) {
-                    SheetSurface(
-                        modifier = modifier,
-                        model = model,
-                        dragLock = dragLock,
-                        showDragHandle = showDragHandle,
-                        horizontalPadding = horizontalPadding,
-                        // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
-                        paneTitle = paneTitle ?: title,
-                        title = title,
-                        actions = actions,
-                        content = content,
-                    )
+            LunoMenuHost {
+                // reshape 动画期间（弹起 / 收起，卡片逐帧缩放）隐藏**选区手柄 + 选区底**：手柄按
+                // 窗口坐标单独定位、每帧随图层变换重算 → 抖 / 闪。藏掉、落定恢复。**光标不藏**：
+                // 它画在输入框自己的 canvas 里，随图层平滑缩放，不会抖；保留可见，打字反馈不丢。
+                // 焦点不动、键盘不收（区别于 ClearFocusOnImeHidden），不会误关 sheet。
+                // 构造仍在 InputIndicator.kt（门禁白名单），这里只 provides 覆盖、不就地写颜色。
+                CompositionLocalProvider(
+                    LocalTextSelectionColors provides lunoSelectionColors(
+                        hidden = model.keyboardHandlesHidden,
+                    ),
+                ) {
+                    SheetScrim(presentation = { model.presentation }, onClose = { model.close() })
+                    CompositionLocalProvider(LocalSheetDragLock provides dragLock) {
+                        SheetSurface(
+                            modifier = modifier,
+                            model = model,
+                            dragLock = dragLock,
+                            showDragHandle = showDragHandle,
+                            horizontalPadding = horizontalPadding,
+                            // 内建顶栏已经给出真实标题时，直接用它做窗格标题；显式 paneTitle 仍优先。
+                            paneTitle = paneTitle ?: title,
+                            title = title,
+                            actions = actions,
+                            content = content,
+                        )
+                    }
                 }
             }
         }

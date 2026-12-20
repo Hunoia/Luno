@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -42,8 +43,11 @@ import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressTextButton
 import hunoia.luno.ui.component.feedback.EmptyState
+import hunoia.luno.ui.component.feedback.LunoUndoHost
+import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
+import hunoia.luno.ui.component.pressCombinedClickable
 import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
@@ -94,85 +98,100 @@ fun EntryNoteDetailScreen(
     val scope = rememberCoroutineScope()
     val zone = remember { ZoneId.systemDefault() }
     val editingEvent = editingEventId?.let { id -> config.eventsOf(entry.id).firstOrNull { it.id == id } }
+    val undo = rememberLunoUndoState<EntryEvent>()
 
-    LunoPage(
-        title = entry.name,
-        onBack = onBack,
-        bottomBar = { hazeState ->
-            LunoActionBar(hazeState) {
-                LunoActionBarItem(
-                    onClick = { onEdit(entry.id) },
-                    icon = LunoIcons.Edit,
-                    contentDescription = stringResource(R.string.entry_edit_title),
-                )
-                LunoActionBarItem(
-                    onClick = { showNotePicker = true },
-                    icon = LunoIcons.Description,
-                    contentDescription = stringResource(R.string.entry_import_from_note),
-                )
-                LunoActionBarItem(
-                    onClick = {
-                        editingEventId = null
-                        showRecord = true
-                    },
-                    icon = LunoIcons.Add,
-                    contentDescription = stringResource(R.string.entry_note_add),
-                    contentColor = entry.colorSpec.toColor(),
-                )
-            }
-        },
-    ) {
-        column(bottomContentPadding = ContentBottom) {
-            if (entry.tags.isNotEmpty()) {
-                block {
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = PageGutter),
-                        horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-                    ) {
-                        item {
-                            TagChip(
-                                text = stringResource(R.string.entry_tag_all),
-                                selected = filterTag == null,
-                                onClick = { filterTag = null },
-                            )
-                        }
-                        items(entry.tags) { tag ->
-                            TagChip(
-                                text = "#$tag",
-                                selected = filterTag == tag,
-                                onClick = { filterTag = if (filterTag == tag) null else tag },
-                            )
+    fun deleteEvent(ev: EntryEvent) {
+        scope.launch {
+            EntryCenter.removeEvent(ev.id)
+            undo.offer(ev)
+        }
+    }
+
+    fun undoDeleteEvent(ev: EntryEvent) {
+        scope.launch { EntryCenter.addEvent(ev) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LunoPage(
+            title = entry.name,
+            onBack = onBack,
+            bottomBar = { hazeState ->
+                LunoActionBar(hazeState) {
+                    LunoActionBarItem(
+                        onClick = { onEdit(entry.id) },
+                        icon = LunoIcons.Edit,
+                        contentDescription = stringResource(R.string.entry_edit_title),
+                    )
+                    LunoActionBarItem(
+                        onClick = { showNotePicker = true },
+                        icon = LunoIcons.Description,
+                        contentDescription = stringResource(R.string.entry_import_from_note),
+                    )
+                    LunoActionBarItem(
+                        onClick = {
+                            editingEventId = null
+                            showRecord = true
+                        },
+                        icon = LunoIcons.Add,
+                        contentDescription = stringResource(R.string.entry_note_add),
+                        contentColor = entry.colorSpec.toColor(),
+                    )
+                }
+            },
+        ) {
+            column(bottomContentPadding = ContentBottom) {
+                if (entry.tags.isNotEmpty()) {
+                    block {
+                        LazyRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = PageGutter),
+                            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
+                        ) {
+                            item {
+                                TagChip(
+                                    text = stringResource(R.string.entry_tag_all),
+                                    selected = filterTag == null,
+                                    onClick = { filterTag = null },
+                                )
+                            }
+                            items(entry.tags) { tag ->
+                                TagChip(
+                                    text = "#$tag",
+                                    selected = filterTag == tag,
+                                    onClick = { filterTag = if (filterTag == tag) null else tag },
+                                )
+                            }
                         }
                     }
                 }
-            }
-            if (timeline.isEmpty()) {
-                block { EmptyState(message = stringResource(R.string.entry_note_empty)) }
-            } else {
-                timeline.forEach { dayGroup ->
-                    block { LunoSectionTitle(title = dayLabel(dayGroup.day, today)) }
-                    block {
-                        Column(verticalArrangement = Arrangement.spacedBy(TileInnerPadding)) {
-                            dayGroup.events.forEach { ev ->
-                                LunoGroupItem(shape = LargeShape) {
-                                    EntryNoteCard(
-                                        entry = entry,
-                                        event = ev,
-                                        zone = zone,
-                                        onClick = {
-                                            editingEventId = ev.id
-                                            showRecord = true
-                                        },
-                                        onExpand = {
-                                            scope.launch {
-                                                val saved = NotesCenter.saveNote(null, entry.name, ev.text.orEmpty())
-                                                if (saved != null) showToast(R.string.entry_expand_to_note_saved)
-                                                onBack()
-                                            }
-                                        },
-                                    )
+                if (timeline.isEmpty()) {
+                    block { EmptyState(message = stringResource(R.string.entry_note_empty)) }
+                } else {
+                    timeline.forEach { dayGroup ->
+                        block { LunoSectionTitle(title = dayLabel(dayGroup.day, today)) }
+                        block {
+                            Column(verticalArrangement = Arrangement.spacedBy(TileInnerPadding)) {
+                                dayGroup.events.forEach { ev ->
+                                    LunoGroupItem(shape = LargeShape) {
+                                        EntryNoteCard(
+                                            entry = entry,
+                                            event = ev,
+                                            zone = zone,
+                                            onClick = {
+                                                editingEventId = ev.id
+                                                showRecord = true
+                                            },
+                                            onLongClick = { deleteEvent(ev) },
+                                            onExpand = {
+                                                scope.launch {
+                                                    val saved = NotesCenter.saveNote(null, entry.name, ev.text.orEmpty())
+                                                    if (saved != null) showToast(R.string.entry_expand_to_note_saved)
+                                                    onBack()
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -180,6 +199,16 @@ fun EntryNoteDetailScreen(
                 }
             }
         }
+
+        LunoUndoHost(
+            state = undo,
+            actionLabel = stringResource(R.string.todo_undo_action),
+            message = { stringResource(R.string.trend_record_deleted) },
+            onUndo = ::undoDeleteEvent,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = PageGutter, end = PageGutter, bottom = ContentBottom),
+        )
     }
 
     if (showNotePicker) {
@@ -225,11 +254,6 @@ fun EntryNoteDetailScreen(
                 }
                 showRecord = false
                 editingEventId = null
-            },
-            onDelete = editingEvent?.let { ev ->
-                {
-                    scope.launch { EntryCenter.removeEvent(ev.id) }
-                }
             },
         )
     }
@@ -296,13 +320,19 @@ private fun EntryNoteCard(
     event: EntryEvent,
     zone: ZoneId,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onExpand: () -> Unit,
 ) {
     val instant = Instant.ofEpochMilli(event.ts).atZone(zone)
+    val deleteLabel = stringResource(R.string.trend_entry_delete)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .pressClickable(onClick = onClick)
+            .pressCombinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+                onLongClickLabel = deleteLabel,
+            )
             .padding(horizontal = PageGutter, vertical = RowTrailingGap),
         verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
     ) {
