@@ -10,25 +10,11 @@ import hunoia.luno.config.model.notification.NotificationActionStyle
 import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.config.model.notification.PresetAction
 import hunoia.luno.config.model.notification.PresetActionKind
+import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.settings.R
+import hunoia.luno.ui.component.menu.PlaceholderMenuButton
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.icon.LunoIcons
-
-/** 按钮图标选择的目标：预设槽位或预设动作。 */
-internal sealed interface NotificationButtonIcon {
-    data class Slot(val index: Int) : NotificationButtonIcon
-
-    data class PresetAction(val index: Int) : NotificationButtonIcon
-}
-
-/** 按钮取色的目标：第 [index] 个槽位的底色或文字色。 */
-internal sealed interface NotificationButtonColor {
-    val index: Int
-
-    data class Background(override val index: Int) : NotificationButtonColor
-
-    data class Text(override val index: Int) : NotificationButtonColor
-}
 
 /** 把预设里的槽位补齐到固定 2 个，缺位回退默认槽位（别再叠一个 `CALLER_FIRST`）。 */
 internal fun NotificationStyle.actionSlots(): List<NotificationActionSlot> = List(NotificationActionStyle.MAX_SLOTS) { index ->
@@ -86,11 +72,16 @@ internal fun NotificationStyle.withPresetAction(
 internal fun LunoGroupScope.notificationActionSlotRows(
     style: NotificationStyle,
     onWrite: ((NotificationStyle) -> NotificationStyle) -> Unit,
-    onPickIcon: (NotificationButtonIcon) -> Unit,
-    onPickColor: (NotificationButtonColor) -> Unit,
+    onPickIcon: (NotificationIconTarget) -> Unit,
+    onPickColor: (NotificationColorTarget) -> Unit,
+    placeholders: List<NotificationPlaceholder> = emptyList(),
+    templateInsert: TemplateInsert? = null,
+    onRequestInsert: (String, String) -> Unit = { _, _ -> },
+    onConsumeInsert: () -> Unit = {},
 ) {
     val slots = style.actionSlots()
     for (index in 0 until NotificationActionStyle.MAX_SLOTS) {
+        val slotKey = "action_slot_$index"
         val slot = slots[index]
         dropdownRow(
             title = stringResource(R.string.notification_action_slot, index + 1),
@@ -107,7 +98,6 @@ internal fun LunoGroupScope.notificationActionSlotRows(
         )
         switchRow(
             title = stringResource(R.string.notification_action_visible),
-            subtitle = stringResource(R.string.notification_action_visible_hint),
             checked = slot.visible,
             onCheckedChange = { checked ->
                 onWrite { current -> current.withSlot(index) { it.copy(visible = checked) } }
@@ -117,7 +107,6 @@ internal fun LunoGroupScope.notificationActionSlotRows(
 
         dropdownRow(
             title = stringResource(R.string.notification_action_place),
-            subtitle = stringResource(R.string.notification_action_place_hint),
             options = NotificationActionPlace.entries.map { placeLabel(it) },
             selectedIndex = slot.place.ordinal,
             onSelect = { selected ->
@@ -137,13 +126,19 @@ internal fun LunoGroupScope.notificationActionSlotRows(
                     onWrite { current -> current.withSlot(index) { it.copy(titleTemplate = value) } }
                 },
                 placeholder = stringResource(R.string.notification_action_title_template_placeholder),
+                trailing = {
+                    PlaceholderMenuButton(placeholders) {
+                        onRequestInsert(slotKey, it.templateToken)
+                    }
+                },
+                insertRequest = templateInsert?.takeIf { it.key == slotKey }?.token,
+                onInsertRequestConsumed = onConsumeInsert,
             )
             continue
         }
 
         dropdownRow(
             title = stringResource(R.string.notification_action_style),
-            subtitle = stringResource(R.string.notification_action_style_hint),
             options = NotificationActionButtonStyle.entries.map { buttonStyleLabel(it) },
             selectedIndex = slot.buttonStyle.ordinal,
             onSelect = { selected ->
@@ -160,7 +155,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
                     title = stringResource(R.string.notification_action_bg_color),
                     color = slot.backgroundColor,
                     onClick = {
-                        onPickColor(NotificationButtonColor.Background(index))
+                        onPickColor(NotificationColorTarget.ButtonBackground(index))
                     },
                     onReset = {
                         onWrite { current ->
@@ -172,7 +167,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
                     title = stringResource(R.string.notification_action_text_color),
                     color = slot.textColor,
                     onClick = {
-                        onPickColor(NotificationButtonColor.Text(index))
+                        onPickColor(NotificationColorTarget.ButtonText(index))
                     },
                     onReset = {
                         onWrite { current ->
@@ -186,7 +181,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
                 title = stringResource(R.string.notification_action_text_color),
                 color = slot.textColor,
                 onClick = {
-                    onPickColor(NotificationButtonColor.Text(index))
+                    onPickColor(NotificationColorTarget.ButtonText(index))
                 },
                 onReset = {
                     onWrite { current ->
@@ -205,7 +200,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
             } else {
                 stringResource(R.string.notification_action_icon_custom)
             },
-            onClick = { onPickIcon(NotificationButtonIcon.Slot(index)) },
+            onClick = { onPickIcon(NotificationIconTarget.Slot(index)) },
         )
         if (!slot.iconPath.isNullOrBlank()) {
             row(
@@ -223,11 +218,17 @@ internal fun LunoGroupScope.notificationActionSlotRows(
                 onWrite { current -> current.withSlot(index) { it.copy(titleTemplate = value) } }
             },
             placeholder = stringResource(R.string.notification_action_title_template_placeholder),
+            trailing = {
+                PlaceholderMenuButton(placeholders) {
+                    onRequestInsert(slotKey, it.templateToken)
+                }
+            },
+            insertRequest = templateInsert?.takeIf { it.key == slotKey }?.token,
+            onInsertRequestConsumed = onConsumeInsert,
         )
         if (slot.place == NotificationActionPlace.ROW) {
             dropdownRow(
                 title = stringResource(R.string.notification_action_collapse),
-                subtitle = stringResource(R.string.notification_action_collapse_hint),
                 options = listOf(
                     stringResource(R.string.notification_action_collapse_follow),
                     stringResource(R.string.notification_action_collapse_on),
@@ -265,7 +266,7 @@ internal fun LunoGroupScope.notificationActionSlotRows(
 internal fun LunoGroupScope.notificationPresetActionRows(
     style: NotificationStyle,
     onWrite: ((NotificationStyle) -> NotificationStyle) -> Unit,
-    onPickIcon: (NotificationButtonIcon) -> Unit,
+    onPickIcon: (NotificationIconTarget) -> Unit,
 ) {
     val indexes = style.referencedPresetActionIndexes()
     if (indexes.isEmpty()) return
@@ -274,7 +275,6 @@ internal fun LunoGroupScope.notificationPresetActionRows(
         val preset = presetActions[index]
         dropdownRow(
             title = stringResource(R.string.notification_preset_action_title, index + 1),
-            subtitle = stringResource(R.string.notification_preset_action_kind_hint),
             options = PresetActionKind.entries.map { presetActionKindLabel(it) },
             selectedIndex = preset.kind.ordinal,
             onSelect = { selected ->
@@ -300,7 +300,7 @@ internal fun LunoGroupScope.notificationPresetActionRows(
             } else {
                 stringResource(R.string.notification_action_icon_custom)
             },
-            onClick = { onPickIcon(NotificationButtonIcon.PresetAction(index)) },
+            onClick = { onPickIcon(NotificationIconTarget.PresetAction(index)) },
         )
         if (!preset.iconPath.isNullOrBlank()) {
             row(
@@ -360,7 +360,7 @@ private fun presetActionKindLabel(kind: PresetActionKind): String = stringResour
 
 /** 按钮位置（整行 / 提示行标签）的选项文案。 */
 @Composable
-private fun placeLabel(place: NotificationActionPlace): String = stringResource(
+internal fun placeLabel(place: NotificationActionPlace): String = stringResource(
     when (place) {
         NotificationActionPlace.ROW -> R.string.notification_action_place_row
         NotificationActionPlace.HINT -> R.string.notification_action_place_hint_label
@@ -369,7 +369,7 @@ private fun placeLabel(place: NotificationActionPlace): String = stringResource(
 
 /** 胶囊按钮样式的选项文案。 */
 @Composable
-private fun buttonStyleLabel(style: NotificationActionButtonStyle): String = stringResource(
+internal fun buttonStyleLabel(style: NotificationActionButtonStyle): String = stringResource(
     when (style) {
         NotificationActionButtonStyle.PLAIN -> R.string.notification_action_style_plain
         NotificationActionButtonStyle.TEXT_COLOR -> R.string.notification_action_style_text_color

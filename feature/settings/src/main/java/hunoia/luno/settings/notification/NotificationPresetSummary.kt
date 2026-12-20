@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.config.model.notification.NotificationDisplaySettings
+import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationMode
 import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.settings.R
@@ -18,7 +19,15 @@ import hunoia.luno.settings.R
 
 /** 引用计数：全局 / 各类型（包含 Toast）各算一处；识别规则引用由调用方另加。 */
 internal fun usageCount(display: NotificationDisplaySettings, id: String): Int = (if (display.globalPresetId == id) 1 else 0) +
-    display.kindPresetIds.count { it.value == id }
+    display.kindPresetIds.count { it.value == id } +
+    if (
+        display.kindPresetIds[NotificationKind.PROMPT] == null &&
+        display.presetFor(NotificationKind.PROMPT).id == id
+    ) {
+        1
+    } else {
+        0
+    }
 
 /**
  * 预设行摘要：按模式只显示真正生效的部分。

@@ -6,13 +6,24 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -26,6 +37,7 @@ import hunoia.luno.config.model.notification.NotificationDisplaySettings
 import hunoia.luno.config.model.notification.NotificationKind
 import hunoia.luno.config.model.notification.NotificationMode
 import hunoia.luno.config.model.notification.NotificationPreset
+import hunoia.luno.config.model.notification.NotificationStyle
 import hunoia.luno.config.model.recognition.RecognitionOutput
 import hunoia.luno.domain.tune.TuneConfig
 import hunoia.luno.settings.R
@@ -34,6 +46,9 @@ import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.row.LunoGroupScope
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.RowIconBadgeIconSize
+import hunoia.luno.ui.theme.RowIconBadgeSize
+import hunoia.luno.ui.theme.RowIconSize
 import kotlinx.coroutines.launch
 
 /**
@@ -53,6 +68,7 @@ fun NotificationSettingsScreen(
     val action by TuneConfig.action.collectAsStateWithLifecycle(initialValue = TuneConfig.latestAction())
     val display = advanced.notificationDisplay
     var resumeTick by remember { mutableIntStateOf(0) }
+    var showCreateSheet by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -94,10 +110,8 @@ fun NotificationSettingsScreen(
         } + 1,
     )
 
-    fun createPreset() {
+    fun createPreset(style: NotificationStyle) {
         val id = "p${System.currentTimeMillis()}"
-        // 新预设从当前全局预设复制：用户改的是「相近的一份」，不是空白。
-        val style = display.effectivePreset(display.globalPresetId).style
         val preset = NotificationPreset(
             id = id,
             name = nextName,
@@ -116,11 +130,26 @@ fun NotificationSettingsScreen(
     LunoPage(
         title = stringResource(R.string.notification_display_settings_title),
         onBack = onBack,
+        dialogs = {
+            if (showCreateSheet) {
+                NotificationPresetCreateSheet(
+                    onDismiss = { showCreateSheet = false },
+                    onCreateFromForm = { form ->
+                        showCreateSheet = false
+                        createPreset(IslandFormTemplates.initialStyle(form))
+                    },
+                    onCopyGlobal = {
+                        showCreateSheet = false
+                        createPreset(display.effectivePreset(display.globalPresetId).style)
+                    },
+                )
+            }
+        },
         // 新建入口固定底栏（与原预设库页一致）：不随预设数量被顶到列表末尾。
         bottomBar = { hazeState ->
             LunoActionBar(hazeState) {
                 LunoActionBarItem(
-                    onClick = { createPreset() },
+                    onClick = { showCreateSheet = true },
                     icon = LunoIcons.Add,
                     contentDescription = stringResource(R.string.notification_preset_library_add),
                 )
@@ -128,10 +157,7 @@ fun NotificationSettingsScreen(
         },
     ) {
         column {
-            section(
-                title = stringResource(R.string.notification_preset_group),
-                subtitle = stringResource(R.string.notification_preset_group_hint),
-            ) {
+            section(title = stringResource(R.string.notification_preset_group)) {
                 presetDropdown(
                     title = stringResource(R.string.notification_preset_global),
                     display = display,
@@ -147,6 +173,8 @@ fun NotificationSettingsScreen(
                     ),
                 )
                 display.presets.forEach { preset ->
+                    val accent = preset.style.accentColor?.let { Color(it) }
+                        ?: MaterialTheme.colorScheme.primary
                     row(
                         title = preset.name,
                         subtitle = pluralStringResource(
@@ -156,11 +184,27 @@ fun NotificationSettingsScreen(
                             presetLayoutSummary(preset.style),
                             usageCount(display, preset.id) + (ruleUsage[preset.id] ?: 0),
                         ),
+                        leading = {
+                            Box(
+                                modifier = Modifier
+                                    .size(RowIconBadgeSize)
+                                    .clip(CircleShape)
+                                    .background(accent.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                NotificationIconBadge(
+                                    iconKey = preset.style.icon,
+                                    iconPath = preset.style.iconPath,
+                                    size = RowIconBadgeIconSize,
+                                    tint = accent,
+                                )
+                            }
+                        },
                         onClick = { onOpenPreset(preset.id) },
                     )
                 }
             }
-            val overrideCount = display.kindPresetIds.size
+            val overrideCount = display.overriddenKinds().size
             section(
                 title = stringResource(R.string.notification_display_override_group),
                 subtitle = pluralStringResource(R.plurals.notification_display_override_hint, NotificationKind.entries.size, NotificationKind.entries.size),
@@ -172,22 +216,53 @@ fun NotificationSettingsScreen(
             ) {
                 NotificationKind.entries.forEach { kind ->
                     val assigned = display.kindPresetIds[kind]
-                    val preset = display.effectivePreset(assigned ?: display.globalPresetId)
+                    val isPrompt = kind == NotificationKind.PROMPT
+                    val preset = display.presetFor(kind)
                     presetDropdown(
                         title = notificationKindLabel(kind),
                         display = display,
                         selectedId = assigned,
                         followGlobal = true,
+                        followLabel = stringResource(
+                            if (isPrompt) {
+                                R.string.notification_preset_follow_prompt
+                            } else {
+                                R.string.notification_preset_follow_global
+                            },
+                        ),
                         onSelect = { id -> update { it.assignPreset(kind, id) } },
                         subtitle = stringResource(
                             if (assigned == null) {
-                                R.string.notification_style_kind_following
+                                if (isPrompt) {
+                                    R.string.notification_style_kind_prompt_default
+                                } else {
+                                    R.string.notification_style_kind_following
+                                }
                             } else {
                                 R.string.notification_style_kind_overridden
                             },
                             stringResource(preset.style.mode.labelRes),
                             preset.name,
                         ),
+                    )
+                }
+            }
+            section(
+                title = stringResource(R.string.notification_channel_group),
+                subtitle = stringResource(R.string.notification_channel_group_hint),
+            ) {
+                NotificationKind.entries.forEach { kind ->
+                    row(
+                        title = notificationKindLabel(kind),
+                        trailing = {
+                            Icon(
+                                imageVector = LunoIcons.OpenInNew.vector,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(RowIconSize),
+                            )
+                        },
+                        onClick = { openChannelSettings(context, kind) },
                     )
                 }
             }
@@ -200,6 +275,7 @@ fun NotificationSettingsScreen(
                         row(
                             title = stringResource(R.string.habit_reminder_perm_notification),
                             subtitle = stringResource(R.string.habit_reminder_perm_notification_off_hint),
+                            icon = LunoIcons.NotificationsOff,
                             onClick = { openAppNotificationSettings(context) },
                         )
                     }
@@ -207,6 +283,7 @@ fun NotificationSettingsScreen(
                         row(
                             title = stringResource(R.string.habit_reminder_perm_exact_alarm),
                             subtitle = stringResource(R.string.habit_reminder_perm_exact_off_hint),
+                            icon = LunoIcons.Alarm,
                             onClick = { openExactAlarmSettings(context) },
                         )
                     }
@@ -214,6 +291,7 @@ fun NotificationSettingsScreen(
                         row(
                             title = stringResource(R.string.habit_reminder_perm_live_update),
                             subtitle = stringResource(R.string.habit_reminder_perm_live_off_hint),
+                            icon = LunoIcons.NotificationsActive,
                             onClick = { openAppNotificationSettings(context) },
                         )
                     }
@@ -291,10 +369,12 @@ private fun LunoGroupScope.presetDropdown(
     followGlobal: Boolean,
     onSelect: (String?) -> Unit,
     subtitle: String = "",
+    followLabel: String? = null,
 ) {
     val presets = display.presets
+    val firstLabel = followLabel ?: stringResource(R.string.notification_preset_follow_global)
     val options = if (followGlobal) {
-        listOf(stringResource(R.string.notification_preset_follow_global)) + presets.map { it.name }
+        listOf(firstLabel) + presets.map { it.name }
     } else {
         presets.map { it.name }
     }

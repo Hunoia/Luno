@@ -5,6 +5,7 @@ import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.recognition.RecognitionNotificationPlaceholders
 import hunoia.luno.records.reminder.entry.EntryReminderNotifier
 import hunoia.luno.records.reminder.todo.TodoReminderNotifier
+import hunoia.luno.settings.R
 
 /**
  * 通知类型 → 调用方声明的模板占位。
@@ -24,3 +25,10 @@ internal fun notificationPlaceholders(kind: NotificationKind): List<Notification
     NotificationKind.PROMPT,
     -> emptyList()
 }
+
+/** 同类聚合摘要模板的固定占位（由 `NotificationGrouping.summaryContent` 替换）。 */
+internal val aggregationPlaceholders: List<NotificationPlaceholder> = listOf(
+    NotificationPlaceholder("count", R.string.notification_aggregation_placeholder_count),
+    NotificationPlaceholder("kind", R.string.notification_aggregation_placeholder_kind),
+    NotificationPlaceholder("latest", R.string.notification_aggregation_placeholder_latest),
+)

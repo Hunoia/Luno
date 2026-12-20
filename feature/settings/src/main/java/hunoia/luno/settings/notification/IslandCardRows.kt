@@ -5,7 +5,9 @@ import androidx.compose.ui.res.stringResource
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.IslandTextSource
+import hunoia.luno.core.domain.NotificationPlaceholder
 import hunoia.luno.settings.R
+import hunoia.luno.ui.component.menu.PlaceholderMenuButton
 import hunoia.luno.ui.component.row.LunoGroupScope
 
 /**
@@ -20,38 +22,49 @@ internal fun LunoGroupScope.islandCardRows(
     card: IslandCard,
     enabled: Boolean,
     onCardChange: (IslandCard) -> Unit,
-    onPickColor: (NotificationCardColor) -> Unit,
+    onPickColor: (NotificationColorTarget) -> Unit,
     highlight: IslandPreviewField? = null,
+    placeholders: List<NotificationPlaceholder> = emptyList(),
+    templateInsert: TemplateInsert? = null,
+    onRequestInsert: (String, String) -> Unit = { _, _ -> },
+    onConsumeInsert: () -> Unit = {},
 ) {
     fun mark(field: IslandPreviewField): String = if (highlight == field) "▶ " else ""
-    dropdownRow(
-        title = stringResource(R.string.island_card_icon),
-        subtitle = stringResource(R.string.island_card_icon_hint),
-        options = IslandCard.ICON_OPTIONS.map { iconLabel(it) },
-        selectedIndex = IslandCard.ICON_OPTIONS.indexOf(card.icon).coerceAtLeast(0),
-        enabled = enabled,
-        onSelect = { index -> onCardChange(card.copy(icon = IslandCard.ICON_OPTIONS[index])) },
-    )
-    dropdownRow(
-        title = stringResource(R.string.island_card_title_source),
-        subtitle = mark(IslandPreviewField.Title) + stringResource(R.string.island_card_title_source_hint),
-        options = IslandCard.TITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
-        selectedIndex = IslandCard.TITLE_SOURCE_OPTIONS.indexOf(card.titleSource).coerceAtLeast(0),
-        enabled = enabled,
-        onSelect = { index ->
-            onCardChange(card.copy(titleSource = IslandCard.TITLE_SOURCE_OPTIONS[index]))
-        },
-    )
-    dropdownRow(
-        title = stringResource(R.string.island_card_subtitle_source),
-        subtitle = mark(IslandPreviewField.Subtitle) + stringResource(R.string.island_card_subtitle_source_hint),
-        options = IslandCard.SUBTITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
-        selectedIndex = IslandCard.SUBTITLE_SOURCE_OPTIONS.indexOf(card.subtitleSource).coerceAtLeast(0),
-        enabled = enabled,
-        onSelect = { index ->
-            onCardChange(card.copy(subtitleSource = IslandCard.SUBTITLE_SOURCE_OPTIONS[index]))
-        },
-    )
+    item { shape ->
+        CompactChoiceBlock(
+            title = stringResource(R.string.island_card_icon),
+            options = IslandCard.ICON_OPTIONS.map { iconLabel(it) },
+            selectedIndex = IslandCard.ICON_OPTIONS.indexOf(card.icon).coerceAtLeast(0),
+            shape = shape,
+            onSelect = { index ->
+                if (enabled) onCardChange(card.copy(icon = IslandCard.ICON_OPTIONS[index]))
+            },
+        )
+    }
+    item { shape ->
+        CompactChoiceBlock(
+            title = mark(IslandPreviewField.Title) + stringResource(R.string.island_card_title_source),
+            options = IslandCard.TITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
+            selectedIndex = IslandCard.TITLE_SOURCE_OPTIONS.indexOf(card.titleSource).coerceAtLeast(0),
+            shape = shape,
+            onSelect = { index ->
+                if (enabled) onCardChange(card.copy(titleSource = IslandCard.TITLE_SOURCE_OPTIONS[index]))
+            },
+        )
+    }
+    item { shape ->
+        CompactChoiceBlock(
+            title = mark(IslandPreviewField.Subtitle) + stringResource(R.string.island_card_subtitle_source),
+            options = IslandCard.SUBTITLE_SOURCE_OPTIONS.map { sourceLabel(it) },
+            selectedIndex = IslandCard.SUBTITLE_SOURCE_OPTIONS.indexOf(card.subtitleSource).coerceAtLeast(0),
+            shape = shape,
+            onSelect = { index ->
+                if (enabled) {
+                    onCardChange(card.copy(subtitleSource = IslandCard.SUBTITLE_SOURCE_OPTIONS[index]))
+                }
+            },
+        )
+    }
     switchRow(
         title = stringResource(R.string.island_card_divider),
         subtitle = mark(IslandPreviewField.Divider) + stringResource(R.string.island_card_divider_hint),
@@ -71,13 +84,13 @@ internal fun LunoGroupScope.islandCardRows(
     colorRow(
         title = stringResource(R.string.island_card_title_color),
         color = card.titleColor,
-        onClick = { onPickColor(NotificationCardColor.Title) },
+        onClick = { onPickColor(NotificationColorTarget.CardTitle) },
         onReset = { onCardChange(card.copy(titleColor = null)) },
     )
     colorRow(
         title = stringResource(R.string.island_card_content_color),
         color = card.contentColor,
-        onClick = { onPickColor(NotificationCardColor.Content) },
+        onClick = { onPickColor(NotificationColorTarget.CardContent) },
         onReset = { onCardChange(card.copy(contentColor = null)) },
     )
     switchRow(
@@ -115,10 +128,55 @@ internal fun LunoGroupScope.islandCardRows(
         placeholder = stringResource(R.string.island_card_hint_sub_content_placeholder),
         subtitle = stringResource(R.string.island_card_hint_sub_content_hint),
     )
+    colorRow(
+        title = stringResource(R.string.island_card_hint_bg_color),
+        color = card.hintBgColor,
+        onClick = { onPickColor(NotificationColorTarget.HintBg) },
+        onReset = { onCardChange(card.copy(hintBgColor = null)) },
+    )
+    inputRow(
+        label = stringResource(R.string.island_card_sub_title),
+        value = card.subTitleTemplate,
+        onValueChange = { onCardChange(card.copy(subTitleTemplate = it)) },
+        placeholder = stringResource(R.string.island_card_sub_title_placeholder),
+        subtitle = stringResource(R.string.island_card_sub_title_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_sub_title", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_sub_title" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
+    )
+    inputRow(
+        label = stringResource(R.string.island_card_extra_title),
+        value = card.extraTitleTemplate,
+        onValueChange = { onCardChange(card.copy(extraTitleTemplate = it)) },
+        placeholder = stringResource(R.string.island_card_extra_title_placeholder),
+        subtitle = stringResource(R.string.island_card_extra_title_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_extra_title", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_extra_title" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
+    )
+    inputRow(
+        label = stringResource(R.string.island_card_special_title),
+        value = card.specialTitleTemplate,
+        onValueChange = { onCardChange(card.copy(specialTitleTemplate = it)) },
+        placeholder = stringResource(R.string.island_card_special_title_placeholder),
+        subtitle = stringResource(R.string.island_card_special_title_hint),
+        trailing = {
+            PlaceholderMenuButton(placeholders) {
+                onRequestInsert("card_special_title", it.templateToken)
+            }
+        },
+        insertRequest = templateInsert?.takeIf { it.key == "card_special_title" }?.token,
+        onInsertRequestConsumed = onConsumeInsert,
+    )
 }
-
-/** 预设里可单独取色的卡片文字行。 */
-internal enum class NotificationCardColor { Title, Content }
 
 @Composable
 private fun iconLabel(icon: IslandCardIcon): String = when (icon) {

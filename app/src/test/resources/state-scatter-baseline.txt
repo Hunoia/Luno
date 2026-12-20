@@ -8,4 +8,3 @@ feature/gridpanel/src/main/java/hunoia/luno/gridpanel/internal/InternalPowerStat
 feature/link/src/main/java/hunoia/luno/recognition/RecognitionRuleEditScreen.kt|21
 feature/quickaccess/src/main/java/hunoia/luno/quickaccess/settings/EngineEditState.kt|16
 feature/records/src/main/java/hunoia/luno/records/record/EntryEditScreen.kt|24
-feature/settings/src/main/java/hunoia/luno/settings/notification/NotificationPresetEditorScreen.kt|14

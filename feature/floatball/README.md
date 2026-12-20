@@ -47,7 +47,7 @@
 - **球色与背景色是两个设置项**：`capsuleView(source).ballColor` 只管收起圆，`backgroundColor` 只管展开态的行与形变面；两者都未设置时跟随主题主色。渲染端**不把颜色合成进 `FloatBallSettings.colorSpec`**——那样会让球色被背景色覆盖掉（该字段原本只承载主球色）。
 - **不画描边**：收起圆 / 行 / 形变面 / 拖到底部删除的目标圆都不画描边；层级只靠底色与底下应用区分（窗口 == 内容，画描边只是贴一圈假边界）。到达提示动效里的描边是**动效形态**、画在胶囊轮廓上，不属于本体描边——`CapsuleChromeGateTest` 只拦 `Modifier.border`。
 - **应用图标不垫底色**：收起圆显示来源应用图标（位图）时不再铺底色，**形变面在收起态同步让位**——表面 fade 乘上与球淡出相反的交接系数（相位 0 全隐、`BallFadeEnd` 区间同步淡入），否则底色会从图标透明四角漏出一圈；单色图标 / 文字图标仍垫底色。删除目标圆的 X 图标按球色亮度取黑 / 白（球色浅时白 X 会看不见）。
-- **最大宽度可调（上限，不是固定宽）**：`capsuleView(source).maxWidthDp`（140–400dp，默认 250，按来源各一份）经 `CapsuleWidths.cappedSurfaceWidthPx` 与「屏宽 − 中侧余量 − 屏缘留白」取小；内容仍贴内容，超过上限才省略 / 滚动。原 `MaxWidthDp / WidthRatio / MaxWidthCapDp / NarrowWidthRatio` 四个硬编码比例封顶已删除；窗口末端仍硬夹屏宽（`applyCapsuleGeometry`）。
+- **最大宽度可调（上限，不是固定宽）**：`capsuleView(source).maxWidthDp`（140–400dp，默认 250，按来源各一份）经 `CapsuleWidths.cappedSurfaceWidthPx` 与「屏宽 − 中侧余量 − 屏缘留白」取小；内容仍贴内容，超过上限才省略 / 滚动。原 `MaxWidthDp / WidthRatio / MaxWidthCapDp / NarrowWidthRatio` 四个硬编码比例封顶已删除；窗口末端仍硬夹屏宽（`applyCapsuleGeometry`）。**两源都按无约束文本测量算目标宽**（结果行不再从被窗口夹过的实测行宽反推，否则行宽 ≤ 窗宽、窗宽又从行宽反推会自锁），且宽度收敛 `LaunchedEffect` 以 `maxContentWidthPx` 为 key，改上限（含启动时默认→已存值）即时重算。
 - **结果行只留主要内容**：行内是「图标 + 单行主文案」，没有行尾动作胶囊、没有对勾徽标。执行动作走「点整行 = 主动作」「长按 = 操作菜单」两条路；动作胶囊的命中区（`HitTarget.Action`）与 `resultActionLabel` 一并删掉——行点按本来就已经执行主动作，那段命中判定是冗余的。
 - **收起态不再画堆叠底片**：原先收起圆上有一层同心圆描边暗示「队列里还有更多」，画得不对且与「相位 0 的窗口 == 收起面本身」冲突（多出的像素可触摸）。已整层删掉（配置字段 `bubblePile` 同步删除），条目数改由角标数字承担。
 

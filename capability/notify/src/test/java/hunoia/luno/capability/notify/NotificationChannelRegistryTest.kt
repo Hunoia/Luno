@@ -20,20 +20,14 @@ class NotificationChannelRegistryTest {
 
     @Test
     fun `通道 id 互不冲突`() {
-        val ids = NotificationKind.entries.map { NotificationChannelRegistry.id(it, 0) }
+        val ids = NotificationKind.entries.map { NotificationChannelRegistry.id(it) }
         assertEquals(ids.size, ids.toSet().size)
     }
 
     @Test
-    fun `版本号拼进通道 id`() {
-        assertEquals("records_reminder", NotificationChannelRegistry.id(NotificationKind.REMINDER, 0))
-        assertEquals("records_reminder.v2", NotificationChannelRegistry.id(NotificationKind.REMINDER, 2))
-    }
-
-    @Test
     fun `合并类型各自一条通道`() {
-        assertEquals("records_reminder", NotificationChannelRegistry.id(NotificationKind.REMINDER, 0))
-        assertEquals("system_event", NotificationChannelRegistry.id(NotificationKind.SYSTEM, 0))
+        assertEquals("records_reminder", NotificationChannelRegistry.id(NotificationKind.REMINDER))
+        assertEquals("system_event", NotificationChannelRegistry.id(NotificationKind.SYSTEM))
         // 旧的 habit / todo / trend / backup / incident 通道不再由注册表创建。
         assertEquals(4, NotificationKind.entries.size)
     }
@@ -51,7 +45,7 @@ class NotificationChannelRegistryTest {
     fun `动作提示走固定通道`() {
         assertEquals(
             NotificationChannelRegistry.PROMPT_CHANNEL_ID,
-            NotificationChannelRegistry.id(NotificationKind.PROMPT, 0),
+            NotificationChannelRegistry.id(NotificationKind.PROMPT),
         )
     }
 }

@@ -44,8 +44,7 @@
   `REMINDER` = `records_reminder`（HIGH），`SYSTEM` = `system_event`（DEFAULT、带角标）；
   旧的 habit / todo / trend / backup / incident 通道不再引用（系统设置里会继续残留，可手动删）。
 - 通道行为创建后不可变：预设不再保存重要级 / 声音 / 震动（历史字段已删）。要改行为：
-  系统通道设置深链，或「重建通道」——`NotificationDisplaySettings.channelVersions[kind]`
-  自增生成 `<id>.v2`，按类型默认重新创建；旧通道留在系统里，用户可手动删。
+  只通过系统通道设置深链修改；不再提供「重建通道」，通道 id 固定为基础 id，不生成版本后缀。
 
 ## 同类聚合
 
@@ -139,11 +138,13 @@
   **裸 PendingIntent 不行**：按钮能渲染，点击零反应（无广播、无异常日志）。
   `clickWithCollapse` 按解析后的按钮给：默认 `true`（一按就收），需要展示结果的动作
   （习惯「+1」）最终解析成 `false`，否则点击瞬间岛就被收走，用户看不到重投的进度。
-- **进度呈现**（实测结论）：
-  - 岛上进度只认**顶层** `param_v2.progressInfo{progress, colorProgress}`：真机渲染成卡片内
+- **进度呈现**：
+  - 岛上进度默认走**顶层** `param_v2.progressInfo{progress, colorProgress}`：真机渲染成卡片内
     横条。**`colorProgress` 必填**——缺了整段组件被静默丢弃（`progress` 单给无效），所以没
     强调色时也写默认色 `DEFAULT_PROGRESS_COLOR`。`bigIslandArea.progressTextInfo` 不需要
     （单独给也不出）；`multiProgressInfo` / 小岛 `combinePicInfo` 环仍无效果。
+    预设进度样式新增 `placement = BIG_AREA`，改走 `bigIslandArea.progressTextInfo`
+    （`progressInfo{progress,colorReach,colorUnReach}` + `textInfo` 三段文本），与顶层进度条互斥。
     进度条出现时卡片切成进度版式，分割线与 `hintInfo` 提示行都不显示（两者不要同时配）。
   - 通知栏：`NotificationProgress`（本模块）用 API 36 原生 `Notification.ProgressStyle`，
     但**只能用于标准模式**：实时 / 岛模式下系统会按进度卡渲染，把岛和动作按钮吃掉。
@@ -151,8 +152,8 @@
 - **背景与强调色分开**：`bgInfo{type:1,colorBg}` 只由 `backgroundColor` 驱动。曾把业务强调色
   （习惯色）当背景，整块岛被染成习惯颜色；现在默认不染背景，跟随系统。**强调色可以进预设**
   （`NotificationStyle.accentColor`）：null = 跟随调用方，非空则覆盖调用方，只染
-  `colorTitle` / `colorTitleDark` / `highlightColor` 与进度色；`bgInfo.colorBg` 真机不生效，
-  所以预设里不提供背景色。
+  `colorTitle` / `colorTitleDark` / `highlightColor` 与进度色；预设也提供 `backgroundColor`
+  写 `bgInfo.colorBg`，以及 `IslandCard.hintBgColor` 写 `hintInfo.colorContentBg`（旧版记录为真机不生效，现按协议字段透传）。
 - **收起态 / 展开态两套组件**（2026-12 真机复核）：
   - **收起态浮岛**（图标 + 文字那条）由 `param_island.bigIslandArea.imageTextInfoLeft/Right`
     渲染：左块 `type:1` 可同时带 `picInfo` + `textInfo`（文本贴图标）；右块 `type:3`
@@ -214,12 +215,15 @@
 
 - `presets: List<NotificationPreset>` — **样式的唯一存放处**：一条预设 = 名字 + 一份完整
   `NotificationStyle`（模式、`timeoutSeconds`、`progressDismissSeconds`、`island`（自动展开 / 停留 / 断网 / 外发光 /
-  通知栏 / 拖拽分享 / 卡片排版 / 进度条 / ticker / islandProperty / updatable）、
-  `shade`（大图标 / 颜色 / 时间戳 / 锁屏可见性 / 分类 / 点击响应 / 静默 / 仅一次）、
+  通知栏 / 拖拽分享 / 卡片排版 / 进度条（顶部 / 大岛 B 区 progressTextInfo）/ ticker / islandProperty / updatable /
+  filterWhenNoPermission / islandPriority / reopen / tickerIcon / aodIcon）、
+  `shade`（大图标 / 颜色 / 时间戳 / 锁屏可见性 / 分类 / 点击响应 / 静默 / 仅一次 / 头部小字 / 着色 / 数量 / 仅本机 / 角标图标）、
   `live`（计时器 / 倒计时）、`actions`（2 个按钮槽位 + 预设动作 + 默认收起，见「按钮」）、
   `aggregation`（阈值 / 摘要模板）、
   `toastSeconds`、`icon` + `iconPath`、`titleTemplate` / `textTemplate` / `capsuleTemplate`、
-  `capsuleMaxChars`、`accentColor`）。**通道行为不在预设里**（见「通道注册表」）。
+  `capsuleMaxChars`、`accentColor`、`backgroundColor`）。**通道行为不在预设里**（见「通道注册表」）。
+  展开卡额外支持 `baseInfo` 的 `subTitle` / `extraTitle` / `specialTitle` 模板与 `hintBgColor`；
+  预设编辑页提供占位菜单与按模式裁剪的分组（Toast 不显示图标 / 行为 / 进度 / 按钮 / 聚合）。
 - 引用：`globalPresetId`（全局）、`kindPresetIds`（按 `NotificationKind`，含 `PROMPT`；
   缺键 = 跟随全局，**PROMPT 缺键回退提示预设**）、`RecognitionNotifySpec.presetId`
   （识别规则逐规则引用，null = 跟随识别类型）。改样式只能改预设；引用处只换 id。
@@ -236,7 +240,7 @@
   一次性 DEFAULT），提示默认静音 / 不震（都在注册表）。
 
 **通道行为创建后不可变**：重要级 / 声音 / 震动只对新建通道生效；`ensureChannel` 发现通道
-已存在就不动（重建会清掉用户在系统里的通道设置）。设置页提供系统通道深链与「重建通道」。
+已存在就不动。设置页只提供系统通道深链，用户直接在系统设置里调整。
 
 ## 使用方
 

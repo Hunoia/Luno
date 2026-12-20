@@ -121,7 +121,7 @@ fun LedgerAmountPad(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(keyHeight),
+                    .weight(1f),
             )
             PadKey(
                 label = "+",
@@ -132,7 +132,7 @@ fun LedgerAmountPad(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(keyHeight),
+                    .weight(1f),
             )
             PadKey(
                 label = "−",
@@ -143,7 +143,7 @@ fun LedgerAmountPad(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(keyHeight),
+                    .weight(1f),
             )
             PadKey(
                 label = stringResource(R.string.ledger_done),
@@ -153,7 +153,7 @@ fun LedgerAmountPad(
                 primary = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(keyHeight),
+                    .weight(1f),
             )
         }
     }

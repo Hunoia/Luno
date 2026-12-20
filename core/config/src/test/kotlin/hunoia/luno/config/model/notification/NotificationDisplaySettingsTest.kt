@@ -128,10 +128,61 @@ class NotificationDisplaySettingsTest {
         ).deletePreset("gone")
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.globalPresetId)
         assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.REMINDER])
-        // PROMPT 的引用被删后写回默认（读时 presetFor 会再回退提示预设）。
-        assertEquals(NotificationDisplaySettings.DEFAULT_PRESET_ID, settings.kindPresetIds[NotificationKind.PROMPT])
+        // PROMPT 被删引用时清键，读时回退「提示」预设（Toast），不落回默认预设。
+        assertNull(settings.kindPresetIds[NotificationKind.PROMPT])
+        assertEquals(NotificationMode.TOAST, settings.styleFor(NotificationKind.PROMPT).mode)
         // 删掉的预设不会在读时被补回来（1.7 起不做旧配置兼容）。
         assertEquals(1, settings.presets.size)
+    }
+
+    @Test
+    fun `默认类型引用为空且 PROMPT 缺键回退提示预设`() {
+        val settings = NotificationDisplaySettings()
+        assertTrue(settings.kindPresetIds.isEmpty())
+        assertEquals(NotificationDisplaySettings.PROMPT_PRESET_ID, settings.presetFor(NotificationKind.PROMPT).id)
+        assertEquals(
+            setOf(NotificationKind.REMINDER, NotificationKind.SYSTEM, NotificationKind.RECOGNITION),
+            settings.kindsReferencing(NotificationDisplaySettings.DEFAULT_PRESET_ID),
+        )
+        assertEquals(
+            setOf(NotificationKind.PROMPT),
+            settings.kindsReferencing(NotificationDisplaySettings.PROMPT_PRESET_ID),
+        )
+        assertTrue(settings.overriddenKinds().isEmpty())
+    }
+
+    @Test
+    fun `PROMPT 隐式回退提示预设也参与预热和引用反查`() {
+        val settings = NotificationDisplaySettings(
+            presets = listOf(
+                NotificationPreset("default", "默认"),
+                NotificationPreset(
+                    NotificationDisplaySettings.PROMPT_PRESET_ID,
+                    "提示",
+                    NotificationStyle(mode = NotificationMode.ISLAND),
+                ),
+            ),
+        )
+        assertTrue(settings.usesIsland())
+        assertEquals(
+            setOf(NotificationKind.PROMPT),
+            settings.kindsReferencing(NotificationDisplaySettings.PROMPT_PRESET_ID),
+        )
+    }
+
+    @Test
+    fun `显式覆盖计数排除 PROMPT 默认提示预设`() {
+        val settings = settings(
+            presets = listOf(
+                NotificationPreset("default", "默认"),
+                NotificationPreset("quiet", "安静", NotificationStyle(mode = NotificationMode.LIVE)),
+            ),
+            kinds = mapOf(
+                NotificationKind.PROMPT to NotificationDisplaySettings.PROMPT_PRESET_ID,
+                NotificationKind.SYSTEM to "quiet",
+            ),
+        )
+        assertEquals(setOf(NotificationKind.SYSTEM), settings.overriddenKinds())
     }
 
     @Test
@@ -169,15 +220,6 @@ class NotificationDisplaySettingsTest {
     }
 
     @Test
-    fun `重建通道版本自增`() {
-        val rebuilt = NotificationDisplaySettings()
-            .rebuildChannel(NotificationKind.REMINDER)
-            .rebuildChannel(NotificationKind.REMINDER)
-        assertEquals(2, rebuilt.channelVersion(NotificationKind.REMINDER))
-        assertEquals(0, rebuilt.channelVersion(NotificationKind.SYSTEM))
-    }
-
-    @Test
     fun `旧配置没有提示预设时按提示预设兜底但不写回`() {
         val legacy = NotificationDisplaySettings(presets = listOf(NotificationPreset("default", "默认")))
         // 读时回退到 PROMPT_PRESET；1.7 起不再把缺的预设补回配置。
@@ -195,6 +237,17 @@ class NotificationDisplaySettingsTest {
         assertEquals(false, island.outerGlow)
         assertEquals(false, island.dragShare)
         assertEquals(0, style.timeoutSeconds)
+        assertEquals(false, island.filterWhenNoPermission)
+        assertEquals(NotificationIslandStyle.DEFAULT_ISLAND_PRIORITY, island.islandPriority)
+        assertEquals(IslandReopenMode.CLOSE, island.reopen)
+        assertEquals(true, island.tickerIcon)
+        assertEquals(true, island.aodIcon)
+        assertEquals(IslandProgressPlacement.TOP_LEVEL, island.progress.placement)
+        assertEquals(null, style.backgroundColor)
+        assertEquals(false, style.shade.colorized)
+        assertEquals(null, style.shade.number)
+        assertEquals(false, style.shade.localOnly)
+        assertEquals(null, style.shade.badgeIcon)
     }
 
     @Test
@@ -280,6 +333,11 @@ class NotificationDisplaySettingsTest {
         assertTrue(IslandLayout.RIGHT_SLOT_OPTIONS.contains(IslandLayout.DEFAULT.right))
         assertTrue(IslandLayout.TITLE_SOURCE_OPTIONS.contains(IslandLayout.DEFAULT.titleSource))
         assertTrue(IslandLayout.SUBTITLE_SOURCE_OPTIONS.contains(IslandLayout.DEFAULT.subtitleSource))
+        assertTrue(IslandLogoAnim.FRAMES_OPTIONS.contains(IslandLogoAnim().frames))
+        assertTrue(NotificationIslandStyle.ISLAND_PRIORITY_OPTIONS.contains(NotificationIslandStyle.DEFAULT_ISLAND_PRIORITY))
+        assertTrue(NotificationShadeStyle.NUMBER_OPTIONS.contains(NotificationShadeStyle().number))
+        assertTrue(NotificationBadgeIconStyle.entries.isNotEmpty())
+        assertTrue(IslandProgressPlacement.entries.isNotEmpty())
     }
 
     @Test

@@ -3,6 +3,7 @@ package hunoia.luno.capability.notify
 import hunoia.luno.config.model.notification.IslandCard
 import hunoia.luno.config.model.notification.IslandCardIcon
 import hunoia.luno.config.model.notification.IslandProgressMode
+import hunoia.luno.config.model.notification.IslandProgressPlacement
 import hunoia.luno.config.model.notification.IslandProgressStyle
 import hunoia.luno.config.model.notification.IslandTextSource
 import hunoia.luno.core.domain.IslandNotificationSpec
@@ -155,5 +156,42 @@ class IslandCardPayloadTest {
         val right = area.getJSONObject("imageTextInfoRight")
         assertEquals(3, right.getInt("type"))
         assertEquals("胶囊摘要", right.getJSONObject("textInfo").getString("title"))
+    }
+
+    @Test
+    fun `baseInfo 额外文本在非空时写入并转义`() {
+        val withExtras = spec(IslandCard.DEFAULT).copy(
+            cardSubTitle = "副标题",
+            cardExtraTitle = "补充 <x>",
+            cardSpecialTitle = "特殊",
+        )
+        val base = islandCardJson(withExtras, null, logo).getJSONObject("baseInfo")
+        assertEquals("副标题", base.getString("subTitle"))
+        assertEquals("补充 &lt;x&gt;", base.getString("extraTitle"))
+        assertEquals("特殊", base.getString("specialTitle"))
+    }
+
+    @Test
+    fun `大岛进度文本组件使用 progressTextInfo 而非顶层进度条`() {
+        val bigArea = spec(IslandCard.DEFAULT).copy(
+            progressPercent = 40,
+            progress = IslandProgressStyle(
+                mode = IslandProgressMode.FOLLOW,
+                placement = IslandProgressPlacement.BIG_AREA,
+                reachColor = 0xFF112233.toInt(),
+                frontTitle = "约 12 分",
+                content = "3/8 站",
+            ),
+        )
+        assertNull(islandProgressJson(bigArea, null))
+        val text = islandProgressTextInfoJson(bigArea, "#FF00AA")!!
+        val progress = text.getJSONObject("progressInfo")
+        assertEquals(40, progress.getInt("progress"))
+        assertEquals("#FF112233", progress.getString("colorReach"))
+        assertEquals(IslandPublisher.DEFAULT_PROGRESS_UNREACH_COLOR, progress.getString("colorUnReach"))
+        val info = text.getJSONObject("textInfo")
+        assertEquals("40%", info.getString("title"))
+        assertEquals("约 12 分", info.getString("frontTitle"))
+        assertEquals("3/8 站", info.getString("content"))
     }
 }

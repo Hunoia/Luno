@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -67,7 +68,6 @@ import hunoia.luno.ui.component.sheet.LunoSheet
 import hunoia.luno.ui.component.sheet.SheetDetent
 import hunoia.luno.ui.icon.BankLogos
 import hunoia.luno.ui.icon.BrandIcon
-import hunoia.luno.ui.icon.LunoIcon
 import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.icon.rememberIconVector
 import hunoia.luno.ui.theme.BadgeIconSize
@@ -503,6 +503,7 @@ private fun AccountRow(
                 LunoDropdownMenuItem(
                     text = item.name,
                     onClick = { onSelect(item.id) },
+                    leadingIcon = { LedgerMenuIcon(ledgerIcon(item)) },
                 )
             }
         }
@@ -651,7 +652,7 @@ private fun AccountChip(
     Box {
         LedgerChip(
             label = selected?.name ?: label,
-            icon = LunoIcons.AccountBalanceWallet,
+            icon = selected?.let { ledgerIcon(it) } ?: LunoIcons.AccountBalanceWallet,
             menuState = menuState,
         )
         LunoDropdownMenu(state = menuState) {
@@ -659,6 +660,7 @@ private fun AccountChip(
                 LunoDropdownMenuItem(
                     text = account.name,
                     onClick = { onSelect(account.id) },
+                    leadingIcon = { LedgerMenuIcon(ledgerIcon(account)) },
                 )
             }
         }
@@ -670,7 +672,7 @@ private fun AccountChip(
 private fun LedgerChip(
     label: String,
     onClick: (() -> Unit)? = null,
-    icon: LunoIcon? = null,
+    icon: Any? = null,
     menuState: LunoMenuState? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -689,12 +691,14 @@ private fun LedgerChip(
         horizontalArrangement = Arrangement.spacedBy(TileInnerPadding),
     ) {
         icon?.let {
-            Icon(
-                imageVector = rememberIconVector(it),
-                contentDescription = null,
-                modifier = Modifier.size(BadgeIconSize),
-                tint = scheme.onSurfaceVariant,
-            )
+            ledgerIconRender(it).let { render ->
+                Icon(
+                    imageVector = render.vector,
+                    contentDescription = null,
+                    modifier = Modifier.size(BadgeIconSize),
+                    tint = render.tint(scheme.onSurfaceVariant),
+                )
+            }
         }
         Text(
             text = label,
@@ -702,6 +706,17 @@ private fun LedgerChip(
             color = scheme.onSurface,
         )
     }
+}
+
+/** 下拉菜单项前导图标：与列表同一套品牌色 / 主题色着色，主题色跟随菜单项内容色。 */
+@Composable
+private fun LedgerMenuIcon(icon: Any) {
+    val render = ledgerIconRender(icon)
+    Icon(
+        imageVector = render.vector,
+        contentDescription = null,
+        tint = render.tint(LocalContentColor.current),
+    )
 }
 
 /** 记账图标解析：品牌 logo > iconKey 查 `IconPalette` > 空或查不到回退默认（账户 / 分类）。 */

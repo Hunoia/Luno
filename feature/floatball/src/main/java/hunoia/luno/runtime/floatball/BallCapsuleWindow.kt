@@ -2688,6 +2688,14 @@ internal class BallCapsuleWindow(
         val iconPx = with(density) { iconSize.toPx().roundToInt() }
         val rowGapPx = with(density) { 8.dp.toPx().roundToInt() }
         val rowPadPx = with(density) { RowHorizontalPadding.toPx().roundToInt() }
+        // 结果行文本（供无约束测量）：`resultPrimaryLine` 是 @Composable，先在这里取好，
+        // 下面的宽度收敛与行渲染共用同一份文本，避免「测量按 A、显示按 B」。
+        // 用原文测宽（不是「已复制」）：复制反馈只是文字变短，行宽保持不变，避免闪缩。
+        val resultLineTexts = HashMap<String, String>()
+        rows.forEach { row ->
+            val item = (row as? CapsuleRow.Single)?.ballItem
+            if (item is ResultItem) resultLineTexts[item.id] = resultPrimaryLine(item)
+        }
         fun notificationContentWidthPx(item: NotificationItem): Int {
             val titleW = textMeasurer.measure(
                 item.title.ifBlank { notifFallbackTitle },
@@ -2711,6 +2719,15 @@ internal class BallCapsuleWindow(
             return contentW.coerceAtMost(maxContentPx)
         }
 
+        // 结果行目标宽：与通知行同属「无约束测量 + 用户上限」，**绝不**从被窗口夹过的
+        // `rowWidthsPx` 反推——否则结果胶囊一旦建出，改最大宽度就永远放不宽（自锁循环：
+        // 行宽 ≤ capsuleWidthPx，capsuleWidthPx 又从 rowWidthsPx 反推）。
+        fun resultRowWidthPx(item: ResultItem): Int {
+            val text = resultLineTexts[item.id] ?: return rowHeightPx
+            val textW = textMeasurer.measure(text, titleStyle, constraints = Constraints()).size.width
+            return CapsuleWidths.cappedRowWidthPx(textW, iconPx + rowGapPx + rowPadPx * 2, maxContentWidthPx)
+        }
+
         // 分组行头宽度：应用图标 + 「N 条」计数 + 间距 + 内距（与 [GroupContent] 排版同源）。
         fun groupHeaderWidthPx(group: CapsuleRow.Group): Int {
             val countText = resources.getQuantityString(
@@ -2724,10 +2741,19 @@ internal class BallCapsuleWindow(
         // 窗口宽度的唯一收敛入口（通知 / 分组 / 结果共用一份口径）：
         // - 通知胶囊：按**投影行**（分组后是组头，展开后是成员）算内容宽，取最长行；
         //   分组把同应用多条折叠成组头后，窗口跟着收窄，不再停留在展开成组前的单条正文宽。
-        // - 结果胶囊（无通知行）：按实测行宽收口，量出后收到最长行宽、紧贴内容。
+        // - 结果胶囊（无通知行）：按**无约束测量**的内容宽收口，量出后收到最长行宽、紧贴内容。
         // - 管理菜单 / 过渡（rows 为空但还有内容）：保持当前宽，不动。
-        // key 覆盖 rows（分组 / 展开切换）、朝向版本、行高、实测行宽：任一变化都重推。
-        LaunchedEffect(rows, layoutEpoch, rowHeightPx, rowWidthsPx.values.maxOrNull(), rowWidthsPx.size) {
+        // key 覆盖 rows（分组 / 展开切换）、朝向版本、行高、实测行宽、用户最大宽度：任一变化都重推。
+        // `maxContentWidthPx` 必须在 key 里：改最大宽度（含启动时默认值→已存值的加载）要重算窗宽，
+        // 否则结果胶囊会一直停在建窗时的旧宽（用户看到「调了一点没变」）。
+        LaunchedEffect(
+            rows,
+            layoutEpoch,
+            rowHeightPx,
+            rowWidthsPx.values.maxOrNull(),
+            rowWidthsPx.size,
+            maxContentWidthPx,
+        ) {
             val hasNotificationRows = rows.any {
                 it is CapsuleRow.Group || (it is CapsuleRow.Single && it.ballItem is NotificationItem)
             }
@@ -2747,8 +2773,13 @@ internal class BallCapsuleWindow(
 
                 rows.isEmpty() && list.isNotEmpty() -> null
 
-                else -> rowWidthsPx.values.maxOrNull()?.coerceIn(rowHeightPx, maxContentWidthPx)
-                    ?: fixedCapsuleWidth()
+                else -> {
+                    val widths = rows.mapNotNull { row ->
+                        ((row as? CapsuleRow.Single)?.ballItem as? ResultItem)?.let { resultRowWidthPx(it) }
+                    }
+                    widths.maxOrNull()?.coerceIn(rowHeightPx, maxContentWidthPx)
+                        ?: fixedCapsuleWidth()
+                }
             }
             if (desired != null) {
                 val capped = desired.coerceIn(1, maxContentWidthPx)
@@ -2846,7 +2877,7 @@ internal class BallCapsuleWindow(
                                     // 结果行：保持「贴内容」夹窗口宽。测量结果按内容缓存（条目少，重组不重复测）；
                                     // key 带 [layoutEpoch]：同朝向改了屏宽后行宽要按新屏宽重算，不能留着旧屏的值。
                                     val notifContentWidth = if (item is NotificationItem) {
-                                        remember(item.id, item.title, item.text, layoutEpoch) {
+                                        remember(item.id, item.title, item.text, layoutEpoch, maxContentWidthPx) {
                                             with(density) { notificationContentWidthPx(item).toDp() }
                                         }
                                     } else {

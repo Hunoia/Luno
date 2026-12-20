@@ -468,3 +468,30 @@ val HabitTodayDotGap = 3.dp
 
 // 通知预设编辑页的强调色圆点（预设强调色的示意）。
 val NotificationPreviewAccentDotSize = 20.dp
+
+// 通知预览 / 岛形态示意图的几何 token（页面内不写裸 dp）。
+val NotificationPreviewGlyphSize = 56.dp
+val NotificationPreviewGlyphPadding = 10.dp
+val NotificationPreviewGlyphGap = 4.dp
+val NotificationPreviewGlyphDot = 6.dp
+val NotificationPreviewGlyphMiniDot = 5.dp
+val NotificationPreviewGlyphLineHeight = 4.dp
+val NotificationPreviewGlyphLineWidth = 20.dp
+val NotificationPreviewGlyphBarWidth = 28.dp
+val NotificationPreviewGlyphPillWidth = 14.dp
+val NotificationPreviewGlyphPillHeight = 6.dp
+val NotificationPreviewProgressHeight = 4.dp
+val NotificationPreviewProgressRadius = 2.dp
+val NotificationPreviewActionPaddingVertical = 6.dp
+val NotificationPreviewTagPaddingVertical = 2.dp
+
+// 通知预览舞台 / 胶囊 / 状态标签的补充几何 token（页面内不写裸 dp）。
+val NotificationPreviewStagePadding = 10.dp
+val NotificationPreviewPillHorizontalPadding = 14.dp
+val NotificationPreviewPillVerticalPadding = 8.dp
+val NotificationPreviewTagPaddingHorizontal = 8.dp
+val NotificationPreviewHeaderIconSize = 16.dp
+
+// 通知设置紧凑控件（选项胶囊 / 两列开关）的勾选图标与勾选框。
+val CompactCheckIconSize = 14.dp
+val CompactCheckBoxSize = 16.dp

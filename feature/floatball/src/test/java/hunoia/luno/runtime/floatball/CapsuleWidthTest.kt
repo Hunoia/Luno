@@ -97,4 +97,26 @@ class CapsuleWidthTest {
         // 上限比装饰还窄时仍只保留装饰宽，不出现负文本宽。
         assertEquals(40, CapsuleWidths.cappedRowWidthPx(contentWidthPx = 30, decorationPx = 40, maxRowWidthPx = 20))
     }
+
+    @Test
+    fun `raising user cap widens long content but never widens short content`() {
+        // 结果胶囊锁死的根因：行宽从被窗口夹过的实测宽反推，上限放大也放不宽。
+        // 正确的口径是「无约束内容宽 + 上限」——下面钉死这条纯函数语义，防回归。
+        val decoration = 40
+        val capSmall = CapsuleWidths.cappedSurfaceWidthPx(1200, centerMargin, edgeInset, 140 * density.roundToInt())
+        val capLarge = CapsuleWidths.cappedSurfaceWidthPx(1200, centerMargin, edgeInset, 400 * density.roundToInt())
+        val longContent = capLarge + 120
+        // 长内容：行宽跟着上限走，上限变大 → 行宽变大。
+        val longSmall = CapsuleWidths.cappedRowWidthPx(longContent, decoration, capSmall)
+        val longLarge = CapsuleWidths.cappedRowWidthPx(longContent, decoration, capLarge)
+        assertEquals(capSmall, longSmall)
+        assertEquals(capLarge, longLarge)
+        assertTrue("longLarge=$longLarge longSmall=$longSmall", longLarge > longSmall)
+        // 短内容：上限变化不改变行宽（仍贴内容）。
+        val shortContent = 30
+        assertEquals(
+            CapsuleWidths.cappedRowWidthPx(shortContent, decoration, capSmall),
+            CapsuleWidths.cappedRowWidthPx(shortContent, decoration, capLarge),
+        )
+    }
 }

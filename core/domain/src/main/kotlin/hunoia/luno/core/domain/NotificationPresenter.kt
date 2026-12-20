@@ -5,7 +5,9 @@ import hunoia.luno.config.model.notification.IslandLayout
 import hunoia.luno.config.model.notification.IslandLogoAnim
 import hunoia.luno.config.model.notification.IslandProgressStyle
 import hunoia.luno.config.model.notification.IslandPropertyMode
+import hunoia.luno.config.model.notification.IslandReopenMode
 import hunoia.luno.config.model.notification.IslandSmallArea
+import hunoia.luno.config.model.notification.NotificationBadgeIconStyle
 import hunoia.luno.config.model.notification.NotificationIslandStyle
 
 /**
@@ -141,6 +143,22 @@ data class IslandNotificationSpec(
     val shade: IslandShadeSpec = IslandShadeSpec(),
     /** 动作未声明 `collapseOnClick` 时的默认值。 */
     val defaultCollapseOnClick: Boolean = true,
+    /** 无焦点权限时退化为普通通知而非丢弃（`filterWhenNoPermission`）。 */
+    val filterWhenNoPermission: Boolean = false,
+    /** 岛排序优先级（`param_island.islandPriority`）。 */
+    val islandPriority: Int = NotificationIslandStyle.DEFAULT_ISLAND_PRIORITY,
+    /** 点击后的 reopen 行为（`param_v2.reopen`）。 */
+    val reopen: IslandReopenMode = IslandReopenMode.CLOSE,
+    /** 状态栏 ticker 是否带图标（`tickerPic`）。 */
+    val tickerIcon: Boolean = true,
+    /** 息屏文案是否带图标（`aodPic`）。 */
+    val aodIcon: Boolean = true,
+    /** 展开卡副标题（`baseInfo.subTitle`，已套模板）。 */
+    val cardSubTitle: String = "",
+    /** 展开卡补充标题（`baseInfo.extraTitle`，已套模板）。 */
+    val cardExtraTitle: String = "",
+    /** 展开卡特殊标题（`baseInfo.specialTitle`，已套模板）。 */
+    val cardSpecialTitle: String = "",
 )
 
 /**
@@ -191,6 +209,16 @@ data class IslandShadeSpec(
     val groupKey: String? = null,
     val silent: Boolean = false,
     val alertOnce: Boolean = true,
+    /** 通知头部小字（`setSubText`，已套模板）；空 = 不写。 */
+    val subText: String = "",
+    /** 通知着色（`setColorized`）。 */
+    val colorized: Boolean = false,
+    /** 通知数量（`setNumber`）；null = 不写。 */
+    val number: Int? = null,
+    /** 仅本机（`setLocalOnly`）。 */
+    val localOnly: Boolean = false,
+    /** 角标图标样式（`setBadgeIconType`）；null = 跟随系统。 */
+    val badgeIcon: NotificationBadgeIconStyle? = null,
 )
 
 /**

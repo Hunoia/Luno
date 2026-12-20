@@ -10,8 +10,7 @@ import hunoia.luno.config.model.notification.NotificationKind
  *
  * 调用方不再自持通道字符串（历史上 `auto_backup` / `runtime_incidents` / `recognition`
  * 散在各个模块，识别通道名还是硬编码中文）。通道创建后不可变，所以行为只在
- * 「第一次建通道」时生效；要换重要级 / 声音 / 震动只能走系统设置或重建通道
- * （`NotificationDisplaySettings.channelVersions` 自增 → `<id>.v2`）。
+ * 「第一次建通道」时生效；要换重要级 / 声音 / 震动只能走系统设置。
  *
  * 类型已按用户可调粒度收敛为 4 个（记录提醒 / 系统事件 / 识别提醒 / 动作执行提示）：
  * 习惯 / 待办 / 趋势共用 `records_reminder`，备份失败 / 运行故障共用 `system_event`。
@@ -75,11 +74,8 @@ internal object NotificationChannelRegistry {
         )
     }
 
-    /** 当前版本对应的通道 id；[version] ≤ 0 = 基础 id。 */
-    fun id(
-        kind: NotificationKind,
-        version: Int,
-    ): String = if (version <= 0) entry(kind).baseId else "${entry(kind).baseId}.v$version"
+    /** 该类型的通道 id（固定基础 id，不再生成版本后缀）。 */
+    fun id(kind: NotificationKind): String = entry(kind).baseId
 
     /** 通道显示名（聚合摘要的 `{kind}` 占位也用它）。 */
     fun label(
