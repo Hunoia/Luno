@@ -33,6 +33,9 @@
     <string name="note_archived">Archived “%1$s”</string>
     <string name="note_archive_confirm_title">Archive this note?</string>
     <string name="note_archive_confirm_text">Archived notes are hidden from the list and can be restored from Archived notes.</string>
+    <string name="note_delete">Delete</string>
+    <string name="note_delete_confirm_title">Delete this note?</string>
+    <string name="note_delete_confirm_text">“%1$s” will be permanently deleted. This can’t be undone.</string>
     <string name="note_latest">Last updated: %1$s</string>
     <string name="note_search_hint">Search notes</string>
     <string name="note_search_cancel">Cancel</string>

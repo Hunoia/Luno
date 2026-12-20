@@ -4,15 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +33,6 @@ import hunoia.luno.config.model.records.Entry
 import hunoia.luno.config.model.records.EntryConfig
 import hunoia.luno.config.model.records.EntryEvent
 import hunoia.luno.config.model.records.Note
-import hunoia.luno.config.model.records.timelineOf
 import hunoia.luno.notes.NotesCenter
 import hunoia.luno.records.R
 import hunoia.luno.records.common.rememberTodayEpochDay
@@ -47,35 +45,27 @@ import hunoia.luno.ui.component.feedback.LunoUndoHost
 import hunoia.luno.ui.component.feedback.rememberLunoUndoState
 import hunoia.luno.ui.component.page.LunoPage
 import hunoia.luno.ui.component.pressClickable
-import hunoia.luno.ui.component.pressCombinedClickable
-import hunoia.luno.ui.component.row.LunoGroupItem
-import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.LunoSettingsRow
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.icon.LunoIcons
+import hunoia.luno.ui.theme.CapsuleShape
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.ContentBottom
-import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
-import hunoia.luno.ui.theme.RowTrailingGap
 import hunoia.luno.ui.theme.SheetListMaxHeight
 import hunoia.luno.ui.theme.SmallShape
 import hunoia.luno.ui.theme.SubMinInteractiveSize
-import hunoia.luno.ui.theme.TileInnerPadding
 import hunoia.luno.ui.theme.toColor
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
- * 随记详情页：按天分组的时间轴卡片流，可按标签过滤；每条可点开编辑 / 删除，
- * 顶栏可直接记一条。
+ * 随记详情页：左侧一条竖线的时间轴（每条随记一个节点、去卡片纯文字），可按标签过滤；
+ * 每条可点开编辑 / 长按删除，顶栏可直接记一条。按时间升序（最旧在上），进页滚到底部最新处。
  *
  * 与笔记互转（保持双模型，不改表）：
- * - 随记 → 笔记：卡片「展开为笔记」在 `:feature:notes` 新建一条笔记（标题 = 记录项名，正文 = 随记文本）；
+ * - 随记 → 笔记：行内「展开为笔记」在 `:feature:notes` 新建一条笔记（标题 = 记录项名，正文 = 随记文本）；
  * - 笔记 → 随记：顶栏「从笔记导入」选一条现有笔记，经 [noteToEntryImport] 追加为当前记录项的一条事件。
  */
 @Composable
@@ -94,7 +84,14 @@ fun EntryNoteDetailScreen(
     }
     var editingEventId by remember(entry.id) { mutableStateOf<String?>(null) }
     var showNotePicker by remember(entry.id) { mutableStateOf(false) }
-    val timeline = remember(config, entry, filterTag) { config.timelineOf(entry.id, filterTag) }
+    val timelineItems = remember(config, entry, filterTag) {
+        buildTimelineEntries(config, entry.id, filterTag)
+    }
+    // 最旧在上 → 打开 / 增删 / 换筛选后都滚到最底（最新一条）。
+    val bottomAnchor = remember { BringIntoViewRequester() }
+    LaunchedEffect(timelineItems.size, filterTag) {
+        if (timelineItems.isNotEmpty()) bottomAnchor.bringIntoView()
+    }
     val scope = rememberCoroutineScope()
     val zone = remember { ZoneId.systemDefault() }
     val editingEvent = editingEventId?.let { id -> config.eventsOf(entry.id).firstOrNull { it.id == id } }
@@ -139,13 +136,18 @@ fun EntryNoteDetailScreen(
                 }
             },
         ) {
-            column(bottomContentPadding = ContentBottom) {
+            // 用非内联的 column 而非 list：Compose 编译器在 `list{}` 内逐条展开 DSL 时后端会崩
+            // （Kotlin inliner NPE）。随记条目量级小，整列组合可接受；滚动到最新靠 BringIntoView。
+            column(
+                contentSpacing = TimelineItemSpacing,
+                bottomContentPadding = ContentBottom,
+            ) {
                 if (entry.tags.isNotEmpty()) {
                     block {
                         LazyRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = PageGutter),
+                                .padding(horizontal = PageGutter, vertical = ListSpacing),
                             horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
                         ) {
                             item {
@@ -165,35 +167,36 @@ fun EntryNoteDetailScreen(
                         }
                     }
                 }
-                if (timeline.isEmpty()) {
-                    block { EmptyState(message = stringResource(R.string.entry_note_empty)) }
+                if (timelineItems.isEmpty()) {
+                    block {
+                        EmptyState(message = stringResource(R.string.entry_note_empty))
+                    }
                 } else {
-                    timeline.forEach { dayGroup ->
-                        block { LunoSectionTitle(title = dayLabel(dayGroup.day, today)) }
+                    timelineItems.forEachIndexed { index, row ->
                         block {
-                            Column(verticalArrangement = Arrangement.spacedBy(TileInnerPadding)) {
-                                dayGroup.events.forEach { ev ->
-                                    LunoGroupItem(shape = LargeShape) {
-                                        EntryNoteCard(
-                                            entry = entry,
-                                            event = ev,
-                                            zone = zone,
-                                            onClick = {
-                                                editingEventId = ev.id
-                                                showRecord = true
-                                            },
-                                            onLongClick = { deleteEvent(ev) },
-                                            onExpand = {
-                                                scope.launch {
-                                                    val saved = NotesCenter.saveNote(null, entry.name, ev.text.orEmpty())
-                                                    if (saved != null) showToast(R.string.entry_expand_to_note_saved)
-                                                    onBack()
-                                                }
-                                            },
-                                        )
+                            TimelineEntryRow(
+                                modifier = if (index == timelineItems.lastIndex) {
+                                    Modifier.bringIntoViewRequester(bottomAnchor)
+                                } else {
+                                    Modifier
+                                },
+                                entry = entry,
+                                item = row,
+                                zone = zone,
+                                today = today,
+                                onClick = {
+                                    editingEventId = row.event.id
+                                    showRecord = true
+                                },
+                                onLongClick = { deleteEvent(row.event) },
+                                onExpand = {
+                                    scope.launch {
+                                        val saved = NotesCenter.saveNote(null, entry.name, row.event.text.orEmpty())
+                                        if (saved != null) showToast(R.string.entry_expand_to_note_saved)
+                                        onBack()
                                     }
-                                }
-                            }
+                                },
+                            )
                         }
                     }
                 }
@@ -315,72 +318,6 @@ private fun NotesImportDialog(
 }
 
 @Composable
-private fun EntryNoteCard(
-    entry: Entry,
-    event: EntryEvent,
-    zone: ZoneId,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onExpand: () -> Unit,
-) {
-    val instant = Instant.ofEpochMilli(event.ts).atZone(zone)
-    val deleteLabel = stringResource(R.string.trend_entry_delete)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pressCombinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                onLongClickLabel = deleteLabel,
-            )
-            .padding(horizontal = PageGutter, vertical = RowTrailingGap),
-        verticalArrangement = Arrangement.spacedBy(TileInnerPadding),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = TIME_FORMAT.format(instant),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (event.isBackfill) {
-                Spacer(Modifier.size(CardInnerSpacing))
-                Text(
-                    text = stringResource(R.string.entry_backfill),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            PressTextButton(
-                onClick = onExpand,
-                modifier = Modifier.heightIn(min = SubMinInteractiveSize),
-            ) {
-                Text(
-                    text = stringResource(R.string.entry_expand_to_note),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-            }
-        }
-        Text(
-            text = event.text.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        if (event.tags.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing)) {
-                event.tags.forEach { tag ->
-                    Text(
-                        text = "#$tag",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun TagChip(
     text: String,
     selected: Boolean,
@@ -390,7 +327,7 @@ private fun TagChip(
     Box(
         modifier = Modifier
             .heightIn(min = SubMinInteractiveSize)
-            .clip(hunoia.luno.ui.theme.CapsuleShape)
+            .clip(CapsuleShape)
             .background(if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceVariant.copy(alpha = 0.5f))
             .pressClickable(onClick = onClick)
             .padding(horizontal = ListSpacing),
@@ -403,17 +340,3 @@ private fun TagChip(
         )
     }
 }
-
-@Composable
-private fun dayLabel(day: Long, today: Long): String = when (day) {
-    today -> stringResource(R.string.entry_day_today)
-
-    today - 1 -> stringResource(R.string.entry_day_yesterday)
-
-    else -> {
-        val date = LocalDate.ofEpochDay(day)
-        stringResource(R.string.entry_day_label, date.monthValue, date.dayOfMonth)
-    }
-}
-
-private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

@@ -23,7 +23,7 @@ import hunoia.luno.annotate.model.strokeWidthInImagePx
 /**
  * REMOVE 模式：
  * - OBJECT：拖动 = 往消除掩膜里涂笔刷 dab；单击 = 复用魔法擦的泛洪选物并入掩膜。
- *   掩膜随后由宿主的「消除」按钮交给 `:capability:inpaint` 的 [hunoia.luno.capability.inpaint.InpaintEngine]。
+ *   掩膜随后由宿主的「消除」按钮交给本模块 `capability.inpaint` 的 [hunoia.luno.capability.inpaint.InpaintEngine]。
  * - CLONE：还没设源点时落一次点设源；已设源点时沿轨迹盖章（抬起提交一个元素）。
  */
 internal suspend fun AwaitPointerEventScope.handleRemoveDown(

@@ -24,9 +24,6 @@ object ClipboardCapture {
     private var manager: ClipboardManager? = null
     private var listener: ClipboardManager.OnPrimaryClipChangedListener? = null
 
-    /** 是否已注册（幂等用；注册失败保持 false，下次调用会重试）。 */
-    val isRunning: Boolean get() = listener != null
-
     /** 注册监听；重复调用无副作用。 */
     fun start(scope: CoroutineScope) {
         if (listener != null) return

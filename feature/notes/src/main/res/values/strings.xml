@@ -32,6 +32,9 @@
     <string name="note_archived">已归档「%1$s」</string>
     <string name="note_archive_confirm_title">归档这条笔记？</string>
     <string name="note_archive_confirm_text">归档后从默认列表隐藏，可在「归档笔记」里恢复。</string>
+    <string name="note_delete">删除</string>
+    <string name="note_delete_confirm_title">删除这条笔记？</string>
+    <string name="note_delete_confirm_text">将永久删除「%1$s」，无法恢复。</string>
     <string name="note_latest">最近更新：%1$s</string>
     <string name="note_search_hint">搜索笔记</string>
     <string name="note_search_cancel">取消</string>

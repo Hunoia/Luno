@@ -378,10 +378,6 @@ object ClipboardCenter {
         ConfigProvider.updateClipboardHistory { it.setPinned(id, pinned) }
     }
 
-    suspend fun pin(id: String) = setPinned(id, true)
-
-    suspend fun unpin(id: String) = setPinned(id, false)
-
     /**
      * 按文本切换固定态：搜索面板只传文本，不再自己遍历 `ClipboardHistory` 找 id。
      * 同文本以 trim 后全等匹配（与记录去重口径一致）；读改写一次原子完成。
@@ -425,12 +421,6 @@ object ClipboardCenter {
         pruneImages(history)
     }
 
-    /** 清空某内容类型的未固定项：保留该类型固定项与其它类型（与页面「清空本页」口径一致）。 */
-    suspend fun clear(kind: ClipKind) {
-        val history = ConfigProvider.updateClipboardHistory { it.clearedKeepingPinned(kind) } ?: return
-        pruneImages(history)
-    }
-
     /**
      * JSON 导入：按 trim 去重合并，保留导入项的固定标记；返回导入后的总条数。
      *
@@ -458,7 +448,7 @@ object ClipboardCenter {
     }
 
     /** 启动 / 写入后清理没有条目引用的图片副本（条目删除、裁剪、清空、崩溃残留）。 */
-    suspend fun pruneImages() {
+    private suspend fun pruneImages() {
         val current = runCatching { history.first() }.getOrNull() ?: return
         pruneImages(current)
     }

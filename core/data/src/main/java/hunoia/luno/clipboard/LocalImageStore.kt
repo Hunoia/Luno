@@ -70,14 +70,6 @@ internal object LocalImageStore {
         runCatching { decode(file.readBytes()) }.getOrNull()
     }
 
-    fun delete(
-        context: Context,
-        dirName: String,
-        name: String,
-    ) {
-        runCatching { file(context, dirName, name)?.delete() }
-    }
-
     /** 清掉历史里已不存在的副本（条目删除 / 裁剪 / 清空之后调用）。 */
     fun prune(
         context: Context,

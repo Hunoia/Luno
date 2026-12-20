@@ -35,9 +35,6 @@ interface CutoutEngine {
 
     /** 分割 [bitmap] 的主体，返回前景 alpha 掩码；失败返回 null。 */
     suspend fun segment(bitmap: Bitmap): CutoutMask?
-
-    /** 释放模型；调用后按需可重新初始化（由 provider 决定）。 */
-    fun close()
 }
 
 /** 模型缺失 / 加载失败时的占位实现。 */
@@ -45,8 +42,6 @@ object UnavailableCutoutEngine : CutoutEngine {
     override val isAvailable: Boolean = false
 
     override suspend fun segment(bitmap: Bitmap): CutoutMask? = null
-
-    override fun close() = Unit
 }
 
 /**

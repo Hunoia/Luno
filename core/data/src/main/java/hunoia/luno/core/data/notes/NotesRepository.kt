@@ -32,6 +32,9 @@ class NotesRepository private constructor(private val db: LedgerDatabase) {
 
     suspend fun setPinned(noteId: String, pinned: Boolean) = dao.setPinned(noteId, pinned)
 
+    /** 物理删除一条笔记（归档页永久删除）；找不到时是无操作。 */
+    suspend fun delete(noteId: String) = dao.deleteById(noteId)
+
     /** 备份恢复：整域覆盖（先清后写，事务性由调用方 rollback 兜底）。 */
     suspend fun replaceAll(config: NoteConfig) {
         db.withTransaction {

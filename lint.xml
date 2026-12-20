@@ -23,6 +23,13 @@
       故意用法按文件登记。@file:SuppressLint 不被 lint CLI 识别（只对声明生效），
       这些文件的整类用法都是设计使然，统一在这里说明，避免在源码里散落无效注解。
     -->
+    <!--
+      annotate 两个 Activity 均继承 ComponentActivity（不使用 Fragment）；该检查由 LiteRT 传递依赖
+      ai-delivery 拉入的旧 fragment 1.1.0 触发，属误报。
+    -->
+    <issue id="InvalidFragmentVersionForActivityResult">
+        <ignore path="**/feature/annotate/**" />
+    </issue>
     <issue id="PrivateApi">
         <!-- 小窗/自由窗口与超级岛只能反射系统隐藏 API，无公开替代。 -->
         <ignore path="**/quickaccess/launch/FreeformScale.kt" />

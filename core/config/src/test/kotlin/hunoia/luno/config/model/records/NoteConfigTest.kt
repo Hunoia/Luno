@@ -171,4 +171,17 @@ class NoteConfigTest {
         assertEquals(false, pinned.withPinned("n1", pinned = false).notes.first().pinned)
         assertSame(config, config.withPinned("missing", pinned = true))
     }
+
+    @Test
+    fun `withoutNote removes the note`() {
+        val config = NoteConfig(notes = listOf(note(id = "a"), note(id = "b", archived = true)))
+        val next = config.withoutNote("b")
+        assertEquals(listOf("a"), next.notes.map { it.id })
+    }
+
+    @Test
+    fun `withoutNote is idempotent for unknown id`() {
+        val config = NoteConfig(notes = listOf(note(id = "a")))
+        assertSame(config, config.withoutNote("missing"))
+    }
 }

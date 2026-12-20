@@ -48,6 +48,7 @@
 - **提醒**：`RecordReminders` 是统一入口（`startObserving` / `rescheduleAll`）；`reminder/entry/EntryReminderScheduler` 基于 `EntryCenter.config` 的 `Entry` 日程重排（纯时间策略在 `EntryReminderPolicy`），`EntryReminderNotifier` 负责通知语义；通知「+1」写 `EntryCenter.addEvent`。与待办提醒共用 `ReminderEngine`（生命周期 / 串行锁）、`ReminderAlarms`（闹钟与 PendingIntent）与 `ReminderNotifications`（LunoNotifier 投递 / 互斥计时）。
 - **提醒升级身份**：`HabitReminderReceiver` 类名 / 包名、action 字符串、SharedPreferences 文件名与键、通知 id / 请求码种子保持不变（已装机的 PendingIntent 与系统通知身份）；只改内部实现与 Entry 命名。
 - **与笔记互转（双模型不变）**：随记详情卡「展开为笔记」经 `NotesCenter.saveNote` 新建笔记（标题 = 记录项名）；顶栏「从笔记导入」选现有笔记，经 `noteToEntryImport`（纯函数：标题与正文空行拼接、超 `EntryMaxTextLength` 截断并提示）追加为当前记录项的一条 `EntryEvent`，只走既有 `records → notes` 单向依赖。
+- **随记详情（左侧竖线时间轴）**：`EntryNoteDetail` 用一条左侧竖线时间轴——**每条随记一个节点**、去卡片纯文字（时间 + 正文 + 标签 + 「展开为笔记」）；按时间**升序**（最旧在上），进页默认滚到底部（最新处）；竖直间距按时间差非均匀：`≤1h` 最紧、`1h–8h` 渐大、`≥8h`（含跨天）压成同一固定短间距（「空时间压短」）；跨天处插一个日期小标签，同日只显示 `HH:mm`。点条编辑、长按删除 + 撤销、标签过滤保持不变。
 - **旧类型清零**：`HabitConfig` / `TrendConfig` / `HabitCenter` / `TrendCenter` / `RecordEntryMigration*` 已删除，`LegacyTypeReferenceGateTest` 断言全仓零引用。
 
 ## 已知债务

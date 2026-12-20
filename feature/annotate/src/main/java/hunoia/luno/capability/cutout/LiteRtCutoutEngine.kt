@@ -137,18 +137,6 @@ class LiteRtCutoutEngine private constructor(
         return CutoutMask(mask)
     }
 
-    @Volatile
-    private var closed = false
-
-    override fun close() {
-        if (closed) return
-        closed = true
-        outputs.forEach { runCatching { it.close() } }
-        inputs.forEach { runCatching { it.close() } }
-        runCatching { model.close() }
-        runCatching { environment?.close() }
-    }
-
     companion object {
         /** 读不到输入尺寸时的回落值（显著主体模型常用 320）。 */
         const val DEFAULT_SIZE = 320

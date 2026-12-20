@@ -10,9 +10,9 @@ object ModuleRules {
 
     /** 允许出现的模块。新增模块必须登记，否则构建失败。 */
     val knownModules: Set<String> = setOf(
-        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:clipboard-store", ":core:backup", ":core:runtime", ":core:facade", ":core:extension",
-        ":ui:design", ":capability:launch", ":capability:ocr", ":capability:qr", ":capability:notify",
-        ":capability:appcatalog", ":capability:cutout", ":capability:inpaint", ":capability:alert-effects",
+        ":core:common", ":core:domain", ":core:config", ":core:bridge", ":core:data", ":core:backup", ":core:runtime", ":core:facade", ":core:extension",
+        ":ui:design", ":capability:launch", ":capability:ocr", ":capability:notify",
+        ":capability:appcatalog", ":capability:alert-effects",
         ":feature:execute", ":feature:actions",
         ":feature:link", ":feature:alert", ":feature:search", ":feature:quickaccess", ":feature:gesture-runtime", ":feature:gesture",
         ":feature:floatball", ":feature:gridpanel", ":feature:annotate",
@@ -33,8 +33,7 @@ object ModuleRules {
         ":core:bridge" to setOf(":core:config", ":core:common", ":core:domain"),
         ":core:data" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge"),
         ":core:backup" to setOf(":core:common", ":core:domain", ":core:config", ":core:data"),
-        ":core:clipboard-store" to setOf(":core:common", ":core:domain", ":core:config", ":core:data", ":core:bridge"),
-        ":core:runtime" to setOf(":core:clipboard-store", ":core:config", ":core:common", ":core:domain", ":core:bridge", ":core:data"),
+        ":core:runtime" to setOf(":core:config", ":core:common", ":core:domain", ":core:bridge", ":core:data"),
         // 门面契约（UI 可见）：只放契约与 DTO，实现留在 :app
         // 效果播放契约：纯 JVM，不依赖任何模块（Request / Handle / 枚举）
         ":core:facade" to setOf(":core:backup", ":core:config", ":core:common", ":core:domain", ":core:data"),
@@ -42,15 +41,10 @@ object ModuleRules {
         ":core:extension" to setOf(":core:common", ":core:domain"),
         ":ui:design" to setOf(":core:config", ":core:common", ":core:domain", ":core:extension", ":core:bridge"),
         ":capability:launch" to setOf(":core:config", ":core:common", ":core:domain", ":core:data", ":core:bridge", ":capability:appcatalog"),
-        ":capability:appcatalog" to setOf(":core:config", 
+        ":capability:appcatalog" to setOf(":core:config",
             ":core:common", ":core:domain", ":core:bridge", ":ui:design",
         ),
         ":capability:ocr" to setOf(":core:config", ":core:common", ":core:domain"),
-        ":capability:qr" to setOf(":core:common", ":core:domain"),
-        // 主体分割（一键抠图）：与 ocr 同构，LiteRT 推理，模型随包内置（见 BundledCutoutModel）。
-        ":capability:cutout" to setOf(":core:common", ":core:domain"),
-        // 内容感知填充（去物）：纯 JVM 算法核心 + Android 位图外壳，无模型资产。
-        ":capability:inpaint" to setOf(":core:common"),
         ":capability:alert-effects" to setOf(":core:config", ":core:domain", ":core:bridge", ":ui:design"),
         // 偏差：统一通知门面（LunoNotifier）直接读通用通知设置 NotificationDisplaySettings，
         // 存储门面 ConfigProvider 在 :core:data。否则每个调用方都要各读一遍配置并重抄
@@ -58,42 +52,40 @@ object ModuleRules {
         ":capability:notify" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data"),
         ":feature:execute" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:extension"),
         // 偏差：动作定义/执行器与展示元数据仍同模块（ActionDefinition 完全二分挂账）
-        ":feature:actions" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:actions" to setOf(":core:config",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:execute", ":core:extension", ":ui:design", ":capability:launch",
         ),
         // 识别器的「通知」输出走系统 Notification API（LIVE 胶囊 / 标准通知），
         // 超级岛模式用 :capability:notify 的 FocusTemplate 发布器；呈现机制属于平台能力。
-        ":feature:link" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:link" to setOf(":core:config",
             ":capability:notify", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:facade", ":core:runtime", ":ui:design", ":feature:actions",
         ),
-        ":feature:alert" to setOf(":core:clipboard-store", 
-            ":capability:alert-effects", ":feature:floatball", ":feature:actions", ":feature:clipboard", ":core:extension",
+        ":feature:alert" to setOf(":capability:alert-effects", ":feature:floatball", ":feature:actions", ":feature:clipboard", ":core:extension",
             ":core:common", ":core:domain", ":core:config", ":core:data", ":core:bridge", ":core:facade",
             ":ui:design",
         ),
-        ":feature:search" to setOf(":core:config", 
+        ":feature:search" to setOf(":core:config",
             ":core:common", ":core:domain", ":core:data", ":core:bridge",
             ":ui:design", ":capability:launch", ":capability:appcatalog",
         ),
         // 跨 feature 的聚合页面：只读别人，不被别人依赖
-        ":feature:picker" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:picker" to setOf(":core:config",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":core:extension", ":ui:design",
             ":feature:actions", ":feature:gridpanel", ":feature:floatball", ":feature:gesture-runtime",
             ":feature:records", ":feature:search", ":capability:appcatalog",
         ),
-        ":feature:quickaccess" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:quickaccess" to setOf(":core:config",
             ":capability:launch", ":core:extension",
             ":core:common", ":core:domain", ":core:bridge", ":core:data",
             ":core:runtime", ":core:facade", ":feature:search", ":ui:design", ":feature:actions",
             ":capability:appcatalog",
         ),
-        ":feature:gesture-runtime" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:gesture-runtime" to setOf(":core:config",
             ":capability:ocr",
-            ":capability:qr",
             ":core:common", ":core:domain", ":core:data", ":core:bridge",
             ":core:runtime", ":feature:actions", ":ui:design",
         ),
@@ -102,12 +94,12 @@ object ModuleRules {
             ":core:common", ":core:domain", ":core:config", ":core:extension", ":core:facade",
             ":core:data", ":core:bridge", ":core:runtime", ":ui:design",
         ),
-        ":feature:floatball" to setOf(":core:clipboard-store", ":capability:alert-effects", ":core:config", 
+        ":feature:floatball" to setOf(":capability:alert-effects", ":core:config",
             ":core:common", ":core:domain", ":core:extension", ":core:bridge", ":core:data",
             ":core:runtime", ":feature:gesture-runtime", ":feature:actions",
             ":feature:link", ":ui:design", ":core:facade",
         ),
-        ":feature:gridpanel" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:gridpanel" to setOf(":core:config",
             ":core:extension", ":capability:launch",
             ":capability:notify",
             ":capability:appcatalog",
@@ -116,9 +108,9 @@ object ModuleRules {
             ":feature:execute", ":feature:quickaccess", ":feature:search",
             ":ui:design", ":feature:records",
         ),
-        ":feature:annotate" to setOf(":core:clipboard-store", ":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design", ":capability:cutout", ":capability:inpaint"),
+        ":feature:annotate" to setOf(":core:common", ":core:domain", ":core:bridge", ":core:data", ":ui:design"),
         // 剪贴板管理页：读写唯一入口在 :core:data，OCR 结果页经 :core:facade 注入
-        ":feature:clipboard" to setOf(":core:clipboard-store", ":core:config", 
+        ":feature:clipboard" to setOf(":core:config",
             ":core:common", ":core:domain", ":core:extension", ":core:bridge", ":core:data",
             ":core:facade", ":ui:design",
         ),
@@ -133,7 +125,7 @@ object ModuleRules {
         // 通用设置页（通知 / 权限 / 状态栏 / 小窗 / 指针 / 图标包 / 模型 / 日志 / 自动备份）。
         // 只经门面读写配置，不依赖 `:app` 的 domain 组装；设置行（`SettingsContributor`）
         // 也由本模块声明，`:feature:home` 只聚合渲染。
-        ":feature:settings" to setOf(":core:backup", 
+        ":feature:settings" to setOf(":core:backup",
             ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
             ":core:data", ":core:runtime", ":core:facade", ":ui:design",
             ":feature:actions", ":feature:records", ":feature:link", ":feature:quickaccess", ":feature:search",
@@ -142,8 +134,7 @@ object ModuleRules {
         // 主页 + 设置 tab：跨 feature 的聚合页，但只依赖「自己渲染的内容 + 带参路由」：
         // 一级 tab 的内容来自 records / actions，外观页复用 floatball 的调色板行，
         // 手势编辑与调色板查看是带参页（只能持 route）。其余入口一律走页面 id。
-        ":feature:home" to setOf(":feature:notes", ":core:clipboard-store", 
-            ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
+        ":feature:home" to setOf(":feature:notes", ":core:common", ":core:config", ":core:domain", ":core:extension", ":core:bridge",
             ":core:data", ":core:runtime", ":core:facade", ":ui:design",
             ":feature:actions", ":feature:alert", ":feature:floatball",
             ":feature:gesture-runtime", ":feature:gesture", ":feature:records",
@@ -152,8 +143,8 @@ object ModuleRules {
         // 因此同模块；面板内嵌小部件（gridpanel/internal）反过来依赖本模块，方向只能
         // gridpanel → records。记账图标选择复用 feature:actions 的单一实现（已知边）。
         // 笔记域：从记录中心抽出；records 单向依赖 notes。
-        ":feature:notes" to setOf(":core:bridge", ":core:clipboard-store", ":core:config", ":core:data", ":ui:design"),
-        ":feature:records" to setOf(":feature:notes", ":core:clipboard-store", ":core:config", 
+        ":feature:notes" to setOf(":core:bridge", ":core:config", ":core:data", ":ui:design"),
+        ":feature:records" to setOf(":feature:notes", ":core:config",
             ":core:common", ":core:domain", ":core:extension", ":core:data", ":core:bridge",
             ":ui:design", ":feature:actions", ":capability:notify",
         ),

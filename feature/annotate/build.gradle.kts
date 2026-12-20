@@ -16,10 +16,7 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
-    implementation(project(":core:clipboard-store"))
     implementation(project(":ui:design"))
-    implementation(project(":capability:cutout"))
-    implementation(project(":capability:inpaint"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -32,6 +29,9 @@ dependencies {
     implementation(libs.material.icons.extended)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.core.ktx)
+    // 主体分割：LiteRT 推理（GPU 优先、CPU 兜底）。
+    implementation(libs.litert)
+    implementation(libs.litert.gpu)
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)

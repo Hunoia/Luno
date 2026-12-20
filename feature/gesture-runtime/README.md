@@ -21,7 +21,7 @@
 | `ScreenSceneEvent` / `SceneUrlMatch` | 情景识别结果与链接同站校验 |
 | `planTakeover` / `takeoverFallbackPoint` | 接管落点的纯几何 |
 
-依赖（`build.gradle.kts`）：`core:*`、`:ui:design`、`:feature:actions`、`:capability:ocr`、`:capability:qr`。不得依赖 `:feature:floatball`（模块规则禁止，识屏的「悬浮显示」只提交内容）。
+依赖（`build.gradle.kts`）：`core:*`、`:ui:design`、`:feature:actions`、`:capability:ocr`（条码 / 二维码解码 ZXing 已并入本模块）。不得依赖 `:feature:floatball`（模块规则禁止，识屏的「悬浮显示」只提交内容）。
 
 ## 相关门禁（登记在 architecture §14.1）
 

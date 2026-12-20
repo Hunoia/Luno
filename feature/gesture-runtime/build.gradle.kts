@@ -21,12 +21,10 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
-    implementation(project(":core:clipboard-store"))
     implementation(project(":core:runtime"))
     implementation(project(":ui:design"))
     implementation(project(":feature:actions"))
     implementation(project(":capability:ocr"))
-    implementation(project(":capability:qr"))
     implementation(libs.androidx.compose.runtime)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
@@ -49,6 +47,8 @@ dependencies {
     // （触钮编辑页构造 GestureButtonSettingsVM 闪退）。2.10.2 atomic-group 约束会统一全链。
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.annotation)
+    // 识屏条码 / 二维码解码（ZXing，纯本地）。
+    implementation(libs.zxing.core)
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }

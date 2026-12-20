@@ -18,7 +18,6 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:bridge"))
     implementation(project(":core:data"))
-    implementation(project(":core:clipboard-store"))
     implementation(project(":core:runtime"))
     implementation(project(":ui:design"))
     implementation(project(":feature:execute"))

@@ -57,4 +57,12 @@ object NotesCenter {
 
     /** 置顶 / 取消置顶；找不到时是 no-op（幂等）。 */
     suspend fun setPinned(noteId: String, pinned: Boolean) = ConfigProvider.notesRepository.setPinned(noteId, pinned)
+
+    /**
+     * 物理删除一条归档笔记；找不到时是 no-op（幂等）。
+     *
+     * 只由归档页在二次确认后调用。默认列表的「删除」仍是归档（[setArchived]），
+     * 保持「归档可恢复」的一级安全网。
+     */
+    suspend fun delete(noteId: String) = ConfigProvider.notesRepository.delete(noteId)
 }

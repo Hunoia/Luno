@@ -15,7 +15,6 @@ android {
 // 从记录中心抽出后，:feature:records 只保留聚合与其他四域，并单向依赖本模块。
 dependencies {
     implementation(project(":core:bridge"))
-    implementation(project(":core:clipboard-store"))
     implementation(project(":core:config"))
     implementation(project(":core:data"))
     implementation(project(":ui:design"))
