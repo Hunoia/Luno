@@ -2,6 +2,7 @@ package hunoia.luno.notes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +22,6 @@ import hunoia.luno.ui.component.row.LunoGroupItem
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.RowLeadingGap
-import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.tnum
 
 /**
@@ -43,9 +43,11 @@ fun NotesSummaryTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .pressClickable(onClick = onOpen)
                 .padding(horizontal = RowLeadingGap, vertical = ListItemVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
+            // 与记账卡等高时，三段内容分居上 / 中 / 下，两卡「大数字」自然对齐。
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
                 text = stringResource(R.string.note_title),

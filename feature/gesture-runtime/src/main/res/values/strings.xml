@@ -167,7 +167,7 @@
     <string name="long_slide_action">长滑</string>
     <string name="long_slide_hold_action">长滑停留</string>
     <string name="mirror_sub_gesture">建立镜像子手势</string>
-    <string name="mirror_sub_gesture_desc">将当前子手势方向镜像（左↔右、左上↔右上、左下↔右下）。</string>
+    <string name="mirror_sub_gesture_desc">镜像当前子手势方向（左↔右、左上↔右上、左下↔右下）</string>
     <string name="mirror_sub_gesture_name">镜像·%1$s</string>
     <string name="physical_params">物理参数</string>
     <string name="slide_action">短滑</string>

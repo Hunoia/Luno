@@ -241,7 +241,7 @@
     <string name="panel_dock_candidates_empty">No more panels to add</string>
     <string name="panel_dock_drag">Drag to reorder</string>
     <string name="panel_dock_enabled">Enable bottom bar</string>
-    <string name="panel_dock_enabled_hint">Shows a row of icons under the panel to switch between panels. Appears only with two or more panels; the panel loses the bar height while enabled.</string>
+    <string name="panel_dock_enabled_hint">Shows a switch row under the panel; needs 2+ panels and reduces panel height</string>
     <string name="panel_dock_members">Bar order (%1$d/%2$d)</string>
     <string name="panel_dock_members_empty">No panels added to the bar yet</string>
     <string name="panel_dock_off">Off</string>

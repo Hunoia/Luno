@@ -1,7 +1,10 @@
 package hunoia.luno.records
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -9,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +40,8 @@ import hunoia.luno.records.common.rememberTodayEpochDay
 import hunoia.luno.records.domain.EntryCenter
 import hunoia.luno.records.domain.TodoCenter
 import hunoia.luno.records.ledger.LedgerSummaryTile
-import hunoia.luno.records.record.EntryCenterTile
+import hunoia.luno.records.record.EntryCheckTile
+import hunoia.luno.records.record.EntryNoteCard
 import hunoia.luno.records.record.EntryRecordDialog
 import hunoia.luno.records.record.EntryStepCapsule
 import hunoia.luno.records.record.EntryToday
@@ -58,14 +63,23 @@ import hunoia.luno.ui.component.row.LunoSectionTitle
 import hunoia.luno.ui.component.row.SectionBadge
 import hunoia.luno.ui.component.row.group
 import hunoia.luno.ui.component.sheet.ConfirmDialog
+import hunoia.luno.ui.theme.CompletionBurstMillis
 import hunoia.luno.ui.theme.ContentBottom
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
+import hunoia.luno.ui.theme.ListSpacing
 import hunoia.luno.ui.theme.PageGutter
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
 private const val CenterPreviewCount = 5
+
+/** 记录页随记卡平铺的最近条目数（跨天，最新在上）。 */
+private const val NoteRecentCount = 3
+
+/** 完成动效兜底清理的余量：比动画多等一点，正常路径由 `onCelebrated` 先摘掉。 */
+private const val CelebrateCleanupGraceMillis = 120L
 
 /**
  * 记录中心：跨域执行面（统一记录项 / 待办 / 记账 / 笔记）。
@@ -104,12 +118,35 @@ fun RecordCenterScreen(
     val calendarAgendaState = rememberCalendarAgendaState()
 
     val entryGroups = remember(entryConfig, today) { groupEntriesToday(entryConfig, today) }
-    // 中心页的记录项：完成型完成即隐藏，数量型 / 文本型恒显示。
-    // 方卡网格只放打卡与随记；计数项一律走整行曲线卡（两种录入方式都在那一段）。
-    val centerEntries = remember(entryGroups) {
+    // 中心页的记录项：完成型完成后先播完成动效再收起（`celebratingEntryIds`），数量型 / 文本型恒显示。
+    // 方卡网格只放打卡；随记走整行卡显示最近几条正文；计数项一律走整行曲线卡。
+    // 打卡动效播放期间要把卡片保留在页面上，否则圆一消失粒子就看不到了。
+    var celebratingEntryIds by remember { mutableStateOf(emptySet<String>()) }
+    // 已发起写入的 entryId（写入在途期间拒绝重复点击；`record` 返回后移除）。
+    val checkingEntryIds = remember { mutableStateOf(emptySet<String>()) }
+    // 动效兜底清理：`EntryCheckDial` 播完会回调 onCelebrated，但卡片若在动画期间离开组合
+    // （滚出视口 / 被 `take(CenterPreviewCount)` 挤出前 N）或 `done` 没翻转，回调不会来。
+    // 宿主按完成时长自动摘掉这些 id，不让卡片永久留在 `checkRows` 里。
+    LaunchedEffect(celebratingEntryIds) {
+        celebratingEntryIds.forEach { id ->
+            launch {
+                delay(CompletionBurstMillis + CelebrateCleanupGraceMillis)
+                celebratingEntryIds = celebratingEntryIds - id
+            }
+        }
+    }
+    val baseRows = remember(entryGroups) {
         (entryGroups.due + entryGroups.done + entryGroups.logged)
             .filter { row -> row.entry.form != EntryForm.COUNT }
-            .filter { row -> row.entry.form.centerVisible(row.settledToday) }
+    }
+    val checkRows = remember(baseRows, celebratingEntryIds) {
+        baseRows.filter { row ->
+            row.form == EntryForm.CHECK &&
+                (row.entry.form.centerVisible(row.settledToday) || row.entryId in celebratingEntryIds)
+        }
+    }
+    val noteRows = remember(baseRows) {
+        baseRows.filter { row -> row.form == EntryForm.NOTE && row.entry.form.centerVisible(row.settledToday) }
     }
     val countRows = remember(entryGroups) {
         (entryGroups.due + entryGroups.done + entryGroups.logged)
@@ -191,10 +228,24 @@ fun RecordCenterScreen(
             row.checkedToday -> pendingEntry = row.toPendingCheck()
 
             else -> {
+                // 同一条记录项已有写入在途：忽略本次点击（连点第二次会因已达上限让 `record`
+                // 返回 false，误弹满额提示并打断第一次点击的完成动效）。
+                if (row.entryId in checkingEntryIds.value) return
                 view.hapticTick()
+                checkingEntryIds.value = checkingEntryIds.value + row.entryId
+                // 这次点击会达标 → 保留卡片到完成动效播完再收起（不达标的部分进度不需要保留）。
+                val willComplete = row.nextCount >= row.target
+                if (willComplete) celebratingEntryIds = celebratingEntryIds + row.entryId
                 scope.launch {
-                    val ok = EntryCenter.record(row.entryId)
-                    if (!ok) showToast(R.string.trend_record_full)
+                    try {
+                        val ok = EntryCenter.record(row.entryId)
+                        if (!ok) {
+                            celebratingEntryIds = celebratingEntryIds - row.entryId
+                            showToast(R.string.trend_record_full)
+                        }
+                    } finally {
+                        checkingEntryIds.value = checkingEntryIds.value - row.entryId
+                    }
                 }
             }
         }
@@ -274,7 +325,7 @@ fun RecordCenterScreen(
                         },
                     )
                 }
-                if (centerEntries.isNotEmpty()) {
+                if (checkRows.isNotEmpty() || noteRows.isNotEmpty()) {
                     item(key = "record_entries_header") {
                         // 统一记录项不再占一级 tab：整页入口恒在（回滑 / 全部完成时也能进完整列表）。
                         val viewAllLabel = stringResource(R.string.record_center_view_all_badge, entryConfig.entries.size)
@@ -292,18 +343,44 @@ fun RecordCenterScreen(
                             },
                         )
                     }
-                    item(key = "record_entries_grid") {
-                        RecordTileGrid(
-                            items = centerEntries.take(CenterPreviewCount),
-                            columns = gridColumns,
-                        ) { row, tileModifier ->
-                            EntryCenterTile(
-                                row = row,
-                                onOpen = { onOpenEntry(row.entryId) },
-                                onCheck = { onCheckEntry(row) },
-                                onNote = { recordingEntryId = row.entryId },
-                                modifier = tileModifier.heightIn(min = RecordHabitTileMinHeight),
-                            )
+                    // 随记常显：每条随记项一张整行卡，平铺最近 3 条正文（跨天，最新在上）。
+                    if (noteRows.isNotEmpty()) {
+                        item(key = "record_notes") {
+                            Column(verticalArrangement = Arrangement.spacedBy(ListSpacing)) {
+                                noteRows.forEach { row ->
+                                    val recentEvents = remember(entryConfig, row.entryId) {
+                                        entryConfig.eventsOf(row.entryId)
+                                            .sortedByDescending { it.ts }
+                                            .take(NoteRecentCount)
+                                    }
+                                    EntryNoteCard(
+                                        row = row,
+                                        recentEvents = recentEvents,
+                                        onOpen = { onOpenEntry(row.entryId) },
+                                        onNote = { recordingEntryId = row.entryId },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    // 打卡仍走两列方卡网格（随记不再占方卡）。
+                    if (checkRows.isNotEmpty()) {
+                        item(key = "record_entries_grid") {
+                            RecordTileGrid(
+                                items = checkRows.take(CenterPreviewCount),
+                                columns = gridColumns,
+                                itemKey = { it.entryId },
+                            ) { row, tileModifier ->
+                                EntryCheckTile(
+                                    row = row,
+                                    onOpen = { onOpenEntry(row.entryId) },
+                                    onCheck = { onCheckEntry(row) },
+                                    celebrate = row.entryId in celebratingEntryIds,
+                                    onCelebrated = { celebratingEntryIds = celebratingEntryIds - row.entryId },
+                                    modifier = tileModifier.heightIn(min = RecordHabitTileMinHeight),
+                                )
+                            }
                         }
                     }
                 }

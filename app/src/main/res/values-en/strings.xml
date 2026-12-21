@@ -5,7 +5,8 @@
     <string name="accessibility_description">Simulates back, home and other key presses for custom side-gesture control. Collects no data.</string>
     <!-- Scheduled auto backup: entry row, settings subpage, failure notification (success stays silent) -->
     <string name="auto_backup_notify_title">Auto backup failed</string>
-    <string name="keep_alive_need_permission">Keep-alive requires the "Modify system settings" permission. Authorize via Shizuku first or run: adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
+        <!-- long: 含 adb 命令 -->
+        <string name="keep_alive_need_permission">Keep-alive requires the "Modify system settings" permission. Authorize via Shizuku first or run: adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
     <!-- Pointer (internal.pointer): settings row + sliders -->
     <!-- Action panels (explicit action type internal.actionPanel) global list and editor -->
 

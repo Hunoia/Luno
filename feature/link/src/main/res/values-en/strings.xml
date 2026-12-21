@@ -100,7 +100,7 @@
     <string name="recognition_rule_pattern_hint">Regex: code\\s*(\\d{4,8})</string>
     <string name="recognition_rule_link_pattern_hint">Domain (e.g. b23.tv); blank = any link</string>
     <string name="recognition_rule_match_type">Link match</string>
-    <string name="recognition_rule_match_type_hint">"Domain only" never treats bilibili.com.evil.com as bilibili.com</string>
+    <string name="recognition_rule_match_type_hint">\"Domain only\" won\'t treat subdomains as the domain (e.g. evil.bilibili.com)</string>
     <string name="recognition_match_contains">Contains</string>
     <string name="recognition_match_domain">Domain only</string>
     <string name="recognition_match_regex">Regex</string>
@@ -120,8 +120,9 @@
     <string name="recognition_output_input_text">Type into input field</string>
     <string name="recognition_output_copy_hint">Copies to the clipboard and records it in the app history</string>
     <string name="recognition_output_open_link_hint">Multiple links open a picker; misses follow the global fallback</string>
-    <string name="recognition_output_action_hint" formatted="false">Value placeholders: %s encoded / %q raw / {url} {host} / {1}…{9} nth capture group</string>
-    <string name="recognition_output_input_text_hint">Writes the captured value into the focused input field (replacing any selection) without using the clipboard; fails with a hint when no input field is focused</string>
+        <!-- long: 占位符列表 -->
+        <string name="recognition_output_action_hint" formatted="false">Value placeholders: %s encoded / %q raw / {url} {host} / {1}…{9} nth capture group</string>
+    <string name="recognition_output_input_text_hint">Writes the value into the focused input field without the clipboard</string>
     <string name="recognition_rule_action_pick">Choose action</string>
     <string name="recognition_rule_action_none">No action selected</string>
 
@@ -245,7 +246,7 @@
     <string name="recognition_placeholder_group_3">Capture group 3</string>
     <string name="recognition_placeholder_group_4">Capture group 4</string>
     <string name="recognition_placeholder_group_5">Capture group 5</string>
-    <string name="recognition_notify_hint">Live needs Android 16+ with permission and Super Island needs Xiaomi with access; otherwise it falls back to a standard notification. The notification has a single Done button that dismisses it</string>
+    <string name="recognition_notify_hint">Live needs Android 16+; Super Island needs Xiaomi access; otherwise a standard notification</string>
     <string name="recognition_copy_clear_delay">Clear clipboard after copying</string>
     <string name="recognition_copy_clear_delay_hint">Only applies to &quot;copy then clear&quot; outputs; history stays in the app</string>
     <string name="recognition_copy_clear_off">Never</string>
@@ -264,20 +265,20 @@
     <string name="recognition_read_notification">Read notifications</string>
     <string name="recognition_read_notification_hint">Rules apply to notifications; off = notification capsule only</string>
     <string name="recognition_hide_matched_notification">Hide system notification after a rule match</string>
-    <string name="recognition_hide_matched_notification_hint">Matched notifications also leave the shade; only the rule path keeps them (direct run / result capsule)</string>
+    <string name="recognition_hide_matched_notification_hint">Matched notifications also leave the shade; only rule output remains</string>
     <string name="recognition_read_clipboard">Read clipboard</string>
     <string name="recognition_read_clipboard_hint">Rules apply to copied text; background reading needs Shizuku</string>
     <string name="recognition_direct_toast">Toast when running directly</string>
-    <string name="recognition_direct_toast_hint">Show "Ran: rule name" after a direct run; off = fully silent. Presentation is configured on the Toast prompt type in notification settings</string>
+    <string name="recognition_direct_toast_hint">Show "Ran: rule name" after a direct run; off = silent. Style follows the Toast prompt type</string>
     <string name="recognition_rule_direct_prompt">Direct-run prompt</string>
-    <string name="recognition_rule_direct_prompt_hint">Shown after a direct run; notify output skips it (the notification is the feedback). Presentation is managed by the Toast prompt type</string>
+    <string name="recognition_rule_direct_prompt_hint">Shown after a direct run; notify output skips it (the notification is feedback)</string>
     <string name="recognition_rule_direct_prompt_enabled">Prompt switch</string>
     <string name="recognition_rule_direct_prompt_follow">Follow global</string>
     <string name="recognition_rule_direct_prompt_on">On</string>
     <string name="recognition_rule_direct_prompt_off">Off</string>
     <string name="recognition_rule_prompt_text">Prompt text</string>
     <string name="recognition_rule_prompt_text_placeholder">Ran: {rule}</string>
-    <string name="recognition_rule_prompt_text_hint">Empty = "Ran: rule name"; {value} may expose the matched content on the lock screen / shade</string>
+    <string name="recognition_rule_prompt_text_hint">Empty = "Ran: rule name"; {value} may show on the lock screen / shade</string>
     <string name="recognition_rule_prompt_icon">Prompt icon</string>
     <string name="recognition_rule_prompt_icon_default">Default (Luno icon)</string>
     <string name="recognition_rule_prompt_icon_custom">Custom icon</string>

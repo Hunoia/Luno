@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +57,7 @@ import hunoia.luno.records.ui.snoozeDurationLabel
 import hunoia.luno.ui.component.LunoActionBar
 import hunoia.luno.ui.component.LunoActionBarItem
 import hunoia.luno.ui.component.PressIconButton
+import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.page.EditDiscardDialog
 import hunoia.luno.ui.component.page.LunoPage
@@ -861,17 +863,21 @@ private fun EntryTextInputDialog(
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(initial) }
+    val focusRequester = remember { FocusRequester() }
     AnchoredDialog(onDismiss = onDismiss, imeAutoShow = true) { dismiss ->
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        // 窗口拿到焦点后再请求焦点，键盘由 AnchoredDialog 内置的 ShowImeOnOpen 拉起。
+        FocusWhenWindowReady(focusRequester)
         LunoDialogField(
             value = text,
             onValueChange = { text = it },
             label = label,
             placeholder = placeholder,
+            focusRequester = focusRequester,
         )
         SheetActionButtons(
             onDismiss = dismiss,

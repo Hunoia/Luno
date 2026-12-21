@@ -485,7 +485,7 @@
     <string name="float_ball_alert_basic_group">Basics</string>
     <string name="action_alert_title">Action effects</string>
     <string name="action_alert_basic_group">Basics</string>
-    <string name="action_alert_basic_hint">Plays after an action succeeds; shares presets with arrival effects, but intensity and speed are separate</string>
+    <string name="action_alert_basic_hint">Plays after an action succeeds; shares presets with arrival effects</string>
     <string name="action_alert_enabled">Enable action effects</string>
     <string name="action_alert_enabled_subtitle">When off, no binding plays</string>
     <string name="action_alert_intensity">Intensity</string>
@@ -847,8 +847,8 @@
     <string name="float_ball_layer_hint_motion_drag_high">Stops quickly</string>
     <string name="float_ball_layer_hint_stagger_low">All at once</string>
     <string name="float_ball_layer_hint_stagger_high">One by one</string>
-    <string name="float_ball_layer_group_emitter_hint">Count × cycles × anchors = real total (600 shared per preset)</string>
-    <string name="float_ball_layer_group_motion_hint">Free = per-frame physics; Path = preset curve. Spin / flip work in both.</string>
+    <string name="float_ball_layer_group_emitter_hint">Count × cycles × anchors = total (600 shared per preset)</string>
+    <string name="float_ball_layer_group_motion_hint">Free = per-frame physics; Path = preset curve</string>
     <!-- Notification capsule interactions: drag-to-dismiss / row menu / direct reply / manage menu -->
     <string name="capsule_dismiss_target">Drop here to dismiss</string>
     <string name="notification_menu_open">Open</string>

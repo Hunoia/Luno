@@ -3,6 +3,7 @@ package hunoia.luno.records.ledger
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -25,7 +26,6 @@ import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.LargeShape
 import hunoia.luno.ui.theme.ListItemVerticalPadding
 import hunoia.luno.ui.theme.RowLeadingGap
-import hunoia.luno.ui.theme.SegmentedGap
 import hunoia.luno.ui.theme.tnum
 import java.time.YearMonth
 
@@ -49,9 +49,11 @@ fun LedgerSummaryTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .pressClickable(onClick = onOpen)
                 .padding(horizontal = RowLeadingGap, vertical = ListItemVerticalPadding),
-            verticalArrangement = Arrangement.spacedBy(SegmentedGap),
+            // 与笔记卡等高时，三段内容分居上 / 中 / 下，两卡的「大数字」自然对齐。
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -71,7 +73,7 @@ fun LedgerSummaryTile(
             }
             Text(
                 text = formatMinorAmount(summary.totalExpenseMinor),
-                style = MaterialTheme.typography.titleMedium.tnum(),
+                style = MaterialTheme.typography.titleLarge.tnum(),
                 color = ledgerExpenseColor(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

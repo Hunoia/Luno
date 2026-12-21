@@ -7,9 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import hunoia.luno.core.backup.BackupFileNameTemplate
 import hunoia.luno.settings.R
+import hunoia.luno.ui.component.input.FocusWhenWindowReady
 import hunoia.luno.ui.component.input.LunoDialogField
 import hunoia.luno.ui.component.sheet.AnchoredDialog
 import hunoia.luno.ui.component.sheet.SheetActionButtons
@@ -29,16 +31,20 @@ internal fun FileNameTemplateDialog(
 ) {
     var draft by remember { mutableStateOf(initial) }
     val preview = BackupFileNameTemplate.render(draft, appName, System.currentTimeMillis())
+    val focusRequester = remember { FocusRequester() }
     AnchoredDialog(onDismiss = onDismiss, imeAutoShow = true) { dismiss ->
         Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        // 窗口拿到焦点后再请求焦点，键盘由 AnchoredDialog 内置的 ShowImeOnOpen 拉起。
+        FocusWhenWindowReady(focusRequester)
         LunoDialogField(
             value = draft,
             onValueChange = { draft = it },
             label = stringResource(R.string.auto_backup_file_name_field_label),
+            focusRequester = focusRequester,
         )
         Text(
             text = stringResource(R.string.auto_backup_file_name_help),

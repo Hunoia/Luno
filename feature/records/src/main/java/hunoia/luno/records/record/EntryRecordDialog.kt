@@ -163,7 +163,9 @@ fun EntryRecordDialog(
 
     AnchoredDialog(
         onDismiss = onDismiss,
-        imeAutoShow = !isNote,
+        // 计数 / 随记都要一打开就拉起键盘：随记是纯文本输入，更需要直接进入输入态。
+        // 不能条件式关闭（如 !isNote），否则随记形态不弹键盘（InputDialogAutoKeyboardGateTest 拦截）。
+        imeAutoShow = true,
         cardModifier = Modifier
             .heightIn(max = maxCardHeight)
             .animateContentSize(animationSpec = tween(MotionContentIn))
@@ -205,6 +207,9 @@ fun EntryRecordDialog(
         }
 
         if (isNote) {
+            // 冷启动首帧 requestFocus 会被 Compose 丢掉、拿不到编辑会话（键盘不弹）：
+            // 等窗口拿到焦点后再请求，键盘由 AnchoredDialog 内置的 ShowImeOnOpen 显式拉起。
+            FocusWhenWindowReady(noteFocusRequester)
             LunoDialogField(
                 value = bodyText,
                 onValueChange = { bodyText = it.take(EntryMaxTextLength) },
@@ -212,6 +217,7 @@ fun EntryRecordDialog(
                 placeholder = stringResource(R.string.entry_note_empty),
                 singleLine = false,
                 minLines = 3,
+                focusRequester = noteFocusRequester,
             )
         } else {
             focusRequesters.firstOrNull()?.let { FocusWhenWindowReady(it) }

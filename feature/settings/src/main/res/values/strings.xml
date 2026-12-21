@@ -52,9 +52,9 @@
     <string name="perm_page_title">授权与外部调用</string>
     <string name="external_link_group">外部调用</string>
     <string name="external_link_title">允许其他应用触发动作</string>
-    <string name="external_link_hint">其他应用或网页可通过 luno://action 执行动作库条目；关闭时该入口不执行任何动作</string>
+    <string name="external_link_hint">其他应用或网页可通过 luno://action 执行动作库条目</string>
     <string name="external_link_inline_title">允许内联任意动作</string>
-    <string name="external_link_inline_hint">放行 luno://action?data= 形式的任意动作（不限于动作库条目）；仅在上方开关打开时生效</string>
+    <string name="external_link_inline_hint">放行 luno://action?data= 任意动作；需上方开关打开</string>
     <string name="perm_shizuku_not_authorized">Shizuku 未授权</string>
     <string name="perm_shizuku_not_running">Shizuku 未运行</string>
     <string name="perm_state_granted">已授权</string>
@@ -207,7 +207,7 @@
     <string name="persistent_notification_master_hint">关闭后已隐藏的通知会恢复</string>
     <string name="persistent_notification_luno_group">Luno 常驻通知</string>
     <string name="persistent_notification_luno_hide">隐藏 Luno 常驻通知</string>
-    <string name="persistent_notification_luno_hide_hint">仅无障碍保活与悬浮球两条前台服务通知；其余 Luno 通知（提醒 / 识别）不受影响</string>
+    <string name="persistent_notification_luno_hide_hint">仅保活与悬浮球两条前台服务通知；提醒 / 识别通知不受影响</string>
     <string name="persistent_notification_empty">当前没有可隐藏的常驻通知</string>
     <string name="persistent_notification_others_group">其他应用</string>
     <string name="persistent_notification_target_subtitle">%1$s · 常驻</string>
@@ -422,7 +422,7 @@
     <string name="model_ocr_group">PP-OCRv6（本地识别）</string>
     <string name="model_ocr_state">模型状态</string>
     <string name="model_rec_tier">识别档位</string>
-    <string name="model_rec_tier_hint">三档文件大小相近（约 21.5MB），差别在速度与宽行切段；短行用低档更省电，宽行用高档少切段。切换会下载所选档位。</string>
+    <string name="model_rec_tier_hint">高低档影响速度与省电；切换会下载所选档位</string>
     <string name="model_download">下载模型</string>
     <string name="model_download_hint">首次使用需下载，单档约 34MB，自动档约 56MB</string>
     <string name="model_downloading">正在下载…</string>
@@ -497,7 +497,7 @@
     <string name="screen_pick_diag_shizuku_fail">Shizuku 未就绪或未授权</string>
     <string name="screen_pick_diag_device_ok">触摸设备探测正常：%1$s</string>
     <string name="screen_pick_diag_device_fail">未找到触摸屏设备（ROM 可能限制了 getevent 扫描）</string>
-    <string name="screen_pick_diag_note">静态链路正常；流式监听在无障碍服务进程，改过开关后重启无障碍服务再试</string>
+    <string name="screen_pick_diag_note">流式监听在无障碍服务进程，改过开关后需重启服务</string>
     <string name="screen_pick_settings_title">屏幕识别</string>
     <string name="screen_pick_settings_image_group">图片</string>
     <string name="screen_pick_save_to_gallery">识屏图片保存到相册</string>
@@ -652,7 +652,8 @@
     <string name="auto_backup_file_name_dialog_auto">自动备份文件名</string>
     <string name="auto_backup_file_name_dialog_manual">手动备份文件名</string>
     <string name="auto_backup_file_name_field_label">文件名模板</string>
-    <string name="auto_backup_file_name_help">可用占位符：{yyyy} {yy} {MM} {dd} {HH} {mm} {ss} {name}</string>
+        <!-- long: 占位符列表 -->
+        <string name="auto_backup_file_name_help">可用占位符：{yyyy} {yy} {MM} {dd} {HH} {mm} {ss} {name}</string>
     <string name="auto_backup_file_name_preview">示例：%1$s</string>
     <string name="restore_select_domains_title">选择要恢复的域</string>
     <string name="restore_select_domains_desc">只恢复勾选的域，其余保留本机当前设置</string>

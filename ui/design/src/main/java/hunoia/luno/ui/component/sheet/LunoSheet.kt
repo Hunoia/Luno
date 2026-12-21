@@ -7,13 +7,11 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,9 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -49,19 +46,28 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import hunoia.luno.design.R
+import hunoia.luno.ui.component.PressIconButton
 import hunoia.luno.ui.component.TopBarActionGroup
 import hunoia.luno.ui.component.input.ClearFocusOnImeHidden
 import hunoia.luno.ui.component.menu.LunoMenuHost
 import hunoia.luno.ui.component.panel.awaitPanelExitFrame
+import hunoia.luno.ui.icon.LunoIcons
 import hunoia.luno.ui.theme.CardInnerSpacing
 import hunoia.luno.ui.theme.DialogScrimAlpha
 import hunoia.luno.ui.theme.LocalPageCardOpacity
@@ -71,10 +77,14 @@ import hunoia.luno.ui.theme.SheetRubberBandExtent
 import hunoia.luno.ui.theme.SheetTopBarHeight
 import hunoia.luno.ui.theme.SheetTopMargin
 import hunoia.luno.ui.theme.SheetWheelTurnGapMillis
+import hunoia.luno.ui.theme.TopBarBlurRadius
+import hunoia.luno.ui.theme.TopBarHazeAlpha
 import hunoia.luno.ui.theme.UiAppearance
 import hunoia.luno.ui.theme.cardSurfaceColor
+import hunoia.luno.ui.theme.dynamicHazeEffect
 import hunoia.luno.ui.theme.lunoSelectionColors
 import hunoia.luno.ui.theme.pageSurfaceColor
+import hunoia.luno.ui.theme.sheetTopBarMask
 import kotlin.math.roundToInt
 
 private val SheetDialogProperties = DialogProperties(
@@ -127,16 +137,18 @@ fun LunoSheet(
     initialDetent: SheetDetent = SheetDetent.Medium,
     horizontalPadding: Dp = PageGutter,
     /**
-     * 内建**固定悬浮顶栏**（FlClash `FloatingHeaderBody` 同款）：标题 + 动作胶囊组钉在
-     * 卡片顶（Stack overlay），内容全高滚动。sheet 一定画顶栏，内容里不再拼标题行。
+     * 内建**固定悬浮顶栏**（FlClash `FloatingHeaderBody` 同款）：手柄 + 工具栏行
+     * （`SheetTopBarHeight`）钉在卡片顶（Stack overlay）。工具栏行 = 左（内建 ✕ 关闭）
+     * + 中（**居中**标题）+ 右（动作胶囊组）。sheet 一定画顶栏，内容里不再拼标题行。
      * 调用方要把 `SheetContentTopPadding` 计入滚动内容的 `top` padding，
-     * 首项才会落在顶栏下方；上滑后内容从顶栏后方穿过，顶栏自带渐变底避免压字。
+     * 首项才会落在顶栏下方；上滑后内容从顶栏后方穿过，顶栏自带毛玻璃底避免压字。
      */
     title: String,
     /**
      * [title] 的动作胶囊组内容（icon-only：确认 ✓ / 复制 / 重置等）。
      *
-     * 不提供关闭按钮：关闭统一走遮罩点击、返回键与下拉。
+     * 动作折进**右侧一枚胶囊**（多枚动作共用一枚底）。**关闭 ✕ 由组件内建**（左侧一枚
+     * 胶囊，点按直接关闭，不走「large → medium → 关闭」两段），调用方不得再自带 ✕。
      */
     actions: (@Composable RowScope.() -> Unit)? = null,
     /**
@@ -150,6 +162,9 @@ fun LunoSheet(
     val model = remember { SheetModel(scope, initialDetent) }
     val dragLock = remember { SheetDragLock() }
     val latestDismiss by rememberUpdatedState(onDismissRequest)
+    // 顶栏的毛玻璃源：**sheet 自己的内容**（卡片里滚动的那块），不是页面内容。
+    // sheet 是独立窗口，源与效果同窗，普通 `HazeInput.Sources` 即可（§4.4 顶栏条目）。
+    val hazeState = rememberHazeState()
 
     // 进场：先落一帧 presentation = 0，再起播（§5.1 第 6 条）。起播由模型内部收口：
     // 关闭先到时（closing）不再起播，也不会和退场抢 `presentation`。
@@ -235,6 +250,7 @@ fun LunoSheet(
                             paneTitle = paneTitle ?: title,
                             title = title,
                             actions = actions,
+                            hazeState = hazeState,
                             content = content,
                         )
                     }
@@ -277,6 +293,7 @@ private fun BoxScope.SheetSurface(
     paneTitle: String?,
     title: String,
     actions: (@Composable RowScope.() -> Unit)?,
+    hazeState: HazeState?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -418,21 +435,31 @@ private fun BoxScope.SheetSurface(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = horizontalPadding),
+                            .padding(horizontal = horizontalPadding)
+                            // 顶栏毛玻璃的源：sheet 自己的内容（同一窗口，普通 `Sources` 即可）。
+                            .then(
+                                if (hazeState != null) {
+                                    Modifier.hazeSource(hazeState)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                     ) {
                         // sheet 是「滑上来的全屏内容面」，不是页面级列表：重置不透明度，卡片恒不透明。
                         CompositionLocalProvider(LocalPageCardOpacity provides 1f) {
                             content()
                         }
                     }
-                    // 内建固定悬浮顶栏（FlClash `FloatingHeaderBody`）：手柄 + 标题 + 动作
-                    // 胶囊钉在卡片顶；调用方给滚动内容留出 top padding，上滑后内容从顶栏后穿过。
+                    // 内建固定悬浮顶栏（FlClash `FloatingHeaderBody`）：手柄 + 居中标题 + 左右胶囊
+                    // 钉在卡片顶；调用方给滚动内容留出 top padding，上滑后内容从顶栏后穿过。
                     SheetTopBar(
                         title = title,
                         actions = actions,
                         dragHandle = showDragHandle,
                         onHandleClick = if (model.single) null else model::toggleDetent,
+                        onClose = { model.close() },
                         horizontalPadding = horizontalPadding,
+                        hazeState = hazeState,
                     )
                 }
             },
@@ -459,15 +486,19 @@ private class RisenFlag {
 }
 
 /**
- * Sheet 固定悬浮顶栏：手柄 + 标题 + 动作胶囊组（FlClash compact 工具栏同款）。
+ * Sheet 固定悬浮顶栏：手柄 + 居中标题 + 左右两枚胶囊按钮（FlClash compact 工具栏同款）。
  *
- * 栏本体 48dp（FlClash `sheetToolbarHeight`），标题 `titleMedium` 在胶囊外，动作折进
- * 一枚 [TopBarActionGroup]（卡片层底——sheet 自身是抬升层，同色胶囊会隐形）。
- * 背景是 FlClash `FloatingHeader` 同款渐变：上半段实色、下半段渐隐到透明，内容从顶栏后
- * 穿过时不会与标题叠字。
- * 手柄常显（短内容也保留「可拖」提示），非短内容时可点按切换停靠点（TalkBack 等效动作）。
- * 整条顶栏自身不拦垂直拖拽——拖拽由卡片的
- * `draggable` 接。
+ * 结构：**手柄行 + 工具行**。工具行 = 左（内建 ✕ 关闭）+ 中（标题）+ 右（动作胶囊组）。
+ * 标题**真正居中**：以整条宽度为中心（Flutter `NavigationToolbar.centerMiddle` 同款），
+ * 左右两枚胶囊宽度不同时也不会把标题挤偏；标题太长时向相邻一侧避让，不压在按钮上。
+ *
+ * 底是**整条毛玻璃**（手柄区 + 工具行一起糊），底部渐隐（FlClash `FloatingHeader` 同款）：
+ * 内容从顶栏下方穿过时被糊住、并在底部渐隐，读起来仍像一页浮在内容上。模糊源是 **sheet 自己的
+ * 滚动内容**（[hazeState]），所以内容滚到顶栏下时是糊的——与页面顶栏糊列表同一件事。
+ * 胶囊按钮另有一层自己的模糊（`TopBarCapsuleBlurRadius` / `TopBarCapsuleHazeAlpha`），
+ * 与页面顶栏的胶囊同一套参数。
+ *
+ * 常显：不做滚动淡入淡出（页面顶栏那套随收拢淡入是页面自己的行为）。
  */
 @Composable
 private fun SheetTopBar(
@@ -475,43 +506,128 @@ private fun SheetTopBar(
     actions: (@Composable RowScope.() -> Unit)?,
     dragHandle: Boolean,
     onHandleClick: (() -> Unit)?,
+    onClose: () -> Unit,
     horizontalPadding: Dp,
+    hazeState: HazeState?,
     modifier: Modifier = Modifier,
 ) {
-    val scrim = pageSurfaceColor()
+    val surface = pageSurfaceColor()
+    val blurRadius = TopBarBlurRadius
+    // 整条底：手柄区与工具行一起糊，底部渐隐让内容从下方穿过时不撞硬边。
+    val background = if (hazeState != null && blurRadius > 0.dp) {
+        Modifier.dynamicHazeEffect(hazeState, mask = sheetTopBarMask()) {
+            blurEnabled(true)
+            blurRadius(blurRadius)
+            backgroundColor(surface.copy(alpha = TopBarHazeAlpha))
+        }
+    } else {
+        Modifier.background(surface)
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    0f to scrim,
-                    0.5f to scrim,
-                    1f to scrim.copy(alpha = 0f),
-                ),
-            ),
+            .then(background),
     ) {
         if (dragHandle) {
             SheetDragHandle(onClick = onHandleClick)
         }
-        Row(
+        SheetToolbarRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = horizontalPadding)
-                .heightIn(min = SheetTopBarHeight),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CardInnerSpacing),
-        ) {
+                .heightIn(min = SheetTopBarHeight)
+                .padding(horizontal = horizontalPadding),
+            title = title,
+            leading = {
+                // 左：内建关闭（单按钮胶囊）。直接关闭，不走「large → medium → 关闭」两段。
+                TopBarActionGroup(color = cardSurfaceColor(), hazeState = hazeState) {
+                    PressIconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = LunoIcons.Close.vector,
+                            contentDescription = stringResource(R.string.close),
+                        )
+                    }
+                }
+            },
+            trailing = {
+                // 右：动作组（多枚动作共用一枚胶囊）。
+                if (actions != null) {
+                    TopBarActionGroup(color = cardSurfaceColor(), hazeState = hazeState) { actions() }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * 工具行：左（关闭）+ 中（标题）+ 右（动作组）。
+ *
+ * 标题**以整条宽度为中心**（Flutter `NavigationToolbar.centerMiddle` 同款）：左右两枚胶囊
+ * 宽度不同也不会把标题挤偏。标题放不下时向相邻一侧避让（先让右、再让左，Flutter 同序），
+ * 不压在按钮上。
+ */
+@Composable
+private fun SheetToolbarRow(
+    title: String,
+    leading: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val gap = with(LocalDensity.current) { CardInnerSpacing.toPx() }
+    Layout(
+        modifier = modifier,
+        content = {
+            Box(Modifier) { leading() }
+            Box(Modifier) { trailing() }
             Text(
-                modifier = Modifier.weight(1f),
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (actions != null) {
-                TopBarActionGroup(color = cardSurfaceColor()) { actions() }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val loose = Constraints(
+            minWidth = 0,
+            maxWidth = width,
+            minHeight = 0,
+            maxHeight = Constraints.Infinity,
+        )
+        val leadingPlaceable = measurables[0].measure(loose)
+        val trailingPlaceable = measurables[1].measure(loose)
+        val titleMaxWidth = (
+            width - leadingPlaceable.width - trailingPlaceable.width - gap * 2
+            ).coerceAtLeast(0f)
+        val titlePlaceable = measurables[2].measure(
+            Constraints(
+                minWidth = 0,
+                maxWidth = titleMaxWidth.toInt(),
+                minHeight = 0,
+                maxHeight = Constraints.Infinity,
+            ),
+        )
+        val height = maxOf(
+            constraints.minHeight,
+            leadingPlaceable.height,
+            trailingPlaceable.height,
+            titlePlaceable.height,
+        )
+        layout(width, height) {
+            val top = (height - leadingPlaceable.height) / 2
+            leadingPlaceable.place(0, top)
+            trailingPlaceable.place(width - trailingPlaceable.width, top)
+            // 居中摆位（Flutter `NavigationToolbar.centerMiddle` 同款）：先按整条宽度的
+            // 中线摆；右边撞到动作组就左让、左边撞到关闭钮就右让（Flutter 同序）。
+            val leadingMargin = leadingPlaceable.width + gap
+            var titleX = (width - titlePlaceable.width) / 2f
+            if (titleX + titlePlaceable.width > width - trailingPlaceable.width) {
+                titleX = width - trailingPlaceable.width - titlePlaceable.width - gap
+            } else if (titleX < leadingMargin) {
+                titleX = leadingMargin
             }
+            titlePlaceable.place(titleX.roundToInt(), (height - titlePlaceable.height) / 2)
         }
     }
 }

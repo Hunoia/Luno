@@ -224,7 +224,11 @@ internal val LocalTopBarBlur = compositionLocalOf<TopBarBlurState?> { null }
  * 胶囊底随收拢淡入（FlClash `SurfaceLevel`）：展开（未收起）= 无底（全透明，图标直接
  * 坐在页面上，不再铺一层页色），收起 = 抬升层模糊（独立可调模糊 / 不透明度，
  * §2.5「顶栏胶囊模糊」），随收拢线性淡入。模糊参数读 [LocalTopBarBlur]（由 [TopBar]
- * 提供），不在顶栏上下文时退回实色底（如 sheet 内的动作组）。
+ * 提供），不在顶栏上下文时退回实色底（页面外、未传 [hazeState] 的调用点）。
+ *
+ * [hazeState]：显式给模糊源时**常显**（不随滚动淡入淡出）——sheet 顶栏用：胶囊底恒为
+ * 「模糊 + 半透明底」，与页面顶栏收起态同一套参数（`TopBarCapsuleBlurRadius` /
+ * `TopBarCapsuleHazeAlpha`）。此时忽略 [LocalTopBarBlur]，页面行为不变。
  *
  * 何时不用：动作里含文字按钮（如「保存」）时，文字按钮留在组外（页面传
  * `groupActions = false` 或自行只把图标包进本组）。
@@ -234,6 +238,8 @@ fun TopBarActionGroup(
     modifier: Modifier = Modifier,
     /** 静态底色；null 且处于顶栏上下文时按收拢进度在页面层 ↔ 抬升层之间插值。 */
     color: Color? = null,
+    /** 常显模糊的源（sheet 顶栏）；null 时走 [LocalTopBarBlur] / 实色底。 */
+    hazeState: HazeState? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val blurState = LocalTopBarBlur.current
@@ -244,6 +250,17 @@ fun TopBarActionGroup(
     // 收起态目标不透明度：关掉模糊（0 档）时必须不透明，半透明没糊反而更花。
     val collapsedAlpha = if (capsuleBlurRadius <= 0.dp) 1f else TopBarCapsuleHazeAlpha
     val background = when {
+        // 常显模糊（sheet 顶栏）：比例恒 1，模糊半径与底色透明度同页面顶栏收起态。
+        hazeState != null -> if (capsuleBlurRadius > 0.dp) {
+            Modifier.dynamicHazeEffect(hazeState) {
+                blurEnabled(true)
+                blurRadius(capsuleBlurRadius)
+                backgroundColor((staticColor ?: raisedColor).copy(alpha = collapsedAlpha))
+            }
+        } else {
+            Modifier.background(staticColor ?: raisedColor)
+        }
+
         blurState == null -> Modifier.background(staticColor ?: raisedColor)
 
         blurState.hazeState == null -> Modifier.drawBehind {

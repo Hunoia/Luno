@@ -192,6 +192,22 @@ fun topBarMask(): Brush {
 }
 
 /**
+ * Sheet 顶栏底的羽化带：顶栏（手柄 + 工具行）自己的模糊与底色在**下半段**渐隐到透明，
+ * 内容从顶栏下方穿过时是糊的、越往下越清晰（FlClash `FloatingHeader` 同款：上半实、下半透）。
+ *
+ * 渐隐起点 50%：FlClash `FloatingHeader` 的 `fadeStart = 0.5`——上半段压得住底，下缘才化开。
+ * 羽化只作用于**效果**（模糊 + 底色），标题与按钮画在效果之上，不被吃掉。
+ */
+@Composable
+fun sheetTopBarMask(): Brush = remember {
+    Brush.verticalGradient(
+        0f to Color.White,
+        0.5f to Color.White,
+        1f to Color.Transparent,
+    )
+}
+
+/**
  * 容器色阶梯（ui-guidelines §2.2「容器色阶」）：页 → 卡 → 抬升 → 浮层。
  * 所有层级都从主题色板取，不新增色值；页面与 feature 只读 token，不直读
  * `colorScheme.surface*`（门禁 `raw-surface-color`）。

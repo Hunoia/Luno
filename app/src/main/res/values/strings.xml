@@ -5,7 +5,8 @@
     <string name="accessibility_description">模拟返回、主页等按键，实现侧滑手势的自定义操控，不收集数据。</string>
     <!-- 定时自动备份：入口行、设置子页、失败通知（成功保持静默） -->
     <string name="auto_backup_notify_title">自动备份失败</string>
-    <string name="keep_alive_need_permission">保活需要授予「修改系统设置」权限，请先在 Shizuku 中授权或通过 ADB 执行：adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
+        <!-- long: 含 adb 命令 -->
+        <string name="keep_alive_need_permission">保活需要授予「修改系统设置」权限，请先在 Shizuku 中授权或通过 ADB 执行：adb shell pm grant hunoia.luno android.permission.WRITE_SECURE_SETTINGS</string>
     <!-- 指针（internal.pointer）：设置行 + 滑杆 -->
     <!-- 动作面板（显式动作类型 internal.actionPanel）全局列表与编辑器 -->
 

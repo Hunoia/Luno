@@ -104,6 +104,16 @@ class MotionProfileTest {
     }
 
     @Test
+    fun `打卡完成粒子扩散是固定的交互反馈时长`() {
+        // 完成粒子扩散属交互反馈，不入 MotionFamily 档位，时长固定 560ms（系统缩放由 Compose 自动乘）。
+        assertEquals(560, CompletionBurstSpec.durationMillis)
+        assertFalse(
+            "完成粒子扩散不应混进家族档位",
+            MotionFamily.entries.any { it.baseMillis == CompletionBurstSpec.durationMillis },
+        )
+    }
+
+    @Test
     fun `拆窗编排覆盖最慢档面板退场`() {
         // 拆窗延迟必须由家族时长推导：写死常量在慢档会比退场动画短，窗口被提前拆掉。
         val previous = MotionTuning.profile

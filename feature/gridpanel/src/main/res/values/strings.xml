@@ -241,7 +241,7 @@
     <string name="panel_dock_candidates_empty">没有更多可添加的面板</string>
     <string name="panel_dock_drag">拖动排序</string>
     <string name="panel_dock_enabled">启用底栏</string>
-    <string name="panel_dock_enabled_hint">面板底部显示一排图标，用于在面板之间切换。至少两块面板时才出现；开启后面板可用高度会减少底栏高度。</string>
+    <string name="panel_dock_enabled_hint">面板底部显示切换图标；需至少两块面板，开启后可用高度减少</string>
     <string name="panel_dock_members">底栏顺序（%1$d/%2$d）</string>
     <string name="panel_dock_members_empty">还没有加入底栏的面板</string>
     <string name="panel_dock_off">已关闭</string>

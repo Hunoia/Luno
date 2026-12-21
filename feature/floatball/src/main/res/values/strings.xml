@@ -486,7 +486,7 @@
     <string name="float_ball_alert_basic_group">基础</string>
     <string name="action_alert_title">动作动效</string>
     <string name="action_alert_basic_group">基础</string>
-    <string name="action_alert_basic_hint">动作执行成功后播放；与到达提示共用预设，强度与速度独立</string>
+    <string name="action_alert_basic_hint">动作成功后播放；与到达提示共用预设，强度与速度独立</string>
     <string name="action_alert_enabled">启用动作动效</string>
     <string name="action_alert_enabled_subtitle">开关关掉时所有绑定都不生效</string>
     <string name="action_alert_intensity">强度</string>
@@ -847,8 +847,8 @@
     <string name="float_ball_layer_hint_motion_drag_high">很快停住</string>
     <string name="float_ball_layer_hint_stagger_low">同时出现</string>
     <string name="float_ball_layer_hint_stagger_high">逐个出现</string>
-    <string name="float_ball_layer_group_emitter_hint">粒子数 × 循环次数 × 锚点数 = 实际总量（全预设共享 600 上限）</string>
-    <string name="float_ball_layer_group_motion_hint">自由 = 逐帧积分；路径 = 按预置曲线移动。自转 / 翻面两种模式都生效</string>
+    <string name="float_ball_layer_group_emitter_hint">粒子数 × 循环次数 × 锚点数 = 总量（全预设共享 600 上限）</string>
+    <string name="float_ball_layer_group_motion_hint">自由 = 逐帧积分；路径 = 按预置曲线移动</string>
     <!-- 通知胶囊交互：拖拽删除 / 行菜单 / 直接回复 / 管理菜单 -->
     <string name="capsule_dismiss_target">拖到此处删除</string>
     <string name="notification_menu_open">打开</string>

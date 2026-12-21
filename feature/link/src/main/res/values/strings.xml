@@ -100,7 +100,7 @@
     <string name="recognition_rule_pattern_hint">正则：验证码\s*(\d{4,8})</string>
     <string name="recognition_rule_link_pattern_hint">域名（如 b23.tv）；留空 = 任意链接</string>
     <string name="recognition_rule_match_type">链接匹配方式</string>
-    <string name="recognition_rule_match_type_hint">「仅域名」不会把 bilibili.com.evil.com 当成 bilibili.com</string>
+    <string name="recognition_rule_match_type_hint">「仅域名」不会把子域当成原域名（如 evil.bilibili.com）</string>
     <string name="recognition_match_contains">包含</string>
     <string name="recognition_match_domain">仅域名</string>
     <string name="recognition_match_regex">正则</string>
@@ -120,8 +120,9 @@
     <string name="recognition_output_input_text">输入到输入框</string>
     <string name="recognition_output_copy_hint">复制到剪贴板并记入应用内历史</string>
     <string name="recognition_output_open_link_hint">多链接进选择页；未命中按全局策略回退</string>
-    <string name="recognition_output_action_hint" formatted="false">捕获值可填进参数：%s 已编码 / %q 原样 / {url} {host} / {1}…{9} 第 n 个捕获组</string>
-    <string name="recognition_output_input_text_hint">把捕获值写进当前焦点输入框（有选区则替换），不经过剪贴板；没有输入框时提示失败</string>
+        <!-- long: 占位符列表 -->
+        <string name="recognition_output_action_hint" formatted="false">捕获值可填进参数：%s 已编码 / %q 原样 / {url} {host} / {1}…{9} 第 n 个捕获组</string>
+    <string name="recognition_output_input_text_hint">把捕获值写进焦点输入框（替换选区），不走剪贴板</string>
     <string name="recognition_rule_action_pick">选择动作</string>
     <string name="recognition_rule_action_none">未选择动作</string>
 
@@ -137,7 +138,7 @@
 
     <string name="recognition_rule_advanced_group">改写</string>
     <string name="recognition_rule_template">链接模板</string>
-    <string name="recognition_rule_template_hint">留空原样分发；可用 {url} {host} {path} {query}</string>
+    <string name="recognition_rule_template_hint">留空原样；可用 {url} {host} {path} {query}</string>
     <string name="recognition_rule_resolve">解析短链</string>
     <string name="recognition_rule_resolve_hint">先跟随后匹配（3 s 超时）</string>
     <string name="recognition_rule_resolve_tag"> · 解析短链</string>
@@ -245,7 +246,7 @@
     <string name="recognition_placeholder_group_3">捕获组 3</string>
     <string name="recognition_placeholder_group_4">捕获组 4</string>
     <string name="recognition_placeholder_group_5">捕获组 5</string>
-    <string name="recognition_notify_hint">实时需 Android 16+ 且授权、超级岛需小米且已授权，否则自动降级为普通通知；通知上只有「完成」按钮，点它收起</string>
+    <string name="recognition_notify_hint">实时需 Android 16+，超级岛需小米授权，否则降级普通通知</string>
     <string name="recognition_copy_clear_delay">复制后清除剪贴板</string>
     <string name="recognition_copy_clear_delay_hint">只清「复制并清除」这类输出写入的内容；历史仍保留在应用内</string>
     <string name="recognition_copy_clear_off">不清除</string>
@@ -266,20 +267,20 @@
     <string name="recognition_read_notification">读取通知</string>
     <string name="recognition_read_notification_hint">规则对通知生效；关掉后通知只有通知胶囊（若开启）</string>
     <string name="recognition_hide_matched_notification">命中规则后隐藏系统通知</string>
-    <string name="recognition_hide_matched_notification_hint">命中规则的通知也不留在通知栏，只留规则那条路（直执行 / 结果胶囊）</string>
+    <string name="recognition_hide_matched_notification_hint">命中规则的通知也不留在通知栏，只走规则输出</string>
     <string name="recognition_read_clipboard">读取剪贴板</string>
     <string name="recognition_read_clipboard_hint">规则对复制的内容生效；后台读取需 Shizuku</string>
     <string name="recognition_direct_toast">直接执行时提示</string>
-    <string name="recognition_direct_toast_hint">规则命中即执行后留一行「已执行：规则名」，关掉则完全静默；呈现方式在通知设置的 Toast 提示类型里配</string>
+    <string name="recognition_direct_toast_hint">直执行后提示「已执行：规则名」；关闭即静默，样式在 Toast 里配</string>
     <string name="recognition_rule_direct_prompt">直接执行提示</string>
-    <string name="recognition_rule_direct_prompt_hint">直执行档命中后弹提示；通知输出不弹（通知即反馈）。呈现方式由 Toast 提示类型统一管理</string>
+    <string name="recognition_rule_direct_prompt_hint">直执行命中后弹提示；通知输出不弹（通知即反馈）</string>
     <string name="recognition_rule_direct_prompt_enabled">提示开关</string>
     <string name="recognition_rule_direct_prompt_follow">跟随全局</string>
     <string name="recognition_rule_direct_prompt_on">开</string>
     <string name="recognition_rule_direct_prompt_off">关</string>
     <string name="recognition_rule_prompt_text">提示文本</string>
     <string name="recognition_rule_prompt_text_placeholder">已执行：{rule}</string>
-    <string name="recognition_rule_prompt_text_hint">空 = 「已执行：规则名」；含 {value} 时命中内容可能出现在锁屏 / 通知栏</string>
+    <string name="recognition_rule_prompt_text_hint">空 = 「已执行：规则名」；{value} 可能显示在锁屏 / 通知栏</string>
     <string name="recognition_rule_prompt_icon">提示图标</string>
     <string name="recognition_rule_prompt_icon_default">默认（Luno 图标）</string>
     <string name="recognition_rule_prompt_icon_custom">自定义图标</string>

@@ -523,6 +523,7 @@
     <string name="entry_note_add">记一条</string>
     <string name="entry_missing">记录项已删除</string>
     <string name="entry_note_empty">还没有随记，去列表里写一条</string>
+    <string name="entry_note_card_empty">还没有随记，点右侧加号写一条</string>
     <string name="entry_backfill">补录</string>
     <string name="entry_expand_to_note">展开为笔记</string>
     <string name="entry_expand_to_note_saved">已保存为笔记</string>

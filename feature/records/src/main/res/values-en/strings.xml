@@ -529,6 +529,7 @@
     <string name="entry_note_add">Add note</string>
     <string name="entry_missing">Entry deleted</string>
     <string name="entry_note_empty">No notes yet; write one from the list</string>
+    <string name="entry_note_card_empty">No notes yet; tap + to write one</string>
     <string name="entry_backfill">Backfill</string>
     <string name="entry_expand_to_note">Open as note</string>
     <string name="entry_expand_to_note_saved">Saved as note</string>

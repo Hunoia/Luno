@@ -65,6 +65,15 @@ data class MotionSpec(
     val easing: androidx.compose.animation.core.Easing = FastOutSlowInEasing,
 )
 
+/**
+ * 打卡完成粒子扩散（热烈版）：交互反馈，**不随应用档位**（同按压 / 落位 / 页面切换），
+ * 系统关闭动画时由 Compose 自动落位。场景登记见 ui-guidelines §5.1「打卡完成粒子扩散」。
+ */
+val CompletionBurstSpec = MotionSpec(durationMillis = CompletionBurstMillis)
+
+/** 打卡完成粒子扩散的基础时长（交互反馈 token，不走 MotionFamily 档位）。 */
+const val CompletionBurstMillis = 560
+
 /** 三类档位换算后的家族时长。 */
 data class MotionProfile(
     val panel: MotionSpeed = MotionSpeed.Standard,

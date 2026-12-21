@@ -142,7 +142,7 @@
     <string name="long_slide_action">Long swipe</string>
     <string name="long_slide_hold_action">Long swipe hold</string>
     <string name="mirror_sub_gesture">Create mirrored sub-gesture</string>
-    <string name="mirror_sub_gesture_desc">Mirrors the current sub-gesture directions (left↔right, top-left↔top-right, bottom-left↔bottom-right).</string>
+    <string name="mirror_sub_gesture_desc">Mirrors sub-gesture directions (left↔right, top-left↔top-right, bottom-left↔bottom-right)</string>
     <string name="mirror_sub_gesture_name">Mirror · %1$s</string>
     <string name="physical_params">Physical parameters</string>
     <string name="slide_action">Short swipe</string>
